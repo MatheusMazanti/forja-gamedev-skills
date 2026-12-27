@@ -1,0 +1,14 @@
+{
+  "name": "forja-gameplay",
+  "version": "1.0.0",
+  "description": "Sistemas de jogo: arquitetura, tempo fixo, input, personagem, câmera, veículo, IA, combate, save e rede.",
+  "author": {
+    "name": "Matheus Mazanti"
+  },
+  "repository": "https://github.com/MatheusMazanti/forja-gamedev-skills",
+  "keywords": [
+    "gamedev",
+    "skills",
+    "gameplay"
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "name": "forja",
+  "owner": {
+    "name": "Matheus Mazanti"
+  },
+  "description": "Forja: skills de criação de jogos para agentes de IA.",
+  "plugins": [
+    {
+      "name": "forja-nucleo",
+      "source": "./plugins/forja-nucleo",
+      "description": "Comece aqui: roteador que escolhe a skill certa, tradução de pedido vago em técnica, planejamento e ciclo de trabalho do agente.",
+      "category": "metodo"
+    },
+    {
+      "name": "forja-materiais",
+      "source": "./plugins/forja-materiais",
+      "description": "Superfícies convincentes: ruído procedural, normal, roughness, PBR, verniz, subsurface e trim sheets.",
+      "category": "arte"
+    },
+    {
+      "name": "forja-geometria",
+      "source": "./plugins/forja-geometria",
+      "description": "Modelos e mundo: malha de destaque, instancing, geração procedural, animação e pipeline de assets 3D.",
+      "category": "arte"
+    },
+    {
+      "name": "forja-iluminacao",
+      "source": "./plugins/forja-iluminacao",
+      "description": "Luz e atmosfera: céu HDRI, sombras suaves, oclusão, reflexos planares e luz volumétrica.",
+      "category": "arte"
+    },
+    {
+      "name": "forja-efeitos",
+      "source": "./plugins/forja-efeitos",
+      "description": "Efeitos e pós-processamento: bloom, motion blur, tone mapping, color grading, partículas e shaders.",
+      "category": "arte"
+    },
+    {
+      "name": "forja-performance",
+      "source": "./plugins/forja-performance",
+      "description": "Mais FPS e build menor: diagnóstico, culling, batching, LOD, impostors, baking, pooling e compressão.",
+      "category": "tecnica"
+    },
+    {
+      "name": "forja-ferramentas",
+      "source": "./plugins/forja-ferramentas",
+      "description": "Bibliotecas prontas: Jolt, Terrain3D, Effekseer, Voxel Tools, Recast, Sculta e conexão com engines via MCP.",
+      "category": "ferramenta"
+    },
+    {
+      "name": "forja-engines",
+      "source": "./plugins/forja-engines",
+      "description": "Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity, Unreal e Talos.",
+      "category": "tecnica"
+    },
+    {
+      "name": "forja-design",
+      "source": "./plugins/forja-design",
+      "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa e acessibilidade.",
+      "category": "design"
+    },
+    {
+      "name": "forja-gameplay",
+      "source": "./plugins/forja-gameplay",
+      "description": "Sistemas de jogo: arquitetura, tempo fixo, input, personagem, câmera, veículo, IA, combate, save e rede.",
+      "category": "tecnica"
+    },
+    {
+      "name": "forja-audio",
+      "source": "./plugins/forja-audio",
+      "description": "Som: síntese por código, música adaptativa e mixagem.",
+      "category": "arte"
+    },
+    {
+      "name": "forja-qualidade",
+      "source": "./plugins/forja-qualidade",
+      "description": "Prova de que o jogo funciona: playtest automático, regressão visual, caça a bugs e teste com pessoas.",
+      "category": "processo"
+    },
+    {
+      "name": "forja-lancamento",
+      "source": "./plugins/forja-lancamento",
+      "description": "Do projeto à loja: build automático, web, Steam, página de loja, licenças e telemetria.",
+      "category": "processo"
+    }
+  ]
+}

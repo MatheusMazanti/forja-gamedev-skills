@@ -1,0 +1,14 @@
+{
+  "name": "forja-audio",
+  "version": "1.0.0",
+  "description": "Som: síntese por código, música adaptativa e mixagem.",
+  "author": {
+    "name": "Matheus Mazanti"
+  },
+  "repository": "https://github.com/MatheusMazanti/forja-gamedev-skills",
+  "keywords": [
+    "gamedev",
+    "skills",
+    "audio"
+  ]
+}

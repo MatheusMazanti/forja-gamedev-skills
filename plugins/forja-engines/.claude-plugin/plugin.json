@@ -1,0 +1,14 @@
+{
+  "name": "forja-engines",
+  "version": "1.0.0",
+  "description": "Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity, Unreal e Talos.",
+  "author": {
+    "name": "Matheus Mazanti"
+  },
+  "repository": "https://github.com/MatheusMazanti/forja-gamedev-skills",
+  "keywords": [
+    "gamedev",
+    "skills",
+    "engines"
+  ]
+}

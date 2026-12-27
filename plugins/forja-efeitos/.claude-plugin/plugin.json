@@ -1,0 +1,14 @@
+{
+  "name": "forja-efeitos",
+  "version": "1.0.0",
+  "description": "Efeitos e pós-processamento: bloom, motion blur, tone mapping, color grading, partículas e shaders.",
+  "author": {
+    "name": "Matheus Mazanti"
+  },
+  "repository": "https://github.com/MatheusMazanti/forja-gamedev-skills",
+  "keywords": [
+    "gamedev",
+    "skills",
+    "efeitos"
+  ]
+}

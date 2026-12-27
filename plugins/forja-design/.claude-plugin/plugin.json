@@ -1,0 +1,14 @@
+{
+  "name": "forja-design",
+  "version": "1.0.0",
+  "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa e acessibilidade.",
+  "author": {
+    "name": "Matheus Mazanti"
+  },
+  "repository": "https://github.com/MatheusMazanti/forja-gamedev-skills",
+  "keywords": [
+    "gamedev",
+    "skills",
+    "design"
+  ]
+}

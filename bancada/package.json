@@ -1,0 +1,17 @@
+{
+  "name": "forja-bancada",
+  "private": true,
+  "type": "module",
+  "description": "Bancada que executa as demos das skills da Forja e compara antes e depois.",
+  "scripts": {
+    "visual": "node visual.mjs --todas",
+    "scripts": "node scripts.mjs --todas",
+    "godot": "node godot.mjs --todas"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

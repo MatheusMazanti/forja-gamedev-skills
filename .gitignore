@@ -1,0 +1,5 @@
+node_modules/
+bancada/saida/
+__pycache__/
+.godot/
+.DS_Store
