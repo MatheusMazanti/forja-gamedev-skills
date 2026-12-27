@@ -1,0 +1,81 @@
+---
+name: asset-pipeline-3d
+description: Leva modelos 3D do Blender, de loja ou de gerador de IA até a engine com escala, eixo, pivô, nomes e peso certos, e traz um script que reprova GLB com defeito. Use quando o modelo entra gigante, deitado, preto, sem textura ou pesado demais, ou quando pedirem "importar modelo", "exportar GLB" ou "modelo gerado por IA".
+metadata:
+  forja-origem: complementar
+  forja-verificacao: script
+---
+
+# Asset pipeline 3D
+
+Todo modelo chega com um dos mesmos seis defeitos: escala, eixo, pivô, excesso de triângulos, textura grande e nome genérico. Corrigir à mão a cada vez custa caro. Um portão automático reprova na entrada, antes de o defeito virar bug na fase.
+
+## Quando usar
+
+- Primeiro modelo do projeto: é a hora de definir a regra.
+- Modelos vindos de loja, freelancer ou gerador de IA.
+
+**Não é esta skill:** criar a forma (`high-poly-hero`, `sculta`); reduzir bytes (`mesh-quantization`, `texture-compression`); direitos de uso (`asset-licensing`).
+
+## Peça assim
+
+> Prepare **[personagem.glb]** para o jogo: altura de **[1,8 m]**, Y para cima, pivô entre os pés, até **[20 mil]** triângulos, texturas de até **[1024]**, nomes claros. Rode `scripts/validar_glb.py` antes e depois. Se veio de gerador de IA, faça retopologia e separe os materiais. Mostre o modelo na engine ao lado de uma caixa de 1,8 m.
+
+## O contrato
+
+| Item | Regra |
+|---|---|
+| Formato | GLB (glTF binário) para entregar; o arquivo de trabalho fica fora do build |
+| Unidade | 1 unidade = 1 metro |
+| Eixo | Y para cima no glTF; o exportador do Blender converte |
+| Pivô | base no chão; porta na dobradiça; roda no centro |
+| Transformações | escala 1 e rotação zero aplicadas |
+| Nomes | `inimigo_lobo`, nunca `Cube.001` |
+| Materiais | o menor número possível; cada um é uma chamada |
+| Colisão | malha simples separada, com sufixo combinado (`-col` no Godot) |
+
+## Como fazer
+
+1. **Aplique as transformações** antes de exportar (no Blender, *Ctrl+A → All Transforms*).
+2. **Exporte por script,** sempre com as mesmas opções:
+
+```python
+# blender --background arte/lobo.blend --python exportar.py
+import bpy
+bpy.ops.export_scene.gltf(filepath="assets/lobo.glb", export_format="GLB",
+    use_selection=False, export_apply=True, export_tangents=True, export_yup=True)
+```
+
+3. **Valide:**
+
+```bash
+python3 scripts/validar_glb.py assets/lobo.glb --altura 0.9 --tris 15000 --textura 1024
+```
+
+O script confere triângulos, dimensões reais com a hierarquia aplicada, base no chão, UV, normais, tangentes, texturas e nomes. Ele reconhece dois erros clássicos: modelo em centímetros e eixo Z para cima.
+
+4. **Otimize:** `gltf-transform` ou `gltfpack` (veja `mesh-quantization`).
+5. **Coloque no CI:** o build falha se um asset reprovar.
+
+O trecho do Blender usa parâmetros do exportador glTF oficial; confirme na sua versão com `help(bpy.ops.export_scene.gltf)`.
+
+## Modelos de IA
+
+Costumam vir com 100 mil a 1 milhão de triângulos em uma casca só, luz pintada na textura e detalhe derretido nas mãos e no rosto. Antes de usar: retopologia, separação de partes, UV nova e textura refeita. Para objeto distante, simplificar já resolve. Guarde o prompt e os termos do serviço.
+
+## Verifique
+
+- O validador passa sem ERRO.
+- Ao lado de uma caixa de 1,8 m, a escala convence.
+- Gire a luz: nenhuma face preta (normal invertida) ou sombra fixa (luz pintada).
+- Reimportar o arquivo não desfaz ajustes feitos na engine.
+
+## Armadilhas
+
+- **Escala negativa** por espelhamento inverte as faces na engine.
+- **Corrigir a escala na engine,** objeto por objeto. Corrija no arquivo.
+- **Ajuste manual dentro da cena importada** some na próxima importação. Herde a cena e altere a filha.
+
+## Skills vizinhas
+
+`character-animation` continua com rig. `level-of-detail` cria os níveis. `ci-builds` roda o portão.

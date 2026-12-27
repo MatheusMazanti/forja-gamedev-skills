@@ -1,0 +1,73 @@
+---
+name: unity-workflow
+description: Orienta o agente em projetos Unity 6, com o que editar por texto, o que fazer pelo editor, testes em batchmode, cuidados com GUID e arquivos .meta. Use em qualquer projeto Unity ou C# de jogo, com "Missing script", referência perdida, NullReferenceException, compilação lenta ou teste que não roda no CI.
+metadata:
+  forja-origem: complementar
+  forja-verificacao: fonte
+---
+
+# Unity workflow
+
+Na Unity, o agente escreve C# muito bem e estraga cenas com facilidade. Cenas e prefabs são YAML ligados por GUID, e uma linha errada vira "Missing Script". A regra é dividir: código por texto, cena pelo editor ou por script de editor.
+
+As informações abaixo vêm da documentação oficial; a bancada da Forja não executa Unity.
+
+## Quando usar
+
+- Projeto com pastas `Assets/` e `ProjectSettings/`.
+
+**Não é esta skill:** ligar o agente ao editor aberto (`engine-mcp`); escolher engine (`engine-choice`).
+
+## Peça assim
+
+> Projeto Unity **[6.3, URP]**. Implemente **[inventário]** em C#, com a lógica em classes comuns, sem `MonoBehaviour`, e testes em Edit Mode. Não edite `.unity`, `.prefab` nem `.meta` à mão: se precisar mudar a cena, escreva um script de editor com um item de menu que faça isso. Rode os testes em batchmode e mostre o resultado do XML.
+
+## Comandos
+
+```bash
+Unity -batchmode -projectPath . -runTests -testPlatform EditMode -testResults res.xml -logFile -
+Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults res.xml -logFile -
+Unity -batchmode -quit -projectPath . -executeMethod Build.Web -logFile -
+```
+
+Não use `-quit` com `-runTests`: a documentação diz que não é suportado durante testes, e o editor pode fechar antes de rodá-los. Se o XML não apareceu, os testes não rodaram. Feche o editor antes: o projeto só abre em um processo.
+
+## Como fazer
+
+1. **Veja a versão** em `ProjectSettings/ProjectVersion.txt` e o pipeline (URP ou HDRP) em `Packages/manifest.json`. Shader e pós-processamento mudam entre eles.
+2. **Ponha a lógica fora do `MonoBehaviour`.** Classe comum é testável em milissegundos.
+3. **Use Assembly Definitions** para compilar só o que mudou e para os testes existirem.
+4. **Exponha com `[SerializeField] private`** e valide em `OnValidate`.
+5. **Dados em `ScriptableObject`**, sem estado de partida dentro dele: no editor, a mudança persiste entre execuções.
+6. **Entrada pelo Input System.** `Input.GetAxis` é o antigo.
+7. **Versione os `.meta` junto do arquivo.** Mover arquivo sem o `.meta` quebra todas as referências.
+
+## APIs que o agente costuma errar
+
+| Memória velha | Unity 6 |
+|---|---|
+| `rb.velocity`, `rb.drag` | `rb.linearVelocity`, `rb.linearDamping` |
+| `FindObjectOfType<T>()` | `FindFirstObjectByType<T>()` ou `FindAnyObjectByType<T>()` |
+| `CinemachineVirtualCamera` | `CinemachineCamera` (Cinemachine 3) |
+| `Physics.autoSimulation` | `Physics.simulationMode` |
+
+## Verifique
+
+- O log não tem `error CS` e o XML de teste existe.
+- Nenhum "Missing" na cena depois de mover ou renomear.
+- Zero alocação por quadro nos sistemas centrais (coluna *GC Alloc* do Profiler).
+- O build de desenvolvimento roda no aparelho alvo.
+
+## Armadilhas
+
+- **`if (obj != null)` com `?.`:** objetos Unity destruídos enganam o operador `?.`. Compare com `== null`.
+- **Corrotina morre** quando o objeto é desativado.
+- **Mover com física em `Update`** treme. Use `FixedUpdate` e interpolação.
+- **Texto YAML** precisa de *Asset Serialization = Force Text*. Ative também o UnityYAMLMerge no Git.
+- **Git LFS** para arte, desde o primeiro commit.
+
+## Skills vizinhas
+
+`game-architecture` separa lógica e cena. `ci-builds` automatiza. `engine-mcp` dá olhos ao agente dentro do editor.
+
+Fontes: [testes por linha de comando](https://docs.unity3d.com/6000.3/Documentation/Manual/test-framework/run-tests-from-command-line.html) e [referência](https://docs.unity3d.com/6000.5/Documentation/Manual/test-framework/reference-command-line.html).
