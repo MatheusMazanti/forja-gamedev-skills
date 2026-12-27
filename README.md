@@ -123,3 +123,7 @@ GODOT=/caminho/godot node bancada/godot.mjs --todas  # 30 testes no Godot 4.8
 ```
 
 Como tudo se encaixa: [ARCHITECTURE.md](ARCHITECTURE.md). Como escrever uma skill: [docs/PADRAO-DE-SKILL.md](docs/PADRAO-DE-SKILL.md).
+
+## Licença
+
+[MIT](LICENSE): use, altere e distribua, inclusive em jogo comercial, mantendo o aviso de autoria. O exemplo de código da skill `terrain3d` vem do projeto Terrain3D, também MIT, e traz o crédito no lugar. As ferramentas citadas nas skills têm licenças próprias.

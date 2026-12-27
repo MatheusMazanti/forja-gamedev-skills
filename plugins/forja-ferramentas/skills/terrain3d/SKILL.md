@@ -35,7 +35,7 @@ Terrain3D é um addon de terreno em C++ para Godot 4 (licença MIT). A malha fic
 
 ## Código
 
-Trecho condensado do exemplo oficial (`demo/src/CodeGenerated.gd`), lido no repositório e não executado aqui:
+Trecho condensado do exemplo oficial `demo/src/CodeGenerated.gd` (licença MIT, © 2023-2026 Cory Petkovsek, Roope Palmroos e colaboradores), não executado aqui:
 
 ```gdscript
 var terrain := Terrain3D.new()

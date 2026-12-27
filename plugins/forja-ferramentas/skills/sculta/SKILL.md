@@ -52,13 +52,13 @@ Todos os testes de desempenho são do próprio autor. Trate como promissores, n�
 
 ## Exemplo
 
-Receita publicada pelo projeto:
+Um caixote aberto, escrito com a sintaxe da documentação (não executado aqui):
 
 ```text
-enclosure = box(3.0, 2.0, 1.0, z0=0)
-  | bevel(vertical, 0.2, segs=3)
-  | shell(0.15, open_top=true)
-  | mat("anodized_teal", color=(0.18, 0.56, 0.60), metallic=0.7, roughness=0.35)
+caixote = box(1.2, 0.6, 0.5, z0=0)
+  | bevel(vertical, 0.04, segs=2)
+  | shell(0.02, open_top=true)
+  | mat("madeira_pintada", color=(0.30, 0.36, 0.22), metallic=0.0, roughness=0.8)
 ```
 
 ```json
