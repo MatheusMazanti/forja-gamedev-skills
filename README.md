@@ -36,8 +36,6 @@ Depois instale só o que o projeto pede:
 
 Quer tudo? `/plugin install forja-completa@forja`. As descrições das 89 skills ocupam cerca de 12,7 mil tokens em toda sessão, e o Claude Code pode esconder parte delas para caber no limite. Por isso, instalar por partes costuma funcionar melhor.
 
-O repositório é privado: quem for instalar precisa de acesso a ele no GitHub.
-
 **Outros agentes** (Cursor, Codex, Gemini CLI): copie as pastas de `plugins/<plugin>/skills/` que quiser para a pasta de skills do agente.
 
 ## Usar
