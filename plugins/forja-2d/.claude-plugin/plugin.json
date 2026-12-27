@@ -1,0 +1,14 @@
+{
+  "name": "forja-2d",
+  "version": "1.0.0",
+  "description": "Jogos 2D: pixel art, fases em blocos e luz com clima.",
+  "author": {
+    "name": "Matheus Mazanti"
+  },
+  "repository": "https://github.com/MatheusMazanti/forja-gamedev-skills",
+  "keywords": [
+    "gamedev",
+    "skills",
+    "2d"
+  ]
+}

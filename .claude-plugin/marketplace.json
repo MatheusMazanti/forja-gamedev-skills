@@ -24,6 +24,12 @@
       "category": "arte"
     },
     {
+      "name": "forja-2d",
+      "source": "./plugins/forja-2d",
+      "description": "Jogos 2D: pixel art, fases em blocos e luz com clima.",
+      "category": "arte"
+    },
+    {
       "name": "forja-iluminacao",
       "source": "./plugins/forja-iluminacao",
       "description": "Luz e atmosfera: céu HDRI, sombras suaves, oclusão, reflexos planares e luz volumétrica.",

@@ -156,6 +156,19 @@ def validar_plugins():
             erro(d.name, "plugin sem skills")
 
 
+def validar_indice(arquivos):
+    """O roteador precisa listar cada skill na linha do plugin certo."""
+    texto = (RAIZ / "plugins/forja-nucleo/skills/forja/SKILL.md").read_text(encoding="utf-8")
+    linhas = dict(re.findall(r"^\| \*\*(forja-[\w-]+)\*\*[^|]*\|(.+)\|$", texto, re.M))
+    for a in arquivos:
+        nome, plugin = a.parent.name, a.parents[2].name
+        if f"`{nome}`" not in linhas.get(plugin, ""):
+            erro("forja (índice)", f"falta `{nome}` na linha de {plugin}")
+    listadas = sum(len(re.findall(r"`[\w-]+`", v)) for v in linhas.values())
+    if listadas != len(arquivos):
+        erro("forja (índice)", f"lista {listadas} skills, existem {len(arquivos)}")
+
+
 def main():
     arquivos = skills()
     nomes = [a.parent.name for a in arquivos]
@@ -164,6 +177,7 @@ def main():
     for a in arquivos:
         validar_skill(a, set(nomes))
     validar_plugins()
+    validar_indice(arquivos)
     for e in erros:
         print(f"ERRO  {e}")
     print(f"{len(arquivos)} skills verificadas, {len(erros)} erro(s).")
