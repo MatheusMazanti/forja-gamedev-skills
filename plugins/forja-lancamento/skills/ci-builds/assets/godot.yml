@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: true
       - name: Instalar Godot e modelos de exportação
@@ -36,7 +36,7 @@ jobs:
           mkdir -p build
           godot --headless --path . --export-release "Web" build/index.html
           test -s build/index.wasm
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: jogo-web
           path: build
