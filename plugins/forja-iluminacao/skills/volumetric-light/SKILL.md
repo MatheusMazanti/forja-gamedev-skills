@@ -1,0 +1,111 @@
+---
+name: volumetric-light
+description: Torna visível a luz no ar com névoa baixa, facho de farol, raio de sol entre árvores e profundidade atmosférica. Use quando a cena não tem clima nem profundidade, o farol só ilumina o chão, a montanha ao longe parece perto, ou quando pedirem "névoa", "fog", "god rays", "volumetric light" ou "facho de luz".
+metadata:
+  forja-origem: reel
+  forja-fontes: turbo, hover, rally
+  forja-verificacao: demo, godot
+---
+
+# Volumetric light
+
+Névoa e facho são o mesmo fenômeno: partículas no ar desviam luz para a câmera e apagam o que está atrás. O efeito resolve dois problemas juntos, porque dá clima e ainda separa os planos: perto escuro e nítido, longe claro e apagado.
+
+## Quando usar
+
+- Longe e perto têm o mesmo contraste, e a paisagem parece cenário de papelão.
+- Farol, janela, holofote ou letreiro deveriam ser vistos no ar.
+
+**Não é esta skill:** o próprio letreiro precisa brilhar em volta (`emissive-bloom`); fumaça, poeira e neve com forma própria (`particles`).
+
+## Peça assim
+
+> Adicione névoa volumétrica em **[cena]**: densidade **[0,028 por metro]** no chão, caindo com a altura (escala de **[2,5 m]**), cor **[azul do céu no horizonte]**. Os **[dois faróis]** devem mostrar um facho de **[12°]** de abertura. Raymarch de **[32]** passos com início sorteado, em metade da resolução se passar de **[2 ms]**. O personagem a 10 m continua legível.
+
+## Como fazer
+
+1. **Comece pela névoa barata.** Névoa por distância e altura no próprio material custa quase nada e resolve a profundidade. Só faça raymarch se precisar de facho.
+2. **Tire a cor da névoa do céu** na direção do horizonte. Névoa cinza neutra parece defeito.
+3. **Concentre-a no chão.** Densidade que cai com a altura deixa o céu limpo.
+4. **Escolha o facho:** cone de malha aditivo (barato, some se a câmera entra nele), raymarch (custo por pixel, correto) ou raio radial em tela a partir do sol (barato, só com o sol visível).
+5. **Sorteie o início do raio** por pixel. Com 32 passos regulares aparecem faixas; com sorteio aparece grão fino, que o olho aceita.
+6. **Atenue pelo caminho** (Beer-Lambert), em vez de só somar luz. Senão o fundo atravessa a névoa.
+7. **Confira a leitura do jogo.** Inimigo escondido por névoa é decisão de design, não de clima.
+
+## Código
+
+### Three.js (testado na demo)
+
+Desenhe a cena em um alvo HDR com `depthTexture` e percorra o raio até a profundidade. O passe completo está em [demo/demo.js](demo/demo.js), na constante `NEVOA`. O laço:
+
+```glsl
+float t = passo * ign(gl_FragCoord.xy);                 // início sorteado
+for (int i = 0; i < N; i++, t += passo) {
+  vec3 p = camPos + d * t;
+  float dens = densidade * exp(-max(0., p.y) / altura);
+  vec3 l = corNevoa;
+  for (int k = 0; k < 2; k++) {                         // cada farol
+    vec3 v = p - farol[k]; float r = length(v);
+    float cone = smoothstep(cosCone, mix(cosCone, 1., .5), dot(v / r, dirFarol));
+    l += corLuz * cone / (1. + r * r * .12);
+  }
+  float a = 1. - exp(-dens * passo);
+  luz += transm * a * l;                                // luz que chega à câmera
+  transm *= 1. - a;                                     // o que sobra do fundo
+}
+cor_final = cor_cena * transm + luz;
+```
+
+O facho da demo não é bloqueado por objetos. Para o tronco cortar a luz, consulte o shadow map do farol em cada passo. No `WebGPURenderer`, `three/addons/tsl/display/GodraysNode.js` já faz isso.
+
+Só profundidade, sem facho: `scene.fog = new THREE.FogExp2(cor, 0.02)`.
+
+### Godot 4 (testado em `demo/teste.gd`)
+
+```gdscript
+env.volumetric_fog_enabled = true          # Forward+
+env.volumetric_fog_density = 0.028
+env.volumetric_fog_albedo = Color(0.7, 0.78, 0.92)
+env.volumetric_fog_anisotropy = 0.6        # luz mais forte olhando para a fonte
+env.volumetric_fog_length = 64.0
+farol.light_volumetric_fog_energy = 4.0    # quanto este farol aparece no ar
+farol.shadow_enabled = true                # sem sombra, o facho atravessa paredes
+# Fora do Forward+, a névoa simples cobre a profundidade:
+env.fog_enabled = true
+env.fog_density = 0.01
+env.fog_height_density = 0.2
+```
+
+Para névoa só em um vale ou beco, use um nó `FogVolume`.
+
+### Unity e Unreal (conferido na documentação, não executado)
+
+- **Unreal:** *Exponential Height Fog* com *Volumetric Fog* ligado e *Volumetric Scattering Intensity* em cada luz.
+- **Unity:** o HDRP traz névoa volumétrica no *Volume*. No URP, use névoa comum mais cone aditivo, ou um passe próprio.
+
+## Valores de partida
+
+| Clima | Densidade (por metro) | Escala de altura |
+|---|---|---|
+| Ar limpo, só profundidade | 0,002 a 0,005 | 50 m |
+| Manhã úmida, chuva | 0,01 a 0,03 | 5 a 15 m |
+| Névoa baixa de floresta | 0,03 a 0,06 | 2 a 4 m |
+
+## Verifique
+
+- Meça o contraste de um objeto a 10 m e outro a 60 m. O distante deve ter menos.
+- Gire a câmera para o lado oposto ao farol. O facho enfraquece, mas não some de repente.
+- Procure faixas concêntricas no céu escuro. Se houver, faltou o sorteio.
+- Pixels estourados continuam abaixo de 2%.
+
+Demo: `node bancada/visual.mjs volumetric-light`.
+
+## Armadilhas
+
+- **Tudo cinza:** densidade alta sem queda por altura. A primeira versão desta demo reprovou por isso, com 0,045.
+- **Objetos transparentes** não gravam profundidade e ficam sem névoa por cima. Aplique névoa no material deles.
+- **Céu sem limite de distância:** o raio vai ao infinito e o céu some. Limite o comprimento.
+
+## Skills vizinhas
+
+`hdri-sky` fornece a cor do horizonte. `soft-shadows` recorta o facho. `tone-mapping` entra depois da névoa, nunca antes.

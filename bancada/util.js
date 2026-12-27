@@ -67,7 +67,7 @@ export function ceuHDR({ direcao = [0.5, 0.25, -0.8], topo = [0.25, 0.45, 0.9], 
     const t = Math.max(0, v.y) ** 0.5, halo = Math.max(0, v.dot(d)), i = (y * w + x) * 4;
     for (let k = 0; k < 3; k++) {
       const c = v.y >= 0 ? horizonte[k] * (1 - t) + topo[k] * t : chao[k];
-      px[i + k] = c + corSol[k] * (0.8 * halo ** 24 + (halo > 0.9985 ? sol : 0));
+      px[i + k] = c + corSol[k] * (0.8 * halo ** 24 + sol * Math.min(1, Math.max(0, (halo - 0.9965) / 0.0025)));
     }
     px[i + 3] = 1;
   }
@@ -76,4 +76,49 @@ export function ceuHDR({ direcao = [0.5, 0.25, -0.8], topo = [0.25, 0.45, 0.9], 
   t.magFilter = t.minFilter = THREE.LinearFilter;
   t.needsUpdate = true;
   return t;
+}
+
+/** Passe de tela cheia: { material, uniforms, desenhar(alvo) }. */
+export function passe(renderer, fragmentShader, uniforms) {
+  const cena = new THREE.Scene(), cam = new THREE.Camera();
+  const material = new THREE.ShaderMaterial({ fragmentShader, uniforms, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }' });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  cena.add(quad);
+  return { material, uniforms: material.uniforms, desenhar(alvo = null) { renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.setRenderTarget(null); } };
+}
+
+/** Alvo HDR (half float), com textura de profundidade opcional. */
+export function alvo(w, h, { profundidade = false, samples = 4 } = {}) {
+  const a = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples });
+  if (profundidade) { a.depthTexture = new THREE.DepthTexture(w, h); a.depthTexture.type = THREE.UnsignedIntType; }
+  return a;
+}
+
+/** Carro genérico de blocos arredondados, olhando para -z. Devolve um Group. */
+export function carro(cor = 0xd8641e) {
+  const g = new THREE.Group(), pint = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.4, metalness: 0.2 });
+  const preto = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.35 }), borracha = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  add(new THREE.BoxGeometry(1.8, 0.55, 4, 1, 1, 1), pint, 0, 0.62, 0);
+  add(new THREE.BoxGeometry(1.5, 0.5, 1.9), preto, 0, 1.12, 0.15);
+  add(new THREE.BoxGeometry(1.42, 0.08, 1.7), pint, 0, 1.4, 0.15);
+  for (const x of [-0.65, 0.65]) add(new THREE.BoxGeometry(0.4, 0.14, 0.06), new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff1a10, emissiveIntensity: 1 }), x, 0.72, 2.0).name = 'lanterna';
+  for (const x of [-0.85, 0.85]) for (const z of [-1.25, 1.25]) add(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 24), borracha, x, 0.36, z).rotation.z = Math.PI / 2;
+  return g;
+}
+
+/** Pinheiros instanciados em torno de um corredor central. */
+export function floresta(n, rng, { largura = 5, fundo = 60, espalha = 22, cor = 0x2f4a34 } = {}) {
+  const geo = new THREE.ConeGeometry(1, 3.4, 9); geo.translate(0, 2.4, 0);
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: cor, roughness: 1 }), n), o = new THREE.Object3D();
+  for (let i = 0; i < n; i++) {
+    const lado = i % 2 ? 1 : -1, e = 0.8 + rng() * 1.1;
+    o.position.set(lado * (largura + rng() * espalha), 0, 6 - rng() * fundo);
+    o.scale.set(e, e * (0.9 + rng() * 0.6), e); o.rotation.y = rng() * 6.3; o.updateMatrix();
+    m.setMatrixAt(i, o.matrix);
+  }
+  m.castShadow = m.receiveShadow = true;
+  return m;
 }

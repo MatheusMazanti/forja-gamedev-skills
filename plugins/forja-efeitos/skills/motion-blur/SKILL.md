@@ -1,0 +1,78 @@
+---
+name: motion-blur
+description: Passa sensação de velocidade borrando o cenário na direção do movimento, com o veículo ou personagem nítido. Use quando 200 km/h parece 40, a corrida está sem emoção, o borrão atinge o carro junto, ou quando pedirem "motion blur", "sensação de velocidade" ou "borrão de movimento".
+metadata:
+  forja-origem: reel
+  forja-fontes: turbo, rally
+  forja-verificacao: demo
+---
+
+# Motion blur
+
+Em uma foto de carro em alta velocidade, o fundo corre e o carro está nítido. O motion blur reproduz isso calculando, para cada pixel, onde aquele ponto estava no quadro anterior e borrando nesse caminho. É um tempero de velocidade: pouco funciona, muito cansa, e parte dos jogadores vai desligar.
+
+## Quando usar
+
+- Corrida, queda, dash, trem, voo: movimento rápido e contínuo da câmera.
+- O número no velocímetro é alto, mas a imagem não acompanha.
+
+**Não é esta skill:** o controle parece lento ou sem resposta (`game-feel`, `vehicle-handling`); o jogo está com FPS baixo (`performance-triage`: borrão não esconde travamento).
+
+## Peça assim
+
+> Adicione motion blur por reprojeção de câmera em **[corrida]**. O **[carro do jogador]** fica nítido por máscara. Limite de **[6%]** da largura da tela, 12 amostras, intensidade proporcional à velocidade a partir de **[80 km/h]**. Desligado em corte de câmera e no menu. Inclua uma opção de 0 a 100% nas configurações.
+
+## Como fazer
+
+1. **Esgote antes o que é barato.** Câmera mais baixa e próxima, FOV abrindo de 60 para 75 graus com a velocidade, objetos passando perto da lateral e linhas no chão dão mais sensação de velocidade que o borrão.
+2. **Calcule a velocidade por pixel:** profundidade vira posição no mundo, que é projetada com a matriz do quadro anterior.
+3. **Proteja quem anda com a câmera.** A reprojeção supõe que o mundo está parado. O carro do jogador se move junto e não deveria borrar, então entra em uma máscara.
+4. **Impeça o vazamento.** Ao borrar o asfalto, ignore amostras que caem sobre o carro, senão aparece um fantasma azul no chão.
+5. **Limite o comprimento** a uns 6% da tela.
+6. **Zere nos cortes.** Em teleporte ou troca de câmera, copie a matriz atual para a anterior.
+7. **Normalize pelo tempo.** A 30 FPS o deslocamento entre quadros é o dobro do de 60. Multiplique por `(1/60) / dt` para o borrão não variar.
+
+## Código
+
+### Three.js (testado na demo)
+
+Os addons da 0.188 trazem `tsl/display/MotionBlur.js` para o `WebGPURenderer`. Para o `WebGLRenderer`, o passe completo está em [demo/demo.js](demo/demo.js), na constante `BLUR`:
+
+```glsl
+vec4 mundo = invVP * vec4(vec3(vUv, texture2D(prof, vUv).r) * 2. - 1., 1.); mundo /= mundo.w;
+vec4 ant = vpAnterior * mundo;                       // onde este ponto estava
+vec2 vel = (vUv - (ant.xy / ant.w * .5 + .5)) * obturador;
+vel *= min(1., .06 / max(1e-5, length(vel)));        // teto de 6% da tela
+for (int i = 0; i < 12; i++) {
+  vec2 uv = vUv + vel * ((float(i) + .5 + j) / 12. - .5);
+  float w = 1. - texture2D(mascara, uv).r;           // ignora o carro
+  soma += texture2D(cor, uv).rgb * w; peso += w;
+}
+```
+
+`vpAnterior` é `projectionMatrix * matrixWorldInverse` guardada no fim do quadro anterior. `obturador` de 0,5 equivale ao obturador de 180° do cinema; a demo usa 1.
+
+### Godot, Unity e Unreal (conferido na documentação, não executado)
+
+- **Godot 4.8** não tem motion blur nativo. Faça com um `CompositorEffect` ou com um shader de tela que leia a profundidade e receba a matriz anterior por uniform.
+- **Unity URP:** *Motion Blur* no *Volume*. O modo *Camera and Objects* usa vetores de movimento e trata objetos que se mexem.
+- **Unreal:** já vem ligado. Ajuste *Motion Blur Amount* e *Max* no *Post Process Volume*. Para excluir o carro, desligue *Motion Vectors* na malha dele.
+
+## Verifique
+
+- Na demo, a nitidez do chão cai a um terço (de 10,2 para 3,3) e a do carro não cai. Meça assim no seu jogo também.
+- Pare o carro. O borrão precisa ser zero.
+- Troque de câmera e capture o primeiro quadro. Ele não pode sair borrado.
+- Compare 30 e 60 FPS lado a lado. O borrão deve ter o mesmo tamanho.
+
+Demo: `node bancada/visual.mjs motion-blur`.
+
+## Armadilhas
+
+- **Câmera de primeira pessoa girando com o mouse:** borrar a rotação causa enjoo e atrapalha a mira. Use só a translação, ou deixe desligado.
+- **Carros rivais borrados errado:** a reprojeção não sabe que eles andam. Só vetores de movimento por objeto resolvem.
+- **Céu:** a profundidade máxima vira posição muito distante. Com a câmera só avançando, ele quase não borra, o que está certo.
+
+## Skills vizinhas
+
+`camera-systems` cuida de FOV e distância. `vehicle-handling` dá a velocidade real. `accessibility` lista esta opção entre as obrigatórias.
