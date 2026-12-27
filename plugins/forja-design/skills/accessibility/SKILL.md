@@ -25,7 +25,7 @@ Boa parte do que se chama acessibilidade ajuda qualquer pessoa: legenda no ônib
 
 | Barreira | Faça |
 |---|---|
-| **Ver** | texto de 24 px ou mais em 1080p, com opção de aumentar; contraste de 4,5:1 em texto e 3:1 em ícone; nunca informar só por cor |
+| **Ver** | texto de uns 24 px ou mais em 1080p como ponto de partida, com opção de aumentar; contraste de 4,5:1 em texto e 3:1 em ícone; nunca informar só por cor |
 | **Ouvir** | legendas ligadas por padrão, com quem fala e sons importantes; volumes separados; nada essencial só por som |
 | **Mover** | remapear tudo; alternar no lugar de segurar; sem apertar rápido repetidas vezes; jogar com uma mão quando possível |
 | **Processar** | pausar sempre; objetivo consultável; sem limite de tempo para ler |

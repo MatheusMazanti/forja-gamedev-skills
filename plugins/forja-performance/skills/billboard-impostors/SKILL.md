@@ -52,7 +52,7 @@ if (c.a < .5) discard;
 gl_FragColor = vec4(c.rgb / c.a, 1.); // desfaz a mistura com o fundo na borda
 ```
 
-### Godot, Unity e Unreal (conferido na documentação, não executado)
+### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Godot:** `Sprite3D` com `billboard = BILLBOARD_FIXED_Y`, ou `MultiMesh` de quads com `billboard_mode` no material. Um ângulo só; para vários, use um shader como o acima. Combine com `visibility_range_begin`.
 - **Unity:** o último nível do `LODGroup` pode ser um quad. Para captura em vários ângulos, existem pacotes de impostor octaédrico.

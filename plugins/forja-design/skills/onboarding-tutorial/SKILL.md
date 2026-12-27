@@ -3,7 +3,7 @@ name: onboarding-tutorial
 description: Ensina o jogo jogando, com a primeira ação em segundos, uma regra por vez e sem parede de texto. Use quando as pessoas não entendem o que fazer, pulam o tutorial, desistem nos primeiros minutos, ou quando pedirem "tutorial", "primeiros minutos", "onboarding" ou "explicar os controles".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Onboarding tutorial

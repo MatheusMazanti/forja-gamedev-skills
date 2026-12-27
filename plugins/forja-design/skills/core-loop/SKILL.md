@@ -3,7 +3,7 @@ name: core-loop
 description: Projeta e testa o ciclo principal do jogo (agir, ver consequência, decidir, repetir) antes de gastar com arte e conteúdo. Use quando o jogo "não é divertido", "falta alguma coisa", a pessoa para de jogar em 3 minutos, ou quando pedirem "core loop", "mecânica principal", "game design" ou "o que faz o jogador voltar".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Core loop

@@ -3,7 +3,7 @@ name: vertical-slice
 description: Planeja o projeto em marcos jogáveis, do protótipo cinza ao lançamento, com critério de corte e de parada em cada um. Use quando pedirem "roadmap", "cronograma", "por onde começo", "MVP" ou "vertical slice", ou quando o projeto tem muitos sistemas pela metade e nada jogável.
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Vertical slice

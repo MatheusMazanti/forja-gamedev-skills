@@ -6,6 +6,12 @@
   "description": "Forja: skills de criação de jogos para agentes de IA.",
   "plugins": [
     {
+      "name": "forja-completa",
+      "source": "./plugins/forja-completa",
+      "description": "Instala todos os plugins da Forja de uma vez.",
+      "category": "pacote"
+    },
+    {
       "name": "forja-nucleo",
       "source": "./plugins/forja-nucleo",
       "description": "Comece aqui: roteador que escolhe a skill certa, tradução de pedido vago em técnica, planejamento e ciclo de trabalho do agente.",

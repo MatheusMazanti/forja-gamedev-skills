@@ -3,7 +3,7 @@ name: forja
 description: Porta de entrada da Forja. Escolhe quais skills de criação de jogos usar para um pedido e em que ordem. Use no início de qualquer trabalho de jogo, quando o pedido for amplo ("faz um jogo de", "melhora meu jogo", "por onde começo"), quando não souber qual skill se aplica, ou quando pedirem a lista de skills da Forja.
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Forja

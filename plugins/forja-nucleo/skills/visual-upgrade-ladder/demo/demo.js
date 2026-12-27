@@ -58,6 +58,7 @@ export const passos = [
 
 export function check({ etapas, depois }) {
   return [
+    { nome: 'todos os degraus foram aplicados', ok: etapas.length === passos.length, detalhe: `${etapas.length} de ${passos.length}` },
     ...etapas.map((e) => ({ nome: `${e.nome} mudou a imagem`, ok: e.dif.media > 0.004, detalhe: `${(e.dif.media * 100).toFixed(1)}% em média` })),
     { nome: 'o resultado não estourou', ok: depois.fracEstourada < 0.08, detalhe: `${(depois.fracEstourada * 100).toFixed(1)}%` },
   ];

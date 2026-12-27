@@ -57,7 +57,7 @@ m.normal_enabled = true
 m.normal_texture = normal
 ```
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity HDRP** usa o *Mask Map*: R metal, G oclusão, B máscara de detalhe, A smoothness. Um ORM do glTF não entra direto; troque os canais e inverta a roughness.
 - **Unreal:** ligue os canais R, G e B do ORM em *Ambient Occlusion*, *Roughness* e *Metallic*, com *sRGB* desmarcado.

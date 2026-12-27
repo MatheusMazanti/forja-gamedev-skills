@@ -70,7 +70,7 @@ predio.add_child(oclusor)
 
 O editor também gera oclusores a partir das malhas (*Bake Occluders* no `OccluderInstance3D`). O teste roda na CPU; muitos oclusores pequenos custam mais do que economizam.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** marque *Occluder Static* e *Occludee Static* e use *Window → Rendering → Occlusion Culling → Bake*. No Unity 6, o *GPU occlusion culling* do GPU Resident Drawer dispensa o bake.
 - **Unreal:** já faz por hardware. Para celular, veja *Precomputed Visibility Volume*.

@@ -3,7 +3,7 @@ name: web-publish
 description: Publica jogo no navegador, em itch.io ou site próprio, com build que abre rápido, caminhos certos, compressão, tela de carregamento e verificação automática. Use quando a página fica branca depois do upload, o jogo só funciona local, demora a abrir, ou quando pedirem "publicar no itch", "subir o jogo", "hospedar" ou "deploy".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script, fonte
+  forja-verificacao: script, conhecimento
 ---
 
 # Web publish

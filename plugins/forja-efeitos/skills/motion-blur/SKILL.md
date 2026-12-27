@@ -52,7 +52,7 @@ for (int i = 0; i < 12; i++) {
 
 `vpAnterior` é `projectionMatrix * matrixWorldInverse` guardada no fim do quadro anterior. `obturador` de 0,5 equivale ao obturador de 180° do cinema; a demo usa 1.
 
-### Godot, Unity e Unreal (conferido na documentação, não executado)
+### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Godot 4.8** não tem motion blur nativo. Faça com um `CompositorEffect` ou com um shader de tela que leia a profundidade e receba a matriz anterior por uniform.
 - **Unity URP:** *Motion Blur* no *Volume*. O modo *Camera and Objects* usa vetores de movimento e trata objetos que se mexem.

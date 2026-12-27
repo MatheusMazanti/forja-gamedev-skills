@@ -69,7 +69,7 @@ env.glow_bloom = 0.0   # acima de 0, a tela inteira brilha, não só o que passo
 
 Em jogo 2D, ative *Project Settings → Rendering → Viewport → HDR 2D* e use `modulate` acima de 1.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity URP:** HDR ligado no *URP Asset*, *Post Processing* ligado na câmera, *Bloom* no *Volume* com *Threshold* 1. A cor de emissão precisa ser do tipo HDR.
 - **Unreal:** multiplique a cor em *Emissive Color* por 5 a 20. O bloom padrão tem *Threshold* −1, que inclui tudo; suba para 1 se quiser controle por emissivo.

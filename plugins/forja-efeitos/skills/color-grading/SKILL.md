@@ -64,7 +64,7 @@ env.adjustment_saturation = 1.05
 
 `adjustment_color_correction` aceita também uma `Texture3D`. O Godot não lê `.cube` direto; importe a LUT como tira de imagem com o tipo *Texture3D*.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity URP:** *Color Lookup* no *Volume*, com a LUT em formato de tira (32 → 1024×32), sem compressão e sem sRGB.
 - **Unreal:** prefira os controles de *Color Grading* do *Post Process Volume*, que atuam em HDR. A LUT de 256×16 funciona, mas só em faixa SDR.

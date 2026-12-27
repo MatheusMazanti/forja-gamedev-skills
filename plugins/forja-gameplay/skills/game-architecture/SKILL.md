@@ -3,7 +3,7 @@ name: game-architecture
 description: Organiza o código do jogo separando simulação de desenho, com estados claros, eventos e dados fora do código, para o agente testar sem abrir o jogo. Use ao iniciar um projeto, quando tudo está em um arquivo só, um sistema quebra outro, ou quando pedirem "arquitetura", "ECS", "state machine", "singleton" ou "refatorar o jogo".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Game architecture

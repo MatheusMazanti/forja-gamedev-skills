@@ -55,7 +55,7 @@ material.roughness_texture = mapa
 material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 ```
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity (URP/HDRP Lit)** usa *smoothness*, o inverso: `smoothness = 1 - roughness`. No URP ela fica no alfa do mapa metálico ou da cor, conforme *Source*.
 - **Unreal** lê *Roughness* direto. Desmarque *sRGB* na textura.

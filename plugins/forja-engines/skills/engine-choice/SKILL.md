@@ -3,7 +3,7 @@ name: engine-choice
 description: Escolhe a engine ou biblioteca do jogo (Godot, Unity, Unreal, three.js, Phaser ou outra) pelo tipo de jogo, plataforma, licença e pelo quanto um agente consegue trabalhar nela. Use no início do projeto, ou quando perguntarem "qual engine usar", "Godot ou Unity", "dá para fazer no navegador" ou "vale a pena migrar".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Engine choice

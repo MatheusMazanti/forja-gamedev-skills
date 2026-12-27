@@ -3,7 +3,7 @@ name: project-memory
 description: Mantém o agente coerente entre sessões com um arquivo de contexto do jogo, contendo comandos, convenções, valores ajustados e decisões tomadas. Use ao iniciar um projeto, quando o agente repete erros, desfaz ajustes, inventa pastas, ou quando pedirem "CLAUDE.md", "AGENTS.md" ou "documentar o projeto".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Project memory

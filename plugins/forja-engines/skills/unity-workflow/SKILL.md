@@ -3,14 +3,14 @@ name: unity-workflow
 description: Orienta o agente em projetos Unity 6, com o que editar por texto, o que fazer pelo editor, testes em batchmode, cuidados com GUID e arquivos .meta. Use em qualquer projeto Unity ou C# de jogo, com "Missing script", referência perdida, NullReferenceException, compilação lenta ou teste que não roda no CI.
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Unity workflow
 
 Na Unity, o agente escreve C# muito bem e estraga cenas com facilidade. Cenas e prefabs são YAML ligados por GUID, e uma linha errada vira "Missing Script". A regra é dividir: código por texto, cena pelo editor ou por script de editor.
 
-As informações abaixo vêm da documentação oficial; a bancada da Forja não executa Unity.
+A Forja não executa Unity. Os comandos de teste seguem o manual oficial, consultado por busca; o resto é prática da área. Confirme na sua versão.
 
 ## Quando usar
 

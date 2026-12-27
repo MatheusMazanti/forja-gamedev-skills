@@ -40,7 +40,7 @@ let antes = performance.now();
 renderer.setAnimationLoop((agora) => { laco.quadro((agora - antes) / 1000 * escalaDoTempo); antes = agora; });
 ```
 
-Nas engines (conferido na documentação, não executado):
+Nas engines (não executado aqui; confirme na sua versão):
 
 - **Godot:** `_physics_process` já é fixo. Ative *Physics Interpolation* (`physics/common/physics_interpolation`, desligado por padrão no 4.8) e chame `reset_physics_interpolation()` ao teleportar.
 - **Unity:** `FixedUpdate` (padrão de 50 Hz), com *Interpolate* no `Rigidbody`. Leia entrada em `Update`.

@@ -65,7 +65,7 @@ detalhado.visibility_range_end = 60.0
 simples.visibility_range_begin = 60.0
 ```
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** `LODGroup` usa a porcentagem da altura da tela. O Unity 6 traz *Mesh LOD* automático na importação.
 - **Unreal:** Nanite faz isso por grupo de triângulos em malha estática. Para personagem e celular, gere LODs no editor da malha.

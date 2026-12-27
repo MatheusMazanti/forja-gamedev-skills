@@ -3,7 +3,7 @@ name: ci-builds
 description: Automatiza teste, exportação e entrega do jogo a cada envio, com modelos de GitHub Actions para web e Godot e orientação para Unity e Unreal. Use quando o build é feito na mão, "na minha máquina funciona", a versão publicada não é a do repositório, ou quando pedirem "CI", "GitHub Actions", "build automático" ou "export".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # CI builds

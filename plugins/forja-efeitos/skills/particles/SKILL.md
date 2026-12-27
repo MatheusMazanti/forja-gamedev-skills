@@ -81,7 +81,7 @@ material_do_quad.proximity_fade_distance = 0.3
 
 Mudar `amount` em jogo reinicia o sistema; use `amount_ratio`.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** *Particle System* (CPU) até alguns milhares e *VFX Graph* (GPU) acima disso. *Soft Particles* pede a textura de profundidade ligada no URP.
 - **Unreal:** *Niagara*, com simulação em GPU para volume e *Fixed Bounds* definidos.

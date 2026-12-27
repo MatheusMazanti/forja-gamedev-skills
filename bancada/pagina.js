@@ -42,7 +42,7 @@ function diferenca(a, b) {
   return { media: soma / n, fracMudou: mudou / n };
 }
 
-window.rodar = async ({ url, largura, altura }) => {
+window.rodar = async ({ url, largura, altura, mutante }) => {
   const demo = await import(url);
   const meta = { frames: 1, dt: 1 / 60, legendaAntes: 'antes', legendaDepois: 'depois', ...(demo.meta ?? {}) };
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, ...(meta.renderer ?? {}) });
@@ -89,7 +89,7 @@ window.rodar = async ({ url, largura, altura }) => {
   const a = await capturar(estado);
   // Demo em degraus: aplica um passo por vez e guarda a imagem de cada um.
   const etapas = [];
-  if (demo.passos) {
+  if (mutante) { /* não aplica nada: o check precisa reprovar */ } else if (demo.passos) {
     let ant = a;
     for (const { nome, fazer } of demo.passos) {
       await fazer(ctx, estado);

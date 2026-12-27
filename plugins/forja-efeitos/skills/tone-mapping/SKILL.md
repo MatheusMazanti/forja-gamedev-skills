@@ -62,7 +62,7 @@ env.tonemap_agx_contrast = 1.25
 
 O Godot não tem a curva Neutral. A interface em `CanvasLayer` já fica fora do tone mapping do 3D.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity URP:** *Tonemapping* no *Volume*, com *Neutral* ou *ACES*; exige HDR no *URP Asset*.
 - **Unreal:** a curva filmic já vem ligada. Ajuste a exposição em *Post Process Volume → Exposure*; em jogo, limite o alcance da exposição automática.

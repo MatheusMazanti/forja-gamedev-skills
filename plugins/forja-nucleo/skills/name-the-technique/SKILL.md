@@ -4,7 +4,7 @@ description: Traduz pedido vago ("deixa realista", "tá feio", "corrige o lag", 
 metadata:
   forja-origem: reel
   forja-fontes: turbo, lag, hover, rally
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Name the technique

@@ -78,7 +78,7 @@ env.fog_height_density = 0.2
 
 Para névoa só em um vale ou beco, use um nó `FogVolume`.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unreal:** *Exponential Height Fog* com *Volumetric Fog* ligado e *Volumetric Scattering Intensity* em cada luz.
 - **Unity:** o HDRP traz névoa volumétrica no *Volume*. No URP, use névoa comum mais cone aditivo, ou um passe próprio.

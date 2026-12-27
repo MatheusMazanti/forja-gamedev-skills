@@ -67,7 +67,7 @@ no.multimesh = mm           # MultiMeshInstance3D
 
 O material precisa de `vertex_color_use_as_albedo = true` para a cor aparecer.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** `Graphics.RenderMeshInstanced` ou `RenderMeshIndirect`. Para objetos comuns, o SRP Batcher já resolve muito; meça antes.
 - **Unreal:** *Hierarchical Instanced Static Mesh* e o PCG Framework para as regras. Com Nanite, instâncias já são agrupadas.

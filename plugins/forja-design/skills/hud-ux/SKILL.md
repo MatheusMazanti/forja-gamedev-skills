@@ -3,7 +3,7 @@ name: hud-ux
 description: Projeta HUD, menus e fluxo de telas que se leem de relance e funcionam com controle, toque e teclado em qualquer resolução. Use quando a interface está poluída, ninguém vê a vida baixa, o menu não funciona no controle, o texto corta em outro idioma, ou quando pedirem "HUD", "menu", "UI", "interface" ou "inventário".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # HUD and UX

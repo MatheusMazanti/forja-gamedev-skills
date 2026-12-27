@@ -3,7 +3,7 @@ name: game-brief
 description: Transforma uma ideia solta de jogo em um documento de uma página com fantasia, ciclo, pilares, escopo e o que fica de fora. Use no começo de qualquer projeto, quando disserem "quero fazer um jogo de", "tive uma ideia", "me ajuda a planejar", ou quando o projeto cresce sem direção. Produz o arquivo JOGO.md.
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Game brief

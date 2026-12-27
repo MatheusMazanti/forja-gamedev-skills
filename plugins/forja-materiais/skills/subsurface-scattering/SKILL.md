@@ -77,7 +77,7 @@ folha.backlight = Color(0.35, 0.5, 0.1)
 
 O `subsurf_scatter` do Godot é um efeito de tela e só existe no renderizador Forward+.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unreal:** *Shading Model* **Subsurface** (cera, neve), **Subsurface Profile** (pele) ou **Two Sided Foliage** (folha).
 - **Unity:** o HDRP tem *Subsurface Scattering* com *Diffusion Profile*. O URP não traz SSS no *Lit*; use a aproximação acima no Shader Graph.

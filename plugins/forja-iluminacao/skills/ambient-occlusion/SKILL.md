@@ -65,7 +65,7 @@ env.ssao_ao_channel_affect = 0.5  # combina com o AO assado do material
 
 O SSAO do Godot 4.8 só funciona nos renderizadores Forward+ e Compatibility. No Mobile, use AO assado.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity URP:** *Renderer Feature* → *Screen Space Ambient Occlusion*. *Direct Lighting Strength* baixo e *After Opaque* desligado.
 - **Unreal:** com Lumen ligado, a oclusão já faz parte da luz indireta. Não some SSAO por cima sem comparar.

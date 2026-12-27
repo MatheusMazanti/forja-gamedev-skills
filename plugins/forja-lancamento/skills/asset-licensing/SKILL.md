@@ -3,7 +3,7 @@ name: asset-licensing
 description: Controla a origem de cada imagem, som, fonte, modelo e conteúdo de IA, aponta licença incompatível e gera os créditos do jogo. Use quando baixar asset, usar gerador de IA, antes de vender ou publicar, ou quando perguntarem "posso usar isso?", "CC-BY", "licença", "direitos autorais" ou "declarar IA na Steam".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script, fonte
+  forja-verificacao: script, conhecimento
 ---
 
 # Asset licensing

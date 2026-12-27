@@ -3,14 +3,14 @@ name: unreal-workflow
 description: Orienta o agente em projetos Unreal Engine 5, com divisão entre C++ e Blueprint, macros de reflexão, testes por linha de comando e a integração oficial da Epic com agentes. Use em projeto com .uproject, erro de UHT ou de link, Blueprint que o agente não consegue ler, crash por ponteiro, ou build lento.
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento, fonte
 ---
 
 # Unreal workflow
 
 Blueprints e mapas são binários: o agente não os lê nem escreve por texto. O caminho produtivo é C++ para sistemas, com pontos de ajuste expostos, e Blueprint para montar e afinar. Para mexer no que está dentro do editor, a Epic oferece hoje um servidor MCP próprio.
 
-As informações abaixo vêm de documentação e repositórios oficiais; a bancada da Forja não executa Unreal.
+A Forja não executa Unreal. A parte da integração com agentes foi lida no repositório oficial da Epic; o resto é prática da área. Confirme na sua versão.
 
 ## Quando usar
 

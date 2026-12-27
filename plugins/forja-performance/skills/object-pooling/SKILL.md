@@ -51,7 +51,7 @@ const f = faiscas.pegar();
 faiscas.devolver(f); // depois disto, ninguém mais pode guardar referência a f
 ```
 
-### Nas engines (conferido na documentação, não executado)
+### Nas engines (não executado aqui; confirme na sua versão)
 
 - **Unity:** `UnityEngine.Pool.ObjectPool<T>`, com `collectionCheck` ligado em desenvolvimento.
 - **Godot:** não há coleta de lixo em GDScript; o custo é instanciar a cena. Guarde os nós, use `hide()`, `process_mode = PROCESS_MODE_DISABLED` e `set_deferred("disabled", true)` na colisão. Só vale para centenas por segundo.

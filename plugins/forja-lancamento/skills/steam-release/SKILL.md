@@ -3,7 +3,7 @@ name: steam-release
 description: Conduz o lançamento na Steam com prazos, página, envio do build, revisão, demo e lista final, contando os períodos obrigatórios de trás para a frente. Use quando pedirem "lançar na Steam", "Steamworks", "SteamPipe", "wishlist", "Next Fest" ou "quanto tempo leva para publicar".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Steam release

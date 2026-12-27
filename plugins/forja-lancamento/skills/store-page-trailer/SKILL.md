@@ -3,7 +3,7 @@ name: store-page-trailer
 description: Prepara página de loja, capsule, capturas e trailer que mostram o jogo em segundos, com os tamanhos aceitos pela Steam. Use quando pedirem "página da Steam", "capsule", "trailer", "descrição da loja", "screenshots" ou quando muita gente visita e pouca gente adiciona à lista de desejos.
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Store page and trailer

@@ -28,11 +28,11 @@ Consultado em 27/12/2026. Confira o repositório antes de instalar; este mercado
 | Ferramenta | Oficial | Comunidade |
 |---|---|---|
 | Unreal | plugin da Epic, `EpicGames/unreal-engine-skills-for-claude-code-plugin`, descrito como experimental | várias |
-| Unity | servidor MCP da Unity, relatado como beta | `CoplayDev/unity-mcp` (MIT, versão 10.4.0 de 27/12/2026) |
+| Unity | em mudança: guias dizem que o servidor do pacote *AI Assistant* foi descontinuado em favor do Unity CLI (`unity mcp`) | `CoplayDev/unity-mcp` (MIT, versão 10.4.0 de 27/12/2026) |
 | Blender | servidor do Blender Lab, relatado para o Blender 5.1 ou mais novo | `blender-mcp` |
 | Godot | não encontramos um oficial | `Coding-Solo/godot-mcp`, `hi-godot/godot-ai` |
 
-Lemos os repositórios da Epic e da CoplayDev. Os demais vêm de resultados de busca.
+Lemos os repositórios da Epic e da CoplayDev. Os demais vêm de resultados de busca, sem confirmação na página oficial.
 
 ## Como fazer
 

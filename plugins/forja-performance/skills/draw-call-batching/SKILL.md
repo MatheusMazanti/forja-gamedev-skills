@@ -61,7 +61,7 @@ Na demo, 784 chamadas viraram 2, com imagem idêntica. Todas as geometrias preci
 
 Cenário parado: `mergeGeometries(listaDeGeometrias)` de `three/addons/utils/BufferGeometryUtils.js`, com `applyMatrix4` antes.
 
-### Godot, Unity e Unreal (conferido na documentação, não executado)
+### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Godot 4.8:** o Forward+ e o Mobile agrupam sozinhos malhas idênticas com o mesmo material; em 2D, itens que dividem textura são agrupados. Compartilhe `Mesh` e `Material` como recurso, sem duplicar por nó. Para o resto, `MultiMesh`.
 - **Unity URP:** o SRP Batcher agrupa por shader, não por material, e barateia cada chamada em vez de reduzir o número. Usar `MaterialPropertyBlock` tira o objeto dele. *Static Batching* funde o que está marcado como estático.

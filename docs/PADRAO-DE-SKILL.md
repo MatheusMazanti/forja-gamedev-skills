@@ -31,12 +31,12 @@ description: O que faz, em uma frase. Use quando <sintoma que a pessoa descreve>
 metadata:
   forja-origem: reel            # reel | complementar
   forja-fontes: turbo, rally    # só para origem reel
-  forja-verificacao: demo, godot # demo | godot | script | fonte
+  forja-verificacao: demo, godot # demo | godot | script | fonte | conhecimento
 ---
 ```
 
 - `description` tem de 120 a 500 caracteres. É a única parte que o agente vê antes de decidir abrir a skill. Coloque nela as palavras que a pessoa digita, inclusive as leigas ("tá travando", "parece de plástico"). Não use dois-pontos seguido de espaço: quebra o YAML.
-- `forja-verificacao` diz o que foi **executado**. `demo`, `godot` e `script` exigem o arquivo correspondente. `fonte` quer dizer que a afirmação foi conferida na documentação ou no repositório oficial.
+- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o arquivo correspondente existe. `fonte`: conferido no código, no repositório ou no pacote oficial. `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
 
 ## Seções, nesta ordem
 
@@ -55,7 +55,7 @@ São obrigatórias, com esse título exato: Quando usar, Peça assim, Como fazer
 ## Código
 
 - Todo código de three.js do `SKILL.md` precisa ter rodado na demo. Todo GDScript precisa ter passado pelo `teste.gd`. Versões de referência: three.js 0.188 e Godot 4.8.
-- Código de Unity, Unreal e Roblox não roda na bancada. Escreva só o que você confirmou na documentação oficial e diga isso no texto ("conferido na documentação, não executado").
+- Código e menus de Unity e Unreal não rodam na bancada. Marque o trecho com "não executado aqui; confirme na sua versão". Só escreva "conferido na documentação" se você abriu a página.
 - Identificadores em português ou inglês, desde que consistentes no arquivo. Nomes de API como são.
 - Comentário explica o motivo, não a sintaxe.
 

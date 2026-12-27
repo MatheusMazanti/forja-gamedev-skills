@@ -3,7 +3,7 @@ name: human-playtest
 description: Organiza teste com pessoas de verdade, com roteiro, o que observar, perguntas que não induzem e como transformar o que se viu em mudanças. Use quando o jogo já dá para jogar e é preciso saber se é bom, quando chegou feedback contraditório, ou quando pedirem "playtest", "feedback", "testar com jogadores" ou "beta".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Human playtest

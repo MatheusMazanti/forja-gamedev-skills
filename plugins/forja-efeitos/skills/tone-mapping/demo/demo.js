@@ -34,8 +34,9 @@ export function measure({ THREE, renderer, scene, camera, width, height }) {
   return r;
 }
 
-export function check({ depois }) {
+export function check({ antes, depois }) {
   return [
+    { nome: 'a imagem final perdeu o branco chapado', ok: depois.fracEstourada < antes.fracEstourada * 0.6, detalhe: `${(antes.fracEstourada * 100).toFixed(1)}% → ${(depois.fracEstourada * 100).toFixed(1)}% dos pixels` },
     { nome: 'sobra detalhe onde antes era branco', ok: depois.canalEstouradoACES < depois.canalEstouradoCorte * 0.5, detalhe: `canal no máximo: corte ${depois.canalEstouradoCorte}%, ACES ${depois.canalEstouradoACES}%, AgX ${depois.canalEstouradoAgX}%, Neutral ${depois.canalEstouradoNeutral}%` },
     { nome: 'saturação por curva', ok: depois.saturacaoAgX < depois.saturacaoACES, detalhe: `ACES ${depois.saturacaoACES}, AgX ${depois.saturacaoAgX}, Neutral ${depois.saturacaoNeutral}` },
   ];

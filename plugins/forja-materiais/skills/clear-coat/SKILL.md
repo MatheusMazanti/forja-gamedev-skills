@@ -56,7 +56,7 @@ material.clearcoat = 1.0
 material.clearcoat_roughness = 0.04
 ```
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity URP:** shader *Complex Lit*, opção *Clear Coat*. O *Lit* comum não tem a camada.
 - **Unreal:** *Shading Model = Clear Coat*, que libera as entradas *Clear Coat* e *Clear Coat Roughness*.

@@ -10,7 +10,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 ORIGENS = {"reel", "complementar"}
-VERIFICACOES = {"demo", "script", "godot", "fonte"}
+VERIFICACOES = {"demo", "script", "godot", "fonte", "conhecimento"}
 FONTES = {"turbo", "lag", "hover", "rally", "cinco-ferramentas", "sculta", "talos"}
 SECOES = ["Quando usar", "Peça assim", "Como fazer", "Verifique", "Armadilhas", "Skills vizinhas"]
 MAX_LINHAS = 260
@@ -127,7 +127,7 @@ def validar_skill(arq, nomes):
     vizinhas = prosa.split("## Skills vizinhas")[-1] if "Skills vizinhas" in titulos else ""
     nao_e = re.search(r"\*\*Não é esta skill:\*\*(.*?)(?:\n\n|\Z)", prosa, re.S)
     for ref in re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)*)`", vizinhas + (nao_e.group(1) if nao_e else "")):
-        if ref not in nomes:
+        if ref not in nomes and not (RAIZ / "plugins" / ref).is_dir():
             erro(onde, f"cita skill inexistente: {ref}")
 
 
@@ -152,7 +152,11 @@ def validar_plugins():
             erro(d.name, "plugin fora do marketplace.json")
         elif listados[d.name]["description"] != dados["description"]:
             erro(d.name, "descrição diferente entre plugin.json e marketplace.json")
-        if not list((d / "skills").glob("*/SKILL.md")):
+        if "dependencies" in dados:  # pacote que só reúne os outros
+            outros = {x.name for x in (RAIZ / "plugins").iterdir() if x.is_dir()} - {d.name}
+            if set(dados["dependencies"]) != outros:
+                erro(d.name, f"dependências diferentes dos plugins existentes: {sorted(set(dados['dependencies']) ^ outros)}")
+        elif not list((d / "skills").glob("*/SKILL.md")):
             erro(d.name, "plugin sem skills")
 
 

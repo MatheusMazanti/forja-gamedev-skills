@@ -3,7 +3,7 @@ name: bug-hunting
 description: Encontra a causa de defeito difícil de jogo com reprodução, hipótese, medição e bisseção, em vez de tentativa e erro. Use quando o erro é intermitente, "às vezes acontece", o agente já tentou corrigir duas vezes, o jogo fecha sozinho, há NaN, memória crescendo, ou quando pedirem "debug" ou "achar o bug".
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Bug hunting

@@ -59,7 +59,7 @@ no.visibility_range_end = 120.0          # some depois de 120 m
 no.visibility_range_end_margin = 10.0    # folga contra piscar na fronteira
 ```
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** `Graphics.RenderMeshInstanced` descarta o lote inteiro pelos `worldBounds`; divida você mesmo. `Renderer.localBounds` ajusta limites de malha deformada.
 - **Unreal:** *Hierarchical Instanced Static Mesh* divide sozinho. *Bounds Scale* aumenta a caixa de quem é deformado por material.

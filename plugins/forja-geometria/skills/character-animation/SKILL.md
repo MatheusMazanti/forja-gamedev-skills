@@ -47,7 +47,7 @@ mistura = suavizar(mistura, alvo, 0.08, dt);
 - **Unity:** `Animator` com Blend Tree, Animation Rigging para IK, *Animation Events* para passos.
 - **Unreal:** Motion Matching ou State Machine, Control Rig e *Anim Notify*.
 
-Os nomes acima são da documentação de cada engine; o script é o que foi executado.
+Só o script foi executado. Confirme os nomes na versão da sua engine.
 
 ## Root motion ou código?
 

@@ -60,7 +60,7 @@ gi.texel_scale = 1.0
 
 O bake é feito no editor, no botão *Bake Lightmaps*, com o nó `LightmapGI` selecionado, e exige GPU. Objetos móveis recebem a luz das sondas que o próprio nó gera.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** luz em modo *Baked* ou *Mixed*, objetos com *Contribute GI*, *Generate Lightmap UVs* na importação e *Light Probe Group* ou *Adaptive Probe Volumes* para os móveis.
 - **Unreal:** luz *Static* e GPU Lightmass. Com Lumen ligado, o lightmap é ignorado: escolha um dos dois.

@@ -3,7 +3,7 @@ name: agent-build-loop
 description: Define o ciclo do agente ao construir jogo, com passo pequeno, execução real, captura de tela, leitura de erros e só então a próxima mudança. Use em qualquer tarefa de implementação de jogo, quando o agente diz que terminou sem ter rodado, quebra o que funcionava, ou anda em círculos corrigindo o mesmo erro.
 metadata:
   forja-origem: complementar
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Agent build loop

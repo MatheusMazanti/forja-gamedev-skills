@@ -2,6 +2,7 @@
 // Executa demo/demo.js das skills num Chromium sem janela e grava antes/depois.
 // Uso: node bancada/visual.mjs <skill>... | --todas  [--saida DIR] [--tamanho 640x360] [--gravar] [--json]
 //   --gravar atualiza demo/antes-depois.jpg dentro da skill (imagem versionada).
+//   --mutante desliga a técnica e exige que o check reprove: é o teste do teste.
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -42,16 +43,17 @@ const resumo = await emParalelo(alvo, 3, async (s) => {
     await pagina.waitForFunction('window.pronto === true', null, { timeout: 30000 });
     const url = '/' + relative(RAIZ, join(s.dir, 'demo', 'demo.js')).split(sep).join('/');
     r = await Promise.race([
-      pagina.evaluate((a) => window.rodar(a), { url, largura, altura }),
+      pagina.evaluate((a) => window.rodar(a), { url, largura, altura, mutante: !!op.mutante }),
       new Promise((_, rej) => setTimeout(() => rej(new Error('passou de 90 s')), 90000)),
     ]);
   } catch (e) { erros.push(e.message); }
   await pagina.close();
   if (r) erros.push(...r.erros);
   if (r && !r.checks.length) erros.push('a demo não define nenhum check()');
-  const ok = !!r && !erros.length && r.checks.every((c) => c.ok);
+  // Sem a técnica, uma demo honesta reprova (ou quebra, se o check depende do que apply cria).
+  const passou = !!r && !erros.length && r.checks.every((c) => c.ok), ok = op.mutante ? !passou : passou;
   let item = { skill: s.nome, ok, erros };
-  if (r) {
+  if (r && !op.mutante) {
     const dir = join(saida, s.nome);
     await mkdir(dir, { recursive: true });
     const b = (d) => Buffer.from(d.split(',')[1], 'base64');
@@ -63,7 +65,8 @@ const resumo = await emParalelo(alvo, 3, async (s) => {
     if (op.gravar && ok) await writeFile(join(s.dir, 'demo', 'antes-depois.jpg'), b(r.imagens.painel));
     item = { skill: s.nome, ok, ...dados, erros };
   }
-  if (!op.json) {
+  if (!op.json && op.mutante) console.log(`${ok ? 'OK    reprovou sem a técnica:' : 'FALHA passou mesmo sem a técnica:'} ${s.nome}`);
+  else if (!op.json) {
     linhas.push(`${ok ? 'OK   ' : 'FALHA'} ${s.nome}`);
     for (const c of r?.checks ?? []) linhas.push(`        ${c.ok ? '✓' : '✗'} ${c.nome}${c.detalhe ? ` (${c.detalhe})` : ''}`);
     for (const e of erros) linhas.push(`        ! ${e.split('\n')[0].slice(0, 300)}`);
@@ -75,5 +78,5 @@ const falhas = resumo.filter((x) => !x.ok).length;
 await navegador.close();
 servidor.close();
 if (op.json) console.log(JSON.stringify(resumo, null, 2));
-else console.log(`\n${alvo.length - falhas}/${alvo.length} demos visuais passaram. Imagens em ${saida}`);
+else console.log(op.mutante ? `\n${alvo.length - falhas}/${alvo.length} demos reprovam sem a técnica.` : `\n${alvo.length - falhas}/${alvo.length} demos visuais passaram. Imagens em ${saida}`);
 process.exit(falhas ? 1 : 0);

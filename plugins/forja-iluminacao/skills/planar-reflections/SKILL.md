@@ -93,7 +93,7 @@ sonda.update_mode = ReflectionProbe.UPDATE_ONCE
 
 O material precisa de roughness baixa para o SSR aparecer. Para planar de verdade, posicione uma segunda `Camera3D` espelhada em um `SubViewport` e use a textura dele no shader da pista.
 
-### Unreal (conferido na documentação, não executado)
+### Unreal (não executado aqui; confirme na sua versão)
 
 O ator *Planar Reflection* exige ativar *Support global clip plane for Planar Reflections* nas configurações do projeto, com custo em toda a cena. Com Lumen, teste os reflexos dele antes.
 

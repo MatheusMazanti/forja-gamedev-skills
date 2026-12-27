@@ -63,7 +63,7 @@ Para o desvio, ligue `avoidance_enabled`, atribua `agente.velocity = velocidade_
 
 `recast-navigation` 0.44.0 (MIT) traz Recast, Detour e DetourCrowd em WebAssembly, com `@recast-navigation/three` para gerar a partir de malhas do three.js.
 
-### Unity e Unreal (conferido na documentação, não executado)
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** pacote *AI Navigation*, com `NavMeshSurface`, `NavMeshAgent` e `NavMeshObstacle` com *Carve*.
 - **Unreal:** *Nav Mesh Bounds Volume* e *Detour Crowd AI Controller* para multidão.
