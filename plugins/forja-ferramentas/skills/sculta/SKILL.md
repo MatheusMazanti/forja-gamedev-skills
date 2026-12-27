@@ -31,7 +31,7 @@ Lido no repositório oficial em 27/12/2026, versão 0.5.1. Nada foi executado aq
 | 1,7 MB contra 953 MB do Blender | **Desatualizada.** O README atual fala em 5,7 a 7,2 MB nativo e 2,96 MB em WebAssembly. Continua muito menor. |
 | ~80 vezes mais rápido para abrir e exportar | Declarada pelo projeto: 15,3 ms contra 1.306,8 ms, no conjunto de testes dele. |
 | 3,5 vezes menos tokens | Declarada pelo projeto, média de 12 modelos. |
-| Claude Haiku de 4/6 para 6/6 | **Comparação torta.** No relatório do projeto, na primeira tentativa o Haiku acertou 4 de 6 com bpy e 3 de 6 com Sculta. Em até três tentativas, 5 de 6 e 6 de 6. O ganho aparece ao corrigir, não de primeira. |
+| Claude Haiku de 4/6 para 6/6 | Bate com o README, e pede contexto. Na primeira medição, o Haiku acertou de primeira 4 de 6 com bpy e **3 de 6** com Sculta. A ferramenta foi então corrigida e testada de novo nas mesmas 6 peças: 6 de 6. É pouca amostra, e a correção foi feita olhando para ela. |
 | Memória de 223 para 14 MB | Compatível com o README (6 a 14 MB). |
 | Grátis | Sim, com licença **GPL-3.0 ou posterior**, que o vídeo não cita. |
 | 18 mil estrelas em 10 dias | Não confirmada. |

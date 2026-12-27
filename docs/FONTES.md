@@ -79,7 +79,7 @@ Faltava ao vídeo o passo zero: descobrir o gargalo. Virou `performance-triage`.
 | Recast faz os inimigos acharem caminho, até em multidão | ✔ | já está dentro de Unity, Unreal e Godot; não é preciso instalar | `recast-navigation` |
 | "Entrega as cinco ao Claude e ele monta o jogo" | ✖ | cada uma pede configuração, e várias só servem ao Godot. Juntar as cinco sem precisar piora o projeto | `engine-choice` |
 | Sculta tem 1,7 MB e é 80 vezes mais rápido | ◐ | hoje são 5,7 a 7,2 MB; a velocidade é teste do próprio projeto | `sculta` |
-| Com Sculta, o modelo barato vai de 4/6 a 6/6 | ✖ | compara a primeira tentativa de um com a terceira do outro | `sculta` |
+| Com Sculta, o modelo barato vai de 4/6 a 6/6 | ◐ | está no README do projeto. Antes da correção eram 3/6; o 6/6 veio de um novo teste nas mesmas 6 peças | `sculta` |
 | Sculta é grátis | ◐ | sim, sob GPL-3.0: cuidado ao embutir no jogo | `sculta` |
 | 18 mil estrelas em 10 dias | não confirmada | | `sculta` |
 | Talos deixa agentes criarem e testarem jogos | ◐ | acesso por convite, código fechado, termos comerciais contraditórios nas reportagens | `talos-engine` |
