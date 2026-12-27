@@ -1,0 +1,70 @@
+---
+name: effekseer
+description: Usa o editor livre Effekseer para explosões, magias, golpes e rastros em camadas, tocando o efeito em Godot, Unity, Unreal ou web. Use quando a explosão pede várias camadas sincronizadas, há um artista de VFX na equipe, ou quando pedirem "Effekseer", "efeito de magia", "slash" ou "VFX pronto".
+metadata:
+  forja-origem: reel
+  forja-fontes: cinco-ferramentas
+  forja-verificacao: fonte
+---
+
+# Effekseer
+
+Effekseer é um editor de efeitos visuais de código aberto (MIT), com programa próprio e plugins para as engines. O efeito é desenhado fora do jogo, com linha do tempo e curvas, e tocado com uma linha de código. O editor é visual: um agente de IA integra e dispara os efeitos bem, mas não os desenha tão bem quanto uma pessoa olhando a tela.
+
+## Quando usar
+
+- Efeito com muitas camadas: clarão, anel, faísca, fumaça, distorção.
+- O mesmo efeito precisa funcionar em mais de uma engine.
+- Alguém da equipe vai desenhar, ou você vai partir dos exemplos que acompanham a ferramenta.
+
+**Não é esta skill:** poeira, chuva, faísca simples (`particles`: o sistema nativo basta e não traz dependência); sentir o impacto (`game-feel`: som, pausa e tremor contam mais que o efeito).
+
+## Peça assim
+
+> Integre o Effekseer em **[projeto Godot 4]**: instale o plugin, importe **[explosao.efkefc]** e crie uma função `tocar_efeito(nome, posicao, escala)` que reaproveita emissores. Pré-carregue os efeitos no início da fase. Dispare em **[morte de inimigo]**. Limite de **[12]** efeitos simultâneos. Teste no renderizador que o jogo usa.
+
+## Como fazer
+
+1. **Decida se precisa.** Uma dependência nativa pesa em exportação e atualização. Para três efeitos simples, fique no sistema da engine.
+2. **Instale o plugin.** No Godot, copie `addons/effekseer` da release de `EffekseerForGodot4` (1.80.7 em 27/12/2026) e ative em *Plugins*. O arquivo de extensão declara Godot 4.2 ou mais novo e traz binários para Windows, Linux, macOS, iOS, Android e web.
+3. **Comece por um exemplo** e altere cor, escala e tempo.
+4. **Componha pelo tempo:** clarão em 0 a 50 ms, forma principal até 200 ms, restos até 1 s. O jogador lê o clarão; o resto é acabamento.
+5. **Pré-carregue.** O primeiro uso carrega texturas e trava um quadro.
+6. **Reaproveite emissores** e limite os simultâneos.
+
+## Código
+
+### Godot 4 (API lida no código do plugin, não executada)
+
+```gdscript
+var emissor := EffekseerEmitter3D.new()
+emissor.effect = preload("res://efeitos/explosao.efkefc")
+add_child(emissor)
+emissor.play()
+# outros métodos expostos: stop(), stop_root(), is_playing(), set_dynamic_input(i, valor), send_trigger(i)
+```
+
+`set_dynamic_input` recebe valores do jogo, como carga do golpe. `send_trigger` avança o efeito, por exemplo do carregamento para o disparo. Existe também `EffekseerEmitter2D`.
+
+### Outras engines
+
+Há plugins oficiais para Unity, Unreal e WebGL na organização do projeto. Confira a versão da engine suportada antes de adotar.
+
+## Verifique
+
+- Dispare 12 efeitos juntos e meça o quadro. Olhe a sobreposição de transparência.
+- O primeiro disparo da fase não engasga.
+- Exporte cedo para cada plataforma. Plugin nativo falha na exportação, não no editor.
+- O efeito é lido em 0,2 s, com o jogo em movimento.
+
+## Armadilhas
+
+- **Efeito fora de escala:** o editor usa a própria unidade. Ajuste `scale` no emissor e padronize.
+- **Tone mapping e bloom do jogo** mudam as cores do editor. Ajuste dentro da engine.
+- **Pacotes de efeito baixados** têm licença própria, separada da licença MIT da ferramenta. Veja `asset-licensing`.
+
+## Skills vizinhas
+
+`particles` é a alternativa nativa. `game-feel` coordena o disparo com som e câmera. `object-pooling` guarda os emissores.
+
+Fontes: [effekseer.github.io](https://effekseer.github.io) e [EffekseerForGodot4](https://github.com/effekseer/EffekseerForGodot4).

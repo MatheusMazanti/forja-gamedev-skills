@@ -1,0 +1,93 @@
+---
+name: sculta
+description: Avalia e usa o Sculta, motor de modelagem 3D em Rust feito para agentes, para gerar por texto peças rígidas como caixas, engrenagens, armas e props mecânicos em GLB. Use quando pedirem "Sculta", "modelar 3D por código", "gerar prop", "alternativa ao bpy" ou quando o script de Blender do agente quebra.
+metadata:
+  forja-origem: reel
+  forja-fontes: sculta
+  forja-verificacao: fonte
+---
+
+# Sculta
+
+O Sculta troca o script longo de Blender por uma linha encadeada (`box | bevel | cut`) e recusa malha aberta. Para um agente, isso importa: ele seleciona "arestas verticais" em vez de adivinhar o índice do vértice. O projeto é real e ativo, mas novo, e parte dos números do vídeo já não vale.
+
+## Quando usar
+
+- Props rígidos: caixote, peça de máquina, móvel, arma, placa, engrenagem, kit modular.
+- Muitas variações paramétricas da mesma peça.
+
+**Não é esta skill:** personagem, criatura, roupa, planta (`asset-pipeline-3d`, com escultura ou gerador); rig e animação (`character-animation`); embutir a ferramenta dentro do jogo (veja a licença).
+
+## Peça assim
+
+> Modele **[um caixote de munição]** com o Sculta, em metros, eixo Z para cima: **[1,2 × 0,6 × 0,5 m]**, quinas verticais chanfradas em 4 cm, tampa separada, alças laterais e 6 parafusos. Peças nomeadas e materiais por peça. Exporte GLB com a cena inteira e um PNG de 4 vistas. Olhe a imagem, corrija proporções e repita até 3 vezes. Informe triângulos e dimensões.
+
+## O que o vídeo diz e o que encontramos
+
+Lido no repositório oficial em 27/12/2026, versão 0.5.1. Nada foi executado aqui.
+
+| Alegação do vídeo | Situação |
+|---|---|
+| 1,7 MB contra 953 MB do Blender | **Desatualizada.** O README atual fala em 5,7 a 7,2 MB nativo e 2,96 MB em WebAssembly. Continua muito menor. |
+| ~80 vezes mais rápido para abrir e exportar | Declarada pelo projeto: 15,3 ms contra 1.306,8 ms, no conjunto de testes dele. |
+| 3,5 vezes menos tokens | Declarada pelo projeto, média de 12 modelos. |
+| Claude Haiku de 4/6 para 6/6 | O relatório do projeto traz resultados mistos: em outra tabela, o mesmo modelo ficou em 5/6 com bpy e 4/5 com Sculta. |
+| Memória de 223 para 14 MB | Compatível com o README (6 a 14 MB). |
+| Grátis | Sim, com licença **GPL-3.0 ou posterior**, que o vídeo não cita. |
+| 18 mil estrelas em 10 dias | Não confirmada. |
+
+Todos os testes de desempenho são do próprio autor. Trate como promissores, não como provados.
+
+**Licença.** Usar a ferramenta para gerar modelos é uso comum de programa GPL. Colocar o motor (binário ou WASM) dentro de um jogo fechado é outra coisa e pode obrigar a abrir o código. Se for esse o plano, consulte alguém da área jurídica.
+
+## Como fazer
+
+1. **Use só o repositório oficial**, `wrong-nebula/sculta`, e o pacote `sculta-3d` no npm. Há dezenas de cópias com o mesmo nome.
+2. **Fixe a versão** (`sculta-3d@0.5.1`). O projeto muda toda semana.
+3. **Restrinja a pasta.** No servidor MCP, passe `--root` com a pasta do projeto.
+4. **Não peça ao agente para executar o instalador direto da internet** (`curl | sh`). Baixe, leia e só então rode.
+5. **Descreva em peças reais**, com medidas, material por peça e nome.
+6. **Repita olhando.** Malha fechada não quer dizer bonita: renderize, veja, corrija.
+7. **Confira o eixo.** O Sculta usa Z para cima; Godot e three.js usam Y.
+
+## Exemplo
+
+Receita publicada pelo projeto:
+
+```text
+enclosure = box(3.0, 2.0, 1.0, z0=0)
+  | bevel(vertical, 0.2, segs=3)
+  | shell(0.15, open_top=true)
+  | mat("anodized_teal", color=(0.18, 0.56, 0.60), metallic=0.7, roughness=0.35)
+```
+
+```json
+{ "mcpServers": { "sculta": { "command": "npx",
+  "args": ["-y", "-p", "sculta-3d@0.5.1", "sculta-mcp", "--root", "./modelos"] } } }
+```
+
+Regras que a documentação destaca: faça o `bevel` antes do `shell`; o cortador precisa ser mais alto que a peça; sem a opção de cena (`--scene` ou `scene: true`), só a última peça é exportada.
+
+## Alternativas
+
+- **bpy** (Blender por script): cobre tudo, inclusive orgânico, UV e animação. Para o agente errar menos, selecione por posição ou nome, nunca por índice, e valide a malha no fim.
+- **Geometria por código na engine:** para até umas 20 peças simples, veja `high-poly-hero`.
+
+## Verifique
+
+- Dimensões do GLB na engine iguais às pedidas, em metros.
+- Malha fechada, com as normais para fora, e contagem de triângulos dentro do orçamento.
+- UV: se a peça vai receber textura desenhada, confira antes de aprovar.
+- O modelo não é uma pilha de primitivas: compare a silhueta com uma foto de referência.
+
+## Armadilhas
+
+- **Parar na primeira malha válida.** Fechada e feia ainda é feia.
+- **Colisão com a malha visual.** Gere uma forma simples separada.
+- **Depender de um projeto de poucas semanas** no caminho crítico. Guarde os GLB gerados, não só o script.
+
+## Skills vizinhas
+
+`asset-pipeline-3d` recebe o GLB. `engine-mcp` trata de segurança em servidores MCP. `trim-sheets` dá textura às peças.
+
+Fonte: [github.com/wrong-nebula/sculta](https://github.com/wrong-nebula/sculta).
