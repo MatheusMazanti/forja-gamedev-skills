@@ -72,7 +72,7 @@ São obrigatórias, com esse título exato: Quando usar, Peça assim, Como fazer
 | `measure(ctx, estado)` | opcional, devolve números extras |
 | `check({ antes, depois, dif, pxAntes, pxDepois, width, height })` | devolve `[{ nome, ok, detalhe }]` |
 
-`ctx` traz `THREE`, `renderer`, `scene`, `camera`, `width`, `height`, `rng` (com semente), `addon('postprocessing/EffectComposer.js')` e `render`, que você troca para usar um composer. As métricas já trazem `luzMedia`, `luzDesvio`, `luzMax`, `fracEstourada`, `fracPreta`, `saturacao`, `chamadas`, `triangulos`, `texturas` e `programas`.
+`ctx` traz `THREE`, `renderer`, `scene`, `camera`, `width`, `height`, `rng` (com semente), `addon('postprocessing/EffectComposer.js')`, `util` (ruído, texturas, normal e céu HDR procedurais, em `bancada/util.js`) e `render`, que você troca para usar um composer. As métricas já trazem `luzMedia`, `luzDesvio`, `luzMax`, `fracEstourada`, `fracPreta`, `saturacao`, `chamadas`, `triangulos`, `texturas` e `programas`.
 
 - O antes e o depois usam a mesma câmera e a mesma cena. Se duas coisas mudam, a imagem não prova nada.
 - O `check` precisa reprovar se a técnica não funcionar. Teste isso: comente a linha principal do `apply` e veja a falha.

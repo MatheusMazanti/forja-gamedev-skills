@@ -1,5 +1,6 @@
 // Lado do navegador: monta a cena, captura "antes", aplica a técnica, captura "depois".
 import * as THREE from 'three';
+import * as util from './util.js';
 
 /** Gerador pseudoaleatório com semente (mulberry32): a mesma demo gera sempre a mesma imagem. */
 export function criarRng(semente = 1) {
@@ -57,7 +58,7 @@ window.rodar = async ({ url, largura, altura }) => {
   const camera = new THREE.PerspectiveCamera(50, largura / altura, 0.1, 500);
   camera.position.set(0, 2, 6);
   camera.lookAt(0, 0.5, 0);
-  const ctx = { THREE, renderer, scene, camera, width: largura, height: altura, rng: criarRng(7), criarRng,
+  const ctx = { THREE, renderer, scene, camera, width: largura, height: altura, rng: criarRng(7), criarRng, util,
     tempo: 0, addon: (p) => import(`three/addons/${p}`),
     render: null };
   ctx.render = () => renderer.render(ctx.scene, ctx.camera);
@@ -65,6 +66,7 @@ window.rodar = async ({ url, largura, altura }) => {
   const capturar = async (estado) => {
     ctx.tempo = 0;
     let ms = 0;
+    ctx.render(0); // aquecimento: compila shaders e converte o ambiente (PMREM) fora da contagem
     for (let f = 0; f < meta.frames; f++) {
       ctx.tempo = f * meta.dt;
       demo.update?.(ctx, estado, ctx.tempo, meta.dt);
