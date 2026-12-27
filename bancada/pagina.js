@@ -87,13 +87,23 @@ window.rodar = async ({ url, largura, altura }) => {
 
   const estado = (await demo.setup(ctx)) ?? {};
   const a = await capturar(estado);
-  await demo.apply(ctx, estado);
+  // Demo em degraus: aplica um passo por vez e guarda a imagem de cada um.
+  const etapas = [];
+  if (demo.passos) {
+    let ant = a;
+    for (const { nome, fazer } of demo.passos) {
+      await fazer(ctx, estado);
+      const c = await capturar(estado);
+      etapas.push({ nome, canvas: c.canvas, dif: diferenca(ant.px, c.px), ...estatisticas(c.px) });
+      ant = c;
+    }
+  } else await demo.apply(ctx, estado);
   const d = await capturar(estado);
 
   const antes = { ...estatisticas(a.px), ...a.metricas };
   const depois = { ...estatisticas(d.px), ...d.metricas };
   const dif = diferenca(a.px, d.px);
-  const checks = (demo.check?.({ antes, depois, dif, pxAntes: a.px, pxDepois: d.px, width: largura, height: altura }) ?? [])
+  const checks = (demo.check?.({ antes, depois, dif, etapas, pxAntes: a.px, pxDepois: d.px, width: largura, height: altura }) ?? [])
     .map((c) => ({ nome: c.nome, ok: !!c.ok, detalhe: String(c.detalhe ?? '') }));
 
   // Painel lado a lado para o README e para o agente olhar.
@@ -108,7 +118,16 @@ window.rodar = async ({ url, largura, altura }) => {
     g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x + 10, 10, w, 30);
     g.fillStyle = '#fff'; g.fillText(t, x + 20, 26);
   });
-  return { meta: { titulo: meta.titulo }, antes, depois, dif, checks, erros,
+  if (etapas.length) { // tira: "antes" e cada degrau, em grade de 3 colunas
+    const quadros = [{ nome: meta.legendaAntes, canvas: a.canvas }, ...etapas], col = 3, lw = largura * 0.75, lh = altura * 0.75;
+    p.width = col * lw + (col - 1) * 4; p.height = Math.ceil(quadros.length / col) * (lh + 4) - 4;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, p.width, p.height); g.font = '600 17px sans-serif'; g.textBaseline = 'middle';
+    quadros.forEach((q, i) => {
+      const x = (i % col) * (lw + 4), y = Math.floor(i / col) * (lh + 4), t = `${i || ''}${i ? '. ' : ''}${q.nome}`;
+      g.drawImage(q.canvas, x, y, lw, lh); g.fillStyle = 'rgba(0,0,0,.68)'; g.fillRect(x + 8, y + 8, g.measureText(t).width + 18, 27); g.fillStyle = '#fff'; g.fillText(t, x + 17, y + 22);
+    });
+  }
+  return { meta: { titulo: meta.titulo }, etapas: etapas.map(({ canvas, ...e }) => e), antes, depois, dif, checks, erros,
     imagens: { antes: a.canvas.toDataURL('image/png'), depois: d.canvas.toDataURL('image/png'), painel: p.toDataURL('image/jpeg', 0.82) } };
 };
 window.pronto = true;

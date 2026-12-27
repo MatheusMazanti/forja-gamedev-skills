@@ -2,7 +2,7 @@
 export const meta = { titulo: 'Motion blur', legendaAntes: 'sem motion blur', legendaDepois: 'motion blur por velocidade', frames: 3 };
 const VEL = 160 / 3.6;
 
-const BLUR = /* glsl */`
+export const BLUR = /* glsl */`
 varying vec2 vUv; uniform sampler2D cor, prof, mascara; uniform mat4 invVP, vpAnterior; uniform float obturador;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 void main(){

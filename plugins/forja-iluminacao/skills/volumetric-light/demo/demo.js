@@ -1,7 +1,7 @@
 // Entardecer na floresta: névoa baixa e o facho dos faróis visto no ar.
 export const meta = { titulo: 'Volumetric light', legendaAntes: 'ar vazio', legendaDepois: 'névoa + facho dos faróis' };
 
-const NEVOA = /* glsl */`
+export const NEVOA = /* glsl */`
 varying vec2 vUv; uniform sampler2D cor, prof; uniform mat4 projInv, camMundo; uniform vec3 camPos, corNevoa, corLuz;
 uniform vec3 farol[2]; uniform vec3 dirFarol; uniform float densidade, altura, cosCone;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
