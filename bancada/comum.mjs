@@ -1,6 +1,7 @@
 // Funções compartilhadas pelos executores da bancada.
 import { readdirSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const BANCADA = dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,27 @@ export function lerArgs(argv, comValor = []) {
     } else nomes.push(a);
   }
   return { nomes, op };
+}
+
+/** Executa fn(item) com no máximo n ao mesmo tempo e devolve os resultados na ordem original. */
+export async function emParalelo(itens, n, fn) {
+  const saida = new Array(itens.length);
+  let prox = 0;
+  await Promise.all(Array.from({ length: Math.min(n, itens.length) }, async () => {
+    while (prox < itens.length) { const i = prox++; saida[i] = await fn(itens[i], i); }
+  }));
+  return saida;
+}
+
+/** Roda um programa e devolve { status, texto }, com limite de tempo. */
+export function rodar(cmd, args, ms) {
+  return new Promise((ok) => {
+    const p = spawn(cmd, args), partes = [];
+    const t = setTimeout(() => { partes.push(`\npassou de ${ms / 1000} s`); p.kill('SIGKILL'); }, ms);
+    p.stdout.on('data', (d) => partes.push(d)); p.stderr.on('data', (d) => partes.push(d));
+    p.on('error', (e) => { clearTimeout(t); ok({ status: -1, texto: e.message }); });
+    p.on('close', (status) => { clearTimeout(t); ok({ status, texto: partes.join('') }); });
+  });
 }
 
 /** Filtra as skills pedidas e falha alto quando um nome não existe. */

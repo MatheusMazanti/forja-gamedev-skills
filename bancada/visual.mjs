@@ -7,7 +7,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname, normalize, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { RAIZ, BANCADA, lerArgs, selecionar } from './comum.mjs';
+import { RAIZ, BANCADA, lerArgs, selecionar, emParalelo } from './comum.mjs';
 
 const { nomes, op } = lerArgs(process.argv.slice(2), ['saida', 'tamanho']);
 const [largura, altura] = (op.tamanho ?? '640x360').split('x').map(Number);
@@ -30,9 +30,8 @@ const base = `http://127.0.0.1:${servidor.address().port}`;
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-let falhas = 0;
-const resumo = [];
-for (const s of alvo) {
+const resumo = await emParalelo(alvo, 3, async (s) => {
+  const linhas = [];
   const pagina = await navegador.newPage({ viewport: { width: largura, height: altura } });
   const erros = [];
   pagina.on('pageerror', (e) => erros.push(e.message));
@@ -51,7 +50,7 @@ for (const s of alvo) {
   if (r) erros.push(...r.erros);
   if (r && !r.checks.length) erros.push('a demo não define nenhum check()');
   const ok = !!r && !erros.length && r.checks.every((c) => c.ok);
-  if (!ok) falhas++;
+  let item = { skill: s.nome, ok, erros };
   if (r) {
     const dir = join(saida, s.nome);
     await mkdir(dir, { recursive: true });
@@ -62,14 +61,17 @@ for (const s of alvo) {
     const { imagens, ...dados } = r;
     await writeFile(join(dir, 'metricas.json'), JSON.stringify(dados, null, 2));
     if (op.gravar && ok) await writeFile(join(s.dir, 'demo', 'antes-depois.jpg'), b(r.imagens.painel));
-    resumo.push({ skill: s.nome, ok, ...dados, erros });
-  } else resumo.push({ skill: s.nome, ok, erros });
-  if (!op.json) {
-    console.log(`${ok ? 'OK   ' : 'FALHA'} ${s.nome}`);
-    for (const c of r?.checks ?? []) console.log(`        ${c.ok ? '✓' : '✗'} ${c.nome}${c.detalhe ? ` (${c.detalhe})` : ''}`);
-    for (const e of erros) console.log(`        ! ${e.split('\n')[0].slice(0, 300)}`);
+    item = { skill: s.nome, ok, ...dados, erros };
   }
-}
+  if (!op.json) {
+    linhas.push(`${ok ? 'OK   ' : 'FALHA'} ${s.nome}`);
+    for (const c of r?.checks ?? []) linhas.push(`        ${c.ok ? '✓' : '✗'} ${c.nome}${c.detalhe ? ` (${c.detalhe})` : ''}`);
+    for (const e of erros) linhas.push(`        ! ${e.split('\n')[0].slice(0, 300)}`);
+    console.log(linhas.join('\n'));
+  }
+  return item;
+});
+const falhas = resumo.filter((x) => !x.ok).length;
 await navegador.close();
 servidor.close();
 if (op.json) console.log(JSON.stringify(resumo, null, 2));

@@ -1,0 +1,76 @@
+---
+name: object-pooling
+description: Reaproveita balas, faíscas, inimigos e textos de dano em vez de criar e destruir, eliminando engasgos de coleta de lixo e de instanciação. Use quando o jogo engasga ao atirar ou explodir, em bullet hell e survivors-like, ou quando pedirem "object pool", "piscina de objetos" ou "garbage collector".
+metadata:
+  forja-origem: reel
+  forja-fontes: lag
+  forja-verificacao: script
+---
+
+# Object pooling
+
+Criar um inimigo no meio da ação aloca memória, monta componentes e, mais tarde, cobra a limpeza. A piscina faz isso no carregamento: guarda objetos prontos, empresta e recebe de volta. O ganho é um quadro estável, não uma média maior.
+
+## Quando usar
+
+- Coisas que nascem e morrem às dezenas por segundo.
+- `performance-triage` mostrou engasgos regulares, ou no instante do disparo.
+
+**Não é esta skill:** partículas só visuais (`particles`, que nem cria objetos); lentidão constante (`draw-call-batching`).
+
+## Peça assim
+
+> Crie uma piscina para **[faíscas]** com **[300]** objetos, criados no carregamento. Função de limpeza que zera todo o estado: posição, velocidade, vida, alvo, cor, temporizadores e sinais. Devolver duas vezes deve dar erro em desenvolvimento. Registre o pico de uso e quantas vezes a piscina faltou. Mostre os engasgos antes e depois, no mesmo teste.
+
+## Como fazer
+
+1. **Meça o pico.** Tamanho = nascimentos por segundo × vida em segundos, mais 20%. Dez por quadro a 60 FPS, vivendo 0,5 s, são 300.
+2. **Crie tudo no carregamento**, atrás da tela de abertura.
+3. **Escreva a limpeza primeiro.** Quase todo defeito de piscina é estado antigo: inimigo que nasce com a vida ou o alvo do anterior.
+4. **Desative de verdade:** fora da física, do desenho e da atualização.
+5. **Decida a falta:** crescer (e registrar), recusar ou reciclar o mais antigo. Para faísca, reciclar é invisível. Para inimigo, cresça.
+6. **Confirme o ganho.** Em objeto pequeno, a linguagem já é rápida.
+
+## Script
+
+[scripts/piscina.mjs](scripts/piscina.mjs) traz a classe `Piscina`, com proteção contra devolução dupla e contagem de pico e faltas, e um medidor:
+
+```bash
+node scripts/piscina.mjs --medir
+```
+
+Medido aqui (Node 22, 400 objetos por quadro, 3 mil quadros): sem piscina, 36 coletas e 58 ms no total; com piscina, 4 coletas e 14 ms. O pior quadro isolado **não** melhorou nesse teste, porque objetos pequenos em JavaScript são baratos. O ganho grande vem de objetos caros: malhas, corpos de física, nós de cena e prefabs.
+
+```js
+const faiscas = new Piscina(
+  () => ({ x: 0, y: 0, vx: 0, vy: 0, vida: 0, alvo: null }),       // criar
+  (f) => { f.x = f.y = f.vx = f.vy = f.vida = 0; f.alvo = null; }, // limpar tudo
+  300);
+const f = faiscas.pegar();
+// ...quando a vida acaba:
+faiscas.devolver(f); // depois disto, ninguém mais pode guardar referência a f
+```
+
+### Nas engines (conferido na documentação, não executado)
+
+- **Unity:** `UnityEngine.Pool.ObjectPool<T>`, com `collectionCheck` ligado em desenvolvimento.
+- **Godot:** não há coleta de lixo em GDScript; o custo é instanciar a cena. Guarde os nós, use `hide()`, `process_mode = PROCESS_MODE_DISABLED` e `set_deferred("disabled", true)` na colisão. Só vale para centenas por segundo.
+- **Unreal:** atores são caros. Prefira componentes instanciados ou Niagara; se precisar de ator, desative colisão, tick e visibilidade.
+
+## Verifique
+
+- `node scripts/piscina.mjs --teste` passa.
+- Jogue 5 minutos: o contador de faltas fica em zero e o de criados não sobe.
+- Mate um inimigo congelado, envenenado e com alvo. O próximo que nascer precisa vir limpo.
+- O p99 do tempo de quadro caiu, medido com `quadros.py` de `performance-triage`.
+
+## Armadilhas
+
+- **Usar depois de devolver:** a bala ainda guarda o inimigo que já virou outro. Compare um número de geração, ou limpe as referências.
+- **Sinal ou listener conectado de novo a cada empréstimo:** o dano dobra a cada reuso.
+- **Trilha e partícula presas ao objeto** riscam a tela ao reaparecer em outro lugar. Reinicie-as.
+- **Piscina para tudo** ocupa memória sem motivo.
+
+## Skills vizinhas
+
+`performance-triage` diz se o engasgo é este. `particles` evita objetos. `game-architecture` define quem é dono da piscina.

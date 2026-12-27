@@ -1,0 +1,99 @@
+---
+name: performance-triage
+description: Descobre por que o jogo está lento antes de otimizar, separando CPU, GPU, memória, engasgos e tamanho de build, e aponta a técnica certa. Use sempre primeiro quando disserem "tá travando", "lag", "FPS baixo", "engasga", "esquenta o celular", "demora para carregar" ou "o build está enorme".
+metadata:
+  forja-origem: complementar
+  forja-verificacao: script
+---
+
+# Performance triage
+
+"Corrija o lag" não diz nada para uma IA nem para uma pessoa, e aplicar doze técnicas às cegas também não resolve. Cada uma ataca um gargalo específico, e só o gargalo atual muda o FPS. Dez minutos de medição economizam dias.
+
+## Quando usar
+
+- Antes de qualquer otimização, sem exceção.
+- Depois de cada otimização, para achar o próximo gargalo.
+
+**Não é esta skill:** o problema já foi medido e tem nome (vá direto à técnica na tabela abaixo).
+
+## Peça assim
+
+> O jogo roda a **[25 FPS]** em **[aparelho]** na cena **[X]**. Não otimize ainda. Grave **[30 s]** de tempos de quadro, rode `scripts/quadros.py`, faça os testes de CPU contra GPU e me diga: qual é o gargalo, quantos milissegundos faltam cortar, qual técnica ataca isso e quanto espera ganhar. Uma mudança por vez, com medida antes e depois.
+
+## Como fazer
+
+1. **Fixe o cenário:** mesmo aparelho, build de lançamento, mesma cena, mesmo caminho de câmera. Medir no editor engana.
+2. **Trabalhe em milissegundos.** 60 FPS são 16,7 ms por quadro; 30 FPS são 33,3 ms. Ir de 60 para 50 FPS custa 3,3 ms; de 20 para 15 custa 16,7 ms.
+3. **Olhe o p99, não a média.** Média de 60 FPS com engasgos parece pior que 40 constantes.
+4. **Rode o script** nos tempos gravados para separar lentidão, engasgo e piora gradual.
+5. **Descubra quem segura o quadro** com testes que levam segundos:
+
+| Teste | Se o tempo cair muito | Gargalo |
+|---|---|---|
+| Renderizar com metade da resolução | sim | GPU, pixels |
+| Mesma resolução, esconder metade dos objetos | sim | CPU (chamadas) ou vértices |
+| Trocar todos os materiais por cor lisa | sim | shader ou textura |
+| Desligar sombras | sim | segunda passada da cena |
+| Desligar pós-processamento | sim | passes de tela |
+| Pausar a lógica, manter o desenho | sim | CPU, código do jogo |
+| Nenhum muda | | espera por VSync, rede ou disco |
+
+6. **Aplique uma técnica**, meça de novo e registre.
+
+## Qual técnica usar
+
+| Sintoma medido | Skill |
+|---|---|
+| Chamadas de desenho demais (mais de 1 a 2 mil no PC, 100 a 300 em celular) | `draw-call-batching`, `procedural-instancing` |
+| Desenha o que está fora da tela | `frustum-culling` |
+| Desenha o que está atrás de parede | `occlusion-culling` |
+| Triângulos menores que pixels ao longe | `level-of-detail`, `billboard-impostors` |
+| Muitas luzes dinâmicas em cenário fixo | `light-baking` |
+| Engasgo regular ao criar objetos | `object-pooling` |
+| Memória de vídeo estourada | `texture-compression` |
+| Malhas pesadas no download | `mesh-quantization` |
+| JavaScript grande | `tree-shaking` |
+| Muitas imagens únicas | `trim-sheets` |
+| Áudio ou mapa pesados | `audio-synthesis`, `procedural-generation` |
+
+Os limites de chamadas são pontos de partida; dependem do aparelho e do custo de cada uma.
+
+## Medição
+
+```js
+// Three.js: grave e baixe os tempos. Use no aparelho alvo, em build de produção.
+const tempos = []; let antes = performance.now();
+renderer.setAnimationLoop((t) => {
+  jogo(t);
+  const agora = performance.now(); tempos.push((agora - antes).toFixed(2)); antes = agora;
+});
+// ao fim: console.log(tempos.join('\n')); e console.log(renderer.info.render, renderer.info.memory)
+```
+
+```bash
+python3 scripts/quadros.py tempos.csv --alvo 60
+```
+
+Com VSync, os tempos vêm em múltiplos de 16,7 ms: o passo do degrau aparece, a folga não. Para medir a folga, use o profiler da engine.
+
+- **Godot:** *Debugger → Profiler* e *Monitors*, ou `Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)`.
+- **Unity:** Profiler em build de desenvolvimento no aparelho e Frame Debugger para as chamadas.
+- **Unreal:** `stat unit` mostra Game, Draw e GPU; o maior é o gargalo. Detalhe com Unreal Insights.
+
+## Verifique
+
+- O relatório diz gargalo, número antes, número depois e aparelho.
+- O ganho aparece no p99, não só na média.
+- A imagem não piorou: compare capturas (`visual-regression`).
+
+## Armadilhas
+
+- **Otimizar o que é fácil** em vez do que é o gargalo. Cortar triângulos não ajuda quando o limite são os pixels.
+- **Medir com ferramentas abertas ou em máquina de desenvolvimento.** O jogador não tem essa placa.
+- **Celular esquenta** e reduz a frequência depois de alguns minutos. Meça 10 minutos, não 10 segundos.
+- **Copiar números de vídeo.** "16 para 60 FPS" vale para aquela cena e aquele aparelho.
+
+## Skills vizinhas
+
+Todas as de `forja-performance` partem daqui. `automated-playtest` repete o caminho de medição a cada versão.
