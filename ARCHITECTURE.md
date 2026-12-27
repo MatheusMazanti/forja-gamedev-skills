@@ -6,14 +6,14 @@ Este documento explica como a Forja está organizada, por que está assim e como
 
 ```mermaid
 flowchart LR
-    P[Pedido da pessoa] --> D{Descrições<br>sempre no contexto}
-    D -->|pedido amplo| F[forja<br>roteador]
-    D -->|sintoma vago| N[name-the-technique]
-    D -->|técnica clara| S[SKILL.md]
+    P["Pedido da pessoa"] --> D{"Descrições<br>sempre no contexto"}
+    D -->|pedido amplo| F["forja<br>roteador"]
+    D -->|sintoma vago| N["name-the-technique"]
+    D -->|técnica clara| S["SKILL.md"]
     F --> S
     N --> S
-    S -->|só quando preciso| R[demo/ scripts/ assets/]
-    S --> V[Verifique:<br>prova de que funcionou]
+    S -->|só quando preciso| R["demo/ scripts/ assets/"]
+    S --> V["Verifique:<br>prova de que funcionou"]
 ```
 
 O agente lê em três níveis, para gastar pouco contexto:
