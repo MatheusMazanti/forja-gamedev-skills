@@ -34,7 +34,7 @@ using System.Linq;
     {
         Andamento a = e.agora;
         var partes = new List<string> { $"{a.sorte}", $"{a.rodada}", string.Join(",", a.vez), $"{a.pilha.Length}", a.espera.quem ?? "", a.fim };
-        partes.AddRange(e.copias.Select(c => $"{c.custo}"));
+        partes.AddRange(e.copias.Select(c => $"{c.acao}{c.custo}"));
         foreach (Boneco b in e.bonecos)
         {
             partes.AddRange(new[] { b.id, b.tipo, b.lado });

@@ -1,7 +1,7 @@
 # trecho: gatilho
 class_name Gatilho
 extends Area3D
-## Avisa uma vez por entrada de verdade. Quem treme na borda, ou some por um instante, não entra de novo.
+## Avisa uma vez por entrada de verdade, e a saída só de quem entrou. Quem treme na borda, ou some por um instante, não entra de novo.
 
 signal entrou(corpo: Node3D)
 signal saiu(corpo: Node3D)
@@ -12,15 +12,20 @@ var _usado := false
 
 func _ready() -> void:
 	body_entered.connect(_ao_entrar)
-	body_exited.connect(func(corpo: Node3D) -> void: _dentro[corpo] = folga)
+	body_exited.connect(_ao_sair)
 
 func _ao_entrar(corpo: Node3D) -> void:
 	var novo := not _dentro.has(corpo)
-	_dentro[corpo] = INF
-	if not novo or _usado: # dois corpos no mesmo passo: o segundo chega antes de qualquer queue_free() valer
+	if novo and _usado: # dois corpos no mesmo passo: o segundo chega antes de qualquer queue_free() valer. Não entrou, e por isso não sai
 		return
-	_usado = uma_vez
-	entrou.emit(corpo)
+	_dentro[corpo] = INF
+	if novo:
+		_usado = uma_vez
+		entrou.emit(corpo)
+
+func _ao_sair(corpo: Node3D) -> void:
+	if _dentro.has(corpo):
+		_dentro[corpo] = folga
 
 func _physics_process(dt: float) -> void:
 	for corpo in _dentro.keys():

@@ -1,8 +1,8 @@
-# Physics fundamentals no Godot
+# Physics fundamentals no Godot 3D
 
 **Prova:** executado no Godot 4.8, em `demo/teste.gd`: cada número da skill, com 28 pares de camadas, 40 disparos por velocidade em 2D e 3D, sono, consulta, plataforma, gatilho e corrente. Em 3D, com Jolt.
 
-Copie os quatro arquivos de `demo/`: [fisica.gd](../demo/fisica.gd), [projetil.gd](../demo/projetil.gd), [gatilho.gd](../demo/gatilho.gd) e [plataforma.gd](../demo/plataforma.gd). Escritos e testados no 4.8. Em 2D, troque `3D` por `2D` nos nomes, `Vector3` por `Vector2`, e multiplique as distâncias por 100. `Fisica.por()` serve para os dois.
+Copie os quatro arquivos de `demo/`: [fisica.gd](../demo/fisica.gd), [projetil.gd](../demo/projetil.gd), [gatilho.gd](../demo/gatilho.gd) e [plataforma.gd](../demo/plataforma.gd). Escritos e testados no 4.8. Em jogo 2D, leia [godot-2d.md](godot-2d.md): trocar `3D` por `2D` nestes arquivos não basta.
 
 ## Camadas (testado em `demo/teste.gd`)
 
@@ -76,14 +76,14 @@ func _physics_process(dt: float) -> void: # as consultas só valem no passo de f
 		queue_free()
 ```
 
-Para o corpo que precisa quicar, `continuous_cd` no `RigidBody3D` segurou as 40 bolas a 200 m/s. No `RigidBody2D`, escolha *Cast Ray*. *Cast Shape* parece o melhor, e no 4.8 não muda nada: passaram as mesmas 32 de 40.
+Para o corpo que precisa quicar, `continuous_cd` no `RigidBody3D` segurou as 40 bolas a 200 m/s.
 
 ## Gatilho que dispara uma vez (testado em `demo/teste.gd`)
 
 ```gdscript demo/gatilho.gd#gatilho
 class_name Gatilho
 extends Area3D
-## Avisa uma vez por entrada de verdade. Quem treme na borda, ou some por um instante, não entra de novo.
+## Avisa uma vez por entrada de verdade, e a saída só de quem entrou. Quem treme na borda, ou some por um instante, não entra de novo.
 
 signal entrou(corpo: Node3D)
 signal saiu(corpo: Node3D)
@@ -94,15 +94,20 @@ var _usado := false
 
 func _ready() -> void:
 	body_entered.connect(_ao_entrar)
-	body_exited.connect(func(corpo: Node3D) -> void: _dentro[corpo] = folga)
+	body_exited.connect(_ao_sair)
 
 func _ao_entrar(corpo: Node3D) -> void:
 	var novo := not _dentro.has(corpo)
-	_dentro[corpo] = INF
-	if not novo or _usado: # dois corpos no mesmo passo: o segundo chega antes de qualquer queue_free() valer
+	if novo and _usado: # dois corpos no mesmo passo: o segundo chega antes de qualquer queue_free() valer. Não entrou, e por isso não sai
 		return
-	_usado = uma_vez
-	entrou.emit(corpo)
+	_dentro[corpo] = INF
+	if novo:
+		_usado = uma_vez
+		entrou.emit(corpo)
+
+func _ao_sair(corpo: Node3D) -> void:
+	if _dentro.has(corpo):
+		_dentro[corpo] = folga
 
 func _physics_process(dt: float) -> void:
 	for corpo in _dentro.keys():
@@ -132,22 +137,27 @@ func _physics_process(dt: float) -> void: # nunca em _process: entre dois passos
 	position = _de + ate * (0.5 - 0.5 * cos(PI * _t / ida)) # sai do tempo, e não de somas: não escorrega com as horas
 ```
 
-O `CharacterBody3D` pega a velocidade dela sozinho no `move_and_slide()`, e a caixa vai pelo atrito. Com um `StaticBody3D` movido por `position`, a plataforma andou 4 m e a pessoa, zero. Esteira que não sai do lugar é `StaticBody3D` com `constant_linear_velocity`.
+O `CharacterBody3D` pega a velocidade dela sozinho no `move_and_slide()`, e a caixa vai pelo atrito, mesmo se dormia: o Jolt a acorda. O motor 3D antigo, não. Com um `StaticBody3D` movido por `position`, a plataforma andou 4 m e a pessoa, zero. Esteira que não sai do lugar é `StaticBody3D` com `constant_linear_velocity`.
 
 ## Personagem que empurra (testado em `demo/teste.gd`)
 
 ```gdscript demo/fisica.gd#empurrar
 ## O CharacterBody3D não empurra nada sozinho: para ele, a caixa é parede. Chame depois do move_and_slide(), com a velocidade de antes dele. forca em N.
 static func empurrar(pessoa: CharacterBody3D, antes: Vector3, forca: float, dt: float) -> void:
+	var ja := []
 	for i in pessoa.get_slide_collision_count():
 		var toque := pessoa.get_slide_collision(i)
 		var caixa := toque.get_collider() as RigidBody3D
-		if caixa == null:
+		if caixa == null or caixa in ja: # a mesma caixa aparece até quatro vezes no mesmo passo
 			continue
 		var rumo := -toque.get_normal()
 		rumo.y = 0.0 # sem isto, quem pisa na caixa a enterra no chão
-		if rumo.length() > 0.5 and (antes - caixa.linear_velocity).dot(rumo) > 0.0: # nunca mais rápida do que quem empurra
-			caixa.apply_central_impulse(rumo.normalized() * forca * dt)
+		if rumo.length() < 0.5:
+			continue
+		ja.append(caixa)
+		rumo = rumo.normalized()
+		var falta := (antes - caixa.linear_velocity).dot(rumo) # nunca mais rápida do que quem empurra
+		caixa.apply_central_impulse(rumo * clampf(falta * caixa.mass, 0.0, forca * dt))
 ```
 
 ```gdscript demo/teste.gd#andar

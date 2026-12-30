@@ -9,7 +9,8 @@ public sealed class FilaDaTela
     readonly Queue<FatoDeTurno> itens = new Queue<FatoDeTurno>();
     float falta;
     public float Velocidade = 1f;
-    public Dictionary<string, Boneco> Visto { get; private set; } // o que está desenhado
+    public Dictionary<string, Boneco> Visto { get; private set; } // os bonecos desenhados
+    public CopiaDeCarta[] Cartas { get; private set; }            // Cartas[n] é a cópia n, com acao e custo. Visto["h1"][Zona.Mao] cita pelo número
     public bool Ocupada => itens.Count > 0 || falta > 0f;
 
     /// tocar começa a animação e devolve quantos segundos ela dura.
@@ -27,10 +28,11 @@ public sealed class FilaDaTela
         float dura = tocar(f);
         foreach (var (id, campo, valor) in f.numeros) Visto[id].numeros[(int)campo] = valor;
         foreach (var (id, zona, cartas) in f.montes) Visto[id].montes[(int)zona].cartas = cartas;
+        foreach (var (carta, nova) in f.copias) Cartas[carta] = nova;
         return dura;
     }
     /// Botão de pular: o resultado é o mesmo, sem esperar.
     public void Pular() { while (itens.Count > 0) Proximo(); falta = 0f; }
     /// Depois de desfazer ou carregar: larga a fila e copia o estado.
-    public void Igualar(EstadoDaMesa e) { Visto = e.bonecos.ToDictionary(b => b.id, b => b.Copia()); itens.Clear(); falta = 0f; }
+    public void Igualar(EstadoDaMesa e) { e = e.Copia(); Visto = e.bonecos.ToDictionary(b => b.id); Cartas = e.copias; itens.Clear(); falta = 0f; }
 }

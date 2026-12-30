@@ -57,14 +57,32 @@ public sealed class FisicaTestes
 
     [Test] public void Presenca()
     {
-        var vivos = new HashSet<string> { "ana", "rui" }; var diario = new List<string>();
-        Presenca<string> Nova(float folga, bool umaVez) { var p = new Presenca<string>(folga, umaVez); p.Entrou += x => diario.Add($"+{x}"); p.Saiu += x => diario.Add($"-{x}"); diario.Clear(); return p; }
-        void Passos(Presenca<string> p, float s) { for (float t = 0f; t < s; t += 0.02f) p.Passo(0.02f, x => !vivos.Contains(x)); }
+        var vivos = new HashSet<string> { "ana", "rui" }; var desligados = new HashSet<string>(); var diario = new List<string>();
+        Presenca<string, string> Nova(float folga, bool umaVez) { var p = new Presenca<string, string>(folga, umaVez); p.Entrou += x => diario.Add($"+{x}"); p.Saiu += x => diario.Add($"-{x}"); diario.Clear(); return p; }
+        void Passos(Presenca<string, string> p, float s) { for (float t = 0f; t < s; t += 0.02f) p.Passo(0.02f, desligados.Contains, x => !vivos.Contains(x)); }
         var g = Nova(0.2f, false);
-        g.Tocar("ana"); g.Tocar("ana"); g.Largar("ana"); Passos(g, 1f); CollectionAssert.AreEqual(new[] { "+ana" }, diario, "um corpo com dois colisores entrou duas vezes, ou saiu com um deles dentro");
-        g.Largar("ana"); for (int i = 0; i < 50; i++) { g.Tocar("ana"); Passos(g, 0.02f); g.Largar("ana"); Passos(g, 0.02f); } CollectionAssert.AreEqual(new[] { "+ana" }, diario, "tremer na borda virou entrada nova");
-        Passos(g, 0.1f); Assert.AreEqual(1, diario.Count, "a saída valeu antes da folga"); Passos(g, 0.2f); CollectionAssert.AreEqual(new[] { "+ana", "-ana" }, diario); g.Largar("ana");
-        g.Tocar("rui"); vivos.Remove("rui"); Passos(g, 0.02f); CollectionAssert.AreEqual(new[] { "+ana", "-ana", "+rui", "-rui" }, diario, "quem foi destruído lá dentro continua contado"); Assert.AreEqual(0, g.Dentro.Count);
-        var moeda = Nova(0f, true); moeda.Tocar("ana"); moeda.Tocar("rui"); CollectionAssert.AreEqual(new[] { "+ana" }, diario, "a moeda foi pega por dois no mesmo passo");
+        g.Tocar("ana", "pé"); g.Tocar("ana", "mão"); g.Largar("ana", "mão"); Passos(g, 1f); CollectionAssert.AreEqual(new[] { "+ana" }, diario, "um corpo com dois colisores entrou duas vezes, ou saiu com um deles dentro");
+        g.Largar("ana", "pé"); for (int i = 0; i < 50; i++) { g.Tocar("ana", "pé"); Passos(g, 0.02f); g.Largar("ana", "pé"); Passos(g, 0.02f); } CollectionAssert.AreEqual(new[] { "+ana" }, diario, "tremer na borda virou entrada nova");
+        Passos(g, 0.1f); Assert.AreEqual(1, diario.Count, "a saída valeu antes da folga"); Passos(g, 0.2f); CollectionAssert.AreEqual(new[] { "+ana", "-ana" }, diario); g.Largar("ana", "pé");
+        g.Tocar("rui", "pé"); vivos.Remove("rui"); Passos(g, 0.02f); CollectionAssert.AreEqual(new[] { "+ana", "-ana", "+rui", "-rui" }, diario, "quem foi destruído lá dentro continua contado"); Assert.AreEqual(0, g.Dentro.Count);
+        // Agachar troca a cápsula em pé pela baixa: a Unity não avisa a saída da que foi desligada.
+        g = Nova(0.2f, false); g.Tocar("ana", "em pé"); desligados.Add("em pé"); Passos(g, 0.02f); g.Tocar("ana", "agachada"); Passos(g, 1f); CollectionAssert.AreEqual(new[] { "+ana" }, diario, "agachar lá dentro virou saída");
+        g.Largar("ana", "agachada"); Passos(g, 0.3f); CollectionAssert.AreEqual(new[] { "+ana", "-ana" }, diario, "quem trocou de colisor lá dentro nunca mais saiu");
+        var moeda = Nova(0f, true); moeda.Tocar("ana", "pé"); moeda.Tocar("beto", "pé"); CollectionAssert.AreEqual(new[] { "+ana" }, diario, "a moeda foi pega por dois no mesmo passo");
+        vivos.Add("beto"); foreach (string quem in new[] { "ana", "beto", "ana" }) { moeda.Tocar(quem, "pé"); moeda.Largar(quem, "pé"); Passos(moeda, 0.1f); } CollectionAssert.AreEqual(new[] { "+ana", "-ana" }, diario, "no gatilho de uma vez, saiu quem não entrou");
+    }
+
+    [TestCase(144f)] [TestCase(30f)]
+    public void CaronaNaPlataforma(float quadros)
+    {
+        // A plataforma anda 4 m em 2 s, a 50 passos por segundo; o personagem pergunta uma vez por quadro.
+        float plataforma = 0f, pessoa = 0f, passo = 0f; var carona = new Carona(); object ela = new object();
+        for (float t = 0f; t < 2.5f; t += 1f / quadros)
+        {
+            for (; passo <= t; passo += 0.02f) plataforma = 2f - 2f * (float)Math.Cos(Math.PI * Math.Min(passo, 2f) / 2f);
+            pessoa += carona.Gastar(ela, new UnityEngine.Vector3(plataforma, 0f, 0f)).x;
+        }
+        Assert.AreEqual(4f, pessoa, 0.01f, $"a {quadros} quadros por segundo, a pessoa andou diferente da plataforma");
+        Assert.AreEqual(0f, carona.Gastar(null, UnityEngine.Vector3.zero).x); Assert.AreEqual(0f, carona.Gastar(ela, new UnityEngine.Vector3(9f, 0f, 0f)).x, "voltar para a plataforma deu um salto");
     }
 }

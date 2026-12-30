@@ -1,6 +1,6 @@
 # Turn-based systems na web
 
-**Prova:** executado em Node, em `scripts/turnos.mjs --teste`: 3.600 comandos sorteados em três jogos, com desfazer, refazer, salvar e repetir; grade comparada com a força bruta em 90 mapas; prévia comparada com 10 mil sorteios.
+**Prova:** executado em Node, em `scripts/turnos.mjs --teste`: 3.600 comandos sorteados em quatro jogos, com desfazer, refazer, salvar e repetir; grade comparada com a força bruta em 90 mapas; prévia comparada com 10 mil sorteios.
 
 Copie [scripts/turnos.mjs](../scripts/turnos.mjs): um arquivo, sem dependência, igual no navegador e no servidor. Ele exporta `Partida`, `Mesa`, `Grade`, `FilaDaTela`, `Gravacao`, `pensar`, `conferirDados` e `EXEMPLOS`, com um jogo de cada tipo para partir dele.
 
@@ -27,7 +27,7 @@ export class Partida {
   desfazer() {
     if (!this.esperando || !this.mesa.podeDesfazer) return false;
     this.gravacao.desfazer();
-    this.fila.igualar(this.mesa.e.unidades);
+    this.fila.igualar(this.mesa.e);
     return true;
   }
 }
@@ -44,18 +44,21 @@ const p = new Partida(dados, semente, (fato) => {
 renderer.setAnimationLoop((agora) => { p.quadro(dt(agora)); desenhar(p.fila.visto); });
 ```
 
-Desenhe `p.fila.visto`, e nunca `p.mesa.e`: a mesa já está no fim da jogada. Depois de `desfazer()` ou de abrir um save, ponha cada boneco no lugar que `visto` diz, sem animar.
+Desenhe `p.fila.visto`, e nunca `p.mesa.e`: a mesa já está no fim da jogada. Depois de `desfazer()`, de pular ou de abrir um save, pare as animações em curso e ponha cada boneco no lugar que `visto` diz. A animação esquecida leva o boneco de volta para a casa errada.
 
 | Para | Use |
 |---|---|
 | acender onde dá para andar | `mesa.destinos(u).casas` |
 | desenhar o caminho | `Grade.caminho(mesa.destinos(u).veio, casa)` |
 | área que o inimigo alcança | `mesa.ameaca(inimigo)` |
-| "70%, 2 a 4, derruba 47%" | `mesa.prever(cmd)` → `{ b1: { chance, min, max, cai } }` |
+| "70%, 2 a 4, derruba 47%, pode aparar" | `mesa.prever(cmd)` → `{ b1: { chance, min, max, cai, pergunta: ['aparar'], aproximado } }` |
+| desenhar a mão | `p.fila.visto.h1.mao` são números. A carta `n` é `p.fila.cartas[n]`, com `acao` e `custo` de agora; o texto dela está em `dados.acoes[acao]` |
+| jogar a carta que muda outra | `{ tipo: 'agir', quem, carta: 4, alvo: '', outra: 7 }` |
+| acelerar e pular | `p.fila.velocidade = 3`, e divida a duração da animação por ele; `p.fila.pular()`, e ponha cada boneco no lugar de `visto` |
 | barra de ordem | `mesa.ordem(8)` |
 | botões da reação | `mesa.e.espera.opcoes`, e responda com `{ tipo: 'responder', quem, reacao }` (`''` recusa) |
 | salvar | `p.gravacao.salvar()`, que devolve um texto em JSON |
-| abrir | `p.gravacao = Gravacao.abrir(dados, texto)`, e depois `p.fila.igualar(p.mesa.e.unidades)` |
+| abrir | `p.gravacao = Gravacao.abrir(dados, texto)`, e depois `p.fila.igualar(p.mesa.e)` |
 | achar onde um replay se perdeu | `repetir(dados, registro).errado` |
 
 ## O miolo
@@ -72,13 +75,13 @@ mudar(alvo, campo, valor) {
 }
 static voltar(diario) { for (let i = diario.length - 1; i >= 0; i--) { const [alvo, campo, antes] = diario[i]; alvo[campo] = antes; } }
 
-/** O que a tela vai mostrar. "muda" leva todo campo de boneco que mudou desde o fato anterior: nada muda sem a tela saber. */
+/** O que a tela vai mostrar. "muda" leva todo campo de boneco que mudou desde o fato anterior, e "cartas", o das cópias de carta: nada muda sem a tela saber. */
 fato(tipo, extra = {}) {
   if (this.explorar) return;
-  const muda = {};
-  for (const [alvo, campo] of this.diario.slice(this.contados)) if (alvo.lado) (muda[alvo.id] ??= {})[campo] = alvo[campo];
+  const muda = {}, cartas = {};
+  for (const [alvo, campo] of this.diario.slice(this.contados)) if (alvo !== this.e) ((alvo.lado ? muda : cartas)[alvo.id ?? alvo.carta] ??= {})[campo] = alvo[campo];
   this.contados = this.diario.length;
-  this.fatos.push({ tipo, ...extra, muda });
+  this.fatos.push({ tipo, ...extra, muda, cartas });
 }
 
 /** Confere, aplica e devolve os fatos. Um erro no meio devolve o estado de antes. */
@@ -87,7 +90,7 @@ fazer(cmd) {
   if (motivo) return { ok: false, motivo, fatos: [] };
   this.limpar();
   try { COMANDOS[cmd.tipo](this, cmd); this.resolver(); } catch (erro) { Mesa.voltar(this.diario); throw erro; }
-  if (this.diario.slice(this.contados).some(([alvo]) => alvo.lado)) this.fato('ajuste'); // efeito novo que mudou um boneco e esqueceu de avisar
+  if (this.diario.slice(this.contados).some(([alvo]) => alvo !== this.e)) this.fato('ajuste'); // efeito novo que mudou um boneco ou uma carta e esqueceu de avisar
   this.historico.push({ cmd, diario: this.diario, revelou: this.revelou });
   return { ok: true, motivo: '', fatos: this.fatos };
 }
@@ -96,7 +99,7 @@ desfazer() {
   if (h) Mesa.voltar(h.diario);
   return h?.cmd;
 }
-/** Para o jogador: só volta o que não sorteou, não comprou carta e não passou a vez. Senão, desfazer vira espiar. */
+/** Para o jogador: só volta o que não sorteou, não comprou carta, não causou reação e não passou a vez. Senão, desfazer vira espiar. */
 get podeDesfazer() { return this.historico.at(-1)?.revelou === false; }
 
 /** A pilha resolve de cima para baixo, e cada efeito pode pôr outros em cima. Ela mora no estado: dá para salvar no meio de uma pergunta. */
@@ -111,7 +114,7 @@ resolver() {
     if (n === 500) throw new Error(`laço de efeitos: ${e.pilha.slice(-3).map((x) => x.tipo)}`);
     const x = e.pilha.at(-1);
     this.mudar(e, 'pilha', e.pilha.slice(0, -1));
-    EFEITOS[x.tipo](this, x);
+    if (!x.de || this.vivo(x.de)) EFEITOS[x.tipo](this, x); // quem cai no meio da própria ação não termina o resto dela
   }
 }
 ```
@@ -119,53 +122,77 @@ resolver() {
 ## A prévia
 
 ```js scripts/turnos.mjs#previa
-/** Todos os resultados possíveis de um comando, cada um com o peso dele. Joga de verdade e desfaz: a prévia e o golpe não têm como discordar. */
+/** Todos os resultados possíveis de um comando, cada um com o peso dele. Joga de verdade e desfaz: a prévia e o golpe são a mesma conta.
+ *  Com resultados demais, sorteia quatro vezes o limite, com um gerador só dela, e liga aproximou: parar no meio daria uma chance errada. */
 ramos(cmd, ler, limite = 256) {
-  const saida = [], fila = [[]];
-  while (fila.length && saida.length < limite) {
-    const roteiro = fila.pop(); let i = 0, peso = 1;
+  let saida = [], fila = [[]], dado = 0; // dado 0: enumera; depois, é o gerador do sorteio
+  this.aproximou = false;
+  while (fila.length) {
+    if (!dado && saida.length === limite) { this.aproximou = true; dado = 1; saida = []; fila = Array(4 * limite).fill([]); }
+    const roteiro = [...fila.pop()]; let i = 0, peso = 1;
     this.explorar = (pesos) => {
+      const total = pesos.reduce((a, b) => a + b);
+      if (dado) { dado = (dado * 16807) % 2147483647; let x = dado % total; return pesos.findIndex((p) => (x -= p) < 0); }
       if (i === roteiro.length) {
         const bons = [...pesos.keys()].filter((k) => pesos[k] > 0);
         for (const k of bons.slice(1)) fila.push([...roteiro, k]);
         roteiro.push(bons[0]);
       }
       const k = roteiro[i++];
-      peso *= pesos[k] / pesos.reduce((a, b) => a + b);
+      peso *= pesos[k] / total;
       return k;
     };
-    try { this.fazer(cmd); saida.push({ peso, valor: ler(this) }); this.desfazer(); } finally { this.explorar = null; }
+    try { this.fazer(cmd); saida.push({ peso: dado ? 0.25 / limite : peso, valor: ler(this) }); this.desfazer(); } finally { this.explorar = null; }
   }
   return saida;
 }
-/** Para a tela, antes de confirmar: { b1: { chance: 0.7, min: 2, max: 4, cai: 0.2 } }. Perda negativa é cura. Para na pergunta ao adversário: a resposta é dele. */
+/** Para a tela, antes de confirmar: { b1: { chance: 0.7, min: 2, max: 4, cai: 0.2, pergunta: ['aparar'], aproximado: false } }. Perda negativa é cura.
+ *  Os números são os de quem recusa toda pergunta; pergunta diz com o que ele ainda pode responder. */
 prever(cmd) {
-  const vidas = () => Object.values(this.e.unidades).map((u) => u.vida), ids = Object.keys(this.e.unidades), antes = vidas(), r = {};
+  const us = Object.values(this.e.unidades), vidas = () => us.map((u) => u.vida), antes = vidas(), r = {};
   if (this.validar(cmd)) return r;
-  for (const { peso, valor } of this.ramos(cmd, vidas)) ids.forEach((id, k) => {
+  const recusas = this.recusas = []; let ramos;
+  try { ramos = this.ramos(cmd, vidas); } finally { this.recusas = null; }
+  const linha = (id) => (r[id] ??= { chance: 0, min: 0, max: 0, cai: 0, pergunta: [], aproximado: this.aproximou });
+  for (const { peso, valor } of ramos) us.forEach(({ id }, k) => {
     const perde = antes[k] - valor[k];
     if (!perde) return;
-    const x = (r[id] ??= { chance: 0, min: Infinity, max: -Infinity, cai: 0 });
-    Object.assign(x, { chance: x.chance + peso, min: Math.min(x.min, perde), max: Math.max(x.max, perde), cai: x.cai + (valor[k] ? 0 : peso) });
+    const x = linha(id), novo = !x.chance;
+    Object.assign(x, { chance: x.chance + peso, min: novo ? perde : Math.min(x.min, perde), max: novo ? perde : Math.max(x.max, perde), cai: x.cai + (valor[k] ? 0 : peso) });
   });
+  for (const { quem, opcoes } of recusas) linha(quem).pergunta = [...new Set([...linha(quem).pergunta, ...opcoes])];
   return r;
 }
 ```
 
-`limite` corta golpes com resultados demais: cinco alvos com quatro resultados cada dão 1.024. Em golpe de área, prefira dano fixo.
+Cinco alvos com quatro resultados cada dão 1.024. Acima de 256, a prévia sorteia 1.024 partidas e vem com `aproximado: true`: escreva "cerca de 80%", porque o erro chega a 3 pontos. Em golpe de área, dano fixo evita isso.
+
+Tudo o que mexe no acerto fica em uma função. Defesa, altura e vantagem de arma entram nela:
+
+```js scripts/turnos.mjs#acerto
+/** O único lugar em que atacante, alvo e casa mexem no golpe. Defesa, altura e vantagem de arma entram aqui: a prévia e a máquina já contam com elas. */
+acerto(a, t, { chance }) {
+  let por = 100; // do dano, em porcentagem
+  for (const [nome, { forca = 100, sofre = 100 }] of Object.entries(this.dados.estados)) {
+    if (a[nome] > 0) por = Math.floor((por * forca) / 100);
+    if (t[nome] > 0) por = Math.floor((por * sofre) / 100);
+  }
+  return { chance: Math.max(0, chance - (this.grade?.cobertura[t.em] ?? 0)), por };
+}
+```
 
 ## Um efeito novo
 
 Quase tudo cabe nos dados. Quando não couber, o efeito é uma função que lê o estado, chama `mudar()` e avisa a tela com `fato()`. A prévia, o desfazer, a máquina e o save já contam com ele:
 
 ```js scripts/turnos.mjs#empurrar
-/** Empurra o alvo n casas para longe de quem bateu de perto. Parede, beirada do mapa ou outro boneco no caminho: para ali e leva 2 de dano. */
+/** Empurra o alvo n casas para longe de quem bateu. Parede, beirada do mapa ou outro boneco no caminho: para ali e leva 2 de dano. */
 EFEITOS.empurrar = (m, { de, em, n }) => {
   const alvo = m.vivo(em); // null: o golpe que veio antes já derrubou
   if (!alvo) return;
-  const [q, r] = m.grade.eixo(m.e.unidades[de].em), [s, t] = m.grade.eixo(alvo.em);
+  const [a, b] = m.grade.rumo(m.e.unidades[de].em, alvo.em), [q, r] = m.grade.eixo(alvo.em);
   for (let i = 1; i <= n; i++) {
-    const casa = m.grade.casa(s + (s - q) * i, t + (t - r) * i);
+    const casa = m.grade.casa(q + a * i, r + b * i);
     if (!(m.grade.custo[casa] > 0) || m.vivos.some((u) => u.em === casa)) { m.empilhar({ tipo: 'dano', em, n: 2 }); return; } // o dano é outro efeito: a morte, a vez e o fim já estão lá
     m.mudar(alvo, 'em', casa);
     m.fato('empurrado', { quem: em, casa });
@@ -173,9 +200,20 @@ EFEITOS.empurrar = (m, { de, em, n }) => {
 };
 ```
 
+Uma carta que muda outra da mão, com `"alvo": "carta"` na ação:
+
+```js scripts/turnos.mjs#baratear
+/** Muda outra carta da mão, a que o comando trouxe em "outra". Cada cópia é um registro em e.copias: as outras iguais não mudam. Para melhorar, troque acao em vez de custo. */
+EFEITOS.baratear = (m, { de, outra, n }) => {
+  const copia = m.e.copias[outra];
+  m.mudar(copia, 'custo', Math.max(0, copia.custo - n));
+  m.fato('barateou', { quem: de, carta: outra });
+};
+```
+
 ## Em rede
 
-O servidor roda a `Mesa`. O cliente manda só o comando, sem resultado. O servidor confere que `cmd.quem` é um boneco daquele jogador, porque `validar` só olha as regras, chama `fazer` e devolve os fatos a todos. Tire antes `mao` e `compra` de quem não é o dono, dentro de `fato.muda` e no estado que vai para quem reconecta. Um número crescente no pedido evita que o reenvio jogue duas vezes.
+O servidor roda a `Mesa`. O cliente manda só o comando, sem resultado. O servidor confere que `cmd.quem` é um boneco daquele jogador, porque `validar` só olha as regras, chama `fazer` e devolve os fatos a todos. Tire antes `mao` e `compra` de quem não é o dono, dentro de `fato.muda` e `fato.cartas`, e no estado que vai para quem reconecta. Um número crescente no pedido evita que o reenvio jogue duas vezes.
 
 ## Só na web
 

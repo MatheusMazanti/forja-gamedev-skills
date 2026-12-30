@@ -1,11 +1,14 @@
 extends SceneTree
 # mede: física
-# Cada número da skill medido no Godot: limites do atravessamento em 2D e 3D, camadas, força, sono, consulta, plataforma, raquete, gatilho e corrente.
+# Cada número da skill medido no Godot: limites do atravessamento em 2D e 3D, camadas, força, sono, consulta, plataforma, raquete, gatilho e corrente. No fim, os arquivos de 2D.
 
 const Fisica := preload("res://demo/fisica.gd") # class_name só vale depois de importar o projeto
 const Projetil := preload("res://demo/projetil.gd")
 const Gatilho := preload("res://demo/gatilho.gd")
 const Plataforma := preload("res://demo/plataforma.gd")
+const Fisica2D := preload("res://demo/fisica_2d.gd")
+const Projetil2D := preload("res://demo/projetil_2d.gd")
+const Plataforma2D := preload("res://demo/plataforma_2d.gd")
 const G := Vector3(0, -9.8, 0)
 var falhas: Array[String] = []
 
@@ -18,6 +21,14 @@ class Andarilho extends CharacterBody3D:
 		move_and_slide()
 		Fisica.empurrar(self, antes, forca, delta)
 	# fim: andar
+
+class Andarilho2D extends CharacterBody2D:
+	var rumo := 300.0
+	func _physics_process(delta: float) -> void:
+		velocity = Vector2(rumo, velocity.y + 980.0 * delta)
+		var antes := velocity
+		move_and_slide()
+		Fisica2D.empurrar(self, antes, 60000.0, delta)
 
 func conferir(certo: bool, texto: String) -> void:
 	if not certo:
@@ -78,6 +89,8 @@ func _initialize() -> void:
 	await personagem()
 	await gatilho()
 	await formas()
+	await em_2d()
+	await plataforma_2d()
 	for f in falhas:
 		print("FALHOU: ", f)
 	if falhas.is_empty():
@@ -159,9 +172,26 @@ func atravessar() -> void:
 	var r := [await perdidas(6, false), await perdidas(12, false), await perdidas(60, false), await perdidas(200, false, true)]
 	conferir(r[0] == 0 and r[1] >= 8 and r[2] >= 30 and r[3] == 0, "parede de 10 cm a 6, 12 e 60 m/s, e a 200 com CCD: passaram %s de 40" % [r])
 	r = [await perdidas(12, true), await perdidas(30, true), await perdidas(200, true, true)]
+	var giram := [await varas(0.98 * (1.0 + 0.05) * 30.0), await varas(0.98 * (0.1 + 0.05) * 30.0)]
+	conferir(giram[0] >= 30 and giram[1] == 0, "vara de 1 m que gira, abaixo do limite: com T = 1 m passaram %d de 40, e com T = 10 cm, %d" % giram)
 	conferir(r[0] == 0 and absi(r[1] - 24) <= 3 and r[2] >= 34, "área de 10 cm a 12 e 30 m/s, e a 200 com CCD: não viu %s de 40" % [r])
 
-func perdidas_2d(v: float, area: bool, ccd := 0) -> int:
+## A vara de 1 m por 10 cm que gira, contra 5 cm de parede: a medida que conta é a menor.
+func varas(v: float) -> int:
+	var alvo := nascer(StaticBody3D.new(), caixa(0.05, 200, 200), Vector3.ZERO)
+	var lista := []
+	for i in 40:
+		var b := rigido(caixa(1, 0.1, 0.1), Vector3(-2.1 - i / 40.0 * v / 60.0, i % 8 * 3.0 - 12.0, i / 8 * 3.0 - 6.0))
+		b.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+		b.angular_velocity.z = 20.0
+		b.linear_velocity.x = v
+		lista.append(b)
+	await passos(ceili(60 * 5.0 / v) + 6)
+	var n := lista.filter(func(b): return b.position.x > 0.0).size()
+	await livrar(lista + [alvo])
+	return n
+
+func perdidas_2d(v: float, area: bool, ccd := 0, giro := 0.0) -> int: # com giro, caixas no lugar de bolas
 	var alvo: CollisionObject2D = Area2D.new() if area else StaticBody2D.new()
 	var f := CollisionShape2D.new()
 	f.shape = RectangleShape2D.new()
@@ -180,8 +210,14 @@ func perdidas_2d(v: float, area: bool, ccd := 0) -> int:
 		b.linear_velocity.x = v
 		b.position = Vector2(-100.0 - i / 40.0 * v / 60.0, -1500 + i * 75)
 		var c := CollisionShape2D.new()
-		c.shape = CircleShape2D.new()
-		c.shape.radius = 5
+		if giro:
+			c.shape = RectangleShape2D.new()
+			c.shape.size = Vector2(10, 10)
+			b.angular_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
+			b.angular_velocity = giro
+		else:
+			c.shape = CircleShape2D.new()
+			c.shape.radius = 5
 		b.add_child(c)
 		root.add_child(b)
 		bolas.append(b)
@@ -199,6 +235,8 @@ func atravessar_2d() -> void:
 	conferir(r == [0, 20, 32, 0, 24], "2D, 10 px contra 10 px: a conta diz 0, 20 e 32 na parede e 0 e 24 na área, e deu %s" % [r])
 	r = [await perdidas_2d(20000, false, RigidBody2D.CCD_MODE_CAST_RAY), await perdidas_2d(3000, false, RigidBody2D.CCD_MODE_CAST_SHAPE)]
 	conferir(r == [0, 32], "CCD em 2D: Cast Ray deveria segurar todas, e Cast Shape não faz nada no 4.8; passaram %s" % [r])
+	r = [await perdidas_2d(4000, false, RigidBody2D.CCD_MODE_CAST_RAY, 5.0), await perdidas_2d(10000, false, RigidBody2D.CCD_MODE_CAST_RAY, 5.0)]
+	conferir(r[0] >= 12 and r[1] >= 25, "caixa que gira a 5 rad/s em 2D, com Cast Ray, a 40 e 100 m/s: passaram %s de 40" % [r])
 
 func tiro() -> void:
 	for v in [5.0, 200.0, 2000.0]:
@@ -220,6 +258,13 @@ func tiro() -> void:
 		var certos := toques.filter(func(t): return (t[0] == parede and absf(t[1].z + 29.99) < 0.06 and t[2].z > 0.9) or (t[0] == hitbox and absf(t[1].z + 19.0) < 0.06))
 		conferir(toques.size() == 2 and certos.size() == 2, "a %d m/s, a varredura deveria acertar a parede de 2 cm e a área, uma vez cada: %s" % [v, toques])
 		await livrar([parede, hitbox, dono])
+	var perdido := Projetil.new()
+	perdido.vida = 0.5
+	root.add_child(perdido)
+	await passos(27)
+	var ainda := is_instance_valid(perdido)
+	await passos(6)
+	conferir(ainda and not is_instance_valid(perdido), "o tiro para o vazio deveria sumir em 0,5 s")
 	var muro := nascer(StaticBody3D.new(), caixa(4, 4, 0.2), Vector3.ZERO, Fisica.CENARIO)
 	await passos(1)
 	var bateu := [0]
@@ -325,6 +370,25 @@ func personagem() -> void:
 		var andou := c.position.x - 1.5
 		conferir((andou > 1.2 and gente.position.x < c.position.x) if empurra else absf(andou) < 0.05, "personagem a 3 m/s contra 20 kg, %s: a caixa andou %.2f m" % ["com empurrar()" if empurra else "sem nada", andou])
 		await livrar([chao, c, gente])
+	# Em pé na caixa, ninguém a empurra para baixo; e a caixa leve não dispara na frente de quem empurra.
+	var piso := nascer(StaticBody3D.new(), caixa(40, 1, 40), Vector3(0, -0.5, 0), Fisica.CENARIO)
+	var leve: RigidBody3D = nascer(RigidBody3D.new(), caixa(1), Vector3(1.5, 0.5, 0), Fisica.OBJETO)
+	leve.mass = 1.0
+	leve.can_sleep = false
+	var quem := Andarilho.new()
+	nascer(quem, caixa(0.6, 1.8, 0.6), Vector3(0, 0.95, 0), Fisica.JOGADOR)
+	var maior := 0.0
+	for i in 65:
+		await passos(1)
+		maior = maxf(maior, leve.linear_velocity.x)
+	conferir(maior > 2.0 and maior < 3.2, "a caixa de 1 kg empurrada por quem anda a 3 m/s chegou a %.1f m/s" % maior)
+	await livrar([piso, leve, quem])
+	var solta := rigido(caixa(1), Vector3.ZERO, 20.0, Fisica.OBJETO) # sem chão nem gravidade: qualquer empurrão para baixo aparece
+	var em_pe := Andarilho.new()
+	nascer(em_pe, caixa(0.6, 1.8, 0.6), Vector3(-0.4, 1.45, 0), Fisica.JOGADOR)
+	await passos(15)
+	conferir(em_pe.get_slide_collision_count() > 0 and absf(solta.position.y) < 0.05, "quem anda em cima da caixa a empurrou para baixo: %.2f m" % solta.position.y)
+	await livrar([solta, em_pe])
 
 func gatilho() -> void:
 	var cru := nascer(Area3D.new(), caixa(2), Vector3.ZERO) as Area3D
@@ -362,6 +426,23 @@ func gatilho() -> void:
 	await passos(5)
 	conferir(pegou[0] == 1, "a moeda com dois corpos no mesmo passo foi pega %d vezes" % pegou[0])
 	await livrar(dois)
+	var porta := nascer(Gatilho.new(), caixa(2), Vector3.ZERO)
+	porta.uma_vez = true
+	var diario := []
+	porta.entrou.connect(func(x): diario.append("+" + x.name))
+	porta.saiu.connect(func(x): diario.append("-" + x.name))
+	var ana := nascer(CharacterBody3D.new(), caixa(0.5), Vector3(5, 0, 0))
+	ana.name = "ana"
+	var rui := nascer(CharacterBody3D.new(), caixa(0.5), Vector3(-5, 0, 0))
+	rui.name = "rui"
+	for x in [ana, rui, ana]:
+		var fora: Vector3 = x.position
+		x.position = Vector3.ZERO
+		await passos(5)
+		x.position = fora
+		await passos(20)
+	conferir(diario == ["+ana", "-ana"], "no gatilho de uma vez, saiu quem não entrou: %s" % [diario])
+	await livrar([porta, ana, rui])
 
 func formas() -> void:
 	for tipo in ["caixa", "malha"]:
@@ -373,11 +454,17 @@ func formas() -> void:
 		conferir((b.position.length() > 2.0) == (tipo == "caixa"), "bola que nasce dentro de %s: ficou em %s" % [tipo, b.position])
 		await livrar([e, b])
 	var pulou := []
-	for blocos in [40, 1]: # a mesma pista de 40 m, em blocos ou inteira
+	for caso in [["bola", 0.5, 40], ["bola", 0.3, 40], ["cápsula", 0.5, 40], ["cápsula", 0.3, 40], ["cápsula", 0.25, 40], ["caixa", 0.5, 40], ["bola", 0.5, 1]]: # a mesma pista de 40 m, em blocos ou inteira
 		var pista := []
+		var blocos: int = caso[2]
 		for i in blocos:
 			pista.append(nascer(StaticBody3D.new(), caixa(40.0 / blocos, 1, 4), Vector3((i + 0.5) * 40.0 / blocos - 20.0, -0.5, 0)))
-		var b: RigidBody3D = nascer(RigidBody3D.new(), bola(0.5), Vector3(-15, 0.5, 0))
+		var forma: Shape3D = bola(caso[1]) if caso[0] == "bola" else caixa(caso[1] * 2.0) if caso[0] == "caixa" else CapsuleShape3D.new()
+		if forma is CapsuleShape3D:
+			forma.radius = caso[1]
+			forma.height = 1.8
+		var pe: float = 0.9 if forma is CapsuleShape3D else caso[1]
+		var b: RigidBody3D = nascer(RigidBody3D.new(), forma, Vector3(-15, pe, 0))
 		b.lock_rotation = true
 		b.physics_material_override = PhysicsMaterial.new()
 		b.physics_material_override.friction = 0.0
@@ -386,10 +473,10 @@ func formas() -> void:
 		for i in 90:
 			b.linear_velocity.x = 6
 			await passos(1)
-			alto = maxf(alto, b.position.y - 0.5)
-		pulou.append(alto)
+			alto = maxf(alto, b.position.y - pe)
+		pulou.append(snappedf(alto, 0.001))
 		await livrar(pista + [b])
-	conferir(pulou[0] > 0.01 and pulou[1] < 0.004, "a bola deveria tropeçar nas emendas, e só nelas: pulou %s m" % [pulou])
+	conferir(pulou[0] > 0.01 and absf(pulou[1] - 0.035) < 0.005 and absf(pulou[0] - pulou[2]) < 0.003 and absf(pulou[1] - pulou[3]) < 0.003 and absf(pulou[4] - 0.05) < 0.008 and pulou[5] < 0.004 and pulou[6] < 0.004, "nas emendas, quanto menor o raio, mais alto o tropeço: bola de 50 e 30 cm, cápsula de 50, 30 e 25, caixa, e pista inteira pularam %s m" % [pulou])
 	var alturas := []
 	for lado in [0.02, 0.2]: # a mesma pilha de 6 em dois tamanhos
 		var chao := nascer(StaticBody3D.new(), caixa(50, 1, 50), Vector3(0, -0.5, 0))
@@ -421,3 +508,101 @@ func formas() -> void:
 		esticou.append(snappedf(-antes.position.y - 4.0, 0.01))
 		await livrar(tudo)
 	conferir(esticou[0] < 0.03 and esticou[1] > 0.1, "a corrente de 4 m esticou %s m com 1 kg e com 100 kg na ponta" % [esticou])
+
+## Os três arquivos de 2D, e o gatilho com 3D trocado por 2D.
+func ret(x: float, y := x) -> RectangleShape2D:
+	var f := RectangleShape2D.new()
+	f.size = Vector2(x, y)
+	return f
+
+func nascer_2d(c: CollisionObject2D, forma: Shape2D, onde: Vector2, camada := 0) -> CollisionObject2D:
+	var f := CollisionShape2D.new()
+	f.shape = forma
+	c.add_child(f)
+	c.position = onde
+	if camada:
+		Fisica.por(c, camada)
+	root.add_child(c)
+	return c
+
+func em_2d() -> void:
+	for v in [500.0, 20000.0, 200000.0]:
+		var parede := nascer_2d(StaticBody2D.new(), ret(2, 400), Vector2(3000, 0), Fisica.CENARIO)
+		var hitbox := nascer_2d(Area2D.new(), ret(200), Vector2(2000, 500), Fisica.INIMIGO)
+		var dono := nascer_2d(CharacterBody2D.new(), ret(100), Vector2.ZERO, Fisica.JOGADOR)
+		var toques := []
+		for y in [0.0, 500.0]:
+			var t := Projetil2D.new()
+			t.velocidade = v
+			t.vida = 10.0
+			t.ve_areas = true
+			t.dono = dono
+			t.mascara |= Fisica.JOGADOR
+			t.position.y = y
+			t.acertou.connect(func(quem, ponto, normal): toques.append([quem, ponto, normal]))
+			root.add_child(t)
+		await passos(ceili(3500.0 / v * 60.0) + 2)
+		var certos := toques.filter(func(t): return (t[0] == parede and absf(t[1].x - 2999.0) < 6.0 and t[2].x < -0.9) or (t[0] == hitbox and absf(t[1].x - 1900.0) < 6.0))
+		conferir(toques.size() == 2 and certos.size() == 2, "em 2D, a %d px/s, a varredura deveria acertar a parede de 2 px e a área, uma vez cada: %s" % [v, toques])
+		await livrar([parede, hitbox, dono])
+	var chao := nascer_2d(StaticBody2D.new(), ret(4000, 100), Vector2(0, 50), Fisica.CENARIO)
+	var c: RigidBody2D = nascer_2d(RigidBody2D.new(), ret(100), Vector2(150, -50), Fisica.OBJETO)
+	c.mass = 20.0
+	var gente := nascer_2d(Andarilho2D.new(), ret(60, 180), Vector2(0, -95), Fisica.JOGADOR) as Andarilho2D
+	var maior := 0.0
+	for i in 65:
+		await passos(1)
+		maior = maxf(maior, c.linear_velocity.x)
+	conferir(c.position.x > 270.0 and maior < 305.0, "em 2D, o personagem a 300 px/s levou a caixa de 20 kg %.0f px, a até %.0f px/s" % [c.position.x - 150.0, maior])
+	gente.free()
+	await passos(150)
+	var dormia := c.sleeping
+	chao.free()
+	Fisica2D.acordar(root.world_2d.direct_space_state, Vector2(0, 50), Vector2(4000, 100))
+	await passos(30)
+	conferir(dormia and c.position.y > 50.0, "em 2D, a caixa acordada não caiu: dormia %s, y %.0f" % [dormia, c.position.y])
+	c.free()
+	var perto := nascer_2d(RigidBody2D.new(), ret(100), Vector2(200, 0), Fisica.OBJETO) as RigidBody2D
+	perto.gravity_scale = 0.0
+	perto.linear_damp_mode = RigidBody2D.DAMP_MODE_REPLACE
+	perto.mass = 2.0
+	var extra := CollisionShape2D.new()
+	extra.shape = ret(40)
+	perto.add_child(extra)
+	var protegido := nascer_2d(RigidBody2D.new(), ret(100), Vector2(-300, 0), Fisica.OBJETO)
+	var muro := nascer_2d(StaticBody2D.new(), ret(20, 400), Vector2(-150, 0), Fisica.CENARIO)
+	await passos(2)
+	var quem: Array = Fisica2D.explodir(root.world_2d.direct_space_state, Vector2.ZERO, 600.0, 3000.0)
+	await passos(1)
+	conferir(quem == [perto] and absf(perto.linear_velocity.x - 1000.0) < 20.0, "em 2D, a explosão de 3.000 deveria dar 1.000 px/s aos 2 kg que estão a 2 m: atingiu %d, e deu %.0f" % [quem.size(), perto.linear_velocity.x])
+	await livrar([perto, protegido, muro])
+	var g2 := GDScript.new()
+	g2.source_code = FileAccess.get_file_as_string("res://demo/gatilho.gd").replace("class_name Gatilho\n", "").replace("3D", "2D")
+	g2.reload()
+	var porta := nascer_2d(g2.new(), ret(200), Vector2.ZERO)
+	var diario := []
+	porta.entrou.connect(func(_x): diario.append("+"))
+	porta.saiu.connect(func(_x): diario.append("-"))
+	var ana := nascer_2d(CharacterBody2D.new(), ret(50), Vector2.ZERO)
+	await passos(5)
+	ana.position.x = 500
+	await passos(20)
+	conferir(diario == ["+", "-"], "gatilho.gd com 3D trocado por 2D: %s" % [diario])
+	await livrar([porta, ana])
+
+## A caixa em cima da plataforma: a que parte logo, a que espera a caixa dormir, a lenta e o elevador que desce.
+func plataforma_2d() -> void:
+	for caso in [["logo", Vector2(400, 0), 2.0, 0], ["depois de 2 s", Vector2(400, 0), 2.0, 120], ["devagar", Vector2(100, 0), 10.0, 0], ["para baixo", Vector2(0, 300), 2.0, 120]]:
+		var p := Plataforma2D.new()
+		p.ate = caso[1]
+		p.ida = caso[2]
+		nascer_2d(p, ret(600, 50), Vector2.ZERO, Fisica.CENARIO)
+		p.set_physics_process(caso[3] == 0)
+		var c := nascer_2d(RigidBody2D.new(), ret(50), Vector2(-100, -50.5), Fisica.OBJETO) as RigidBody2D
+		await passos(caso[3] + 1)
+		var dormia := c.sleeping
+		p.set_physics_process(true)
+		await passos(int(caso[2] * 60.0))
+		var foi := c.position - Vector2(-100, -50)
+		conferir((dormia or caso[3] == 0) and foi.distance_to(caso[1]) < caso[1].length() * 0.4, "plataforma 2D que parte %s e anda %s: a caixa andou %s" % [caso[0], caso[1], foi.round()])
+		await livrar([p, c])

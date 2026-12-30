@@ -26,14 +26,28 @@ export function varrer(a, b, raio, caixas) {
       if (Math.min(t1, t2) > entra) { entra = Math.min(t1, t2); eixo = i; }
       sai = Math.min(sai, Math.max(t1, t2));
     }
-    if (eixo < 0 || entra < 0 || entra > 1 || entra >= sai || entra >= (melhor?.t ?? Infinity)) continue; // quem já começa dentro pode sair
+    if (eixo < 0 || entra < 0 || entra > 1 || entra >= sai || entra >= (melhor?.t ?? Infinity)) continue; // quem já começa dentro não é varrido: deslizar() o tira antes
     melhor = { t: entra, caixa, normal: a.map((_, i) => (i === eixo ? -Math.sign(b[i] - a[i]) : 0)) };
   }
   return melhor;
 }
+/** Tira de dentro das caixas, pelo lado mais perto: quem nasceu pousado (0,3 não é 0,1 + 0,2), a plataforma que subiu, a porta que fechou. */
+export function soltar(pos, raio, caixas) {
+  const p = [...pos];
+  for (let volta = 0, mexeu = true; mexeu && volta < 4; volta++) { // saindo de uma, pode entrar na vizinha
+    mexeu = false;
+    for (const { min, max } of caixas) {
+      const saidas = p.flatMap((x, i) => [[x - min[i] + raio, i, min[i] - raio - 1e-4], [max[i] + raio - x, i, max[i] + raio + 1e-4]]); // quanto falta para sair por cada lado
+      if (saidas.some(([falta]) => falta <= 0)) continue;
+      const [, eixo, ate] = saidas.reduce((a, b) => (b[0] < a[0] ? b : a));
+      p[eixo] = ate; mexeu = true;
+    }
+  }
+  return p;
+}
 /** Anda e desliza pelas paredes, em qualquer velocidade. Devolve a posição nova e a velocidade que sobrou. */
 export function deslizar(pos, vel, raio, caixas, dt) {
-  let p = [...pos], v = [...vel], resta = dt;
+  let p = soltar(pos, raio, caixas), v = [...vel], resta = dt;
   for (let k = 0; k < 4 && resta > 1e-9; k++) { // cada volta gasta uma parede: canto de sala usa duas, ou três em 3D
     const ate = p.map((x, i) => x + v[i] * resta), toque = varrer(p, ate, raio, caixas);
     if (!toque) return { pos: ate, vel: v };
@@ -60,7 +74,7 @@ function simular({ velocidade, tamanho, parede, hz, comeco }) {
 export function aconselhar({ velocidade, tamanho, parede, hz = 60 }) {
   const l = limites({ tamanho, parede, hz }), num = (n) => String(+n.toPrecision(3)).replace('.', ','), pct = (n) => `${Math.round(100 * n)}%`;
   const linhas = [`${num(velocidade / hz)} por passo, a ${hz} Hz. Limite: ${num(l.parede)} por segundo para a parede segurar, ${num(l.gatilho)} para um gatilho enxergar.`];
-  if (velocidade <= l.parede) linhas.push('Está dentro do limite: não precisa de nada.');
+  if (velocidade <= l.parede) linhas.push('Está dentro do limite: não precisa de nada. Se ele gira, refaça a conta com a menor medida dele.');
   else {
     linhas.push(`Sem ajuda, a parede perde ${pct(escapa(velocidade, l.parede))}, e um gatilho da mesma espessura não vê ${pct(escapa(velocidade, l.gatilho))}.`);
     linhas.push(`Serve qualquer uma: varrer do ponto de antes ao de agora; CCD (não vale para gatilho); parede de ${num((2 * velocidade) / hz - tamanho)}; ou ${Math.ceil((2 * velocidade) / (tamanho + parede))} Hz.`);
@@ -95,6 +109,10 @@ function testar() {
   const sala = [{ min: [-6, -5], max: [-5, 5] }, { min: [5, -5], max: [6, 5] }, { min: [-6, -6], max: [6, -5] }, { min: [-6, 5], max: [6, 6] }, { min: [-1, -1], max: [1, 1] }];
   for (const v of [3, 60, 5000]) { let p = [-3, 0]; for (let k = 0; k < 2000; k++) { p = deslizar(p, [(r() - 0.5) * 2 * v, (r() - 0.5) * 2 * v], 0.3, sala, 1 / 60).pos; certo(Math.abs(p[0]) <= 4.7 && Math.abs(p[1]) <= 4.7 && Math.max(Math.abs(p[0]), Math.abs(p[1])) >= 1.3, `a ${v} m/s, saiu da sala ou entrou no pilar: ${p}`); } }
   const parede = deslizar([0, 4.6], [6, 6], 0.3, sala, 0.1); certo(Math.abs(parede.pos[0] - 0.6) < 0.01 && parede.vel[1] === 0 && parede.vel[0] === 6, `deslizar na parede deveria andar 0,6 de lado: ${parede.pos}`);
+  // Nascer pousado, com o arredondamento do computador; ser levado para cima; e a porta que fecha.
+  let caiu = 0; for (let i = 1; i <= 30; i++) for (let k = 1; k <= 10; k++) { const topo = i / 10, chao = [{ min: [-50, topo - 1], max: [50, topo] }]; let p = [0, +(topo + k / 10).toFixed(1)], v = [0, 0]; for (let n = 0; n < 60; n++) ({ pos: p, vel: v } = deslizar(p, [0, v[1] - 9.8 / 60], k / 10, chao, 1 / 60)); caiu += Math.abs(p[1] - topo - k / 10) > 0.001; }
+  certo(!caiu, `${caiu} de 300 que nasceram pousados caíram através do chão`);
+  { let p = [0, 0.3], v = [0, 0]; const sobe = { min: [-2, -1], max: [2, 0] }; for (let n = 0; n < 120; n++) { sobe.min[1] += 1 / 60; sobe.max[1] += 1 / 60; ({ pos: p, vel: v } = deslizar(p, [0, v[1] - 9.8 / 60], 0.3, [sobe], 1 / 60)); } certo(Math.abs(p[1] - 2.3) < 0.01, `a plataforma subiu 2 m, e a pessoa em cima dela foi para ${p[1].toFixed(2)}`); const porta = deslizar([0, 0], [0, 0], 0.3, [{ min: [-2, -2], max: [-0.2, 2] }], 1 / 60).pos; certo(Math.abs(porta[0] - 0.1) < 0.001 && porta[1] === 0, `a porta que fechou deveria empurrar para 0,1: ${porta}`); }
   const preso = deslizar([0.5, 0], [6, 0], 0.3, sala, 0.1); certo(preso.pos[0] > 1, 'quem começou dentro da parede ficou preso nela'); const parado = deslizar([-3, 0], [0, 0], 0.3, sala, 0.1); certo(parado.pos[0] === -3, 'parado, andou');
   const diz = aconselhar({ velocidade: 40, tamanho: 0.1, parede: 0.1 });
   certo(diz.includes('Limite: 6 por segundo') && diz.includes('a parede perde 85%') && diz.includes('não vê 70%') && diz.includes('parede de 1,23; ou 400 Hz'), `o exemplo do texto mudou: ${diz}`); certo(aconselhar({ velocidade: 5, tamanho: 0.1, parede: 0.1 }).includes('não precisa de nada'), 'mandou corrigir o que está dentro do limite');

@@ -1,6 +1,6 @@
 # Turn-based systems no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd`: 1.800 comandos sorteados com desfazer e refazer, save em arquivo JSON, a mesma partida da versão web e uma partida inteira na cena, com Tweens e a máquina em outra linha de execução.
+**Prova:** executado no Godot 4.8, em `demo/teste.gd`: 2.400 comandos sorteados com desfazer e refazer, save em arquivo JSON, a mesma partida da versão web uma partida inteira na cena, com Tweens e a máquina em outra linha de execução, e um jogo de cartas sem mapa.
 
 Copie [demo/mesa.gd](../demo/mesa.gd) (as regras e a grade), [demo/maquina.gd](../demo/maquina.gd) (o adversário) e [demo/fila_da_tela.gd](../demo/fila_da_tela.gd). Os três têm `class_name` e não usam nós. Precisam do Godot 4.3 ou mais novo, por causa de `get_or_add`.
 
@@ -23,11 +23,13 @@ signal acabou(lado: String)
 
 const CASA := 64.0
 @export var camada: TileMapLayer # o mapa desenhado; sem ele, quadrados de CASA pixels
+@export var velocidade := 1.0 # 3 no botão de acelerar
 var lados_da_maquina: Array[String] = ["rubro"]
 var mesa: Mesa
 var fila: FilaDaTela
 var _tarefa := -1
 var _resposta := {}
+var _tweens := {} # um por boneco e propriedade
 
 func comecar(dados: Dictionary, semente: int) -> void:
 	mesa = Mesa.nova(dados, semente)
@@ -38,6 +40,7 @@ func comecar(dados: Dictionary, semente: int) -> void:
 func _process(dt: float) -> void:
 	if fila == null:
 		return
+	fila.velocidade = velocidade
 	fila.quadro(dt)
 	if fila.ocupada(): # a próxima jogada só sai depois da animação da anterior
 		return
@@ -64,7 +67,12 @@ func pedir(cmd: Dictionary) -> void:
 func desfazer() -> void:
 	if fila and not fila.ocupada() and mesa.pode_desfazer():
 		mesa.desfazer()
-		fila.igualar(mesa.e.unidades)
+		fila.igualar(mesa.e)
+		_arrumar()
+
+func pular() -> void: # o resultado é o mesmo, sem esperar
+	if fila:
+		fila.pular()
 		_arrumar()
 
 func _lugar(casa: int) -> Vector2:
@@ -72,18 +80,31 @@ func _lugar(casa: int) -> Vector2:
 	return camada.map_to_local(c) if camada else Vector2(c) * CASA
 
 func _arrumar() -> void:
+	for t: Tween in _tweens.values(): # senão, depois de pular ou desfazer, a animação velha ainda leva o boneco embora
+		t.kill()
+	_tweens.clear()
 	for id in fila.visto:
-		get_node(id).position = _lugar(fila.visto[id].em)
-		get_node(id).visible = fila.visto[id].vida > 0
+		var n: Node2D = get_node(id)
+		if mesa.grade != null: # em jogo de cartas, o lugar de cada um é o da sua cena
+			n.position = _lugar(fila.visto[id].em)
+		n.modulate = Color.WHITE
+		n.visible = fila.visto[id].vida > 0
+
+func _animar(id: String, propriedade: String, ate: Variant, segundos: float) -> float:
+	if _tweens.has(id + propriedade):
+		_tweens[id + propriedade].kill()
+	var t := create_tween()
+	t.tween_property(get_node(id), propriedade, ate, segundos / velocidade)
+	_tweens[id + propriedade] = t
+	return segundos
 
 func _tocar(fato: Dictionary, _visto: Dictionary) -> float:
 	if fato.has("casa"): # andou, ou foi empurrado
-		create_tween().tween_property(get_node(fato.quem), "position", _lugar(fato.casa), 0.12)
-		return 0.12
+		return _animar(fato.quem, "position", _lugar(fato.casa), 0.12)
 	match fato.tipo:
 		"dano": # número, som e tremor entram aqui, com fato.n e fato.seguro
-			create_tween().tween_property(get_node(fato.quem), "modulate", Color.WHITE, 0.3).from(Color.RED)
-			return 0.3
+			get_node(fato.quem).modulate = Color.RED
+			return _animar(fato.quem, "modulate", Color.WHITE, 0.3)
 		"caiu":
 			get_node(fato.quem).hide()
 	return 0.0
@@ -97,14 +118,17 @@ func _exit_tree() -> void: # trocar de cena com a máquina pensando
 		_largar()
 ```
 
-Com o mapa em `TileMapLayer`, ligue-o em `camada`. No hexágono, deixe *Tile Layout* em `Stacked` e *Tile Offset Axis* em horizontal, que são o padrão: a grade daqui tem as linhas ímpares meia casa para a direita, igual a ele. Do clique para a casa: `camada.local_to_map(camada.get_local_mouse_position())` dá coluna e linha, e a casa é `linha * largura + coluna`, se as duas estão dentro do mapa.
+Sem mapa, em jogo de cartas ou RPG, ele não mexe na posição de ninguém. Com o mapa em `TileMapLayer`, ligue-o em `camada`. No hexágono, deixe *Tile Layout* em `Stacked` e *Tile Offset Axis* em horizontal, que são o padrão: a grade daqui tem as linhas ímpares meia casa para a direita, igual a ele. Do clique para a casa: `camada.local_to_map(camada.get_local_mouse_position())` dá coluna e linha, e a casa é `linha * largura + coluna`, se as duas estão dentro do mapa.
 
 | Para | Use |
 |---|---|
 | acender onde dá para andar | `mesa.destinos(u).casas` |
 | desenhar o caminho | `Mesa.Grade.caminho(mesa.destinos(u).veio, casa)` |
 | área que o inimigo alcança | `mesa.ameaca(inimigo)` |
-| "70%, 2 a 4, derruba 47%" | `mesa.prever(cmd)` → `{"b1": {"chance", "min", "max", "cai"}}` |
+| "70%, 2 a 4, derruba 47%, pode aparar" | `mesa.prever(cmd)` → `{"b1": {"chance", "min", "max", "cai", "pergunta", "aproximado"}}`. Com `aproximado`, o erro chega a 3 pontos: escreva "cerca de" |
+| desenhar a mão | `fila.visto.h1.mao` são números. A carta `n` é `fila.cartas[n]`, com `acao` e `custo` de agora; o texto dela está em `dados.acoes[acao]` |
+| jogar a carta que muda outra | `{"tipo": "agir", "quem": "h1", "carta": 4, "alvo": "", "outra": 7}` |
+| acelerar e pular | `velocidade = 3.0` e `pular()`, no nó |
 | barra de ordem | `mesa.ordem(8)` |
 | botões da reação | `mesa.e.espera.opcoes`, e responda com `{"tipo": "responder", "quem", "reacao"}` (`""` recusa) |
 
@@ -125,17 +149,20 @@ static func voltar(um_diario: Array) -> void:
 	for i in range(um_diario.size() - 1, -1, -1):
 		um_diario[i][0][um_diario[i][1]] = um_diario[i][2]
 
-## O que a tela vai mostrar. "muda" leva todo campo de boneco que mudou desde o fato anterior: nada muda sem a tela saber.
+## O que a tela vai mostrar. "muda" leva todo campo de boneco que mudou desde o fato anterior, e "cartas", o das cópias de carta: nada muda sem a tela saber.
 func fato(tipo: String, extra := {}) -> void:
 	if explorar:
 		return
 	var muda := {}
+	var cartas := {}
 	for k in range(contados, diario.size()):
 		var alvo: Dictionary = diario[k][0]
 		if alvo.has("lado"):
 			muda.get_or_add(alvo.id, {})[diario[k][1]] = alvo[diario[k][1]]
+		elif alvo.has("carta"):
+			cartas.get_or_add(alvo.carta, {})[diario[k][1]] = alvo[diario[k][1]]
 	contados = diario.size()
-	fatos.append({"tipo": tipo, "muda": muda}.merged(extra))
+	fatos.append({"tipo": tipo, "muda": muda, "cartas": cartas}.merged(extra))
 
 ## Confere, aplica e devolve os fatos. Um erro no meio devolve o estado de antes.
 func fazer(cmd: Dictionary) -> Dictionary:
@@ -148,8 +175,8 @@ func fazer(cmd: Dictionary) -> Dictionary:
 	if erro != "": # em GDScript não há exceção: quem achou o defeito anotou, e a jogada volta aqui
 		voltar(diario)
 		return {"ok": false, "motivo": "erro: " + erro, "fatos": []}
-	if diario.slice(contados).any(func(x): return x[0].has("lado")):
-		fato("ajuste") # efeito novo que mudou um boneco e esqueceu de avisar
+	if diario.slice(contados).any(func(x): return not x[0].has("sorte")): # tudo menos o próprio estado
+		fato("ajuste") # efeito novo que mudou um boneco ou uma carta e esqueceu de avisar
 	historico.append({"cmd": cmd, "diario": diario, "revelou": revelou})
 	return {"ok": true, "motivo": "", "fatos": fatos}
 
@@ -160,7 +187,7 @@ func desfazer() -> Dictionary:
 	voltar(h.diario)
 	return h.cmd
 
-## Para o jogador: só volta o que não sorteou, não comprou carta e não passou a vez. Senão, desfazer vira espiar.
+## Para o jogador: só volta o que não sorteou, não comprou carta, não causou reação e não passou a vez. Senão, desfazer vira espiar.
 func pode_desfazer() -> bool:
 	return not historico.is_empty() and not historico[-1].revelou
 
@@ -183,7 +210,7 @@ func resolver() -> void:
 			erro = "laço de efeitos: %s" % x.tipo
 		elif not has_method("ef_" + x.tipo):
 			erro = "efeito que não existe: %s" % x.tipo
-		else:
+		elif not x.has("de") or vivo(x.de): # quem cai no meio da própria ação não termina o resto dela
 			call("ef_" + x.tipo, x)
 ```
 
@@ -194,15 +221,15 @@ GDScript não tem exceção. Quem acha um defeito nos dados preenche `erro`, e a
 Quase tudo cabe nos dados. Quando não couber, acrescente uma função `ef_` com o nome do efeito. A prévia, o desfazer, a máquina e o save já contam com ela:
 
 ```gdscript demo/mesa.gd#empurrar
-## Empurra o alvo n casas para longe de quem bateu de perto. Parede, beirada do mapa ou outro boneco no caminho: para ali e leva 2 de dano.
+## Empurra o alvo n casas para longe de quem bateu. Parede, beirada do mapa ou outro boneco no caminho: para ali e leva 2 de dano.
 func ef_empurrar(x: Dictionary) -> void:
 	var alvo := vivo(x.em)
 	if not alvo: # o golpe que veio antes já derrubou
 		return
-	var de := grade.eixo(e.unidades[x.de].em)
+	var rumo := grade.rumo(e.unidades[x.de].em, alvo.em)
 	var em := grade.eixo(alvo.em)
 	for i in range(1, x.n + 1):
-		var p := em + (em - de) * i
+		var p := em + rumo * i
 		var casa := grade.casa(p.x, p.y)
 		if not grade.livre(p.x, p.y) or vivos().any(func(u): return u.em == casa):
 			empilhar([{"tipo": "dano", "em": x.em, "n": 2}]) # o dano é outro efeito: a morte, a vez e o fim já estão lá
@@ -211,9 +238,33 @@ func ef_empurrar(x: Dictionary) -> void:
 		fato("empurrado", {"quem": x.em, "casa": casa})
 ```
 
+Uma carta que muda outra da mão, com `"alvo": "carta"` na ação:
+
+```gdscript demo/mesa.gd#baratear
+## Muda outra carta da mão, a que o comando trouxe em "outra". Cada cópia é um registro em e.copias: as outras iguais não mudam. Para melhorar, troque acao em vez de custo.
+func ef_baratear(x: Dictionary) -> void:
+	var copia: Dictionary = e.copias[x.outra]
+	mudar(copia, "custo", maxi(0, copia.custo - x.n))
+	fato("barateou", {"quem": x.de, "carta": x.outra})
+```
+
+Defesa, altura e vantagem de arma entram nesta função, e em nenhuma outra:
+
+```gdscript demo/mesa.gd#acerto
+## O único lugar em que atacante, alvo e casa mexem no golpe. Defesa, altura e vantagem de arma entram aqui: a prévia e a máquina já contam com elas.
+func acerto(a: Dictionary, t: Dictionary, x: Dictionary) -> Dictionary:
+	var por := 100 # do dano, em porcentagem
+	for nome in dados.estados:
+		if a[nome] > 0:
+			por = por * dados.estados[nome].get("forca", 100) / 100
+		if t[nome] > 0:
+			por = por * dados.estados[nome].get("sofre", 100) / 100
+	return {"chance": maxi(0, x.chance - (grade.cobertura[t.em] if grade else 0)), "por": por}
+```
+
 ## Salvar e repetir
 
-Grave `{"versao", "semente", "comandos", "contas", "estado"}`: a cada comando aceito, acrescente o comando e `mesa.resumo()`. Para abrir, `mesa = Mesa.new(dados, Mesa.inteiros(lido.estado))`, `fila.igualar(mesa.e.unidades)` e `_arrumar()`. `Mesa.repetir(dados, registro)` diz em que comando a partida se perdeu, ou -1. O arquivo em si é com a `save-system`.
+Grave `{"versao", "semente", "comandos", "contas", "estado"}`: a cada comando aceito, acrescente o comando e `mesa.resumo()`. Para abrir, `mesa = Mesa.new(dados, Mesa.inteiros(lido.estado))`, `fila.igualar(mesa.e)` e `_arrumar()`. `Mesa.repetir(dados, registro)` diz em que comando a partida se perdeu, ou -1. O arquivo em si é com a `save-system`.
 
 ## Só no Godot
 

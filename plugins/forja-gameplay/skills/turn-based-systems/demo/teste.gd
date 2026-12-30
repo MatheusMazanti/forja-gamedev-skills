@@ -6,7 +6,7 @@ const Mesa := preload("res://demo/mesa.gd") # class_name só vale depois de impo
 const Maquina := preload("res://demo/maquina.gd")
 const FilaDaTela := preload("res://demo/fila_da_tela.gd")
 const Partida := preload("res://demo/partida.gd")
-const OURO := {"tatico": "1 1496560271", "hex": "1 1164710854", "cartas": "9 1849169277", "maquina": "738005003"}
+const OURO := {"tatico": "1 472845831", "hex": "1 934543255", "cartas": "10 3644527312", "cheia": "11 3843402773", "maquina": "3782198524"}
 var falhas: Array[String] = []
 var ex: Dictionary
 var _s := 1
@@ -21,10 +21,17 @@ func _initialize() -> void:
 		print("FALHOU: os números do JSON continuaram com vírgula")
 		quit(1)
 		return
+	ex.cheia = ex.cartas.duplicate(true) # com a mão no limite
+	ex.cheia.tipos.ladina.mao = 10
+	ex.cheia.acoes.estudo.exila = false
+	ex.cheia.acoes.estudo.faz[0].n = 4
 	grades()
 	no_tilemap()
 	sorteadas()
 	duelos()
+	no_caminho()
+	os_dados()
+	cartas()
 	ordem_e_sorte()
 	maquina()
 	arquivo()
@@ -32,7 +39,7 @@ func _initialize() -> void:
 	for f in falhas:
 		print("FALHOU: ", f)
 	if falhas.is_empty():
-		print("OK: em 1.800 comandos sorteados, desfazer devolveu cada estado, e a partida é a mesma da versão web")
+		print("OK: em 2.400 comandos sorteados, desfazer devolveu cada estado, e a partida é a mesma da versão web")
 	quit(0 if falhas.is_empty() else 1)
 
 # trecho: carregar
@@ -121,7 +128,7 @@ func sorteadas() -> void:
 				conferir(str(m.e) == antes, "%s: a prévia mudou a partida" % nome)
 				tela.receber(m.fazer(cmd).fatos)
 				tela.quadro(1.0)
-				conferir(str(tela.visto) == str(m.e.unidades), "%s: a tela, só com os fatos, ficou diferente do estado depois de %s" % [nome, cmd.tipo])
+				conferir(str(tela.visto) == str(m.e.unidades) and str(tela.cartas) == str(m.e.copias), "%s: a tela, só com os fatos, ficou diferente do estado depois de %s" % [nome, cmd.tipo])
 				conferir(m.e.fim != "" or m.vivo(m.e.espera.quem if m.e.espera else m.e.vez[0]), "%s: a vez ficou com quem morreu" % nome)
 				fotos.append(str(m.e))
 				if m.e.fim != "" or i == 299:
@@ -133,22 +140,26 @@ func sorteadas() -> void:
 						m.fazer(feitos[k])
 						conferir(str(m.e) == fotos[k + 1], "%s: refazer o comando %s deu outro resultado" % [nome, feitos[k].tipo])
 					m = Mesa.nova(ex[nome], semente + 1000 * (i + 1))
-					tela.igualar(m.e.unidades)
+					tela.igualar(m.e)
 					fotos = [str(m.e)]
 		_s = 7
 		var p = Mesa.nova(ex[nome], 7)
 		var partidas := 1
+		var conta := 0
 		for i in 300:
 			p.fazer(qualquer(p))
+			conta = ((conta ^ p.resumo()) * 16777619) & 0xFFFFFFFF
 			if p.e.fim != "":
 				p = Mesa.nova(ex[nome], 7 + 1000 * partidas)
 				partidas += 1
-		conferir("%d %d" % [partidas, p.resumo()] == OURO[nome], "%s: 300 comandos sorteados deram uma partida diferente da versão web: %d %d" % [nome, partidas, p.resumo()])
+		conferir("%d %d" % [partidas, conta] == OURO[nome], "%s: 300 comandos sorteados deram uma partida diferente da versão web: %d %d" % [nome, partidas, conta])
 
 ## Dois bonecos em campo aberto. ajuste mexe nos dados antes de começar.
 func duelo(a: String, b: String, casa_a := 27, casa_b := 28, ajuste := func(_d): pass):
 	var d: Dictionary = ex.tatico.duplicate(true)
 	d.mapa.custo.fill(1)
+	d.mapa.cobertura.fill(0)
+	d.acoes.espada.erase("encerra")
 	d.unidades = [{"id": "a", "tipo": a, "lado": "azul", "em": casa_a}, {"id": "b", "tipo": b, "lado": "rubro", "em": casa_b}]
 	ajuste.call(d)
 	return Mesa.nova(d, 3)
@@ -210,6 +221,115 @@ func duelos() -> void:
 	m.fazer(tiro)
 	conferir(not m.pode_desfazer(), "viu o resultado do tiro e pôde desfazer")
 	conferir(is_equal_approx(p.chance, 0.7) and is_equal_approx(p.cai, 1.4 / 3.0) and p.min == 2 and p.max == 3 and absf(acertos / 3000.0 - p.chance) < 0.03, "a prévia promete %s, e em 3 mil tiros acertou %.3f" % [p, acertos / 3000.0])
+
+## Quem é parado no meio do caminho fica onde está. O cavaleiro vai de 24 a 27, e o arqueiro vigia em 28.
+func no_caminho() -> void:
+	for caso in [[{"tipo": "empurrar", "n": 1}, -1, [25, 24]], [{"tipo": "soma", "campo": "passos", "n": -99}, -1, [25]], [{"tipo": "parar"}, -1, [25]], [{"tipo": "parar"}, 25, [25, 26]]]:
+		var m = duelo("cavaleiro", "arqueiro", 24, 28, func(d) -> void:
+			d.tipos.cavaleiro.erase("reacoes")
+			d.tipos.arqueiro.reacoes.vigiar.faz = [caso[0]]
+			if caso[1] > 0:
+				d.unidades.append({"id": "c", "tipo": "bruxa", "lado": "azul", "em": caso[1]}))
+		var foi: Array = m.fazer({"tipo": "mover", "quem": "a", "para": 27}).fatos.filter(func(f): return f.has("casa")).map(func(f): return f.casa)
+		conferir(foi == caso[2] and m.e.unidades.a.passos >= 0 and m.e.vez.has("a"), "interrompido por %s, com aliado em %d, o caminho deveria ser %s, e foi %s" % [caso[0].tipo, caso[1], caso[2], foi])
+	var g := Mesa.Grade.new({"forma": "hex", "largura": 8, "custo": range(64).map(func(_c): return 1)})
+	conferir(g.rumo(27, 20) == g.eixo(12) - g.eixo(20) and g.rumo(28, 27) == Vector2i(-1, 0), "empurrado de longe, saiu para o lado errado")
+
+func os_dados() -> void:
+	var espada := {"tipo": "agir", "quem": "a", "acao": "espada", "alvo": "b"}
+	var m = duelo("cavaleiro", "arqueiro", 27, 28, func(d) -> void:
+		d.acoes.espada.faz = [{"tipo": "golpe", "chance": 100, "dano": [5, 5], "mais": [{"tipo": "cura", "n": 3, "em": "eu"}]}, {"tipo": "soma", "campo": "bloqueio", "n": 5, "em": "eu"}])
+	m.e.unidades.a.vida = 6
+	m.fazer(espada)
+	conferir(m.e.unidades.a.vida == 9 and m.e.unidades.a.bloqueio == 5 and m.e.unidades.b.vida == 3 and m.e.unidades.b.bloqueio == 0, "o efeito em 'eu' não caiu em quem usou")
+	m = duelo("cavaleiro", "cavaleiro", 27, 28, func(d) -> void: d.acoes.espada.faz = [{"tipo": "soma", "campo": "bloqueio", "n": -5}, {"tipo": "soma", "campo": "veneno", "n": -3}])
+	m.fazer(espada)
+	conferir(m.e.unidades.b.bloqueio == 0 and m.e.unidades.b.veneno == 0, "soma negativa deixou o número abaixo de zero")
+	m = duelo("cavaleiro", "bruxa", 27, 28, func(d) -> void: d.tipos.bruxa.reacoes.contramagia.faz.append({"tipo": "soma", "campo": "bloqueio", "n": 2}))
+	m.fazer(espada)
+	m.fazer({"tipo": "responder", "quem": "b", "reacao": "contramagia"})
+	conferir(m.e.unidades.b.vida == 7 and m.e.unidades.b.bloqueio == 2, "anular tirou outro efeito, e não o golpe")
+	m = duelo("cavaleiro", "arqueiro", 27, 28, func(d) -> void:
+		d.acoes.espada = {"custo": 1, "alcance": 1, "encerra": true, "faz": [{"tipo": "golpe", "chance": 100, "dano": [1, 1]}, {"tipo": "dano", "n": 5}]}
+		d.tipos.arqueiro.reacoes = {"espinho": {"quando": "antes", "alcance": 1, "faz": [{"tipo": "dano", "n": 50}]}}
+		d.unidades.append({"id": "c", "tipo": "arqueiro", "lado": "azul", "em": 0}))
+	m.fazer(espada)
+	conferir(not m.vivo("a") and m.e.unidades.b.vida == 8 and m.e.vez == ["c"], "quem caiu na reação ainda acertou o resto da ação")
+	m = duelo("cavaleiro", "arqueiro", 27, 28, func(d) -> void:
+		d.acoes.espada.encerra = true
+		d.unidades.append({"id": "c", "tipo": "arqueiro", "lado": "azul", "em": 0}))
+	m.fazer(espada)
+	conferir(m.e.vez == ["c"], "a ação que encerra a vez deixou andar depois")
+	m = duelo("cavaleiro", "arqueiro", 24, 28, func(d) -> void:
+		d.tipos.cavaleiro.erase("reacoes")
+		d.tipos.arqueiro.reacoes.vigiar.faz[0].merge({"chance": 100, "dano": [1, 1]}, true))
+	m.fazer({"tipo": "mover", "quem": "a", "para": 25})
+	conferir(m.e.unidades.a.vida == 11 and not m.pode_desfazer(), "viu a reação do outro e pôde desfazer")
+	m = duelo("cavaleiro", "cavaleiro", 27, 28, func(d) -> void:
+		d.acoes.espada.faz[0].merge({"chance": 100, "dano": [4, 4]}, true)
+		d.tipos.cavaleiro.reacoes.erase("revidar"))
+	m.fazer(espada)
+	m.fazer({"tipo": "responder", "quem": "b", "reacao": ""})
+	conferir(m.lado_da_vez() == "azul" and not m.pode_desfazer(), "desfez a decisão do outro lado")
+	# A prévia: com quem pode responder, com casa que protege, e com resultados demais.
+	m = duelo("cavaleiro", "cavaleiro")
+	var p: Dictionary = m.prever(espada)
+	conferir(p.has("b") and p.has("a") and is_equal_approx(p.b.chance, 0.9) and p.b.min == 3 and p.b.max == 5 and p.b.pergunta == ["aparar"] and not p.b.aproximado and p.a.max == 3, "a prévia contra quem pode aparar deu %s" % p)
+	m.fazer(espada)
+	conferir(m.e.espera.get("quem") == "b", "a prévia deixou a pergunta desligada")
+	var tiro := {"tipo": "agir", "quem": "a", "acao": "arco", "alvo": "b"}
+	m = duelo("arqueiro", "cavaleiro", 27, 30, func(d) -> void:
+		d.tipos.cavaleiro.erase("reacoes")
+		d.mapa.cobertura[30] = 20
+		d.estados.fraco = {"sofre": 150})
+	m.e.unidades.b.fraco = 1
+	p = m.prever(tiro).b
+	conferir(is_equal_approx(p.chance, 0.5) and p.min == 3 and p.max == 6, "70%% contra 20 de cobertura, com 2 a 4 vezes 1,5, deveria dar 50%% e 3 a 6: %s" % p)
+	m = duelo("arqueiro", "cavaleiro", 27, 30, func(d) -> void:
+		d.tipos.cavaleiro.erase("reacoes")
+		d.tipos.cavaleiro.vida = 40
+		d.acoes.arco.faz = range(5).map(func(_k): return {"tipo": "golpe", "chance": 80, "dano": [1, 3]}))
+	p = m.prever(tiro).b
+	conferir(p.chance > 0.99 and p.aproximado and p.max > 10, "cinco golpes de 80%% acertam ao menos um em 99,97%%, e a prévia deu %s" % p)
+
+func na_mao(m, nome: String) -> int:
+	var achou: Array = m.e.unidades.h1.mao.filter(func(c): return m.e.copias[c].acao == nome)
+	return achou[0] if achou else -1
+
+func cartas() -> void:
+	var m = Mesa.nova(ex.cartas, 1)
+	var semente := 2
+	while na_mao(m, "afiar") < 0 or na_mao(m, "golpe") < 0:
+		m = Mesa.nova(ex.cartas, semente)
+		semente += 1
+	var afiar := na_mao(m, "afiar")
+	var outra := na_mao(m, "golpe")
+	var cmd := {"tipo": "agir", "quem": "h1", "carta": afiar, "alvo": "", "outra": outra}
+	var tela := FilaDaTela.new(m.e, func(_f, _v) -> float: return 0.0)
+	var antes := str(m.e)
+	conferir(m.fazer(cmd.merged({"outra": afiar}, true)).motivo == "alvo" and m.fazer(cmd.merged({"outra": 99}, true)).motivo == "alvo", "a carta que muda outra aceitou a si mesma, ou uma fora da mão")
+	tela.receber(m.fazer(cmd).fatos)
+	tela.pular()
+	conferir(m.e.copias.filter(func(c): return c.acao == "golpe" and c.custo == 0).size() == 1 and m.pode_desfazer(), "baratear não mudou só a cópia escolhida")
+	conferir(tela.cartas[outra].custo == 0 and tela.visto.h1.exilio == [afiar], "a tela não soube do custo novo da carta")
+	m.desfazer()
+	conferir(str(m.e) == antes, "baratear não se desfaz")
+	var d: Dictionary = ex.cartas.duplicate(true)
+	d.tipos.ladina.baralho = ["golpe", "golpe", "escudo", "estudo"]
+	d.acoes.estudo = {"custo": 0, "alvo": "eu", "faz": [{"tipo": "comprar", "n": 1}]}
+	m = Mesa.nova(d, 1)
+	m.fazer({"tipo": "agir", "quem": "h1", "carta": na_mao(m, "estudo"), "alvo": ""})
+	conferir(na_mao(m, "estudo") < 0 and m.e.unidades.h1.descarte.size() == 1, "a carta que compra comprou ela mesma")
+	m = Mesa.nova(ex.cheia, 1)
+	var u: Dictionary = m.e.unidades.h1
+	var estudo: int = range(13).filter(func(c): return m.e.copias[c].acao == "estudo")[0]
+	var outras := range(13).filter(func(c): return c != estudo)
+	u.mao = outras.slice(0, 8) + [estudo]
+	u.compra = outras.slice(8, 10)
+	u.descarte = outras.slice(10)
+	var sorte: int = m.e.sorte
+	m.fazer({"tipo": "agir", "quem": "h1", "carta": estudo, "alvo": ""})
+	conferir(u.mao.size() == 10 and u.compra.is_empty() and u.descarte.size() == 3 and m.e.sorte == sorte, "com a mão cheia, comprar reembaralhou o descarte")
 
 func ordem_e_sorte() -> void:
 	var m = duelo("bruxa", "cavaleiro", 0, 63, func(d) -> void:
@@ -312,4 +432,48 @@ func na_cena() -> void:
 	conferir(p.mesa.vivos().all(func(u): return p.get_node(u.id).visible) and not p.mesa.e.unidades.values().all(func(u): return p.get_node(u.id).visible), "quem caiu continua na tela")
 	conferir(p._tocar({"tipo": "empurrado", "quem": p.mesa.vivos()[0].id, "casa": 9}, {}) > 0.0, "quem foi empurrado não anda na tela")
 	p.queue_free()
+	await pular_e_sem_mapa(dados)
 	Engine.time_scale = 1.0
+
+func pular_e_sem_mapa(dados: Dictionary) -> void:
+	var cena := func(ids: Array) -> Partida:
+		var p = Partida.new()
+		p.lados_da_maquina.clear()
+		for id in ids:
+			var n := Node2D.new()
+			n.name = id
+			n.position = Vector2(7, 7)
+			p.add_child(n)
+		root.add_child(p)
+		return p
+	var p: Partida = cena.call(["a2", "b1"])
+	p.comecar(dados, 2)
+	Engine.time_scale = 1.0 # a 20 vezes, a animação acaba em um quadro, e não há o que pular
+	for k in 3:
+		await process_frame
+	p.pedir({"tipo": "mover", "quem": "a2", "para": 8})
+	await process_frame
+	p.pular()
+	conferir(p.get_node("a2").position == Vector2(0, 64) and not p.fila.ocupada(), "pular não levou o boneco ao fim")
+	p.desfazer()
+	for k in 30:
+		await process_frame
+	conferir(p.get_node("a2").position == Vector2(64, 0), "depois de pular e desfazer, a animação velha levou o boneco para %s" % p.get_node("a2").position)
+	p.velocidade = 4.0
+	p.pedir({"tipo": "mover", "quem": "a2", "para": 8})
+	while p.fila.ocupada():
+		await process_frame
+	await process_frame
+	conferir(p.get_node("a2").position.distance_to(Vector2(0, 64)) < 6.0, "acelerada, a fila acabou com o boneco ainda em %s" % p.get_node("a2").position)
+	p.queue_free()
+	p = cena.call(["h1", "m1", "m2"])
+	p.comecar(ex.cartas, 1)
+	conferir(p.get_node("h1").position == Vector2(7, 7) and p.get_node("m2").visible, "em jogo sem mapa, a cena mexeu no lugar de alguém")
+	while p.fila.ocupada():
+		await process_frame
+	conferir(p.fila.visto.h1.mao.size() == 5, "em jogo sem mapa, a primeira mão não chegou à tela")
+	p.pedir({"tipo": "agir", "quem": "h1", "carta": na_mao(p.mesa, "golpe"), "alvo": "m1"})
+	p.pular()
+	p.desfazer()
+	conferir(p.fila.visto.m1.vida == 14 and p.get_node("m1").modulate == Color.WHITE, "em jogo sem mapa, desfazer não voltou a tela")
+	p.queue_free()

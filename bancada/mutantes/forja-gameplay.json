@@ -9328,19 +9328,6 @@
     "skill": "turn-based-systems",
     "tipo": "script",
     "arquivo": "scripts/turnos.mjs",
-    "caso": "a tela, só com os fatos, ficou diferente do estado",
-    "desfazer": [
-      {
-        "arquivo": "scripts/turnos.mjs",
-        "de": "of this.diario.slice(this.contados)) if (alvo.lado) (muda",
-        "para": "of this.diario.slice(this.contados + 1)) if (alvo.lado) (muda"
-      }
-    ]
-  },
-  {
-    "skill": "turn-based-systems",
-    "tipo": "script",
-    "arquivo": "scripts/turnos.mjs",
     "caso": "a máquina conhece a ordem do baralho",
     "desfazer": [
       {
@@ -9445,19 +9432,6 @@
     "skill": "turn-based-systems",
     "tipo": "script",
     "arquivo": "scripts/turnos.mjs",
-    "caso": "a conferência dos dados não acusou",
-    "desfazer": [
-      {
-        "arquivo": "scripts/turnos.mjs",
-        "de": "diz(Object.hasOwn(EFEITOS, x.tipo ?? '')",
-        "para": "diz(true"
-      }
-    ]
-  },
-  {
-    "skill": "turn-based-systems",
-    "tipo": "script",
-    "arquivo": "scripts/turnos.mjs",
     "caso": "empurrar para ",
     "desfazer": [
       {
@@ -9510,51 +9484,12 @@
     "skill": "turn-based-systems",
     "tipo": "script",
     "arquivo": "scripts/turnos.mjs",
-    "caso": "a contramagia não anulou o golpe",
-    "desfazer": [
-      {
-        "arquivo": "scripts/turnos.mjs",
-        "de": "anular(m) { m.mudar(m.e, 'pilha', m.e.pilha.slice(0, -1)); }",
-        "para": "anular(m) { m.mudar(m.e, 'pilha', m.e.pilha.slice()); }"
-      }
-    ]
-  },
-  {
-    "skill": "turn-based-systems",
-    "tipo": "script",
-    "arquivo": "scripts/turnos.mjs",
     "caso": "baratear uma cópia barateou todas",
     "desfazer": [
       {
         "arquivo": "scripts/turnos.mjs",
         "de": "return u.mao.includes(carta) ? { custo: this.e.copias[carta].custo,",
         "para": "return u.mao.includes(carta) ? { custo: this.dados.acoes[this.e.copias[carta].acao].custo,"
-      }
-    ]
-  },
-  {
-    "skill": "turn-based-systems",
-    "tipo": "script",
-    "arquivo": "scripts/turnos.mjs",
-    "caso": "andou depois de cair no meio do caminho",
-    "desfazer": [
-      {
-        "arquivo": "scripts/turnos.mjs",
-        "de": "    if (!u) return; // caiu no meio do caminho\n    m.mudar(u",
-        "para": "    if (!u) { m.fato('andou', { quem, casa }); return; }\n    m.mudar(u"
-      }
-    ]
-  },
-  {
-    "skill": "turn-based-systems",
-    "tipo": "script",
-    "arquivo": "scripts/turnos.mjs",
-    "caso": "a primeira mão apareceu antes de ser comprada",
-    "desfazer": [
-      {
-        "arquivo": "scripts/turnos.mjs",
-        "de": "new FilaDaTela(this.mesa.inicio, tocar)",
-        "para": "new FilaDaTela(this.mesa.e.unidades, tocar)"
       }
     ]
   },
@@ -9581,19 +9516,6 @@
         "arquivo": "demo/partida.gd",
         "de": "\tif fila == null or fila.ocupada() or mesa",
         "para": "\tif fila == null or mesa"
-      }
-    ]
-  },
-  {
-    "skill": "turn-based-systems",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "desfazer não voltou o boneco",
-    "desfazer": [
-      {
-        "arquivo": "demo/partida.gd",
-        "de": "\t\tfila.igualar(mesa.e.unidades)\n\t\t_arrumar()",
-        "para": "\t\tfila.igualar(mesa.e.unidades)"
       }
     ]
   },
@@ -9776,19 +9698,6 @@
         "arquivo": "demo/unity/Mesa.cs",
         "de": "bons.Skip(1)",
         "para": "bons.Skip(2)"
-      }
-    ]
-  },
-  {
-    "skill": "turn-based-systems",
-    "tipo": "unity",
-    "arquivo": "demo/unity/MesaTestes.cs",
-    "caso": "300 comandos sorteados deram uma partida diferente da versão web",
-    "desfazer": [
-      {
-        "arquivo": "demo/unity/MesaEfeitos.cs",
-        "de": "n = n * s.forca / 100;",
-        "para": "n = n * 100 / 100;"
       }
     ]
   },
@@ -10353,6 +10262,1072 @@
         "arquivo": "demo/unreal/TiroNoPassado.h",
         "de": "MeiaAltura - Raio",
         "para": "MeiaAltura"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a tela, só com os fatos, ficou diferente do estado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "of this.diario.slice(this.contados)) if (alvo !== this.e) ((alvo.lado",
+        "para": "of this.diario.slice(this.contados + 1)) if (alvo !== this.e) ((alvo.lado"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a conferência dos dados não acusou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "if (!Object.hasOwn(EFEITOS, tipo) || motor.includes(tipo)) { diz(false",
+        "para": "if (motor.includes(tipo)) { diz(false"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a contramagia não anulou o golpe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "if (i >= 0) m.mudar(m.e, 'pilha', m.e.pilha.filter((_, k) => k !== i)); },",
+        "para": "},"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "andou depois de cair no meio do caminho",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "const u = m.vivo(quem), dono = (c)",
+        "para": "const u = m.e.unidades[quem], dono = (c)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a primeira mão apareceu antes de ser comprada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "new FilaDaTela(this.mesa.inicio, tocar)",
+        "para": "new FilaDaTela(this.mesa.e, tocar)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "desfazer não voltou o boneco",
+    "desfazer": [
+      {
+        "arquivo": "demo/partida.gd",
+        "de": "\t\tfila.igualar(mesa.e)\n\t\t_arrumar()\n",
+        "para": "\t\tfila.igualar(mesa.e)\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "300 comandos sorteados deram uma partida diferente da versão web",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "por = por * s.forca / 100;",
+        "para": "por = por * 100 / 100;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "anular tirou outro efeito, e não o golpe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "const i = m.e.pilha.findLastIndex((x) => x.avisado && x.em === de);",
+        "para": "const i = m.e.pilha.length - 1;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "quem foi empurrado no meio do caminho voltou para a rota",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "|| u.em !== sai || trecho",
+        "para": "|| trecho"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "perdeu os passos e continuou andando",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": " > u.passos) return; // caiu",
+        "para": " > 999) return; // caiu"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "não parou quem andava",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "m.e.pilha.filter((x) => x.tipo !== 'passo' || x.quem !== em)",
+        "para": "[...m.e.pilha]"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "parou em cima do aliado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "n = casas.findIndex((c) => !dono(c)) + 1,",
+        "para": "n = 1,"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "o efeito em 'eu' não caiu em quem usou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "(x.em === 'eu' ? [de] : alvos)",
+        "para": "alvos"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "o efeito em 'eu' não caiu em quem usou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "em: y.em === 'eu' ? x.de : x.em",
+        "para": "em: x.em"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "soma negativa deixou o número abaixo de zero",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "Math.max(0, t[campo] + n)",
+        "para": "t[campo] + n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "o veneno abaixo de zero, de um save antigo, tirou vida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "if (u[nome] > 0) { //",
+        "para": "if (u[nome]) { //"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "quem caiu na reação ainda acertou o resto da ação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "if (!x.de || this.vivo(x.de)) EFEITOS",
+        "para": "if (!x.de || this.vivo(x.de) || x.tipo === 'dano') EFEITOS"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a ação que encerra a vez deixou andar depois",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "    if (def.encerra) m.empilhar({ tipo: 'fimDaVez', quem });\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "70% contra 20 de cobertura",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "chance - (this.grade?.cobertura[t.em] ?? 0)",
+        "para": "chance"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "70% contra 20 de cobertura",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "(por * sofre) / 100",
+        "para": "por"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a prévia contra quem pode aparar deu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "    if (m.recusas) { m.recusas",
+        "para": "    if (false) { m.recusas"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a prévia deixou a pergunta desligada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "finally { this.recusas = null; }",
+        "para": "finally {}"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "cinco golpes de 80% acertam",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "    while (fila.length) {\n",
+        "para": "    while (fila.length && saida.length < limite) {\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "viu a reação do outro e pôde desfazer",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "    m.mudar(u, 'reacao', u.reacao - 1);\n    m.revelou = true;\n",
+        "para": "    m.mudar(u, 'reacao', u.reacao - 1);\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "desfez a decisão do outro lado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "    m.revelou = true; // senão, quem atacou desfaz a decisão do outro\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a mão passou de 10 cartas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "i < n && u.mao.length < 10;",
+        "para": "i < n && u.mao.length < 99;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a carta que compra comprou ela mesma",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "m.mudar(u, 'jogo', [...u.jogo, carta]);",
+        "para": "m.mudar(u, def.exila ? 'exilio' : 'descarte', [...u[def.exila ? 'exilio' : 'descarte'], carta]);"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a tela, só com os fatos, ficou diferente do estado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "    for (const n in fato.cartas) Object.assign(this.cartas[n], fato.cartas[n]);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "baratear não mudou só a cópia escolhida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "Math.max(0, copia.custo - n)",
+        "para": "copia.custo"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a carta que muda outra aceitou a si mesma",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "outra !== carta && ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "desfazer logo depois de abrir apagou um comando do registro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "if (cmd) { this.registro",
+        "para": "{ this.registro"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "empurrar precisa de mapa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "diz(mapa, onde, 'empurrar",
+        "para": "diz(true, onde, 'empurrar"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "energia não pode faltar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "diz(inteiro(t?.energia) && ",
+        "para": "diz("
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "anular só vale em reação 'antes'",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "diz(dona.quando === 'antes'",
+        "para": "diz(true"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "somar reação a quem não tem nenhuma quebrou a partida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "Object.entries(m.tipo(u).reacoes ?? {})",
+        "para": "Object.entries(m.tipo(u).reacoes)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a linha de comando não explicou o erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "catch (e) { erros = [e.code",
+        "para": "catch (e) { if (e) throw e; erros = [e.code"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "deveria ir para ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": " + (this.forma === 'hex' ? (c + d) * (x + y) : 0)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "interrompido por ",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "if not u or u.em != x.sai or gasto",
+        "para": "if not u or gasto"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "interrompido por ",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": " or gasto > u.passos: # caiu",
+        "para": ": # caiu"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "interrompido por ",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "return y.tipo != \"passo\" or y.quem != x.em)",
+        "para": "return true)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "interrompido por ",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\t\tif dono.is_empty():\n\t\t\tbreak\n",
+        "para": "\t\tbreak\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "empurrado de longe, saiu para o lado errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "((f[0] + f[1]) * (d.x + d.y) if forma == \"hex\" else 0)",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o efeito em 'eu' não caiu em quem usou",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "for em in [de] if x.get(\"em\", \"\") == \"eu\" else alvos:",
+        "para": "for em in alvos:"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "soma negativa deixou o número abaixo de zero",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "maxi(0, t.get(x.campo, 0) + x.n)",
+        "para": "t.get(x.campo, 0) + x.n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "anular tirou outro efeito, e não o golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "if e.pilha[i].has(\"avisado\") and e.pilha[i].em == x.de:",
+        "para": "if true:"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem caiu na reação ainda acertou o resto da ação",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "elif not x.has(\"de\") or vivo(x.de):",
+        "para": "elif not x.has(\"de\") or vivo(x.de) or x.tipo == \"dano\":"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a ação que encerra a vez deixou andar depois",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\tif x.def.get(\"encerra\", false):\n\t\tempilhar([{\"tipo\": \"fimDaVez\", \"quem\": c.quem}])\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "contra 20 de cobertura",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "x.chance - (grade.cobertura[t.em] if grade else 0)",
+        "para": "x.chance"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "contra 20 de cobertura",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": ".get(\"sofre\", 100)",
+        "para": ".get(\"sofria\", 100)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a prévia contra quem pode aparar deu",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\tif recusas != null: # na prévia",
+        "para": "\tif false: # na prévia"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "cinco golpes de 80",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\twhile fila:\n\t\tif dado == 0",
+        "para": "\twhile fila and saida.size() < limite:\n\t\tif dado == 0"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "viu a reação do outro e pôde desfazer",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\tmudar(u, \"reacao\", u.reacao - 1)\n\trevelou = true\n",
+        "para": "\tmudar(u, \"reacao\", u.reacao - 1)\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "desfez a decisão do outro lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\trevelou = true # senão, quem atacou desfaz a decisão do outro\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com a mão cheia, comprar reembaralhou o descarte",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\t\tif u.mao.size() >= 10 or (u.compra.is_empty() and u.descarte.is_empty()): # antes de embaralhar: a mão cheia não gasta sorte\n\t\t\treturn\n\t\tif u.compra.is_empty():\n\t\t\tmudar(u, \"compra\", embaralhar(u.descarte))\n\t\t\tmudar(u, \"descarte\", [])\n",
+        "para": "\t\tif u.compra.is_empty():\n\t\t\tmudar(u, \"compra\", embaralhar(u.descarte))\n\t\t\tmudar(u, \"descarte\", [])\n\t\tif u.mao.size() >= 10 or u.compra.is_empty():\n\t\t\treturn\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a carta que compra comprou ela mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "mudar(u, \"jogo\", u.jogo + [c.carta])",
+        "para": "mudar(u, \"descarte\", u.descarte + [c.carta])"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "baratear não mudou só a cópia escolhida",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "maxi(0, copia.custo - x.n)",
+        "para": "copia.custo"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela, só com os fatos, ficou diferente do estado",
+    "desfazer": [
+      {
+        "arquivo": "demo/fila_da_tela.gd",
+        "de": "\tfor n in fato.cartas:\n\t\tcartas[n].merge(fato.cartas[n], true)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "em jogo sem mapa, a cena mexeu no lugar de alguém",
+    "desfazer": [
+      {
+        "arquivo": "demo/partida.gd",
+        "de": "\t\tif mesa.grade != null: #",
+        "para": "\t\tif true: #"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a animação velha levou o boneco",
+    "desfazer": [
+      {
+        "arquivo": "demo/partida.gd",
+        "de": "\t\tt.kill()\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "acelerada, a fila acabou com o boneco ainda em ",
+    "desfazer": [
+      {
+        "arquivo": "demo/partida.gd",
+        "de": "segundos / velocidade)",
+        "para": "segundos)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "quem foi interrompido no meio do caminho não ficou onde estava",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "if (de != null && de[Campo.Em] == x.casa) Passo",
+        "para": "if (de != null) Passo"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "quem foi interrompido no meio do caminho não ficou onde estava",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "y.tipo != TipoDeEfeito.Passo || y.de != x.em",
+        "para": "y.tipo != TipoDeEfeito.Passo || y.de == x.em"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "quem foi interrompido no meio do caminho não ficou onde estava",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "            dono = Vivos.FirstOrDefault(x => x[Campo.Em] == casas[n]);",
+        "para": "            dono = null;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "empurrado de longe, saiu para o lado errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Grade.cs",
+        "de": "(forma == FormaDaGrade.Hex ? (d.q + d.r) * (x + y) : 0)",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "o efeito com emMim não caiu em quem usou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "(x.emMim ? eu : alvos)",
+        "para": "alvos"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "soma negativa deixou o número abaixo de zero",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "Math.Max(0, em[x.campo] + x.n)",
+        "para": "em[x.campo] + x.n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "Anular tirou outro efeito, e não o golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "x => x.avisado && x.em == quem",
+        "para": "x => x.em == quem"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "quem caiu na reação ainda acertou o resto da ação",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "!string.IsNullOrEmpty(x.de) && de == null) return;",
+        "para": "!string.IsNullOrEmpty(x.de) && de == null && x.tipo != TipoDeEfeito.Dano) return;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a ação que encerra a vez deixou andar depois",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "            if (def.encerra) Empilhar(new ItemDaPilha { tipo = TipoDeEfeito.FimDaVez, de = u.id });\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "70% contra 20 de cobertura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "Grade == null ? 0 : Grade.Cobertura[em[Campo.Em]]",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "2 a 4 de dano em quem sofre 150%",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "por = por * s.sofre / 100;",
+        "para": "por = por * 100 / 100;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a prévia contra quem pode aparar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "        if (recusas != null) { recusas.Add",
+        "para": "        if (recusas != null && u == null) { recusas.Add"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "cinco golpes de 80% acertam ao menos um em 99,97%",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "            while (fila.Count > 0)\n",
+        "para": "            while (fila.Count > 0 && saida.Count < limite)\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "viu a reação do outro e pôde desfazer",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "                Mudar(de, Campo.Reacao, de[Campo.Reacao] - 1);\n                revelou = true;\n",
+        "para": "                Mudar(de, Campo.Reacao, de[Campo.Reacao] - 1);\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "desfez a decisão do outro lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "            revelou = true; // senão, quem atacou desfaz a decisão do outro\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a carta que compra comprou ela mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "Mudar(u, Zona.Jogo, u[Zona.Jogo].Append(c.carta).ToArray());",
+        "para": "Mudar(u, Zona.Descarte, u[Zona.Descarte].Append(c.carta).ToArray());"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "baratear não mudou só a cópia escolhida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "Math.Max(0, copia.custo - n)",
+        "para": "Math.Max(copia.custo, copia.custo - n)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a tela, só com os fatos, não soube da carta que mudou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/FilaDaTela.cs",
+        "de": "        foreach (var (carta, nova) in f.copias) Cartas[carta] = nova;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a prévia, ou um comando recusado, mudou a partida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "            if (um[i].copia is CopiaDeCarta antiga) E.copias[um[i].qual] = antiga;\n            else if (um[i].b",
+        "para": "            if (um[i].copia != null) continue;\n            else if (um[i].b"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "em jogo sem mapa, a cena pede o lugar de uma casa que não existe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaNaCena.cs",
+        "de": "g == null || c < 0 ? (Vector3?)null : new Vector3(c % g.Largura",
+        "para": "g == null ? Vector3.zero : new Vector3(c % g.Largura"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "Soma no campo Em",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/DadosDeTurnos.cs",
+        "de": "y.tipo == TipoDeEfeito.Soma && !somaveis.Contains(y.campo)",
+        "para": "y.tipo == TipoDeEfeito.Soma && y.campo > Campo.Fraco"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "estado no campo Em",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/DadosDeTurnos.cs",
+        "de": "Se(s.campo < Campo.Veneno,",
+        "para": "Se(s.campo < Campo.Em,"
       }
     ]
   }
