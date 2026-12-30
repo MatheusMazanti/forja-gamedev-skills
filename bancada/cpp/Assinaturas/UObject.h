@@ -90,7 +90,8 @@ public:
 
 template <class E> struct TEnumAsByte { TEnumAsByte(E e = E(0)) : V(e) {} operator E() const { return V; } E GetValue() const { return V; } private: E V; }; // doc: Runtime/Core/TEnumAsByte
 struct FQuat { double X = 0, Y = 0, Z = 0, W = 1; FRotator Rotator() const; static const FQuat Identity; }; // doc: Runtime/Core/TQuat
-struct FTickFunction { bool bCanEverTick = false; bool bStartWithTickEnabled = true; float TickInterval = 0.f; }; // doc: Runtime/Engine/FTickFunction
+enum ETickingGroup : int { TG_PrePhysics, TG_StartPhysics, TG_DuringPhysics, TG_EndPhysics, TG_PostPhysics, TG_PostUpdateWork, TG_LastDemotable, TG_NewlySpawned, TG_MAX }; // doc: Runtime/Engine/ETickingGroup
+struct FTickFunction { TEnumAsByte<ETickingGroup> TickGroup; bool bCanEverTick = false; bool bStartWithTickEnabled = true; float TickInterval = 0.f; }; // doc: Runtime/Engine/FTickFunction
 struct FActorTickFunction : FTickFunction {};
 struct FActorComponentTickFunction : FTickFunction {};
 enum ELevelTick : int { LEVELTICK_TimeOnly, LEVELTICK_ViewportsOnly, LEVELTICK_All, LEVELTICK_PauseTick };

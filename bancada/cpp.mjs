@@ -4,7 +4,8 @@
 //   demo/unreal/*Testes.cpp      testes da lógica no formato de automação da engine: servem também no Session Frontend
 // Reprova quando o código não compila em C++20, sombreia variável (a Unreal trata como erro), usa nome que não existe nas assinaturas ou API obsoleta,
 // quebra uma regra do UHT ou um teste falha. O que isto NÃO prova: como o código se comporta no editor.
-// Com mais de uma skill, compila todas no mesmo módulo: duas classes com o mesmo nome quebrariam o jogo de quem usa as duas.
+// Compila também tudo em um arquivo só, porque a Unreal junta os .cpp de um módulo (unity build): nome igual em dois arquivos quebra, mesmo em namespace anônimo.
+// Com mais de uma skill, faz isso com todas juntas: duas classes, ou dois arquivos, com o mesmo nome quebrariam o jogo de quem usa as duas.
 // Uso: node bancada/cpp.mjs <skill>... | --todas  [--mutante [--parte 1/2]]      precisa do clang++ 16 ou mais novo
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -65,9 +66,9 @@ function uht(nome, original, cpps) {
       });
     }
     const linha = linhaDe(texto, abre + g);
-    corpo.push(`#undef ${id}_${linha}_GENERATED_BODY`, `#define ${id}_${linha}_GENERATED_BODY public: ${mae ? `using Super = ${mae};` : ''} using ThisClass = ${classe}; ${macro === 'USTRUCT' ? '' : 'static UClass* StaticClass(); '}${gerado.join(' ')} ${macro === 'USTRUCT' ? 'public:' : 'private:'}`);
+    corpo.push(`#undef ${id}_${linha}_GENERATED_BODY`, `#define ${id}_${linha}_GENERATED_BODY public: ${mae ? `using Super = ${mae};` : ''} using ThisClass = ${classe}; ${macro === 'USTRUCT' ? 'static UScriptStruct* StaticStruct(); ' : 'static UClass* StaticClass(); '}${gerado.join(' ')} ${macro === 'USTRUCT' ? 'public:' : 'private:'}`);
   }
-  return { gerado: ['#pragma once', '#undef CURRENT_FILE_ID', `#define CURRENT_FILE_ID ${id}`, ...corpo, ''].join('\n'), erros };
+  return { gerado: ['#pragma once', 'class UScriptStruct;', '#undef CURRENT_FILE_ID', `#define CURRENT_FILE_ID ${id}`, ...corpo, ''].join('\n'), erros };
 }
 
 const obra = pastaTemporaria('forja-cpp-');
@@ -91,6 +92,10 @@ const res = await emParalelo(alvo, 4, async (s) => {
   const objetos = [];
   for (const f of cpps) objetos.push(await compilar(join(dir, f), f));
   for (const h of arquivos(s, /\.h$/)) { const f = join(sai, `so-${h}.cpp`); writeFileSync(f, `#include "${h}"\n`); await compilar(f, `so-${h}`); } // cada cabeçalho compila sozinho
+  for (const f of arquivos(s, /\.(h|cpp)$/)) { if (vistos.has(f)) repetidas.push(`${f}: arquivo em ${vistos.get(f)} e em ${s.nome}`); vistos.set(f, s.nome); }
+  const junto = join(sai, 'junto.cpp');
+  writeFileSync(junto, cpps.map((f) => `#include "${f}"\n`).join(''));
+  if (!problemas.length) { await compilar(junto, 'junto.cpp'); if (problemas.length) problemas.unshift('os .cpp desta skill não compilam juntos, como a Unreal faz no unity build:'); }
   if (!testes(s).length) problemas.push('sem arquivo *Testes.cpp: a lógica não foi testada');
   if (!problemas.length) {
     objetos.push(await compilar(join(ASSINATURAS, 'Principal.cpp'), 'Principal.cpp'));
@@ -108,6 +113,14 @@ const res = await emParalelo(alvo, 4, async (s) => {
   console.log(`${unicos.length ? 'FALHA' : 'OK   '} ${s.nome}${unicos.length ? unicos.slice(0, 60).map((l) => `\n        ${l}`).join('') : `: compila, e ${quantos} teste(s) de lógica passam`}`);
   return !unicos.length;
 });
+if (alvo.length > 1 && !repetidas.length && res.every(Boolean)) {
+  const tudo = join(obra, 'tudo.cpp');
+  writeFileSync(tudo, alvo.flatMap((s) => arquivos(s, /\.cpp$/).map((f) => `#include "${join(pasta(s), f)}"\n`)).join(''));
+  const r = await rodar(clang, [...OPCOES, ...alvo.flatMap((s) => ['-I', pasta(s), '-I', join(obra, s.nome)]), '-fsyntax-only', tudo], 180000);
+  const ruins = [...new Set(r.texto.split('\n').filter((l) => /error:/.test(l)))];
+  console.log(r.status === 0 ? 'OK    todas juntas no mesmo módulo' : `FALHA todas juntas no mesmo módulo\n${ruins.slice(0, 20).map((l) => `        ${l}`).join('\n')}`);
+  res.push(r.status === 0);
+}
 apagarPasta(obra);
 if (repetidas.length) { console.log(`FALHA nomes repetidos entre skills\n${repetidas.map((l) => `        ${l}`).join('\n')}`); res.push(false); }
 const falhas = res.filter((ok) => !ok).length;

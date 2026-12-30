@@ -13,7 +13,7 @@ struct FPerseguicaoDoVeiculo
     float VelocidadeMaxima = 6400.f;          // cm/s: 230 km/h
     float FovParado = 60.f, FovNoMaximo = 78.f; // na vertical, como nas outras engines
 
-    FVector Posicao, Mira;
+    FVector Posicao = FVector::ZeroVector, Mira = FVector::ZeroVector; // sem isto, nascem com lixo de memória
     double RecuoAgora = 0., Fov = 60.;
 
     /** Ao começar e ao teleportar: atrás do veículo, sem deslizar até lá. */

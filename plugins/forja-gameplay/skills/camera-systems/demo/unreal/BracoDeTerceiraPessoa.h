@@ -13,7 +13,7 @@ class UBracoDeTerceiraPessoa : public USpringArmComponent
 public:
     UBracoDeTerceiraPessoa();
 
-    UPROPERTY(EditAnywhere, Category = "Camera") FVector Ombro; // use no lugar de Socket Offset, que este componente escreve
+    UPROPERTY(EditAnywhere, Category = "Camera") FVector Ombro = FVector::ZeroVector; // use no lugar de Socket Offset, que este componente escreve
 
 protected:
     virtual void UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float DeltaTime) override;

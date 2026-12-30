@@ -73,7 +73,7 @@ struct FCentroDaCamera
 
 private:
     FMolaDaCamera MolaX, MolaY;
-    FVector Valor;
+    FVector Valor = FVector::ZeroVector; // sem isto, nasce com lixo de memória
     bool bPronto = false;
 };
 // fim: contas

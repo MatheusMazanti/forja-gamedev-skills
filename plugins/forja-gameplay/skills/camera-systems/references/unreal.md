@@ -100,7 +100,7 @@ struct FCentroDaCamera
 
 private:
     FMolaDaCamera MolaX, MolaY;
-    FVector Valor;
+    FVector Valor = FVector::ZeroVector; // sem isto, nasce com lixo de memória
     bool bPronto = false;
 };
 ```
@@ -147,7 +147,7 @@ struct FPerseguicaoDoVeiculo
     float VelocidadeMaxima = 6400.f;          // cm/s: 230 km/h
     float FovParado = 60.f, FovNoMaximo = 78.f; // na vertical, como nas outras engines
 
-    FVector Posicao, Mira;
+    FVector Posicao = FVector::ZeroVector, Mira = FVector::ZeroVector; // sem isto, nascem com lixo de memória
     double RecuoAgora = 0., Fov = 60.;
 
     /** Ao começar e ao teleportar: atrás do veículo, sem deslizar até lá. */
@@ -200,7 +200,7 @@ struct FSeguirDeLado
 
 private:
     FMolaDaCamera Mola;
-    FVector2D Posicao;
+    FVector2D Posicao = FVector2D::ZeroVector;
     bool bPronto = false;
 };
 ```
@@ -231,7 +231,7 @@ class UBracoDeTerceiraPessoa : public USpringArmComponent
 public:
     UBracoDeTerceiraPessoa();
 
-    UPROPERTY(EditAnywhere, Category = "Camera") FVector Ombro; // use no lugar de Socket Offset, que este componente escreve
+    UPROPERTY(EditAnywhere, Category = "Camera") FVector Ombro = FVector::ZeroVector; // use no lugar de Socket Offset, que este componente escreve
 
 protected:
     virtual void UpdateDesiredArmLocation(bool bDoTrace, bool bDoLocationLag, bool bDoRotationLag, float DeltaTime) override;

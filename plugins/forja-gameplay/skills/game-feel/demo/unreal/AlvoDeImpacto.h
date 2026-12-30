@@ -23,6 +23,6 @@ protected:
 private:
     UPROPERTY() TObjectPtr<USceneComponent> Visual;
     FMolaDeImpacto Mola;
-    FVector Escala;
+    FVector Escala = FVector::OneVector;
 };
 // fim: alvo

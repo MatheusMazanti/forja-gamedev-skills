@@ -13,6 +13,8 @@ public:
     bool TestTrue(const TCHAR* What, bool V) { return Forja_Anotar(V, What, "deveria ser verdadeiro"); }
     bool TestFalse(const TCHAR* What, bool V) { return Forja_Anotar(!V, What, "deveria ser falso"); }
     template <class A, class B> bool TestEqual(const TCHAR* What, const A& Obtido, const B& Esperado) { return Forja_Anotar(Obtido == Esperado, What, Forja_Texto(Obtido) + ", e não " + Forja_Texto(Esperado)); }
+    // Como na engine, há uma versão float e uma double: misturar as duas é ambíguo e não compila.
+    bool TestNearlyEqual(const TCHAR* What, float Obtido, float Esperado, float Erro = 1.e-4f) { return TestNearlyEqual(What, static_cast<double>(Obtido), static_cast<double>(Esperado), static_cast<double>(Erro)); }
     bool TestNearlyEqual(const TCHAR* What, double Obtido, double Esperado, double Erro = 1.e-4) { return Forja_Anotar(std::fabs(Obtido - Esperado) <= Erro, What, Forja_Texto(Obtido) + ", e não " + Forja_Texto(Esperado)); }
     void AddError(const FString& M, int32 = 0) { Forja_Anotar(false, *M, ""); }
     void AddInfo(const FString& M, int32 = 0) { std::printf("    %s\n", Forja_Utf8(*M).c_str()); }

@@ -485,7 +485,7 @@
   {
     "skill": "unreal-workflow",
     "tipo": "unreal",
-    "arquivo": "demo/unreal/VidaTestes.cpp",
+    "arquivo": "demo/unreal/ContaDaVidaTestes.cpp",
     "caso": "morreu duas vezes",
     "desfazer": [
       {
@@ -498,7 +498,7 @@
   {
     "skill": "unreal-workflow",
     "tipo": "unreal",
-    "arquivo": "demo/unreal/VidaTestes.cpp",
+    "arquivo": "demo/unreal/ContaDaVidaTestes.cpp",
     "caso": "a poção ressuscitou o morto",
     "desfazer": [
       {
@@ -511,7 +511,7 @@
   {
     "skill": "unreal-workflow",
     "tipo": "unreal",
-    "arquivo": "demo/unreal/VidaTestes.cpp",
+    "arquivo": "demo/unreal/ContaDaVidaTestes.cpp",
     "caso": "a cura não passa do máximo",
     "desfazer": [
       {
@@ -524,7 +524,7 @@
   {
     "skill": "unreal-workflow",
     "tipo": "unreal",
-    "arquivo": "demo/unreal/VidaTestes.cpp",
+    "arquivo": "demo/unreal/ContaDaVidaTestes.cpp",
     "caso": "a vida não fica negativa",
     "desfazer": [
       {

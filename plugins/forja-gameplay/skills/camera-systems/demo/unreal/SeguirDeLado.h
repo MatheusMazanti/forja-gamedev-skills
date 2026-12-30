@@ -24,7 +24,7 @@ struct FSeguirDeLado
 
 private:
     FMolaDaCamera Mola;
-    FVector2D Posicao;
+    FVector2D Posicao = FVector2D::ZeroVector;
     bool bPronto = false;
 };
 // fim: de-lado

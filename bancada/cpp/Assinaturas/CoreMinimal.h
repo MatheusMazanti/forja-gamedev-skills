@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -96,11 +97,22 @@ struct FMath // doc: Runtime/Core/FMath + Runtime/Core/FGenericPlatformMath
     }
     static double UnwindDegrees(double A) { while (A > 180) { A -= 360; } while (A < -180) { A += 360; } return A; }
     static double FindDeltaAngleDegrees(double A, double B) { return UnwindDegrees(B - A); }
+    template <class V> static void SegmentDistToSegmentSafe(V A1, V B1, V A2, V B2, V& OutP1, V& OutP2) // os dois pontos mais próximos; aceita segmento de tamanho zero
+    {
+        const V D1 = B1 - A1, D2 = B2 - A2, R = A1 - A2;
+        const double A = D1 | D1, E = D2 | D2, F = D2 | R, C = D1 | R, B = D1 | D2, Det = A * E - B * B;
+        double S = A > 1.e-8 && Det > 1.e-8 ? Clamp((B * F - C * E) / Det, 0.0, 1.0) : 0.0;
+        const double T = E > 1.e-8 ? Clamp((B * S + F) / E, 0.0, 1.0) : 0.0;
+        S = A > 1.e-8 ? Clamp((B * T - C) / A, 0.0, 1.0) : 0.0;
+        OutP1 = A1 + D1 * S; OutP2 = A2 + D2 * T;
+    }
 };
 
+// Na engine, vetor e giro sem valor nascem com o que havia na memória. Aqui nascem com NaN, para o teste acusar quem esqueceu.
+template <class T> constexpr T Forja_Lixo = std::numeric_limits<T>::quiet_NaN();
 template <class T> struct TVector2 // doc: Runtime/Core/TVector2
 {
-    T X = 0, Y = 0;
+    T X = Forja_Lixo<T>, Y = Forja_Lixo<T>;
     constexpr TVector2() = default;
     constexpr TVector2(T x, T y) : X(x), Y(y) {}
     TVector2 operator+(const TVector2& V) const { return {X + V.X, Y + V.Y}; }
@@ -108,13 +120,13 @@ template <class T> struct TVector2 // doc: Runtime/Core/TVector2
     TVector2 operator*(T S) const { return {X * S, Y * S}; }
     T Size() const { return std::sqrt(X * X + Y * Y); }
     T SizeSquared() const { return X * X + Y * Y; }
-    TVector2 GetSafeNormal(T Erro = T(1.e-8)) const { const T L = Size(); return L * L > Erro ? TVector2(X / L, Y / L) : TVector2(); }
-    static inline const TVector2 ZeroVector{};
+    TVector2 GetSafeNormal(T Erro = T(1.e-8)) const { const T L = Size(); return L * L > Erro ? TVector2(X / L, Y / L) : TVector2(0, 0); }
+    static inline const TVector2 ZeroVector{0, 0};
 };
 template <class T> struct TRotator;
 template <class T> struct TVector // doc: Runtime/Core/TVector
 {
-    T X = 0, Y = 0, Z = 0;
+    T X = Forja_Lixo<T>, Y = Forja_Lixo<T>, Z = Forja_Lixo<T>;
     constexpr TVector() = default;
     explicit constexpr TVector(T V) : X(V), Y(V), Z(V) {}
     constexpr TVector(T x, T y, T z) : X(x), Y(y), Z(z) {}
@@ -130,14 +142,14 @@ template <class T> struct TVector // doc: Runtime/Core/TVector
     TVector& operator*=(T S) { return *this = *this * S; }
     bool operator==(const TVector& V) const { return X == V.X && Y == V.Y && Z == V.Z; }
     bool Equals(const TVector& V, T Erro = T(1.e-4)) const { return std::fabs(X - V.X) <= Erro && std::fabs(Y - V.Y) <= Erro && std::fabs(Z - V.Z) <= Erro; }
-    bool IsNearlyZero(T Erro = T(1.e-4)) const { return Equals(TVector(), Erro); }
+    bool IsNearlyZero(T Erro = T(1.e-4)) const { return Equals(TVector(0, 0, 0), Erro); }
     bool IsZero() const { return X == 0 && Y == 0 && Z == 0; }
     T Size() const { return std::sqrt(SizeSquared()); }
     T Length() const { return Size(); }
     T SizeSquared() const { return X * X + Y * Y + Z * Z; }
     T Size2D() const { return std::sqrt(X * X + Y * Y); }
     T SizeSquared2D() const { return X * X + Y * Y; }
-    TVector GetSafeNormal(T Erro = T(1.e-8)) const { const T Q = SizeSquared(); return Q < Erro ? TVector() : *this / std::sqrt(Q); }
+    TVector GetSafeNormal(T Erro = T(1.e-8)) const { const T Q = SizeSquared(); return Q < Erro ? TVector(0, 0, 0) : *this / std::sqrt(Q); }
     TVector GetSafeNormal2D(T Erro = T(1.e-8)) const { return TVector(X, Y, 0).GetSafeNormal(Erro); }
     TVector GetClampedToMaxSize(T Max) const { const T L = Size(); return L > Max ? *this * (Max / L) : *this; }
     TRotator<T> Rotation() const;
@@ -146,12 +158,12 @@ template <class T> struct TVector // doc: Runtime/Core/TVector
     static T Dist2D(const TVector& A, const TVector& B) { return (A - B).Size2D(); }
     static T DotProduct(const TVector& A, const TVector& B) { return A | B; }
     static TVector CrossProduct(const TVector& A, const TVector& B) { return A ^ B; }
-    static inline const TVector ZeroVector{}, UpVector{0, 0, 1}, ForwardVector{1, 0, 0}, RightVector{0, 1, 0};
+    static inline const TVector ZeroVector{0, 0, 0}, OneVector{1, 1, 1}, UpVector{0, 0, 1}, ForwardVector{1, 0, 0}, RightVector{0, 1, 0};
 };
 template <class T> TVector<T> operator*(double S, const TVector<T>& V) { return V * T(S); }
 template <class T> struct TRotator // doc: Runtime/Core/TRotator
 {
-    T Pitch = 0, Yaw = 0, Roll = 0;
+    T Pitch = Forja_Lixo<T>, Yaw = Forja_Lixo<T>, Roll = Forja_Lixo<T>;
     constexpr TRotator() = default;
     constexpr TRotator(T p, T y, T r) : Pitch(p), Yaw(y), Roll(r) {}
     TRotator operator+(const TRotator& R) const { return {Pitch + R.Pitch, Yaw + R.Yaw, Roll + R.Roll}; }
@@ -167,7 +179,7 @@ template <class T> struct TRotator // doc: Runtime/Core/TRotator
     TVector<T> UnrotateVector(const TVector<T>& V) const { return {V | RotateVector(TVector<T>(1, 0, 0)), V | RotateVector(TVector<T>(0, 1, 0)), V | RotateVector(TVector<T>(0, 0, 1))}; }
     static T NormalizeAxis(T A) { return T(FMath::UnwindDegrees(A)); }
     TRotator GetNormalized() const { return {T(FMath::UnwindDegrees(Pitch)), T(FMath::UnwindDegrees(Yaw)), T(FMath::UnwindDegrees(Roll))}; }
-    static inline const TRotator ZeroRotator{};
+    static inline const TRotator ZeroRotator{0, 0, 0};
 };
 template <class T> TRotator<T> TVector<T>::Rotation() const { return {T(FMath::RadiansToDegrees(std::atan2(Z, std::sqrt(X * X + Y * Y)))), T(FMath::RadiansToDegrees(std::atan2(Y, X))), T(0)}; }
 using FVector = TVector<double>; using FVector2D = TVector2<double>; using FRotator = TRotator<double>;
@@ -180,7 +192,7 @@ struct FTransform // doc: Runtime/Core/TTransform
     void SetLocation(const FVector& L) { Forja_Lugar = L; }
     FRotator Rotator() const { return Forja_Giro; }
 private:
-    FRotator Forja_Giro; FVector Forja_Lugar;
+    FRotator Forja_Giro{0, 0, 0}; FVector Forja_Lugar{0, 0, 0}; // a engine começa a transformação na identidade
 };
 
 class FString // doc: Runtime/Core/FString

@@ -149,6 +149,8 @@ A Unity não roda na bancada, mas quase todo erro de agente aparece antes de abr
 
 - **A lógica fica em `struct` ou classe comum**, que só inclui `CoreMinimal.h`. `FMath`, `FVector`, `TArray` e `FRandomStream` funcionam na bancada, como na engine. O `AActor` ou o componente fica fino.
 - **`demo/unreal/*Testes.cpp`** usa `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, o formato da engine: o mesmo arquivo roda no *Session Frontend*.
+- **Dê valor inicial a todo `FVector` e `FRotator`.** Na engine, eles nascem com o que havia na memória; na bancada, com NaN, para o teste acusar.
+- **Nomes únicos, até em namespace anônimo:** a Unreal junta os `.cpp` de um módulo ao compilar. Cada arquivo de teste usa um nome próprio (`SinaisDoPulo`), e nenhum arquivo repete o nome de outro. A bancada compila tudo junto para conferir.
 - **Um mini-UHT lê as macros** e reprova o que o UHT, a coleta de lixo ou a replicação cobrariam depois: `GENERATED_BODY()` ausente, `.generated.h` fora do fim, ponteiro sem `UPROPERTY()`, RPC sem `Reliable`, variável replicada sem `DOREPLIFETIME`.
 - **Assinatura que falta** vai em `bancada/cpp/Assinaturas/`, no caminho do `#include` de verdade, com `// doc: Runtime/Engine/AActor` na linha do tipo. Depois rode `python3 bancada/cpp/conferir_api.py --abrir`.
 

@@ -10142,5 +10142,23 @@
         "para": "bool foi = false;"
       }
     ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "a distância até o carro fica entre 6 e 7,5 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "double RecuoAgora = 0., Fov = 60.;",
+        "para": "double RecuoAgora = 0., Fov = 60.; FVector Resto;"
+      },
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "* RecuoAgora + FVector(0., 0., Altura);",
+        "para": "* RecuoAgora + FVector(0., 0., Altura) + Resto;"
+      }
+    ]
   }
 ]

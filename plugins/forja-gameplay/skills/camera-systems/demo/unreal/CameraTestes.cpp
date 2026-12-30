@@ -15,7 +15,7 @@ namespace
     /** Arranca até 6400 cm/s (230 km/h), faz uma curva de 240 graus que cruza o 180, e freia. */
     FCorrida Correr(int32 Fps)
     {
-        FPerseguicaoDoVeiculo Cam; FCorrida R; const float Dt = 1.f / Fps; double Rumo = 20.; FVector Carro, Mira;
+        FPerseguicaoDoVeiculo Cam; FCorrida R; const float Dt = 1.f / Fps; double Rumo = 20.; FVector Carro = FVector::ZeroVector, Mira = FVector::ZeroVector;
         Cam.Iniciar(Rumo);
         for (int32 i = 0; i < Fps * 20; i++)
         {
@@ -110,7 +110,7 @@ bool FTerceiraPessoaTeste::RunTest(const FString& Parameters)
         Centro = C.Passo(Pe + FVector(5000., 0., 0.), true, Dt);
         TestNearlyEqual(TEXT("o teleporte deslizou em vez de cortar"), FVector::Dist(Centro, Pe + FVector(5000., 0., 0.)), 0., 0.01);
 
-        FOlharDaCamera O; FRotator Mouse, Analogico;
+        FOlharDaCamera O; FRotator Mouse = FRotator::ZeroRotator, Analogico = FRotator::ZeroRotator;
         for (int32 i = 0; i < Fps; i++) { Mouse = O.Girar(Mouse, O.DoMouse(FVector2D(600. * 0.07 * Dt, 0.))); Analogico = O.Girar(Analogico, O.DoAnalogico(FVector2D(0.5, 0.), Dt)); }
         TestNearlyEqual(TEXT("graus que 600 px de mouse giram"), Mouse.Yaw, 58.8, 0.1);
         TestNearlyEqual(TEXT("graus que meio analógico gira em 1 s"), Analogico.Yaw, 90., 0.1);

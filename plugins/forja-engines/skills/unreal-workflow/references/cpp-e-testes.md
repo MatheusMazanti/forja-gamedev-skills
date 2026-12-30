@@ -90,7 +90,7 @@ void UVidaDoAtor::Curar(float Quanto)
 
 ## 3. O teste
 
-```cpp demo/unreal/VidaTestes.cpp#testes
+```cpp demo/unreal/ContaDaVidaTestes.cpp#testes
 #include "Misc/AutomationTest.h"
 #include "ContaDaVida.h"
 
