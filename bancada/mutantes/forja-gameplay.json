@@ -176,8 +176,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/camera.mjs",
-        "de": "Math.atan2(Math.sin(alvo.ang - cam.ang), Math.cos(alvo.ang - cam.ang))",
-        "para": "alvo.ang - cam.ang"
+        "de": "curto(alvo.ang + desvio * peso - cam.ang)",
+        "para": "alvo.ang + desvio * peso - cam.ang"
       }
     ]
   },
@@ -15349,6 +15349,58 @@
         "arquivo": "scripts/duelo.mjs",
         "de": "u.vida = Math.min(u.max, u.vida + n);",
         "para": "u.vida += n;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "na derrapagem, o carro tapa a saída da curva",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "alvo.ang + desvio * peso - cam.ang",
+        "para": "alvo.ang - cam.ang"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "de ré, a câmera saiu de trás do carro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "Math.abs(desvio) < 1.5 ?",
+        "para": "Math.abs(desvio) < 9 ?"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "graus da câmera na derrapagem, parado e de ré",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "desvio * caminho *",
+        "para": "0f *"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "graus da câmera na derrapagem, parado e de ré",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "if (FMath::Abs(Desvio) < 86.) {",
+        "para": "{"
       }
     ]
   }

@@ -567,5 +567,127 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N28",
+    "skill": "vehicle-handling",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A ficha de corrida calculava o raio com a aderência inteira (v² ÷ (aderência × 9,81)), e o carro entrega 84% dela na curva. O rival com essa conta saía da pista: 11 s fora do asfalto em duas voltas, com 4 batidas.",
+    "correcao": "curvaMaxima() mede o que o ajuste entrega, --tabela imprime, e velocidades(), de pista.mjs, usa esse número. A tabela de raio da ficha foi refeita: 81 m a 100 km/h, e não 68.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/pista.mjs",
+        "caso": "o rival saiu da pista",
+        "desfazer": [
+          {
+            "arquivo": "scripts/pista.mjs",
+            "de": "entrega = curvaMaxima(p) / p.aderencia",
+            "para": "entrega = 1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N29",
+    "skill": "vehicle-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto prometia que derrapar deixa o jogador 5% mais rápido, e o modelo não entregava: medido, a volta de quem derrapa saía 6% mais lenta, com batida no muro.",
+    "correcao": "O parâmetro arco gira a velocidade para onde o bico aponta. Com 2, o padrão, derrapar ganha 3% da volta na pista de teste e de 0 a 2% em outras três; com 3, 5%. O teste mede a mesma pista dos dois jeitos.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/pista.mjs",
+        "caso": "derrapar não compensa",
+        "desfazer": [
+          {
+            "arquivo": "scripts/carro.mjs",
+            "de": "  if (c.vx > 0) arquear(c, desvio, p, dt);\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N30",
+    "skill": "vehicle-handling",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Não havia marcha à ré, e a trava que para o carro engolia força negativa. Quem batia de frente ficava preso para sempre.",
+    "correcao": "passo() aceita gás de -1 a 1, e comandar() transforma o freio em ré com o carro parado.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/carro.mjs",
+        "caso": "segurar o freio não deu ré",
+        "desfazer": [
+          {
+            "arquivo": "scripts/carro.mjs",
+            "de": "Math.sign(c.vx) || Math.sign(e.gas) || 1",
+            "para": "Math.sign(c.vx) || 1"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/batida.mjs",
+        "caso": "1,5 s de ré e 1,5 s de gás não tiraram o carro do muro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/carro.mjs",
+            "de": "Math.sign(c.vx) || Math.sign(e.gas) || 1",
+            "para": "Math.sign(c.vx) || 1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N31",
+    "skill": "vehicle-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No teclado o gás é sempre total, e o modelo solta a traseira com gás total: um robô que imita gente passava 14% da volta derrapando sem querer e 17 s fora da pista em duas voltas.",
+    "correcao": "comandar() corta até 60% do gás conforme o volante, menos no freio de mão e com o carro já de lado: 1% e 6 s.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/pista.mjs",
+        "caso": "derrapou sem querer em",
+        "desfazer": [
+          {
+            "arquivo": "scripts/carro.mjs",
+            "de": "gas *= 1 - p.corte *",
+            "para": "gas *= 1 - 0 *"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N32",
+    "skill": "camera-systems",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "perseguir() seguia só o bico do carro. Em derrapagem de 30°, o carro e o lugar onde ele vai estar 1 s depois caíam no mesmo ponto da tela, e o carro tapava a saída da curva.",
+    "correcao": "O parâmetro caminho, 0,5 por padrão, põe a câmera entre o bico e a direção do movimento: 12° separam o carro da saída. Vale na web, na Unity e na Unreal, e some de ré e parado.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/camera.mjs",
+        "caso": "na derrapagem, o carro tapa a saída da curva",
+        "desfazer": [
+          {
+            "arquivo": "scripts/camera.mjs",
+            "de": "alvo.ang + desvio * peso - cam.ang",
+            "para": "alvo.ang - cam.ang"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -212,5 +212,97 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N33",
+    "skill": "threejs-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava descartar geometria, material e textura, e não dizia que EffectComposer.dispose() deixa na placa os alvos dos passes. Com brilho, cada troca de qualidade deixava 11 texturas de sobra.",
+    "correcao": "Uma tabela medida na 0.188 diz o que cada dispose() esquece, e a base 3D solta os passes antes do composer: 4 trocas deixam 0 texturas de sobra, contra 44.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "caso": "a base 3D passa em testes/regras.mjs e testes/navegador.mjs",
+        "desfazer": [
+          {
+            "arquivo": "assets/base-3d/src/visual/imagem.js",
+            "de": "for (const p of this.composer?.passes ?? []) p.dispose();",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "for \\(const p of composer\\.passes\\) p\\.dispose\\(\\)",
+          "11 em 11, são os passes do composer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N34",
+    "skill": "godot-workflow",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A skill mandava ligar unsafe_method_access e unsafe_property_access como erro. Com isso, 49 dos 118 scripts que as skills da Forja mandam copiar deixavam de compilar, e nenhum tinha nome inventado.",
+    "correcao": "Os dois ficam desligados no projeto. O demo/conferir.gd usa os dois por dentro e só acusa o nome que ninguém declara. O bancada/testes/godot-avisos.test.mjs compila tudo o que a Forja publica em um projeto só, sem erro nem aviso.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#",
+        "desfazer": [
+          {
+            "arquivo": "demo/conferir.gd",
+            "de": "if m and not existe(m.get_string(2), m.get_string(3), m.get_string(1) == \"method\"):",
+            "para": "if m:"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\*\\*Não ligue `unsafe_method_access` nem `unsafe_property_access` como erro\\*\\*"
+        ],
+        "naoTem": [
+          "unsafe_(method|property)_access\\s*=\\s*2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N35",
+    "skill": "godot-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Os comandos de teste não tinham limite. Se uma classe do projeto não compilava, o --script ficava preso para sempre, com a tela vazia, e um teste que citava classe com autoload caía inteiro com Identifier not found.",
+    "correcao": "Os comandos levam --quit-after, e o demo/rodar.gd abre cada teste depois dos autoloads, vigia os erros e sai com 1 se um teste errar, travar ou não compilar.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o rodar.gd errou o resultado de um teste",
+        "desfazer": [
+          {
+            "arquivo": "demo/rodar.gd",
+            "de": "await teste.testar()",
+            "para": "teste.testar()"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "--quit-after 36000 --path \\. --script res://testes/rodar\\.gd",
+          "prende o processo para sempre"
+        ]
+      }
+    ]
   }
 ]

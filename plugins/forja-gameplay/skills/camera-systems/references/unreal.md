@@ -145,6 +145,7 @@ struct FPerseguicaoDoVeiculo
     float Altura = 220.f;
     float Olhar = 0.4f;                       // s à frente
     float VelocidadeMaxima = 6400.f;          // cm/s: 230 km/h
+    float Caminho = 0.5f;                     // na derrapagem, de 0 (atrás do bico) a 1 (atrás de onde o veículo vai)
     float FovParado = 60.f, FovNoMaximo = 78.f; // na vertical, como nas outras engines
 
     FVector Posicao = FVector::ZeroVector, Mira = FVector::ZeroVector; // sem isto, nascem com lixo de memória
@@ -158,6 +159,8 @@ struct FPerseguicaoDoVeiculo
     {
         Velocidade.Z = 0.; // salto e buraco não balançam a mira
         const double Rapidez = FMath::Min(1., Velocidade.Size() / VelocidadeMaxima);
+        const double Desvio = FMath::FindDeltaAngleDegrees(Giro, FMath::RadiansToDegrees(FMath::Atan2(Velocidade.Y, Velocidade.X)));
+        if (FMath::Abs(Desvio) < 86.) { Giro += Desvio * Caminho * FMath::Min(1., Velocidade.Size() / 1400.); } // de ré e parado, vale só o bico
         Angulo = MolaDoAngulo.Passo(Angulo, Angulo + FMath::FindDeltaAngleDegrees(Angulo, Giro), Tempo, Dt); // pelo lado curto: sem isto ela dá a volta ao cruzar 180
         RecuoAgora = MolaDoRecuo.Passo(RecuoAgora, Recuo + Folga * Rapidez, Tempo, Dt);
         Posicao = Alvo - FRotator(0., Angulo, 0.).Vector() * RecuoAgora + FVector(0., 0., Altura);

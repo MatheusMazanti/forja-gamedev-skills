@@ -188,6 +188,7 @@ jobs:
         with:
           versao: ${{ env.GODOT_VERSAO }}
       - run: node bancada/godot.mjs --todas --exigir-render
+      - run: node --test bancada/testes/godot-avisos.test.mjs
       - name: examples/cartas-godot, 500 corridas de robô e uma jogada pela tela
         run: |
           "$GODOT" --headless --import --path examples/cartas-godot
@@ -202,6 +203,7 @@ jobs:
         teste:
           - node --test bancada/testes/build-navegador.test.mjs bancada/testes/phaser.test.mjs
           - node --test bancada/testes/web-2d.test.mjs
+          - node --test bancada/testes/base-3d.test.mjs
           - node examples/plataforma-web/testar.mjs && node examples/plataforma-web/testar-navegador.mjs
           - npm --prefix examples/corrida-three ci && node examples/corrida-three/testar.mjs && node examples/corrida-three/testar-navegador.mjs
     steps:

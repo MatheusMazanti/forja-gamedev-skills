@@ -78,6 +78,14 @@ bool FPerseguicaoTeste::RunTest(const FString& Parameters)
         Cam.Passo(FVector::ZeroVector, 0., FVector(Par.X, 0., -3000.), 1.f / 60.f); // cair não é correr
         TestNearlyEqual(TEXT("campo de visão pela velocidade"), Cam.Fov, Par.Y, 0.02);
     }
+    struct FCaso { double Bico, Rapidez, Vai, Esperado; };
+    for (const FCaso& C : {FCaso{30., 2500., 0., 15.}, FCaso{-30., 2500., 0., -15.}, FCaso{170., 2500., -170., 180.}, FCaso{30., 0., 0., 30.}, FCaso{30., 1200., -160., 30.}})
+    {
+        FPerseguicaoDoVeiculo D; D.Iniciar(C.Bico);
+        for (int32 i = 0; i < 180; i++) { D.Passo(FVector::ZeroVector, C.Bico, FRotator(0., C.Vai, 0.).Vector() * C.Rapidez, 1.f / 60.f); }
+        const double Onde = FMath::RadiansToDegrees(FMath::Atan2(-D.Posicao.Y, -D.Posicao.X));
+        TestNearlyEqual(TEXT("graus da câmera na derrapagem, parado e de ré"), FMath::FindDeltaAngleDegrees(Onde, C.Esperado), 0., 0.1);
+    }
     TestNearlyEqual(TEXT("60 graus na vertical, em 16:9"), FPerseguicaoDoVeiculo::Horizontal(60., 16. / 9.), 91.49, 0.01);
     TestNearlyEqual(TEXT("78 graus na vertical, em 16:9"), FPerseguicaoDoVeiculo::Horizontal(78., 16. / 9.), 110.43, 0.01);
     return !HasAnyErrors();

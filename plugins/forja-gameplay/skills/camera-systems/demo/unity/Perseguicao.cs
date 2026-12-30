@@ -11,6 +11,7 @@ public sealed class Perseguicao
     public float altura = 2.2f;                      // m
     public float olhar = 0.4f;                       // s à frente
     public float velocidadeMaxima = 64f;             // m/s: 230 km/h
+    public float caminho = 0.5f;                     // na derrapagem, de 0 (atrás do bico) a 1 (atrás de onde o veículo vai)
     public float fovParado = 60f, fovNoMaximo = 78f; // graus na vertical, como em Camera.fieldOfView
 
     public Vector3 Posicao { get; private set; }
@@ -27,6 +28,8 @@ public sealed class Perseguicao
     {
         velocidade.y = 0f; // salto e buraco não balançam a mira
         float rapidez = Mathf.Clamp01(velocidade.magnitude / velocidadeMaxima);
+        float desvio = Mathf.DeltaAngle(graus, Mathf.Atan2(velocidade.x, velocidade.z) * Mathf.Rad2Deg);
+        if (Mathf.Abs(desvio) < 86f) graus += desvio * caminho * Mathf.Min(1f, velocidade.magnitude / 14f); // de ré e parado, vale só o bico
         // DeltaAngle vai pelo lado curto: sem ele, a câmera dá a volta quando o giro passa de 360 para 0.
         angulo = Mathf.SmoothDamp(angulo, angulo + Mathf.DeltaAngle(angulo, graus), ref vAngulo, tempo, Mathf.Infinity, dt);
         Recuo = Mathf.SmoothDamp(Recuo, recuo + folga * rapidez, ref vRecuo, tempo, Mathf.Infinity, dt);

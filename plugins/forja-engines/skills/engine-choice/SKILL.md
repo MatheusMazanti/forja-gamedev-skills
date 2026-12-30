@@ -40,7 +40,7 @@ Godot e three.js foram executados e medidos aqui. O que esta página diz de Unit
 |---|---|---|---|---|
 | Cena em texto legível | sim (`.tscn`) | é o código | YAML com GUID, frágil | binário (`.uasset`) |
 | Rodar sem janela | sim, `--headless` | sim, em Chromium | sim, `-batchmode` | sim, `-nullrhi` |
-| Tempo de um ciclo | abre e fecha em 0,03 s; o teste de `godot-workflow`, com 19 aberturas e uma importação, leva 6 s | abre o Chromium, desenha a demo de `normal-maps` e captura em 1 s | não medido aqui | não medido aqui |
+| Tempo de um ciclo | abre e fecha em 0,03 s; o teste de `godot-workflow`, com 23 aberturas e uma importação, gasta 11 s de processador | abre o Chromium, desenha a demo de `normal-maps` e captura em 1 s | não medido aqui | não medido aqui |
 | Precisa do editor aberto | não | não | não para código, teste e script de editor; sim para montar cena à mão | sim para Blueprint e mapa |
 | Controle por MCP | comunidade | desnecessário | oficial e comunidade | oficial da Epic, experimental |
 | Custo | grátis | grátis | por assento acima de certo faturamento | royalty acima de certo faturamento |

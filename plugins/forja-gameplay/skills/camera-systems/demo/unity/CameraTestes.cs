@@ -79,6 +79,15 @@ public class CameraTestes
         Assert.That((cam.Posicao - onde).magnitude, Is.LessThan(1e-4f), "com o jogo pausado, a câmera andou");
     }
 
+    [TestCase(30f, 25f, 0f, 15f)] [TestCase(-30f, 25f, 0f, -15f)] [TestCase(350f, 25f, 20f, 5f)] [TestCase(30f, 0f, 0f, 30f)] [TestCase(30f, 12f, 200f, 30f)]
+    public void NaDerrapagemElaFicaEntreOBicoEOCaminho(float bico, float rapidez, float vai, float esperado)
+    {
+        var cam = new Perseguicao(); cam.Iniciar(bico);
+        for (int i = 0; i < 180; i++) cam.Passo(Vector3.zero, bico, Quaternion.Euler(0f, vai, 0f) * Vector3.forward * rapidez, 1f / 60f);
+        float onde = Mathf.Atan2(-cam.Posicao.x, -cam.Posicao.z) * Mathf.Rad2Deg;
+        Assert.That(Mathf.DeltaAngle(onde, esperado), Is.EqualTo(0f).Within(0.1f), "graus da câmera na derrapagem, parado e de ré");
+    }
+
     // Física a 50 passos por segundo, curva com 10 m/s² para o lado a 20 m/s, e o transform interpolado como a Unity faz.
     [TestCase(30)] [TestCase(60)] [TestCase(144)]
     public void AMiraNaoAndaEmDegraus(int fps)

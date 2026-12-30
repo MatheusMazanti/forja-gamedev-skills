@@ -173,10 +173,11 @@ func _onda(s: PackedFloat32Array, laco := false) -> AudioStreamWAV:
 		soma += x * x
 		pico = maxf(pico, absf(x))
 	var ganho := minf(0.126 / sqrt(soma / s.size() + 1e-9), 0.8 / pico) # todos em -18 dB de volume médio; o pico é só o teto
+	var n := s.size() + int(laco)  # o laço leva uma amostra a mais, igual à primeira: loop_end no fim dos dados faz tic a cada volta
 	var bytes := PackedByteArray()
-	bytes.resize(s.size() * 2)
-	for i in s.size():
-		bytes.encode_s16(i * 2, int(s[i] * ganho * 32767))
+	bytes.resize(n * 2)
+	for i in n:
+		bytes.encode_s16(i * 2, int(s[i % s.size()] * ganho * 32767))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = TAXA

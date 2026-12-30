@@ -23,7 +23,7 @@ O limite sob a mão: frear um pouco mais tarde do que na volta passada, e dar ce
 | 4 | Volta que não se frauda | cortar caminho não conta | esta ficha |
 | 5 | Fantasma | sobrevive a um ajuste no carro | `save-system` |
 | 6 | Rivais e batida entre carros | usam o mesmo carro que você, e ninguém gruda em ninguém | `vehicle-handling` (`pilotar`, `baterCarros`), `enemy-ai` |
-| 7 | Som do motor e do pneu | dá para dirigir de olho fechado até a freada | `audio-synthesis`, `sound-mix` |
+| 7 | Som do motor e do pneu | dá para dirigir de olho fechado até a freada | `audio-synthesis` (`references/som-continuo.md`), `sound-mix` |
 
 ## Dados do jogo
 

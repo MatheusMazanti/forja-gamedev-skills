@@ -11,6 +11,7 @@ Biblioteca de skills de criação de jogos. Leia `ARCHITECTURE.md` antes de muda
 - Todas: `node bancada/visual.mjs --todas` (cerca de 30 s), com `--mutante` para conferir os testes
 - Scripts: `node bancada/scripts.mjs --todas`
 - Godot: `GODOT=/caminho/godot node bancada/godot.mjs --todas`
+- Avisos do GDScript: `GODOT=/caminho/godot node --test bancada/testes/godot-avisos.test.mjs` compila tudo o que as skills mandam copiar em um projeto só, sem erro nem aviso
 - C#: `node bancada/csharp.mjs --todas` (precisa do SDK do .NET 8)
 - C# de Godot: `GODOT_MONO=/caminho/godot-mono node bancada/godot-csharp.mjs --todas` (precisa do SDK do .NET 10 e do Godot com .NET)
 - C++: `node bancada/cpp.mjs --todas` (precisa do clang++)

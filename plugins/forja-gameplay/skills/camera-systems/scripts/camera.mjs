@@ -55,8 +55,11 @@ export function enquadrarPlataforma(cam, jogador, dt, vista, fase, { vmax, chaoN
 
 /** Veículo: amortece o ângulo e o recuo no referencial do alvo, e a posição sai deles. alvo: { x, z, ang, vx, vz } já interpolado, com a frente em (cos ang, sen ang) e a velocidade nos eixos do mundo. */
 // trecho: perseguir
-export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5, altura = 2.2, olhar = 0.4, vmax = 64 } = {}) {
-  const falta = Math.atan2(Math.sin(alvo.ang - cam.ang), Math.cos(alvo.ang - cam.ang)); // pelo lado curto, senão ela dá a volta ao cruzar 180°
+export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5, altura = 2.2, olhar = 0.4, vmax = 64, caminho = 0.5 } = {}) {
+  const curto = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // pelo lado curto, senão ela dá a volta ao cruzar 180°
+  const desvio = curto(Math.atan2(alvo.vz, alvo.vx) - alvo.ang); // na derrapagem, o bico aponta para um lado, e o carro vai para o outro
+  const peso = Math.abs(desvio) < 1.5 ? caminho * Math.min(1, Math.hypot(alvo.vx, alvo.vz) / 14) : 0; // de ré e parado, vale só o bico
+  const falta = curto(alvo.ang + desvio * peso - cam.ang);
   cam.ang = seguir(cam.ang, cam.ang + falta, cam.molaAng, tempo, dt);
   const rapidez = Math.min(1, Math.hypot(alvo.vx, alvo.vz) / vmax);
   cam.recuo = seguir(cam.recuo, recuo + folga * rapidez, cam.molaRecuo, tempo, dt); // recua um pouco com a velocidade, até a folga
@@ -185,7 +188,22 @@ async function testar() {
   if (carro) {
     const errar = (converter) => { const c = carro.novo(), cam = novaPerseguicao(c), miras = []; let pior = 0; for (let i = 0; i < 900; i++) { carro.passo(c, { gas: 0.4, freio: 0, direcao: 0.5, mao: false }); perseguir(cam, converter(c), 1 / 60); miras.push(cam.mira); if (i >= 24) pior = Math.max(pior, Math.hypot(c.x - miras[i - 24].x, c.z - miras[i - 24].z)); } return pior; };
     perto(errar(carro.noMundo), 0.82, 0.1, 'com noMundo, metros entre a mira e o carro'); perto(errar((c) => c), 12.9, 0.5, 'sem noMundo, metros entre a mira e o carro');
+    // Derrapagem segurada em uns 30°, a 90 km/h. Na tela, quantos graus separam o carro do lugar onde ele vai estar 1 s depois.
+    const saida = (caminho) => {
+      const c = { ...carro.novo(), vx: 25 }, cam = novaPerseguicao(c), anda = []; let antes = 0;
+      for (let i = 0; i < 170; i++) {
+        const a = -carro.deriva(c); carro.passo(c, { gas: 1, freio: 0, direcao: carro.limitar((38 - a) / 12 - (a - antes) * 1.2, 1), mao: a < 12 }); antes = a;
+        const k = 25 / Math.hypot(c.vx, c.vz); c.vx *= k; c.vz *= k; const m = carro.noMundo(c); perseguir(cam, m, 1 / 60, { caminho }); anda.push({ x: m.x, z: m.z, a, cam: { x: cam.x, z: cam.z } });
+      }
+      const agora = anda[100], logo = anda[160], ang = (p) => Math.atan2(p.z - agora.cam.z, p.x - agora.cam.x) * 180 / Math.PI;
+      certo(agora.a > 25, `a derrapagem do teste não derrapou: ${agora.a.toFixed(0)}°`); return Math.abs(ang(logo) - ang(agora));
+    };
+    const [so, meio] = [saida(0), saida(0.5)];
+    certo(so < 3 && meio > 9, `na derrapagem, o carro tapa a saída da curva: ${meio.toFixed(0)}° entre os dois, e ${so.toFixed(0)}° com caminho em 0`);
   } else console.log('sem vehicle-handling ao lado: a mira com aquele carro não foi conferida');
+  // De ré, a velocidade aponta para trás: a câmera fica atrás do bico, e não vai para a frente do carro.
+  const re = { x: 0, z: 0, ang: 0, vx: -12, vz: 0.5 }, cr = novaPerseguicao(re); for (let i = 0; i < 120; i++) perseguir(cr, re, 1 / 60);
+  certo(Math.abs(cr.ang) < 1e-6, `de ré, a câmera saiu de trás do carro: ${(cr.ang * 180 / Math.PI).toFixed(0)}°`);
   if (falhas.length) { console.error([...new Set(falhas)].map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; return; }
   console.log(`ok: depois de 0,3 s, a 30 e 240 FPS: mola ${a.toFixed(2)} e ${b.toFixed(2)}; lerp por quadro ${ingenuo(30).toFixed(2)} e ${ingenuo(240).toFixed(2)}`);
 }

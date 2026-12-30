@@ -49,7 +49,7 @@ Em qualquer uma, a conta é a mesma:
 mola:     w = 2 ÷ tempo;  x = w × dt;  cai = 1 ÷ (1 + x + 0,48x² + 0,235x³);  falta = atual − alvo
           anda = (v + w × falta) × dt;  v = (v − w × anda) × cai;  atual = alvo + (falta + anda) × cai
 a pé:     alvo = posição + frente × tela × (velocidade ÷ máxima) + velocidade × tempo;  frente = 0,15, menos a zona morta de 0,02
-veículo:  mola no ângulo, pelo lado curto, e no recuo;  posição = alvo − frente(ângulo) × recuo;  mira = alvo + velocidade × 0,4 s
+veículo:  rumo = bico + 0,5 × (direção da velocidade − bico), ou só o bico se parado ou de ré;  mola no rumo, pelo lado curto, e no recuo;  posição = alvo − frente(ângulo) × recuo;  mira = alvo + velocidade × 0,4 s
 FOV:      mínimo + (máximo − mínimo) × (velocidade ÷ máxima)^1,5
 ```
 
@@ -83,6 +83,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 - **Tremor constante ao seguir corpo físico:** atualização em ritmo diferente. Ligue interpolação (`fixed-timestep`).
 - **Tremor só na mira, com o alvo já interpolado:** a velocidade da física também muda em degraus. Com física a 50 por segundo e tela a 144, a mira de 0,4 s à frente dá trancos de 5 px (1080 linhas) em curva a 20 m/s. Interpole a velocidade como você interpola a posição.
+- **Câmera presa ao bico do carro que derrapa:** ele fica de lado bem na frente da saída da curva. Ponha-a no meio do caminho entre o bico e a direção do movimento (`caminho`, 0,5).
 - **Seguir cada pulo na vertical** cansa. Espere o pouso, com a exceção da queda.
 - **Duas suavizações somadas,** a sua e a da engine: os atrasos se somam. Desligue uma.
 - **Câmera de cima sem marcação de altura:** ponha sombra redonda embaixo do personagem.

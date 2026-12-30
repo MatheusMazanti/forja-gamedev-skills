@@ -460,5 +460,129 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N24",
+    "skill": "audio-synthesis",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A ficha de corrida e vehicle-handling mandam o motor e o pneu para cá, e a skill só tinha efeito curto e música em laço. Som contínuo, que segue um número do jogo, não existia.",
+    "correcao": "references/som-continuo.md traz câmbio, motor, pneu, vento e água, para navegador e Godot. Os testes dirigem um carro, gravam a saída e medem a altura, o volume e os estalos.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/ensaio-continuo.js",
+        "caso": "a cada marcha o som cai e volta a subir",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.js",
+            "de": "giroEm(marcha) > sobe && marcha",
+            "para": "giroEm(marcha) > 1e9 && marcha"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a altura do motor é o número de explosões por segundo",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.gd",
+            "de": "var altura := cambio.giro / GIRO_DO_LACO",
+            "para": "var altura := v / 10.0"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N25",
+    "skill": "audio-synthesis",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto dizia que GDScript por amostra é lento e mandava gerar os WAV antes. Para calcular ao abrir o jogo não é: o jogo de cartas aprontou 26 efeitos e 18,5 s de música em 1 s. Faltava também a corda dedilhada.",
+    "correcao": "references/godot.md traz a síntese em outra linha de execução e o autoload que toca, e a corda (Karplus-Strong) existe no script, no navegador e no Godot, afinada e sem o degrau surdo que comia o volume da nota.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a conta roda em outra linha, e o jogo não para",
+        "desfazer": [
+          {
+            "arquivo": "demo/som.gd",
+            "de": "\ttarefa = WorkerThreadPool.add_task(_compor)",
+            "para": "\t_compor()\n\ttarefa = WorkerThreadPool.add_task(func() -> void: pass)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "a corda carrega um degrau surdo",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "[x - media for x in s]",
+            "para": "s"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N26",
+    "skill": "sound-mix",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Nenhuma skill de som dava um volume alvo para o jogo inteiro. Com os grupos da skill e os sons de audio-synthesis, o jogo sai a -26 LUFS, 8 dB abaixo do que se usa no celular, e nada avisava.",
+    "correcao": "volume.py --jogo mede o LUFS da ITU-R BS.1770, igual ao ffmpeg em 0,1, e diz quanto subir. O ganho entra antes do limitador, no Godot e no navegador, e há gravador para os dois.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/volume.py",
+        "caso": "LUFS sem as portas",
+        "desfazer": [
+          {
+            "arquivo": "scripts/volume.py",
+            "de": "if volume(e) > volume(media(blocos)) - 10]",
+            "para": "if volume(e) > -200]"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "volume_do_jogo sobe o jogo inteiro",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.gd",
+            "de": "\tlimitador.pre_gain_db = db",
+            "para": "\tAudioServer.set_bus_volume_db(0, db)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N27",
+    "skill": "sound-mix",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Sair do Godot com som tocando mostra 'ObjectDB instances were leaked at exit', e nenhuma skill de som avisava. Só stop(), sem espera, continua acusando.",
+    "correcao": "Mixagem.parar_tudo() para os três tipos de tocador e espera 0,2 s. O teste abre o jogo em outro processo e confere que o aviso some.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "parar_tudo antes de sair não deixa vazamento",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.gd",
+            "de": "create_timer(0.2, true",
+            "para": "create_timer(0.001, true"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -169,4 +169,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`fixed-timestep` é obrigatório. `camera-systems` segue o carro. `particles` e `audio-synthesis` recebem o escorregamento. `input-handling` guarda as teclas que o `volante.mjs` lê. `enemy-ai` decide o que o rival quer; quem dirige é `pilotar()`.
+`fixed-timestep` é obrigatório. `camera-systems` segue o carro. `particles` recebe o escorregamento, e `audio-synthesis` (`references/som-continuo.md`) traz motor com marchas e pneu: passe a velocidade em m/s, o gás e a derrapagem de 0 a 1, `(|deriva| − 15°) ÷ 15°`. `input-handling` guarda as teclas que o `volante.mjs` lê. `enemy-ai` decide o que o rival quer; quem dirige é `pilotar()`.

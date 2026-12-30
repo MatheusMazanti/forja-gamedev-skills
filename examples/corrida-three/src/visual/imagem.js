@@ -73,6 +73,7 @@ export class Imagem {
     if (q.borrao) c.addPass(this.borrao = new Borrao(this.camera));
     c.addPass(new UnrealBloomPass(new THREE.Vector2(x / 2, y / 2), 0.26, 0.25, 2.6)); // força, raio e limite: só passa o que é luz
     c.addPass(new OutputPass()); c.addPass(new LUTPass({ lut: this.lut, intensity: 0.9 }));
+    c.setSize(w, h); // com alvo próprio, o composer multiplica o tamanho pela densidade outra vez: o brilho trabalharia com 4 vezes mais pixels em tela de 2 pixels por ponto
   }
   /** carro: o grupo que fica nítido no borrão. forca: 0 desliga. */
   desenhar(dt, carro, forca) {

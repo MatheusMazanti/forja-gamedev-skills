@@ -49,7 +49,7 @@ jobs:
       - name: Testar
         run: |
           set -o pipefail
-          godot --headless --fixed-fps 60 --path . --script res://testes/todos.gd 2>&1 | tee saida.txt
+          godot --headless --fixed-fps 60 --quit-after 36000 --path . --script res://testes/rodar.gd -- res://testes/carta.gd 2>&1 | tee saida.txt # rodar.gd vem da skill godot-workflow; liste os seus testes depois de --
           ! grep -E "SCRIPT ERROR|Parse Error" saida.txt
       - name: Exportar
         run: |
