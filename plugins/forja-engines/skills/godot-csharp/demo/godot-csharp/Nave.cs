@@ -10,14 +10,15 @@ public partial class Nave : CharacterBody2D // a classe tem o nome do arquivo: N
 
     private static readonly StringName Acelerar = "acelerar"; // "acelerar" solto cria um objeto por chamada
     private readonly Tanque _tanque = new(capacidade: 2f);
-    private CollisionShape2D _forma = null!; // preenchido no _Ready
+    private Node2D _chama = null!; // preenchido no _Ready
 
-    public override void _Ready() => _forma = GetNode<CollisionShape2D>("Forma"); // uma vez, e não a cada quadro
+    public override void _Ready() => _chama = GetNode<Node2D>("Chama"); // uma vez, e não a cada quadro
 
     public override void _PhysicsProcess(double delta) // double aqui, float nos vetores
     {
         float dt = (float)delta;
-        if (Input.IsActionPressed(Acelerar) && _tanque.Gastar(dt))
+        _chama.Visible = Input.IsActionPressed(Acelerar) && _tanque.Gastar(dt);
+        if (_chama.Visible)
         {
             Velocity += Vector2.Up * Aceleracao * dt;
             EmitSignal(SignalName.TanqueMudou, _tanque.Resta);

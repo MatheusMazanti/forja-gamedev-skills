@@ -1,0 +1,158 @@
+# Testar sem janela e medir o lixo
+
+**Prova:** o código daqui rodou à parte, em 30/12/2026, no Godot 4.8 com .NET e no SDK 10.0.116. Ele não foi executado pela bancada do repositório. Está inteiro, com os casos, em `demo/godot-csharp/`.
+
+São dois testes, porque cada um enxerga uma metade:
+
+| | `dotnet test` | `Testes.cs` na engine |
+|---|---|---|
+| Serve para | regra em classe comum e conta com `Vector3`, `Mathf`, `Transform3D` | nó, sinal, física, entrada, GDScript junto |
+| Não serve para | tudo que chama a engine: `Node`, `GD.Print`, `StringName` derrubam o processo inteiro | nada de fora do jogo |
+| Projeto | `testes/testes.csproj`, com `ProjectReference` para o jogo | um `.cs` do próprio jogo |
+
+## Fora da engine
+
+```csharp
+using Godot;
+using NUnit.Framework;
+
+public class TanqueTestes
+{
+    [Test]
+    public void GastaAteAcabar()
+    {
+        var t = new Tanque(1f);
+        Assert.That(t.Gastar(0.75f), Is.True);
+        Assert.That(t.Gastar(0.75f), Is.True, "o último gasto ainda vale");
+        Assert.That(t.Resta, Is.Zero, "não fica negativo");
+        Assert.That(t.Gastar(0.1f), Is.False, "vazio não gasta");
+        t.Encher();
+        Assert.That(t.Resta, Is.EqualTo(1f));
+    }
+
+    [Test] // Vector2, Mathf e os outros structs funcionam sem a engine. Node, GD.Print e StringName, não.
+    public void ContaDeVetorRodaForaDaEngine() => Assert.That(Vector2.Up * 400f * 0.5f, Is.EqualTo(new Vector2(0f, -200f)));
+}
+```
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="NUnit" Version="4.6.1" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
+    <ProjectReference Include="../Jogo.csproj" />
+  </ItemGroup>
+</Project>
+```
+
+A pasta `testes/` leva um `.gdignore` vazio, para a engine não olhar para ela, e sai do jogo pelo `<Compile Remove="testes/**" />`.
+
+## Na engine
+
+Exceção dentro de um nó imprime `ERROR` e não muda o código de saída. O `Vigia` escuta o registro da engine e conta:
+
+```csharp
+using System.Threading;
+using Godot;
+
+/// <summary>Conta os erros que a engine imprime, inclusive a exceção dentro de um nó, que não derruba o jogo.</summary>
+public partial class Vigia : Logger
+{
+    private int _erros;
+    public int Erros => _erros;
+
+    public override void _LogError(string function, string file, int line, string code, string rationale,
+        bool editorNotify, int errorType, Godot.Collections.Array<ScriptBacktrace> scriptBacktraces)
+    {
+        if (errorType != (int)ErrorType.Warning) Interlocked.Increment(ref _erros); // pode vir de outra thread
+    }
+}
+```
+
+O teste é um `SceneTree` em C#, com o nome do arquivo:
+
+```csharp
+using System;
+using System.Threading.Tasks;
+using Godot;
+
+public partial class Testes : SceneTree
+{
+    private readonly Vigia _vigia = new();
+    private int _falhas;
+
+    public override void _Initialize()
+    {
+        OS.AddLogger(_vigia);
+        _ = Rodar();
+    }
+
+    private async Task Rodar()
+    {
+        try { await Casos(); }
+        catch (Exception e) { Confere(e.ToString(), false); } // sem o catch, a Task engole o erro e o teste nunca acaba
+        Confere($"a engine imprimiu {_vigia.Erros} erro(s)", _vigia.Erros == 0);
+        GD.Print(_falhas == 0 ? "OK" : $"{_falhas} falha(s)");
+        Quit(_falhas == 0 ? 0 : 1);
+    }
+
+    private void Confere(string oQue, bool ok)
+    {
+        if (ok) return;
+        _falhas++;
+        GD.Print("FALHOU: ", oQue);
+    }
+
+    private async Task Quadros(int quantos)
+    {
+        for (int i = 0; i < quantos; i++) await ToSignal(this, SignalName.PhysicsFrame);
+    }
+```
+
+Escreva os casos em `private async Task Casos()`: monte a cena por código, segure a ação com `Input.ActionPress("acelerar")`, espere `await Quadros(60)` e chame `Confere("o que está errado", condição)`.
+
+- **Rode sempre com limite de tempo de fora** (`timeout 60`, ou o do CI): `await` de um sinal que nunca vem deixa o teste aberto para sempre.
+- **`--fixed-fps 60`** corre mais que o relógio, e o `CreateTimer` acompanha. `Task.Delay` não: espera o tempo de verdade.
+- **Os autoloads carregam** com `--script`, então a `Cultura` vale no teste.
+- **Em português:** rode também com `LC_ALL=pt_BR.UTF-8`, para pegar `1,5` onde deveria haver `1.5`.
+
+## O medidor
+
+```csharp
+using System;
+using Godot;
+
+/// <summary>Conta os bytes que o C# aloca por quadro na thread principal. Só para desenvolvimento.</summary>
+public partial class MedidorDeLixo : Node
+{
+    public long Pior { get; private set; }
+    public double Media => _quadros == 0 ? 0 : (double)_soma / _quadros;
+
+    private long _antes = -1, _soma;
+    private int _quadros;
+
+    public override void _Process(double delta)
+    {
+        long agora = GC.GetAllocatedBytesForCurrentThread();
+        if (_antes >= 0)
+        {
+            Pior = Math.Max(Pior, agora - _antes);
+            _soma += agora - _antes;
+            _quadros++;
+        }
+        _antes = agora;
+    }
+
+    /// <summary>Chame depois de aquecer: os primeiros quadros compilam o código e alocam mais.</summary>
+    public void Zerar() => (Pior, _soma, _quadros, _antes) = (0, 0, 0, -1);
+}
+```
+
+Ponha-o na cena só em desenvolvimento, espere 1 s, chame `Zerar()`, jogue um trecho cheio e leia `Media` e `Pior`. Ele vê a thread principal; o que roda em `Task.Run` fica de fora. O `await` dentro do teste também aloca: durante a medida, use um só.
+
+Na nave do exemplo, com o motor ligado, dá 64 bytes por quadro, todos do `EmitSignal` com um argumento. Deu mais? O `conferir_csharp.py` aponta as linhas suspeitas.

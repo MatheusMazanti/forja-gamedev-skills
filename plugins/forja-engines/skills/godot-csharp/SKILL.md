@@ -40,7 +40,7 @@ O que se perde com C#, conferido na [documentação da 4.8](https://github.com/g
 - **Exemplos:** dos 140 projetos em [godot-demo-projects](https://github.com/godotengine/godot-demo-projects), 6 são de C#. A documentação, sim, tem os dois lados: 871 trechos em C# e 930 em GDScript.
 - **Editor embutido** sem autocompletar, e nada de `preload` nem `@onready`.
 
-Velocidade não decide: a documentação põe as duas na mesma ordem de grandeza. C# ganha na conta pura e perde quando chama a engine o tempo todo. Dá para misturar no mesmo projeto, mas um `.cs` já fecha a porta do navegador.
+Velocidade não decide: a [documentação](https://github.com/godotengine/godot-docs/blob/4.8/about/faq.rst) põe as duas na mesma ordem de grandeza. C# ganha na conta pura e pode perder quando chama a engine o tempo todo. Dá para misturar no mesmo projeto, mas um `.cs` já fecha a porta do navegador.
 
 ## Como fazer
 
@@ -63,14 +63,7 @@ Velocidade não decide: a documentação põe as duas na mesma ordem de grandeza
 </Project>
 ```
 
-   No `project.godot`, o nome que a engine procura, e um `Jogo.slnx` que cite o projeto:
-
-```text
-[dotnet]
-project/assembly_name="Jogo"
-
-<Solution><Project Path="Jogo.csproj" /></Solution>
-```
+   No `project.godot`, a seção `[dotnet]` com `project/assembly_name="Jogo"`: é por esse nome que a engine procura. E um `Jogo.slnx` com `<Solution><Project Path="Jogo.csproj" /></Solution>`: sem ele, a exportação deixa o C# de fora.
 
 3. **Siga a ordem.** Compilar vem antes de importar, ou as classes `[GlobalClass]` não existem para o GDScript nem para o autoload:
 
@@ -78,12 +71,12 @@ project/assembly_name="Jogo"
 dotnet build Jogo.csproj                      # sempre com o nome: sem ele, uma solução vazia "compila" com 0 erros
 python3 <skill>/scripts/conferir_csharp.py .  # DLL velha, classe com outro nome, solução, lixo por quadro
 godot --headless --import --path .            # cópia nova, arquivo novo ou [GlobalClass] nova
-timeout 60 godot --headless --fixed-fps 60 --path . --script res://Testes.cs
+timeout 60 godot --headless --fixed-fps 60 --path . --script res://Testes.cs  # teste em C#, na engine
 dotnet test testes/testes.csproj              # só as classes comuns
 ```
 
 4. **Regra em classe comum, nó fino.** `Vector2`, `Mathf` e os outros structs funcionam no `dotnet test`. `Node`, `GD.Print` e `StringName`, não: o processo de teste cai inteiro, sem dizer qual linha.
-5. **Meça o lixo** com o medidor, depois de aquecer.
+5. **Teste sem janela e meça o lixo** com o `Testes.cs`, o `Vigia` e o medidor de [references/testar-e-medir.md](references/testar-e-medir.md). O `Vigia` é o que faz exceção em nó reprovar o teste.
 6. **Exporte e abra o exportado** ([references/exportar.md](references/exportar.md)). O código de saída da exportação não prova nada.
 
 No editor, o Play compila sozinho. Fora dele, ninguém compila por você.
@@ -105,9 +98,9 @@ Todos reproduzidos na 4.8:
 
 ## Código
 
-O nó, com o que muda do GDScript:
+O nó, com o que muda do GDScript. `Tanque` é a regra, uma classe comum com `Gastar`, `Encher` e `Resta`:
 
-```csharp demo/godot-csharp/Nave.cs#nave
+```csharp
 using Godot;
 
 [GlobalClass] // vira tipo no editor e no GDScript
@@ -119,14 +112,15 @@ public partial class Nave : CharacterBody2D // a classe tem o nome do arquivo: N
 
     private static readonly StringName Acelerar = "acelerar"; // "acelerar" solto cria um objeto por chamada
     private readonly Tanque _tanque = new(capacidade: 2f);
-    private CollisionShape2D _forma = null!; // preenchido no _Ready
+    private Node2D _chama = null!; // preenchido no _Ready
 
-    public override void _Ready() => _forma = GetNode<CollisionShape2D>("Forma"); // uma vez, e não a cada quadro
+    public override void _Ready() => _chama = GetNode<Node2D>("Chama"); // uma vez, e não a cada quadro
 
     public override void _PhysicsProcess(double delta) // double aqui, float nos vetores
     {
         float dt = (float)delta;
-        if (Input.IsActionPressed(Acelerar) && _tanque.Gastar(dt))
+        _chama.Visible = Input.IsActionPressed(Acelerar) && _tanque.Gastar(dt);
+        if (_chama.Visible)
         {
             Velocity += Vector2.Up * Aceleracao * dt;
             EmitSignal(SignalName.TanqueMudou, _tanque.Resta);
@@ -145,7 +139,7 @@ public partial class Nave : CharacterBody2D // a classe tem o nome do arquivo: N
 
 Quem ouve um sinal feito em C# desliga na saída:
 
-```csharp demo/godot-csharp/Placar.cs#placar
+```csharp
 using Godot;
 
 public partial class Placar : Node
@@ -162,72 +156,12 @@ public partial class Placar : Node
 
 Quando quem ouve morre, só dois casos se desligam sozinhos: `+=` com método em sinal **da engine** (`Timeout`, `BodyEntered`) e `Connect` com método. Ficam presos o `+=` em sinal feito com `[Signal]` e, em qualquer sinal, a lambda que captura variável. E `-= () => X()` não desliga nada, porque cria outra lambda: guarde a primeira em um campo.
 
-O teste sem janela. Exceção em nó não muda o código de saída, então o `Vigia` conta os erros:
-
-```csharp demo/godot-csharp/Vigia.cs#vigia
-using System.Threading;
-using Godot;
-
-/// <summary>Conta os erros que a engine imprime, inclusive a exceção dentro de um nó, que não derruba o jogo.</summary>
-public partial class Vigia : Logger
-{
-    private int _erros;
-    public int Erros => _erros;
-
-    public override void _LogError(string function, string file, int line, string code, string rationale,
-        bool editorNotify, int errorType, Godot.Collections.Array<ScriptBacktrace> scriptBacktraces)
-    {
-        if (errorType != (int)ErrorType.Warning) Interlocked.Increment(ref _erros); // pode vir de outra thread
-    }
-}
-```
-
-```csharp demo/godot-csharp/Testes.cs#testes
-using System;
-using System.Threading.Tasks;
-using Godot;
-
-public partial class Testes : SceneTree
-{
-    private readonly Vigia _vigia = new();
-    private int _falhas;
-
-    public override void _Initialize()
-    {
-        OS.AddLogger(_vigia);
-        _ = Rodar();
-    }
-
-    private async Task Rodar()
-    {
-        try { await Casos(); }
-        catch (Exception e) { Confere(e.ToString(), false); } // sem o catch, a Task engole o erro e o teste nunca acaba
-        Confere($"a engine imprimiu {_vigia.Erros} erro(s)", _vigia.Erros == 0);
-        GD.Print(_falhas == 0 ? "OK" : $"{_falhas} falha(s)");
-        Quit(_falhas == 0 ? 0 : 1);
-    }
-
-    private void Confere(string oQue, bool ok)
-    {
-        if (ok) return;
-        _falhas++;
-        GD.Print("FALHOU: ", oQue);
-    }
-
-    private async Task Quadros(int quantos)
-    {
-        for (int i = 0; i < quantos; i++) await ToSignal(this, SignalName.PhysicsFrame);
-    }
-```
-
-Os casos ficam em `Casos()`: monte a cena, use `Input.ActionPress`, espere `Quadros(60)` e confira. O `timeout` de fora é obrigatório: um `await` de sinal que nunca vem deixa o teste aberto para sempre.
-
 ## O que muda sem erro de compilação
 
 | GDScript | O mesmo em C# | Conserto |
 |---|---|---|
-| `str(1.5)` dá `1.5` | em Windows ou Linux em português, `$"{1.5f}"` dá `1,5`, e `float.Parse("1.5")` dá **15** | o autoload abaixo, o primeiro da lista |
-| `round(2.5)` dá 3 | `Mathf.Round(2.5f)` e `RoundToInt` dão 2: metade vai para o par | `Mathf.Floor(x + 0.5f)` |
+| `str(1.5)` dá `1.5` | em sistema em português, `$"{1.5f}"` dá `1,5`, e `float.Parse("1.5")` dá **15** | o autoload abaixo, o primeiro da lista |
+| `round(2.5)` dá 3 | `Mathf.Round(2.5f)` e `RoundToInt` dão 2: metade vai para o par | `MathF.Round(x, MidpointRounding.AwayFromZero)` |
 | `for i in 3:` com lambda guarda 0, 1, 2 | `for (int i...)` com lambda guarda 3, 3, 3 | copie para uma variável dentro do laço |
 | `int` tem 64 bits | `int` tem 32, e passa do limite para o negativo | `long` para dinheiro e pontos |
 | `randf_range(0, 1)` | `GD.RandRange(0, 1)` sorteia inteiro: só 0 ou 1 | `GD.RandRange(0.0, 1.0)` |
@@ -235,7 +169,7 @@ Os casos ficam em `Casos()`: monte a cena, use `Input.ActionPress`, espere `Quad
 | `x.set("position", v)` | `Set("Position", v)` não faz nada, e `Get` devolve vazio | `PropertyName.Position` |
 | nó liberado é igual a `null` | `no == null` é falso, e `no?.Name` estoura `ObjectDisposedException` | `IsInstanceValid(no)` |
 
-```csharp demo/godot-csharp/Cultura.cs#cultura
+```csharp
 using System.Globalization;
 using Godot;
 
@@ -254,7 +188,7 @@ O `<InvariantGlobalization>` do `.csproj` só vale no jogo exportado: rodando pe
 
 ### Esperar
 
-```csharp demo/godot-csharp/Bomba.cs#espera
+```csharp
 public async Task PelaEngine()
 {
     // Segue Engine.TimeScale e, com processAlways: false, também a pausa. Se este nó for liberado antes, o resto não roda.
@@ -288,36 +222,6 @@ O coletor para o jogo quando quer. Cada texto passado à engine vira um objeto d
 | `PhysicsRayQueryParameters3D.Create` | 520 | um objeto só, mudando `From` e `To` | 0 |
 
 Cem nós com texto no `Input` e no `GetNode`, `Name ==` e LINQ em `GetChildren()` alocaram 116 KB por quadro. Em 3.600 quadros, foram 3 coletas, com 0,6 a 1,7 s de pausa somada em três rodadas (4 núcleos, com outros processos). A versão com campos guardados não teve nenhuma coleta.
-
-```csharp demo/godot-csharp/MedidorDeLixo.cs#medidor
-using System;
-using Godot;
-
-/// <summary>Conta os bytes que o C# aloca por quadro na thread principal. Só para desenvolvimento.</summary>
-public partial class MedidorDeLixo : Node
-{
-    public long Pior { get; private set; }
-    public double Media => _quadros == 0 ? 0 : (double)_soma / _quadros;
-
-    private long _antes = -1, _soma;
-    private int _quadros;
-
-    public override void _Process(double delta)
-    {
-        long agora = GC.GetAllocatedBytesForCurrentThread();
-        if (_antes >= 0)
-        {
-            Pior = Math.Max(Pior, agora - _antes);
-            _soma += agora - _antes;
-            _quadros++;
-        }
-        _antes = agora;
-    }
-
-    /// <summary>Chame depois de aquecer: os primeiros quadros compilam o código e alocam mais.</summary>
-    public void Zerar() => (Pior, _soma, _quadros, _antes) = (0, 0, 0, -1);
-}
-```
 
 Objeto da engine que não é nó (consulta, `Image`, dicionário do raycast) só sai da memória quando o coletor passa. Criou por quadro? `using var consulta = ...`. Nó é o contrário: o coletor nunca o libera, e `Dispose()` só solta o lado do C#. Use `QueueFree()`.
 

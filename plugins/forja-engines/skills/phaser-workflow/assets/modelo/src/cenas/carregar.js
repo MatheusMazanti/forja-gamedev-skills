@@ -14,7 +14,7 @@ export class Carregar extends Phaser.Scene {
   }
 
   create() {
-    if (this.faltam.size) { // sem isto, o jogo abre com quadrados verdes no lugar das imagens
+    if (this.faltam.size) { // sem isto, o jogo abre com um quadrado preto de risco verde no lugar de cada imagem
       const caixa = document.querySelector('#erro');
       caixa.textContent = `Não consegui carregar o jogo. Confira a internet e toque para tentar de novo.\n${[...this.faltam].join('\n')}`;
       caixa.hidden = false;

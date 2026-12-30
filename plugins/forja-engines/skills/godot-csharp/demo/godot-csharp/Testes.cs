@@ -45,7 +45,8 @@ public partial class Testes : SceneTree
         Confere("a outra thread não usou ponto", await Task.Run(() => $"{1.5f}") == "1.5");
 
         var nave = new Nave { Name = "Nave" };
-        nave.AddChild(new CollisionShape2D { Name = "Forma", Shape = new CircleShape2D() });
+        var chama = new Node2D { Name = "Chama" };
+        nave.AddChild(chama);
         Root.AddChild(nave);
         var placar = new Placar { Nave = nave };
         Root.AddChild(placar);
@@ -54,7 +55,9 @@ public partial class Testes : SceneTree
         await Quadros(60);
         Confere($"1 s acelerando deu velocidade {nave.Velocity.Y}", Mathf.IsEqualApprox(nave.Velocity.Y, -400f, 10f));
         Confere($"o placar mostra {placar.Mostrado}", Mathf.IsEqualApprox(placar.Mostrado, 1f, 0.05f));
+        Confere("a chama não acendeu", chama.Visible);
         await Quadros(120);
+        Confere("a chama não apagou sem combustível", !chama.Visible);
         Confere($"acelerou sem combustível: {nave.Velocity.Y}", Mathf.IsEqualApprox(nave.Velocity.Y, -800f, 15f));
 
         // Placar liberado não pode continuar recebendo o sinal: ele acusaria ObjectDisposedException ou escreveria no vazio.

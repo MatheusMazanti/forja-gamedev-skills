@@ -780,5 +780,135 @@
         "para": "if False and not"
       }
     ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "nenhum .sln ou .slnx cita",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if len(citam) != 1:",
+        "para": "if len(citam) > 1:"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "a solução está vazia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "[x for x in solucoes if csproj.name in x.read_text(encoding=\"utf-8-sig\")]",
+        "para": "solucoes"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "mudou depois da última compilação: Nave.cs",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": " or (raiz / r).stat().st_mtime > dll.stat().st_mtime]",
+        "para": "]"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "não tem uma classe chamada placar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "rf\"\\bclass\\s+{re.escape(classe)}\\b\", fontes[r])",
+        "para": "rf\"\\bclass\\s+{re.escape(classe)}\\b\", fontes[r], re.I)"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "o jogo também compila esta pasta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if p != csproj and not fora_do_jogo(r)",
+        "para": "if p == csproj and not fora_do_jogo(r)"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "não exporta para o navegador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "r'^platform=\"Web\"'",
+        "para": "r'^platform=\"HTML5\"'"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "o projeto certo foi reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if t.startswith(\"/\") or sem_texto else t",
+        "para": "if sem_texto else t"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "o projeto certo foi reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "a, b = corpo(limpo, m.start(1))",
+        "para": "a, b = 0, len(limpo)"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "Mudou é sinal feito em C#",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if m.group(1) in sinais and not",
+        "para": "if m.group(1) not in sinais and not"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "lê \"1.5\" como 15",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if not cultura else []",
+        "para": "if cultura else []"
+      }
+    ]
   }
 ]

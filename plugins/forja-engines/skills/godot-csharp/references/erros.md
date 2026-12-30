@@ -39,7 +39,7 @@ Leia o **primeiro** erro. Um tipo que não compila arrasta dezenas de outros, e 
 | Failed to create an autoload, script ... is not compiling | o `--import` rodou antes do `dotnet build` |
 | Could not find type "Nave" in the current scope (no `.gd`) | falta `[GlobalClass]`, ou importar depois de compilar |
 | No loader found for resource: res://X.cs | é o Godot comum. Use o `mono` |
-| You must install or update .NET ... version '10.0.0', e a engine cai | o SDK 10 não está no PATH. Fora dele, aponte `DOTNET_ROOT` |
+| You must install or update .NET ... version '10.0.0', e a engine cai | a engine não achou o .NET 10: veja `dotnet --list-sdks`, ou aponte `DOTNET_ROOT` |
 | .NET: Assemblies not found, e o jogo exportado cai | falta a pasta `data_...` ao lado do executável |
 | ObjectDisposedException em um sinal | quem ouvia foi liberado sem `-=` |
 | ObjectDisposedException depois de um `await` | `Task.Delay` voltou com o nó morto: `if (!IsInstanceValid(this)) return;` |
