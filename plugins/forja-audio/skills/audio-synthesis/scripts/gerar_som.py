@@ -5,7 +5,8 @@ Uso:
   python3 gerar_som.py --lista
   python3 gerar_som.py pulo moeda explosao -o sons/            (um WAV por nome)
   python3 gerar_som.py pulo --variacoes 5 -o sons/             (pulo_1.wav ... pulo_5.wav, cada um em outra altura)
-  python3 gerar_som.py musica --bpm 132 --semente 7 -o sons/   (loop de 8 compassos)
+  python3 gerar_som.py moeda --variacoes 6 -o sons/            (moeda_1.wav ... moeda_6.wav, subindo a escala da música)
+  python3 gerar_som.py musica --bpm 132 --semente 7 -o sons/   (loop de 8 compassos em lá menor; --tom 3 passa a música e a moeda para dó menor)
   python3 gerar_som.py --teste
 """
 import argparse
@@ -21,6 +22,7 @@ from pathlib import Path
 
 TAXA = 44100
 TAU = 2 * math.pi
+TOM = 0  # semitons acima de lá menor: muda com --tom, na música e em todo efeito que tem nota
 
 
 def envelope(t, dur, ataque=0.005, queda=4.0):
@@ -87,7 +89,7 @@ def normalizar(s, alvo=-18.0, pico=0.8):
 
 
 def nota(midi):
-    return 440.0 * 2 ** ((midi - 69) / 12)
+    return 440.0 * 2 ** ((midi + TOM - 69) / 12)
 
 
 # Cada efeito recebe um Random, para o ruído, e a afinação 'a', que multiplica todas as alturas.
@@ -105,9 +107,20 @@ EFEITOS = {
 }
 
 
+# Efeito com nota: quantos semitons ele pode subir inteiro sem sair do tom da música.
+DEGRAUS = {"moeda": (0, 1, 3, 5, 8, 10), "powerup": (0, 5, 7)}
+
+
 def efeito(nome, r, v=1, n=1):
-    """Variação v de n. A altura vai de -5% a +5% em passos iguais: se fosse sorteada, duas poderiam sair quase iguais."""
-    return EFEITOS[nome](r, 0.95 + 0.1 * (v - 1) / (n - 1) if n > 1 else r.uniform(0.95, 1.05))
+    """Variação v de n. Som sem nota vai de -5% a +5% em passos iguais: se fosse sorteado, dois poderiam sair quase iguais.
+    Som com nota sobe a escala: 5% é quase um semitom, e por cima da música soa desafinado."""
+    if nome in DEGRAUS:
+        d = DEGRAUS[nome]
+        semitons = d[(v - 1) % len(d)] + 12 * ((v - 1) // len(d))
+        a = 2 ** (semitons / 12) * (1 if n > 1 else r.uniform(0.997, 1.003))
+    else:
+        a = 0.95 + 0.1 * (v - 1) / (n - 1) if n > 1 else r.uniform(0.95, 1.05)
+    return EFEITOS[nome](r, a)
 
 
 def musica(semente=7, bpm=132, compassos=8):
@@ -179,7 +192,13 @@ def testar():
         assert abs(s[0]) < 0.05 and abs(s[-1]) < 0.02, f"{nome}: estala no começo ou no fim"
         assert efeito(nome, random.Random(3)) == efeito(nome, random.Random(3)), f"{nome}: não é determinístico"
         assert efeito(nome, random.Random(3)) != efeito(nome, random.Random(4)), f"{nome}: outra semente deu o mesmo som"
-        if nome != "passo":  # é só ruído: não tem altura para medir
+        if nome in DEGRAUS:
+            n = [69 + 12 * math.log2(altura(efeito(nome, SemChiado(v), v, 4)) / 440) for v in (1, 2, 3, 4)]
+            assert all(abs(x - round(x)) < 0.2 and round(x) % 12 in (9, 11, 0, 2, 4, 5, 7) for x in n), f"{nome}: variação fora de lá menor, notas {n}"
+            assert all(y - x > 0.8 for x, y in zip(n, n[1:])), f"{nome}: as variações não sobem a escala, notas {n}"
+            solto = 69 + 12 * math.log2(altura(efeito(nome, random.Random(4))) / 440)
+            assert abs(solto - round(solto)) < 0.2, f"{nome}: sozinho, sai desafinado, nota {solto:.2f}"
+        elif nome != "passo":  # é só ruído: não tem altura para medir
             h = [altura(efeito(nome, SemChiado(v), v, 4)) for v in (1, 2, 3, 4)]
             assert all(1.02 < y / x < 1.10 for x, y in zip(h, h[1:])), f"{nome}: variações com a mesma altura, {h}"
     # Confere a afinação contando cruzamentos por zero em 1 s de lá 440.
@@ -202,6 +221,11 @@ def testar():
         main(["moeda", "--variacoes", "4", "-o", d])
         arquivos = sorted(Path(d).glob("*.wav"))
         assert len(arquivos) == 4 and len({a.read_bytes() for a in arquivos}) == 4, "o comando gravou variações iguais"
+        def nota_da_moeda(*mais):
+            main(["moeda", *mais, "-o", d])
+            with wave.open(str(Path(d) / "moeda.wav")) as w:
+                return 12 * math.log2(altura([x / 32768 for x in array.array("h", w.readframes(4000))]))
+        assert abs(nota_da_moeda("--tom", "3") - nota_da_moeda() - 3) < 0.2, "o comando ignorou o --tom"
         loops = []
         for semente in ("7", "8"):
             main(["musica", "--bpm", "160", "--semente", semente, "-o", d])
@@ -213,15 +237,18 @@ def testar():
 
 
 def main(argv=None):
+    global TOM
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("nomes", nargs="*")
     p.add_argument("-o", "--pasta", default=".")
     p.add_argument("--variacoes", type=int, default=1)
     p.add_argument("--semente", type=int, default=7)
     p.add_argument("--bpm", type=float, default=132)
+    p.add_argument("--tom", type=int, default=0, help="semitons acima de lá menor, na música e nos efeitos com nota")
     p.add_argument("--lista", action="store_true")
     p.add_argument("--teste", action="store_true")
     a = p.parse_args(argv)
+    TOM = a.tom
     if a.teste:
         return testar()
     if a.lista or not a.nomes:

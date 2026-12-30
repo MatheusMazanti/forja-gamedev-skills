@@ -8,7 +8,6 @@ const PECA := Vector2(88, 60)
 var e := {} # o estado que a tela mostra
 var lido := {} # ler_bicho() daquele estado
 var previa := {} # {"nome", "rimou"} da carta marcada: o próximo folheto, ainda vazado
-var fala := "" # enquanto o bicho canta
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -22,7 +21,7 @@ func mostrar(estado: Dictionary, do_bicho: Dictionary, carta := {}) -> void:
 ## Onde cai o verso k, no meio do folheto.
 func lugar(k: int) -> Vector2:
 	var cabem: int = maxi(e.versos.size() + (1 if previa else 0), 5)
-	var x := 62.0 + k * minf(112.0, (_ponta().x - 200.0) / cabem)
+	var x := 62.0 + k * minf(112.0, (_ponta().x - 220.0) / cabem)
 	return Vector2(x, _corda(x) + 40)
 
 func _ponta() -> Vector2: # o folheto da intenção
@@ -52,8 +51,10 @@ func _folheto(p: Vector2, rima: String, carta: String, rimou: bool, forca: float
 	var fundo: Color = Tema.RIMAS[rima] if carta else Gravura.TINTA
 	Gravura.folheto(self, r, Color(fundo, forca) if carta else fundo, 3)
 	var letra: Color = Gravura.TINTA if carta else Tema.RIMAS[rima].lightened(0.2)
-	draw_string(Tema.cartaz, Vector2(r.position.x, p.y + 6), "-" + tr("RIMA_" + rima.to_upper()).to_upper() if rima else "–", HORIZONTAL_ALIGNMENT_CENTER, PECA.x, 24, letra)
-	draw_string(Tema.letra, Vector2(r.position.x + 3, p.y + 23), tr("CARTA_" + carta.to_upper()) if carta else tr("BICHO_" + Peleja.dados.inimigos[e.qual].id.to_upper()), HORIZONTAL_ALIGNMENT_CENTER, PECA.x - 6, 12, letra if carta else Gravura.PAPEL)
+	draw_string(Tema.cartaz, Vector2(r.position.x, p.y + 5), "-" + tr("RIMA_" + rima.to_upper()).to_upper() if rima else "–", HORIZONTAL_ALIGNMENT_CENTER, PECA.x, 23, letra)
+	var nome := tr("CARTA_" + carta.to_upper() if carta else "DEIXA")
+	var tamanho := 12 if Tema.mede(Tema.letra, nome, 12) < PECA.x - 12 else 10
+	draw_string(Tema.letra, Vector2(r.position.x, p.y + 19), nome, HORIZONTAL_ALIGNMENT_CENTER, PECA.x, tamanho, letra if carta else Gravura.PAPEL)
 	_pregador(Vector2(p.x, r.position.y))
 	if rimou:
 		selo(self, Vector2(r.position.x - 10, r.position.y + 6), 17, Tema.SANGUE)
@@ -61,7 +62,7 @@ func _folheto(p: Vector2, rima: String, carta: String, rimou: bool, forca: float
 func _intencao() -> void:
 	var p := _ponta()
 	var faz: Array = Peleja.dados.inimigos[e.qual].jogadas[e.jogada]
-	var tamanho := Vector2(204, 84)
+	var tamanho := Vector2(204 if faz.any(func(x): return x.has("golpes")) else 186, 84)
 	var r := Rect2(p - tamanho / 2, tamanho)
 	if lido.rimou: # o último verso de Zefa rima com o dele: aviso em vermelho, antes de acontecer
 		draw_rect(r.grow(7), Tema.SANGUE)
@@ -75,7 +76,7 @@ func _intencao() -> void:
 		var y := chapa.position.y + alto * (k + 0.5)
 		var grande := 34 if faz.size() == 1 else 25
 		draw_set_transform(Vector2(chapa.end.x + 24, y), 0, Vector2.ONE * (1.25 if faz.size() == 1 else 0.95))
-		Gravura.desenhar(self, Icones.SINAIS[faz[k].tipo], [Gravura.PAPEL])
+		Gravura.desenhar(self, Gravura.dados.sinais[faz[k].tipo], [Gravura.PAPEL])
 		draw_set_transform(Vector2.ZERO)
 		var texto := str(lido.n[k]) + (" ×%d" % faz[k].golpes if faz[k].has("golpes") else "")
 		draw_string(Tema.cartaz, Vector2(chapa.end.x + 44, y + grande * 0.36), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, grande, Color("ff8a70") if lido.rimou else Gravura.PAPEL)
@@ -83,6 +84,10 @@ func _intencao() -> void:
 	_pregador(Vector2(p.x + 60, r.position.y))
 	if lido.rimou:
 		selo(self, r.position + Vector2(-8, 14), 22, Tema.SANGUE)
+		var largo := Tema.mede(Tema.cartaz, tr("ELE_RIMA"), 14) + 16
+		var tira := Rect2(size.x - largo - 14, r.end.y + 12, largo, 24)
+		draw_rect(tira, Tema.SANGUE)
+		draw_string(Tema.cartaz, tira.position + Vector2(8, 17), tr("ELE_RIMA"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Gravura.PAPEL)
 
 func _pregador(p: Vector2) -> void:
 	Gravura.massa(self, PackedVector2Array([p + Vector2(-5, -13), p + Vector2(5, -13), p + Vector2(4, 9), p + Vector2(-4, 9)]), Color("d9b98a"), 2)

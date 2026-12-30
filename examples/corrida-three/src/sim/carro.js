@@ -2,7 +2,8 @@
 export const CARRO = {
   massa: 1200, potencia: 350000, tracaoMax: 17000, tracaoTras: 0.66, arrasto: 1.05, rolamento: 180, freio: 19000, freioFrente: 0.6, freioMao: 0.18,
   entreEixos: 2.6, centroFrente: 1.25, inercia: 1700, aderencia: 1.7, sobra: 0.38, firmezaFrente: 0.88, rigidez: 13, rigidezTras: 17,
-  estercoMax: 0.6, estercoRapido: 0.1, vRef: 55, ajuda: 0.7, alinha: 0.25, arco: 24, turbo: 7.5, // arco e turbo, em m/s²: quanto a derrapagem fecha a curva e quanto o impulso empurra
+  // arco e turbo, em m/s²: quanto a derrapagem fecha a curva e quanto o impulso empurra
+  estercoMax: 0.6, estercoRapido: 0.1, vRef: 55, ajuda: 0.7, alinha: 0.25, arco: 24, turbo: 7.5,
 };
 export const novoCarro = () => ({ x: 0, z: 0, ang: 0, vx: 0, vz: 0, giro: 0, esterco: 0 }); // vx: para a frente, vz: para a direita, nos eixos do carro
 export const limitar = (v, m) => Math.max(-m, Math.min(m, v));

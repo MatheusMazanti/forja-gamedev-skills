@@ -65,11 +65,11 @@ func _process(dt: float) -> void:
 	var marcada := has_focus()
 	var sobe := 0.0
 	if marcada:
-		sobe = 26.0 * escala
+		sobe = 12.0 * escala
 		if _peguei != Vector2.INF:
 			sobe = maxf(sobe, _peguei.y - get_local_mouse_position().y)
 	z_index = 1 if marcada else 0
-	var grande := maxf(escala * 1.08, 1.0) if marcada else escala # no celular, a carta marcada cresce até dar para ler
+	var grande := maxf(escala * 1.06, 0.98) if marcada else escala # no celular, a carta marcada cresce até dar para ler
 	_folha.scale = _folha.scale.lerp(Vector2.ONE * grande, perto)
 	_folha.position.y = lerpf(_folha.position.y, TAMANHO.y * (escala - 1) - sobe, perto)
 	_folha.rotation = lerpf(_folha.rotation, 0.0 if marcada else sin(Time.get_ticks_msec() * 0.0012 + position.x) * 0.012, perto)
@@ -79,7 +79,7 @@ func _desenhar_raios() -> void:
 	for k in 30:
 		var v := Vector2.from_angle(TAU * k / 30)
 		var borda := TAMANHO / 2 + v * minf(TAMANHO.x / 2 / maxf(absf(v.x), 0.01), TAMANHO.y / 2 / maxf(absf(v.y), 0.01))
-		Gravura.talho(_raios, borda - v * 6, borda + v * (26 if k % 2 else 16), 8, Color("fff6df"))
+		Gravura.talho(_raios, borda - v * 6, borda + v * (19 if k % 2 else 12), 8, Color("fff6df"))
 
 func _desenhar() -> void:
 	var def: Dictionary = Peleja.dados.cartas[nome]
@@ -90,31 +90,30 @@ func _desenhar() -> void:
 		_folha.draw_rect(Rect2(Vector2.ZERO, TAMANHO).grow(6), Color("fff2c9"))
 	Gravura.folheto(_folha, Rect2(Vector2.ZERO, TAMANHO), papel)
 	_folha.draw_rect(Rect2(10, 42, 136, 98), papel.lightened(0.5))
-	_folha.draw_rect(Rect2(10, 42, 136, 98), Gravura.TINTA, false, 2.0)
+	Gravura.quadro(_folha, Rect2(10, 42, 136, 98), Gravura.TINTA, 2.0)
 	_folha.draw_set_transform(Vector2(78, 91))
-	Gravura.desenhar(_folha, Icones.CARTAS[nome], [papel])
+	Gravura.desenhar(_folha, Gravura.dados.cartas[nome], [papel])
 	_folha.draw_set_transform(Vector2.ZERO)
-	titulo(_folha, nome, Rect2(34, 10, 116, 26), 19)
+	_titulo(def.rima)
 	_folha.draw_circle(Vector2(15, 17), 19, Gravura.PAPEL, true, -1.0, true)
 	_folha.draw_circle(Vector2(15, 17), 16.5, Gravura.TINTA if paga else Tema.SANGUE, true, -1.0, true)
 	_folha.draw_string(Tema.cartaz, Vector2(-1, 25), str(def.custo), HORIZONTAL_ALIGNMENT_CENTER, 32, 22, Gravura.PAPEL)
 	_linhas(def)
 
-## O nome, com a terminação que rima marcada em tinta. É ela que ensina o jogo.
-static func titulo(c: CanvasItem, carta: String, r: Rect2, tamanho: int) -> void:
-	var texto := c.tr("CARTA_" + carta.to_upper()).to_upper()
-	var som: String = Peleja.dados.cartas[carta].rima
-	var fim := c.tr("RIMA_" + som.to_upper()).to_upper() if som else ""
-	var comeco := texto.trim_suffix(fim)
-	while Tema.cartaz.get_string_size(texto, 0, -1, tamanho).x > r.size.x - 6:
+## O nome, com a terminação que rima em negativo. É ela que ensina o jogo.
+func _titulo(som: String) -> void:
+	var texto := tr("CARTA_" + nome.to_upper()).to_upper()
+	var fim := tr("RIMA_" + som.to_upper()).to_upper() if som else ""
+	var tamanho := 19
+	while Tema.mede(Tema.cartaz, texto, tamanho) > 110:
 		tamanho -= 1
-	var largo := Tema.cartaz.get_string_size(comeco, 0, -1, tamanho).x
-	var resto := Tema.cartaz.get_string_size(fim, 0, -1, tamanho).x
-	var p := Vector2(r.position.x + (r.size.x - largo - resto - 4) / 2, r.get_center().y + tamanho * 0.36)
-	c.draw_string(Tema.cartaz, p, comeco, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, Gravura.TINTA)
+	var comeco: float = Tema.mede(Tema.cartaz, texto.trim_suffix(fim), tamanho)
+	var resto: float = Tema.mede(Tema.cartaz, fim, tamanho)
+	var p := Vector2(90 - (comeco + resto) / 2, 23 + tamanho * 0.36)
+	_folha.draw_string(Tema.cartaz, p, texto.trim_suffix(fim), HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, Gravura.TINTA)
 	if fim:
-		c.draw_rect(Rect2(p.x + largo, r.position.y + 1, resto + 6, r.size.y - 2), Gravura.TINTA)
-		c.draw_string(Tema.cartaz, p + Vector2(largo + 3, 0), fim, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, Tema.RIMAS[som].lightened(0.25))
+		_folha.draw_rect(Rect2(p.x + comeco, 11, resto + 6, 24), Gravura.TINTA)
+		_folha.draw_string(Tema.cartaz, p + Vector2(comeco + 3, 0), fim, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, Tema.RIMAS[som].lightened(0.25))
 
 func _linhas(def: Dictionary) -> void:
 	var linhas := [] # [texto, número ou null]
@@ -132,24 +131,25 @@ func _linhas(def: Dictionary) -> void:
 	var alturas := linhas.map(func(l): return 18.0 if l[1] == null else 32.0 if linhas.size() == 1 else 27.0)
 	var y: float = 176 - alturas.reduce(func(a, b): return a + b) / 2
 	for k in linhas.size():
-		frase(_folha, linhas[k][0], linhas[k][1], Vector2(TAMANHO.x / 2, y + alturas[k] * 0.76), 14, 28 if linhas.size() == 1 else 22, Gravura.TINTA, lido.get("rimou", false), TAMANHO.x - 14)
+		_frase(linhas[k][0], linhas[k][1], Vector2(TAMANHO.x / 2, y + alturas[k] * 0.76), 28 if linhas.size() == 1 else 22)
 		y += alturas[k]
 
 ## "{n} de dano" com o número grande. Quem decide onde o número cai na frase é a tradução. dobrou: número em negativo.
-static func frase(c: CanvasItem, texto: String, n: Variant, centro: Vector2, tamanho: int, grande: int, cor: Color, dobrou: bool, largura: float) -> void:
+func _frase(texto: String, n: Variant, centro: Vector2, grande: int) -> void:
+	var dobrou: bool = lido.get("rimou", false)
+	var tamanho := 14
 	var partes := texto.split("{n}") if n != null else PackedStringArray([texto])
 	var numero := str(n) if n != null else ""
-	var ln := Tema.cartaz.get_string_size(numero, 0, -1, grande).x if n != null else 0.0
-	var mede := func(t: int) -> Array: return Array(partes).map(func(s): return Tema.letra.get_string_size(s, 0, -1, t).x)
-	while mede.call(tamanho).reduce(func(a, b): return a + b) + ln > largura and tamanho > 8:
+	var folga := 6.0 if dobrou and n != null else 0.0
+	var do_numero := Tema.mede(Tema.cartaz, numero, grande) + folga * 2
+	while Tema.mede(Tema.letra, "".join(partes), tamanho) + do_numero > TAMANHO.x - 14 and tamanho > 8:
 		tamanho -= 1
-	var ls: Array = mede.call(tamanho)
-	var x: float = centro.x - (ls.reduce(func(a, b): return a + b) + ln) / 2
+	var x := centro.x - (Tema.mede(Tema.letra, "".join(partes), tamanho) + do_numero) / 2
 	for k in partes.size():
-		c.draw_string(Tema.letra, Vector2(x, centro.y), partes[k], HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, cor)
-		x += ls[k]
+		_folha.draw_string(Tema.letra, Vector2(x, centro.y), partes[k], HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, Gravura.TINTA)
+		x += Tema.mede(Tema.letra, partes[k], tamanho)
 		if k == 0 and n != null:
-			if dobrou:
-				c.draw_rect(Rect2(x - 5, centro.y - grande * 0.86, ln + 9, grande * 1.06), cor)
-			c.draw_string(Tema.cartaz, Vector2(x, centro.y), numero, HORIZONTAL_ALIGNMENT_LEFT, -1, grande, Gravura.PAPEL if dobrou else cor)
-			x += ln
+			if folga:
+				_folha.draw_rect(Rect2(x + 1, centro.y - grande * 0.86, do_numero - 2, grande * 1.06), Gravura.TINTA)
+			_folha.draw_string(Tema.cartaz, Vector2(x + folga, centro.y), numero, HORIZONTAL_ALIGNMENT_LEFT, -1, grande, Gravura.PAPEL if folga else Gravura.TINTA)
+			x += do_numero

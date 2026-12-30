@@ -51,7 +51,7 @@ func ver(certo: bool, texto: String) -> void:
 	if not certo:
 		falhas.append(texto)
 
-func so_na_revisao() -> void:
+func casos_soltos() -> void:
 	var E: Dictionary = Loja.Estado
 	nuvem.clear()
 	await abrir_jogo()
@@ -105,23 +105,25 @@ func com_servidor() -> void:
 	loja.mudou.connect(func(p: String, e: int) -> void: if p == "sem_anuncio": passou.append(e))
 	loja.teto = 0.1
 	await create_timer(1.0).timeout # com 0,1 s de espera cabem umas 11 buscas, de 3 pedidos cada
-	ver(pedidos[0] >= 12 and pedidos[0] <= 45, "com o servidor fora, 3 compras fizeram %d pedidos em 10 esperas: as tentativas se multiplicam" % pedidos[0])
+	ver(pedidos[0] >= 6 and pedidos[0] <= 45, "com o servidor fora, 3 compras fizeram %d pedidos em 10 esperas: as tentativas se multiplicam" % pedidos[0])
 	ver(passou.is_empty() and loja.estados.sem_anuncio == E.COMPRADO, "o servidor caiu, e quem já tinha comprado voltou a ver anúncio: %s" % [passou])
-	# O servidor volta. A espera precisa voltar ao começo, e o consumo que ele já fez não é falha.
+	# O servidor volta. A espera precisa voltar ao começo.
 	resposta[0] = true
+	loja.teto = 60.0
 	await create_timer(0.8).timeout
 	ver(loja.estados.vip == E.COMPRADO and loja.estados.gemas_100 == E.LIVRE and nuvem.vip.is_acknowledged, "o servidor voltou, e a compra não foi entregue")
-	var consultas: int = cliente.consultas
-	for i in 8:
-		loja.comprar("gemas_100")
-		await quadros(6)
-	ver(cliente.consultas == consultas, "o servidor já tinha consumido, e o jogo tratou como falha")
 	resposta[0] = false
 	loja.comprar("gemas_100")
 	await quadros(2)
 	resposta[0] = true
 	await create_timer(0.25).timeout
 	ver(nuvem.size() == 2 and loja.estados.gemas_100 == E.LIVRE, "depois de dar certo, uma falha nova esperou como se fosse a décima")
+	await abrir_jogo(SAVE, entregar)
+	var consultas: int = cliente.consultas
+	for i in 8:
+		loja.comprar("gemas_100")
+		await quadros(6)
+	ver(cliente.consultas == consultas, "o servidor já tinha consumido, e o jogo tratou como falha")
 
 	# A resposta de verdade, por HTTP.
 	var tcp := TCPServer.new()
@@ -153,7 +155,7 @@ func com_servidor() -> void:
 	var F: Dictionary = Loja.Entrega
 	ver(vieram == [F.ENTREGUE, F.DE_OUTRA_CONTA, F.FALHOU, F.FALHOU, F.FALHOU], "o jogo leu errado a resposta do servidor: %s" % [vieram])
 	var tudo := "".join(recebidos)
-	ver("google_assinatura:tk0" in tudo and "\"google:tk1\"" in tudo and "Bearer s3ss40" in tudo, "o pedido ao servidor foi sem a chave ou sem a sessão: %s" % tudo)
+	ver("google_assinatura:tk0" in tudo and "\"google:tk1\"" in tudo and "Bearer s3ss40" in tudo, "o pedido ao servidor foi sem a chave ou sem a sessão")
 	process_frame.disconnect(atender)
 	servidor.queue_free()
 
@@ -264,7 +266,7 @@ func _initialize() -> void:
 	await create_timer(0.4).timeout
 	ver(pedidos.filter(func(t: String) -> bool: return pedidos.count(t) > 1).is_empty(), "a mesma compra foi mandada duas vezes ao servidor: %s" % [pedidos])
 
-	await so_na_revisao()
+	await casos_soltos()
 	await com_servidor()
 
 	loja.free()

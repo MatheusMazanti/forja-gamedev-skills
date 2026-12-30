@@ -188,6 +188,8 @@ async function percorrer() {
   anotar('o toque é notado', ui.aparelho === 'toque');
   ui.abrir(opcoes); lista.marcar(0); caixa.focus(); tecla('ArrowDown'); tecla('Enter');
   anotar('Enter escolhe na lista', escolhido === 1 && lista.marcado === 1);
+  lista.marcar(5); const espaco = tecla(' ', 'Space'); tecla(' ', 'Space', entrada, true);
+  anotar('o Espaço escolhe na lista, e o clique é da interface', escolhido === 5 && espaco.defaultPrevented); lista.marcar(0);
   anotar('segurar Enter não aperta de novo', tecla('Enter', 'Enter', entrada, true).defaultPrevented);
   caixa.dispatchEvent(new MouseEvent('click', { detail: 1, clientX: centro(caixa), clientY: caixa.getBoundingClientRect().top + 48 * 2.5 }));
   anotar('o clique marca o item certo', escolhido === 2);

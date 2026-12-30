@@ -9,6 +9,9 @@ const SANGUE := Color("b3261e")
 static var letra := _variar(0.35, 0)
 static var cartaz := _variar(1.1, 1)
 
+static func mede(fonte: Font, texto: String, tamanho: int) -> float:
+	return fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x
+
 static func _variar(negrito: float, espaco: int) -> FontVariation:
 	var f := FontVariation.new()
 	f.base_font = ThemeDB.fallback_font
@@ -30,6 +33,10 @@ static func usar() -> void:
 		t.set_stylebox("focus", tipo, _anel())
 		for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
 			t.set_color(estado, tipo, Gravura.TINTA)
+	for par in [["slider", RIMAS[""]], ["grabber_area", RIMAS.c], ["grabber_area_highlight", RIMAS.c]]:
+		var trilho := _caixa(par[1], 0)
+		trilho.set_content_margin_all(7)
+		t.set_stylebox(par[0], "HSlider", trilho)
 	t.set_color("font_color", "Label", Gravura.PAPEL)
 	t.set_constant("separation", "VBoxContainer", 12)
 	ThemeDB.get_default_theme().merge_with(t)

@@ -1,32 +1,100 @@
 extends SceneTree
-## 500 corridas de cada robô, sem tela:  godot --headless --path . --script testes/partidas.gd
+## A prova sem janela: 500 corridas de cada robô, com semente fixa, e o save no meio.
+##   godot --headless --path . --script testes/partidas.gd            (-- 100 joga menos corridas)
 
-var CORRIDAS := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args() else 500
+const LIMITE := 40 # turnos em uma luta. Passou disso, ninguém ganha nem perde: é defeito
+## Quantas corridas em cem cada robô deve vencer, e o porquê, em LEIAME.md.
+const FAIXAS := {"simples": [5, 25], "medio": [20, 50], "bom": [85, 99]}
+var falhas := 0
+
+func certo(passou: bool, o_que: String) -> void:
+	falhas += int(not passou)
+	print("%s %s" % ["ok     " if passou else "FALHOU ", o_que])
 
 func _initialize() -> void:
-	for par in [["simples", Robos.simples], ["medio", Robos.medio], ["bom", Robos.bom]]:
-		var t := Time.get_ticks_msec()
-		var fins := []
-		fins.resize(CORRIDAS)
-		var tarefa := WorkerThreadPool.add_group_task(func(k: int) -> void:
-			var j := Robos.correr(k + 1, par[1])
-			fins[k] = j.guardar(), CORRIDAS)
-		WorkerThreadPool.wait_for_group_task_completion(tarefa)
-		var chegou := [0, 0, 0, 0, 0, 0]
-		var turnos := 0
-		for f in fins:
-			for l in f.luta + 1:
-				chegou[l] += 1
-			if f.fase == "vitoria":
-				chegou[5] += 1
-			turnos += f.turnos
-		var porcarta := {}
-		for f in fins:
-			for c in f.baralho.slice(10):
-				var x: Array = porcarta.get_or_add(c, [0, 0])
-				x[1] += 1
-				x[0] += int(f.fase == "vitoria")
-		for c in porcarta: porcarta[c] = "%d%%/%d" % [100 * porcarta[c][0] / porcarta[c][1], porcarta[c][1]]
-		print(porcarta)
-		print("%s: vence %d%%, luta a luta %s, %.1f turnos, %d ms" % [par[0], 100 * chegou[5] / CORRIDAS, str(range(5).map(func(l): return 100 * chegou[l + 1] / maxi(1, chegou[l]))), float(turnos) / CORRIDAS, Time.get_ticks_msec() - t])
-	quit()
+	var corridas := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args() else 500
+	textos()
+	previa()
+	save()
+	for nome: String in FAIXAS:
+		corridas_de(nome, Callable(Robos, nome), corridas)
+	print("OK" if falhas == 0 else "%d falha(s)" % falhas)
+	quit(mini(falhas, 1))
+
+func corridas_de(nome: String, robo: Callable, quantas: int) -> void:
+	var fins := []
+	fins.resize(quantas)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k: int) -> void: fins[k] = Robos.correr(k + 1, robo, LIMITE), quantas))
+	var lutas: int = Peleja.dados.inimigos.size()
+	var passou := []
+	passou.resize(lutas + 1)
+	passou.fill(0) # passou[n]: quantas corridas venceram n lutas
+	var turnos := 0
+	for f: Dictionary in fins:
+		turnos += f.turnos
+		for n: int in f.vencidas + 1:
+			passou[n] += 1
+	var taxas := range(lutas).map(func(n): return 100 * passou[n + 1] / maxi(1, passou[n]))
+	var vence: int = 100 * passou[lutas] / quantas
+	print("       %s: vence %d%% das corridas; luta a luta, %s%%; %.1f turnos por corrida" % [nome, vence, taxas, float(turnos) / quantas])
+	var erros := fins.filter(func(f): return f.erro != "").map(func(f): return "semente %d: %s" % [f.semente, f.erro])
+	certo(erros.is_empty(), "%s: nenhuma corrida trava, passa do limite ou quebra regra %s" % [nome, erros.slice(0, 3)])
+	certo(vence >= FAIXAS[nome][0] and vence <= FAIXAS[nome][1], "%s: vence de %d%% a %d%%" % ([nome] + FAIXAS[nome]))
+	certo(passou[2] * 2 >= quantas, "%s: metade das corridas chega à terceira luta" % nome)
+	if nome == "medio":
+		certo(range(1, lutas).all(func(n): return taxas[n - 1] - taxas[n] <= 35), "medio: nenhuma luta é um salto de mais de 35 pontos sobre a anterior")
+
+## A carta mostra um número, e o golpe tira aquele número.
+func previa() -> void:
+	var erros := 0
+	for semente in 200:
+		var p := Peleja.nova(semente % 5, Peleja.dados.baralho + ["procissao", "olhar", "assombracao"], 50, semente)
+		for vez in 12:
+			var i := vez % maxi(1, p.e.mao.size())
+			if not p.pode(i):
+				p.passar()
+				continue
+			var faz: Array = p.carta(p.e.mao[i]).faz
+			var lido := p.ler(p.e.mao[i])
+			var antes: int = p.e.bicho.vida + p.e.bicho.defesa
+			var espera := 0
+			for k in faz.size():
+				espera += lido.n[k] * faz[k].get("golpes", 1) if faz[k].tipo == "dano" else 0
+			p.jogar(i)
+			erros += int(antes - p.e.bicho.vida - p.e.bicho.defesa != mini(espera, antes))
+			var leva := p.ameaca()
+			var vida: int = p.e.zefa.vida
+			if vez % 4 == 3 and p.e.fim == "":
+				p.passar()
+				erros += int(vida - p.e.zefa.vida != leva)
+	certo(erros == 0, "a prévia e o golpe dão o mesmo número")
+
+## Grava em arquivo no meio da luta, abre e continua: a corrida termina igual à que não parou.
+func save() -> void:
+	var iguais := true
+	for semente: int in [3, 8, 21]:
+		var a := Jornada.nova(semente)
+		for passo in 25 + semente:
+			Robos.passo(a, Robos.bom)
+		certo(Salvar.gravar("user://teste.save", a.guardar()) == OK, "gravou no turno %d da luta %d" % [a.peleja.e.turno, a.e.luta + 1])
+		var b := Jornada.abrir(Salvar.ler("user://teste.save").dados)
+		while a.e.fase in ["luta", "premio"]:
+			Robos.passo(a, Robos.bom)
+		while b.e.fase in ["luta", "premio"]:
+			Robos.passo(b, Robos.bom)
+		iguais = iguais and JSON.stringify(a.guardar()) == JSON.stringify(b.guardar())
+	certo(iguais, "salvar e abrir no meio dá a mesma corrida")
+
+## A rima mora na tradução: em todo idioma, a carta e a fala do bicho precisam terminar no som da rima delas.
+func textos() -> void:
+	var ruins := []
+	for idioma in TranslationServer.get_loaded_locales():
+		var t := TranslationServer.get_translation_object(idioma)
+		for r in Peleja.RIMAS:
+			var som := String(t.get_message("RIMA_" + r.to_upper()))
+			var chaves: Array = Peleja.dados.cartas.keys().filter(func(c): return Peleja.dados.cartas[c].rima == r).map(func(c): return "CARTA_" + c.to_upper())
+			chaves += Peleja.dados.inimigos.map(func(b): return "FALA_%s_%s" % [b.id.to_upper(), r.to_upper()])
+			for c: String in chaves:
+				if not String(t.get_message(c)).trim_suffix("!").ends_with(som):
+					ruins.append("%s em %s" % [c, idioma])
+	certo(ruins.is_empty(), "toda carta e toda fala rimam, em %s %s" % [TranslationServer.get_loaded_locales(), ruins])

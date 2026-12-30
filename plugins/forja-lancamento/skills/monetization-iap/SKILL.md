@@ -78,7 +78,7 @@ Prática da área, e não regra. Um modelo principal e, no máximo, um de apoio.
 
 **O relógio da Google:** compra paga e não confirmada em [3 dias](https://developer.android.com/google/play/billing/integrate) volta para a pessoa sozinha, e o item é revogado. O prazo começa no pagamento, e não no pedido (aberta em 30/12/2026). Consumível se **consome**, o que já confirma. Só confirmado, sem consumir, ele trava: a pessoa não compra de novo.
 
-Na Apple não há esse prazo, mas a transação sem `finish()` [volta a cada abertura](https://developer.apple.com/documentation/storekit/transaction/updates), e o consumível terminado [some da lista](https://developer.apple.com/documentation/storekit/transaction/currententitlements): se você terminou sem gravar, acabou (abertas em 30/12/2026).
+Na Apple não há esse prazo, mas a transação sem `finish()` [volta a cada abertura](https://developer.apple.com/documentation/storekit/transaction/updates), e o consumível terminado [some da lista](https://developer.apple.com/documentation/storekit/transaction/currententitlements) (abertas em 30/12/2026). Terminou sem gravar? Ela ainda existe: o servidor acha pelo número do pedido ("Pagou e não recebeu", em [references/servidor.md](references/servidor.md)), e o app, do iOS 18 em diante, com a chave [`SKIncludeConsumableInAppPurchaseHistory`](https://developer.apple.com/documentation/bundleresources/information-property-list/skincludeconsumableinapppurchasehistory) (aberta em 30/12/2026).
 
 ## Código
 
@@ -129,11 +129,12 @@ Quais eventos coletar e como pedir permissão: `game-telemetry`.
 
 - **Compre e mate o jogo** assim que a tela da loja fechar. Abra de novo: o item está lá, uma vez.
 - **Compre com o cartão lento** da conta de teste e feche o jogo. O item só aparece depois do pagamento, e aparece sozinho.
-- **Deixe o servidor fora do ar** e compre. O jogo diz que está entregando. Ligue o servidor: chega em menos de 1 minuto.
+- **Deixe o servidor fora do ar** e compre. O jogo diz que está entregando, e quem já tinha comprado não vê anúncio. Ligue o servidor: chega em cerca de 1 minuto.
+- **Entre com outra conta do jogo** no mesmo aparelho: o item não aparece, e a tela explica.
 - **Espere 5 minutos** depois da compra de teste no Android. Se veio e-mail de cancelamento, você não está confirmando.
 - **Compre o mesmo consumível três vezes seguidas.**
 - **Devolva pelo painel** depois de gastar: o saldo fica negativo, e o jogo explica.
-- **Aparelho limpo, mesma conta:** o permanente volta sozinho ou por "Restaurar compras".
+- **Aparelho limpo, mesma conta:** o permanente volta sozinho ou por "Restaurar compras", e continua lá na abertura seguinte, sem internet.
 - **Modo avião:** quem tirou os anúncios continua sem anúncio.
 - Mude o país da conta de teste: preço e moeda mudam em todas as telas.
 
@@ -148,7 +149,9 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Validar o recibo no aparelho e achar que basta.** Quem altera o jogo altera a conferência. O que vale contra outra pessoa mora no servidor.
 - **Comparar só "é válido?".** O recibo pode ser verdadeiro e já usado, ou de outra conta. Guarde o id como chave única.
 - **Cortar a assinatura no cancelamento.** Cancelar é não renovar: vale até o fim do que foi pago.
-- **Produto criado na loja e esquecido no servidor.** A compra fica `desconhecida`, e em 3 dias a Google devolve. Atualize o servidor antes de ligar o produto.
+- **Produto criado na loja e esquecido no servidor.** A compra fica `desconhecida`, e em 3 dias a Google devolve. Atualize o servidor antes de ligar o produto, e não apague do catálogo o que já foi vendido.
+- **Cada compra presa com o seu próprio temporizador.** Com o servidor fora, as tentativas se multiplicam e ele não consegue voltar. Uma busca marcada por vez, com espera que dobra.
+- **Pedido de gasto conferido só pelo id.** O id nasce no aparelho: quem gastou 1 gema com ele reaproveita na compra cara. Compare conta, moeda e valor, como `gastar`.
 - **A compra e o jogo em contas diferentes.** Mande o id da conta do jogo na compra, sem e-mail nem nome. Sem isso, o aviso que chega não diz de quem é.
 - **Botão de "não" escondido, contador falso, "última chance" todo dia.** Vendem na primeira semana e custam nota, reembolso e, com menor de idade, multa.
 - **Mudar o que o item vendido faz.** Enfraquecer o que a pessoa comprou é o caminho curto para o estorno. Compense antes.

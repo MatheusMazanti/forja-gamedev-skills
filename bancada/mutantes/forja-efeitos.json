@@ -871,5 +871,317 @@
         "para": "2."
       }
     ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "deveria pintar uma vez por cor",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "      if (alguma) ctx.fill();\n",
+        "para": "      for (let i = 0; i < this.vivas; i++) if (this.cor[i] === c) ctx.fill();\n"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "faltou o moveTo de alguma partícula",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "ctx.moveTo(x + r, y); ctx.arc",
+        "para": "ctx.arc"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "a moeda nova não apareceu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "this.vivas < this.limite ? this.vivas++ : this.vez++ % this.limite;",
+        "para": "this.vivas < this.limite ? this.vivas++ : -1; if (i < 0) return;"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "KB de lixo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "  passo(dt) {\n",
+        "para": "  passo(dt) {\n    (globalThis.guarda ??= []).push(new Float64Array(8).slice()); // uma cópia por quadro\n"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "px de distância entre 30 e 240 FPS",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "const f = Math.exp(-this.freio[i] * dt);",
+        "para": "const f = 0.9;"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "a poeira sumiu de uma vez",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": ", k * 1.6); ctx.moveTo",
+        "para": "); ctx.moveTo"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "a poeira do pouso não abriu para os dois lados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "receita.doisLados && k % 2 ? -lado : lado",
+        "para": "lado"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "pouso fraco levantou a mesma poeira",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "receita.n * quanto",
+        "para": "receita.n"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "a poeira do passo não ficou para trás",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "Math.cos(a) * forca * doLado",
+        "para": "Math.cos(a) * forca"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "as estrelas da moeda não abriram em roda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "abertura: Math.PI * 2, forca: 230",
+        "para": "abertura: 1, forca: 230"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "a faísca ignorou a direção do golpe ou o peso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "vida: 0.34, peso: 600",
+        "para": "vida: 0.34, peso: 0"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "das partículas são pequenas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "0.55 * sorteio() ** 2",
+        "para": "0.55 * sorteio() ** 0.5"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "a escala não mudou tamanho e velocidade juntos",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "receita.tam * escala *",
+        "para": "receita.tam *"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "a poeira do passo depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "andou + Math.abs(agora.x - antes.x) : 0",
+        "para": "andou + 3 : 0"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "a poeira do pouso não seguiu a queda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": " && antes.vy > quedaMin",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/efeitos-2d.js",
+    "caso": "em 2D, as quatro receitas aparecem no Canvas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "ctx.fillStyle = this.cores[c]; ctx.beginPath();",
+        "para": "ctx.fillStyle = '#0000'; ctx.beginPath();"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/efeitos-2d.js",
+    "caso": "em 2D, o passo joga a poeira para trás e o pouso para os dois lados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "passo: { n: 4, forma: 'bola', cores: ['#efe0c4'], angulo: -2.7",
+        "para": "passo: { n: 4, forma: 'bola', cores: ['#efe0c4'], angulo: -0.4"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/efeitos-2d.js",
+    "caso": "em 2D, a nuvem transparente não escurece onde as bolas se cruzam",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "ctx.arc(x, y, r, 0, 6.2832); }",
+        "para": "ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.beginPath(); }"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "em 2D, as quatro receitas aparecem na tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/efeitos_2d.gd",
+        "de": "\tp.texture = _figura(r.figura) #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "em 2D, a poeira do pouso abre para os dois lados",
+    "desfazer": [
+      {
+        "arquivo": "demo/efeitos_2d.gd",
+        "de": " if r.has(\"dois_lados\") else [direcao]:",
+        "para": " if false else [direcao]:"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "em 2D, a faísca sai para o lado pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/efeitos_2d.gd",
+        "de": "\t\tp.direction = d\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "em 2D, a poeira não cai como pedra",
+    "desfazer": [
+      {
+        "arquivo": "demo/efeitos_2d.gd",
+        "de": "\tp.gravity = Vector2(0, r.peso) * escala #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "em 2D, o efeito novo aparece mesmo com todos os emissores ocupados",
+    "desfazer": [
+      {
+        "arquivo": "demo/efeitos_2d.gd",
+        "de": "\t\tp.restart() #",
+        "para": "\t\tp.emitting = true #"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "em 2D, o corpo solta poeira ao pousar e a cada passada",
+    "desfazer": [
+      {
+        "arquivo": "demo/efeitos_2d.gd",
+        "de": "\t_andou += absf(dx)\n",
+        "para": "\t_andou += 1.0\n"
+      }
+    ]
   }
 ]

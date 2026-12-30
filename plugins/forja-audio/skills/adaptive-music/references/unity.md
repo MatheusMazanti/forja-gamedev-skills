@@ -14,7 +14,7 @@ O teste, em [TrilhaTestes.cs](../demo/unity/TrilhaTestes.cs), imita o relógio d
 
 | No Inspector do clipe | Valor | Por quê |
 |---|---|---|
-| arquivo de origem | WAV, com um número inteiro de compassos | a Unity [converte tudo de novo na importação](https://docs.unity.com/en-us/engine/6000.3/manual/audio/reference/class-audio-clip) (aberta em 30/12/2026), e o silêncio que o MP3 ganha nas pontas entra junto |
+| arquivo de origem | WAV, com um número inteiro de compassos e a cauda já dobrada para o começo (o comando está no `SKILL.md`) | a Unity [converte tudo de novo na importação](https://docs.unity.com/en-us/engine/6000.3/manual/audio/reference/class-audio-clip) (aberta em 30/12/2026), e o silêncio que o MP3 ganha nas pontas entra junto |
 | *Load Type* | *Compressed In Memory* | em *Streaming*, cada camada lê o disco por conta própria e começa quando o fluxo abre |
 | *Preload Audio Data* | ligado | sem ele, a carga que `Trilha` pede no começo trava o quadro |
 | *Compression Format* | *Vorbis* | se ouvir um clique na emenda, teste com *PCM*: se sumir, era a compressão |

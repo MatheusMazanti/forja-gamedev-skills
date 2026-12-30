@@ -1,10 +1,10 @@
 ---
 name: particles
-description: Cria neve, poeira, faísca, fumaça e fogo com milhares de partículas em uma chamada de desenho, bordas macias e orçamento de sobreposição. Use quando a poeira parece bolinha, a explosão trava o jogo, o pneu não levanta nada, ou quando pedirem "partículas", "VFX", "fumaça", "faísca" ou "explosão".
+description: Cria neve, poeira, faísca, fumaça e fogo em 3D e em 2D, com milhares de partículas em poucas chamadas de desenho e bordas macias. Use quando a poeira parece bolinha, a explosão trava o jogo, o passo e a moeda não soltam nada, ou quando pedirem "partículas", "VFX", "fumaça", "faísca" ou "explosão".
 metadata:
   forja-origem: reel
   forja-fontes: rally
-  forja-verificacao: demo, godot
+  forja-verificacao: demo, script, godot
 ---
 
 # Particles
@@ -33,6 +33,8 @@ Partículas ligam o jogador ao mundo: o pneu toca a neve, e a neve responde. Doi
 7. **Controle a sobreposição.** O custo não é a quantidade, é quantas vezes cada pixel é pintado. Dez camadas em tela cheia custam mais que 5 mil faíscas.
 
 ## Código
+
+**Jogo 2D?** Abra [references/2d.md](references/2d.md) em vez do que vem abaixo. Ela traz a poeira do passo e do pouso, a faísca e a moeda prontas, para Canvas 2D ([scripts/particulas2d.mjs](scripts/particulas2d.mjs)) e Godot, tudo em pixels. O que segue é 3D, em metros.
 
 ### Three.js (testado na demo)
 
@@ -78,7 +80,7 @@ export function criarSpray(THREE, a, b, { vida, g, origem }) {
 
 Preencha as listas com `particula` da [demo](demo/demo.js): sorteio desigual no tamanho (`aleatorio³`) e nascimentos espalhados pela vida. A cada quadro, só `material.uniforms.tempo.value` muda. O laço contínuo serve para emissão constante; para emissão variável, grave o nascimento de cada partícula em um buffer circular.
 
-### Godot 4 (testado em `demo/teste_render.gd`, nos três renderizadores)
+### Godot 4, 3D (testado em `demo/teste_render.gd`, nos três renderizadores)
 
 São três peças: o emissor, o movimento e a malha com material. `derrapagem` vai de 0 a 1.
 
@@ -148,7 +150,7 @@ No teste, o spray acende de 33 mil a 39 mil dos 230 mil pixels, conforme o rende
 - Encoste a câmera no efeito e meça. É o pior caso de sobreposição.
 - Mostre a silhueta em preto. O formato geral deve dizer o que é: neve, fumaça ou faísca.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs particles`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs particles`, `node bancada/scripts.mjs particles` e `node bancada/godot.mjs particles`.
 
 ## Armadilhas
 
@@ -156,6 +158,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Partículas aditivas em cena clara** somem. Aditivo é para fogo e magia no escuro; neve e poeira usam mistura normal.
 - **Godot: nada aparece, e sem erro:** falta a malha em `draw_pass_1` ou faltou o `add_child`.
 - **Efeito some na borda da tela:** a caixa de visibilidade é menor que o alcance das partículas. No three.js, é a falta de `frustumCulled = false`.
+- **Poeira sorteada a cada quadro** dobra em tela de 120 Hz. Solte por distância percorrida ou por acontecimento.
 - **Ordem errada entre camadas transparentes:** defina `renderOrder`.
 
 ## Skills vizinhas

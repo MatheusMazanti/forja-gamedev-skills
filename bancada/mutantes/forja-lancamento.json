@@ -1294,8 +1294,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/compras.mjs",
-        "de": "falta = devido - item.entregue;",
-        "para": "falta = devido;"
+        "de": "- Math.round(n * item.entregue);",
+        "para": "- 0;"
       }
     ]
   },
@@ -1385,7 +1385,7 @@
     "desfazer": [
       {
         "arquivo": "scripts/compras.mjs",
-        "de": "if (velha) await t.gravar({ ...velha, substituida: true, ate: 0 });",
+        "de": "if (velha && paga) await t.gravar({ ...velha, substituida: true, ate: 0 });",
         "para": ""
       }
     ]
@@ -1411,7 +1411,7 @@
     "desfazer": [
       {
         "arquivo": "scripts/compras.mjs",
-        "de": "if (!(await t.pedidoFeito(pedido))) await t.lancar",
+        "de": "if (!(await t.pedido(id))) await t.lancar",
         "para": "await t.lancar"
       }
     ]
@@ -1580,8 +1580,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/lojas.mjs",
-        "de": "token: daAssinatura(t) ? t.originalTransactionId : t.transactionId,",
-        "para": "token: t.transactionId,"
+        "de": "token: `apple:${daApple(t).token}`",
+        "para": "token: `apple:${t.transactionId}`"
       }
     ]
   },
@@ -1593,8 +1593,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/lojas.mjs",
-        "de": "async consultar(orderid) { return daSteam(",
-        "para": "async consultar(orderid) { await this.cobrar(orderid).catch(() => {}); return daSteam("
+        "de": "async consultar(orderid) { return comConta(",
+        "para": "async consultar(orderid) { await this.cobrar(orderid).catch(() => {}); return comConta("
       }
     ]
   },
@@ -1645,8 +1645,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/lojas.mjs",
-        "de": "      pagina = data.tokenPagination?.nextPageToken;\n",
-        "para": "      pagina = undefined;\n"
+        "de": "    pagina = data.tokenPagination?.nextPageToken;\n",
+        "para": "    pagina = undefined;\n"
       }
     ]
   },
@@ -1762,7 +1762,7 @@
     "desfazer": [
       {
         "arquivo": "demo/loja.gd",
-        "de": "\tif not entregue:",
+        "de": "\tif saida == Entrega.FALHOU:",
         "para": "\tif false:"
       }
     ]
@@ -1853,8 +1853,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/CarteiraNoAparelho.cs",
-        "de": "return Task.FromResult(false); // duas vezes",
-        "para": "return Task.FromResult(true); // duas vezes"
+        "de": "return Task.FromResult(Entrega.Falhou); // duas vezes",
+        "para": "return Task.FromResult(Entrega.Entregue); // duas vezes"
       }
     ]
   },
@@ -1866,8 +1866,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/BalcaoDeCompras.cs",
-        "de": "if (!emAndamento.Add(transacao)) return false;",
-        "para": "if (!emAndamento.Add(transacao)) return true;"
+        "de": "if (!emAndamento.Add(transacao)) return Entrega.Falhou;",
+        "para": "if (!emAndamento.Add(transacao)) return Entrega.Entregue;"
       }
     ]
   },
@@ -1907,6 +1907,760 @@
         "arquivo": "demo/unity/CarteiraNoAparelho.cs",
         "de": "FindAll(p => p != produto)",
         "para": "FindAll(p => p != null)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o pedido de uma compra barata pagou a cara, ou a de outra conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (feito) return feito.conta === conta && feito.moeda === moeda && feito.quanto === -quanto;",
+        "para": "if (feito) return true;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o pedido de uma compra barata pagou a cara, ou a de outra conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "const id = `gasto:${conta}:${pedido}`; ",
+        "para": "const id = `gasto:${pedido}`; quanto = 1; "
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "um gasto com o id do anúncio travou o prêmio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "const id = `premio:${pedido}`;",
+        "para": "const id = `gasto:${conta}:${pedido}`;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o pedido repetido, ou sem saldo, entregou outro item",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "      const feito = await t.pedido(id); if (feito)",
+        "para": "      for (const [item, n] of Object.entries(ganha)) await t.lancar({ conta, moeda: item, quanto: n, em: 0 });\n      const feito = await t.pedido(id); if (feito)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a compra já entregue de um produto que saiu do catálogo virou problema",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "const regra = (p) => c.itens[p] ?? this.catalogo[p];",
+        "para": "const regra = (p) => this.catalogo[p];"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o reembolso de um produto que saiu do catálogo não tirou nada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "const r = regra(produto); if (!r) continue;",
+        "para": "const r = this.catalogo[produto]; if (!r) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a troca de plano que ainda não foi paga cortou a assinatura velha",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (velha && paga) await",
+        "para": "if (velha) await"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a confirmação atrasada escondeu o reembolso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (c.estado === 'entregue') c.estado = 'confirmada';",
+        "para": "c.estado = 'confirmada';"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a revisão escondeu a compra que não conseguiu consultar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "catch (e) { falhas.push(`${token}: ${e.message}`); }",
+        "para": "catch { /* nada */ }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "aviso que não é de compra derrubou o servidor",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (!aviso) return 'ignorado'; ",
+        "para": "if (!aviso) return 'feito'; "
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "banco que não volta vazio precisa de um aviso claro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "t.avisoVisto('de outra prova')",
+        "para": "t.avisoVisto('nenhuma')"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "Refunded: 'desfeita', Chargedback: 'desfeita', RefundedSuspectedFraud: 'desfeita', RefundedFriendlyFraud: 'desfeita' }, p.status",
+        "para": "Refunded: 'paga', Chargedback: 'desfeita', RefundedSuspectedFraud: 'desfeita', RefundedFriendlyFraud: 'desfeita' }, p.status"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "RefundedFriendlyFraud: 'desfeita' }, p.status",
+        "para": "RefundedFriendlyFraud: 'paga' }, p.status"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": " || (s.status === 'complete' && pi?.status === 'requires_payment_method')",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "PENDING_PURCHASE_EXPIRED: null, ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "sobra > 0 && !t.isUpgraded ? 'paga'",
+        "para": "sobra > 0 ? 'paga'"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "t.revocationType === 'REFUND_PRORATED' && !daAssinatura(t)",
+        "para": "t.revocationType === 'REFUND_PRORATED'"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "compra de teste passou por compra de verdade",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "teste: Boolean(r.testPurchaseContext)",
+        "para": "teste: false"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "compra de teste passou por compra de verdade",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "teste: t.environment !== 'Production'",
+        "para": "teste: false"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "compra de teste passou por compra de verdade",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "teste: Boolean(r.testPurchase)",
+        "para": "teste: false"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a troca de plano da Google não achou o dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "substitui: r.linkedPurchaseToken ??",
+        "para": "substitui: null ??"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a troca de plano da Google não achou o dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "substitui: por(v.substitui)",
+        "para": "substitui: v.substitui"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "quem voltou a assinar pela Play Store ficou sem dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "(r.externalAccountIdentifiers ?? volta?.expiredExternalAccountIdentifiers)",
+        "para": "r.externalAccountIdentifiers"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "quem voltou a assinar pela Play Store ficou sem dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": " ?? volta?.expiredPurchaseToken ?? null",
+        "para": " ?? null"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a assinatura devolvida sem aviso continuou valendo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "{ packageName, type: 1 }",
+        "para": "{ packageName, type: 0 }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a lista da Google mistura avulsa e assinatura",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "tokens.delete(v.purchaseToken)",
+        "para": "tokens.has(v.purchaseToken)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "app que ainda não foi publicado: a produção responde 401, e a compra do sandbox se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "catch (e) { erros.push(texto(e)); }",
+        "para": "catch (e) { erros.push(texto(e)); if (e.httpStatusCode) break; }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "app que ainda não foi publicado: a produção responde 401, e a compra do sandbox se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "erros.filter((e) => e.httpStatusCode !== 401) : erros",
+        "para": "erros : erros"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "produção fora do ar ou chave recusada precisa aparecer na revisão, sem esconder o sandbox",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "} catch (e) { erros.push(e); }\n",
+        "para": "} catch (e) { erros.push(e); break; }\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "produção fora do ar ou chave recusada precisa aparecer na revisão, sem esconder o sandbox",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "e.message || `App Store respondeu",
+        "para": "e.message ?? `App Store respondeu"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a compra restaurada sobreviveu ao reembolso da original",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "daApple(token === id ? t : await abrir(a, token))",
+        "para": "daApple(t)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "o UUID da loja não virou a conta do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "t.appAccountToken?.toLowerCase() ?? null",
+        "para": "t.appAccountToken ?? null"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "o UUID da loja não virou a conta do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "comConta(await olhar(id), contaDe)",
+        "para": "comConta(await olhar(id), aMesma)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a Apple devolveu 40% do dinheiro, e deveriam sobrar 60 gemas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "quantidade: (t.quantity ?? 1) * sobra",
+        "para": "quantidade: t.quantity ?? 1"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "arquivo grande derruba o programa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "lista.reduce((m, x) => Math.max(m, f(x)), -Infinity);",
+        "para": "Math.max(...lista.map(f));"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "sem nenhum dia de jogo, a conta sai com NaN",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "if (!ativos.size) throw",
+        "para": "if (false) throw"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "opção errada precisa dizer onde está a ajuda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "catch (e) { throw new Error(`opção errada: ${args.join(' ')}. Veja --help (${e.message})`); }",
+        "para": "catch (e) { throw e; }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as tentativas se multiplicam",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif _marcadas.has(o_que): #",
+        "para": "\tif false: #"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o servidor caiu, e quem já tinha comprado voltou a ver anúncio",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif estados[produto] != Estado.COMPRADO: #",
+        "para": "\tif true: #"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o servidor já tinha consumido, e o jogo tratou como falha",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "in [OK_LOJA, NAO_TEM]",
+        "para": "in [OK_LOJA]"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois de dar certo, uma falha nova esperou como se fosse a décima",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "_marcadas.is_empty():\n\t\t_falhas = 0",
+        "para": "_marcadas.is_empty():\n\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a lista pedida antes da compra tirou o item recém-comprado",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tfor compra: Dictionary in r.purchases:\n\t\t_tratar(compra)\n",
+        "para": "\tfor compra: Dictionary in r.purchases:\n\t\t_tratar(compra)\n\t_vistos.clear()\n\tfor compra: Dictionary in r.purchases:\n\t\t_vistos[compra.product_ids[0]] = true\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a compra de outra conta apareceu como comprada, ou o jogo ficou insistindo",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif saida == Entrega.DE_OUTRA_CONTA:",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "tocou em comprar o que é de outra conta, e ninguém explicou",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\t\t\t_alheias.clear()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o jogo leu errado a resposta do servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": "\tif json.data.get(\"minha\") == false:\n\t\treturn Loja.Entrega.DE_OUTRA_CONTA\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o jogo leu errado a resposta do servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": " and r[1] == 200:",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pedido ao servidor foi sem a chave ou sem a sessão",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": "\"google_assinatura:\" if compra.product_ids[0] in assinaturas else \"google:\"",
+        "para": "\"google:\""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "comprou 3 pacotes de uma vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/carteira.gd",
+        "de": " * compra.get(\"quantity\", 1)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o boleto venceu, e o botão ficou esperando para sempre",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "in [Estado.COMPRADO, Estado.ESPERANDO_PAGAMENTO]",
+        "para": "in [Estado.COMPRADO]"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a loja disse que a pessoa já tem, e o jogo não foi buscar",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\t\t\tbuscar_compras() # comprada",
+        "para": "\t\t\tpass # comprada"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "confirmou um produto que o jogo não conhece",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif not produtos.has(produto):\n",
+        "para": "\tif not produtos.has(produto):\n\t\t_cliente.acknowledge_purchase(token)\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "o servidor caiu, e quem já tinha comprado voltou a ver anúncio",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "if (linha.situacao != SituacaoDaCompra.Comprado) Mudar(produto, SituacaoDaCompra.Entregando);",
+        "para": "Mudar(produto, SituacaoDaCompra.Entregando);"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "restaurou em aparelho novo, e na abertura sem internet o item sumiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "!l.consumivel ? Entregar(transacao, produto, 1) :",
+        "para": "!l.consumivel ? new Func<Task<Entrega>>(() => { Mudar(produto, SituacaoDaCompra.Comprado); return Task.FromResult(Entrega.Entregue); })() :"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "consumível antigo na lista da loja creditou de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "out var l) && !l.consumivel ? Entregar",
+        "para": "out var l) ? Entregar"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "o pagamento venceu, e o botão ficou preso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "l.Value.situacao == SituacaoDaCompra.EsperandoPagamento && !aindaNaLoja",
+        "para": "l.Value.situacao == SituacaoDaCompra.Abrindo && !aindaNaLoja"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "lista vazia tirou o item comprado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "l.Value.situacao == SituacaoDaCompra.EsperandoPagamento && !aindaNaLoja",
+        "para": "l.Value.situacao != SituacaoDaCompra.Abrindo && !aindaNaLoja"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a compra restaurada valeu para duas contas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "daApple(token === id ? t : await abrir(a, token))",
+        "para": "({ ...daApple(t), token: t.transactionId })"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "a compra de outra conta prendeu o botão, ou apareceu como comprada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "        if (saida == Entrega.DeOutraConta) Mudar(produto, SituacaoDaCompra.Livre);\n",
+        "para": ""
       }
     ]
   }

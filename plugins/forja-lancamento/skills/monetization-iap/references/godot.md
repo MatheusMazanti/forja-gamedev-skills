@@ -289,7 +289,7 @@ func _ao_mudar(produto: String, estado: int) -> void:
 
 ## Com servidor (testado em `demo/teste.gd`, contra um servidor HTTP de mentira)
 
-Troque `carteira.entregar` pelo `entregar` de [demo/servidor.gd](../demo/servidor.gd), com o nó na árvore. As rotas estão em [servidor.md](servidor.md):
+Troque `carteira.entregar` pelo `entregar` de [demo/servidor.gd](../demo/servidor.gd), na mesma pasta de `loja.gd` e com o nó na árvore. As rotas estão em [servidor.md](servidor.md):
 
 ```gdscript demo/servidor.gd#servidor
 extends Node

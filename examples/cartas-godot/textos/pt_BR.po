@@ -227,7 +227,7 @@ msgid "DICA_RIMA"
 msgstr "Cante a carta que rima"
 
 msgid "LUTA"
-msgstr "Peleja {n} de {total}"
+msgstr "Peleja {n} de {total}: {bicho}"
 
 #. nome do jogo
 msgid "TITULO"
@@ -319,3 +319,7 @@ msgid "RIMAS_FEITAS"
 msgid_plural "RIMAS_FEITAS"
 msgstr[0] "{n} rima em {t} turnos"
 msgstr[1] "{n} rimas em {t} turnos"
+
+#. sob o verso do bicho que abre o turno; "deixa" é a rima que o cantador entrega ao outro
+msgid "DEIXA"
+msgstr "deixa dele"

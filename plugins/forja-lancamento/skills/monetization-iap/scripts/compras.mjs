@@ -279,7 +279,7 @@ export async function provar(criar, rodadas = 60) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.includes('--teste')) {
     const { compras, erros } = await provar(() => new BancoNaMemoria()), unico = new BancoNaMemoria();
-    if (!(await provar(() => unico, 0)).erros[0]?.startsWith('criar()')) erros.push('banco que não volta vazio precisa de um aviso claro');
+    if (!(await provar(() => unico, 0).catch(() => ({ erros: [] }))).erros[0]?.startsWith('criar()')) erros.push('banco que não volta vazio precisa de um aviso claro');
     if (erros.length) { console.error(erros.map((e) => `FALHOU ${e}`).join('\n')); process.exit(1); }
     console.log(`OK: entrega única, reembolso, resposta perdida, prazo e assinatura; ${compras} compras em 60 rodadas de caos batem com a loja`);
   } else console.log('Módulo do servidor: import { LivroDeCompras } from "./compras.mjs". Com --teste, enfrenta a loja de mentira de loja-falsa.mjs.');

@@ -14,63 +14,75 @@ const TINTAS = [[0x0fb5b0, '24', 0xf4ead2], [0xb3202c, '7'], [0xe0a11b, '13'], [
 
 export class Cena {
   constructor(tela) {
-    this.renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' }); this.renderer.shadowMap.enabled = true;
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2600);
-    this.sol = criarCeu(this.renderer, this.scene); const ruidos = ruidoAssado();
-    this.pista = criarPista(this.scene, { ruidos, relevo: relevoDoAsfalto() }); this.mundo = criarMundo(this.scene, { ruidos, folha: folhas() });
-    this.carros = TINTAS.map((t) => criarCarro(...t)); this.fantasma = criarFantasma(); this.scene.add(...this.carros, this.fantasma);
-    this.particulas = new Particulas(this.scene); this.risco = new Risco(this.scene); this.imagem = new Imagem(this.renderer, this.scene, this.camera);
-    this.tempo = 0; this.trauma = 0; this.calmo = false; this.sobra = {};
+    const renderer = this.renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true;
+    const scene = this.scene = new THREE.Scene(), ruidos = ruidoAssado(); this.camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2600); this.camera.layers.enable(1);
+    this.sol = criarCeu(renderer, scene);
+    this.comuns = criarPista(scene, { ruidos, relevo: relevoDoAsfalto() });
+    this.mundo = criarMundo(scene, { ruidos, folha: folhas() });
+    this.carros = TINTAS.map((t) => criarCarro(...t)); this.fantasma = criarFantasma(); scene.add(...this.carros, this.fantasma);
+    this.particulas = new Particulas(scene); this.risco = new Risco(scene); this.imagem = new Imagem(renderer, scene, this.camera);
+    for (const o of [this.particulas.malha, ...this.mundo.mato, ...this.mundo.azaleias]) o.layers.set(1); // camada 1: o que o espelho d'água não desenha
+    Object.assign(this, { tempo: 0, trauma: 0, calmo: false, sobra: {}, espelho: null, cam: null });
   }
-  /** nivel: 0, 1 ou 2, de imagem.js. */
+  /** nivel: 0, 1 ou 2, da lista de imagem.js. Também é por aqui que a tela muda de tamanho. */
   qualidade(nivel, w = innerWidth, h = innerHeight) {
-    const q = this.q = QUALIDADES[nivel]; this.nivel = nivel; this.camera.aspect = w / h; this.imagem.usar(q, w, h); ajustarSombra(this.sol, q.sombra[1], q.sombra[0]);
-    for (const l of this.mundo.lotes) l.count = Math.ceil(l.instanceMatrix.count * (l.userData.enfeite ? q.mato : 1)); // menos planta onde a placa é fraca; o que marca a pista fica
-    const t = this.renderer.getDrawingBufferSize(new THREE.Vector2()), k = q.espelho;
+    const q = QUALIDADES[nivel]; this.nivel = nivel; this.camera.aspect = w / h; this.imagem.usar(q, w, h); ajustarSombra(this.sol, ...q.sombra);
+    for (const l of this.mundo.lotes) l.count = Math.ceil(l.instanceMatrix.count * (l.userData.enfeite ? q.mato : 1)); // menos planta onde a placa é fraca
     if (this.espelho) { this.scene.remove(this.espelho); this.espelho.dispose(); this.espelho = null; }
-    if (k) { this.espelho = criarEspelho(this.scene, this.pista.comuns, Math.round(t.x * k), Math.round(t.y * k)); this.espelho.getReflectionCamera(this.camera).layers.disable(1); } // camada 1: o que não vale a pena desenhar duas vezes
-    for (const o of [this.particulas.malha, ...this.mundo.extras]) o.layers.set(1); this.camera.layers.enable(1);
+    if (!q.espelho) return;
+    const { x, y } = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.espelho = criarEspelho(this.scene, this.comuns, Math.round(x * q.espelho), Math.round(y * q.espelho)); this.espelho.getReflectionCamera(this.camera).layers.disable(1);
   }
-  cortar(carro) { this.cam = null; this.imagem.borrao && (this.imagem.borrao.cortou = true); this.risco.zerar(); this.quadroDoCarro = carro; }
+  /** Avise quando o carro pular de lugar: câmera, borrão e fita recomeçam. */
+  cortar() { this.cam = null; if (this.imagem.borrao) this.imagem.borrao.cortou = true; this.risco.zerar(); }
 
-  sentir(ev) {
-    const p = this.particulas;
-    if (ev.tipo === 'batida' || ev.tipo === 'toque') { for (let i = 0; i < 8 + 26 * ev.forca; i++) p.nascer('faisca', ev.x, 0.5, ev.z, 0, 2, 0, 5); if (ev.eu) this.trauma = Math.min(1, this.trauma + 0.35 + ev.forca * 0.5); }
-    if (ev.tipo === 'poca') for (let i = 0; i < 26; i++) p.nascer('agua', ev.x, 0.1, ev.z, 0, 2.6, 0, 3.4, 1.1);
-    if (ev.tipo === 'turbo' && ev.eu) this.trauma = Math.min(1, this.trauma + 0.25 * ev.forca);
+  /** Recados da simulação. */
+  sentir({ tipo, eu, forca = 0, x, z }) {
+    if (tipo === 'batida' || tipo === 'toque') for (let i = 0; i < 8 + 26 * forca; i++) this.particulas.nascer('faisca', x, 0.5, z, 0, 2, 0, 5);
+    if (tipo === 'poca') for (let i = 0; i < 26; i++) this.particulas.nascer('agua', x, 0.1, z, 0, 2.6, 0, 3.4, 1.1);
+    const susto = { batida: 0.35 + forca * 0.5, toque: 0.35 + forca * 0.5, turbo: 0.25 * forca }[tipo]; if (eu && susto) this.trauma = Math.min(1, this.trauma + susto);
   }
-  /** Quantas partículas por segundo saem de cada roda de trás: a causa vem da simulação. */
+  /** Quantas partículas por segundo saem das rodas de trás: a causa vem da simulação. */
   espirrar(c, i, dt) {
     const v = Math.hypot(c.vx, c.vz), derrapa = Math.min(1, Math.max(0, (Math.abs(c.deriva) - 10) / 20)), [mx, mz] = velocidade(c), cos = Math.cos(c.ang), sen = Math.sin(c.ang);
-    const taxas = { agua: c.agua > 0.4 && v > 5 ? v * 5 + derrapa * 120 : 0, fumaca: c.agua < 0.4 && !c.terra && v > 6 ? derrapa * 130 : 0, terra: c.terra && v > 5 ? v * 3 : 0, luz: derrapa > 0 && c.agua > 0.4 ? 26 : 0 };
+    if (v < 5) return;
+    const naAgua = c.agua > 0.4, taxas = { agua: naAgua ? v * 12 + derrapa * 160 : 0, luz: naAgua && derrapa ? 26 : 0, fumaca: naAgua || c.terra ? 0 : derrapa * 130, terra: c.terra ? v * 3 : 0 };
     for (const [tipo, taxa] of Object.entries(taxas)) {
-      const k = tipo + i; this.sobra[k] = (this.sobra[k] ?? 0) + taxa * dt;
-      for (; this.sobra[k] >= 1; this.sobra[k]--) { const l = Math.random() < 0.5 ? -0.7 : 0.7, a = -1.3; this.particulas.nascer(tipo, c.x + cos * a - sen * l, tipo === 'luz' ? 0.3 : 0.08, c.z + sen * a + cos * l, mx * 0.62 - sen * l * 2, tipo === 'fumaca' ? 0.3 : 1.6, mz * 0.62 + cos * l * 2, 1 + v * 0.03); }
+      const k = tipo + i, abre = tipo === 'agua' ? 2 + v * 0.12 : 2, sobe = tipo === 'fumaca' ? 0.3 : 1.2 + v * 0.03;
+      for (this.sobra[k] = (this.sobra[k] ?? 0) + taxa * dt; this.sobra[k] >= 1; this.sobra[k]--) {
+        const l = Math.random() < 0.5 ? -1 : 1; // uma roda ou a outra
+        this.particulas.nascer(tipo, c.x - cos * 1.3 - sen * l * 0.7, 0.1, c.z - sen * 1.3 + cos * l * 0.7, mx * 0.62 - sen * l * abre, sobe, mz * 0.62 + cos * l * abre, 1 + v * 0.03);
+      }
     }
   }
 
-  /** carros: estados já interpolados. fantasma: { x, z, ang } ou null. */
+  /** carros: estados já interpolados. fantasma: { x, z, ang } ou null. orbita: ângulo da câmera do título, ou null na corrida. */
   quadro(carros, fantasma, dt, { parado = false, orbita = null } = {}) {
+    const { camera } = this, eu = carros[0], cos = Math.cos(eu.ang), sen = Math.sin(eu.ang), [vx, vz] = velocidade(eu), v = Math.hypot(vx, vz), turbo = eu.turbo > 0 ? 1 : 0;
     this.tempo += dt; this.mundo.tempo.value = this.particulas.tempo.value = this.tempo;
     carros.forEach((c, i) => {
-      const { pose, lanterna } = this.carros[i].userData, cheia = Math.max(c.luz, c.turbo > 0 ? 1 : 0); pose(c, dt);
-      lanterna.emissiveIntensity = 0.9 + (c.freio ? 2.5 : 0) + cheia * 7; lanterna.emissive.setRGB(1, 0.025 + 0.4 * cheia ** 1.5, 0.008 + 0.12 * cheia ** 2); // a lanterna é o medidor: quanto mais luz juntou, mais acesa
-      if (!parado) this.espirrar(c, i, dt);
+      const { pose, lanterna } = this.carros[i].userData, cheia = c.turbo > 0 ? 1 : c.luz; pose(c, dt); if (!parado) this.espirrar(c, i, dt);
+      lanterna.emissiveIntensity = 0.9 + (c.freio ? 2.5 : 0) + cheia * 7; // a lanterna é o medidor: quanto mais luz juntou, mais acesa e dourada
+      lanterna.emissive.setRGB(1, 0.025 + 0.4 * cheia ** 1.5, 0.008 + 0.12 * cheia ** 2);
     });
-    const eu = carros[0], cos = Math.cos(eu.ang), sen = Math.sin(eu.ang), [vx, vz] = velocidade(eu), alvo = { x: eu.x, z: eu.z, ang: eu.ang, vx, vz };
-    this.fantasma.visible = !!fantasma; if (fantasma) { this.fantasma.position.set(fantasma.x, 0, fantasma.z); this.fantasma.rotation.y = -fantasma.ang; this.fantasma.userData.luz.uniforms.forca.value = Math.min(1, Math.hypot(fantasma.x - eu.x, fantasma.z - eu.z) / 7); } // some quando está em cima de você
-    this.risco.andar(eu.x, eu.z, eu.ang, eu.turbo > 0 ? 1 : 0, dt); this.particulas.enviar();
-    this.pista.comuns.farol.value.set(eu.x + cos * 1.8, eu.z + sen * 1.8, cos, sen); if (this.espelho) this.espelho.material.uniforms.tempo.value = this.tempo;
-
-    if (orbita !== null) { // título: a câmera passeia baixo, com o carro no terço livre da tela
-      const a = eu.ang + Math.PI + orbita, r = 5.4, { x, y } = this.renderer.getSize(new THREE.Vector2()); this.cam = null; this.camera.fov = x > y ? 50 : 66;
-      this.camera.position.set(eu.x + Math.cos(a) * r, 1.05, eu.z + Math.sin(a) * r); this.camera.lookAt(eu.x, 0.95, eu.z); this.camera.setViewOffset(x, y, x > y ? -x * 0.21 : 0, x > y ? 0 : y * 0.02, x, y);
-    } else {
-      if (this.camera.view?.enabled) this.camera.clearViewOffset(); this.cam ??= novaPerseguicao(alvo); perseguir(this.cam, alvo, dt); this.trauma = Math.max(0, this.trauma - 1.6 * dt);
-      enquadrar(this.camera, this.cam, alvo, eu.turbo > 0 ? 1 : 0, dt, this.calmo ? 0 : this.trauma ** 2 + 0.012 * Math.min(1, Math.hypot(vx, vz) / 60), this.tempo);
+    this.fantasma.visible = !!fantasma;
+    if (fantasma) {
+      this.fantasma.position.set(fantasma.x, 0, fantasma.z); this.fantasma.rotation.y = -fantasma.ang;
+      this.fantasma.userData.luz.uniforms.forca.value = Math.min(1, Math.hypot(fantasma.x - eu.x, fantasma.z - eu.z) / 7); // some quando está em cima de você
     }
-    for (const l of this.mundo.extras) l.visible = l.count > 0 && l.boundingSphere.center.distanceToSquared(this.camera.position) < (l.userData.alcance + l.boundingSphere.radius) ** 2;
-    acompanharSombra(this.sol, this.camera.position.x + (eu.x - this.camera.position.x) * 2.2, this.camera.position.z + (eu.z - this.camera.position.z) * 2.2);
-    this.camera.updateMatrixWorld(); this.carros[0].updateMatrixWorld(); this.imagem.desenhar(dt, this.carros[0], this.calmo ? 0 : 1);
+    this.risco.andar(eu.x, eu.z, eu.ang, turbo, dt); this.particulas.enviar();
+    this.comuns.farol.value.set(eu.x + cos * 1.8, eu.z + sen * 1.8, cos, sen); if (this.espelho) this.espelho.material.uniforms.tempo.value = this.tempo;
+
+    if (orbita !== null) { // título: a câmera passeia baixo, com o carro na parte livre da tela
+      const a = eu.ang + Math.PI + orbita, { x, y } = this.renderer.getSize(new THREE.Vector2()), deitado = x > y; this.cam = null; camera.fov = deitado ? 50 : 66;
+      camera.position.set(eu.x + Math.cos(a) * 5.4, 1.05, eu.z + Math.sin(a) * 5.4); camera.lookAt(eu.x, 0.95, eu.z); camera.setViewOffset(x, y, deitado ? -x * 0.21 : 0, deitado ? 0 : y * 0.02, x, y);
+    } else {
+      const alvo = { x: eu.x, z: eu.z, ang: eu.ang, vx, vz }; if (camera.view?.enabled) camera.clearViewOffset();
+      this.cam ??= novaPerseguicao(alvo); perseguir(this.cam, alvo, dt); this.trauma = Math.max(0, this.trauma - 1.6 * dt);
+      enquadrar(camera, this.cam, alvo, turbo, dt, this.calmo ? 0 : this.trauma ** 2 + 0.012 * Math.min(1, v / 60), this.tempo);
+    }
+    for (const l of this.mundo.mato) l.visible = l.boundingSphere.center.distanceTo(camera.position) < l.userData.alcance + l.boundingSphere.radius; // capim longe não aparece
+    const { x, z } = camera.position; acompanharSombra(this.sol, x + (eu.x - x) * 2.2, z + (eu.z - z) * 2.2); // a sombra cobre do para-choque para a frente
+    camera.updateMatrixWorld(); this.carros[0].updateMatrixWorld(); this.imagem.desenhar(dt, this.carros[0], this.calmo ? 0 : 1);
   }
 }

@@ -18,8 +18,8 @@ O agente escolhe a skill pela descrição. Não precisa decorar nome nenhum.
 |---|---|
 | [`lighting-2d`](skills/lighting-2d/SKILL.md) | Dá clima e profundidade a jogo 2D com luz pontual, sombra projetada, normal map em sprite, parallax e cor por hora do dia. |
 | [`pixel-art`](skills/pixel-art/SKILL.md) | Cria e prepara pixel art nítida, com paleta limitada, tamanho único de pixel, escala inteira e limpeza de sprite gerado por IA, com um verificador de PNG. |
-| [`sprite-animation-2d`](skills/sprite-animation-2d/SKILL.md) | Anima sprites quadro a quadro, com corte da folha, duração por quadro, golpe e passo no quadro certo e troca de estados. |
-| [`tilemaps`](skills/tilemaps/SKILL.md) | Monta fases 2D em blocos com camadas, colisão, autotile e mapas em texto que o agente lê e escreve, com código de Godot testado. |
+| [`sprite-animation-2d`](skills/sprite-animation-2d/SKILL.md) | Anima sprites com âncora no pé, golpe no quadro certo e troca de estados, e desenha personagem e cenário 2D por código, sem imagem. |
+| [`tilemaps`](skills/tilemaps/SKILL.md) | Monta fases 2D em blocos, com camadas, colisão e mapa em letras que o agente escreve, em código testado de Godot e de Canvas 2D. |
 
 ## O que este plugin roda
 

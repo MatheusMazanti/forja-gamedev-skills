@@ -1311,5 +1311,18 @@
         "para": "return Viradas % 2 != 0;"
       }
     ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "com o disco ocupado, o pedido precisa levar uma cópia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "bool Ocupada() const { return bOcupada; }",
+        "para": "bool Ocupada() const { return !Espera.IsEmpty() && bGravou; }"
+      }
+    ]
   }
 ]

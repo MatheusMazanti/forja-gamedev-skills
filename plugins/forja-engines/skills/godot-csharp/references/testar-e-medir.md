@@ -118,7 +118,15 @@ Escreva os casos em `private async Task Casos()`: monte a cena por código, segu
 
 - **Rode sempre com limite de tempo de fora** (`timeout 60`, ou o do CI): `await` de um sinal que nunca vem deixa o teste aberto para sempre.
 - **`--fixed-fps 60`** corre mais que o relógio, e o `CreateTimer` acompanha. `Task.Delay` não: espera o tempo de verdade.
-- **Os autoloads carregam** com `--script`, então a `Cultura` vale no teste.
+- **Os autoloads carregam** com `--script`, então a `Cultura` vale no teste. Mas nascem **antes** do `Vigia`: autoload com classe de outro nome, arquivo que falta ou exceção no construtor imprime `ERROR`, e o teste diz `OK` com código 0. Leia a saída também:
+
+```bash
+set -o pipefail
+timeout 60 godot --headless --fixed-fps 60 --path . --script res://Testes.cs 2>&1 | tee testes.txt
+if grep "ERROR:" testes.txt | grep -v "de propósito"; then exit 1; fi   # o teste do Vigia provoca um "de propósito"
+```
+
+- **A cena principal não abre** com `--script`. Exceção em nó dela não aparece: monte em `Casos()` o que quer provar.
 - **Em português:** rode também com `LC_ALL=pt_BR.UTF-8`, para pegar `1,5` onde deveria haver `1.5`.
 
 ## O medidor
@@ -127,14 +135,17 @@ Escreva os casos em `private async Task Casos()`: monte a cena por código, segu
 using System;
 using Godot;
 
-/// <summary>Conta os bytes que o C# aloca por quadro na thread principal. Só para desenvolvimento.</summary>
+/// <summary>Conta os bytes que o C# aloca por quadro na thread principal, e o que o coletor parou. Só para desenvolvimento.</summary>
 public partial class MedidorDeLixo : Node
 {
     public long Pior { get; private set; }
     public double Media => _quadros == 0 ? 0 : (double)_soma / _quadros;
+    public int Coletas => GC.CollectionCount(0) - _coletas;
+    public TimeSpan Pausa => GC.GetTotalPauseDuration() - _pausa;
 
     private long _antes = -1, _soma;
-    private int _quadros;
+    private int _quadros, _coletas;
+    private TimeSpan _pausa;
 
     public override void _Process(double delta)
     {
@@ -149,10 +160,16 @@ public partial class MedidorDeLixo : Node
     }
 
     /// <summary>Chame depois de aquecer: os primeiros quadros compilam o código e alocam mais.</summary>
-    public void Zerar() => (Pior, _soma, _quadros, _antes) = (0, 0, 0, -1);
+    public void Zerar()
+    {
+        (Pior, _soma, _quadros, _antes) = (0, 0, 0, -1);
+        (_coletas, _pausa) = (GC.CollectionCount(0), GC.GetTotalPauseDuration());
+    }
 }
 ```
 
-Ponha-o na cena só em desenvolvimento, espere 1 s, chame `Zerar()`, jogue um trecho cheio e leia `Media` e `Pior`. Ele vê a thread principal; o que roda em `Task.Run` fica de fora. O `await` dentro do teste também aloca: durante a medida, use um só.
+Ponha-o na cena só em desenvolvimento, espere 1 s, chame `Zerar()`, jogue um trecho cheio e leia `Media`, `Pior`, `Coletas` e `Pausa`. Os bytes são da thread principal; o que roda em `Task.Run` fica de fora. As coletas e a pausa são do processo inteiro. O `await` dentro do teste também aloca: durante a medida, use um só.
 
-Na nave do exemplo, com o motor ligado, dá 64 bytes por quadro, todos do `EmitSignal` com um argumento. Deu mais? O `conferir_csharp.py` aponta as linhas suspeitas.
+**O jogo engasga a cada poucos segundos?** Imprima `Coletas` e `Pausa` no quadro em que `delta` passa de 0,05. Se elas subiram, é o coletor: corte lixo. Se não, a causa é outra, e o caminho é `performance-triage`.
+
+Na nave do exemplo, com o motor ligado, dá 64 bytes por quadro, todos do `EmitSignal` com um argumento. Deu mais? O `conferir_csharp.py` aponta as linhas suspeitas no `_Process`, no `_PhysicsProcess` e nos métodos do mesmo arquivo que eles chamam fora de um `if`, ou passando o `delta`. O que ele não segue: outra classe, e evento que dispara todo quadro.

@@ -17,6 +17,7 @@
 //   resumo(estado) -> texto curto que identifica a situação   (opcional; serve para achar jogo travado)
 //   fase(estado) -> nome da fase desta partida                (opcional; cada fase precisa de uma vitória)
 //   bots = { nome: (sorteio) => (acoes, estado) => acao }     (opcional; bots que sabem jogar)
+//   busca = { falta, chave, copiar, partidas }                (opcional; liga o bot "procura", que acha o caminho sozinho: veja procurar.mjs)
 //
 // Guarde tudo no estado como dado. Função e campo privado (#x) não aparecem na comparação das partidas repetidas.
 import { pathToFileURL } from 'node:url';
@@ -25,6 +26,7 @@ import { tmpdir } from 'node:os';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { botQueProcura } from './procurar.mjs';
 
 const QUADRO_A_QUADRO = 20; // sementes por bot com o estado comparado em todos os passos; nas outras, a cada 60 passos e no fim
 /** De quantos em quantos passos comparar. Estado grande é caro de ler: aí o espaço cresce para caber em 100 ms por partida, ou 10 ms depois das primeiras sementes. */
@@ -39,6 +41,8 @@ export const BOTS = {
   parado: () => (l) => l[0],                                                                                            // a primeira ação deve ser "nada"
 };
 
+/** Os bots desta rodada. `procura` só existe se o jogo exporta `busca`. vivo: avisa que a busca, que demora, não travou. */
+const botsDe = (jogo, vivo) => ({ ...BOTS, ...(jogo.busca && { procura: botQueProcura(jogo, { avisar: vivo }) }), ...jogo.bots });
 const sincrono = (v) => { if (typeof v?.then === 'function') throw new Error('a simulação devolveu uma Promise; novo e passo precisam ser síncronos'); return v; };
 /** O estado depois do passo. A simulação pode devolver um estado novo ou alterar o que recebeu. Uma lista só é estado se o estado já era uma lista: senão, são os eventos do passo. */
 const proximo = (antes, devolvido) => (sincrono(devolvido) && typeof devolvido === 'object' && Array.isArray(devolvido) === Array.isArray(antes) ? devolvido : antes);
@@ -84,7 +88,7 @@ export function jogar(jogo, bot, semente, { passos = 7200, dt = 1 / 60, travado 
   let e, fase = '', i = 0, ultimo = null, igual = 0;
   const marcas = [], sair = (tipo, motivo) => { marcas.push(impressao(e)); return { tipo, motivo, passo: i, fase, marcas, estado: e }; };
   try {
-    const escolher = (jogo.bots?.[bot] ?? BOTS[bot])(rngDe(semente * 7919 + 1));
+    const escolher = botsDe(jogo, () => avisar(3, semente, i))[bot](rngDe(semente * 7919 + 1));
     avisar(1, semente, 0); e = sincrono(jogo.novo(semente)); fase = String(jogo.fase?.(e) ?? '');
     for (; i < passos; i++) {
       avisar(2, semente, i); const l = jogo.acoes(e); if (!l?.length) return sair('travou', 'nenhuma ação possível');
@@ -116,7 +120,8 @@ export function repetir(jogo, bot, semente, op, a) {
 async function trabalhar({ alvo, bot, partidas, op, sinal }) {
   const avisar = (funcao, semente, passo) => { Atomics.store(sinal, 0, funcao); Atomics.store(sinal, 1, semente); Atomics.store(sinal, 2, passo); Atomics.add(sinal, 3, 1); };
   const jogo = alvo.exemplo ? exemplo(...alvo.exemplo) : await import(alvo);
-  if (!bot) return parentPort.postMessage({ falta: ['novo', 'acoes', 'passo', 'fim'].filter((f) => typeof jogo[f] !== 'function'), bots: Object.keys({ ...BOTS, ...jogo.bots }) });
+  if (!bot) return parentPort.postMessage({ falta: ['novo', 'acoes', 'passo', 'fim'].filter((f) => typeof jogo[f] !== 'function'), bots: Object.keys(botsDe(jogo)) });
+  if (bot === 'procura') partidas = Math.min(partidas, jogo.busca?.partidas ?? 20); // cada uma é planejada duas vezes, e o plano custa
   let custo = 0;
   try { avisar(1, 1, 0); custo = custoDe(jogo.novo(1), 10); } catch { /* o erro aparece na primeira partida, com a semente */ }
   for (let s = 1, mudaram = 0; s <= partidas; s++) {
@@ -136,7 +141,8 @@ function emThread(dados, espera, ver) {
     const onde = () => ({ funcao: FUNCOES[sinal[0]], semente: sinal[1], passo: sinal[2] });
     const vigia = setInterval(() => {
       if (Atomics.load(sinal, 3) !== conta) { conta = Atomics.load(sinal, 3); desde = Date.now(); return; }
-      if (Date.now() - desde > espera * 1000) { falha = { ...onde(), preso: true }; w.terminate(); }
+      if (!conta && Date.now() - desde < 20000) return; // o módulo ainda está abrindo, o que demora em máquina ocupada
+      if (Date.now() - desde > espera * 1000) { falha = { ...onde(), preso: conta ? espera : 20 }; w.terminate(); }
     }, 100);
     w.on('message', ver);
     w.on('error', (err) => { falha = { ...onde(), motivo: err?.message ?? String(err) }; });
@@ -152,7 +158,7 @@ export async function rodar(alvo, { partidas = 500, semFim = ['parado'], semVito
     if (passo < p.passo) Object.assign(p, { bot, semente, passo, detalhe }); // guarda o caso mais curto
     r.problemas.set(texto, p);
   };
-  const emTexto = (f) => (f.preso ? `preso em ${f.funcao}: não voltou em ${espera} s, laço infinito` : `erro: ${f.motivo}`);
+  const emTexto = (f) => (f.preso ? `preso em ${f.funcao}: não voltou em ${f.preso} s, laço infinito` : `erro: ${f.motivo}`);
   let bots = [], completo = true;
   const quebrou = await emThread({ alvo }, espera, (m) => { bots = m.bots; if (m.falta.length) r.invalido = `não exporta ${m.falta.join(', ')}`; });
   if (quebrou) r.invalido = emTexto(quebrou);
@@ -184,6 +190,7 @@ export function exemplo(...modos) {
   const tem = (m) => modos.includes(m), parados = { aleatorio: BOTS.parado, teimoso: BOTS.parado }, sorteio = (e) => (e.sorte = (e.sorte * 16807) % 2147483647) / 2147483647;
   const mover = (e, a) => {
     e.tempo++;
+    if (tem('lento')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1); // 1 ms por passo
     if (e.atolado) return;
     if (a === 'direita') e.x += 0.2;
     if (a === 'esquerda') e.x = Math.max(0, e.x - 0.1);
@@ -206,6 +213,7 @@ export function exemplo(...modos) {
     conferir: (e) => (e.vida < 0 ? 'vida negativa' : null),
     resumo: (e) => (tem('parede') ? `x=${Math.round(e.x / 5)}` : `x=${e.x.toFixed(1)} vida=${e.vida} tempo=${e.tempo}`),
     fase: (e) => e.fase,
+    ...(tem('busca') && { busca: { falta: (e) => (12 - e.x) / 0.2, chave: (e) => `${Math.round(e.x * 10)} ${e.vida}${tem('lento') ? e.tempo : ''}`, partidas: 4, limite: tem('lento') ? 3000 : undefined } }),
     ...(tem('fracos') && { bots: parados }),
     ...(tem('esperto') && { bots: { ...parados, esperto: () => (l, e) => (Math.abs(e.x + 0.2 - e.buraco) < 0.12 ? 'pular' : 'direita') } }),
   };
@@ -247,6 +255,14 @@ async function testar() {
   for (const [campo, valor, motivo] of [['moedas', -1, 'moeda negativa'], ['x', NaN, 'posição NaN']]) {
     const p = jogar({ ...modelo, novo: (s) => ({ ...modelo.novo(s), [campo]: valor }) }, 'esperto', 1); certo(p.tipo === 'regra' && p.motivo === motivo, `conferir() do SKILL.md não acusou ${motivo}: ${p.tipo} ${p.motivo ?? ''}`);
   }
+
+  // O jogo em que andar para a direita não basta: só quem procura o caminho vence. E a fase sem saída aparece com o motivo.
+  const [dificil, semSaida, lento] = await Promise.all([
+    rodar(new URL('../assets/plataforma.mjs', import.meta.url).href, { partidas: 40, passos: 3600, semFim: todos }),
+    com(['busca', 'impossivel'], { semFim: todos }), com(['busca', 'impossivel', 'lento'], { partidas: 2, passos: 60, semFim: todos, espera: 2 })]);
+  certo(!dificil.problemas.size && dificil.contagem.procura?.vitoria === 20 && !dificil.contagem.teimoso.vitoria, `o bot que procura não venceu o jogo de plataforma do SKILL.md: ${JSON.stringify(dificil.contagem)}`);
+  certo(tem(semSaida, 'erro: testou tudo e não achou caminho') && semSaida.contagem.procura.vitoria === 2, `fase sem saída não apareceu com o motivo: ${[...semSaida.problemas.keys()]}`);
+  certo(tem(lento, 'erro: chegou ao limite') && !tem(lento, 'preso em bot'), `a busca demorada foi dada como laço infinito: ${[...lento.problemas.keys()]}`);
 
   const preso = await Promise.race([com('laco', { espera: 2 }), new Promise((ok) => { setTimeout(ok, 20000, null).unref(); })]);
   certo(preso && tem(preso, 'preso em passo'), 'laço infinito dentro de passo prendeu o script');

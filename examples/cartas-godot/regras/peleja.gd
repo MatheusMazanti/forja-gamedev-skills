@@ -6,7 +6,7 @@ extends RefCounted
 const RIMAS: Array[String] = ["a", "b", "c"]
 const CORPO := {"vida": 0, "max": 0, "defesa": 0, "forca": 0, "medo": 0, "marca": 0}
 
-static var dados: Dictionary = inteiros(JSON.parse_string(FileAccess.get_file_as_string("res://dados/jogo.json")))
+static var dados: Dictionary = ler_json("res://dados/jogo.json")
 
 var e: Dictionary
 var fatos: Array[Dictionary] = [] # o que aconteceu, na ordem, para a tela contar. A regra já terminou quando o primeiro toca
@@ -16,7 +16,7 @@ static func nova(qual: int, baralho: Array, vida: int, semente: int) -> Peleja:
 	var p := Peleja.new()
 	var b: int = dados.inimigos[qual].vida
 	p.e = {
-		"qual": qual, "sorte": semente, "turno": 0, "fim": "", "folego": 0,
+		"qual": qual, "sorte": semente, "turno": 0, "fim": "", "folego": 0, "rimas": 0,
 		"cartas": baralho.duplicate(), "compra": [], "mao": [], "descarte": [], "fora": [], # cartas[n] é o nome da cópia n; as pilhas guardam o n
 		"versos": [], "jogada": 0, "rima": "", # os versos do turno, a começar pela deixa do bicho; e o que ele vai cantar
 		"zefa": CORPO.merged({"vida": vida, "max": dados.zefa.vida}, true), "bicho": CORPO.merged({"vida": b, "max": b}, true),
@@ -75,6 +75,7 @@ func jogar(i: int) -> void:
 	var lido := ler(n)
 	e.folego -= c.custo
 	e.mao.remove_at(i)
+	e.rimas += int(lido.rimou)
 	e.versos.append({"carta": e.cartas[n], "rima": c.rima, "rimou": lido.rimou})
 	_contar("verso", {"quem": "zefa", "n": n, "rimou": lido.rimou})
 	_efeitos(c.faz, lido.n, "zefa", "bicho")
@@ -188,10 +189,13 @@ func _embaralhar(lista: Array) -> Array: # e não Array.shuffle(), que usa a sor
 		c[k] = guarda
 	return c
 
+static func ler_json(caminho: String) -> Dictionary:
+	return inteiros(JSON.parse_string(FileAccess.get_file_as_string(caminho)))
+
 ## O JSON do Godot devolve 5.0 no lugar de 5, e 5.0 não serve de índice. Os dados e o save passam por aqui.
 static func inteiros(x: Variant) -> Variant:
 	if x is float:
-		return int(x)
+		return int(x) if x == int(x) else x
 	if x is Array:
 		return x.map(inteiros)
 	if x is Dictionary:

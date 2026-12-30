@@ -134,13 +134,13 @@ bool FDeLadoTeste::RunTest(const FString& Parameters)
     for (const int32 Fps : {30, 60, 144})
     {
         const float Dt = 1.f / Fps; FSeguirDeLado S; FVector2D Eu = FVector2D::ZeroVector, P = S.Passo(Eu, 0., true, Dt);
-        Eu.X = 50.;
+        Eu.X = 30.;
         for (int32 i = 0; i < Fps; i++) { P = S.Passo(Eu, 0., true, Dt); }
         TestNearlyEqual(TEXT("dentro da zona morta, a câmera andou"), P.X, 0., 1.e-6);
         for (const double Lado : {1., -1.})
         {
             for (int32 i = 0; i < Fps * 3; i++) { Eu.X += 600. * Lado * Dt; P = S.Passo(Eu, 600. * Lado, true, Dt); }
-            TestNearlyEqual(TEXT("cm que a câmera vai à frente do jogador"), (P.X - Eu.X) * Lado, 45., 12.);
+            TestNearlyEqual(TEXT("cm que a câmera vai à frente do jogador"), (P.X - Eu.X) * Lado, 234., 12.); // 13% de 18 m
         }
         for (int32 i = 0; i < FMath::RoundToInt(Fps * 0.64); i++) { const double T = i * Dt / 0.64; P = S.Passo(Eu + FVector2D(0., 880. * T * (1. - T)), 0., false, Dt); }
         TestNearlyEqual(TEXT("de lado, a tela subiu com o pulo"), P.Y, 0., 0.01);
@@ -151,9 +151,9 @@ bool FDeLadoTeste::RunTest(const FString& Parameters)
         TestTrue(TEXT("de lado, a queda saiu da tela"), Pior < 250.);
         P = S.Passo(Eu + FVector2D(8000., 0.), 0., true, Dt);
         TestNearlyEqual(TEXT("o teleporte de 80 m deslizou em vez de cortar"), P.X, Eu.X + 8000., 0.01);
-        FSeguirDeLado Foguete; Foguete.Iniciar(FVector2D::ZeroVector);
-        for (int32 i = 0; i < Fps * 3; i++) { P = Foguete.Passo(FVector2D::ZeroVector, 10000., true, Dt); }
-        TestNearlyEqual(TEXT("a antecipação passou do limite"), P.X, 220., 1.);
+        FSeguirDeLado Foguete; Foguete.Iniciar(FVector2D::ZeroVector); FVector2D Onde = FVector2D::ZeroVector; // três vezes a velocidade máxima
+        for (int32 i = 0; i < Fps * 3; i++) { Onde.X += 1800. * Dt; P = Foguete.Passo(Onde, 1800., true, Dt); }
+        TestNearlyEqual(TEXT("a antecipação passou do limite"), P.X - Onde.X, 234., 1080. * Dt);
     }
     return !HasAnyErrors();
 }

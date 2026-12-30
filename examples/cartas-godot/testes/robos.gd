@@ -51,20 +51,36 @@ static func _nota(p: Peleja) -> float:
 		return -1000.0 - q.e.bicho.vida
 	return 1.4 * q.e.zefa.vida - q.e.bicho.vida - 3.0 * q.e.bicho.forca - 2.0 * (q.e.cartas.size() - p.e.cartas.size()) - 0.3 * (q.e.bicho.defesa)
 
-## Joga a corrida inteira. Devolve a jornada, ou para no limite de turnos.
-static func correr(semente: int, robo: Callable, limite := 60) -> Jornada:
+## Joga a corrida inteira e confere as regras a cada passo.
+static func correr(semente: int, robo: Callable, limite: int) -> Dictionary:
 	var j := Jornada.nova(semente)
-	while j.e.fase in ["luta", "premio"]:
+	var erro := ""
+	while erro == "" and j.e.fase in ["luta", "premio"]:
 		passo(j, robo)
-		if j.peleja.e.turno > limite:
-			break
-	return j
+		erro = conferir(j.peleja.e, limite)
+	return {"semente": semente, "erro": erro, "turnos": j.e.turnos, "vencidas": j.e.luta + int(j.e.fase == "vitoria")}
+
+## O que nunca pode acontecer.
+static func conferir(e: Dictionary, limite: int) -> String:
+	var todas: Array = e.compra + e.mao + e.descarte + e.fora
+	todas.sort()
+	if todas != range(e.cartas.size()):
+		return "carta sumiu ou apareceu duas vezes"
+	for corpo: Dictionary in [e.zefa, e.bicho]:
+		if corpo.vida < 0 or corpo.vida > corpo.max or corpo.defesa < 0:
+			return "vida ou defesa fora da faixa"
+	if e.folego < 0 or e.mao.size() > Peleja.dados.zefa.limite:
+		return "fôlego negativo ou mão grande demais"
+	return "luta sem fim" if e.turno > limite else ""
 
 ## Um comando só: uma carta, calar, ou um prêmio.
 static func passo(j: Jornada, robo: Callable) -> void:
 	j.peleja.mudo = true
 	if j.e.fase == "premio":
-		premio(j, robo)
+		if robo != simples and j.e.vida <= 18:
+			j.cafe()
+		else:
+			j.pegar(j.e.ofertas[Peleja.sortear(j.e) % 3])
 	elif j.peleja.e.fim != "":
 		j.acabou_a_luta()
 	else:
@@ -73,9 +89,3 @@ static func passo(j: Jornada, robo: Callable) -> void:
 			j.peleja.passar()
 		else:
 			j.peleja.jogar(i)
-
-static func premio(j: Jornada, robo: Callable) -> void:
-	if robo != simples and j.e.vida <= 18:
-		j.cafe()
-	else:
-		j.pegar(j.e.ofertas[Peleja.sortear(j.e) % 3])

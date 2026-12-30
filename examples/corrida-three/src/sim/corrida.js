@@ -6,40 +6,47 @@ import { pilotar } from './pilotos.js';
 export const PASSO = 1 / 120, VOLTAS = 3, LARGADA = 3; // LARGADA: segundos de contagem
 export const LUZ = { angulo: 14, rapidez: 10, seco: 0.26, poca: 0.95, minimo: 0.12, segundos: 2.4 }; // o que carrega, quanto por segundo e quanto dura o impulso
 const PARADO = { gas: 0, freio: 0, direcao: 0, mao: false };
-const RIVAIS = [{ nome: 'Tonho', habilidade: 0.9 }, { nome: 'Zefa', habilidade: 0.94 }, { nome: 'Juca', habilidade: 0.97 }];
+const RIVAIS = [{ nome: 'Tonho', habilidade: 0.8 }, { nome: 'Zefa', habilidade: 0.86 }, { nome: 'Juca', habilidade: 0.92 }];
 
 export function novaCorrida() {
-  const carros = [0, 1, 2, 3].map((vaga) => { // o jogador larga por último
-    const [x, z, ang] = ponto(-9 - vaga * 8, vaga % 2 ? 2.6 : -2.6), p = projetar(x, z, PISTA.n - 5 - vaga * 4);
-    return { ...novoCarro(), ...RIVAIS[2 - vaga], x, z, ang, i: p.i, s: p.s, lado: p.lado, andou: p.s - PISTA.total, luz: 0, solta: 0, turbo: 0, preso: 0, agua: 0, deriva: 0, terra: false, voltas: [], cruzou: null, chegou: null, desvio: 0 };
-  }).reverse();
-  carros[0].nome = null;
+  const vazio = { luz: 0, solta: 0, turbo: 0, preso: 0, agua: 0, deriva: 0, terra: false, cruzou: null, chegou: null, desvio: 0 };
+  const carros = [null, ...RIVAIS].map((quem, i) => { // o jogador larga por último, e o mais rápido na frente
+    const vaga = 3 - i, [x, z, ang] = ponto(-9 - vaga * 8, vaga % 2 ? 2.6 : -2.6), p = projetar(x, z, PISTA.n - 5 - vaga * 4);
+    return { ...novoCarro(), ...vazio, nome: null, ...quem, x, z, ang, i: p.i, s: p.s, lado: p.lado, andou: p.s - PISTA.total, voltas: [] };
+  });
   return { tempo: -LARGADA, carros, eventos: [], traco: [], volta: null, fim: false }; // traco: a volta que está sendo gravada; volta: a melhor desta corrida
 }
 const dizer = (e, tipo, dados) => e.eventos.push({ tipo, ...dados });
 export const voltaAtual = (c) => Math.min(VOLTAS, Math.max(1, Math.floor(c.andou / PISTA.total) + 1));
 /** Tempo da volta em curso, contado de quando o carro cruzou a linha. */
 export const relogio = (e, c = e.carros[0]) => (c.cruzou === null ? 0 : (c.chegou ?? e.tempo) - c.cruzou);
-export const colocacao = (e, c = e.carros[0]) => 1 + e.carros.filter((o) => o !== c && (o.chegou !== null ? c.chegou === null || o.chegou < c.chegou : c.chegou === null && o.andou > c.andou)).length;
+export function colocacao(e, c = e.carros[0]) {
+  const naFrente = (o) => (o.chegou === null ? c.chegou === null && o.andou > c.andou : c.chegou === null || o.chegou < c.chegou);
+  return 1 + e.carros.filter((o) => o !== c && naFrente(o)).length;
+}
 
 /** Um passo de 1/120 s. comandos: { gas, freio, direcao, mao } do jogador. */
 export function passo(e, comandos) {
-  const antes = e.tempo; e.tempo += PASSO;
-  if (antes < 0) { if (Math.ceil(-antes) !== Math.ceil(-e.tempo - 1e-9)) dizer(e, e.tempo < -1e-9 ? 'conta' : 'valendo', { falta: Math.ceil(-e.tempo - 1e-9) }); if (e.tempo < 0) return; }
-  const eu = e.carros[0];
-  e.carros.forEach((c, i) => {
-    if (i) desviar(e, c, i);
-    const ajuda = i ? 1 + limitar((eu.andou - c.andou) / 60, 1) * 0.04 : 0; // quem está longe do jogador ganha ou perde até 4%
-    mover(e, c, i === 0 && c.chegou === null ? comandos : pilotar(c, { habilidade: (c.habilidade ?? 0.9) * (c.chegou === null ? ajuda || 1 : 0.7), desvio: c.desvio }), !i);
+  const falta = Math.ceil(-e.tempo - 1e-9); e.tempo += PASSO;
+  if (falta > 0) { // contagem
+    const agora = Math.ceil(-e.tempo - 1e-9); if (agora !== falta || falta === LARGADA && e.tempo - PASSO <= -LARGADA) dizer(e, agora > 0 ? 'conta' : 'valendo', { falta: agora });
+    if (agora > 0) return;
+  }
+  const [eu, ...outros] = e.carros;
+  mover(e, eu, eu.chegou === null ? comandos : pilotar(eu, { habilidade: 0.6 }), true); // quem já chegou segue passeando
+  outros.forEach((c, i) => {
+    desviar(e, c, i); const ajuda = 1 + limitar((eu.andou - c.andou) / 60, 1) * 0.04; // quem está longe do jogador ganha ou perde até 4%
+    mover(e, c, pilotar(c, { habilidade: c.chegou === null ? c.habilidade * ajuda : 0.6, desvio: c.desvio }), false);
   });
-  for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) encostar(e, e.carros[a], e.carros[b]);
+  e.carros.forEach((a, i) => { for (const b of e.carros.slice(i + 1)) encostar(e, a, b); });
   gravar(e, eu);
 }
 
 function mover(e, c, comando, jogador) {
   const chao = piso(c.s, c.lado), cmd = { ...PARADO, ...comando, turbo: c.turbo > 0 };
   if (cmd.freio > 0.1 && c.vx < 0.6 && !cmd.gas) { cmd.gas = -0.5 * cmd.freio; cmd.freio = 0; } // parado, o freio vira ré
-  if (!cmd.mao && Math.abs(c.deriva) < 12) cmd.gas *= 1 - 0.6 * Math.abs(cmd.direcao) * Math.min(1, Math.abs(c.vx) / 18); // só o freio de mão solta a traseira: no teclado o gás é sempre tudo
+  // só o freio de mão solta a traseira: no teclado o gás é sempre tudo
+  if (!cmd.mao && Math.abs(c.deriva) < 12) cmd.gas *= 1 - 0.6 * Math.abs(cmd.direcao) * Math.min(1, Math.abs(c.vx) / 18);
   andar(c, cmd, chao.segura, PASSO);
   if (chao.freia) { const perde = Math.max(0, 1 - (chao.freia * PASSO) / Math.max(1, Math.hypot(c.vx, c.vz))); c.vx *= perde; c.vz *= perde; }
   if (chao.agua > 0.5 && c.agua <= 0.5 && Math.abs(c.vx) > 8) dizer(e, 'poca', { eu: jogador, x: c.x, z: c.z });
@@ -99,7 +106,7 @@ export function rebocar(e, c = e.carros[0], jogador = true) {
 
 /** O adversário escolhe um lado quando há alguém devagar logo à frente. */
 function desviar(e, c, i) {
-  let quer = (i - 2) * 0.9;
+  let quer = (i - 1) * 0.9;
   for (const o of e.carros) { const d = o.andou - c.andou; if (o !== c && d > 0 && d < 16 && Math.abs(o.lado - c.lado) < 2.4) quer = (o.lado > 0 ? -1 : 1) * 3.2; }
   c.desvio += limitar(quer - c.desvio, 3 * PASSO);
 }
@@ -121,7 +128,9 @@ function encostar(e, a, b) {
 const RITMO = 0.1, cm = (v) => Math.round(v * 100);
 function gravar(e, c) {
   if (c.cruzou === null || c.chegou !== null) return;
-  while (relogio(e) >= e.traco.length * RITMO) e.traco.push([cm(c.x), cm(c.z), cm(c.ang)]);
+  const atraso = relogio(e) - e.traco.length * RITMO; if (atraso < 0) return;
+  // a hora certa cai entre dois passos: a 180 km/h, isso são 40 cm
+  const [mx, mz] = velocidade(c); e.traco.push([cm(c.x - mx * atraso), cm(c.z - mz * atraso), cm(c.ang - c.giro * atraso)]);
 }
 function fecharVolta(e, c) {
   const tempo = c.voltas.at(-1), melhor = !e.volta || tempo < e.volta.tempo;
@@ -131,7 +140,7 @@ function fecharVolta(e, c) {
 /** Onde o fantasma está t segundos depois da linha: { x, z, ang }, ou null se ele já chegou. */
 export function fantasmaEm(volta, t) {
   if (!volta || t < 0 || t >= volta.tempo) return null;
-  const i = Math.min(volta.traco.length - 2, Math.floor(t / RITMO)), dura = i === volta.traco.length - 2 ? volta.tempo - i * RITMO : RITMO, f = Math.min(1, (t - i * RITMO) / dura);
-  const [a, b] = [volta.traco[i], volta.traco[i + 1]];
-  return { x: (a[0] + (b[0] - a[0]) * f) / 100, z: (a[1] + (b[1] - a[1]) * f) / 100, ang: (a[2] + (b[2] - a[2]) * f) / 100 };
+  const ultimo = volta.traco.length - 2, i = Math.min(ultimo, Math.floor(t / RITMO)), dura = i === ultimo ? volta.tempo - i * RITMO : RITMO; // o último trecho é mais curto
+  const [x, z, ang] = volta.traco[i].map((a, k) => (a + (volta.traco[i + 1][k] - a) * Math.min(1, (t - i * RITMO) / dura)) / 100);
+  return { x, z, ang };
 }

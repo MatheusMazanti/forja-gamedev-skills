@@ -194,7 +194,7 @@ msgid "DICA_RIMA"
 msgstr "Sing the card that rhymes"
 
 msgid "LUTA"
-msgstr "Duel {n} of {total}"
+msgstr "Duel {n} of {total}: {bicho}"
 
 msgid "TITULO"
 msgstr "Peleja"
@@ -281,3 +281,6 @@ msgid "RIMAS_FEITAS"
 msgid_plural "RIMAS_FEITAS"
 msgstr[0] "{n} rhyme in {t} turns"
 msgstr[1] "{n} rhymes in {t} turns"
+
+msgid "DEIXA"
+msgstr "its cue"

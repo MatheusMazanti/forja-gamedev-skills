@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Personagem de plataforma 2D para jogos web: pulo por altura e tempo, tolerância de borda, memória do botão e pulo variável.
+// Personagem de plataforma 2D para jogos web: pulo por altura e tempo, tolerância de borda, memória do botão, pulo variável,
+// plataforma que só segura quem vem de cima e desvio de quina quando a cabeça raspa em um bloco.
 // Sem dependências: serve para Canvas, Phaser, PixiJS ou three.js. y cresce para baixo, como na tela.
 // Uso: import { passo, novoPersonagem, moverEmBlocos } from './plataforma.mjs'
 //      node plataforma.mjs --teste      joga sozinho a 30, 60, 144 e 240 Hz e confere cada número
@@ -18,11 +19,11 @@ export const AJUSTES = {
   memoria: 0.12,      // s em que o botão apertado cedo continua valendo
   quedaMaxima: 720,   // px/s
 };
-export const novoPersonagem = (x = 0, y = 0) => ({ x, y, vx: 0, vy: 0, noChao: false, virando: false, pulando: false, tBorda: 0, tBotao: 0 });
+export const novoPersonagem = (x = 0, y = 0) => ({ x, y, vx: 0, vy: 0, noChao: false, naVazada: false, descendo: false, virando: false, pulando: false, tBorda: 0, tBotao: 0 });
 
 const rumoA = (v, alvo, max) => v < alvo ? Math.min(v + max, alvo) : Math.max(v - max, alvo);
 
-/** Um passo fixo. entrada: { direcao: -1 a 1, apertou, segura }. mover(p, dx, dy) desloca, trata a colisão e devolve { chao, teto }. */
+/** Um passo fixo. entrada: { direcao: -1 a 1, apertou, segura, baixo }. mover(p, dx, dy) desloca, trata a colisão e devolve { chao, teto, vazada }. */
 export function passo(p, entrada, dt, mover, a = AJUSTES) {
   const alvo = entrada.direcao * a.velocidade;
   if (entrada.direcao * p.vx < 0) p.virando = true; // vale até a máxima do outro lado, e não só até o zero
@@ -34,6 +35,8 @@ export function passo(p, entrada, dt, mover, a = AJUSTES) {
   p.tBorda = p.noChao ? a.borda : p.tBorda - dt;
   p.tBotao = entrada.apertou ? a.memoria : p.tBotao - dt;
   if (p.noChao) p.pulando = false;
+  p.descendo = Boolean(entrada.baixo) && p.naVazada && p.tBotao > 0; // baixo + pulo: desce da plataforma vazada, em vez de pular
+  if (p.descendo) p.tBorda = p.tBotao = 0;
   if (p.tBotao > 0 && p.tBorda > 0) {
     p.vy = -gSobe * a.ateTopo;
     p.tBotao = p.tBorda = 0; // sem zerar os dois, um aperto vira dois pulos
@@ -45,21 +48,32 @@ export function passo(p, entrada, dt, mover, a = AJUSTES) {
   p.vy = Math.min(p.vy + (p.vy < 0 ? gSobe : gDesce) * dt, a.quedaMaxima);
   const bateu = mover(p, p.vx * dt, (antes + p.vy) / 2 * dt); // média das duas velocidades: a altura sai igual em qualquer taxa
   p.noChao = bateu.chao;
+  p.naVazada = Boolean(bateu.vazada);
   if (bateu.chao || (bateu.teto && p.vy < 0)) p.vy = 0;
 }
 // fim: personagem
 
 // trecho: blocos
-/** Colisão com retângulos { x, y, l, a } (canto de cima à esquerda). Um eixo por vez, senão o personagem prende na quina. */
-export const moverEmBlocos = (blocos, largura, altura) => (p, dx, dy) => {
-  const toca = (b) => p.x < b.x + b.l && p.x + largura > b.x && p.y < b.y + b.a && p.y + altura > b.y;
-  const bateu = { chao: false, teto: false };
+const FIO = 1e-6; // encostar não é entrar, mesmo com o erro de arredondamento
+/** Colisão com retângulos { x, y, l, a, vazada } (canto de cima à esquerda). Um eixo por vez, senão o personagem prende na quina.
+ *  vazada: true só segura quem vem de cima. quina: até quanto a cabeça pode raspar em um bloco e ainda passar ao lado dele. */
+export const moverEmBlocos = (blocos, largura, altura, quina = largura / 4) => (p, dx, dy) => {
+  const toca = (b) => p.x < b.x + b.l - FIO && p.x + largura > b.x + FIO && p.y < b.y + b.a - FIO && p.y + altura > b.y + FIO;
+  const entrou = (b) => !b.vazada && toca(b), pesAntes = p.y + altura;
+  const bateu = { chao: false, teto: false, vazada: false };
   p.x += dx;
-  for (const b of blocos) if (toca(b)) { p.x = dx > 0 ? b.x - largura : b.x + b.l; p.vx = 0; }
+  for (const b of blocos) if (entrou(b)) { p.x = dx > 0 ? b.x - largura : b.x + b.l; p.vx = 0; }
   p.y += dy;
-  for (const b of blocos) if (toca(b)) {
+  if (dy < 0) { // a cabeça raspou? Tenta sair pelo lado mais perto, e o pulo continua
+    const x = p.x, saidas = blocos.filter(entrou).flatMap((b) => [b.x - largura, b.x + b.l]).filter((s) => Math.abs(s - x) <= quina + FIO);
+    for (const s of saidas.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))) { p.x = s; if (!blocos.some(entrou)) return bateu; }
+    p.x = x;
+  }
+  for (const b of blocos) if (entrou(b)) {
     if (dy > 0) { p.y = b.y - altura; bateu.chao = true; } else { p.y = b.y + b.a; bateu.teto = true; }
   }
+  // As vazadas ficam por último: com um pé no bloco cheio e outro nela, ele está no cheio, e baixo + pulo pula.
+  if (dy > 0 && !p.descendo) for (const b of blocos) if (b.vazada && pesAntes <= b.y + FIO && toca(b)) { p.y = b.y - altura; bateu.chao = bateu.vazada = true; }
   return bateu;
 };
 // fim: blocos
@@ -103,6 +117,33 @@ function testar() {
       for (let i = 0; i < hz; i++) passo(w.p, { ...NADA, direcao }, dt, w.mover);
       conferir(w.p.x === x && w.p.noChao, `parede a ${hz} Hz: parou em ${w.p.x}, e não em ${x}`);
     }
+    // Plataforma vazada 48 px acima do chão: atravessa subindo e andando, pousa nela, e só desce com baixo + pulo.
+    const PULA = { direcao: 0, apertou: true, segura: true }, DESCE = { ...PULA, baixo: true }, rodar = (q, entrada, segundos, depois = { ...entrada, apertou: false }) => { let topo = q.p.y; for (let i = 0; i < Math.round(segundos * hz); i++) { passo(q.p, i ? depois : entrada, dt, q.mover); topo = Math.min(topo, q.p.y); } return topo; };
+    const vazada = { x: -40, y: -48, l: 96, a: 4, vazada: true }, v = novo([...chao, vazada]);
+    const topo = rodar(v, PULA, 1);
+    conferir(perto(-32 - topo, 72, 0.6) && v.p.y === -80 && v.p.noChao, `pulou por baixo da plataforma vazada a ${hz} Hz: subiu ${(-32 - topo).toFixed(1)} px e parou em ${v.p.y}, esperado 72 e -80`);
+    rodar(v, { ...NADA, baixo: true }, 0.5); conferir(v.p.y === -80, `caiu da plataforma vazada só com baixo, a ${hz} Hz`);
+    const sobe = rodar(v, DESCE, 0.6); conferir(v.p.y === -32 && v.p.noChao && sobe >= -80, `baixo + pulo na plataforma vazada a ${hz} Hz: parou em ${v.p.y}, esperado -32, sem subir`);
+    conferir(rodar(v, DESCE, 0.3) < -90, `baixo + pulo no chão cheio deixou de pular, a ${hz} Hz`);
+    const lado = novo([...chao, { x: 40, y: -20, l: 30, a: 4, vazada: true }]); rodar(lado, { ...NADA, direcao: 1 }, 0.6);
+    conferir(lado.p.x > 70 && lado.p.y === -32, `a plataforma vazada barrou quem vinha andando, a ${hz} Hz: parou em ${lado.p.x.toFixed(0)}`);
+    const meio = novo([...chao, { x: 8, y: -48, l: 60, a: 48 }, { x: -60, y: -48, l: 68, a: 4, vazada: true }]); Object.assign(meio.p, { x: 0, y: -81 }); rodar(meio, NADA, 0.2);
+    conferir(meio.p.y === -80 && rodar(meio, DESCE, 0.3) < -140, `com um pé no bloco cheio e outro na vazada, baixo + pulo devia pular, a ${hz} Hz`);
+    const escada = novo([...chao, vazada, { ...vazada, y: -96 }]); Object.assign(escada.p, { y: -129 }); rodar(escada, NADA, 0.2); rodar(escada, DESCE, 0.5);
+    conferir(escada.p.y === -80, `ao descer de uma vazada, a de baixo não segurou, a ${hz} Hz: parou em ${escada.p.y}, esperado -80`);
+    // Queda na velocidade máxima, de 24 alturas diferentes, em uma plataforma de 2 px: segura, enquanto o corpo for mais alto que o passo.
+    const segurou = (altura, vazada) => Array.from({ length: 24 }, (_, k) => { const q = novoPersonagem(0, -900 - k), m = moverEmBlocos([{ x: -50, y: 0, l: 100, a: 2, vazada }], 16, altura); for (let i = 0; i < hz * 2 && !q.noChao; i++) passo(q, NADA, dt, m); return q.noChao; });
+    conferir([...segurou(32, true), ...segurou(32, false)].every(Boolean), `a queda atravessou uma plataforma fina a ${hz} Hz`);
+    if (hz === 30) conferir(segurou(16, true).includes(false), 'o texto diz que um corpo de 16 px pode atravessar a plataforma fina a 30 Hz');
+    // Bloco 20 px acima da cabeça. A quina: com 3 px por baixo dele, o personagem desvia e sobe tudo; com 6, bate a cabeça.
+    for (const [cobre, x, altura, caso] of [[3, 3, 72, 'a quina não deixou passar'], [6, 0, 20, 'a quina deixou passar demais']]) for (const de of [-1, 1]) {
+      const q = novo([...chao, { x: de < 0 ? cobre - 40 : 16 - cobre, y: -72, l: 40, a: 20 }]), foi = -32 - rodar(q, PULA, 0.4);
+      conferir(perto(foi, altura, 0.6) && perto(q.p.x, -de * x, 1e-6), `${caso} a ${hz} Hz, com ${cobre} px de cabeça sob o bloco: subiu ${foi.toFixed(1)} px e andou ${q.p.x.toFixed(1)}`);
+    }
+    const fresta = novo([...chao, { x: -60, y: -72, l: 58, a: 20 }, { x: 14, y: -72, l: 60, a: 20 }]);
+    conferir(perto(-32 - rodar(fresta, PULA, 0.4), 72, 0.6) && fresta.p.x === -2, `não entrou pela fresta da largura do corpo, a ${hz} Hz: x ${fresta.p.x}`);
+    const viga = [...chao, { x: 6, y: -72, l: 8, a: 20 }], larga = novo(viga); larga.mover = moverEmBlocos(viga, 16, 32, 14); rodar(larga, PULA, 0.4);
+    conferir(larga.p.x === -10, `com saída dos dois lados, a quina devia escolher a mais perto, a ${hz} Hz: x ${larga.p.x}, esperado -10`);
   }
   if (!process.exitCode) console.log('ok');
 }

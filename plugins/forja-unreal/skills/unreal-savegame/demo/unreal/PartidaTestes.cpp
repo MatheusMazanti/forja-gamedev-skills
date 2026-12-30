@@ -73,12 +73,13 @@ bool FFilaTeste::RunTest(const FString& Parameters)
     int32 AoMesmoTempo = 0;
     for (int32 i = 0; i < 20; i++) { F.Pedir(EPassoDoDisco::Gravar, TEXT("um")); AoMesmoTempo += F.Comecar() ? 1 : 0; } // 20 cliques em um segundo, com o disco parado no primeiro
     TestEqual(TEXT("duas gravações ao mesmo tempo"), AoMesmoTempo, 1);
+    TestTrue(TEXT("com o disco ocupado, o pedido precisa levar uma cópia"), F.Ocupada());
     int32 Gravacoes = 1;
     F.Terminar(true);
     TestFalse(TEXT("avisou que acabou com gravação na espera"), F.Acabou(bTudoCerto));
     while (F.Comecar()) { Gravacoes++; F.Terminar(true); }
     TestEqual(TEXT("20 cliques são a gravação em curso e mais uma"), Gravacoes, 2);
-    TestTrue(TEXT("não avisou que acabou"), F.Acabou(bTudoCerto) && bTudoCerto);
+    TestTrue(TEXT("não avisou que acabou"), F.Acabou(bTudoCerto) && bTudoCerto && !F.Ocupada());
     TestFalse(TEXT("avisou duas vezes"), F.Acabou(bTudoCerto));
 
     // Checkpoint, "Salvar e sair", apagar outro slot e a lista: cada um na sua vez.

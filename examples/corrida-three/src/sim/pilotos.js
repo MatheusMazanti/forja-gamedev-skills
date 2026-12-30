@@ -7,9 +7,11 @@ const em = (lista, s) => { const f = ((s / PISTA.passo) % PISTA.n + PISTA.n) % P
 /** Persegue um ponto à frente na linha ideal e respeita a velocidade de cada curva. habilidade: 1 é o limite do pneu com pouca folga. */
 export function pilotar(c, { habilidade = 0.95, desvio = 0 } = {}) {
   const v = Math.hypot(c.vx, c.vz), frente = 5 + v * 0.38, [x, z] = ponto(c.s + frente, limitar(em(LINHA.lado, c.s + frente) + desvio, 5.2));
-  const falta = giroCurto(Math.atan2(z - c.z, x - c.x) - c.ang), roda = Math.atan((2 * CARRO.entreEixos * Math.sin(falta)) / frente) * (1 + (v * v) / 520); // o pneu escorrega: em alta, pede mais volante
+  // o pneu escorrega: em alta, pede mais volante
+  const falta = giroCurto(Math.atan2(z - c.z, x - c.x) - c.ang), roda = Math.atan((2 * CARRO.entreEixos * Math.sin(falta)) / frente) * (1 + (v * v) / 520);
   const limite = em(LINHA.vel, c.s + v * 0.12) * habilidade * (1 - 0.18 * agua(c.s + v * 0.5, c.lado));
-  return { direcao: limitar(roda / estercoEm(v), 1), gas: v < limite ? Math.min(1, (limite - v) * 0.5 + 0.2) : 0, freio: v > limite + 0.6 ? Math.min(1, (v - limite) * 0.35) : 0, mao: false };
+  return { direcao: limitar(roda / estercoEm(v), 1), gas: v < limite ? Math.min(1, (limite - v) * 0.5 + 0.2) : 0,
+    freio: v > limite + 0.6 ? Math.min(1, (v - limite) * 0.35) : 0, mao: false };
 }
 
 /** Puxa o freio de mão nas curvas longas e segura o ângulo: é ele que prova que derrapar compensa. */

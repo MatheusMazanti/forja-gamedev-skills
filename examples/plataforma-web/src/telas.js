@@ -50,14 +50,18 @@ export class Telas {
   get botoes() { return [...this.aberta.querySelectorAll('button')].filter((b) => b.offsetParent); }
   andar(quanto) { const bs = this.botoes, i = bs.indexOf(document.activeElement); bs[(i + quanto + bs.length) % bs.length].focus(); }
   /** Clicar no cenário tira o foco do botão. Aí vale o primeiro, que é o de seguir adiante. */
-  confirmar() { const bs = this.botoes; (bs.find((b) => b === document.activeElement) ?? bs[0]).click(); }
+  confirmar() { if (this.aberta.inert) return; const bs = this.botoes; (bs.find((b) => b === document.activeElement) ?? bs[0]).click(); }
 
   /** Durante o jogo: só moedas e tempo. Escreve na página apenas quando o texto muda. */
   placar(moedas, tempo) {
     const novo = { moedas: String(moedas), relogio: relogio(tempo) };
     for (const k in novo) if (novo[k] !== this.mostrado[k]) $(k).textContent = this.mostrado[k] = novo[k];
   }
-  final(resultado) { this.resultado = resultado; this.contar(); this.abrir('fim'); }
+  /** Quem chega em casa pulando não pode apertar "de novo" sem ver o resultado: a tela só responde depois de um instante. */
+  final(resultado) {
+    this.resultado = resultado; this.contar(); this.abrir('fim');
+    this.aberta.inert = true; setTimeout(() => { this.aberta.inert = false; this.botoes[0].focus(); }, 700);
+  }
   contar() {
     const { tempo, melhor, recorde, moedas, total, sustos } = this.resultado;
     $('r-tempo').textContent = relogio(tempo); $('r-melhor').textContent = relogio(melhor);

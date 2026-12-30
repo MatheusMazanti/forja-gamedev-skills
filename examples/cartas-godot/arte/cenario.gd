@@ -40,7 +40,7 @@ func _draw() -> void:
 	Gravura.massa(self, terra, Gravura.TINTA)
 	for k in int(size.x / 7): # talhos soltos no chão, mais raros para baixo
 		var p := Vector2(sorte.randf() * size.x, chao + 8 + pow(sorte.randf(), 1.7) * (size.y - chao))
-		Gravura.talho(self, p, p + Vector2(sorte.randf_range(14, 44), sorte.randf_range(-2, 2)), 2.6, Color(papel, 0.34))
+		Gravura.talho(self, p, p + Vector2(sorte.randf_range(14, 44), sorte.randf_range(-2, 2)), 2.6, Color(papel, 0.24))
 
 func _roda(centro: Vector2, raio: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()

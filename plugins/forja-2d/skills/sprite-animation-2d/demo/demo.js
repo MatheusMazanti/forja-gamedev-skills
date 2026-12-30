@@ -1,6 +1,7 @@
 // Um golpe de espada em pixel art, com cada quadro recortado rente ao desenho, como sai do Aseprite com --trim.
 // Em cima ele olha para a direita; embaixo, para a esquerda. O antes centraliza o recorte; o depois usa a âncora. A folha é a mesma.
 import { lerAseprite, desenhar } from '../scripts/sprite.mjs';
+import { medir, conferir, painel } from './desenho-demo.js'; // o desenho por código, de references/desenho-por-codigo.md
 
 export const meta = { legendaAntes: 'recorte centralizado', legendaDepois: 'pela âncora do pé' };
 
@@ -112,6 +113,7 @@ export function apply(ctx, estado) {
   montar(estado, (g, q, x, y, espelhado) => desenhar(g, estado.atlas, q, estado.ancora, x, y, { espelhado }));
 }
 
+const medidas = [];
 /** Dois quadros colados, branco e vermelho, desenhados com suavização e escala quebrada: quanto do vizinho aparece no quadro branco. */
 export function measure() {
   const vermelhos = (espaco) => {
@@ -126,6 +128,8 @@ export function measure() {
     for (let i = 0; i < px.length; i += 4) n += px[i + 1] < 230;
     return n;
   };
+  if (medidas.length) return { sangriaColado: vermelhos(0), sangriaComEspaco: vermelhos(2), ...medidas[0] };
+  medidas.push({ desenho: medir(), paineis: { 'desenho-por-codigo': painel() } }); // não depende do antes e do depois: mede uma vez
   return { sangriaColado: vermelhos(0), sangriaComEspaco: vermelhos(2) };
 }
 
@@ -145,5 +149,6 @@ export function check({ antes, depois, pxAntes, pxDepois, width, height }) {
     { nome: 'o pé cai na marca nos dois lados e em todos os quadros', ok: pior(d) < 0.6, detalhe: `pior desvio ${pior(d).toFixed(1)} px` },
     { nome: 'centralizando o recorte, o pé anda', ok: pior(a) > 5, detalhe: txt(a) },
     { nome: 'a cor do quadro vizinho só vaza na folha sem espaço', ok: antes.sangriaColado > 20 && depois.sangriaComEspaco === 0, detalhe: `${antes.sangriaColado} e ${depois.sangriaComEspaco} pixels` },
+    ...conferir(depois),
   ];
 }

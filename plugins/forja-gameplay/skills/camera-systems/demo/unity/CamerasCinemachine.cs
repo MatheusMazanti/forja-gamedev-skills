@@ -47,8 +47,13 @@ public static class CamerasCinemachine
         return cam;
     }
 
-    /// fase: um Collider2D com o contorno da fase. A tela não passa dele.
-    public static CinemachineCamera DeLado(Transform personagem, Collider2D fase)
+    /// Segundos de Lookahead para a tela mostrar `fracao` dela a mais à frente, com o personagem na velocidade máxima.
+    /// O amortecimento come `amortecer` segundos, e a zona morta, metade dela.
+    public static float OlharAFrente(float fracao, float tela, float zonaMorta, float velocidade, float amortecer)
+        => amortecer + (fracao + zonaMorta / 2f) * tela / velocidade;
+
+    /// fase: um Collider2D com o contorno da fase. A tela não passa dele. velocidade: a máxima do personagem, em unidades por segundo.
+    public static CinemachineCamera DeLado(Transform personagem, Collider2D fase, float velocidade = 6f)
     {
         CinemachineCamera cam = Nova("Câmera de lado", personagem);
         cam.Lens.OrthographicSize = 5f;
@@ -57,7 +62,8 @@ public static class CamerasCinemachine
         enquadrar.Damping = new Vector3(Damping(0.2f), Damping(0.4f), 0f);
         // Em fração da tela: 1,6 de 17,8 unidades de largura, e 4,5 de 10 de altura, para o pulo não mexer a câmera.
         enquadrar.Composition.DeadZone = new ScreenComposerSettings.DeadZoneSettings { Enabled = true, Size = new Vector2(0.09f, 0.45f) };
-        enquadrar.Lookahead = new LookaheadSettings { Enabled = true, Time = 0.4f, Smoothing = 5f, IgnoreY = true };
+        float aFrente = OlharAFrente(0.13f, 17.8f, 0.09f, velocidade, 0.2f); // 0,72 s a 6 unidades/s; o campo vai até 1
+        enquadrar.Lookahead = new LookaheadSettings { Enabled = true, Time = Mathf.Min(1f, aFrente), Smoothing = 5f, IgnoreY = true };
         cam.gameObject.AddComponent<CinemachineConfiner2D>().BoundingShape2D = fase;
         return cam;
     }

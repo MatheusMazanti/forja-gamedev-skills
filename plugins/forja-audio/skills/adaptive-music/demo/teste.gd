@@ -66,6 +66,14 @@ func jogar_ate_virar(trecho: Trilha.Trecho) -> void:
 		await jogar(0.02)
 	await jogar(0.3)
 
+## Mistura um som direto, sem passar pelo barramento, e guarda em `som`.
+func gravar_direto(faixa: AudioStream, segundos: float) -> void:
+	var leitura := faixa.instantiate_playback()
+	leitura.start()
+	som.clear()
+	for quadro in leitura.mix_audio(1.0, int(segundos * taxa)):
+		som.append(quadro.x)
+
 ## Amplitude de uma frequência no trecho que começa em t.
 func nivel(hz: float, t: float, duracao := PASSO) -> float:
 	var a := 0.0
@@ -124,8 +132,8 @@ func _initialize() -> void:
 	OS.add_logger(avisos)
 	var cru := importar(false)
 	var pronto := importar(true)
-	exigir(cru.bpm == 0.0 and not cru.loop and pronto.bpm == 120.0 and pronto.beat_count == 32 and pronto.bar_beats == 4 and pronto.loop,
-		"as linhas do .import chegam ao arquivo que o jogo carrega", "BPM %.0f, %d batidas, compasso de %d, loop %s; sem elas, BPM %.0f" % [pronto.bpm, pronto.beat_count, pronto.bar_beats, pronto.loop, cru.bpm])
+	exigir(cru.bpm == 0.0 and not cru.loop and pronto.bpm == 120.0 and pronto.beat_count == 32 and pronto.bar_beats == 4 and pronto.loop and pronto.loop_offset > 0.0,
+		"as linhas do .import chegam ao arquivo que o jogo carrega", "BPM %.0f, %d batidas, compasso de %d, loop %s a partir de %.0f s; sem elas, BPM %.0f" % [pronto.bpm, pronto.beat_count, pronto.bar_beats, pronto.loop, pronto.loop_offset, cru.bpm])
 
 	var posicoes := []
 	for batidas in [0, 4]: # 4 batidas são 1 s, a metade do arquivo
@@ -137,9 +145,34 @@ func _initialize() -> void:
 		posicoes.append(leitura.get_playback_position())
 	exigir(posicoes[0] > 1.4 and absf(posicoes[1] - 0.5) < 0.05, "beat_count diz onde o loop recomeça", "depois de 1,5 s, a música está em %.2f s sem ele e em %.2f s com 4 batidas" % posicoes)
 
+	# cauda.ogg tem duas voltas de 1 s. A última nota de cada uma (800 Hz) dura 0,7 s além do fim. O loop fecha em 2 s.
+	taxa = AudioServer.get_mix_rate()
+	var volta_em := pronto.loop_offset / (pronto.beat_count * 60.0 / pronto.bpm) # importar.ini manda voltar ao meio do arquivo
+	var caudas := []
+	for parte in [0.0, volta_em]:
+		var faixa := _ogg("cauda")
+		faixa.loop_offset = parte * 2.0
+		gravar_direto(faixa, 2.5)
+		caudas.append(nivel(800, 2.03, 0.05))
+	exigir(caudas[0] < 0.005 and caudas[1] > 0.05, "a cauda da última nota atravessa a emenda", "800 Hz logo depois do loop: %.4f voltando ao começo e %.4f voltando à segunda volta" % caudas)
+
+	var revezando := []
+	for x in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		var par := AudioStreamSynchronized.new()
+		par.stream_count = 2
+		par.set_sync_stream(0, _wav(300, 1.0, true))
+		par.set_sync_stream(1, _wav(500, 1.0, true))
+		Trilha.revezar(par, 0, 1, x)
+		gravar_direto(par, 0.5)
+		revezando.append(Vector2(nivel(300, 0.2, 0.1), nivel(500, 0.2, 0.1)))
+	var maior := 0.0
+	for v in revezando:
+		maior = maxf(maior, absf(linear_to_db(v.length() / revezando[0].length())))
+	exigir(maior < 0.5 and revezando[4].x < 0.001 and revezando[0].y < 0.001, "revezar duas camadas não muda o volume geral", "varia %.1f dB; no meio, cada uma fica em %.1f dB" % [maior, linear_to_db(revezando[2].x / revezando[0].x)])
+	som.clear()
+
 	captura.buffer_length = 2.0
 	AudioServer.add_bus_effect(0, captura)
-	taxa = AudioServer.get_mix_rate()
 	await process_frame # em _initialize a árvore ainda não está ativa
 
 	tocar(_ogg("base"), _ogg("perigo"), _ogg("combate"), _wav(990, 0.5, false))

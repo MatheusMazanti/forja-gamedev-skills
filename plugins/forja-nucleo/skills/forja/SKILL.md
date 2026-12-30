@@ -8,7 +8,7 @@ metadata:
 
 # Forja
 
-Este é o índice da biblioteca. Leia o pedido, ache a linha certa, abra de uma a três skills e trabalhe. Abrir dez de uma vez enche o contexto e piora o resultado.
+Este é o índice da biblioteca. Leia o pedido, ache a linha certa, abra de uma a três skills e trabalhe. Abrir dez de uma vez enche o contexto e piora o resultado. Um jogo inteiro passa por umas vinte, em etapas de até três: o caminho está pronto abaixo.
 
 O código de Godot e de web das skills roda nos testes da biblioteca. O de Unity e Unreal não foi executado no editor, nem o de Roblox no Studio: confirme na sua versão.
 
@@ -28,7 +28,7 @@ O código de Godot e de web das skills roda nos testes da biblioteca. O de Unity
 1. **Descubra a engine pelos arquivos,** na tabela abaixo, antes de perguntar.
 2. **Descubra o ponto em que o projeto está.** Rode o jogo, ou leia a cena principal.
 3. **Siga a ordem de dependência:** divertido → funciona → bonito → rápido → publicado. Não embeleze o que ainda não segura 2 minutos de jogo.
-4. **Escolha até 3 skills** e diga quais.
+4. **Escolha até 3 skills por vez** e diga quais. Acabou uma etapa, escolha as da próxima.
 5. **Abra só o código da engine do projeto.** Quando a skill tem `references/unity.md`, `unreal.md`, `godot.md` ou `web.md`, leia o `SKILL.md` e o arquivo da engine, e nenhum dos outros.
 6. **Não há código para a sua engine?** Use a técnica, a ordem e os números, escreva o código da engine e diga à pessoa que essa parte não foi testada pela Forja.
 7. **Aplique uma por vez,** com prova (`agent-build-loop`).
@@ -45,9 +45,26 @@ O código de Godot e de web das skills roda nos testes da biblioteca. O de Unity
 | `package.json` com `phaser`, ou `phaser.min.js` no HTML | Phaser | `phaser-workflow` | `references/web.md` |
 | `package.json` com `pixi.js`, ou só um `index.html` | web em 2D | `game-architecture` | `references/web.md` |
 | `*.project.json` do Rojo, `*.rbxl` ou `*.server.luau` | Roblox | `roblox-workflow` | nenhuma: o código está em `assets/projeto` dela |
-| nada disso | ainda não há engine | `engine-choice` | |
+| nada disso | ainda não há engine | `engine-choice`; para web 2D pequeno, o caminho abaixo | |
 
 O plugin oficial da engine soma com a Forja: ele cuida do editor e dos pacotes, e a Forja, da técnica. O `unity-workflow` e o `unreal-workflow` dizem qual instalar.
+
+## Jogo web pequeno, do zero ao publicado
+
+Para jogo 2D no navegador, sem biblioteca, com uma fase ou uma partida curta. Uma etapa por vez: abra as skills dela, leia só o que a tabela diz e passe à seguinte quando a última coluna for verdade. Com Phaser, a etapa 1 é `phaser-workflow`.
+
+| Etapa | Abra, nesta ordem | Leia só | Passe adiante quando |
+|---|---|---|---|
+| 1. Começo | `genre-recipes` → `game-architecture` | a ficha do gênero → `references/web.md`, e copie o jogo pronto com `scripts/comecar.mjs` | o exemplo abre no computador e no celular |
+| 2. A regra | `core-loop` → `character-controller`, se há pulo | *Como fazer*, 1 a 4 → `references/web.md` | jogar com formas lisas segura 2 minutos |
+| 3. A fase | `level-design` → `tilemaps` | *Como fazer*, 1 a 3 → `references/web.md` | há começo, meio e fim |
+| 4. A prova | `automated-playtest` → `difficulty-balance` | *Script* → *Como fazer*, 1 a 4 | um robô termina o jogo, e outro, distraído, perde |
+| 5. A sensação | `camera-systems` → `game-feel` → `audio-synthesis` | `references/web.md` das duas → *Efeito com nota* | cada ação responde na tela e no som |
+| 6. A cara | `lighting-2d` → `sprite-animation-2d` → `sound-mix` | *Como fazer*, 1 a 4 → `references/web.md` → *Web Audio* | uma captura pequena mostra quem é o herói e o que mata |
+| 7. Quem chega | `onboarding-tutorial` → `game-ui` → `accessibility` | *Como fazer* → `references/web.md` → *Essencial* | alguém joga até o fim sem você falar |
+| 8. No ar | `web-publish` → `human-playtest` | *Como fazer* → *Como fazer* e *Perguntas* | o link abre no celular de outra pessoa |
+
+Entrada, recorde e pausa já vêm no jogo pronto da etapa 1: só abra `input-handling` para controle e troca de teclas, e `save-system` para guardar mais que recorde e opções. Se engasgar em qualquer etapa, `performance-triage`. Texto em dois idiomas pede `localization` na etapa 7.
 
 ## Caminhos prontos
 
@@ -90,7 +107,7 @@ Por plataforma:
 | Unreal | `unreal-workflow` → a skill do sistema, com `references/unreal.md` |
 | Celular | `input-handling` (toque) → `game-ui` (escala e área segura) → `performance-triage` → `mobile-release` |
 | Online com outras pessoas | `multiplayer-netcode` → na Unity, `unity-netcode`; na Unreal, `unreal-replication` → `fixed-timestep` |
-| Navegador | `threejs-workflow` (3D) ou `phaser-workflow` (2D) → `web-publish` → `tree-shaking` |
+| Navegador | `threejs-workflow` (3D), `phaser-workflow` (2D) ou `game-architecture` (2D sem biblioteca) → `web-publish` → `tree-shaking` |
 | Roblox | `roblox-workflow` → `monetization-iap` → `age-rating-compliance` |
 | VR e AR | `xr-games` → `performance-triage` → `physics-fundamentals` |
 

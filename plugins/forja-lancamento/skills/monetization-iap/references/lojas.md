@@ -34,11 +34,12 @@ Lido no código ou na lista de mudanças de cada pacote, em 30/12/2026. O "plugi
 
 Páginas abertas em 30/12/2026.
 
-**Três enganos que comem uma tarde:**
+**Quatro enganos que comem uma tarde:**
 
 - Na trilha de teste da Google, quem **não** é *license tester* [paga de verdade](https://developer.android.com/google/play/billing/test/setup).
 - O nome do pacote do teste precisa ser o que está no Play Console, e a conta de teste é a que baixou o app.
 - Produto recém-criado ou mudado leva [até 1 hora](https://developer.apple.com/documentation/storekit/testing-in-app-purchases-with-sandbox) para aparecer no sandbox da Apple. Produto que nunca aparece costuma ser contrato de apps pagos sem aceite.
+- **App ainda não publicado:** a App Store Server API de produção responde **401** com a chave certa, e só o sandbox funciona. São [relatos no fórum da Apple](https://developer.apple.com/forums/thread/711801) (busca); não achamos página oficial. `lojaApple` tenta os dois ambientes. Se os dois respondem 401, aí é a chave.
 
 ## Comissão
 

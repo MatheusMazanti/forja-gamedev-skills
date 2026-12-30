@@ -2,6 +2,8 @@
 
 **Prova:** compila e a lógica foi testada; não rodou no editor (não executado aqui; confirme na sua versão). Escrito para a Unreal 5.9. Todos os nomes usados existem na 5.9; em uma 5.x mais velha, o compilador diz o que falta.
 
+Além da lógica, os arquivos abaixo rodam sem mudança em um motor de mentira da Forja, que imita a regra da engine em cada ponto: gravação que demora, duas threads, disco cheio, fase que não abre, célula que sai e volta, item sem chão, sala repetida, versão velha e jogo empacotado. O que ele não prova: que a engine de verdade segue a regra imitada. Isso é o que se confere no editor.
+
 | Arquivo | O que faz |
 |---|---|
 | `EstadoDaPartida.h` | o que se guarda de cada ator e do jogador, e as regras: quem sumiu não volta, quem nasceu no jogo é criado de novo, e o disco atende um pedido por vez |
@@ -157,6 +159,9 @@ struct FFilaDoDisco
         bGravou = bFalhou = false;
         return true;
     }
+
+    /** Com um pedido em curso, o próximo só anda depois. */
+    bool Ocupada() const { return bOcupada; }
 
     /** Outra partida está na espera: o que se gravar agora iria para o slot errado. */
     bool VaiTrocar() const { return Espera.ContainsByPredicate([](const FPassoDoDisco& P) { return P.Qual == EPassoDoDisco::Comecar || P.Qual == EPassoDoDisco::Carregar; }); }
@@ -456,12 +461,14 @@ private:
     void AoFalharAViagem(UWorld* Mundo, ETravelFailure::Type Motivo, const FString& Texto);
     void IrParaOFundo();
     void Fotografar();
+    FAtorSalvo FotoDe(const UIdDeSave& Quem) const;
     void SeguirOChao();
     void Segurar(bool bSegura);
     bool TrocandoDePartida() const;
 
     UPROPERTY() TObjectPtr<UPartidaSalva> Atual;
     UPROPERTY() TObjectPtr<UPartidaSalva> Anterior; // volta a valer se a fase da nova não abrir
+    UPROPERTY() TObjectPtr<UPartidaSalva> NaEspera; // o que o próximo Gravar da fila leva para o disco
     UPROPERTY() TObjectPtr<UListaDeSaves> Lista;
     TMap<FGuid, TWeakObjectPtr<UIdDeSave>> Vivos;
     TMap<FGuid, FTransform> ComChao;      // o último lugar firme de quem nasceu durante o jogo
@@ -600,7 +607,9 @@ void UPartida::Gravar()
         AoTerminar.Broadcast(EResultadoDoSave::NaoGravou);
         return;
     }
-    Fotografar(); // já, e não quando chegar a vez: até lá, a fase pode ter fechado
+    Fotografar();
+    // Com o disco ocupado, este pedido espera, e o jogo continua. A cópia guarda tudo do mesmo instante: sem ela, iriam as moedas de depois com o baú ainda cheio.
+    NaEspera = Fila.Ocupada() ? DuplicateObject<UPartidaSalva>(Atual, this) : Atual.Get();
     Fila.Pedir(EPassoDoDisco::Gravar, Slot);
     Andar();
 }
@@ -610,7 +619,7 @@ void UPartida::Andar()
     while (Fila.Comecar())
     {
         const FPassoDoDisco P = Fila.Agora;
-        if (P.Qual == EPassoDoDisco::Gravar) { Escrever(Atual, P.Slot); return; } // segue em AoEscrever
+        if (P.Qual == EPassoDoDisco::Gravar) { Escrever(NaEspera, P.Slot); return; } // segue em AoEscrever
         if (P.Qual == EPassoDoDisco::Lista) { Escrever(Lista, ArquivoDaLista); return; }
         if (P.Qual == EPassoDoDisco::Apagar) { ApagarDoDisco(P.Slot); UListaDeSaves::Esquecer(Lista->Slots, P.Slot); Fila.Pedir(EPassoDoDisco::Lista); }
         if (P.Qual == EPassoDoDisco::Comecar) { UPartidaSalva* Nova = NovoSave<UPartidaSalva>(); Nova->Jogador.Fase = P.Fase; Trocar(Nova, P.Slot); }
@@ -641,6 +650,7 @@ void UPartida::IrParaOFundo()
     if (Slot.IsEmpty() || TrocandoDePartida() || Fila.VaiTrocar()) { return; }
     if (Tarefa.IsValid()) { Tarefa.Wait(); } // duas gravações ao mesmo tempo escolheriam o mesmo arquivo
     Fotografar();
+    NaEspera = DuplicateObject<UPartidaSalva>(Atual, this); // se há um pedido na fila, ele passa a levar esta
     TArray<uint8> Bytes;
     if (!UGameplayStatics::SaveGameToMemory(Atual, Bytes) || !GravarBytes(Slot, Bytes)) { AoTerminar.Broadcast(EResultadoDoSave::NaoGravou); return; }
     AnotarNaLista(Slot);
@@ -707,12 +717,20 @@ void UPartida::AoFalharAViagem(UWorld* Mundo, ETravelFailure::Type Motivo, const
 
 void UPartida::Fotografar()
 {
-    for (const auto& Par : Vivos) { if (const UIdDeSave* Quem = Par.Value.Get()) { Atual->Estado.Guardar(FaseDe(*Quem->GetOwner()), Par.Key, Quem->Fotografar()); } }
+    for (const auto& Par : Vivos) { if (const UIdDeSave* Quem = Par.Value.Get()) { Atual->Estado.Guardar(FaseDe(*Quem->GetOwner()), Par.Key, FotoDe(*Quem)); } }
     Atual->Versao = FVersaoDaPartida::Atual;
     const APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0);
     if (!Corpo) { return; } // no menu e na saída do jogo não há corpo: vale o último lugar conhecido
     const UPawnMovementComponent* Pernas = Corpo->GetMovementComponent();
     Atual->Jogador.Anotar(FaseDe(*this), Corpo->GetActorTransform(), !Pernas || !Pernas->IsFalling());
+}
+
+// Quem ficou sem chão já pode ter caído um pouco. Vale o último lugar firme: no de agora, ele voltaria enterrado.
+FAtorSalvo UPartida::FotoDe(const UIdDeSave& Quem) const
+{
+    FAtorSalvo Foto = Quem.Fotografar();
+    if (Quem.NasceuNoJogo() && !TemChao(*GetWorld(), Foto.Lugar.GetLocation())) { if (const FTransform* Firme = ComChao.Find(Quem.GetId())) { Foto.Lugar = *Firme; } }
+    return Foto;
 }
 
 void UPartida::ChegarNaFase()
@@ -753,9 +771,7 @@ void UPartida::SeguirOChao()
     }
     for (UIdDeSave* Quem : SemChao)
     {
-        FAtorSalvo Foto = Quem->Fotografar();
-        if (const FTransform* Firme = ComChao.Find(Quem->GetId())) { Foto.Lugar = *Firme; } // ele já pode ter caído um pouco
-        Atual->Estado.Guardar(Fase, Quem->GetId(), Foto);
+        Atual->Estado.Guardar(Fase, Quem->GetId(), FotoDe(*Quem));
         Vivos.Remove(Quem->GetId()); // antes de destruir: Sair entenderia que o item foi gasto
         Quem->GetOwner()->Destroy();
     }
@@ -882,7 +898,7 @@ O `Serialize` só existe aqui por causa da troca de sacos para moedas. Ator sem 
 3. Não precisa mexer nas fases que já existem. No editor, o componente lê o GUID na hora; no jogo empacotado, ele foi copiado no cozimento.
 4. No *Event BeginPlay* do *Game Mode*, chame *Partida > Chegar Na Fase*. Logo depois, leia *Get Partida > Progresso* e entregue vida, moedas e itens ao jogador.
 5. No mapa do menu, deixe *Default Pawn Class* em *None* no *Game Mode*: sem corpo, a partida sabe que não está em uma fase. Ponha um botão por slot, com *Comecar* ou *Carregar*. O *Continuar* usa o primeiro de *Get Slots*. Ligue *Ao Terminar* no aviso da tela: gravação que falhou, save que não abriu e fase que não existe passam por ele.
-6. No checkpoint, chame *Gravar*. Em *Salvar e sair*, chame *Gravar* e espere *Ao Terminar*. Ele dispara uma vez, quando o save e a lista de slots estão no disco e não falta nada. *Gravou*: feche. *NaoGravou*: pergunte antes de fechar.
+6. No checkpoint, chame *Gravar*. Em *Salvar e sair*, chame *Gravar* e espere *Ao Terminar*. Ele dispara uma vez, quando o save e a lista de slots estão no disco e não falta nada. *Gravou*: feche. *NaoGravou*: pergunte antes de fechar. Quem fecha a janela antes do aviso perde o que está na fila, e o save novo pode ficar no disco sem aparecer no menu.
 7. *Play* direto em uma fase, sem passar pelo menu, grava no slot `teste_do_editor`. Para abrir esse save, entre pelo menu: ele aparece na lista. No jogo empacotado, sem slot, *Gravar* avisa *NaoGravou*.
 
 No jogador, não ponha o `UIdDeSave`: quem cria o corpo dele é o *Game Mode*, e ele seria criado duas vezes. A partida já guarda o lugar, e só com o pé no chão: quem grava no meio de um pulo volta ao último lugar firme. Vida, moedas e itens vão em `FProgresso`, no `PartidaSalva.h`: troque os campos pelos do seu jogo e escreva neles quando mudarem. Os valores de quem começa entram em `UPartida::Andar`, no passo `Comecar`, e não no valor inicial do campo.
@@ -908,6 +924,7 @@ Três cuidados:
 - **Referência entre atores salvos** junta as células dos dois. Guarde o `FGuid` do outro.
 - **O corpo chega antes do chão** quando o save é longe do Player Start. O `ChegarNaFase` para o movimento dele e devolve quando `IsStreamingCompleted` diz que a célula está ativa. Para parar a tela inteira em vez disso, a documentação tem duas chaves, e só a do jogador não basta: *Block on Slow Streaming*, em *World Settings > World Partition Setup > Runtime Partitions*, que vem desligada, e *Streaming Source Should Block On Slow Streaming*, no *Player Controller*.
 - **O item largado acompanha o chão.** Criado sem `Owner`, com `GetWorld()->SpawnActor<AActor>(ClasseDoItem, Lugar)`, ele nasce no nível que nunca sai da memória, e cairia quando a célula saísse de baixo dele. A partida confere quatro vezes por segundo: guarda e tira o item que ficou sem chão, e cria de novo quando a célula volta. Criado com `Owner`, ele nasce no nível do dono, sai com ele e volta do mesmo jeito.
+- **Caixa, veículo e inimigo que vieram na fase** saem da memória com a célula em que você os pôs, e não com a que está embaixo deles. Longe do lugar de origem, ou com *Is Spatially Loaded* desligado, eles podem ficar sem chão e cair, e a partida não segura esses. O que anda longe, crie durante o jogo: um ator gerador na fase, com o `UIdDeSave` e um campo `bJaCriou` marcado `SaveGame`, cria uma vez só, e dali em diante vale a regra do item largado. É prática da área, sem teste aqui.
 - **Sem World Partition, em sub-nível que você mesmo carrega,** não há essa conferência. Largue o item sem `Owner`, e só em chão que não sai.
 
 ## Conferir no editor

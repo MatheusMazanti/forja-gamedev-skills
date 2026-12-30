@@ -61,12 +61,14 @@ private:
     void AoFalharAViagem(UWorld* Mundo, ETravelFailure::Type Motivo, const FString& Texto);
     void IrParaOFundo();
     void Fotografar();
+    FAtorSalvo FotoDe(const UIdDeSave& Quem) const;
     void SeguirOChao();
     void Segurar(bool bSegura);
     bool TrocandoDePartida() const;
 
     UPROPERTY() TObjectPtr<UPartidaSalva> Atual;
     UPROPERTY() TObjectPtr<UPartidaSalva> Anterior; // volta a valer se a fase da nova não abrir
+    UPROPERTY() TObjectPtr<UPartidaSalva> NaEspera; // o que o próximo Gravar da fila leva para o disco
     UPROPERTY() TObjectPtr<UListaDeSaves> Lista;
     TMap<FGuid, TWeakObjectPtr<UIdDeSave>> Vivos;
     TMap<FGuid, FTransform> ComChao;      // o último lugar firme de quem nasceu durante o jogo

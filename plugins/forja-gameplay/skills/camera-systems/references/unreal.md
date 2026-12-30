@@ -179,22 +179,24 @@ private:
 #include "CoreMinimal.h"
 #include "ContasDaCamera.h"
 
-/** Fase vista de lado: zona morta, antecipação na direção do movimento, mola, e corte quando o alvo teleporta. X é o eixo da fase, Y é a altura. */
+/** Fase vista de lado: zona morta, antecipação na direção do movimento, mola, e corte quando o alvo teleporta. Tudo em fração da tela. X é o eixo da fase, Y é a altura. */
 struct FSeguirDeLado
 {
-    float ZonaMorta = 80.f;                      // cm para cada lado, sem mexer a tela
-    float Antecipar = 0.4f, MaisAFrente = 300.f; // s à frente, e o limite em cm
-    float Tempo = 0.2f;                          // s da mola na horizontal
-    float Corte = 3600.f;                        // cm: 2 telas de 18 m
+    float Tela = 1800.f;                 // cm de largura que a câmera mostra
+    float VelocidadeMaxima = 600.f;      // a do personagem, em cm/s
+    float Frente = 0.15f, Morta = 0.02f; // frações da tela: quanto ela olha à frente, e quanto ele anda sem mexê-la
+    float Tempo = 0.3f;                  // s da mola na horizontal
     FAlturaDePouso Vertical;
 
     void Iniciar(const FVector2D& Alvo) { Posicao = Alvo; Mola.Zerar(); Vertical.Iniciar(Alvo.Y); bPronto = true; }
 
     FVector2D Passo(const FVector2D& Alvo, double Velocidade, bool bNoChao, float Dt)
     {
+        const float Corte = 2.f * Tela, ZonaMorta = Morta * Tela, MaisAFrente = Frente * Tela, Antecipar = MaisAFrente / VelocidadeMaxima;
         if (!bPronto || (Alvo - Posicao).Size() > Corte) { Iniciar(Alvo); return Posicao; }
         double Meta = Alvo.X + FMath::Clamp(Velocidade * Antecipar, -static_cast<double>(MaisAFrente), static_cast<double>(MaisAFrente));
         Meta = FMath::Abs(Meta - Posicao.X) <= ZonaMorta ? Posicao.X : Meta - FMath::Sign(Meta - Posicao.X) * ZonaMorta; // só o que passou da zona
+        Meta += Velocidade * Tempo; // a mola fica velocidade × tempo para trás: isto devolve
         return Posicao = FVector2D(Mola.Passo(Posicao.X, Meta, Tempo, Dt), Vertical.Passo(Alvo.Y, bNoChao, Dt));
     }
 
@@ -209,7 +211,7 @@ private:
 |---|---|---|---|
 | Veículo, de 0 a 230 km/h com curva e freada: distância | 6,00 a 7,50 m | igual | igual |
 | Terceira pessoa a 6 m/s: quanto a câmera fica para trás | 80 cm | 85 cm | 88 cm |
-| De lado a 6 m/s: quanto a tela mostra a mais à frente | 50 cm | 45 cm | 42 cm |
+| De lado a 6 m/s, com 18 m de largura: quanto a tela mostra a mais à frente | 2,44 m (14%) | 2,39 m (13%) | 2,36 m (13%) |
 | Parede sai do caminho: tempo até voltar de 1 a 5,5 m, com 6 pedidos | 0,80 s | 0,78 s | 0,78 s |
 
 ## Terceira pessoa
@@ -456,11 +458,15 @@ void UCameraDeLado::GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView
     const ACharacter* Dono = Cast<ACharacter>(GetOwner());
     if (!Dono) { return; }
     const FVector Alvo = Dono->GetActorLocation();
+    Seguir.Tela = 2.f * Distancia * FMath::Tan(FMath::DegreesToRadians(DesiredView.FOV) * 0.5f); // o que a câmera mostra no plano do personagem
+    Seguir.VelocidadeMaxima = Dono->GetCharacterMovement()->MaxWalkSpeed;
     const FVector2D Onde = Seguir.Passo(FVector2D(Alvo.Y, Alvo.Z), Dono->GetVelocity().Y, Dono->GetCharacterMovement()->IsMovingOnGround(), DeltaTime);
     DesiredView.Location = FVector(Alvo.X - Distancia, FMath::Clamp(Onde.X, Min.X, Max.X), FMath::Clamp(Onde.Y, Min.Y, Max.Y));
     DesiredView.Rotation = FRotator::ZeroRotator;
 }
 ```
+
+De lado, a antecipação, a zona morta e o corte são frações da largura que a câmera mostra. Ela e a velocidade máxima saem do próprio ator, então servem a qualquer `Distancia`. `Vertical.Folga` está em cm: um pouco mais que a altura do pulo.
 
 Ponha só uma câmera ativa por ator: com duas, vale a primeira que a engine achar.
 

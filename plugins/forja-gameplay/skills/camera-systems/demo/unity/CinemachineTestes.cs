@@ -14,4 +14,18 @@ public class CinemachineTestes
         for (int i = 0; i < Mathf.RoundToInt(fps * 0.3f); i++) x += (10f - x) * anda;
         Assert.That(x, Is.EqualTo(6.92f).Within(0.1f), "metros de 10 que a Cinemachine anda em 0,3 s");
     }
+
+    // A ordem do CinemachinePositionComposer 3.1: soma a antecipação, tira a zona morta e amortece o resto.
+    [TestCase(30)] [TestCase(60)] [TestCase(144)]
+    public void DeLadoATelaMostraMaisAFrente(int fps)
+    {
+        const float tela = 17.8f, zona = 0.09f, v = 6f;
+        float dt = 1f / fps, anda = 1f - Mathf.Pow(0.01f, dt / CamerasCinemachine.Damping(0.2f)), alvo = 0f, cam = 0f;
+        for (int i = 0; i < fps * 5; i++)
+        {
+            alvo += v * dt;
+            cam += Mathf.Max(0f, alvo + v * CamerasCinemachine.OlharAFrente(0.13f, tela, zona, v, 0.2f) - zona * tela / 2f - cam) * anda;
+        }
+        Assert.That((cam - alvo) / tela, Is.InRange(0.12f, 0.15f), "fração da tela que a Cinemachine mostra a mais à frente");
+    }
 }

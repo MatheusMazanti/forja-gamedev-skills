@@ -6,7 +6,8 @@ export const PADRAO = { volta: null, idioma: null, imagem: 'auto', som: true, mu
 
 /** Só aceita uma volta que faça sentido: o arquivo pode ser de outra versão ou ter sido mexido. */
 export function voltaValida(v) {
-  return !!v && v.tracado === TRACADO && Number.isFinite(v.tempo) && v.tempo > 20 && v.tempo < 600 && Array.isArray(v.traco) && Math.abs(v.traco.length - v.tempo * 10) < 4 && v.traco.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isInteger));
+  if (v?.tracado !== TRACADO || !(v.tempo > 20 && v.tempo < 600) || !Array.isArray(v.traco)) return false;
+  return Math.abs(v.traco.length - v.tempo * 10) < 4 && v.traco.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isInteger));
 }
 export function ler(onde = globalThis.localStorage) {
   let d = {}; try { d = JSON.parse(onde.getItem(CHAVE)) ?? {}; } catch { /* bloqueado ou estragado */ }

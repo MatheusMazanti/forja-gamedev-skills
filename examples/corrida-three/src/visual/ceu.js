@@ -27,7 +27,8 @@ vec3 comNevoa(vec3 cor) {
   return mix(cor, horizonte(d) * .78, 1. - exp(-ar));
 }
 #endif`,
-  opaque_fragment: THREE.ShaderChunk.opaque_fragment + '\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(9.)); // o sol no verniz passaria de mil, e o brilho cobriria a tela\n#ifdef USE_FOG\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\n#endif\n',
+  // O teto de 9: o sol no verniz passaria de mil, e o brilho cobriria a tela.
+  opaque_fragment: THREE.ShaderChunk.opaque_fragment + '\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(9.));\n#ifdef USE_FOG\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\n#endif\n',
 });
 
 export const RUIDO = /* glsl */`
@@ -57,7 +58,8 @@ void main() {
 /** Pinta o céu e o liga à cena. Devolve a luz do sol, com a sombra pronta para acompanhar o carro. */
 export function criarCeu(renderer, scene) {
   const alvo = new THREE.WebGLRenderTarget(2048, 1024, { type: THREE.HalfFloatType, depthBuffer: false });
-  const tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ fragmentShader: CEU, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', depthTest: false }));
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ fragmentShader: CEU,
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', depthTest: false }));
   renderer.setRenderTarget(alvo); renderer.render(tela, new THREE.Camera()); renderer.setRenderTarget(null);
   alvo.texture.mapping = THREE.EquirectangularReflectionMapping; alvo.texture.wrapS = THREE.RepeatWrapping;
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -76,7 +78,7 @@ export function acompanharSombra(sol, x, z) {
   alvo.set(0, 0, 0).addScaledVector(direita, a).addScaledVector(cima, b).addScaledVector(SOL, c);
   sol.target.position.copy(alvo); sol.position.copy(alvo).addScaledVector(SOL, 130);
 }
-export function ajustarSombra(sol, lado, mapa) {
+export function ajustarSombra(sol, mapa, lado) { // mapa em pixels, lado em metros cobertos
   Object.assign(sol.shadow.camera, { left: -lado / 2, right: lado / 2, top: lado / 2, bottom: -lado / 2, near: 1, far: 260 }); sol.shadow.camera.updateProjectionMatrix();
   sol.shadow.mapSize.set(mapa, mapa); sol.shadow.radius = 2.5; sol.shadow.normalBias = 3.5 * lado / mapa; sol.shadow.map?.dispose(); sol.shadow.map = null;
 }

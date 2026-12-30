@@ -53,3 +53,10 @@ func _process(delta: float) -> void:
 func ajustar_tensao(tensao: float) -> void: # 0 a 1
 	camadas.set_sync_stream_volume(1, linear_to_db(tensao))
 # fim: trilha
+
+# trecho: revezar
+# Duas camadas que se revezam, como dia e noite: x anda de 0 (só a que sai) a 1 (só a que entra).
+static func revezar(musica: AudioStreamSynchronized, sai: int, entra: int, x: float) -> void:
+	musica.set_sync_stream_volume(sai, linear_to_db(cos(x * PI / 2.0))) # com 1 - x e x, a música cairia 3 dB no meio
+	musica.set_sync_stream_volume(entra, linear_to_db(sin(x * PI / 2.0)))
+# fim: revezar

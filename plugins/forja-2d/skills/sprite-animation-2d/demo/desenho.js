@@ -6,9 +6,9 @@
 export const HORAS = {
   dia: { ceu: ['#4aa8d8', '#a5e0e2', '#fff1c9'], morros: ['#b4dcd4', '#86c4b8', '#5a9f92'], nevoa: '#f7efcf', astro: '#fff0a8', nuvem: '#ffffffcc',
     capim: '#57a54b', luz: '#c3ea6d', terra: '#a9663f', funda: '#83482f', contorno: '#3d2430' },
-  tarde: { ceu: ['#40528f', '#a9709f', '#ffc08f'], morros: ['#b07f9f', '#7d5f8d', '#4f4576'], nevoa: '#eaa38f', astro: '#fff0c4', nuvem: '#ffd0b8aa',
+  tarde: { ceu: ['#40528f', '#a9709f', '#ffc08f'], morros: ['#c493ad', '#9b77a3', '#77659b'], nevoa: '#eaa38f', astro: '#fff0c4', nuvem: '#ffd0b8aa',
     capim: '#5d8a5c', luz: '#e6cf7c', terra: '#7b4a52', funda: '#573548', contorno: '#1d1530' },
-  noite: { ceu: ['#0f1238', '#2c2a68', '#7a5290'], morros: ['#4c4287', '#372f69', '#262049'], nevoa: '#5f4788', astro: '#f2efff', nuvem: '#7a6cbb55',
+  noite: { ceu: ['#0f1238', '#2c2a68', '#7a5290'], morros: ['#392f6e', '#2a2354', '#17132f'], nevoa: '#564085', astro: '#f2efff', nuvem: '#7a6cbb55',
     capim: '#2f7180', luz: '#7be0cb', terra: '#40305f', funda: '#2b2047', contorno: '#0e0b29' },
 };
 // fim: paleta
@@ -99,42 +99,47 @@ export function recorte(ctx, pecas, contorno, grossura = 1.3) {
 }
 // fim: recorte
 
-// trecho: heroi
-const PERNA = 12, ABRE = 0.6; // px do quadril ao chão, e quanto a perna abre, em radianos
-/** Quanto a fase anda por pixel de chão: em meia volta, o pé recua 2 × PERNA × sen(ABRE) = 13,6 px. Com outro número, ele patina. */
-export const PASSADA = Math.PI / (2 * PERNA * Math.sin(ABRE));
+// trecho: tocavel
+/** Tudo que se toca tem três tons: a sombra embaixo, a cor no meio e um fio de luz em cima. Crie uma vez por plataforma. */
+export function pecasDaPlataforma(l, a = 14, [sombra, cor, luz] = ['#d9791f', '#ffc043', '#fff0ae']) {
+  const caixa = (largura, altura, raio) => { const d = new Path2D(); d.roundRect(0, 0, largura, altura, raio); return d; };
+  return [{ d: caixa(l, a, 6), cor: sombra }, { d: caixa(l, a - 3, 5.5), cor, interna: true }, { d: caixa(l - 8, 2, 1), cor: luz, x: 4, y: 1.4, interna: true }];
+}
+// fim: tocavel
 
-const d = (texto) => new Path2D(texto), VERMELHO = '#e8484f', ESCURO = '#2b1a24';
+// trecho: heroi
+const COXA = 9, BOTA = 4.5, ABRE = 0.8; // px do quadril ao tornozelo, px da bota, e quanto a perna abre, em radianos
+/** Quanto a fase anda por pixel de chão: em meia volta, o pé recua 2 × COXA × sen(ABRE) = 12,9 px. Com outro número, ele patina. */
+export const PASSADA = Math.PI / (2 * COXA * Math.sin(ABRE));
+
+const d = (texto) => new Path2D(texto), VERMELHO = '#e8484f', PELE = '#ffd9b3', ESCURO = '#2b1a24';
+const PERNA = d(`M0 0 L0 ${COXA}`), CALCADO = d(`M-3.2 -1.5 H2 Q3 1 6.5 1.4 Q7.6 ${BOTA} 6 ${BOTA} H-3.2 Z`), BRACO = d('M0 0 L0 8'), MAO = d('M0 8 L0 9.4');
 /** As peças nascem uma vez, com o eixo em (0, 0): é o ponto por onde elas giram. y para cima é negativo, e o pé do herói é (0, 0). */
 const P = {
-  ponta: { d: d('M2 -3 Q-9 -6 -19 -2 L-15 2 L-18 6 Q-8 5 2 3 Z'), cor: '#ffcf4d', x: -4, y: -23 },
-  bracoTras: { d: d('M0 0 L0 8.5'), cor: '#c4343f', linha: 5, x: 3, y: -20 },
-  pernaTras: { d: d(`M0 0 L0 ${PERNA - 5}`), cor: '#3b4a7a', linha: 5, x: 2.5 }, botaTras: { d: d(`M-3 ${PERNA - 6} h5 q5 1 5 6 h-10 Z`), cor: '#5b3527', x: 2.5 },
-  perna: { d: d(`M0 0 L0 ${PERNA - 5}`), cor: '#4d61a0', linha: 5.4, x: -2.5 }, bota: { d: d(`M-3 ${PERNA - 6} h5 q5 1 5 6 h-10 Z`), cor: '#7a4a33', x: -2.5 },
-  corpo: { d: d('M-6 -14 Q-10 -1 -9 1 Q0 4 9 1 Q9 -4 6 -14 Z'), cor: VERMELHO, y: -11 },
-  cinto: { d: d('M-8.6 -3 Q0 0 8.4 -3'), cor: '#8f2536', linha: 2.4, y: -11, interna: true },
-  braco: { d: d('M0 0 L0 8.5'), cor: '#ff6a66', linha: 5.4, x: -2, y: -20 }, mao: { d: d('M0 8 L0 9.4'), cor: '#ffd9b3', linha: 5, x: -2, y: -20 },
-  capuz: { d: d('M-13 -3 Q-20 -13 -17 -19 Q-9 -16 -3 -13.5 Q12 -15 12.5 -1 Q12 11 0 11 Q-12 11 -13 -3 Z'), cor: VERMELHO, y: -33 },
-  rosto: { d: d('M-3 0 Q-3 -8 5 -8.4 Q11 -7 11 0 Q10 8 4 8 Q-3 7 -3 0 Z'), cor: '#ffd9b3', y: -33, interna: true },
-  olho: { d: d('M7.6 -2 L7.6 0.8'), cor: ESCURO, linha: 2.9, y: -33, interna: true }, brilho: { d: d('M8 -2 L8 -1.9'), cor: '#ffffff', linha: 1.2, y: -33, interna: true },
-  gola: { d: d('M-6 0 Q1 3.4 8 0'), cor: '#ffcf4d', linha: 4.4, x: 0, y: -23 },
+  ponta: { d: d('M2 -3 Q-9 -6 -19 -2 L-15 2 L-18 6 Q-8 5 2 3 Z'), cor: '#ffcf4d', x: -4 }, bracoTras: { d: BRACO, cor: '#b32f3b', linha: 5, x: 3 },
+  pernaTras: { d: PERNA, cor: '#37446f', linha: 5, x: 2.4 }, botaTras: { d: CALCADO, cor: '#5b3527' }, perna: { d: PERNA, cor: '#4d61a0', linha: 5.4, x: -2.4 }, bota: { d: CALCADO, cor: '#7f4e36' },
+  corpo: { d: d('M-6 -14 Q-10 -1 -9 1 Q0 4 9 1 Q9 -4 6 -14 Z'), cor: VERMELHO }, cinto: { d: d('M-8.4 -3 Q0 0 8.2 -3'), cor: '#8f2536', linha: 2.4, interna: true },
+  braco: { d: BRACO, cor: '#ff6f6b', linha: 5.4, x: -2 }, mao: { d: MAO, cor: PELE, linha: 5, x: -2 },
+  capuz: { d: d('M-13 -3 Q-20 -13 -17 -19 Q-9 -16 -3 -13.5 Q12 -15 12.5 -1 Q12 11 0 11 Q-12 11 -13 -3 Z'), cor: VERMELHO }, rosto: { d: d('M-3 0 Q-3 -8 5 -8.4 Q11 -7 11 0 Q10 8 4 8 Q-3 7 -3 0 Z'), cor: PELE, interna: true },
+  olho: { d: d('M7.4 -2 L7.4 1'), cor: ESCURO, linha: 3.2, interna: true }, brilho: { d: d('M8 -2.2 L8 -2.1'), cor: '#ffffff', linha: 1.4, interna: true },
+  gola: { d: d('M-6 0 Q1 3.4 8 0'), cor: '#ffcf4d', linha: 4.4 },
 };
-const ORDEM = Object.values(P), ABERTO = P.olho.d, FECHADO = d('M6 0 L9 0'); // de trás para a frente
+const ORDEM = Object.values(P), ABERTO = P.olho.d, FECHADO = d('M5.6 0 L9.2 0'); // de trás para a frente
 
 /** x, y: o pé. o: { lado: 1 ou -1, ritmo: 0 parado a 1 correndo, fase: soma de dx × lado × PASSADA, noAr, vy: -1 a 1, t: segundos, mola: { x, y } } */
 export function pintarHeroi(ctx, x, y, { lado = 1, ritmo = 0, fase = 0, noAr = false, vy = 0, t = 0, mola = { x: 1, y: 1 } }, contorno) {
-  const abre = noAr ? 0.55 : -ABRE * ritmo * Math.sin(fase), vento = Math.sin(t * 12) * 0.12 * Math.max(ritmo, +noAr);
-  const desce = noAr ? 0 : PERNA * (1 - Math.cos(abre)) - (ritmo < 0.1 ? Math.sin(t * 3) * 0.5 : 0); // perna aberta é mais baixa: sem descer o corpo, o pé flutua
-  const ergue = (k) => (noAr ? 3 : Math.max(0, Math.cos(fase + k)) * 5 * ritmo); // o pé que vai para a frente sai do chão
-  for (const [perna, bota, giro, k] of [[P.perna, P.bota, abre, 0], [P.pernaTras, P.botaTras, -abre, Math.PI]]) {
-    perna.giro = bota.giro = giro; perna.y = bota.y = -PERNA + Math.max(0, desce) - ergue(k);
-  }
-  P.braco.giro = P.mao.giro = noAr ? 1.9 : -abre * 1.2 + 0.1; P.bracoTras.giro = noAr ? -2.2 : abre * 1.2 - 0.1; // braço ao contrário da perna
-  P.ponta.giro = vento + (noAr ? vy * 0.7 : -1.1 + ritmo);                              // parado, o cachecol cai; correndo, voa para trás
+  const giro = noAr ? 0.6 : -ABRE * ritmo * Math.sin(fase), respira = noAr ? 0 : Math.sin(t * 3) * 0.5 * (1 - ritmo);
+  const desce = noAr ? 0 : COXA * (1 - Math.cos(giro)); // perna aberta é mais baixa: sem descer o corpo, o pé flutua
+  [[P.perna, P.bota, giro, 0], [P.pernaTras, P.botaTras, -giro, Math.PI]].forEach(([perna, bota, g, meia], i) => {
+    const ergue = noAr ? 4 - i * 2 : Math.max(0, Math.cos(fase + meia)) * 5 * ritmo; // o pé que vai para a frente sai do chão
+    perna.giro = g; perna.y = -COXA - BOTA + desce - ergue;
+    bota.x = perna.x - Math.sin(g) * COXA; bota.y = perna.y + Math.cos(g) * COXA; bota.giro = noAr ? 0.3 : ergue * 0.08; // a sola fica paralela ao chão
+  });
+  P.braco.giro = P.mao.giro = noAr ? 1.9 : 0.1 - giro; P.bracoTras.giro = noAr ? -2.2 : giro - 0.1; // braço ao contrário da perna
+  P.ponta.giro = Math.sin(t * 12) * 0.12 * Math.max(ritmo, +noAr) + (noAr ? vy * 0.7 : ritmo - 1.1); // parado, o cachecol cai; correndo, voa para trás
   P.olho.d = t % 3.4 < 0.12 ? FECHADO : ABERTO; P.brilho.cor = P.olho.d === ABERTO ? '#ffffff' : ESCURO; // pisca
-  const [corpo, cabeca] = [desce, desce * 1.5];                                         // a cabeça mexe um pouco mais que o corpo
-  P.corpo.y = P.cinto.y = -11 + corpo; P.braco.y = P.mao.y = P.bracoTras.y = -20 + corpo; P.gola.y = P.ponta.y = -23 + corpo;
-  P.capuz.y = P.rosto.y = P.olho.y = P.brilho.y = -33 + cabeca;
+  P.corpo.y = P.cinto.y = desce - 13; P.gola.y = P.ponta.y = desce - 25 + respira; P.braco.y = P.mao.y = P.bracoTras.y = desce - 22 + respira;
+  P.capuz.y = P.rosto.y = P.olho.y = P.brilho.y = desce * 1.4 - 35 + respira; // a cabeça mexe um pouco mais que o corpo
   ctx.save(); ctx.translate(x, y); ctx.scale(lado * mola.x, mola.y); ctx.rotate(noAr ? vy * 0.2 : 0);
   recorte(ctx, ORDEM, contorno);
   ctx.restore();

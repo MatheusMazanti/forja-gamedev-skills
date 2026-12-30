@@ -44,6 +44,19 @@ A regra: a API da engine passa de `snake_case` para `PascalCase`, e `get_x()` co
 
 A lista completa, com as funções globais e as de texto, está na [documentação da 4.8](https://github.com/godotengine/godot-docs/blob/4.8/tutorials/scripting/c_sharp/c_sharp_differences.rst), aberta em 30/12/2026.
 
+## A cena também muda
+
+O `.tscn` e o `.tres` guardam os nomes em texto, e a engine ignora calada o que a classe não tem. Só o nome errado de sinal imprime `ERROR`. Troque em cada arquivo que usava o `.gd` e nas cenas que **instanciam** a convertida:
+
+| No arquivo | Depois |
+|---|---|
+| `[ext_resource type="Script" uid="uid://..." path="res://heroi.gd" id="1"]` | `path="res://Heroi.cs"`, **sem** o `uid`. O antigo vale mais que o caminho: com o `.gd` ainda na pasta, a cena roda o `.gd` |
+| `velocidade = 350.0` | `Velocidade = 350.0`, o nome exato no C# |
+| `[connection signal="morreu" ... method="_ao_morrer"]` | `signal="Morreu"` e `method="AoMorrer"`. Sinal da engine (`timeout`) fica como está |
+| animação: `NodePath(".:velocidade")` e `"method": &"_passo"` | `NodePath(".:Velocidade")` e `&"Passo"` |
+
+Faça isso **antes de salvar a cena no editor**: regravar apaga de vez o valor e a ligação de sinal que ele não reconheceu. Depois, `conferir_csharp.py` aponta o que sobrou, menos nas animações.
+
 ## As duas linguagens no mesmo projeto
 
 O GDScript usa a classe de C# com tipo, desde que ela tenha `[GlobalClass]` e o projeto tenha sido compilado **e depois** importado. Sem isso, `Could not find type "Nave" in the current scope`:
@@ -67,7 +80,6 @@ int vida = alvo.Call("levar_dano", 3).AsInt32();            // snake_case, como 
 
 - **Nome errado em `Call`** imprime erro e devolve vazio, que vira 0 em `AsInt32()`. Em `Get` e `Set`, nem o erro aparece.
 - **Uma linguagem não herda da outra.** Combine por composição: um nó filho de cada.
-- **Valor opcional não atravessa:** `Usar(int vezes = 1)` pede o argumento no GDScript.
 - **Só passa o que cabe em `Variant`.** Método que recebe ou devolve `List<int>` some para o GDScript: use `int[]` ou `Godot.Collections.Array<int>`.
 - **Escolha uma fronteira.** Um módulo inteiro em C#, com poucos métodos e sinais para fora, dá menos trabalho que alternar por arquivo: cada travessia perde a checagem de tipos.
 - **Contas feitas:** um `.cs` no projeto já exige o Godot com .NET para todos da equipe e tira o navegador.

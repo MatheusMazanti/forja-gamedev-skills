@@ -15,8 +15,8 @@ O código daqui roda nos testes do repositório, no Godot 4.8 com .NET para Linu
 ## Quando usar
 
 - Projeto com `project.godot` e `.csproj`, ou decisão entre C# e GDScript.
-- O nó existe na cena e o script dele não roda, ou a mudança no `.cs` não aparece.
-- Tradução de GDScript para C#.
+- O nó existe na cena e o script dele não roda, a mudança no `.cs` não aparece, ou o sinal não chega.
+- Tradução de GDScript para C#, script e cena.
 
 **Não é esta skill:** cenas, comandos gerais e testes em GDScript (`godot-workflow`); C# da Unity (`unity-workflow`); escolher a engine (`engine-choice`).
 
@@ -69,7 +69,7 @@ Velocidade não decide: a [documentação](https://github.com/godotengine/godot-
 
 ```bash
 dotnet build Jogo.csproj                      # sempre com o nome: sem ele, uma solução vazia "compila" com 0 erros
-python3 <skill>/scripts/conferir_csharp.py .  # DLL velha, classe com outro nome, solução, lixo por quadro
+python3 <skill>/scripts/conferir_csharp.py .  # DLL velha, classe com outro nome, nomes antigos na cena, solução, lixo por quadro
 godot --headless --import --path .            # cópia nova, arquivo novo ou [GlobalClass] nova
 timeout 60 godot --headless --fixed-fps 60 --path . --script res://Testes.cs  # teste em C#, na engine
 dotnet test testes/testes.csproj              # só as classes comuns
@@ -77,7 +77,7 @@ dotnet test testes/testes.csproj              # só as classes comuns
 
 4. **Regra em classe comum, nó fino.** `Vector2`, `Mathf` e os outros structs funcionam no `dotnet test`. `Node`, `GD.Print` e `StringName`, não: o processo de teste cai inteiro, sem dizer qual linha.
 5. **Teste sem janela e meça o lixo** com o `Testes.cs`, o `Vigia` e o medidor de [references/testar-e-medir.md](references/testar-e-medir.md). O `Vigia` é o que faz exceção em nó reprovar o teste.
-6. **Exporte e abra o exportado** ([references/exportar.md](references/exportar.md)). O código de saída da exportação não prova nada.
+6. **Exporte e abra o exportado** ([references/exportar.md](references/exportar.md)). O código de saída da exportação não prova nada. Para o GitHub, copie [assets/godot-csharp.yml](assets/godot-csharp.yml): os comandos rodaram aqui em pasta limpa, as ações do GitHub não.
 
 No editor, o Play compila sozinho. Fora dele, ninguém compila por você.
 
@@ -88,13 +88,15 @@ Todos reproduzidos na 4.8:
 | O que aconteceu | O que se vê | Código de saída |
 |---|---|---|
 | editou o `.cs` e rodou sem compilar | o comportamento antigo | 0 |
+| converteu o script, e a cena guarda `velocidade = 350` e `method="_ao_tempo"` | o valor volta ao padrão e o sinal nunca chama. **Nenhuma mensagem** | 0 |
 | a compilação falhou e rodou assim mesmo | a última DLL que deu certo | 0 |
 | exceção dentro de `_Process` | um `ERROR` por quadro, e o jogo segue | 0 |
 | exceção em `_ = MetodoAsync()` | **nada**: a `Task` engole. Em `async void`, a engine imprime | 0 |
 | exportou sem solução que cite o `.csproj` | o jogo sai sem o C# e cai ao abrir | 0 |
 | exportou com erro de C# | o mesmo, com "completed with warnings" | 0 |
+| exportou de cópia limpa sem `dotnet build` e `--import` antes | o GDScript que usa classe de C# não carrega no exportado | 0 |
 
-`Cannot instantiate C# script because the associated class could not be found` tem quatro causas, e a mensagem só fala de uma: não compilou; a classe não tem o nome exato do arquivo; o `.csproj` não tem o nome de `project/assembly_name`; ou o arquivo está fora do projeto por um `Compile Remove`. O `conferir_csharp.py` separa as quatro.
+`Cannot instantiate C# script because the associated class could not be found` tem quatro causas, e a mensagem só fala de uma: não compilou; a classe não tem o nome exato do arquivo; o `.csproj` não tem o nome de `project/assembly_name`; ou o arquivo está fora do projeto por um `Compile Remove`. O `conferir_csharp.py` separa as quatro, e aponta os nomes que a cena guarda e a classe não tem. O que trocar em cada cena está em [references/gdscript-para-csharp.md](references/gdscript-para-csharp.md).
 
 ## Código
 
@@ -154,7 +156,7 @@ public partial class Placar : Node
 }
 ```
 
-Quando quem ouve morre, só dois casos se desligam sozinhos: `+=` com método em sinal **da engine** (`Timeout`, `BodyEntered`) e `Connect` com método. Ficam presos o `+=` em sinal feito com `[Signal]` e, em qualquer sinal, a lambda que captura variável. E `-= () => X()` não desliga nada, porque cria outra lambda: guarde a primeira em um campo.
+Quando quem ouve morre, desligam-se sozinhos o `Connect` com método e, em sinal **da engine** (`Timeout`, `BodyEntered`), o `+=` com método ou com lambda que só usa membros do próprio objeto. Ficam presos o `+=` em sinal feito com `[Signal]` e, em qualquer sinal, a lambda que captura variável local ou parâmetro. E `-= () => X()` não desliga nada, porque cria outra lambda: guarde a primeira em um campo.
 
 ## O que muda sem erro de compilação
 
@@ -167,6 +169,7 @@ Quando quem ouve morre, só dois casos se desligam sozinhos: `+=` com método em
 | `randf_range(0, 1)` | `GD.RandRange(0, 1)` sorteia inteiro: só 0 ou 1 | `GD.RandRange(0.0, 1.0)` |
 | `Transform3D()` é a identidade | `new Transform3D()`, `new Basis()` e `new Quaternion()` são zeros | `Transform3D.Identity` |
 | `x.set("position", v)` | `Set("Position", v)` não faz nada, e `Get` devolve vazio | `PropertyName.Position` |
+| `[1, 2] == [1, 2]` compara o conteúdo, e em dicionário também | `==` compara a referência, e dá falso | `a.RecursiveEqual(b)` nas coleções do Godot, `a.SequenceEqual(b)` em `List<T>` |
 | nó liberado é igual a `null` | `no == null` é falso, e `no?.Name` estoura `ObjectDisposedException` | `IsInstanceValid(no)` |
 
 ```csharp demo/godot-csharp/Cultura.cs#cultura
@@ -181,7 +184,7 @@ public partial class Cultura : Node
 }
 ```
 
-O `<InvariantGlobalization>` do `.csproj` só vale no jogo exportado: rodando pelo Godot, a engine usa a configuração dela. Para mostrar número ao jogador, peça a cultura na hora: `valor.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))`.
+O `<InvariantGlobalization>` do `.csproj` só vale no jogo exportado: rodando pelo Godot, a engine usa a configuração dela. Para mostrar número ao jogador, peça a cultura na hora: `valor.ToString("N2", CultureInfo.GetCultureInfo("pt-BR"))`. Com aquela opção ligada, isso estoura só no exportado: a saída está em [references/exportar.md](references/exportar.md).
 
 ### Esperar
 
@@ -205,7 +208,9 @@ O `ToSignal` do nó morre com ele: nem o `finally` roda. Não ponha ali o que pr
 
 ## Lixo por quadro
 
-O coletor para o jogo quando quer. Cada texto passado à engine vira um objeto de 96 bytes, que ainda precisa ser finalizado. Bytes por chamada, medidos na 4.8 depois de aquecer:
+O coletor para o jogo quando quer. Engasgou? Confirme antes de caçar lixo: `Coletas` e `Pausa`, no medidor de [references/testar-e-medir.md](references/testar-e-medir.md), sobem junto com o engasgo. Se não sobem, a causa é outra: `performance-triage`.
+
+Cada texto passado à engine vira um objeto de 96 bytes, que ainda precisa ser finalizado. Bytes por chamada, medidos na 4.8 depois de aquecer:
 
 | Chamada | Bytes | Troque por | Bytes |
 |---|---|---|---|
@@ -218,14 +223,14 @@ O coletor para o jogo quando quer. Cada texto passado à engine vira um objeto d
 | `EmitSignal("Acertou", 3)` | 160 | `SignalName.Acertou` | 64 |
 | raio por código: `Create`, `IntersectRay` e ler `position` | 728 | nó `RayCast3D` (só guardar a consulta ainda dá 208) | 0 |
 
-Cem nós com texto no `Input` e no `GetNode`, `Name ==` e LINQ em `GetChildren()` alocaram 116 KB por quadro. Em 3.600 quadros, foram 3 coletas, com 0,4 a 1,9 s de pausa somada em cinco rodadas, em uma máquina ocupada. A versão com campos guardados não teve nenhuma coleta.
+Cem nós com texto no `Input` e no `GetNode`, `Name ==` e LINQ em `GetChildren()` alocaram 116 KB por quadro. Em 3.600 quadros, foram 3 coletas (`GC.CollectionCount`), com 0,4 a 1,9 s de pausa somada (`GC.GetTotalPauseDuration`) em cinco rodadas, em uma máquina ocupada. A versão com campos guardados não teve nenhuma coleta.
 
 Objeto da engine que não é nó (consulta, `Image`, dicionário do raycast) só sai da memória quando o coletor passa. Criou por quadro? `using var consulta = ...`. Nó é o contrário: o coletor nunca o libera, e `Dispose()` só solta o lado do C#. Use `QueueFree()`.
 
 ## Verifique
 
-- `python3 <skill>/scripts/conferir_csharp.py .` sai com 0 erro. O script [conferir_csharp.py](scripts/conferir_csharp.py) lê só texto e não precisa do Godot. Nos 6 projetos oficiais em C#, sem compilar, ele acusou só a falta da DLL, e avisos de lixo que estão mesmo lá.
-- Escreva `throw new System.Exception("prova")` em um `_Process`: o teste sem janela sai com 1. Se sair com 0, o `Vigia` não está ligado.
+- `python3 <skill>/scripts/conferir_csharp.py .` sai com 0 erro. O script [conferir_csharp.py](scripts/conferir_csharp.py) lê só texto e não precisa do Godot. Nos 6 projetos oficiais em C#, sem compilar, o único erro foi a falta da DLL. Os avisos foram de lixo que está mesmo lá e de um sinal sem `-=` em que quem ouve dura a cena toda.
+- Escreva `throw new System.Exception("prova")` no `_Process` de um nó que o `Casos()` monta: o teste sai com 1. Em nó da cena principal, sai com 0, porque o `--script` não a abre.
 - Mude um texto impresso, rode sem compilar e veja o antigo. Depois compile e veja o novo.
 - Rode com o sistema em português, ou `LC_ALL=pt_BR.UTF-8` no Linux: salvar e carregar dá os mesmos números.
 - O medidor, depois de 1 s de aquecimento, fica em 0, ou em 64 bytes por sinal emitido com um argumento.
@@ -234,7 +239,7 @@ Objeto da engine que não é nó (consulta, `Image`, dicionário do raycast) só
 ## Armadilhas
 
 - **`Position.X = 1`** não compila (CS1612), e `var p = Position; p.X = 1;` compila e não move nada. Use `Position = Position with { X = 1f }`.
-- **Opcional do C# é obrigatório no GDScript:** `Usar(int vezes = 1)` chamado como `arma.Usar()` dá "Too few arguments".
+- **Opcional do C# é obrigatório no GDScript:** `Usar(int vezes = 1)` chamado como `arma.Usar()` dá "Too few arguments" se `arma` tem tipo. Sem tipo, dá "Nonexistent function 'Usar'", que engana: a função existe.
 - **`GetNode<T>`** com tipo errado estoura `InvalidCastException`. Com nome errado, devolve `null` e quebra depois.
 - **Construtor com parâmetro** não serve à cena: deixe um sem nenhum.
 - **`ConfigureAwait(false)`** volta em outra thread, e nó só se toca na principal.
@@ -243,4 +248,4 @@ Objeto da engine que não é nó (consulta, `Image`, dicionário do raycast) só
 
 ## Skills vizinhas
 
-`godot-workflow` tem os comandos, a importação e o que cada renderizador faz. `character-controller` e as outras skills de sistema trazem o GDScript: traduza com [references/gdscript-para-csharp.md](references/gdscript-para-csharp.md), que também mostra como misturar as duas linguagens. Erro de compilação ou de abertura que você não reconhece está em [references/erros.md](references/erros.md). `ci-builds` leva a compilação ao GitHub.
+`godot-workflow` tem os comandos, a importação e o que cada renderizador faz. `character-controller` e as outras skills de sistema trazem o GDScript: traduza com [references/gdscript-para-csharp.md](references/gdscript-para-csharp.md), que também mostra como misturar as duas linguagens. Erro de compilação ou de abertura que você não reconhece, e a lista do sinal que não chega, estão em [references/erros.md](references/erros.md). `ci-builds` ensina a rotina de CI, mas o modelo de lá baixa o Godot comum e exporta para a web: em C#, use o daqui. Engasgo sem coleta de lixo é `performance-triage`.

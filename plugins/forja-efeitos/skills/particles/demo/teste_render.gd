@@ -1,9 +1,10 @@
 extends SceneTree
-# mede: pixels, chamadas
+# mede: pixels, chamadas, física
 # render: forward_plus, mobile, gl_compatibility
 # Liga o spray em um fundo escuro e mede o que ele acende, parado no tempo. Depois desliga uma peça por vez e compara.
 
 const Spray := preload("res://demo/spray.gd")
+const Efeitos2D := preload("res://demo/efeitos_2d.gd")
 var falhas: Array[String] = []
 var camera := Camera3D.new()
 
@@ -127,7 +128,103 @@ func _initialize() -> void:
 	print("sem derrapagem: %d pixels" % parado.acesos)
 	conferir("sem derrapagem, nada é emitido", parado.acesos == 0)
 
+	await em_2d()
 	encerrar()
+
+func em_2d() -> void: # as receitas de um jogo 2D, congeladas 0,1 s depois de cada acontecimento
+	for n in root.get_children():
+		n.free()
+	RenderingServer.set_default_clear_color(Color.BLACK)
+	var vazio := await fotografar()
+	var antes := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var e := Efeitos2D.new()
+	root.add_child(e)
+	var olhar_em := func(lugar: Vector2, raio := 60) -> Dictionary: # o que acendeu em volta do ponto: quantos pixels e o centro deles
+		var foto := await fotografar()
+		var r := {n = 0, x = 0.0, y = 0.0, esquerda = 0}
+		for y in range(maxi(0, int(lugar.y) - raio), mini(360, int(lugar.y) + raio)):
+			for x in range(maxi(0, int(lugar.x) - raio), mini(640, int(lugar.x) + raio)):
+				if foto.get_pixel(x, y).get_luminance() - vazio.get_pixel(x, y).get_luminance() > 0.3:
+					r.n += 1
+					r.x += x - lugar.x
+					r.y += y - lugar.y
+					r.esquerda += int(x < lugar.x)
+		r.x /= maxi(r.n, 1)
+		r.y /= maxi(r.n, 1)
+		return r
+	var congelar := func(s: float) -> void:
+		for p: CPUParticles2D in e.get_children():
+			if p.emitting:
+				p.use_fixed_seed = true
+				p.seed = 11
+				p.restart()
+				p.request_particles_process(s)
+				p.speed_scale = 0.0
+	var soltar := func(nome: StringName, lugar: Vector2, s := 0.1, para := Vector2.ZERO) -> Dictionary:
+		for p: CPUParticles2D in e.get_children(): # apaga o que sobrou do caso anterior
+			p.speed_scale = 1.0
+			p.visible = false
+			p.emitting = false
+		e.soltar(nome, lugar, para)
+		for p: CPUParticles2D in e.get_children():
+			p.visible = p.emitting
+		congelar.call(s)
+		return await olhar_em.call(lugar)
+	var meio := Vector2(320, 180)
+	var r := {}
+	for nome in [&"passo", &"pouso", &"faisca", &"moeda"]:
+		r[nome] = await soltar.call(nome, meio)
+	print("em 2D, pixels acesos: ", r)
+	conferir("em 2D, as quatro receitas aparecem na tela", r.values().all(func(v): return v.n > 60))
+	conferir("em 2D, a poeira do passo fica para trás", r.passo.x < -5.0 and r.passo.y < 0.0)
+	conferir("em 2D, a poeira do pouso abre para os dois lados", r.pouso.esquerda > 0.25 * r.pouso.n and r.pouso.esquerda < 0.75 * r.pouso.n)
+	var golpe: Dictionary = await soltar.call(&"faisca", meio, 0.1, Vector2.LEFT)
+	conferir("em 2D, a faísca sai para o lado pedido", r.faisca.x > 5.0 and golpe.x < -5.0)
+	var tarde: Dictionary = await soltar.call(&"pouso", meio, 0.25)
+	print("a poeira do pouso, 0,25 s depois: %.1f px do chão" % tarde.y)
+	conferir("em 2D, a poeira não cai como pedra", tarde.n > 20 and tarde.y < 0.0)
+	await soltar.call(&"pouso", meio)
+	var chamadas := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME) - antes
+	conferir("em 2D, cada emissor sai em uma chamada", chamadas == 2) # o pouso usa dois
+
+	for p: CPUParticles2D in e.get_children():
+		p.visible = true
+		p.speed_scale = 1.0
+		p.emitting = false
+	for i in 5: # uma moeda atrás da outra: a quinta usa de novo o primeiro emissor, que ainda está no ar
+		e.soltar(&"moeda", Vector2(70 + i * 120, 180))
+	congelar.call(0.1)
+	var quinta: Dictionary = await olhar_em.call(Vector2(550, 180), 50)
+	print("quinta moeda seguida: %d pixels" % quinta.n)
+	conferir("em 2D, o efeito novo aparece mesmo com todos os emissores ocupados", quinta.n > 60)
+
+	# Um corpo de verdade: cai, pousa e corre 3 s. O pouso solta uma vez, e o passo, uma vez a cada 26 px.
+	var chao := StaticBody2D.new()
+	chao.add_child(CollisionShape2D.new())
+	chao.get_child(0).shape = WorldBoundaryShape2D.new()
+	chao.position.y = 300
+	root.add_child(chao)
+	var corpo := CharacterBody2D.new()
+	corpo.add_child(CollisionShape2D.new())
+	corpo.get_child(0).shape = RectangleShape2D.new()
+	corpo.position = Vector2(40, 200)
+	root.add_child(corpo)
+	var conta := {passo = 0, pouso = 0}
+	var vagas: Dictionary = e._vez.duplicate()
+	var correu := 0.0
+	for i in 240:
+		await physics_frame
+		corpo.velocity.y += 980.0 / 60.0
+		corpo.velocity.x = 160.0 if corpo.is_on_floor() and correu < 480.0 else 0.0
+		corpo.move_and_slide()
+		if corpo.is_on_floor():
+			correu += corpo.get_position_delta().x
+		e.seguir(corpo, corpo.position + Vector2(0, 10))
+		for nome in conta:
+			conta[nome] += posmod(e._vez[nome] - vagas[nome], 4)
+		vagas = e._vez.duplicate()
+	print("queda e %.0f px de corrida: %s" % [correu, conta])
+	conferir("em 2D, o corpo solta poeira ao pousar e a cada passada", conta.pouso == 2 and absi(conta.passo - int(correu / 26.0)) <= 1)
 
 func encerrar() -> void:
 	for f in falhas:

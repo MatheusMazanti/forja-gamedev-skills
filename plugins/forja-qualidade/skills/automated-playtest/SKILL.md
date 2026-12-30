@@ -3,7 +3,7 @@ name: automated-playtest
 description: Põe bots para jogar milhares de partidas sem tela e devolve a semente de cada travamento, regra quebrada ou beco sem saída, e testa o build real no navegador. Use quando pedirem "testar o jogo sozinho", "bot", "teste automatizado", "QA", "Playwright", ou antes de publicar qualquer versão.
 metadata:
   forja-origem: complementar
-  forja-verificacao: script
+  forja-verificacao: script, godot
 ---
 
 # Automated playtest
@@ -19,14 +19,14 @@ Gente testa se o jogo é bom. Máquina testa se ele aguenta. Um bot que aperta b
 
 ## Peça assim
 
-> Ligue **[jogo]** ao `scripts/bot.mjs`: exporte `novo`, `acoes`, `passo`, `fim`, `conferir`, `resumo` e `fase` sem importar nada visual, e em `bots` um que saiba jogar. Em `conferir`, escreva **[5]** regras que nunca podem ser quebradas. Rode **[500]** partidas com cada bot, corrija o que aparecer e guarde as sementes dos defeitos como testes permanentes. No fim, teste no navegador os dois builds: o de teste, jogando, e o publicado, sem erro no console e sem `window.__jogo`.
+> Ligue **[jogo]** ao `scripts/bot.mjs`: exporte `novo`, `acoes`, `passo`, `fim`, `conferir`, `resumo` e `fase` sem importar nada visual, e `busca` com `falta`, `chave` e `copiar`, para o bot que procura o caminho. Em `conferir`, escreva **[5]** regras que nunca podem ser quebradas. Rode **[500]** partidas com cada bot, corrija o que aparecer e guarde as sementes dos defeitos como testes permanentes. No fim, teste no navegador os dois builds: o de teste, jogando, e o publicado, sem erro no console e sem `window.__jogo`. Confirme a folga com `scripts/procurar.mjs --segurar 15`.
 
 ## Como fazer
 
 1. **Separe a simulação** (`game-architecture`). Sem isso, cada partida leva o tempo real.
 2. **Escreva o que nunca pode acontecer:** vida acima do máximo, posição fora do mapa, moeda negativa, inimigo morto que ataca, número que virou `NaN`.
 3. **Rode três tipos de bot.** O aleatório tenta o absurdo, o teimoso segura botões como gente, o parado mostra o que acontece sem jogador.
-4. **Acrescente um bot que sabe jogar,** em `bots`. Ele recebe o estado. Os outros três raramente vencem uma fase de verdade, e o script reprova a fase que ninguém venceu.
+4. **Acrescente o bot que sabe jogar,** o que procura o caminho. Os outros três raramente vencem uma fase de verdade, e o script reprova a fase que ninguém venceu.
 5. **Guarde a semente** de todo defeito corrigido.
 6. **Teste o pacote final** no navegador ou na engine. Erro de caminho e de asset só aparece ali.
 
@@ -54,7 +54,7 @@ export const fase = (e) => e.fase; // cada fase precisa de uma vitória
 export const bots = { esperto: (sorteio) => (acoes, e) => (Math.abs(e.x - e.buraco) < 0.2 ? 'pular' : 'direita') }; // recebe o estado e sabe jogar
 ```
 
-Em 500 partidas de cada bot, o esperto vence todas, e o teimoso perde uma em cada cinco no buraco. `conferir`, `resumo`, `fase` e `bots` são opcionais, mas sem os três primeiros o script não acha regra quebrada, jogo travado nem fase impossível.
+Em 500 partidas de cada bot, o esperto vence todas, e o teimoso perde uma em cada cinco no buraco. O esperto só serve para este corredor: em fase de verdade, use a busca da próxima seção. `conferir`, `resumo`, `fase`, `bots` e `busca` são opcionais, mas sem os três primeiros o script não acha regra quebrada, jogo travado nem fase impossível.
 
 A saída agrupa problemas iguais e mostra o caso mais curto, com bot, semente e passo. O script sai com erro quando encontra:
 
@@ -68,6 +68,44 @@ A saída agrupa problemas iguais e mostra o caso mais curto, com bot, semente e 
 | a mesma semente não se repete | – |
 
 O último caso é a falta de determinismo. Cada partida é jogada duas vezes, e o estado inteiro é comparado: a cada passo nas 20 primeiras sementes de cada bot; nas outras, a cada 60 passos e no fim. Estado grande, como um mapa de 200×200 blocos, é comparado em passos mais espaçados, para a rodada não travar. Quando algo difere, o script estreita o trecho até o passo exato, e o relatório diz o passo e o campo, como `estado.inimigos[n].x`. Guarde tudo no estado como dado, inclusive o sorteio: o que fica dentro de função ou de campo privado (`#x`) não é comparado.
+
+## O bot que sabe jogar: ele procura o caminho
+
+"Ande para a direita e pule na beirada" não vence a fase em que a chave fica para trás ou em que é preciso esperar. `scripts/procurar.mjs` testa jogadas em cópias do estado, com as regras do próprio jogo, e devolve as ações que vencem (busca A*). Exporte `busca` no mesmo módulo, e `bot.mjs` ganha o bot `procura`:
+
+```js assets/plataforma.mjs#busca
+/** O que a busca precisa saber deste jogo. Com isto, bot.mjs ganha o bot "procura". */
+export const busca = {
+  falta: (e) => 60 / VEL * (e.chave ? PORTA - e.x : Math.abs(e.x - CHAVE.x) + PORTA - CHAVE.x), // passos até o fim, correndo e sem obstáculo
+  chave: (e) => [Math.round(e.x * 2), Math.round(e.y * 2), Math.sign(e.vy), e.chao, e.chave, Math.floor(e.t % CICLO * 8)].join(), // o momento do ciclo do raio, e não o tempo corrido
+  copiar: (e) => ({ ...e }), // só números e sim ou não: a cópia rasa basta. Lista ou objeto dentro do estado precisa ser copiado também
+};
+```
+
+```bash
+node scripts/procurar.mjs assets/plataforma.mjs --semente 1,3        # diz o tempo e o caminho: "esquerda 32, pula-esquerda 8..."
+node scripts/bot.mjs assets/plataforma.mjs --sem-fim parado,aleatorio
+```
+
+Nesse exemplo, [assets/plataforma.mjs](assets/plataforma.mjs), aleatório e teimoso não vencem nenhuma de 500 partidas, e `procura` vence as 20 dele (`busca.partidas` muda o número: se cada semente é uma fase, ponha pelo menos o número de fases).
+
+| A regra do jogo precisa de | Sem isso |
+|---|---|
+| `passo` que só usa o estado, a ação e o `dt`: nada de `Math.random`, relógio ou variável do módulo; o sorteio mora no estado | o plano não se cumpre, e o script avisa |
+| estado só com dados, e o mapa que não muda fora dele | a cópia pesa; se ela divide uma lista com o original, o script avisa |
+| ação = botão segurado; "apertou agora" sai da comparação com o passo anterior, guardado no estado | segurar o pulo conta como apertar em todo passo |
+| `falta`: passos até o fim, no melhor caso, que diminuem no caminho certo (até a chave, e depois até a porta) | a busca abre tudo e para no limite |
+| `chave`: posição arredondada e tudo que muda o que dá para fazer, como item e momento do ciclo | a busca diz que testou tudo em fase que tem saída |
+
+**Chave na medida:** toda jogada precisa mudar a chave, senão é descartada. Arredonde a posição para menos do que se anda em uma jogada (velocidade × `segurar` ÷ 60: 0,8 bloco no exemplo, que usa 0,5). Do relógio, guarde o momento do ciclo, e não o tempo corrido, senão a busca nunca esgota.
+
+**Limite:** 400 mil passos simulados, e não segundos, para a resposta ser a mesma em qualquer máquina. Medido em 30/12/2026: a fase inteira de um jogo de plataforma, com 12 salas e 75 s de jogo, saiu com 210 mil passos, em 0,8 s de processador. Se parar no limite, nesta ordem: arredonde mais a chave, suba `peso` de 1,5 para 3 e procure uma sala por vez, com uma `fase` para cada uma.
+
+**O que ele prova:** existe uma sequência de botões que vence, com as regras de verdade. Vitória muito mais rápida que o esperado é um atalho que você não viu.
+
+**O que ele não prova:** que uma pessoa consegue. Ele decide a cada 0,13 s e não erra: rode também com `--segurar 15`, quatro decisões por segundo, e com o pulo 10% menor. Também não prova que não há beco sem saída fora do caminho dele, nem que a fase é clara ou divertida (`human-playtest`). E "testou tudo" vale só para esta chave e estas ações.
+
+No Godot, a mesma busca em GDScript, com as regras em `RefCounted`: [references/godot.md](references/godot.md), executado.
 
 ## Teste do build no navegador
 
@@ -106,11 +144,12 @@ console.log('ok');
 
 Conferido aqui com Vite 8.4.6, Playwright 1.66 e um jogo mínimo em three.js.
 
-No Godot, o mesmo papel é de um `teste.gd` com `--headless --fixed-fps 60` (`godot-workflow`).
+No Godot, o teste do jogo aberto é um `teste.gd` com `--headless --fixed-fps 60` (`godot-workflow`).
 
 ## Verifique
 
 - Plante um defeito e confirme que o bot acha. O `--teste` do script faz isso com onze.
+- Tire o chão de uma sala e confirme que `procura` reprova a fase. Se ele "vence" ou reprova sempre, a `chave` ou o `fim` está errado.
 - A rodada inteira leva menos de 1 minuto. Medido aqui: 1.500 partidas com 60 inimigos, cada uma jogada duas vezes, em 8 a 18 s, conforme a carga da máquina (4 núcleos). Com um mapa de 200×200 no estado, 17 s. Achar o passo de um `Math.random()` em 30 de 300 partidas de 2.000 passos, com cada bloco do mapa em um objeto, levou a rodada de 4 para 11 s. Cenário que não muda durante a partida pode ficar fora do estado: a rodada fica mais rápida e a comparação, mais fina.
 - Todas as fases são vencidas por algum bot, sem `--sem-vitoria`.
 - O build de teste passa sem `--publicado` e o publicado passa com ele. Troque os dois: os dois reprovam.
@@ -118,6 +157,7 @@ No Godot, o mesmo papel é de um `teste.gd` com `--headless --fixed-fps 60` (`go
 ## Armadilhas
 
 - **Testar a implementação** ("a função foi chamada") em vez do resultado ("o inimigo morreu").
+- **Bot que só anda no lugar do que joga:** ele para na primeira porta, e a fase impossível passa por "falta de bot".
 - **Esperas fixas** em teste de navegador falham em máquina lenta. Espere por condição.
 - **Ignorar teste que falha às vezes.** Quase sempre é falta de determinismo, e é um defeito de verdade.
 

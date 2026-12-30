@@ -4175,5 +4175,18 @@
         "para": "if de in fontes and not da_classe(de)[0]:"
       }
     ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "heroi.tscn: o uid é de heroi.gd, e vale mais que o caminho Heroi.cs",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "uids.get(atributo(cabecalho, \"uid\")) or escrito",
+        "para": "escrito"
+      }
+    ]
   }
 ]

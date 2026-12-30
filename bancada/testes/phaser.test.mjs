@@ -34,7 +34,7 @@ after(() => apagarPasta(raiz));
 test('o modelo passa em testes/navegador.mjs, e o build publicado não leva o gancho', async () => {
   const r = await jogar();
   assert.equal(r.status, 0, r.texto);
-  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 18, r.texto);
+  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 27, r.texto);
   const publicado = await r.node(VITE, 'build', '--logLevel', 'warn');
   assert.equal(publicado.status, 0, publicado.texto);
   const html = readFileSync(join(r.dir, 'dist', 'index.html'), 'utf8'), js = readFileSync(join(r.dir, 'dist', /src="\.\/([^"]+\.js)"/.exec(html)[1]), 'utf8');
@@ -44,14 +44,27 @@ test('o modelo passa em testes/navegador.mjs, e o build publicado não leva o ga
 // O teste do teste: cada estrago reprova pelo caso certo.
 const ESTRAGOS = [
   ['src/ponte.mjs', "cena.events.once('shutdown', () => emissor.off(evento, funcao, cena));", '', 'reiniciar a cena 10 vezes não deixa ouvinte'],
+  ['src/ponte.mjs', 'emissor.off(evento, funcao, cena)', 'emissor.removeAllListeners(evento)', 'reiniciar a cena 10 vezes não deixa ouvinte'],
   ['src/ponte.mjs', "load.on('addfile', (chave, tipo) => faltam.add(`${tipo} ${chave}`));", "load.on('loaderror', (f) => faltam.add(`${f.type} ${f.key}`));", 'com uma página no lugar, a tela diz qual arquivo faltou'],
+  ['src/ponte.mjs', '* densidade + 0.001', '+ 0.001', 'no celular, o jogo cabe inteiro'],
   ['src/main.js', 'activePointers: 3, ', '', 'um dedo anda enquanto o outro pula'],
-  ['src/main.js', ', snap: tamanho, min: tamanho', '', 'no celular, o jogo cabe inteiro'],
+  ['src/main.js', 'mode: Phaser.Scale.NONE, zoom: zoom()', 'mode: Phaser.Scale.FIT, snap: { width, height }, min: { width, height }', 'no celular, o jogo cabe inteiro'],
+  ['src/main.js', "game.scale.on('resize', () => { if (game.scale.zoom !== zoom()) game.scale.setZoom(zoom()); });", '', 'com densidade 1,5, a escala segue inteira'],
+  ['src/main.js', 'pixelArt: true,', '', 'no celular, o jogo cabe inteiro'],
   ['src/main.js', 'type: Phaser.WEBGL', 'type: Phaser.CANVAS', 'o jogo usa WebGL'],
   ['src/entrada.js', "keyboard.addKey(nome).on('down', this.pular, this);", "{ const t = keyboard.addKey(nome); cena.events.on('update', () => { if (t.isDown) this.pular(); }); }", 'um toque mais curto que um quadro ainda pula'],
   ['src/cenas/jogo.js', "this.events.once('shutdown', () => this.scene.stop('Hud'));", '', 'sair do jogo fecha o HUD'],
   ['src/cenas/jogo.js', "ligar(this, this.game.events, 'blur', this.pausar);", '', 'perder o foco pausa o jogo'],
   ['src/cenas/jogo.js', 'delta / 1000', 'delta / 500', 'em 1 s com D, o herói anda 90 px'],
+  ['src/cenas/jogo.js', 'this.heroi.setPosition(antesX + (x - antesX) * alfa, antesY + (y - antesY) * alfa);', '', 'o herói é desenhado onde a regra diz'],
+  ['src/cenas/jogo.js', "mapa.createLayer('Terreno', mapa.addTilesetImage('blocos', 'blocos'));", '', 'o chão do mapa aparece'],
+  ['src/cenas/jogo.js', '.startFollow(this.heroi, true)', '', 'a câmera segue o herói'],
+  ['src/cenas/jogo.js', 'this.moedas.forEach((m, i) => m.setVisible(!pegas[i]));', '', 'a moeda some, e o HUD conta'],
+  ['src/cenas/jogo.js', "this.sound.play('moeda');", ';', 'a moeda toca o som'],
+  ['src/cenas/jogo.js', 'if (fim) this.scene.restart();', '', 'chegar ao fim recomeça a fase'],
+  ['src/cenas/hud.js', "ligar(this, jogo.events, 'fato', escrever);", '', 'a moeda some, e o HUD conta'],
+  ['src/cenas/hud.js', 'jogo.entrada.toque = () => apertado(direita) - apertado(esquerda);', "let dir = 0; for (const [zona, d] of [[esquerda, -1], [direita, 1]]) zona.setInteractive().on('pointerdown', () => { dir = d; }).on('pointerup', () => { dir = 0; }); jogo.entrada.toque = () => dir;", 'soltar o botão durante a pausa'],
+  ['src/cenas/carregar.js', 'this.prazo = setTimeout(() => this.avisar(), 20000);', '', 'sem resposta em 20 s'],
 ];
 test('o teste do modelo reprova quando alguém desfaz cada cuidado', async () => {
   const saidas = await emParalelo(ESTRAGOS, 3, ([arquivo, de, para]) => jogar(arquivo, de, para));
@@ -102,6 +115,22 @@ test('o que falha em silêncio na passagem do 3 para o 4', async () => {
     a.render(); andar(1); saida.centro = await cor(g, andar, 126, 26); saida.canto = await cor(g, andar, 145, 45); g.destroy(true); return saida;
   });
   assert.deepEqual(r, { entries: 0, pi2: 'undefined', tau: true, tint: undefined, mascara: 255, semRender: 0, centro: 255, canto: 0 });
+});
+
+test('as trocas da tabela de migração: máscara, brilho e círculo', async () => {
+  const r = await medir(async () => {
+    const { g, s, andar } = await criar(), saida = {}, foto = () => s.add.image(100, 100, 'q').setScale(6).enableFilters(), furo = s.make.image({ x: 80, y: 80, key: 'q', add: false });
+    const ver = async (nome, o) => { andar(1); saida[nome] = [await cor(g, andar, 80, 80), await cor(g, andar, 100, 100), await cor(g, andar, 54, 54)].join(); o.destroy(); }; // no furo, no meio da foto e no canto dela
+    let o = foto(); o.filters.external.addMask(furo); await ver('external', o);
+    o = foto(); o.filters.internal.addMask('q'); await ver('internal', o);
+    o = foto(); Phaser.Actions.AddMaskShape(o, { useInternal: true }); await ver('circulo', o);
+    o = foto(); Phaser.Actions.AddMaskShape(o); await ver('circuloDaTela', o);
+    const brilho = foto().filters.internal.addGlow(0xffffff, 4, 0, true); saida.brilho = [brilho.knockout, brilho.scale, brilho.quality];
+    const grupo = s.add.group(); saida.sumiram = [grupo.children.each, s.add.renderTexture(0, 0).drawFrame, foto().filters.internal.addColorMatrix().sepia].every((f) => f === undefined);
+    saida.trocas = [Phaser.Actions.AddEffectBloom, Phaser.Actions.AddEffectShine, s.add.gradient, foto().filters.internal.addWipe, foto().filters.internal.addColorMatrix().colorMatrix.sepia].every((f) => typeof f === 'function');
+    saida.dados = s.data.events === s.events; g.destroy(true); return saida;
+  });
+  assert.deepEqual(r, { external: '255,0,0', internal: '255,255,255', circulo: '255,255,0', circuloDaTela: '255,255,255', brilho: [false, true, 10], sumiram: true, trocas: true, dados: true });
 });
 
 test('arquivo trocado por página conta como carregado, sem loaderror', async () => {

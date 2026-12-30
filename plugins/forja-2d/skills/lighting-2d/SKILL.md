@@ -15,7 +15,7 @@ As ideias dos vídeos 3D valem em 2D: luz com direção, planos separados pelo a
 - A arte está pronta e a cena parece um recorte sobre fundo liso.
 - Caverna, noite, tocha, farol, clima.
 
-**Não é esta skill:** os desenhos em si (`pixel-art`); brilho em volta da luz (`emissive-bloom`, com HDR 2D ligado).
+**Não é esta skill:** os desenhos em si (`pixel-art`, ou `sprite-animation-2d` para desenhar por código, com uma paleta por hora do dia); brilho em volta da luz (`emissive-bloom`, com HDR 2D ligado).
 
 ## Peça assim
 
@@ -97,21 +97,17 @@ Parallax no 4.x: nó `Parallax2D`, com `scroll_scale` e `repeat_size`.
 
 ### Canvas 2D, em qualquer jogo web (testado em `demo/demo.js`)
 
-O código desenha as luzes em um canvas menor e o multiplica sobre o jogo. Em `paredes` entram os pilares, o piso e as plataformas, alguns pixels menores que o desenho. O arquivo é `demo/luz2d.js`, e o resultado está em `demo/antes-depois.jpg`.
+O código desenha as luzes em um canvas menor e o multiplica sobre o jogo. Chame `iluminar(ctx, luzes, paredes)` com a câmera do jogo ainda ligada no `ctx`: luzes e paredes ficam na mesma unidade do desenho. O tamanho da tela é conferido a cada quadro, e por isso o celular pode girar. Em `paredes` entram os pilares, o piso e as plataformas, alguns pixels menores que o desenho. O arquivo é `demo/luz2d.js`, e o resultado está em `demo/antes-depois.jpg`.
 
 ```js demo/luz2d.js#luz2d
 /**
  * Escurece a cena e acende as luzes. Chame depois de desenhar o jogo e antes do HUD, que precisa ficar de fora.
- * luzes: [{ x, y, alcance, cor }], paredes: [{ x, y, w, h }], tudo em pixels da tela. Luz dentro de uma parede não ilumina nada.
+ * luzes: [{ x, y, alcance, cor }], paredes: [{ x, y, w, h }], na unidade em que ctx está desenhando: com a câmera e o zoom ligados, são as do mundo.
+ * Luz dentro de uma parede não ilumina nada.
  */
 export function criarLuz2D(tela, { noite = '#38426b', escala = 0.5 } = {}) {
-  const novo = () => {
-    const c = document.createElement('canvas'); // metade da resolução: luz é suave, e isto roda todo quadro
-    c.width = tela.width * escala; c.height = tela.height * escala;
-    return c.getContext('2d');
-  };
+  const novo = () => document.createElement('canvas').getContext('2d');
   const soma = novo(), uma = novo();
-  for (const g of [soma, uma]) g.scale(escala, escala);
 
   /** Pinta de preto a parede e o que ela esconde da luz: cada aresta é esticada para longe. */
   function sombrear(g, luz, p) {
@@ -132,20 +128,27 @@ export function criarLuz2D(tela, { noite = '#38426b', escala = 0.5 } = {}) {
   }
 
   return function iluminar(ctx, luzes, paredes) {
+    const l = Math.ceil(tela.width * escala), a = Math.ceil(tela.height * escala); // metade da resolução: luz é suave, e isto roda todo quadro
+    for (const { canvas: c } of [soma, uma]) if (c.width !== l || c.height !== a) { c.width = l; c.height = a; } // medido todo quadro: o celular gira, e a janela muda
+    const m = ctx.getTransform();
     soma.globalCompositeOperation = 'source-over';
-    soma.fillStyle = noite; soma.fillRect(0, 0, tela.width, tela.height);
+    soma.fillStyle = noite; soma.fillRect(0, 0, l, a);
     soma.globalCompositeOperation = 'lighter'; // as luzes se somam
     for (const luz of luzes) {
+      uma.resetTransform(); uma.fillStyle = '#000'; uma.fillRect(0, 0, l, a);
+      uma.scale(escala, escala); uma.transform(m.a, m.b, m.c, m.d, m.e, m.f); // a mesma câmera do jogo
       const brilho = uma.createRadialGradient(luz.x, luz.y, 0, luz.x, luz.y, luz.alcance);
       brilho.addColorStop(0, luz.cor); brilho.addColorStop(1, '#000');
-      uma.fillStyle = brilho; uma.fillRect(0, 0, tela.width, tela.height);
+      uma.fillStyle = brilho; uma.fillRect(luz.x - luz.alcance, luz.y - luz.alcance, luz.alcance * 2, luz.alcance * 2);
       uma.fillStyle = '#000';
       for (const p of paredes) sombrear(uma, luz, p);
-      soma.drawImage(uma.canvas, 0, 0, tela.width, tela.height);
+      soma.drawImage(uma.canvas, 0, 0);
     }
+    ctx.resetTransform();
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(soma.canvas, 0, 0, tela.width, tela.height);
     ctx.globalCompositeOperation = 'source-over';
+    ctx.setTransform(m);
   };
 }
 ```
@@ -174,6 +177,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Sombra dura mesmo com filtro:** o `shadow_filter` sozinho quase não muda a borda. Suba também o `shadow_filter_smooth`.
 - **Parede toda preta:** o oclusor também faz sombra sobre o próprio desenho. Faça-o alguns pixels menor, para a face virada para a luz acender.
 - **Interface escurecida** pelo `CanvasModulate`. Ponha o HUD em um `CanvasLayer` separado: no teste, ele ficou com a cor original.
+- **Canvas auxiliar medido uma vez só.** Quando o celular gira ou a janela muda, a luz some da parte nova da tela. Compare o tamanho a cada quadro, como em `luz2d.js`.
 - **Parallax com imagem mais estreita que a tela** mostra buraco em ultrawide.
 - **Tudo com luz colorida** perde o foco. Uma cor dominante e um destaque.
 

@@ -10,7 +10,7 @@ metadata:
 
 A Unreal grava um objeto em um slot com uma linha. O que ela não resolve é o que o jogador percebe: o baú que enche de novo, o item largado no chão que some, a fase que volta ao começo quando sai da memória. Esta skill cobre essa parte, e o que muda quando você renomeia uma classe ou troca de plataforma.
 
-O C++ compila e a lógica foi testada fora da engine. No editor, não foi executado aqui; confirme na sua versão. Funções e regras foram lidas na documentação da 5.9, listada no fim. O que é prática da área está dito.
+O C++ compila, e o código publicado roda inteiro em um motor de mentira da Forja, que imita o disco, as threads, a troca de fase e o World Partition. No editor, não foi executado aqui; confirme na sua versão. Funções e regras foram lidas na documentação da 5.9, listada no fim. O que é prática da área está dito.
 
 ## Quando usar
 
@@ -68,7 +68,7 @@ A marca `SaveGame` só vale quando você mesmo lê e grava o ator. No objeto que
 
 | Sua engine | Abra | Prova |
 |---|---|---|
-| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
+| Unreal | [references/unreal.md](references/unreal.md) | compila, e a partida inteira roda em um motor de mentira; não rodou no editor |
 
 São dez arquivos: o estado e as regras dele, a versão, o save com a lista de slots, o componente de identificador, o subsistema e um baú de exemplo. Para publicar, copie também o `ArquivoDoSave.h` da `save-system`: o subsistema passa a usar soma, cópia e recusa de save mais novo sem mudar o código. A mesma página diz o que ligar no editor e o cuidado com World Partition.
 
@@ -95,11 +95,12 @@ Para publicar em Steam ou console, abra [references/plataformas.md](references/p
 - Grave no meio de um pulo sobre um buraco e carregue: você volta ao último chão firme que foi salvo.
 - Repita tudo no jogo **empacotado**. É lá que o GUID do editor não existe, e a cópia precisa ter funcionado.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/cpp.mjs unreal-savegame`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/cpp.mjs unreal-savegame` prova que compila e que as regras estão certas. `node --test bancada/testes/unreal-save.test.mjs` joga com o subsistema, o componente e o baú publicados, no editor e empacotado, com e sem o arquivo da `save-system`, e confere que cada estrago da lista dele reprova no caso certo.
 
 ## Armadilhas
 
 - **O baú esvaziado volta cheio.** A engine só grava o campo que difere do valor inicial da classe. Um baú com 50 moedas na fase e 0 na classe grava "nada" quando chega a zero, e a fase devolve as 50. O `ArNoDelta = true` do componente manda gravar tudo.
+- **As moedas vão, e o baú volta cheio.** O pedido esperou o disco, o jogador abriu o baú nesse meio tempo, e o save levou as moedas de agora com a foto velha do baú. Quem espera na fila leva uma cópia de tudo, feita na hora do pedido.
 - **Conversão de versão que nunca roda.** Um `FMemoryReader` novo não sabe com que versão os bytes foram gravados. Se ninguém disser, o ator acha que é a atual. Guarde o número ao lado dos bytes e entregue com `SetCustomVersion`.
 - **Funciona no editor e falha no empacotado.** `GetActorGuid` só existe no editor, e o caminho do ator muda no cozimento.
 - **O ator volta com os campos de antes, sem recarregar.** Se a célula é descarregada e volta logo, a engine pode devolver o mesmo objeto. Não conte com valor inicial em campo que não está no save.

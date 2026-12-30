@@ -4,7 +4,7 @@ import { Pilha, Repetir, vizinho, janela, rolarAte, unidade } from '../scripts/m
 
 // trecho: estilo
 export const ESTILO = `
-.interface { position: fixed; inset: 0; pointer-events: none; font: calc(22px * var(--u)) / 1.35 system-ui, sans-serif; color: var(--texto);
+.interface { position: fixed; inset: 0; z-index: 1; pointer-events: none; font: calc(22px * var(--u)) / 1.35 system-ui, sans-serif; color: var(--texto);
   --painel: #1b2230; --botao: #2a3448; --sobre: #35425c; --texto: #f2f5fa; --foco: #ffc53d; --perigo: #a8323a;
   --topo: env(safe-area-inset-top, 0px); --base: env(safe-area-inset-bottom, 0px); --esq: env(safe-area-inset-left, 0px); --dir: env(safe-area-inset-right, 0px); }
 .tela { --m: calc(24px * var(--u)); position: absolute; inset: 0; box-sizing: border-box; overflow-y: auto; pointer-events: auto;
@@ -117,6 +117,7 @@ export class Interface {
     if (e.key === 'Escape' && !e.repeat && !this.abriu) this.voltar();      // o Esc que abriu a pausa chega aqui também, e não pode fechá-la
     if (e.key === 'Enter' && e.repeat) return void e.preventDefault();     // senão, segurar Enter aperta o botão de novo a cada repetição
     if (e.key === 'Enter' && this.ativo?.matches(':not(button, input)')) this.ativo.click();
+    if (e.key === ' ') { e.preventDefault(); if (!e.repeat) this.ativo?.click(); }   // com menu aberto, o Espaço é daqui: o clique do navegador some se o jogo também segurar a tecla
   }
   /** Chame em todo requestAnimationFrame, com o jogo pausado ou não: o navegador não avisa quando um botão do controle é apertado. */
   quadro(dt) {

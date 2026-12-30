@@ -56,8 +56,8 @@ Jogos 2D: pixel art, animação de sprites, fases em blocos e luz com clima.
 |---|---|---|---|
 | [`lighting-2d`](../plugins/forja-2d/skills/lighting-2d/SKILL.md) | Dá clima e profundidade a jogo 2D com luz pontual, sombra projetada, normal map em sprite, parallax e cor por hora do dia. | complementar | demo, Godot |
 | [`pixel-art`](../plugins/forja-2d/skills/pixel-art/SKILL.md) | Cria e prepara pixel art nítida, com paleta limitada, tamanho único de pixel, escala inteira e limpeza de sprite gerado por IA, com um verificador de PNG. | complementar | script |
-| [`sprite-animation-2d`](../plugins/forja-2d/skills/sprite-animation-2d/SKILL.md) | Anima sprites quadro a quadro, com corte da folha, duração por quadro, golpe e passo no quadro certo e troca de estados. | complementar | demo, script, Godot, C# |
-| [`tilemaps`](../plugins/forja-2d/skills/tilemaps/SKILL.md) | Monta fases 2D em blocos com camadas, colisão, autotile e mapas em texto que o agente lê e escreve, com código de Godot testado. | complementar | Godot |
+| [`sprite-animation-2d`](../plugins/forja-2d/skills/sprite-animation-2d/SKILL.md) | Anima sprites com âncora no pé, golpe no quadro certo e troca de estados, e desenha personagem e cenário 2D por código, sem imagem. | complementar | demo, script, Godot, C# |
+| [`tilemaps`](../plugins/forja-2d/skills/tilemaps/SKILL.md) | Monta fases 2D em blocos, com camadas, colisão e mapa em letras que o agente escreve, em código testado de Godot e de Canvas 2D. | complementar | Godot, demo, script |
 
 ## forja-iluminacao
 
@@ -81,7 +81,7 @@ Efeitos e pós-processamento: bloom, motion blur, tone mapping, color grading, p
 | [`custom-shaders`](../plugins/forja-efeitos/skills/custom-shaders/SKILL.md) | Escreve shaders de jogo próprios, como dissolver, contorno, água com espuma, escudo e holograma, sem perder a luz do material padrão. | complementar | demo, Godot |
 | [`emissive-bloom`](../plugins/forja-efeitos/skills/emissive-bloom/SKILL.md) | Faz letreiros, faróis, chamas, lava e magia brilharem de verdade, com emissivo acima de 1,0 e bloom só no que passa do limite. | vídeo: turbo, hover | demo, Godot |
 | [`motion-blur`](../plugins/forja-efeitos/skills/motion-blur/SKILL.md) | Passa sensação de velocidade borrando o cenário na direção do movimento, com o veículo ou personagem nítido. | vídeo: turbo, rally | demo |
-| [`particles`](../plugins/forja-efeitos/skills/particles/SKILL.md) | Cria neve, poeira, faísca, fumaça e fogo com milhares de partículas em uma chamada de desenho, bordas macias e orçamento de sobreposição. | vídeo: rally | demo, Godot |
+| [`particles`](../plugins/forja-efeitos/skills/particles/SKILL.md) | Cria neve, poeira, faísca, fumaça e fogo em 3D e em 2D, com milhares de partículas em poucas chamadas de desenho e bordas macias. | vídeo: rally | demo, script, Godot |
 | [`tone-mapping`](../plugins/forja-efeitos/skills/tone-mapping/SKILL.md) | Comprime a luz HDR para caber na tela sem estourar céu, sol e fogo, escolhendo entre ACES, AgX e Neutral e acertando a exposição. | vídeo: turbo | demo, Godot |
 
 ## forja-performance
@@ -175,20 +175,20 @@ Sistemas de jogo: arquitetura, tempo fixo, física, input, menus, personagem, c�
 
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
-| [`camera-systems`](../plugins/forja-gameplay/skills/camera-systems/SKILL.md) | Cria câmera que acompanha sem tremer nem enjoar, com zona morta, antecipação, amortecimento que não depende do FPS, colisão e FOV por velocidade. | complementar | script, C#, C++ |
+| [`camera-systems`](../plugins/forja-gameplay/skills/camera-systems/SKILL.md) | Cria câmera que acompanha sem tremer nem enjoar, com zona morta, antecipação, amortecimento que não depende do FPS, colisão e FOV por velocidade. | complementar | script, Godot, C#, C++ |
 | [`character-controller`](../plugins/forja-gameplay/skills/character-controller/SKILL.md) | Cria movimento de personagem com resposta boa, com pulo definido por altura e tempo, tolerância de borda, memória do botão e pulo variável, em um controlador 2D testado. | complementar | Godot, script, C#, C++ |
 | [`combat-system`](../plugins/forja-gameplay/skills/combat-system/SKILL.md) | Estrutura combate com quadros de preparo, ativo e recuperação, dano, defesa e atordoamento, e traz um analisador que aponta golpe sem resposta ou dominante. | complementar | script |
 | [`dialogue-quests`](../plugins/forja-gameplay/skills/dialogue-quests/SKILL.md) | Roda conversa com escolhas e missões, com objetivos contados, prêmio uma vez só, diário e save no meio. | complementar | Godot, script, C#, fonte |
 | [`enemy-ai`](../plugins/forja-gameplay/skills/enemy-ai/SKILL.md) | Cria inimigos que parecem espertos e são justos, com percepção gradual, aviso antes do golpe, vez de atacar em grupo e estados testados sem tela. | complementar | script, C#, C++ |
 | [`fixed-timestep`](../plugins/forja-gameplay/skills/fixed-timestep/SKILL.md) | Faz o jogo se comportar igual a 30, 60 ou 144 FPS, com passo de simulação fixo, interpolação no desenho e proteção contra travadas. | complementar | script |
-| [`game-architecture`](../plugins/forja-gameplay/skills/game-architecture/SKILL.md) | Organiza o código do jogo separando simulação de desenho, com estados claros, eventos e dados fora do código, para o agente testar sem abrir o jogo. | complementar | script |
-| [`game-feel`](../plugins/forja-gameplay/skills/game-feel/SKILL.md) | Dá peso às ações com pausa no golpe, tremor de câmera controlado, mola de escala, som e partículas no mesmo quadro, na dose certa. | complementar | script, C#, C++ |
+| [`game-architecture`](../plugins/forja-gameplay/skills/game-architecture/SKILL.md) | Organiza o código do jogo separando regra de desenho, para testar sem abrir o jogo, e traz um jogo web 2D pronto para copiar. | complementar | script, demo |
+| [`game-feel`](../plugins/forja-gameplay/skills/game-feel/SKILL.md) | Dá peso às ações com pausa no golpe, tremor de câmera controlado, mola de escala, som e partículas no mesmo quadro, na dose certa. | complementar | script, Godot, C#, C++ |
 | [`game-ui`](../plugins/forja-gameplay/skills/game-ui/SKILL.md) | Constrói menus que não quebram, com pilha de telas, foco por controle, escala do celular ao ultrawide, lista longa e opções que salvam. | complementar | demo, Godot, script, C# |
 | [`input-handling`](../plugins/forja-gameplay/skills/input-handling/SKILL.md) | Trata teclado, mouse, controle e toque como ações, com zona morta, botão guardado, remapeamento e troca automática de dispositivo. | complementar | Godot, script, C#, C++ |
 | [`inventory-items`](../plugins/forja-gameplay/skills/inventory-items/SKILL.md) | Faz a lógica do inventário, com pilhas, itens únicos, equipamento, craft, loja e loot com garantia, sem duplicar nem perder nada. | complementar | Godot, script, C# |
 | [`multiplayer-netcode`](../plugins/forja-gameplay/skills/multiplayer-netcode/SKILL.md) | Escolhe e implementa o modelo de rede do jogo, com servidor que manda, previsão no cliente, reconciliação e interpolação, e traz um simulador de ping e perda. | complementar | script, C++ |
 | [`physics-fundamentals`](../plugins/forja-gameplay/skills/physics-fundamentals/SKILL.md) | Monta a base da física em qualquer engine, com corpo certo, camadas, força, sono e consulta, cada número medido no Godot. | complementar | Godot, script, C#, fonte |
-| [`save-system`](../plugins/forja-gameplay/skills/save-system/SKILL.md) | Salva o progresso sem corromper, com gravação atômica, cópia de segurança, versão e migração entre atualizações, em código de Godot testado. | complementar | Godot, C#, C++ |
+| [`save-system`](../plugins/forja-gameplay/skills/save-system/SKILL.md) | Salva o progresso sem corromper, com cópia de segurança, versão e migração, em código testado de Godot e de navegador. | complementar | Godot, C#, C++, demo, script |
 | [`turn-based-systems`](../plugins/forja-gameplay/skills/turn-based-systems/SKILL.md) | Monta jogo por turnos, tático em grade ou de cartas com a regra separada da animação, e com desfazer, reação, prévia do golpe e máquina que joga. | complementar | Godot, script, C# |
 | [`vehicle-handling`](../plugins/forja-gameplay/skills/vehicle-handling/SKILL.md) | Faz carro, moto ou nave ter dirigibilidade boa, com curva de aderência, direção que endurece em alta velocidade, derrapagem controlável e pisos diferentes, com um simulador que mede tudo. | complementar | script |
 
@@ -198,8 +198,8 @@ Som: síntese por código, música adaptativa e mixagem.
 
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
-| [`adaptive-music`](../plugins/forja-audio/skills/adaptive-music/SKILL.md) | Faz a trilha acompanhar o jogo com camadas sincronizadas e trocas no compasso, sem corte brusco nem loop cansativo. | complementar | Godot, C# |
-| [`audio-synthesis`](../plugins/forja-audio/skills/audio-synthesis/SKILL.md) | Cria efeitos sonoros e música em loop por código, sem banco de sons, com um script que gera WAV ou síntese em tempo real no navegador. | vídeo: lag | script, demo |
+| [`adaptive-music`](../plugins/forja-audio/skills/adaptive-music/SKILL.md) | Faz a trilha acompanhar o jogo com camadas sincronizadas e trocas no compasso, sem corte brusco nem loop cansativo. | complementar | Godot, demo, C# |
+| [`audio-synthesis`](../plugins/forja-audio/skills/audio-synthesis/SKILL.md) | Cria efeitos sonoros e música em loop por código, sem banco de sons, com um script que gera WAV ou síntese em tempo real no navegador. | vídeo: lag | script, demo, Godot |
 | [`sound-mix`](../plugins/forja-audio/skills/sound-mix/SKILL.md) | Equilibra música, efeitos, voz e ambiente para o jogador ouvir o que importa, com grupos, prioridade, abafamento automático e medição dos arquivos. | complementar | script, Godot, demo |
 
 ## forja-qualidade
@@ -208,7 +208,7 @@ Prova de que o jogo funciona: playtest automático, regressão visual, caça a b
 
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
-| [`automated-playtest`](../plugins/forja-qualidade/skills/automated-playtest/SKILL.md) | Põe bots para jogar milhares de partidas sem tela e devolve a semente de cada travamento, regra quebrada ou beco sem saída, e testa o build real no navegador. | complementar | script |
+| [`automated-playtest`](../plugins/forja-qualidade/skills/automated-playtest/SKILL.md) | Põe bots para jogar milhares de partidas sem tela e devolve a semente de cada travamento, regra quebrada ou beco sem saída, e testa o build real no navegador. | complementar | script, Godot |
 | [`bug-hunting`](../plugins/forja-qualidade/skills/bug-hunting/SKILL.md) | Encontra a causa de defeito difícil de jogo com reprodução, hipótese, medição e bisseção, em vez de tentativa e erro. | complementar | prática, script |
 | [`human-playtest`](../plugins/forja-qualidade/skills/human-playtest/SKILL.md) | Organiza teste com pessoas de verdade, com roteiro, o que observar, perguntas que não induzem e como transformar o que se viu em mudanças. | complementar | prática |
 | [`visual-regression`](../plugins/forja-qualidade/skills/visual-regression/SKILL.md) | Compara capturas de tela com imagens aprovadas e aponta a região que mudou, para o visual não piorar sem ninguém notar. | complementar | script |
@@ -239,7 +239,7 @@ Calculada a partir dos blocos de código de cada skill:
 - orientação: diz o que fazer na engine, sem código;
 - vazio: nada sobre ela.
 
-Godot: 45 executado, 0 compila, 3 código, 14 orientação · Web: 59 executado, 0 compila, 1 código, 7 orientação · Unity: 0 executado, 26 compila, 2 código, 34 orientação · Unreal: 0 executado, 14 compila, 0 código, 33 orientação.
+Godot: 49 executado, 0 compila, 3 código, 11 orientação · Web: 62 executado, 0 compila, 1 código, 4 orientação · Unity: 0 executado, 26 compila, 2 código, 34 orientação · Unreal: 0 executado, 14 compila, 0 código, 33 orientação.
 
 | Skill | Godot | Web | Unity | Unreal |
 |---|---|---|---|---|
@@ -258,7 +258,7 @@ Godot: 45 executado, 0 compila, 3 código, 14 orientação · Web: 59 executado,
 | `procedural-instancing` | **executado** | **executado** | orientação | orientação |
 | `lighting-2d` | **executado** | **executado** | orientação |  |
 | `sprite-animation-2d` | **executado** | **executado** | **compila** |  |
-| `tilemaps` | **executado** | orientação | orientação |  |
+| `tilemaps` | **executado** | **executado** | orientação |  |
 | `ambient-occlusion` | **executado** | **executado** | orientação | orientação |
 | `hdri-sky` | **executado** | **executado** | **compila** |  |
 | `planar-reflections` | **executado** | **executado** |  | orientação |
@@ -301,25 +301,25 @@ Godot: 45 executado, 0 compila, 3 código, 14 orientação · Web: 59 executado,
 | `unreal-savegame` |  |  |  | **compila** |
 | `hud-ux` | **executado** |  | orientação | orientação |
 | `localization` | **executado** | **executado** | **compila** |  |
-| `camera-systems` | orientação | **executado** | **compila** | **compila** |
+| `camera-systems` | **executado** | **executado** | **compila** | **compila** |
 | `character-controller` | **executado** | **executado** | **compila** | **compila** |
 | `dialogue-quests` | **executado** | **executado** | **compila** |  |
 | `enemy-ai` |  | **executado** | **compila** | **compila** |
 | `fixed-timestep` | orientação | **executado** | orientação | orientação |
 | `game-architecture` |  | **executado** |  |  |
-| `game-feel` |  | **executado** | **compila** | **compila** |
+| `game-feel` | **executado** | **executado** | **compila** | **compila** |
 | `game-ui` | **executado** | **executado** | **compila** |  |
 | `input-handling` | **executado** | **executado** | **compila** | **compila** |
 | `inventory-items` | **executado** | **executado** | **compila** |  |
 | `multiplayer-netcode` | orientação | **executado** | orientação | **compila** |
 | `physics-fundamentals` | **executado** | **executado** | **compila** |  |
-| `save-system` | **executado** | orientação | **compila** | **compila** |
+| `save-system` | **executado** | **executado** | **compila** | **compila** |
 | `turn-based-systems` | **executado** | **executado** | **compila** |  |
 | `vehicle-handling` | orientação | **executado** | orientação | orientação |
-| `adaptive-music` | **executado** | orientação | **compila** |  |
-| `audio-synthesis` | orientação | **executado** |  |  |
+| `adaptive-music` | **executado** | **executado** | **compila** |  |
+| `audio-synthesis` | **executado** | **executado** |  |  |
 | `sound-mix` | **executado** | **executado** | orientação | orientação |
-| `automated-playtest` | orientação | **executado** |  |  |
+| `automated-playtest` | **executado** | **executado** |  |  |
 | `bug-hunting` |  | **executado** |  |  |
 | `monetization-iap` | **executado** | **executado** | **compila** | orientação |
 | `web-publish` | orientação | código | orientação |  |

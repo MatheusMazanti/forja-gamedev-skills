@@ -204,14 +204,14 @@ public sealed class Olhar
 using System;
 using UnityEngine;
 
-/// Câmera 2D: zona morta, antecipação na direção do movimento, mola, e corte quando o alvo teleporta.
+/// Câmera 2D: zona morta, antecipação na direção do movimento, mola, e corte quando o alvo teleporta. Tudo em fração da tela: serve a qualquer Size.
 [Serializable]
 public sealed class SeguirDeLado
 {
-    public float zonaMorta = 0.8f;                   // unidades para cada lado, sem mexer a tela
-    public float antecipar = 0.4f, maisAFrente = 3f; // s à frente, e o limite em unidades
-    public float tempo = 0.2f;                       // s da mola na horizontal
-    public float corte = 36f;                        // unidades: 2 telas de largura (4 × Size × Aspect, com Size 5 em 16:9)
+    public float tela = 17.8f;                  // unidades de largura que a câmera mostra: 2 × Size × Aspect (Size 5 em 16:9)
+    public float velocidadeMaxima = 6f;         // a do personagem, em unidades por segundo
+    public float frente = 0.15f, morta = 0.02f; // frações da tela: quanto ela olha à frente, e quanto ele anda sem mexê-la
+    public float tempo = 0.3f;                  // s da mola na horizontal
     public AlturaDePouso vertical = new AlturaDePouso();
 
     public Vector2 Posicao { get; private set; }
@@ -221,9 +221,11 @@ public sealed class SeguirDeLado
 
     public void Passo(Vector2 alvo, float velocidadeX, bool noChao, float dt)
     {
+        float corte = 2f * tela, zonaMorta = morta * tela, maisAFrente = frente * tela, antecipar = maisAFrente / velocidadeMaxima;
         if ((alvo - Posicao).magnitude > corte) { Iniciar(alvo); return; } // deslizar por meia fase dá enjoo
         float x = Posicao.x, meta = alvo.x + Mathf.Clamp(velocidadeX * antecipar, -maisAFrente, maisAFrente);
         meta = Mathf.Abs(meta - x) <= zonaMorta ? x : meta - Mathf.Sign(meta - x) * zonaMorta; // só o que passou da zona
+        meta += velocidadeX * tempo; // a mola fica velocidade × tempo para trás: isto devolve
         Posicao = new Vector2(Mathf.SmoothDamp(x, meta, ref v, tempo, Mathf.Infinity, dt), vertical.Passo(alvo.y, noChao, dt));
     }
 }
@@ -234,7 +236,7 @@ public sealed class SeguirDeLado
 | Veículo, de 0 a 230 km/h com curva e freada: distância | 6,00 a 7,50 m | igual | igual |
 | Veículo: maior diferença de posição para 60 quadros | 0,09 m | | 0,12 m |
 | Terceira pessoa a 6 m/s: quanto a câmera fica para trás | 0,80 m | 0,85 m | 0,88 m |
-| 2D a 6 unidades/s: quanto a tela mostra a mais à frente | 0,50 | 0,45 | 0,42 |
+| 2D a 6 unidades/s, com 17,8 de largura: quanto a tela mostra a mais à frente | 2,41 (14%) | 2,36 (13%) | 2,33 (13%) |
 | Parede sai do caminho: tempo até voltar de 1 a 5,5 m, com 6 pedidos | 0,80 s | 0,78 s | 0,78 s |
 
 ## Os componentes
@@ -365,7 +367,7 @@ public sealed class CameraDeLado : MonoBehaviour
 }
 ```
 
-`corte` e `zonaMorta` estão em unidades, para *Size* 5 em tela 16:9 (17,8 unidades de largura). Se o seu *Size* for outro, multiplique os dois por `Size ÷ 5`.
+Preencha `seguir.tela` com a largura que a câmera mostra, `2 × Size × Aspect`: 17,8 unidades com *Size* 5 em 16:9. E `velocidadeMaxima` com a do personagem. A antecipação, a zona morta e o corte saem daí, em fração da tela. `vertical.folga` está em unidades: um pouco mais que a altura do pulo.
 
 ## Com Cinemachine 3
 
@@ -420,8 +422,13 @@ public static class CamerasCinemachine
         return cam;
     }
 
-    /// fase: um Collider2D com o contorno da fase. A tela não passa dele.
-    public static CinemachineCamera DeLado(Transform personagem, Collider2D fase)
+    /// Segundos de Lookahead para a tela mostrar `fracao` dela a mais à frente, com o personagem na velocidade máxima.
+    /// O amortecimento come `amortecer` segundos, e a zona morta, metade dela.
+    public static float OlharAFrente(float fracao, float tela, float zonaMorta, float velocidade, float amortecer)
+        => amortecer + (fracao + zonaMorta / 2f) * tela / velocidade;
+
+    /// fase: um Collider2D com o contorno da fase. A tela não passa dele. velocidade: a máxima do personagem, em unidades por segundo.
+    public static CinemachineCamera DeLado(Transform personagem, Collider2D fase, float velocidade = 6f)
     {
         CinemachineCamera cam = Nova("Câmera de lado", personagem);
         cam.Lens.OrthographicSize = 5f;
@@ -430,7 +437,8 @@ public static class CamerasCinemachine
         enquadrar.Damping = new Vector3(Damping(0.2f), Damping(0.4f), 0f);
         // Em fração da tela: 1,6 de 17,8 unidades de largura, e 4,5 de 10 de altura, para o pulo não mexer a câmera.
         enquadrar.Composition.DeadZone = new ScreenComposerSettings.DeadZoneSettings { Enabled = true, Size = new Vector2(0.09f, 0.45f) };
-        enquadrar.Lookahead = new LookaheadSettings { Enabled = true, Time = 0.4f, Smoothing = 5f, IgnoreY = true };
+        float aFrente = OlharAFrente(0.13f, 17.8f, 0.09f, velocidade, 0.2f); // 0,72 s a 6 unidades/s; o campo vai até 1
+        enquadrar.Lookahead = new LookaheadSettings { Enabled = true, Time = Mathf.Min(1f, aFrente), Smoothing = 5f, IgnoreY = true };
         cam.gameObject.AddComponent<CinemachineConfiner2D>().BoundingShape2D = fase;
         return cam;
     }
@@ -520,6 +528,7 @@ public sealed class OlharNaCinemachine : MonoBehaviour
 }
 ```
 
+- **De lado, o *Lookahead* perde para o amortecimento e a zona morta.** Com os 0,4 s de antes, 0,2 s de amortecimento e 1,6 unidade de zona morta, sobrava 2% da tela à frente. `OlharAFrente` faz a conta ao contrário e devolve 0,72 s a 6 unidades/s, para 13%. O campo vai até 1: em personagem lento, diminua a zona morta. O *Smoothing* atrasa um pouco mais, e só o editor mostra quanto.
 - **Damping não é o tempo da mola.** A Cinemachine conta o tempo até sobrar 1% do caminho, então 0,25 s da mola são 1,15 lá. Com essa conversão, o teste chega aos mesmos 11° de abertura na curva de 0,8 rad/s.
 - **O padrão deixa o veículo fugir.** *Position Damping* vem em 1 e *Binding Mode* em *World Space*: a 64 m/s, a câmera fica uns 13 m além do que você pediu.
 - **Deoccluder com Lookahead:** ele procura parede entre a câmera e o ponto de mira. Com a mira 25 m à frente do carro, um muro depois do carro já puxa a câmera para a frente dele. *Use Follow Target* resolve.

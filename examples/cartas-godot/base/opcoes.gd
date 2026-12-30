@@ -41,4 +41,6 @@ static func _aceitar(chave: StringName, valor: Variant) -> Variant:
 		return regra[0]
 	if regra.size() < 3:
 		return valor
-	return clampf(valor, regra[1], regra[2]) if regra[0] is float else clampi(int(valor), regra[1], regra[2]) # padrão com ponto (1.0) guarda a parte quebrada
+	if regra[0] is float: # padrão com ponto (1.0) guarda a parte quebrada
+		return clampf(valor, regra[1], regra[2])
+	return clampi(int(valor), regra[1], regra[2])

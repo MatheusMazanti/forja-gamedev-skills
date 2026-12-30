@@ -3,7 +3,7 @@ name: game-feel
 description: Dá peso às ações com pausa no golpe, tremor de câmera controlado, mola de escala, som e partículas no mesmo quadro, na dose certa. Use quando bater, atirar, pular ou coletar parece fraco, "sem peso", "sem graça", ou quando pedirem "juice", "game feel", "hit stop", "screen shake" ou "impacto".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script, unity, unreal
+  forja-verificacao: script, godot, unity, unreal
 ---
 
 # Game feel
@@ -42,7 +42,8 @@ O mesmo dano parece um tapa ou uma marretada, dependendo do que acontece nos 100
 
 | Sua engine | Abra | Prova |
 |---|---|---|
-| Navegador (three.js, Canvas) | [references/web.md](references/web.md), com [scripts/impacto.mjs](scripts/impacto.mjs) | executado |
+| Navegador (Canvas 2D em pixels, three.js) | [references/web.md](references/web.md), com [scripts/impacto.mjs](scripts/impacto.mjs) | executado |
+| Godot 2D | [references/godot.md](references/godot.md) | executado: tela, relógio e volta ao lugar |
 | Unity, com e sem Cinemachine | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
 | Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 | Outra | porte as três classes de [scripts/impacto.mjs](scripts/impacto.mjs): são cerca de 20 linhas de conta pura | a conta, executada; a ligação com a engine, não executada aqui |
@@ -51,21 +52,22 @@ Em qualquer uma, a conta é a mesma:
 
 ```text
 tremor:  trauma = mínimo(1, trauma + golpe) e perde 1,6 por segundo;  deslocamento = máximo × trauma² × onda contínua
+         máximo = 3,5% da altura que a tela mostra, na unidade do jogo;  giro = 0,04 radiano × trauma² × outra onda
 pausa:   o jogo anda a 5% do tempo durante o prazo;  golpes seguidos usam o maior prazo, e não a soma, até 0,2 s
 mola:    v += (−320 × (y − 1) − 16 × v) × dt;  y += v × dt;  lados = 1 ÷ √y
 ```
 
 ### O que esperar
 
-Um golpe de cada nível, medido com os valores padrão a 60 FPS:
+Um golpe de cada nível, medido com os valores padrão a 60 FPS. O tremor é uma parte da altura da tela, e por isso vale em metro e em pixel:
 
-| Nível | Maior tremor | O jogo segura | O alvo achata até |
-|---|---|---|---|
-| leve | 0,001 unidade | 0 | 94% da altura |
-| médio | 0,02 unidade | 0,06 s | 85% |
-| forte | 0,12 unidade | 0,13 s | 73% |
+| Nível | Maior tremor | Em 540 px | Em 10 m | O jogo segura | O alvo achata até |
+|---|---|---|---|---|---|
+| leve | 0,01% da altura | 0,1 px | 0,001 m | 0 | 94% da altura |
+| médio | 0,2% | 1 px | 0,02 m | 0,06 s | 85% |
+| forte | 1,2% | 6 px | 0,12 m | 0,13 s | 73% |
 
-O golpe leve sozinho não treme nada que se veja; ele só aparece quando vários se somam. Se a sua tela mostra 10 unidades de altura em 1080 px, o médio move 2 px e o forte, 13.
+O golpe leve sozinho não treme nada que se veja; ele só aparece quando vários se somam.
 
 O teste confere esses números, e também que golpes seguidos não somam pausas, que o tempo volta a 1, que a mola dá o mesmo resultado a 30 e 144 FPS e que a câmera volta exatamente para a base, em posição e giro, depois de 20 golpes.
 
@@ -76,10 +78,11 @@ O teste confere esses números, e também que golpes seguidos não somam pausas,
 - Com tremor em 0% e flashes reduzidos, o acerto ainda se entende.
 - `node scripts/impacto.mjs --teste` confere a tabela medida e a volta da câmera para a base.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs game-feel`, `node bancada/csharp.mjs game-feel` e `node bancada/cpp.mjs game-feel`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs game-feel`, `node bancada/godot.mjs game-feel`, `node bancada/csharp.mjs game-feel` e `node bancada/cpp.mjs game-feel`.
 
 ## Armadilhas
 
+- **Máximo de tremor sem unidade.** 0,35 é forte em um jogo de 10 metros de tela e invisível em um de 540 px. Calcule 3,5% da altura visível.
 - **Tremor somado na própria posição** (`camera.position.x += t.x`). Em câmera fixa ou em nó filho, cada golpe deixa um resto: depois de 20 golpes fortes, a câmera parou a 0,30 unidade do lugar. Atribua `base + tremor` a cada quadro.
 - **Escala de tempo com dois donos** (pausa do menu e pausa do golpe) deixa o jogo congelado. Um lugar só controla.
 - **Escalar a forma de colisão** junto com o desenho. Escale só o visual.

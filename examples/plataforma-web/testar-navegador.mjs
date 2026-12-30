@@ -72,8 +72,8 @@ const esperar = (p, condicao, oque) => p.waitForFunction(condicao, null, { timeo
 
   // Pausar no meio do pulo, com o botão preso, não pode encurtar o pulo.
   await p.evaluate(() => { window.__jogo.adiantar([]); window.topo = 0; });
-  await p.keyboard.down('Space'); await esperar(p, () => window.__jogo.estado().cao.vy < -100 && window.__jogo.estado().cao.vy > -400, 'o pulo subir');
-  await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await p.keyboard.down('Space');
+  await esperar(p, () => window.__jogo.estado().cao.vy < -300 && [1, 2].every(() => dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }))), 'pausar e voltar logo no começo do pulo');
   await esperar(p, () => { const { cao, volta } = window.__jogo.estado(); window.topo = Math.max(window.topo, volta.y - cao.y); return cao.noChao; }, 'o cão pousar');
   await p.keyboard.up('Space'); assert(await p.evaluate(() => window.topo) > 70, 'a pausa cortou o pulo');
 
@@ -93,8 +93,10 @@ const esperar = (p, condicao, oque) => p.waitForFunction(condicao, null, { timeo
   await botao(0, false); await p.evaluate(() => { navigator.getGamepads = () => []; });
 
   // Os últimos passos, o final, o recorde guardado depois de recarregar.
-  await p.ir(538); await p.keyboard.down('ArrowRight'); await esperar(p, () => window.__jogo.modo() === 'fim', 'a tela final');
-  await p.keyboard.up('ArrowRight'); await p.waitForTimeout(300); await p.foto('final');
+  await p.ir(538); await p.keyboard.down('ArrowRight');
+  await esperar(p, () => window.__jogo.modo() === 'fim' && dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' })), 'a tela final');
+  assert.equal((await p.ler()).modo, 'fim', 'quem chega pulando recomeça sem ver o resultado');
+  await p.keyboard.up('ArrowRight'); await p.waitForTimeout(800); await p.foto('final');
   const melhor = await p.textContent('#r-melhor');
   await p.reload(); await p.waitForFunction(() => window.__jogo);
   assert((await p.textContent('#seu-melhor')).includes(melhor), 'o melhor tempo não ficou guardado');
@@ -135,10 +137,10 @@ for (const [nome, width, height] of [['celular', 390, 844], ['celular-deitado', 
   await p.tap('#hud button'); await p.waitForTimeout(200); await p.foto('pausa');
 }
 
-// 3. Em um quadro de outro site, que nasce sem tamanho, sem armazenamento e em inglês: abre, joga e não reclama no console.
+// 3. Em um quadro de outro site, que nasce sem tamanho, proíbe armazenamento e controle, e está em inglês: abre, joga e não reclama no console.
 {
   const p = await abrir('quadro', { locale: 'en-US' });
-  await p.setContent(`<iframe sandbox="allow-scripts" width="0" height="0" src="${ENDERECO}?teste"></iframe>`);
+  await p.setContent(`<iframe sandbox="allow-scripts" allow="gamepad 'none'" width="0" height="0" src="${ENDERECO}?teste"></iframe>`);
   const q = p.frames()[1]; await q.waitForFunction(() => window.__jogo); await p.waitForTimeout(200);
   await p.evaluate(() => Object.assign(document.querySelector('iframe'), { width: 900, height: 520 }));
   await q.click('#titulo .grande'); await p.keyboard.down('ArrowRight');

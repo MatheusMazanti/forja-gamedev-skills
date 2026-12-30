@@ -20,6 +20,7 @@ Build manual é o que atrasa o lançamento na véspera. Automatizado, o jogo pro
 ## Peça assim
 
 > Configure o CI de **[projeto Godot 4.8]** a partir de `assets/godot.yml`: importar, testar, exportar para web e Linux e guardar o build por 14 dias. Falhe se houver `SCRIPT ERROR`, se o build passar de **[50 MB]** ou se um asset não tiver licença registrada. Não coloque segredo no arquivo. Depois de enviar, acompanhe a execução até ficar verde.
+- Godot com C#: este modelo não serve, porque baixa o Godot comum e não compila. Use `assets/godot-csharp.yml`, da skill `godot-csharp`.
 
 ## Modelos
 

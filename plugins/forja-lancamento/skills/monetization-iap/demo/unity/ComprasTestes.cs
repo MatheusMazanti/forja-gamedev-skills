@@ -75,7 +75,7 @@ public class ComprasTestes
     {
         var servidor = new Servidor(); servidor.resposta.SetResult(Entrega.DeOutraConta); var balcao = Balcao(servidor);
         Assert.That(balcao.Entregar("t1", "sem_anuncio", 1).Result, Is.EqualTo(Entrega.DeOutraConta));
-        Assert.That(balcao.Situacao("sem_anuncio"), Is.EqualTo(SituacaoDaCompra.Livre), "a compra de outra conta apareceu como comprada");
+        Assert.That(balcao.Situacao("sem_anuncio"), Is.EqualTo(SituacaoDaCompra.Livre), "a compra de outra conta prendeu o botão, ou apareceu como comprada");
     }
 
     [Test]

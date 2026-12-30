@@ -1,0 +1,120 @@
+# O começo de um jogo web 2D, sem biblioteca
+
+**Prova:** executado no Chromium 159, em `demo/demo.js` (três telas, 30 a 144 quadros por segundo, toque, pausa, rotação, recorde), e em Node, em `scripts/comecar.mjs --teste`.
+
+Um jogo pequeno e completo em módulos, sem instalar nada: título, partida, pausa, fim, som, recorde, teclado e toque. Copie tudo e troque a regra. Para muitos objetos com brilho e filtro, vá de `phaser-workflow`; para 3D, de `threejs-workflow`.
+
+![À esquerda, o herói esticado e borrado no celular em pé; à direita, redondo e nítido nas três telas](../demo/antes-depois.jpg)
+
+## Comece assim
+
+```bash
+node scripts/comecar.mjs ../meu-jogo "Nome do jogo"     # copia assets/web-2d, com o nome no título e na chave do save
+cd ../meu-jogo && python3 -m http.server 8000           # e abra http://localhost:8000
+```
+
+Sem o Node, copie a pasta `assets/web-2d/` e troque à mão "Meu jogo" em `index.html` e `'meu-jogo'` em `src/principal.js`. Com dois cliques no `index.html` o jogo não abre: módulo pede servidor, e a página diz isso.
+
+| Arquivo | O que faz | Quando mexer |
+|---|---|---|
+| `src/jogo.js` | as regras: `novaPartida(semente)` e `passo(e, intencao, dt)` | **primeiro:** é aqui que entra o seu jogo |
+| `src/desenho.js` | lê o estado e pinta | junto com a regra |
+| `testes/regras.mjs` | um robô joga 200 partidas em Node | junto com a regra |
+| `src/principal.js` | liga as partes: abertura, partida, pausa, fim | ao ganhar tela ou evento novo |
+| `index.html`, `estilo.css`, `src/telas.js` | uma `<section>` por tela; `telas.ir('pausa')` troca | ao mudar os textos e a cara |
+| `src/entrada.js` | teclado e toque viram `{ x, y, acao }` | ao mudar os botões |
+| `src/som.js` | bipes sintetizados, ou o arquivo carregado com o mesmo nome | ao trocar os efeitos |
+| `src/carregar.js` | o único lugar que baixa arquivo; a lista fica em `principal.js` | raramente |
+| `src/tela.js`, `src/laco.js`, `src/guarda.js` | canvas, passo fixo e recorde | raramente |
+| `testes/navegador.mjs` | joga no Chromium com teclado e dois dedos; pede o pacote `playwright` | ao acrescentar uma tela |
+| `arte/heroi.png`, `arte/estrela.png`, `arte/morcego.png`, `package.json` | a arte de exemplo e os comandos `npm run teste` | troque a arte pela sua |
+
+**Unidades:** a regra e o desenho usam unidades do mundo, e não pixels. O mundo do exemplo tem 480 × 270; o herói tem raio de 10 e anda a 130 por segundo. O lado menor da tela mostra sempre 270 unidades.
+
+## A ordem para trocar o jogo
+
+1. Troque as regras de `jogo.js` pelas suas, com `ax` e `ay` guardando a posição do passo anterior. Rode `node testes/regras.mjs`.
+2. Pinte com formas simples em `desenho.js`. Jogue até ser divertido.
+3. Só então arte, som e telas. Cada imagem entra em `IMAGENS` e cada som em `SONS`, no topo de `principal.js`, com caminho sem `/` no começo.
+4. Publique com `web-publish`. O que vai ao ar é só isto: `mkdir -p dist && cp -r index.html estilo.css src arte dist/`.
+
+## A tela (testada em `scripts/comecar.mjs` e em `demo/demo.js`)
+
+O canvas de tamanho fixo, esticado por CSS, borra no celular e deforma quando a tela gira. Este se mede no começo de cada quadro:
+
+```js assets/web-2d/src/tela.js#tela
+const LADO = 270;                                      // unidades de mundo no lado menor da tela. O lado maior mostra mais mundo, e nada estica
+const TETO = 2;                                        // pixels do canvas por pixel de CSS. Sem teto, um celular de 3 pinta 2,25 vezes mais pixels. Se o jogo pesar, tente 1.5
+
+export class Tela {
+  constructor(canvas) {
+    Object.assign(canvas.style, { position: 'fixed', inset: 0, width: '100%', height: '100%', touchAction: 'none' }); // aqui, e não no CSS: sem tamanho próprio, o canvas dobraria a cada medir()
+    this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.medir();
+  }
+
+  /** No começo de todo quadro, antes de desenhar: assim pega o celular que girou, a janela arrastada e a troca de monitor, sem piscar. */
+  medir() {
+    const { canvas } = this, escala = Math.min(devicePixelRatio, TETO);
+    const l = Math.max(1, Math.round(canvas.clientWidth * escala)), a = Math.max(1, Math.round(canvas.clientHeight * escala)); // o quadro de um portal pode nascer com tamanho zero
+    if (canvas.width !== l || canvas.height !== a) { canvas.width = l; canvas.height = a; }                                  // só quando muda: atribuir apaga o desenho
+    this.escala = escala; this.zoom = Math.min(l, a) / LADO;
+    this.l = l / this.zoom; this.a = a / this.zoom;    // quanto do mundo cabe na tela
+  }
+  /** Daqui em diante, desenhe em unidades do mundo. A vista segue o ponto e para nas bordas; mundo menor que a tela fica no meio. */
+  olhar(x, y, mundo) {
+    const eixo = (ponto, cabe, tamanho) => tamanho <= cabe ? (tamanho - cabe) / 2 : Math.max(0, Math.min(tamanho - cabe, ponto - cabe / 2));
+    const ex = Math.round(eixo(x, this.l, mundo.l) * this.zoom), ey = Math.round(eixo(y, this.a, mundo.a) * this.zoom); // pixel inteiro: o cenário não treme quando a vista anda
+    this.ctx.setTransform(this.zoom, 0, 0, this.zoom, -ex, -ey);
+  }
+  /** Para o que fica preso à tela, em pixels de CSS. */
+  soltar() { this.ctx.setTransform(this.escala, 0, 0, this.escala, 0, 0); }
+}
+```
+
+Pixel art pede zoom inteiro e `ctx.imageSmoothingEnabled = false` depois de `medir()`, porque mudar o tamanho do canvas apaga esse ajuste (`pixel-art`).
+
+## O laço (testado em `scripts/comecar.mjs` e em `demo/demo.js`)
+
+Um passo por quadro faz o jogo correr na velocidade do monitor. Medido na demo, em 1 s com a seta apertada: 65, 130 e 312 unidades a 30, 60 e 144 quadros por segundo. Com o laço, 130 nas três:
+
+```js assets/web-2d/src/laco.js#laco
+export const PASSO = 1 / 60;                           // segundos. A regra anda sempre neste passo, em tela de 30, 60 ou 144 quadros por segundo
+const LIMITE = 5;                                      // passos por quadro: depois de uma travada, o jogo atrasa em vez de saltar
+
+export class Laco {
+  sobra = 0;
+  /** Uma vez por quadro, com os segundos que passaram. Chama passo(dt) nenhuma, uma ou várias vezes. */
+  quadro(segundos, passo) {
+    this.sobra += segundos;
+    for (let n = 0; this.sobra >= PASSO - 1e-9 && n < LIMITE; n++) { passo(PASSO); this.sobra -= PASSO; }
+    if (this.sobra >= PASSO) this.sobra = 0;
+  }
+  /** De 0 a 1: em que ponto entre o passo anterior e o atual o desenho está. */
+  get alfa() { return Math.max(0, this.sobra / PASSO); }
+}
+```
+
+O desenho mistura a posição do passo anterior com a atual, na proporção `alfa`. Quem teleporta iguala as duas (`ax = x`), senão risca a tela. A teoria está em `fixed-timestep`.
+
+## O que já está resolvido, e quebra se você tirar
+
+- **O som nasce em `pointerup` ou `keydown`.** Antes do primeiro gesto, o navegador não deixa tocar. O mesmo `som.acordar()` religa o que a aba escondida parou.
+- **Perder o foco solta as teclas e pausa.** O `keyup` não chega a uma janela sem foco, e o herói voltaria andando sozinho.
+- **O botão de pausa responde a `pointerdown`.** Com um dedo já na tela, o navegador não manda `click` para o segundo.
+- **A tela de fim ignora botões por 0,4 s,** e a tecla que já vinha presa não vale. Quem martela o espaço pularia o resultado.
+- **`focus()` só depois do primeiro gesto dentro de iframe.** Antes dele, o Chromium recusa e escreve erro no console.
+- **O recorde passa pela classe `Guarda`,** e o jogo segue quando o site bloqueia o armazenamento (`save-system`).
+- **Arquivo que falta aparece pelo nome,** no lugar da tela parada.
+
+## Quando crescer
+
+| Falta | Abra |
+|---|---|
+| fase em blocos, desenhada em letras | `tilemaps`, com `references/web.md` |
+| correr e pular | `character-controller`, com `references/web.md` |
+| controle e troca de teclas | `input-handling`, com `references/web.md` |
+| menu com setas, opções e lista longa | `game-ui`, com `references/web.md` |
+| câmera que olha para a frente | `camera-systems`, com `references/web.md` |
+| música e efeitos melhores | `audio-synthesis` → `sound-mix` |
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs game-architecture` e `node bancada/scripts.mjs game-architecture`.

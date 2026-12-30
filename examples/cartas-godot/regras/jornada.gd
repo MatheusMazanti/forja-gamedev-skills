@@ -29,6 +29,7 @@ func _lutar() -> void:
 func acabou_a_luta() -> void:
 	e.vida = peleja.e.zefa.vida
 	e.turnos += peleja.e.turno
+	e.rimas += peleja.e.rimas
 	if peleja.e.fim == "bicho":
 		e.fase = "derrota"
 	elif e.luta == Peleja.dados.inimigos.size() - 1:

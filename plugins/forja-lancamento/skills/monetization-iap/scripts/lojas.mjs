@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const DIA = 864e5;
 const traduzir = (tabela, valor, loja) => { if (!(valor in tabela)) throw new Error(`${loja}: situação que este código não conhece: ${valor}`); return tabela[valor]; };
+const aMesma = (id) => id;
 /** contaDe recebe a conta que a loja guardou e devolve a do seu jogo, ou null se não achar: a compra fica com quem a trouxer, ou espera em 'sem_dono'. */
 const comConta = async (vista, contaDe) => ({ ...vista, conta: vista.conta === null ? null : (await contaDe(vista.conta)) ?? null });
 
@@ -47,7 +48,7 @@ async function* devolvidasDaGoogle(api, filtro) {
 }
 
 /** api: androidpublisher({ version: 'v3', auth }). anuladas: { has, add } em tabela, e não na memória: a lista da Google só guarda 30 dias. */
-export const lojaGoogle = ({ api, packageName, anuladas, contaDe = String }) => ({
+export const lojaGoogle = ({ api, packageName, anuladas, contaDe = aMesma }) => ({
   async consultar(token) { return comConta(daGoogle((await api.purchases.productsv2.getproductpurchasev2({ packageName, token })).data, await anuladas.has(token)), contaDe); },
   async confirmar(token, { consumir, produtos: [productId] }) { await api.purchases.products[consumir ? 'consume' : 'acknowledge']({ packageName, productId, token }); }, // consumir já confirma
   async *mudancas() {
@@ -68,7 +69,7 @@ export function daGoogleAssinatura(r, agora = Date.now()) {
   };
 }
 
-export const lojaGoogleAssinatura = ({ api, packageName, contaDe = String }) => ({
+export const lojaGoogleAssinatura = ({ api, packageName, contaDe = aMesma }) => ({
   async consultar(token) { return comConta(daGoogleAssinatura((await api.purchases.subscriptionsv2.get({ packageName, token })).data), contaDe); },
   async confirmar(token, { produtos: [subscriptionId] }) { await api.purchases.subscriptions.acknowledge({ packageName, subscriptionId, token }); }, // renovação não precisa
   async *mudancas() { // só as devolvidas: pelas vencidas, revisar() já pergunta de novo
@@ -104,7 +105,7 @@ export function daApple(t, fimDaCarencia = 0) {
 }
 
 /** ambientes: [{ cliente, verificador }], produção primeiro e sandbox depois: a compra de quem revisa e a do TestFlight nascem no sandbox. */
-export function lojaApple({ ambientes, contaDe = String, agora = Date.now }) {
+export function lojaApple({ ambientes, contaDe = aMesma, agora = Date.now }) {
   const texto = (e) => e.message || `App Store respondeu ${e.httpStatusCode}, erro ${e.apiError}`; // o erro da biblioteca da Apple vem sem mensagem
   const em = async (pedir) => {
     const erros = [];
@@ -155,7 +156,7 @@ export function daSteam(p) {
 
 /** pedir(verbo, 'QueryTxn/v3', campos) chama https://partner.steam-api.com/ISteamMicroTxn/ (ou ISteamMicroTxnSandbox/) com a chave de publisher e devolve o objeto response.
  *  contaDe(steamid) devolve a conta do seu jogo: sem isso, quem joga na Steam e no celular tem duas carteiras. */
-export function lojaSteam({ pedir, appid, contaDe = String, desde = () => new Date(Date.now() - 7 * DIA).toISOString().replace(/\.\d+Z$/, 'Z') }) {
+export function lojaSteam({ pedir, appid, contaDe = aMesma, desde = () => new Date(Date.now() - 7 * DIA).toISOString().replace(/\.\d+Z$/, 'Z') }) {
   const params = (r) => { if (r.result !== 'OK') throw new Error(`Steam ${r.error?.errorcode}: ${r.error?.errordesc}`); return r.params; };
   return {
     /** Quem cobra é você. Chame quando o jogo avisar que a pessoa aprovou no overlay, e depois processar(). Sem resposta daqui, processar() descobre se cobrou. */
@@ -283,7 +284,7 @@ async function teste() {
   ver(entrou.estado === 'confirmada' && !visto.falhas.length && (await novo.tem('bia', 'vip')), `app que ainda não foi publicado: a produção responde 401, e a compra do sandbox se perdeu: ${JSON.stringify([entrou, visto])}`);
   const caida = livroApple([fora(500), sandbox]), chaveRuim = livroApple([fora(401), fora(401)]), queixas = [(await caida.revisar()).falhas[0], (await chaveRuim.revisar()).falhas[0], (await tentar(chaveRuim.processar('apple:20'))).erro];
   ver(/500/.test(queixas[0]) && /401/.test(queixas[1]) && /401/.test(queixas[2]) && (await caida.tem('bia', 'vip')), `produção fora do ar ou chave recusada precisa aparecer na revisão, sem esconder o sandbox: ${queixas}`);
-  ver((await tentar(novo.processar('apple:21', 'ana'))).minha && !(await tentar(novo.processar('apple:21', 'caio'))).minha && !(await novo.tem('caio', 'sem_anuncio')), 'a compra restaurada valeu para duas contas');
+  ver(!(await tentar(novo.processar('apple:21', 'caio'))).minha && (await tentar(novo.processar('apple:21', 'ana'))).minha && !(await novo.tem('caio', 'sem_anuncio')), 'a compra restaurada valeu para duas contas');
   naApple[20].revocationDate = 1; await tentar(novo.processar('apple:21')); ver(!(await novo.tem('ana', 'sem_anuncio')), 'a compra restaurada sobreviveu ao reembolso da original');
   const conta = async (contaDe) => { const l = livroApple([sandbox], contaDe); return [await l.processar('apple:30', 'k3f9'), l]; }, [semTraduzir] = await conta(), [traduzida, lt] = await conta((uuid) => (uuid === '7e3fb20b-0000-4000-8000-000000000001' ? 'k3f9' : null)), [sumida] = await conta(async () => null);
   ver(semTraduzir.conta === '7e3fb20b-0000-4000-8000-000000000001' && !semTraduzir.minha && traduzida.minha && sumida.minha, 'o UUID da loja não virou a conta do jogo');

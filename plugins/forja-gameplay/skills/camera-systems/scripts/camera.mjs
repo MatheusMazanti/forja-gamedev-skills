@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Seguimento de câmera independente do FPS: zona morta, antecipação, amortecimento crítico e perseguição de veículo.   Uso: node camera.mjs --teste
+// Seguimento de câmera independente do FPS: zona morta, antecipação, amortecimento crítico, plataforma 2D e perseguição de veículo.   Uso: node camera.mjs --teste
+// Nada aqui supõe a unidade: posição, velocidade e `tela` vão todas em pixels ou todas em metros. Só os números de perseguir() e enquadrar() são de carro, em metros.
 
 /** Mola com amortecimento crítico: chega rápido e não passa do ponto. estado = { v: 0 }; tempo ≈ segundos até alcançar. */
 export function seguir(atual, alvo, estado, tempo, dt) {
@@ -9,17 +10,48 @@ export function seguir(atual, alvo, estado, tempo, dt) {
 }
 /** Dentro da zona morta a câmera não se mexe; fora dela, segue só o excesso. */
 export const zonaMorta = (camera, alvo, meia) => (Math.abs(alvo - camera) <= meia ? camera : alvo - Math.sign(alvo - camera) * meia);
-/** Olha à frente na direção do movimento, limitado. */
-export const antecipar = (velocidade, segundos = 0.4, max = 3) => Math.max(-max, Math.min(max, velocidade * segundos));
 /** FOV que abre com a velocidade. */
 export const fovPorVelocidade = (v, vmax, min = 60, max = 78) => min + (max - min) * Math.min(1, Math.max(0, v / vmax)) ** 1.5;
 /** Personagem a pé, um eixo: zona morta, antecipação e mola na posição. cam: { x, mola: { v: 0 } }. */
 // trecho: a-pe
-export function acompanhar(cam, jogador, dt, tempo = 0.2) {
-  const alvo = zonaMorta(cam.x, jogador.x + antecipar(jogador.vx), 0.8);
+/** tela: quanto a câmera mostra neste eixo. vmax: a velocidade máxima dele. Na mesma unidade da posição: 480 px e 220 px/s, ou 18 m e 6 m/s. */
+export function acompanhar(cam, jogador, dt, { tela, vmax, tempo = 0.3, frente = 0.15, morta = 0.02 }) {
+  if (!(tela > 0 && vmax > 0)) throw new Error('acompanhar() precisa de tela e vmax, na unidade da posição');
+  const max = frente * tela, segundos = max / vmax, antecipar = (velocidade) => Math.max(-max, Math.min(max, velocidade * segundos));
+  const alvo = zonaMorta(cam.x, jogador.x + antecipar(jogador.vx), morta * tela) + jogador.vx * tempo; // a mola fica velocidade × tempo para trás: isto devolve
   cam.x = seguir(cam.x, alvo, cam.mola, tempo, dt); // a velocidade da mola fica guardada em cam.mola.v
 }
 // fim: a-pe
+
+// trecho: altura
+/** Vertical de plataforma, com y para baixo. cam: { y, chao, molaY: { v: 0 } }. jogador.y é o pé, e não a cabeça. tela: a altura que a câmera mostra. */
+export function acompanharAltura(cam, jogador, dt, { tela, calma = 0.4, rapida = 0.1 }) {
+  const { y, noChao } = jogador, folga = 0.4 * tela;      // precisa ser mais que a altura do pulo
+  const caindo = !noChao && y > cam.chao, voando = y < cam.chao - folga; // passou do último chão, para baixo; ou subiu mais que um pulo
+  if (voando) cam.chao = y + folga;                       // trampolim, elevador: a tela sobe junto
+  else if (noChao || caindo) {
+    if (y < cam.chao - 0.01 * tela) cam.tempo = calma;    // pousou mais alto: a tela sobe devagar. A folga é para o pé que treme ao pousar
+    cam.chao = y;
+  }
+  if (caindo || voando) cam.tempo = rapida;               // sem isto, ele sai da tela
+  const junto = caindo || voando ? jogador.vy * rapida : 0; // devolve o atraso da mola, como na horizontal
+  cam.y = seguir(cam.y, cam.chao + junto, cam.molaY, cam.tempo ?? calma, dt);
+}
+// fim: altura
+
+/** Câmera de plataforma 2D inteira. O exemplo está em pixels do mundo, com y para baixo, como no Canvas. */
+// trecho: plataforma
+export const novaCamera = ({ x, y }) => ({ x, y, chao: y, mola: { v: 0 }, molaY: { v: 0 } });
+
+/** jogador: { x: o meio do corpo, y: o pé, vx, vy, noChao }. vista: { l, a }, o que a tela mostra. fase: { l, a }. Devolve o canto de cima à esquerda da tela. */
+export function enquadrarPlataforma(cam, jogador, dt, vista, fase, { vmax, chaoNaTela = 0.66 }) {
+  if (Math.hypot(jogador.x - cam.x, jogador.y - cam.y) > 2 * vista.l) Object.assign(cam, novaCamera(jogador)); // teleporte: corta, em vez de deslizar
+  acompanhar(cam, jogador, dt, { tela: vista.l, vmax });
+  acompanharAltura(cam, jogador, dt, { tela: vista.a });
+  const prender = (v, fim) => Math.max(0, Math.min(v, Math.max(0, fim))); // nunca mostra o lado de fora da fase
+  return { x: prender(cam.x - vista.l / 2, fase.l - vista.l), y: prender(cam.y - vista.a * chaoNaTela, fase.a - vista.a) };
+}
+// fim: plataforma
 
 /** Veículo: amortece o ângulo e o recuo no referencial do alvo, e a posição sai deles. alvo: { x, z, ang, vx, vz } já interpolado, com a frente em (cos ang, sen ang) e a velocidade nos eixos do mundo. */
 // trecho: perseguir
@@ -46,6 +78,43 @@ export function enquadrar(camera, cam, alvo) {
 }
 // fim: enquadrar
 
+/** A câmera de plataforma, em pixels, com o personagem de character-controller jogando de verdade: 480 × 270 px de tela, 220 px/s, pulo de 72 px. */
+async function testarPlataforma(certo, perto) {
+  const P = await import(new URL('../../character-controller/scripts/plataforma.mjs', import.meta.url)).catch((e) => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; });
+  if (!P) return console.log('sem character-controller ao lado: a câmera de plataforma não foi conferida');
+  const vista = { l: 480, a: 270 }, fase = { l: 12000, a: 4000 }, NADA = { direcao: 0, apertou: false, segura: false }, corpo = 32;
+  const cena = (blocos, x, pe, hz) => {
+    const p = P.novoPersonagem(x, pe - corpo), mover = P.moverEmBlocos(blocos, 16, corpo), q = () => ({ x: p.x + 8, y: p.y + corpo, vx: p.vx, vy: p.vy, noChao: p.noChao }), cam = novaCamera(q());
+    const r = { p, cam, topos: [], pes: [], alturas: [], canto: null };
+    r.rodar = (segundos, entrada) => { for (let i = 0; i < Math.round(segundos * hz); i++) { P.passo(p, typeof entrada === 'function' ? entrada(i) : entrada, 1 / hz, mover); const j = q(); r.canto = enquadrarPlataforma(cam, j, 1 / hz, vista, fase, { vmax: 220 }); r.pes.push(j.y - r.canto.y); r.alturas.push(cam.y); } return r; };
+    return r;
+  };
+  for (const hz of [30, 60, 240]) {
+    const chao = [{ x: 0, y: 3000, l: 12000, a: 1000 }], pulo = (i) => ({ ...NADA, apertou: i === 0, segura: true });
+    const corre = cena(chao, 5000, 3000, hz); corre.rodar(2, { ...NADA, direcao: 1 });
+    perto((corre.cam.x - corre.p.x - 8) / vista.l, 0.13, 0.012, `em pixels, fração da tela que a câmera vai à frente de quem corre, a ${hz} Hz`);
+    corre.rodar(2, { ...NADA, direcao: -1 }); perto((corre.p.x + 8 - corre.cam.x) / vista.l, 0.13, 0.012, `em pixels, fração da tela à frente depois de virar, a ${hz} Hz`);
+    const pula = cena(chao, 5000, 3000, hz).rodar(1, pulo); certo(pula.alturas.every((y) => y === 3000), `o pulo de 72 px mexeu a tela, a ${hz} Hz`);
+    // Sobe em um bloco de 64 px: a tela sobe só depois do pouso, sem passar do ponto.
+    const degrau = cena([...chao, { x: 5030, y: 2936, l: 400, a: 64 }], 5000, 3000, hz); degrau.rodar(0.35, (i) => ({ ...pulo(i), direcao: 1 })); certo(degrau.cam.y === 3000, `a tela subiu antes do pouso, a ${hz} Hz`);
+    degrau.rodar(1.6, NADA); certo(degrau.p.y === 2936 - corpo && Math.abs(degrau.cam.y - 2936) < 1 && Math.min(...degrau.alturas) > 2935.9, `a tela não subiu depois do pouso, a ${hz} Hz: ${degrau.cam.y.toFixed(1)}`);
+    // Queda de 100 blocos, a 720 px/s: a câmera desce junto, e o pé fica onde estava na tela. A exceção do "espere o pouso".
+    const cai = cena([...chao, { x: 4000, y: 1400, l: 1016, a: 32 }], 5000, 1400, hz); cai.rodar(3.2, { ...NADA, direcao: 1 });
+    certo(cai.p.noChao && cai.p.y === 3000 - corpo, 'a queda do teste não chegou ao chão'); const [alto, baixo] = [Math.min(...cai.pes) / 270, Math.max(...cai.pes) / 270];
+    certo(alto > 0.58 && baixo < 0.7, `na queda longa, o pé saiu do lugar na tela, a ${hz} Hz: de ${(alto * 100).toFixed(0)} a ${(baixo * 100).toFixed(0)}% da altura`);
+    // Trampolim de 800 px/s, que sobe 288 px: a cabeça continua dentro da tela.
+    const voa = cena(chao, 5000, 3000, hz); voa.rodar(0.1, NADA); Object.assign(voa.p, { vy: -800, noChao: false }); voa.pes.length = 0; voa.rodar(1.4, NADA);
+    certo(Math.min(...voa.pes) > corpo, `no trampolim, a cabeça saiu da tela, a ${hz} Hz: pé a ${Math.min(...voa.pes).toFixed(0)} px do topo`);
+    // Muitas engines assentam o corpo uma fração de pixel acima de onde ele bateu. Isso não é pousar mais alto.
+    const treme = novaCamera({ x: 0, y: 0 }); let y = 0; for (let i = 0; i < hz; i++) { y += 720 / hz; acompanharAltura(treme, { y, vy: 720, noChao: false }, 1 / hz, { tela: 270 }); }
+    let passou = 0; for (let i = 0; i < hz; i++) { acompanharAltura(treme, { y: y - 0.05, vy: 0, noChao: true }, 1 / hz, { tela: 270 }); passou = Math.max(passou, treme.y - y); }
+    certo(passou < 25, `o pé que treme ao pousar fez a câmera passar ${passou.toFixed(0)} px do chão, a ${hz} Hz`);
+    // Borda da fase e volta ao ponto de salvamento.
+    const canto = cena(chao, 20, 3000, hz).rodar(0.5, { ...NADA, direcao: -1 }); certo(canto.canto.x === 0, 'a câmera mostrou o lado de fora da fase');
+    const morre = cena(chao, 9000, 3000, hz); morre.rodar(0.5, { ...NADA, direcao: 1 }); Object.assign(morre.p, { x: 1000, vx: 0 }); morre.rodar(1 / hz, NADA); perto(morre.cam.x, 1008, 1, 'a volta ao poste deslizou em vez de cortar');
+  }
+}
+
 async function testar() {
   const falhas = [], certo = (c, m) => { if (!c) falhas.push(m); }, perto = (v, alvo, folga, m) => certo(Math.abs(v - alvo) < folga, `${m}: ${v.toFixed(3)}, esperado ${alvo}`);
   // A mola contra o lerp por quadro, 0,3 s depois de o alvo pular 10 m. O valor exato da mola crítica é 10 × (1 − 3,4 × e^−2,4) = 6,92.
@@ -55,13 +124,23 @@ async function testar() {
   const ingenuo = (fps, segundos = 0.3) => { let x = 0; for (let i = 0; i < fps * segundos; i++) x += (10 - x) * 0.1; return x; }, demora = (fps) => { let x = 0, n = 0; for (; x < 9; n++) x += (10 - x) * 0.1; return n / fps; };
   perto(ingenuo(30), 6.13, 0.01, 'lerp por quadro a 30'); perto(ingenuo(240), 9.99, 0.01, 'lerp por quadro a 240'); perto(demora(60) / demora(240), 4, 1e-9, 'quantas vezes o lerp é mais rápido a 240 que a 60');
   certo(zonaMorta(0, 0.4, 0.5) === 0 && zonaMorta(0, 2, 0.5) === 1.5 && zonaMorta(0, -2, 0.5) === -1.5 && zonaMorta(10, 10.4, 0.5) === 10 && zonaMorta(10, 12, 0.5) === 11.5, 'zona morta');
-  certo(antecipar(100) === 3 && antecipar(-100) === -3 && antecipar(5) === 2, 'antecipação sem limite ou para o lado errado');
   certo(fovPorVelocidade(0, 50) === 60 && fovPorVelocidade(99, 50) === 78, 'FOV fora da faixa'); perto(fovPorVelocidade(32, 64), 66.4, 0.1, 'FOV a meia velocidade');
   // A mola na posição do mundo fica para trás cerca de velocidade × tempo.
   for (const [v, tempo, atras] of [[6, 0.15, 0.87], [64, 0.25, 15.5]]) { let cam = 0, x = 0; const m = { v: 0 }; for (let i = 0; i < 600; i++) { x += v / 60; cam = seguir(cam, x, m, tempo, 1 / 60); } perto(x - cam, atras, 0.1, `a ${v} m/s, metros que a mola na posição fica para trás`); }
-  // A pé: parada ela não se mexe, e a 6 m/s ela mostra um pouco mais do lado para onde o jogador corre.
-  const pe = { x: 0, mola: { v: 0 } }, eu = { x: 0.5, vx: 0 }; for (let i = 0; i < 60; i++) acompanhar(pe, eu, 1 / 60); certo(pe.x === 0, 'a câmera andou com o jogador dentro da zona morta');
-  for (const lado of [1, -1]) { eu.vx = 6 * lado; for (let i = 0; i < 180; i++) { eu.x += eu.vx / 60; acompanhar(pe, eu, 1 / 60); } perto((pe.x - eu.x) * lado, 0.45, 0.1, 'a pé, metros que a câmera vai à frente do jogador'); }
+  // A pé, nas duas unidades: a mesma corrida, com a tela de 18 m e com a de 480 px, enquadra igual. Nenhum número da função pode ter unidade.
+  for (const fps of [30, 60, 240]) {
+    const correrAPe = (tela, vmax) => {
+      const cam = { x: 0, mola: { v: 0 } }, eu = { x: tela * 0.015, vx: 0 }, onde = [], ate = (vx, segundos) => { eu.vx = vx; for (let i = 0; i < fps * segundos; i++) { eu.x += vx / fps; acompanhar(cam, eu, 1 / fps, { tela, vmax }); onde.push(cam.x / tela); } return (cam.x - eu.x) / tela; };
+      ate(0, 1); const parada = cam.x; return { parada, frentes: [ate(vmax, 3), -ate(-vmax, 3), ate(vmax / 2, 3)], arranque: ate(3 * vmax, 3), onde };
+    };
+    const m = correrAPe(18, 6), px = correrAPe(480, 220 * 480 / 18 / (220 / 6)); // a mesma cena, 26,7 vezes maior
+    certo(m.parada === 0 && px.parada === 0, 'a câmera andou com o jogador dentro da zona morta');
+    certo(m.onde.every((v, i) => Math.abs(v - px.onde[i]) < 1e-9), 'a pé, a câmera em pixels enquadra diferente da em metros');
+    for (const f of m.frentes.slice(0, 2)) perto(f, 0.13, 0.008, `a pé, metros que a câmera vai à frente do jogador, em fração da tela, a ${fps} FPS`);
+    perto(m.arranque, 0.13, 1.1 / fps, `antecipação sem limite, a três vezes a velocidade máxima e ${fps} FPS`);
+  }
+  let queixa = ''; try { acompanhar({ x: 0, mola: { v: 0 } }, { x: 0, vx: 0 }, 1 / 60, { tela: 480 }); } catch (e) { queixa = e.message; } certo(/precisa de tela e vmax/.test(queixa), 'acompanhar() sem vmax não reclamou');
+  if (!falhas.length) await testarPlataforma(certo, perto); // com a mola quebrada, tudo aqui reprova junto e esconde a causa
   // Carro parado: nada se mexe, desde o primeiro quadro. Muito acima da velocidade máxima, o recuo para na folga.
   const vaga = { x: 5, z: -2, ang: 1, vx: 0, vz: 0 }, cf = novaPerseguicao(vaga); perseguir(cf, vaga, 1 / 60); const onde = [cf.x, cf.y, cf.z]; for (let i = 0; i < 60; i++) perseguir(cf, vaga, 1 / 60);
   certo(cf.y === 2.2 && Math.hypot(cf.x - onde[0], cf.y - onde[1], cf.z - onde[2]) < 1e-9 && Math.abs(cf.recuo - 6) < 1e-9, 'a câmera se mexeu com o carro parado');

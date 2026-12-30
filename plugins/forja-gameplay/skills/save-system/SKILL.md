@@ -1,9 +1,9 @@
 ---
 name: save-system
-description: Salva o progresso sem corromper, com gravação atômica, cópia de segurança, versão e migração entre atualizações, em código de Godot testado. Use quando o jogador perde o save, uma atualização quebra jogos antigos, o arquivo corrompe, ou quando pedirem "salvar jogo", "autosave", "cloud save" ou "localStorage".
+description: Salva o progresso sem corromper, com cópia de segurança, versão e migração, em código testado de Godot e de navegador. Use quando o jogador perde o save, uma atualização quebra jogos antigos, ou quando pedirem "salvar jogo", "guardar o recorde", "autosave", "cloud save" ou "localStorage".
 metadata:
   forja-origem: complementar
-  forja-verificacao: godot, unity, unreal
+  forja-verificacao: godot, unity, unreal, demo, script
 ---
 
 # Save system
@@ -15,11 +15,11 @@ Perder o save é o único defeito que o jogador não perdoa. Os culpados são se
 - Antes do primeiro teste com pessoas de fora.
 - Toda vez que mudar o que é salvo.
 
-**Não é esta skill:** opções de som e vídeo (`game-ui`) e teclas (`input-handling`), em arquivo separado; decidir o que persiste entre partidas (`economy-progression`).
+**Não é esta skill:** opções de som e vídeo (`game-ui`) e teclas (`input-handling`), em arquivo separado (jogo web pequeno guarda tudo junto, em `references/web.md`); decidir o que persiste entre partidas (`economy-progression`).
 
 ## Peça assim
 
-> Implemente save em **[Godot 4.8, Unity 6 ou Unreal 5.9]** com base no código da referência dessa engine: versão, soma de verificação, gravação em arquivo temporário com troca, cópia do último bom e migração em degraus. Salve **[fases, moedas, itens]**, por identificador e nunca por posição em lista. Autosave ao terminar fase. Ao abrir, trate separado: não existe, corrompido e de versão mais nova; nunca grave por cima de um save de versão mais nova, nem na cópia. Teste: arquivo cortado no meio, versão antiga, e dois autosaves seguidos sobre um save do futuro.
+> Implemente save em **[Godot 4.8, Unity 6, Unreal 5.9 ou navegador]** com base no código da referência dessa engine: versão, soma de verificação, gravação em arquivo temporário com troca, cópia do último bom e migração em degraus. Salve **[fases, moedas, itens]**, por identificador e nunca por posição em lista. Autosave ao terminar fase. Ao abrir, trate separado: não existe, corrompido e de versão mais nova; nunca grave por cima de um save de versão mais nova, nem na cópia. Teste: arquivo cortado no meio, versão antiga, e dois autosaves seguidos sobre um save do futuro.
 
 ## Como fazer
 
@@ -42,9 +42,9 @@ Abra só a referência da sua engine:
 | Godot | [references/godot.md](references/godot.md) | executado |
 | Unity | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
 | Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
-| Navegador | [references/web.md](references/web.md) | não executado aqui |
+| Navegador | [references/web.md](references/web.md) | executado; recorde, opções e fases no `localStorage` |
 
-Em Godot, Unity e web, a ordem é esta:
+Em Godot e Unity, a ordem é esta:
 
 ```text
 gravar: 1. o save, ou a cópia dele, é de versão mais nova?  recuse e avise
@@ -58,6 +58,8 @@ ler:    algum dos dois é de versão mais nova?  devolva "versão mais nova", me
         save.bak passa na soma?                ele, depois da migração
         nenhum dos dois existe?                "não existe"; senão, "corrompido"
 ```
+
+**No navegador,** `localStorage` já troca o valor inteiro ou recusa: não há `save.tmp`, e o que precisa de cuidado é o site que bloqueia, o espaço que acaba e a outra aba aberta. As recusas e a cópia são as mesmas.
 
 **Onde não dá para trocar o nome do arquivo**, como nos slots da Unreal, use dois lugares e alterne: grave sempre no que não tem o save bom, leia de volta e confira. Um número que cresce a cada gravação diz qual é o mais novo. As duas recusas, a de versão mais nova e a de soma errada, não mudam.
 
@@ -73,8 +75,9 @@ Na Steam, o *Auto-Cloud* leva a pasta dos saves de um computador para o outro se
 - Um save de cada versão publicada ainda carrega.
 - Jogue na versão nova, instale a anterior, passe por dois autosaves e volte para a nova: o progresso está lá.
 - Instale em outro usuário, com acento no nome da pasta.
+- No navegador: jogue em duas abas, em janela anônima e dentro de `<iframe sandbox="allow-scripts">`. O jogo abre em todas, e o recorde da outra aba não some.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs save-system`, `node bancada/csharp.mjs save-system` e `node bancada/cpp.mjs save-system`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs save-system`, `node bancada/csharp.mjs save-system`, `node bancada/cpp.mjs save-system`, `node bancada/scripts.mjs save-system` e `node bancada/visual.mjs save-system`.
 
 ## Armadilhas
 

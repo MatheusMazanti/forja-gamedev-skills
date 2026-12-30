@@ -1,7 +1,8 @@
-// Quatro pulos renderizados com OfflineAudioContext, sem e com a receita da skill: a onda inteira, o fim do primeiro som de perto e a altura ao longo do tempo.
+// Sons renderizados com OfflineAudioContext, sem e com a receita da skill: quatro pulos, seis moedas por cima da escala da música e a emenda de uma música em laço.
 import { pulo } from './pulo.js';
+import { criarEscada, criarLaco, moeda, nota, sortear } from './musical.js';
 
-export const meta = { titulo: 'Pulo por código', legendaAntes: 'oscilador ligado e desligado', legendaDepois: 'envelope, tom que sobe, altura sorteada' };
+export const meta = { titulo: 'Som por código', legendaAntes: 'liga e desliga, moeda sorteada', legendaDepois: 'envelope, moeda na escala' };
 
 const TAXA = 44100, DURA = 1.2, DISPAROS = [0.02, 0.32, 0.62, 0.92], SOM = 0.23;
 
@@ -11,6 +12,27 @@ const cru = (ctx, quando) => {
   osc.connect(g).connect(ctx.destination);
   osc.start(quando); osc.stop(quando + SOM);
 };
+
+// Seis moedas: cinco seguidas, uma pausa e mais uma. As linhas da escala vão de lá 5 (nota 81) para cima.
+const MOEDAS = [0.02, 0.42, 0.82, 1.22, 1.62, 3.2], ESCALA = [81, 84, 86, 88, 91], hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+async function renderizarMoedas(alturaEm) {
+  const ctx = new OfflineAudioContext(1, 3.6 * TAXA, TAXA);
+  for (const t of MOEDAS) moeda(ctx, ctx.destination, alturaEm(t), t);
+  const s = (await ctx.startRendering()).getChannelData(0);
+  return MOEDAS.map((t) => 69 + 12 * Math.log2(altura(s, t + 0.005, t + 0.068) / 440)); // em notas MIDI: 0,01 é 1 centésimo de semitom
+}
+
+const VOLTA = 2;
+// trecho: tema
+const TEMA = [57, 64, 69, 72, 53, 60, 69, 67]; // notas MIDI, uma a cada 0,25 s: um compasso de 4 a 120 BPM
+const tema = (ctx, destino, t0) => TEMA.forEach((n, i) => nota(ctx, destino, { hz: 440 * 2 ** ((n - 69) / 12), quando: t0 + i * 0.25, dura: 0.9 })); // a última passa 0,65 s do fim da volta
+// fim: tema
+/** Três voltas da música: em laço, e tocada direto, para comparar. */
+async function renderizarMusica(ligar) {
+  const ctx = new OfflineAudioContext(1, 3 * VOLTA * TAXA, TAXA);
+  await ligar(ctx);
+  return (await ctx.startRendering()).getChannelData(0);
+}
 
 async function renderizar(tocar) {
   const ctx = new OfflineAudioContext(1, DURA * TAXA, TAXA);
@@ -27,30 +49,37 @@ function altura(s, de, ate) {
   for (let i = Math.round(de * TAXA); i < ate * TAXA; i++) if (s[i] <= 0 && s[i + 1] > 0) zeros.push(i + s[i] / (s[i] - s[i + 1]));
   return zeros.length > 1 ? (zeros.length - 1) * TAXA / (zeros.at(-1) - zeros[0]) : 0;
 }
+/** Quanto a onda quebra em volta de t: a inclinação normal dela não conta. */
+const quebra = (s, t) => { let m = 0; for (let i = Math.round(t * TAXA) - 4; i < t * TAXA + 4; i++) m = Math.max(m, Math.abs(s[i - 1] - 2 * s[i] + s[i + 1])); return m; };
 const pico = (s, de, ate) => { let m = 0; for (let i = Math.round(de * TAXA); i < ate * TAXA; i++) m = Math.max(m, Math.abs(s[i])); return m; };
 
-function desenhar({ tela, textura, som: s }) {
+function desenhar({ tela, textura, som: s, moedas, musica, direta, emenda }) {
   const g = tela.getContext('2d'), W = 640, H = 360, x0 = 96, larg = W - x0 - 10;
   g.fillStyle = '#12161d'; g.fillRect(0, 0, W, H);
-  g.font = 'bold 14px sans-serif';
-  const rotulo = (cor, y, ...linhas) => { g.fillStyle = cor; linhas.forEach((l, i) => g.fillText(l, 8, y + i * 17)); };
-  const linha = (y) => { g.strokeStyle = '#3a4452'; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + larg, y); g.stroke(); g.setLineDash([]); };
-  rotulo('#5aa9ff', 90, 'a onda');
-  for (let x = 0; x < larg; x++) { const m = pico(s, x / larg * DURA, (x + 1) / larg * DURA); g.fillStyle = '#5aa9ff'; g.fillRect(x0 + x, 90 - m * 100, 1, Math.max(1, m * 200)); }
-  rotulo('#ffb454', 185, 'os últimos', '40 ms');
-  linha(192);
-  g.strokeStyle = '#ffb454'; g.lineWidth = 2; g.beginPath();
-  const ini = (DISPAROS[0] + SOM - 0.036) * TAXA, n = 0.04 * TAXA;
-  for (let i = 0; i < n; i++) g.lineTo(x0 + i * larg / n, 192 - s[Math.round(ini + i)] * 110);
-  g.stroke();
-  rotulo('#7fe08a', 295, 'a altura');
-  for (const hz of [240, 620]) { linha(350 - hz / 700 * 100); g.fillStyle = '#8a96a6'; g.font = '11px sans-serif'; g.fillText(`${hz} Hz`, x0 - 38, 354 - hz / 700 * 100); }
+  const rotulo = (cor, x, y, ...linhas) => { g.font = 'bold 13px sans-serif'; g.fillStyle = cor; linhas.forEach((l, i) => g.fillText(l, x, y + i * 16)); };
+  const linha = (y, a = x0, b = x0 + larg) => { g.strokeStyle = '#5b6980'; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(a, y); g.lineTo(b, y); g.stroke(); g.setLineDash([]); };
+  const curva = (cor, grossa, n, a, b, y) => { g.strokeStyle = cor; g.lineWidth = grossa; g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(a + i * (b - a) / n, y(i)); g.stroke(); };
+  rotulo('#5aa9ff', 8, 72, 'quatro', 'pulos');
+  for (let x = 0; x < larg; x++) { const m = pico(s, x / larg * DURA, (x + 1) / larg * DURA); g.fillStyle = '#5aa9ff'; g.fillRect(x0 + x, 78 - m * 100, 1, Math.max(1, m * 200)); }
+  rotulo('#ffb454', 8, 142, 'os últimos', '40 ms');
+  linha(148, x0, 340);
+  const ini = (DISPAROS[0] + SOM - 0.036) * TAXA;
+  curva('#ffb454', 2, 0.04 * TAXA, x0, 340, (i) => 148 - s[Math.round(ini + i)] * 100);
+  rotulo('#7fe08a', 352, 142, 'o tom', 'sobe');
   g.strokeStyle = '#7fe08a'; g.lineWidth = 3;
-  for (const t of DISPAROS) {
+  for (const [k, t] of DISPAROS.entries()) {
     g.beginPath();
-    for (let k = 0; k < 20; k++) { const t1 = t + 0.002 + k * 0.01, hz = altura(s, t1, t1 + 0.013); if (hz) g.lineTo(x0 + t1 / DURA * larg, 350 - hz / 700 * 100); }
+    for (let q = 0; q < 20; q++) { const t1 = t + 0.002 + q * 0.01, f = altura(s, t1, t1 + 0.013); if (f) g.lineTo(405 + k * 56 + q * 2.4, 185 - f / 700 * 72); }
     g.stroke();
   }
+  rotulo('#ffe27a', 8, 226, 'moedas, e as', 'notas do tom');
+  const yDe = (n) => 276 - (n - 80) * 5.6;
+  for (const n of ESCALA) linha(yDe(n));
+  for (const [i, n] of moedas.entries()) { g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(x0 + 30 + MOEDAS[i] / 3.6 * larg, yDe(n), 6, 0, 7); g.fill(); }
+  rotulo('#ff8f6b', 8, 316, 'a emenda', 'da música');
+  const n = 0.05 * TAXA, e = Math.round(emenda * TAXA - n / 2);
+  curva('#77818f', 5, n, x0, x0 + larg, (i) => 320 - direta[e + i] * 95);
+  curva('#ff8f6b', 2, n, x0, x0 + larg, (i) => 320 - musica[e + i] * 95);
   textura.needsUpdate = true;
 }
 
@@ -61,7 +90,14 @@ export async function setup(ctx) {
   textura.colorSpace = THREE.SRGBColorSpace;
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: textura })));
   ctx.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
-  const estado = { tela, textura, ...await renderizar(cru) };
+  const sorteio = ctx.criarRng(3), dura = VOLTA + 0.7, direta = await renderizarMusica((audio) => { for (const t0 of [0, VOLTA, 2 * VOLTA]) tema(audio, audio.destination, t0); });
+  const musica = await renderizarMusica(async (audio) => { // uma volta gravada com a cauda, e o laço cortado no fim do compasso
+    const off = new OfflineAudioContext(1, dura * TAXA, TAXA);
+    tema(off, off.destination, 0);
+    const f = new AudioBufferSourceNode(audio, { buffer: await off.startRendering(), loop: true, loopStart: 0, loopEnd: VOLTA });
+    f.connect(audio.destination); f.start(0);
+  });
+  const estado = { tela, textura, direta, musica, emenda: VOLTA, moedas: await renderizarMoedas(() => hz(81) * sortear(sorteio)), ...await renderizar(cru) };
   desenhar(estado);
   return estado;
 }
@@ -72,6 +108,9 @@ export async function apply(ctx, estado) {
     efeitos.connect(audio.destination);
     pulo(audio, { volume: 0.6, quando, destino: efeitos, sorteio: ctx.rng });
   }));
+  estado.moedas = await renderizarMoedas(criarEscada({ tonica: 81 }));
+  estado.musica = await renderizarMusica(async (audio) => (await criarLaco(audio, audio.destination, VOLTA, tema)).start(0));
+  estado.emenda = 2 * VOLTA; // a primeira volta toca uma vez, e a segunda se repete: a primeira emenda é no fim dela
   desenhar(estado);
 }
 
@@ -80,7 +119,7 @@ function rampaAteZero() {
   try { new OfflineAudioContext(1, 100, TAXA).createGain().gain.exponentialRampToValueAtTime(0, 0.001); return 'aceitou'; } catch (e) { return e.name; }
 }
 
-export function measure(ctx, { som: s, parados }) {
+export function measure(ctx, { som: s, parados, moedas, musica, direta, emenda }) {
   const fins = DISPAROS.map((t) => altura(s, t + 0.182, t + 0.215));
   return {
     comeca: Math.max(...DISPAROS.map((t) => pico(s, t, t + 0.0005))),
@@ -89,11 +128,13 @@ export function measure(ctx, { som: s, parados }) {
     fimDaSubida: 20 * Math.log10(pico(s, DISPAROS[0] + 0.16, DISPAROS[0] + 0.18) / pico(s, 0, DURA)),
     subida: DISPAROS.map((t, i) => fins[i] / altura(s, t, t + 0.012)),
     fins, parados, zero: rampaAteZero(),
+    moedas, fora: Math.max(...moedas.map((n) => 100 * Math.min(...ESCALA.flatMap((e) => [e, e + 12]).map((e) => Math.abs(n - e))))), // em centésimos de semitom
+    diferenca: musica.reduce((m, x, i) => Math.max(m, Math.abs(x - direta[i])), 0), quebra: quebra(musica, emenda) / quebra(direta, emenda),
   };
 }
 
 export function check({ antes, depois: d }) {
-  const f = (x) => x.toFixed(4), maior = Math.max(...d.fins), menor = Math.min(...d.fins);
+  const f = (x) => x.toFixed(4), v = (x) => x.toFixed(1).replace('.', ','), notas = (l) => l.map(v).join(' '), maior = Math.max(...d.fins), menor = Math.min(...d.fins);
   return [
     { nome: 'o som começa sem estalo', ok: antes.comeca > 0.2 && d.comeca < 0.05, detalhe: `volume no primeiro meio milissegundo: ${f(antes.comeca)} -> ${f(d.comeca)}` },
     { nome: 'o som termina sem estalo', ok: antes.termina > 0.2 && d.termina < 0.005, detalhe: `volume ao parar: ${f(antes.termina)} -> ${f(d.termina)}` },
@@ -102,6 +143,9 @@ export function check({ antes, depois: d }) {
     { nome: 'o pico é o volume pedido', ok: Math.abs(d.pico - 0.3) < 0.04, detalhe: `pedido 0,6 em um grupo a meio volume, e saiu ${d.pico.toFixed(2)}` },
     { nome: 'a subida do tom continua audível até o fim', ok: d.fimDaSubida > -24, detalhe: `aos 0,17 s, ${d.fimDaSubida.toFixed(0)} dB em relação ao pico` },
     { nome: 'todo oscilador para', ok: d.parados === DISPAROS.length, detalhe: `${d.parados} de ${DISPAROS.length}` },
+    { nome: 'a moeda cai sempre em uma nota do tom', ok: antes.fora > 40 && d.fora < 5, detalhe: `a mais longe fica a ${antes.fora.toFixed(0)} -> ${d.fora.toFixed(0)} centésimos de semitom` },
+    { nome: 'moedas seguidas sobem a escala, e a pausa recomeça', ok: d.moedas.every((n, i) => Math.abs(n - [...ESCALA, ESCALA[0]][i]) < 0.05), detalhe: `notas MIDI ${notas(antes.moedas)} -> ${notas(d.moedas)}` },
+    { nome: 'a música em laço emenda sem estalo e com a cauda', ok: antes.diferenca > 0.05 && antes.quebra > 5 && d.diferenca < 0.001 && d.quebra < 1.1, detalhe: `diferença para a música tocada direto: ${f(antes.diferenca)} -> ${f(d.diferenca)}; quebra da onda na emenda, contra a normal: ${v(antes.quebra)} -> ${v(d.quebra)} vezes` },
     { nome: 'a rampa exponencial dá erro com zero', ok: d.zero === 'RangeError', detalhe: d.zero },
   ];
 }

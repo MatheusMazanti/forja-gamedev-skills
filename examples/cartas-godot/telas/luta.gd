@@ -18,7 +18,8 @@ var _bicho: Boneco
 var _cordao := Cordao.new()
 var _placar := Control.new() # fôlego e pilhas
 var _passar := Button.new()
-var _aviso := Label.new()
+var _parar := Button.new()
+var _aviso: Label # a tira de papel no meio da tela, se houver
 var _dica := 0.0 # segundos parado no primeiro turno
 var _seguidas := 0 # rimas em sequência: a melodia sobe
 var _trauma := 0.0
@@ -34,7 +35,7 @@ func _init(p: Peleja) -> void:
 	_bicho = Boneco.new(Peleja.dados.inimigos[p.e.qual].id)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_cenario.luta = p.e.qual
-	for no: Node in [_palco, _cordao, _placar, _aviso, _passar]:
+	for no: Node in [_palco, _parar, _cordao, _placar, _passar]:
 		add_child(no)
 	for no: Node in [_cenario, _zefa, _bicho]:
 		_palco.add_child(no)
@@ -43,29 +44,37 @@ func _init(p: Peleja) -> void:
 	_passar.text = "PASSAR"
 	_passar.pressed.connect(_calar)
 	_passar.focus_entered.connect(_prever)
-	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_parar.text = "II"
+	_parar.focus_mode = FOCUS_NONE # no controle, é o Start; no teclado, o Esc
+	_parar.pressed.connect(pausa.emit)
 	resized.connect(_arrumar) # a primeira vez é ao entrar na árvore
+
+func _ready() -> void:
+	if visto.turno == 1:
+		var bicho := tr("BICHO_" + _bicho.quem.to_upper())
+		dizer(tr("LUTA").format({"n": visto.qual + 1, "total": Peleja.dados.inimigos.size(), "bicho": bicho}), Gravura.TINTA, 1.2)
 
 func pedir_pausa() -> void:
 	pausa.emit()
 
 func _arrumar() -> void:
 	_k = lerpf(0.72, 1.0, clampf((size.y - 440) / 280, 0, 1))
-	_mesa = size.y - 230 * _k
-	var chao := _mesa - 64 * _k
+	_mesa = size.y - 232 * _k
+	var chao := _mesa - 92 * _k
 	_cenario.chao = chao
 	_cenario.size = size
 	_cenario.queue_redraw()
-	for b: Boneco in [_zefa, _bicho]:
-		b.position = Vector2(size.x * (0.23 if b == _zefa else 0.77), chao)
-		b.altura = minf(1.12, (chao - 104 * _k) / 268)
-		b.scale = Vector2.ONE
+	_zefa.por(Vector2(size.x * 0.23, chao), minf(1.12, (chao - 104 * _k) / 282), _k) # os versos passam por cima dela
+	_bicho.por(Vector2(size.x * 0.71, chao), minf(1.12, (chao - 40 * _k) / 300), _k) # e a intenção fica ao lado dele
 	_cordao.scale = Vector2.ONE * _k
 	_cordao.size = Vector2(size.x / _k, 130)
 	_placar.size = size
 	_passar.size = Vector2(172, 58)
 	_passar.scale = Vector2.ONE * lerpf(0.86, 1.0, (_k - 0.72) / 0.28)
-	_passar.position = Vector2(size.x - 186 * _passar.scale.x, _mesa + 92 * _k)
+	_passar.position = Vector2(size.x - 186 * _passar.scale.x, _mesa + 104 * _k)
+	_parar.size = Vector2(52, 44)
+	_parar.scale = _passar.scale
+	_parar.position = Vector2(size.x - 66 * _parar.scale.x, _mesa + 6 * _k)
 	for c: Carta in _mao.values(): # as cartas nascem de novo, na escala da tela nova
 		c.queue_free()
 	_mao.clear()
@@ -80,7 +89,7 @@ func _cantar(n: int) -> void:
 	if i < 0 or peleja.e.fim != "":
 		return
 	if not peleja.pode(i):
-		_dizer("SEM_FOLEGO", Tema.SANGUE)
+		dizer("SEM_FOLEGO")
 		Som.toca("nao")
 		return
 	peleja.jogar(i)
@@ -116,7 +125,7 @@ func _process(dt: float) -> void:
 	if visto.turno == 1 and visto.qual == 0:
 		_dica += dt
 		if _dica > 5.0 and _dica - dt <= 5.0:
-			_dizer("DICA_RIMA", Gravura.TINTA, 4.0)
+			dizer("DICA_RIMA", Gravura.TINTA, 4.0)
 	_trauma = maxf(0.0, _trauma - 1.6 * dt)
 	var t := Time.get_ticks_msec() * 0.001
 	var forca := _trauma * _trauma * (0.0 if Opcoes.valores.calma else 26.0)
@@ -148,7 +157,7 @@ func _contar_verso(f: Dictionary) -> float:
 	if f.quem == "bicho":
 		_bicho.avancar()
 		Som.toca("ronco")
-		_dizer("FALA_%s_%s" % [_bicho.quem.to_upper(), String(visto.versos[-1].rima).to_upper()], Tema.SANGUE if f.rimou else Gravura.TINTA, 1.5)
+		dizer("FALA_%s_%s" % [_bicho.quem.to_upper(), String(visto.versos[-1].rima).to_upper()], Tema.SANGUE if f.rimou else Gravura.TINTA, 1.5)
 		return 0.85
 	_zefa.avancar()
 	_seguidas = _seguidas + 1 if f.rimou else 0
@@ -164,8 +173,10 @@ func _contar_verso(f: Dictionary) -> float:
 		vai.tween_property(c, "position", _cordao.lugar(visto.versos.size() - 1) * _k - Vector2(44, 30) * _k, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		vai.tween_property(c, "scale", Vector2.ONE * 0.4, 0.2)
 		vai.chain().tween_callback(c.queue_free)
-	if f.rimou:
-		_dizer("RIMOU", Tema.SANGUE, 0.9)
+	if f.rimou and visto.qual == 0: # na primeira luta, com todas as letras; depois, o selo do cordão basta
+		dizer("RIMOU", Tema.SANGUE, 0.9)
+	elif f.rimou:
+		_numero(_zefa, "×2", Tema.RIMAS[visto.versos[-1].rima].lightened(0.2), 34)
 	return 0.24
 
 func _contar_dano(f: Dictionary) -> float:
@@ -248,7 +259,7 @@ func _desenhar_placar() -> void:
 	_placar.draw_set_transform(Vector2.ZERO)
 
 ## Uma tira de papel no meio da tela: rima, fala do bicho, dica.
-func _dizer(chave: String, cor: Color, dura := 1.0) -> void:
+func dizer(chave: String, cor := Tema.SANGUE, dura := 1.0) -> void:
 	var tira := Label.new()
 	tira.text = chave
 	var caixa := StyleBoxFlat.new()
@@ -258,7 +269,7 @@ func _dizer(chave: String, cor: Color, dura := 1.0) -> void:
 	caixa.set_content_margin_all(12)
 	tira.add_theme_stylebox_override("normal", caixa)
 	tira.add_theme_font_override("font", Tema.cartaz)
-	tira.add_theme_font_size_override("font_size", int(28 * _k))
+	tira.add_theme_font_size_override("font_size", int(24 * _k))
 	tira.add_theme_color_override("font_color", cor)
 	tira.z_index = 8
 	if is_instance_valid(_aviso):
@@ -266,7 +277,7 @@ func _dizer(chave: String, cor: Color, dura := 1.0) -> void:
 	_aviso = tira
 	add_child(tira)
 	tira.reset_size()
-	tira.position = Vector2((size.x - tira.size.x) / 2, _mesa - 250 * _k)
+	tira.position = Vector2((size.x - tira.size.x) / 2, _mesa - 330 * _k)
 	tira.pivot_offset = tira.size / 2
 	tira.rotation = -0.03
 	tira.scale = Vector2.ONE * 0.6

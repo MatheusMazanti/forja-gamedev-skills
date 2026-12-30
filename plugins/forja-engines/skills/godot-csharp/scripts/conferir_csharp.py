@@ -113,7 +113,10 @@ def conferir_cenas(raiz, fontes, uids):
         for bloco in re.split(r"^(?=\[\w)", ler(raiz / r), flags=re.M)[1:]:
             cabecalho, _, dentro = bloco.partition("\n")
             if cabecalho.startswith("[ext_resource"):
-                alvo = uids.get(atributo(cabecalho, "uid")) or (atributo(cabecalho, "path") or "").removeprefix("res://")
+                escrito = (atributo(cabecalho, "path") or "").removeprefix("res://")
+                alvo = uids.get(atributo(cabecalho, "uid")) or escrito
+                if escrito in fontes and not alvo.endswith(".cs"):
+                    erros[f"{r}: o uid é de {alvo}, e vale mais que o caminho {escrito}. A cena roda o script antigo: apague o uid da linha"] = True
                 externos[atributo(cabecalho, "id")] = alvo
                 if alvo.endswith(".cs"):
                     usados.setdefault(alvo, r)
@@ -213,7 +216,7 @@ def conferir(raiz):
         erros.append(f'{estado}: rode dotnet build "{csproj.name}"')
 
     # A engine acha a classe pelo nome do arquivo, com maiúsculas e tudo.
-    uids = {ler(p).strip(): p.relative_to(raiz).as_posix()[:-4] for p in raiz.rglob("*.cs.uid") if p.is_file()}
+    uids = {ler(p).strip(): p.relative_to(raiz).as_posix()[:-4] for p in raiz.rglob("*.uid") if p.is_file()}
     autoloads = [uids.get(x) or x.removeprefix("res://") for x in re.findall(r'^[^\n=]+="\*?((?:res|uid)://[^"]+)"', secao(projeto, "autoload"), re.M)]
     erros_da_cena, usados, nos = conferir_cenas(raiz, fontes, uids)
     for r, onde in sorted({**usados, **{x: "project.godot" for x in autoloads if x.endswith(".cs")}}.items()):
@@ -335,6 +338,7 @@ def testar():
                                ("heroi.tscn", '"AoTempo"', '"_no_tempo"', "o método _no_tempo não existe em Heroi.cs"),
                                ("heroi.tscn", '"Morreu"', '"morreu"', "o sinal morreu não existe em Heroi.cs (existe Morreu)")]:
         erro(frase, arquivos={r: boa[r].replace(de, para)})
+    erro("heroi.tscn: o uid é de heroi.gd, e vale mais que o caminho Heroi.cs", arquivos={"heroi.gd.uid": "uid://velho\n", "heroi.tscn": boa["heroi.tscn"].replace("path=", 'uid="uid://velho" path=')})
     erro("que não existe", arquivos={"cena.tscn": '[ext_resource type="Script" path="res://Sumiu.cs" id="1"]'})
     erro("não exporta para o navegador", arquivos={"export_presets.cfg": '[preset.0]\nplatform="Web"\n'})
     antigo = rodar(arquivos={"Jogo.csproj": boa["Jogo.csproj"].replace("4.8.0", "4.7.2")})
@@ -352,7 +356,7 @@ def testar():
     aviso('lê "1.5" como 15', " float F(string s) => float.Parse(s);", {"Cultura.cs": cultura})  # existe, e ninguém registrou
     certo("avisou de cultura em projeto que já fixou a dela", arquivos={"Cultura.cs": cultura, "Nave.cs": "class Nave { float F(string s) => float.Parse(s); }",
           "project.godot": boa["project.godot"] + 'Cultura="*res://Cultura.cs"\n'})
-    print("ok: 20 erros, 12 avisos e 8 projetos certos conferidos")
+    print("ok: 21 erros, 12 avisos e 8 projetos certos conferidos")
 
 
 def main():

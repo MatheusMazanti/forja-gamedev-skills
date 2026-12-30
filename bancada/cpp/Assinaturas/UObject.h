@@ -68,6 +68,7 @@ template <class T, class U> T* Cast(U* O) { return dynamic_cast<T*>(O); }
 template <class T, class U> const T* Cast(const U* O) { return dynamic_cast<const T*>(O); }
 template <class T, class U> T* Cast(const TObjectPtr<U>& O) { return dynamic_cast<T*>(O.Get()); }
 template <class T> T* NewObject(UObject* Dono = nullptr, UClass* Classe = nullptr);
+template <class T> T* DuplicateObject(const TObjectPtr<T>& SourceObject, UObject* Outer, const FName Name = NAME_None); // função: conferida à mão em Runtime/CoreUObject/DuplicateObject
 
 // Eventos: DECLARE_... cria o tipo, e AddDynamic e Broadcast precisam combinar com ele.
 template <class... P> class FForjaDelegado

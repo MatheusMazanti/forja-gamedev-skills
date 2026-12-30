@@ -4,7 +4,7 @@ description: Cria efeitos sonoros e música em loop por código, sem banco de so
 metadata:
   forja-origem: reel
   forja-fontes: lag
-  forja-verificacao: script, demo
+  forja-verificacao: script, demo, godot
 ---
 
 # Audio synthesis
@@ -21,7 +21,7 @@ Som é uma lista de números, e uma função pode calculá-la. Para efeitos curt
 
 ## Peça assim
 
-> Gere os efeitos **[pulo, pouso, moeda, tiro, dano, explosão]** e um loop de 8 compassos em **[lá menor, 132 BPM]** com `scripts/gerar_som.py`. Faça **[4]** variações dos que tocam em sequência, cada uma em outra altura. Mesmo volume médio em todos, com pico de até −2 dB, sem estalo no início, no fim ou na emenda do loop. Ligue cada som ao evento do jogo e sorteie a variação. Diga o tamanho total.
+> Gere os efeitos **[pulo, pouso, moeda, tiro, dano, explosão]** e um loop de 8 compassos em **[lá menor, 132 BPM]** com `scripts/gerar_som.py`. Faça **[4]** variações dos que tocam em sequência: os sem nota em outra altura, e os com nota (moeda) subindo a escala da música. Mesmo volume médio em todos, com pico de até −2 dB, sem estalo no início, no fim ou na emenda do loop. Ligue cada som ao evento do jogo. Diga o tamanho total.
 
 ## Como fazer
 
@@ -29,8 +29,10 @@ Som é uma lista de números, e uma função pode calculá-la. Para efeitos curt
 2. **Monte em camadas.** Impacto convincente é ataque (ruído curto e agudo), corpo (tom médio) e peso (grave que desce).
 3. **Use envelope sempre.** Começar ou parar fora de zero estala.
 4. **Acumule a fase** ao deslizar a frequência: some `f/taxa` a cada amostra. Com `sin(2πf(t)·t)`, um tom que deveria ir de 200 a 800 Hz em 1 s termina em 1900 Hz.
-5. **Varie de 3 a 10%** a altura a cada disparo. Repetição idêntica irrita em segundos.
-6. **Feche o loop** fazendo a cauda das notas dar a volta para o início.
+5. **Varie a cada disparo,** porque repetição idêntica irrita em segundos. O jeito depende do som:
+   - **sem nota** (passo, tiro, impacto, pulo que desliza): sorteie a altura, até 5% para cada lado;
+   - **com nota** (moeda, acerto, combo): não sorteie. 5% são 0,84 semitom, e por cima da música soa desafinado. Suba um degrau da escala da música a cada disparo seguido, e recomece depois de uma pausa.
+6. **Feche o loop:** a cauda das últimas notas soa por cima do começo. Toque duas voltas e repita só a segunda.
 7. **Comprima para entregar.** WAV é formato de trabalho. No jogo, use OGG ou M4A para música e WAV curto para efeito. No Godot, a música que troca no compasso precisa ser OGG com BPM (`adaptive-music`).
 
 ## Script
@@ -38,12 +40,13 @@ Som é uma lista de números, e uma função pode calculá-la. Para efeitos curt
 ```bash
 python3 scripts/gerar_som.py --lista
 python3 scripts/gerar_som.py pulo pouso moeda tiro --variacoes 4 -o sons/
-python3 scripts/gerar_som.py musica --bpm 132 --semente 7 -o sons/
+python3 scripts/gerar_som.py moeda --variacoes 6 -o sons/                 # moeda_1 a moeda_6 sobem a escala
+python3 scripts/gerar_som.py musica --bpm 132 --semente 7 -o sons/        # lá menor, com a cauda já dobrada para o começo
 ```
 
-`--variacoes 4` grava quatro alturas, de −5% a +5%, em passos de 3,3%. No `passo`, que é só ruído, muda o timbre. O script iguala o **volume médio** em −18 dB, e o pico de −2 dB é só o teto: com o mesmo pico, a moeda (onda quadrada) fica 7 dB acima do pouso (ruído). O teto segura dois sons abaixo do alvo: a música, de 0,6 a 2,7 dB, com as lentas mais longe, e o `passo`, até 3,4 dB (medido em 42 músicas de 60 a 180 BPM e em 200 passos). Compense no volume do grupo.
+`--variacoes 4` grava quatro alturas, de −5% a +5%, em passos de 3,3%. No `passo`, que é só ruído, muda o timbre. `moeda` e `powerup` têm nota: cada variação sobe pela escala da música. `--tom 3` passa os três, música, `moeda` e `powerup`, de lá menor para dó menor (3 semitons acima); para uma música em tom maior, conte a partir de dó. O script iguala o **volume médio** em −18 dB, e o pico de −2 dB é só o teto: com o mesmo pico, a moeda (onda quadrada) fica 7 dB acima do pouso (ruído). O teto segura dois sons abaixo do alvo: a música, de 0,6 a 2,7 dB, com as lentas mais longe, e o `passo`, até 3,4 dB (medido em 42 músicas de 60 a 180 BPM e em 200 passos). Compense no volume do grupo.
 
-Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador, sem o autoteste, tem menos de 8 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
+Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador, sem o autoteste, tem menos de 9 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
 
 ## Web Audio em tempo real
 
@@ -77,20 +80,110 @@ addEventListener('pointerdown', () => ctx.resume(), { once: true });
 
 Depois, `pulo(ctx)` toca na hora. Se o jogo tem um `GainNode` com o volume dos efeitos, passe-o em `destino`.
 
-Para ruído (tiro, explosão), preencha um `AudioBuffer` uma vez e toque com `AudioBufferSourceNode` por um filtro passa-baixa. No Godot, `AudioStreamGenerator` cumpre o papel, mas GDScript por amostra é lento; prefira gerar os WAV.
+### Efeito com nota, no tom da música (testado em `demo/demo.js`)
+
+```js demo/musical.js#altura
+/** Som SEM nota (passo, tiro, impacto, pulo que desliza): sorteie até 5% para cada lado, a cada disparo. */
+export const sortear = (sorteio = Math.random, folga = 0.05) => 1 - folga + 2 * folga * sorteio();
+
+/** Som COM nota (moeda, acerto, combo): cada disparo seguido sobe um degrau da escala da música; depois de `pausa` segundos, recomeça.
+ *  tonica: nota MIDI do tom da música. escala: pentatônica menor; se a música é em tom maior, [0, 2, 4, 7, 9]. Devolve hertz. */
+export function criarEscada({ tonica = 81, escala = [0, 3, 5, 7, 10], degraus = 8, pausa = 1.1 } = {}) {
+  let i = 0, ultimo = -Infinity;
+  return (agora) => {
+    i = agora - ultimo < pausa ? Math.min(i + 1, degraus - 1) : 0;
+    ultimo = agora;
+    return 440 * 2 ** ((tonica + escala[i % escala.length] + 12 * Math.floor(i / escala.length) - 69) / 12);
+  };
+}
+```
+
+```js demo/musical.js#nota
+/** Uma nota. A queda para em 4% do volume, e só então vai a zero: começar ou parar fora de zero estala. */
+export function nota(ctx, destino, { hz, quando = ctx.currentTime, dura = 0.3, volume = 0.2, onda = 'triangle' }) {
+  const osc = new OscillatorNode(ctx, { type: onda, frequency: hz }), g = new GainNode(ctx, { gain: 0 });
+  g.gain.setValueAtTime(0, quando);
+  g.gain.linearRampToValueAtTime(volume, quando + 0.005);
+  g.gain.exponentialRampToValueAtTime(volume * 0.04, quando + dura - 0.01);
+  g.gain.linearRampToValueAtTime(0, quando + dura);
+  osc.connect(g).connect(destino);
+  osc.start(quando); osc.stop(quando + dura);
+}
+/** Moeda: a nota da escada e, em seguida, a quarta acima, que também cai no tom. */
+export function moeda(ctx, destino, hz, quando = ctx.currentTime) {
+  nota(ctx, destino, { hz, quando, dura: 0.08, volume: 0.15, onda: 'square' });
+  nota(ctx, destino, { hz: hz * 2 ** (5 / 12), quando: quando + 0.07, volume: 0.15, onda: 'square' });
+}
+```
+
+Crie a escada uma vez, `const subir = criarEscada({ tonica: 81 })`, e no evento chame `moeda(ctx, efeitos, subir(ctx.currentTime))`. Na demo, a moeda sorteada cai a até 0,8 semitom da nota mais próxima, e a da escada, em cima dela.
+
+### Música em laço, sem estalo na emenda (testado em `demo/demo.js`)
+
+```js demo/musical.js#laco
+/** Música em laço, sem emenda: grava duas voltas e repete só a segunda, que já nasce com a cauda da primeira por cima do começo.
+ *  tocar(ctx, destino, t0) agenda UMA volta a partir de t0. volta: segundos, em compassos inteiros. Depois: laco.start(). */
+export async function criarLaco(ctx, destino, volta, tocar) {
+  const taxa = ctx.sampleRate, n = Math.round(volta * taxa), off = new OfflineAudioContext(1, n * 2, taxa); // n inteiro: a emenda cai em cima de uma amostra
+  tocar(off, off.destination, 0); tocar(off, off.destination, n / taxa);
+  const laco = new AudioBufferSourceNode(ctx, { buffer: await off.startRendering(), loop: true, loopStart: n / taxa, loopEnd: 2 * n / taxa });
+  laco.connect(destino);
+  return laco;
+}
+```
+
+A camada é uma função que agenda uma volta:
+
+```js demo/demo.js#tema
+const TEMA = [57, 64, 69, 72, 53, 60, 69, 67]; // notas MIDI, uma a cada 0,25 s: um compasso de 4 a 120 BPM
+const tema = (ctx, destino, t0) => TEMA.forEach((n, i) => nota(ctx, destino, { hz: 440 * 2 ** ((n - 69) / 12), quando: t0 + i * 0.25, dura: 0.9 })); // a última passa 0,65 s do fim da volta
+```
+
+Para tocar: `const laco = await criarLaco(ctx, musica, 2, tema)` na tela de carregar, e `laco.start()`. Cortado no fim do compasso, o mesmo tema quebra a onda na emenda 127 vezes mais que o normal; com a segunda volta, sai igual à música tocada direto. Camadas que entram e saem com o jogo estão em `adaptive-music`.
+
+### Ruído
+
+Para ruído (tiro, explosão), preencha um `AudioBuffer` uma vez e toque com `AudioBufferSourceNode` por um filtro passa-baixa. 
+
+## No Godot (testado em `demo/teste.gd`)
+
+`AudioStreamGenerator` faz síntese, mas GDScript por amostra é lento: prefira gerar os WAV. Som sem nota vai em `AudioStreamRandomizer` (`sound-mix`). A moeda sobe a escala com os arquivos de `moeda --variacoes 6`:
+
+```gdscript demo/moeda.gd#moeda
+extends AudioStreamPlayer
+# Som com nota: cada disparo seguido sobe um degrau da escala, e a pausa recomeça. Som sem nota usa AudioStreamRandomizer.
+
+@export var degraus: Array[AudioStream] # moeda_1.wav, moeda_2.wav..., de gerar_som.py moeda --variacoes 6
+@export var pausa := 1.1 # segundos
+var degrau := 0
+var ultima := -INF
+
+func _ready() -> void:
+	stream = AudioStreamPolyphonic.new() # uma moeda não corta a cauda da anterior
+	play()
+
+func tocar(agora: float) -> void: # agora: o relógio do jogo, em segundos
+	degrau = mini(degrau + 1, degraus.size() - 1) if agora - ultima < pausa else 0
+	ultima = agora
+	(get_stream_playback() as AudioStreamPlaybackPolyphonic).play_stream(degraus[degrau])
+```
+
+O teste grava a saída e mede a nota de cada moeda, no meio da escada, no fim dela e depois da pausa.
 
 ## Verifique
 
 - `python3 scripts/gerar_som.py --teste` confere, em cada efeito, a altura das variações, o volume contra o do conjunto e o estalo nas pontas. Confere também a afinação, inclusive a do tom que desliza, a emenda do loop e o comando com `--variacoes`.
 - Toque o mesmo efeito 10 vezes seguidas. Se irritar, faltam variações.
+- Pegue 6 moedas seguidas com a música tocando: a última precisa soar no tom, como parte dela.
 - Ouça em celular e em fone. Grave abaixo de 100 Hz some no celular: o impacto precisa de corpo médio.
 - Feche os olhos e identifique cada evento.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs audio-synthesis` e `node bancada/visual.mjs audio-synthesis`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs audio-synthesis`, `node bancada/visual.mjs audio-synthesis` e `node bancada/godot.mjs audio-synthesis`.
 
 ## Armadilhas
 
 - **Igualar sons pelo pico** deixa a onda quadrada furando a mixagem: ela tem de 5 a 7 dB a mais de volume médio que os outros efeitos. O script já compensa; na síntese em tempo real, baixe o `volume` dela.
+- **Altura sorteada em som com nota:** a moeda desafina da música, e parece que a música é que está errada. Ande pela escala.
 - **`Math.random()` em ruído a cada disparo** cria lixo na memória. Reaproveite o buffer.
 - **Música gerada enjoa** depois de alguns minutos. Trate como provisória ou como base para um compositor.
 

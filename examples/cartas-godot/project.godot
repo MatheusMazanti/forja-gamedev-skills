@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Peleja"
 run/main_scene="res://telas/principal.tscn"
+config/icon="res://icone.svg"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.11, 0.078, 0.067, 1)
 boot_splash/show_image=false

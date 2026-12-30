@@ -20,7 +20,7 @@ O agente escolhe a skill pela descrição. Não precisa decorar nome nenhum.
 | [`custom-shaders`](skills/custom-shaders/SKILL.md) | Escreve shaders de jogo próprios, como dissolver, contorno, água com espuma, escudo e holograma, sem perder a luz do material padrão. |
 | [`emissive-bloom`](skills/emissive-bloom/SKILL.md) | Faz letreiros, faróis, chamas, lava e magia brilharem de verdade, com emissivo acima de 1,0 e bloom só no que passa do limite. |
 | [`motion-blur`](skills/motion-blur/SKILL.md) | Passa sensação de velocidade borrando o cenário na direção do movimento, com o veículo ou personagem nítido. |
-| [`particles`](skills/particles/SKILL.md) | Cria neve, poeira, faísca, fumaça e fogo com milhares de partículas em uma chamada de desenho, bordas macias e orçamento de sobreposição. |
+| [`particles`](skills/particles/SKILL.md) | Cria neve, poeira, faísca, fumaça e fogo em 3D e em 2D, com milhares de partículas em poucas chamadas de desenho e bordas macias. |
 | [`tone-mapping`](skills/tone-mapping/SKILL.md) | Comprime a luz HDR para caber na tela sem estourar céu, sol e fogo, escolhendo entre ACES, AgX e Neutral e acertando a exposição. |
 
 ## O que este plugin roda

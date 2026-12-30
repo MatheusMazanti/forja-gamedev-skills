@@ -1,6 +1,6 @@
 ---
 name: sprite-animation-2d
-description: Anima sprites quadro a quadro, com corte da folha, duração por quadro, golpe e passo no quadro certo e troca de estados. Use quando o golpe falha com FPS baixo, o personagem anda ou treme ao virar, aparece risco do quadro vizinho, ou quando pedirem "Aseprite", "AnimatedSprite2D" ou "animação 2D".
+description: Anima sprites com âncora no pé, golpe no quadro certo e troca de estados, e desenha personagem e cenário 2D por código, sem imagem. Use quando o golpe falha com FPS baixo, o personagem treme ao virar, o jogo 2D está feio e sem arte, ou quando pedirem "Aseprite", "AnimatedSprite2D" ou "animação 2D".
 metadata:
   forja-origem: complementar
   forja-verificacao: demo, script, godot, unity
@@ -14,8 +14,9 @@ Trocar de imagem é fácil. O que quebra é o resto: o golpe que não acerta por
 
 - Personagem, inimigo ou efeito feito de quadros desenhados, em folha ou exportado do Aseprite.
 - A animação existe e o personagem treme, desliza ao virar, trava em uma pose ou perde o golpe.
+- Não há arte nenhuma, e o jogo precisa ficar bonito mesmo assim: vá direto para [references/desenho-por-codigo.md](references/desenho-por-codigo.md).
 
-**Não é esta skill:** desenhar os quadros, paleta e pixel do mesmo tamanho (`pixel-art`); esqueleto, IK e modelo 3D (`character-animation`); a física do pulo (`character-controller`); dano e quadros de vantagem (`combat-system`).
+**Não é esta skill:** quadros em pixel art e pixel do mesmo tamanho (`pixel-art`); esqueleto, IK e modelo 3D (`character-animation`); a física do pulo (`character-controller`); dano e quadros de vantagem (`combat-system`).
 
 ## Peça assim
 
@@ -59,6 +60,8 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 | Godot | [references/godot.md](references/godot.md) | executado: tempo, física e pixels |
 | Navegador (Canvas, e a lógica para Phaser, Pixi ou three.js) | [references/web.md](references/web.md) | executado |
 | Unity | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+
+Sem imagem pronta, [references/desenho-por-codigo.md](references/desenho-por-codigo.md) traz paleta por hora do dia, fundo em camadas e personagem de peças em Canvas 2D, e [references/desenho-no-godot.md](references/desenho-no-godot.md), o mesmo no Godot (os dois executados). O personagem de peças usa a mesma âncora no pé e as mesmas duas camadas de estado; troca o relógio de quadros pela distância andada.
 
 A conta que mais falta é a da âncora, igual nas três:
 
@@ -123,4 +126,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`pixel-art` prepara os quadros. `character-controller` diz se o corpo está no chão e a que velocidade. `combat-system` define os quadros do golpe. `game-feel` dá peso ao acerto, e a pausa dele reduz o tempo que entra no relógio. `tilemaps` tem o mesmo risco entre peças. `fixed-timestep` é onde o relógio anda.
+`pixel-art` prepara os quadros. `character-controller` diz se o corpo está no chão e a que velocidade. `combat-system` define os quadros do golpe. `game-feel` dá peso ao acerto, e a pausa dele reduz o tempo que entra no relógio. `tilemaps` tem o mesmo risco entre peças. `lighting-2d` acende a cena desenhada, e `particles` põe a poeira do passo. `fixed-timestep` é onde o relógio anda.

@@ -232,5 +232,213 @@
         "para": ""
       }
     ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a busca não venceu o jogo de exemplo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "let e = copiar(no.e), n = 0;",
+        "para": "let e = no.e, n = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a busca não venceu o jogo de exemplo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": " + peso * falta(e), de: no",
+        "para": ", de: no"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a busca passou do limite sem avisar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "    if (simulados > limite) return sair('limite');\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "cópia rasa de um estado com objeto dentro passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "if (chave(inicio) !== partida) throw",
+        "para": "if (false) throw"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "regra que depende de algo fora do estado passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "    if (i === plano.acoes.length) throw new Error(QUEBROU);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "regra que devolve um estado novo não avançou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "do { e = proximo(e, jogo.passo(e, acao, DT)); n++; }",
+        "para": "do { jogo.passo(e, acao, DT); n++; }"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a busca não venceu o jogo de exemplo",
+    "desfazer": [
+      {
+        "arquivo": "assets/plataforma.mjs",
+        "de": ", Math.floor(e.t % CICLO * 8)].join()",
+        "para": "].join()"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "o bot que só anda venceu",
+    "desfazer": [
+      {
+        "arquivo": "assets/plataforma.mjs",
+        "de": "  if (!e.chave) e.x = Math.min(e.x, PORTA);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "o bot que procura não venceu o jogo de plataforma do SKILL.md",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "...(jogo.busca && { procura: botQueProcura(jogo, { avisar: vivo }) }), ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "a busca demorada foi dada como laço infinito",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "simulados += n; avisar();",
+        "para": "simulados += n;"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "fase sem saída não apareceu com o motivo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "if (!plano.acoes) throw new Error(MOTIVOS[plano.motivo]);",
+        "para": "if (!plano.acoes) return acoes[0];"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o bot que procura vence todas",
+    "desfazer": [
+      {
+        "arquivo": "demo/procurar.gd",
+        "de": "var copia: RefCounted = no.regras.copiar()",
+        "para": "var copia: RefCounted = no.regras"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a busca para no limite e avisa",
+    "desfazer": [
+      {
+        "arquivo": "demo/procurar.gd",
+        "de": "\t\tif simulados > limite:\n",
+        "para": "\t\tif false:\n"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o bot que procura vence todas",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "\t\t\tc.set(p.name, get(p.name))",
+        "para": "\t\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem só anda e pula não vence nenhuma",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "\tif not com_chave:\n\t\tx = minf(x, PORTA)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o plano se repete em uma partida nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tregras.passo(acao)\n",
+        "para": "\t\tpass\n"
+      }
+    ]
   }
 ]

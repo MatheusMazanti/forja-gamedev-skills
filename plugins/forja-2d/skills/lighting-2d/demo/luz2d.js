@@ -1,16 +1,12 @@
 // trecho: luz2d
 /**
  * Escurece a cena e acende as luzes. Chame depois de desenhar o jogo e antes do HUD, que precisa ficar de fora.
- * luzes: [{ x, y, alcance, cor }], paredes: [{ x, y, w, h }], tudo em pixels da tela. Luz dentro de uma parede não ilumina nada.
+ * luzes: [{ x, y, alcance, cor }], paredes: [{ x, y, w, h }], na unidade em que ctx está desenhando: com a câmera e o zoom ligados, são as do mundo.
+ * Luz dentro de uma parede não ilumina nada.
  */
 export function criarLuz2D(tela, { noite = '#38426b', escala = 0.5 } = {}) {
-  const novo = () => {
-    const c = document.createElement('canvas'); // metade da resolução: luz é suave, e isto roda todo quadro
-    c.width = tela.width * escala; c.height = tela.height * escala;
-    return c.getContext('2d');
-  };
+  const novo = () => document.createElement('canvas').getContext('2d');
   const soma = novo(), uma = novo();
-  for (const g of [soma, uma]) g.scale(escala, escala);
 
   /** Pinta de preto a parede e o que ela esconde da luz: cada aresta é esticada para longe. */
   function sombrear(g, luz, p) {
@@ -31,20 +27,27 @@ export function criarLuz2D(tela, { noite = '#38426b', escala = 0.5 } = {}) {
   }
 
   return function iluminar(ctx, luzes, paredes) {
+    const l = Math.ceil(tela.width * escala), a = Math.ceil(tela.height * escala); // metade da resolução: luz é suave, e isto roda todo quadro
+    for (const { canvas: c } of [soma, uma]) if (c.width !== l || c.height !== a) { c.width = l; c.height = a; } // medido todo quadro: o celular gira, e a janela muda
+    const m = ctx.getTransform();
     soma.globalCompositeOperation = 'source-over';
-    soma.fillStyle = noite; soma.fillRect(0, 0, tela.width, tela.height);
+    soma.fillStyle = noite; soma.fillRect(0, 0, l, a);
     soma.globalCompositeOperation = 'lighter'; // as luzes se somam
     for (const luz of luzes) {
+      uma.resetTransform(); uma.fillStyle = '#000'; uma.fillRect(0, 0, l, a);
+      uma.scale(escala, escala); uma.transform(m.a, m.b, m.c, m.d, m.e, m.f); // a mesma câmera do jogo
       const brilho = uma.createRadialGradient(luz.x, luz.y, 0, luz.x, luz.y, luz.alcance);
       brilho.addColorStop(0, luz.cor); brilho.addColorStop(1, '#000');
-      uma.fillStyle = brilho; uma.fillRect(0, 0, tela.width, tela.height);
+      uma.fillStyle = brilho; uma.fillRect(luz.x - luz.alcance, luz.y - luz.alcance, luz.alcance * 2, luz.alcance * 2);
       uma.fillStyle = '#000';
       for (const p of paredes) sombrear(uma, luz, p);
-      soma.drawImage(uma.canvas, 0, 0, tela.width, tela.height);
+      soma.drawImage(uma.canvas, 0, 0);
     }
+    ctx.resetTransform();
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(soma.canvas, 0, 0, tela.width, tela.height);
     ctx.globalCompositeOperation = 'source-over';
+    ctx.setTransform(m);
   };
 }
 // fim: luz2d

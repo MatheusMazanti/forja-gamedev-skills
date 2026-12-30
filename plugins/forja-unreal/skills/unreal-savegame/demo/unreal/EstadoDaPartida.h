@@ -141,6 +141,9 @@ struct FFilaDoDisco
         return true;
     }
 
+    /** Com um pedido em curso, o próximo só anda depois. */
+    bool Ocupada() const { return bOcupada; }
+
     /** Outra partida está na espera: o que se gravar agora iria para o slot errado. */
     bool VaiTrocar() const { return Espera.ContainsByPredicate([](const FPassoDoDisco& P) { return P.Qual == EPassoDoDisco::Comecar || P.Qual == EPassoDoDisco::Carregar; }); }
 

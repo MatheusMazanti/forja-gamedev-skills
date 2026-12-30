@@ -1399,5 +1399,538 @@
         "para": "ancora.y / quadro.y"
       }
     ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "as três paletas passam na conferência, e a crua não",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "morros: ['#392f6e', '#2a2354', '#17132f']",
+        "para": "morros: ['#392f6e', '#2a2354', '#3e3576']"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "as três paletas passam na conferência, e a crua não",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "viva(cor) > 0.5",
+        "para": "viva(cor) > 5"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "trocar a paleta troca a hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "ceu: ['#0f1238', '#2c2a68', '#7a5290']",
+        "para": "ceu: ['#4aa8d8', '#a5e0e2', '#fff1c9']"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "cada fileira de morros anda no ritmo dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "const anda = camX * RITMO[i], y",
+        "para": "const anda = camX * 0.3, y"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "o fundo fala mais baixo que o herói",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "[p.morros[i], p.morros[i], i < 2",
+        "para": "['#ffffff', '#000000', i < 2"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "a emenda entre as peças some",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "  cada((p) => { if (!p.interna) { ctx.lineWidth = (p.linha ?? 0) + grossura * 2; ctx.stroke(p.d); } }); // metade do traço fica por baixo da cor\n  cada((p) => { if",
+        "para": "  cada((p) => { ctx.strokeStyle = contorno; ctx.lineWidth = (p.linha ?? 0) + grossura * 2; ctx.stroke(p.d); if"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "a linha tem a grossura pedida",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "+ grossura * 2;",
+        "para": "+ grossura;"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "o pé de apoio fica no chão em toda a passada",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "noAr ? 0 : COXA * (1 - Math.cos(giro))",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "o pé recua o mesmo que o corpo anda",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "Math.PI / (2 * COXA * Math.sin(ABRE))",
+        "para": "0.3"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "virar e achatar não tiram o pé do lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "ctx.translate(x, y); ctx.scale(lado * mola.x, mola.y);",
+        "para": "ctx.translate(x + 4, y); ctx.scale(lado * mola.x, mola.y); ctx.translate(-4, 0);"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "correndo, o cachecol voa para trás",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "(noAr ? vy * 0.7 : ritmo - 1.1)",
+        "para": "(noAr ? vy * 0.7 : -1.1)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/desenho-demo.js",
+    "caso": "o herói pisca, e muda de pose no ar",
+    "desfazer": [
+      {
+        "arquivo": "demo/desenho.js",
+        "de": "t % 3.4 < 0.12 ? FECHADO : ABERTO",
+        "para": "ABERTO"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a emenda entre as peças do boneco apareceu, ou ele ficou sem contorno",
+    "desfazer": [
+      {
+        "arquivo": "demo/boneco.gd",
+        "de": "\tfor q: Peca in _p.values():\n\t\tif q.borda:\n\t\t\t_chapa(q, q.borda, contorno)\n\tvar piscou := fmod(t, 3.4) < 0.12\n\tfor nome in _p:\n",
+        "para": "\tvar piscou := fmod(t, 3.4) < 0.12\n\tfor nome in _p:\n\t\tif _p[nome].borda:\n\t\t\t_chapa(_p[nome], _p[nome].borda, contorno)\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a borda do boneco ficou serrilhada",
+    "desfazer": [
+      {
+        "arquivo": "demo/boneco.gd",
+        "de": "cor, 0.5, true)",
+        "para": "cor, 0.5, false)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o pé do boneco flutuou ou afundou no chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/boneco.gd",
+        "de": "0.0 if no_ar else COXA * (1.0 - cos(giro))",
+        "para": "0.0"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o pé do boneco patina",
+    "desfazer": [
+      {
+        "arquivo": "demo/boneco.gd",
+        "de": "PI / (2.0 * COXA * sin(ABRE))",
+        "para": "0.3"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "no ar, o boneco continuou com o pé no chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/boneco.gd",
+        "de": "\tqueue_redraw() #",
+        "para": "\tpass #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "uma fileira de morros não andou no ritmo dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/morros.gd",
+        "de": "Vector2(RITMO[i], 1.0)",
+        "para": "Vector2(1.0, 1.0)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "apareceu emenda ou buraco nos morros",
+    "desfazer": [
+      {
+        "arquivo": "demo/morros.gd",
+        "de": "const VOLTAS := [2, 3, 4]",
+        "para": "const VOLTAS := [2.0, 3.0, 4.4]"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a tela gira e a luz continua no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/luz2d.js",
+        "de": "if (c.width !== l || c.height !== a)",
+        "para": "if (c.width === 300 && c.height === 150)"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a luz segue a câmera e o zoom do jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/luz2d.js",
+        "de": " uma.transform(m.a, m.b, m.c, m.d, m.e, m.f);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "a linha torta não foi dita",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "if (l.length !== colunas) erros",
+        "para": "if (false) erros"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "a letra desconhecida não foi dita, com linha e coluna",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "else if (c !== '.' && !blocos.includes(c))",
+        "para": "else if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "o P não virou o pé do herói, no meio do bloco",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "y: (cy + 1) * bloco",
+        "para": "y: cy * bloco"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "faltou o herói, ou sobrou um fim, e ninguém disse",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "if (n !== 1) erros",
+        "para": "if (n > 1) erros"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "solido() errou o chão, o espinho ou as bordas do mapa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "cx < 0 || cx >= colunas || ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "os retângulos erraram o bloco",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "while (cabe(cy + a)) a++;",
+        "para": "a++;"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "trocar um bloco mexeu no vizinho, ou não mexeu nele",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "slice(cx + 1)",
+        "para": "slice(cx + 2)"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "o fim ou as moedas saíram do lugar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "moedas: mapa.achar('moeda')",
+        "para": "moedas: mapa.achar('fim')"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "não há linha entre os blocos",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "Math.round(((px + 1) * T - camX) * zoom) - x, Math.round(((py + 1) * T - camY) * zoom) - y",
+        "para": "Math.floor(T * zoom), Math.floor(T * zoom)"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o desenho que passa da borda não é cortado na divisa",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "cy <= (py + 1) * lado; cy++",
+        "para": "cy < (py + 1) * lado; cy++"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "bloco que muda aparece depois de mudou()",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "[cy - 1, cy + 1]",
+        "para": "[cy]"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a memória para no limite de pedaços",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "while (this.prontos.size > Math.max(this.guardar, naTela))",
+        "para": "while (false)"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "tela com mais pedaços que o limite não repinta a cada quadro",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "Math.max(this.guardar, naTela)",
+        "para": "this.guardar"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "outro zoom pinta de novo na resolução certa",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "this.prontos.clear();",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a pixel art não ganha cor nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "ctx.imageSmoothingEnabled = this.liso;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o capim nasce só onde há céu em cima",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "if (!mapa.solido(cx, cy - 1)) { g.fillStyle = CAPIM;",
+        "para": "{ g.fillStyle = CAPIM;"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a letra vira a cena dela, no pé do bloco",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": " + Vector2(0, m.y)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a linha torta é dita, com o número dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "if linhas[y].length() != linhas[0].length():",
+        "para": "if false:"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a letra desconhecida é dita, com linha e coluna",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "if linhas[y][x] not in [\"#\", \".\"] + letras:",
+        "para": "if false:"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o mapa com erro não monta uma fase pela metade",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "\t\treturn\n\tvar bloco",
+        "para": "\tvar bloco"
+      }
+    ]
   }
 ]

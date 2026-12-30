@@ -1,9 +1,9 @@
 ---
 name: game-architecture
-description: Organiza o código do jogo separando simulação de desenho, com estados claros, eventos e dados fora do código, para o agente testar sem abrir o jogo. Use ao iniciar um projeto, quando tudo está em um arquivo só, um sistema quebra outro, ou quando pedirem "arquitetura", "ECS", "state machine", "singleton" ou "refatorar o jogo".
+description: Organiza o código do jogo separando regra de desenho, para testar sem abrir o jogo, e traz um jogo web 2D pronto para copiar. Use ao iniciar um projeto, quando está tudo em um arquivo só, um sistema quebra outro, ou quando pedirem "arquitetura", "ECS", "state machine", "refatorar" ou "jogo em HTML".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script
+  forja-verificacao: script, demo
 ---
 
 # Game architecture
@@ -14,6 +14,7 @@ A decisão que mais paga em projeto com IA é uma só: as regras do jogo não sa
 
 - Começo do projeto, ou quando cada mudança quebra algo longe dali.
 - O agente não consegue testar nada sem abrir a engine.
+- Jogo web em 2D sem biblioteca, do zero ou de um `index.html` só: abra [references/web.md](references/web.md) e copie o começo pronto.
 
 **Não é esta skill:** só o laço de tempo (`fixed-timestep`); desempenho (`performance-triage`); jam de 48 h (um arquivo bagunçado que funciona está ótimo); jogo por turnos, tático ou de cartas (`turn-based-systems`).
 
@@ -55,7 +56,9 @@ entrada → intenções → SIMULAÇÃO (estado + regras, passo fixo) → fila d
 
 ## Código
 
-[scripts/partida.mjs](scripts/partida.mjs) é um jogo mínimo que roda: dados, simulação, entrada (um bot), visual de texto e a ligação entre eles. Abra ao começar um projeto e copie a forma, não o jogo. Os trechos abaixo saem dele.
+**Navegador, sem biblioteca:** [references/web.md](references/web.md) explica o jogo pequeno e completo de `assets/web-2d/`, executado no Chromium: tela nítida que gira, passo fixo, pausa, som, telas, recorde e toque. [scripts/comecar.mjs](scripts/comecar.mjs) copia tudo para uma pasta nova.
+
+Em qualquer engine, [scripts/partida.mjs](scripts/partida.mjs) é um jogo mínimo que roda: dados, simulação, entrada (um bot), visual de texto e a ligação entre eles. Abra ao começar um projeto e copie a forma, não o jogo. Os trechos abaixo saem dele.
 
 A simulação avança um passo e nunca limpa a fila:
 
@@ -112,7 +115,7 @@ Neste jogo mínimo saem cerca de 2.700 partidas por segundo, de 15 s de jogo cad
 - Acrescentar um inimigo novo mexe só em dados.
 - `node scripts/partida.mjs --teste` confere o mesmo no jogo mínimo: cada evento é ouvido uma vez a 20, 60 e 144 FPS, e o estado final é igual nos três.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs game-architecture`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs game-architecture` e `node bancada/visual.mjs game-architecture`.
 
 ## Armadilhas
 

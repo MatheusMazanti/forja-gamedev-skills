@@ -10,7 +10,8 @@ export const novaPerseguicao = (alvo) => ({ ang: alvo.ang, recuo: 5.4, fov: 60, 
 /** alvo: { x, z, ang, vx, vz }, já interpolado, com a velocidade nos eixos do mundo. */
 export function perseguir(cam, alvo, dt) {
   const v = Math.hypot(alvo.vx, alvo.vz), vai = v > 6 ? Math.atan2(alvo.vz, alvo.vx) : alvo.ang, curto = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  const olha = alvo.ang + curto(vai - alvo.ang) * 0.55 * Math.min(1, v / 14) * (Math.abs(curto(vai - alvo.ang)) < 1.5 ? 1 : 0); // na derrapagem ela fica entre o bico e o caminho, e mostra a saída da curva
+  // na derrapagem ela fica entre o bico e o caminho, e mostra a saída da curva
+  const olha = alvo.ang + curto(vai - alvo.ang) * 0.55 * Math.min(1, v / 14) * (Math.abs(curto(vai - alvo.ang)) < 1.5 ? 1 : 0);
   cam.ang = seguir(cam.ang, cam.ang + curto(olha - cam.ang), cam.molaAng, 0.2, dt);
   cam.recuo = seguir(cam.recuo, 5.4 + 1.3 * Math.min(1, v / VMAX), cam.molaRecuo, 0.25, dt);
 }
@@ -18,7 +19,8 @@ export function perseguir(cam, alvo, dt) {
 export function enquadrar(camera, cam, alvo, turbo, dt, treme, tempo) {
   const v = Math.min(1, Math.hypot(alvo.vx, alvo.vz) / VMAX), onda = (a, b) => Math.sin(tempo * a) * 0.6 + Math.sin(tempo * b + 1.7) * 0.4;
   cam.fov = seguir(cam.fov, 60 + 17 * v ** 1.5 + 9 * turbo, cam.molaFov, 0.25, dt);
-  camera.position.set(alvo.x - Math.cos(cam.ang) * cam.recuo + onda(41, 67) * treme * 0.35, 1.95 - 0.25 * v + onda(53, 79) * treme * 0.35, alvo.z - Math.sin(cam.ang) * cam.recuo + onda(47, 71) * treme * 0.35);
+  camera.position.set(alvo.x - Math.cos(cam.ang) * cam.recuo + onda(41, 67) * treme * 0.35, 1.95 - 0.25 * v + onda(53, 79) * treme * 0.35,
+    alvo.z - Math.sin(cam.ang) * cam.recuo + onda(47, 71) * treme * 0.35);
   camera.lookAt(alvo.x + alvo.vx * 0.12 + Math.cos(cam.ang) * 4, 0.95, alvo.z + alvo.vz * 0.12 + Math.sin(cam.ang) * 4);
-  camera.rotateZ(onda(37, 59) * treme * 0.03); camera.fov = cam.fov; camera.updateProjectionMatrix();
+  camera.rotateZ(onda(37, 59) * treme * 0.03); camera.fov = cam.fov * (camera.aspect < 1 ? 1.2 : 1); camera.updateProjectionMatrix();
 }

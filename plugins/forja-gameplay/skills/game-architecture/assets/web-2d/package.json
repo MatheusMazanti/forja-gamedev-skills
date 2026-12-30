@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "teste": "node testes/regras.mjs",
+    "teste:navegador": "node testes/navegador.mjs"
+  }
+}

@@ -1,8 +1,8 @@
 # Vira-Lua
 
-Um cão caramelo volta para casa, e cada pulo vira o dia em noite. De dia, a plataforma de sol segura; de noite, a de lua. O jogo inteiro sai dessa regra: uma fase de 12 salas, de 2 a 3 minutos na primeira vez, sem uma linha de instrução na tela.
+Um cão caramelo volta para casa, e cada pulo vira o dia em noite. De dia, a plataforma de sol segura; de noite, a de lua. O jogo inteiro sai dessa regra: uma fase de 12 salas, feita para durar de 2 a 3 minutos na primeira vez, sem uma linha de instrução durante o jogo.
 
-![A noite virando dia em volta do cão](captura.jpg)
+![O cão pisa em um besouro e o dia se abre em volta dele: dentro do círculo a plataforma de sol segura, fora dele a de lua](captura.jpg)
 
 ## Abrir
 
@@ -13,7 +13,7 @@ cd examples/plataforma-web
 python3 -m http.server 8000      # e abra http://localhost:8000
 ```
 
-Para publicar, envie `index.html`, `estilo.css` e `src/`. O teste do navegador já abre o jogo em uma subpasta. Se o portal bloquear o armazenamento, só o melhor tempo deixa de ficar guardado.
+Para publicar, envie `index.html`, `estilo.css` e `src/`. O teste do navegador já abre o jogo em uma subpasta e no quadro de outro site. Se o portal bloquear o armazenamento, só o melhor tempo e as opções deixam de ficar guardados; se bloquear o controle, restam teclado e toque.
 
 ## Jogar
 
@@ -62,6 +62,6 @@ node testar.mjs                  # sem tela e sem instalar nada
 node testar-navegador.mjs        # no Chromium, com o pacote playwright; grava as telas em capturas/
 ```
 
-O primeiro mede o pulo, acha o pulo obrigatório mais difícil, confere que o cão nunca sai da tela e faz um robô jogar tudo. Medido em 30/12/2026: o robô cuidadoso, que para um terço de segundo antes de cada pulo e pega as 101 moedas, leva 132 s; o apressado, 73 s. Com o pulo 10% pior, a fase ainda fecha. O segundo joga com teclado, com um controle de mentira e com dois dedos, em tela de computador e de celular, em pé e deitado.
+O primeiro mede o pulo, acha o pulo obrigatório mais difícil, confere que o cão nunca sai da tela e faz um robô jogar tudo. Medido em 30/12/2026: o robô cuidadoso, que para um terço de segundo antes de cada pulo e pega as 101 moedas, leva 132 s; o apressado, 73 s. Com o pulo 10% pior, a fase ainda fecha. O segundo joga com teclado, com um controle de mentira e com dois dedos, em tela de computador e de celular, em pé e deitado, e em um quadro que nasce sem tamanho e proíbe armazenamento e controle. À parte, a fase inteira foi jogada por teclas a 30, 60 e 144 quadros por segundo: as 101 moedas saem nas três, e a 60 e a 144 o tempo é o mesmo.
 
 O que nenhum teste diz: se é gostoso, e se a música agrada. Isso só gente jogando.

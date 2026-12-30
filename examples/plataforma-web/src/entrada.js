@@ -3,6 +3,9 @@ const ESQUERDA = ['ArrowLeft', 'KeyA'], DIREITA = ['ArrowRight', 'KeyD'], PULO =
 const PAUSA = ['Escape', 'KeyP'];
 const BOTOES_DE_PULO = [0, 1, 2, 3];      // qualquer um dos quatro da direita: ninguém precisa procurar o certo
 
+/** No quadro de um portal que não libera o controle, a leitura dá erro: o jogo segue sem ele. */
+const controles = () => { try { return navigator.getGamepads(); } catch { return []; } };
+
 export class Entrada {
   /** andar e pular: as áreas de toque. aoPausar e aoTrocarAparelho são avisos para as telas. */
   constructor({ andar, pular, aoPausar, aoTrocarAparelho }) {
@@ -39,7 +42,7 @@ export class Entrada {
   /** Uma vez por quadro: o navegador não avisa quando um botão do controle é apertado. Devolve o que acabou de ser apertado, para os menus. */
   lerControle() {
     const antes = this.controle, agora = { direcao: 0, vertical: 0, pulo: false, volta: false, pausa: false };
-    for (const g of navigator.getGamepads?.() ?? []) {
+    for (const g of controles()) {
       if (!g) continue;
       const aperta = (n) => !!g.buttons[n]?.pressed, [x = 0, y = 0] = g.axes;
       agora.direcao ||= aperta(14) ? -1 : aperta(15) ? 1 : Math.abs(x) > 0.35 ? Math.sign(x) : 0;

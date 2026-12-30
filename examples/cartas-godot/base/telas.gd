@@ -2,8 +2,6 @@ extends CanvasLayer
 ## Autoload "Telas": a pilha de telas da skill game-ui, só com o que este jogo usa.
 ## Só a tela de cima responde. Ela sempre abre com foco, e voltar devolve o foco ao lugar de onde a pessoa saiu.
 
-signal mudou # abriu ou fechou uma tela
-
 enum { SOBRE = 1, FIXA = 2 } # janela que deixa ver a de baixo; tela que não fecha com B nem Esc
 const DIRECOES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 const ATRASO := 0.4 # s segurando o direcional até começar a repetir
@@ -59,7 +57,6 @@ func _atualizar() -> void:
 		c.tela.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if de_cima else Control.MOUSE_BEHAVIOR_DISABLED
 		a_vista = a_vista and bool(c.modo & SOBRE)
 	refocar()
-	mudou.emit()
 
 func _process(dt: float) -> void: # o teclado repete sozinho; o direcional do controle, não
 	var direcao := &""

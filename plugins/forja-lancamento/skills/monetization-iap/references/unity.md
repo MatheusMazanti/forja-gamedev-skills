@@ -22,12 +22,16 @@ Os testes estão em [demo/unity/ComprasTestes.cs](../demo/unity/ComprasTestes.cs
 ```csharp demo/unity/BalcaoDeCompras.cs#balcao
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 public enum SituacaoDaCompra { Livre, Abrindo, EsperandoPagamento, Entregando, Comprado }
 
-/// Onde o crédito é gravado. Creditar devolve true só depois de estar no disco ou no servidor. A mesma transação pode chegar duas vezes.
-public interface ICarteira { Task<bool> Creditar(string transacao, string produto, int quantidade); }
+/// Falhou: não confirme, e tente de novo com a mesma ordem. DeOutraConta: o servidor diz que a compra é de outra conta do jogo; não confirme nem insista.
+public enum Entrega { Falhou, Entregue, DeOutraConta }
+
+/// Onde o crédito é gravado. Entregue só depois de estar no disco ou no servidor. A mesma transação pode chegar duas vezes.
+public interface ICarteira { Task<Entrega> Creditar(string transacao, string produto, int quantidade); }
 
 /// O estado de cada produto na tela, e a regra de quando a compra pode ser confirmada na loja. Sem nada da Unity.
 public sealed class BalcaoDeCompras
@@ -61,21 +65,30 @@ public sealed class BalcaoDeCompras
 
     public void Falhou(string produto) { if (Situacao(produto) == SituacaoDaCompra.Abrindo) Mudar(produto, SituacaoDaCompra.Livre); }
     public void EsperarPagamento(string produto) => Mudar(produto, SituacaoDaCompra.EsperandoPagamento);
-    public void JaTem(string produto) { if (linhas.TryGetValue(produto, out var l) && !l.consumivel) Mudar(produto, SituacaoDaCompra.Comprado); }
     public void Devolvida(string produto) { if (Situacao(produto) == SituacaoDaCompra.Comprado) Mudar(produto, SituacaoDaCompra.Livre); }
 
-    /// true: gravado, pode confirmar na loja. false: não confirme, e tente de novo com a mesma ordem.
-    public async Task<bool> Entregar(string transacao, string produto, int quantidade)
+    /// Permanente que a loja lista como confirmado: aparelho novo ou "Restaurar compras". Passa pela carteira, senão some na próxima abertura sem internet.
+    public Task<Entrega> JaTem(string transacao, string produto) => linhas.TryGetValue(produto, out var l) && !l.consumivel ? Entregar(transacao, produto, 1) : Task.FromResult(Entrega.Entregue);
+
+    /// Depois de listar as compras: a que esperava pagamento e saiu da lista foi recusada, ou venceu.
+    public void SoltarPendentes(ICollection<string> aindaNaLoja)
     {
-        if (string.IsNullOrEmpty(transacao) || !linhas.TryGetValue(produto, out var linha)) return false; // produto que esta versão não conhece
-        if (!emAndamento.Add(transacao)) return false; // a mesma compra chegou outra vez enquanto o servidor responde
-        Mudar(produto, SituacaoDaCompra.Entregando);
-        var gravou = false;
-        try { gravou = await carteira.Creditar(transacao, produto, quantidade); }
+        foreach (var p in linhas.Where(l => l.Value.situacao == SituacaoDaCompra.EsperandoPagamento && !aindaNaLoja.Contains(l.Key)).Select(l => l.Key).ToList()) Mudar(p, SituacaoDaCompra.Livre);
+    }
+
+    /// Confirme na loja só com Entregue.
+    public async Task<Entrega> Entregar(string transacao, string produto, int quantidade)
+    {
+        if (string.IsNullOrEmpty(transacao) || !linhas.TryGetValue(produto, out var linha)) return Entrega.Falhou; // produto que esta versão não conhece
+        if (!emAndamento.Add(transacao)) return Entrega.Falhou; // a mesma compra chegou outra vez enquanto o servidor responde
+        if (linha.situacao != SituacaoDaCompra.Comprado) Mudar(produto, SituacaoDaCompra.Entregando); // conferir o que a pessoa já tem não pode ligar o anúncio dela
+        var saida = Entrega.Falhou;
+        try { saida = await carteira.Creditar(transacao, produto, quantidade); }
         catch (Exception) { /* sem rede: igual a não gravou */ }
         finally { emAndamento.Remove(transacao); }
-        if (gravou) Mudar(produto, linha.consumivel ? SituacaoDaCompra.Livre : SituacaoDaCompra.Comprado);
-        return gravou;
+        if (saida == Entrega.Entregue) Mudar(produto, linha.consumivel ? SituacaoDaCompra.Livre : SituacaoDaCompra.Comprado);
+        if (saida == Entrega.DeOutraConta) Mudar(produto, SituacaoDaCompra.Livre);
+        return saida;
     }
 
     void Mudar(string produto, SituacaoDaCompra nova)
@@ -115,15 +128,15 @@ public sealed class CarteiraNoAparelho : ICarteira
         Dados = dados; this.gemasPorProduto = gemasPorProduto; this.gravar = gravar;
     }
 
-    public Task<bool> Creditar(string transacao, string produto, int quantidade)
+    public Task<Entrega> Creditar(string transacao, string produto, int quantidade)
     {
-        if (Dados.transacoes.Contains(transacao)) return Task.FromResult(true); // já creditada: faltou só confirmar na loja
+        if (Dados.transacoes.Contains(transacao)) return Task.FromResult(Entrega.Entregue); // já creditada: faltou só confirmar na loja
         var novo = new DadosDaCarteira { gemas = Dados.gemas, transacoes = new List<string>(Dados.transacoes) { transacao }, permanentes = new List<string>(Dados.permanentes) };
         if (gemasPorProduto.TryGetValue(produto, out var gemas)) novo.gemas += gemas * quantidade;
         else if (!novo.permanentes.Contains(produto)) novo.permanentes.Add(produto);
-        if (!gravar(novo) || !gravar(novo)) return Task.FromResult(false); // duas vezes: a cópia de segurança também precisa conhecer a compra
+        if (!gravar(novo) || !gravar(novo)) return Task.FromResult(Entrega.Falhou); // duas vezes: a cópia de segurança também precisa conhecer a compra
         Dados = novo;
-        return Task.FromResult(true);
+        return Task.FromResult(Entrega.Entregue);
     }
 
     /// Reembolso de um permanente. O id da compra fica: se ela aparecer de novo, não credita.
@@ -137,7 +150,9 @@ public sealed class CarteiraNoAparelho : ICarteira
 }
 ```
 
-Com servidor, escreva outra `ICarteira`: `Creditar` manda a chave que recebeu (`google:...`, `google_assinatura:...` ou `apple:...`) para `POST /compras` e devolve `true` só com a resposta `entregue` ou `confirmada` ([servidor.md](servidor.md)).
+Com servidor, escreva outra `ICarteira`: `Creditar` manda a chave que recebeu (`google:...`, `google_assinatura:...` ou `apple:...`) para `POST /compras` ([servidor.md](servidor.md)). Devolva `DeOutraConta` se vier `minha: false`, `Entregue` com o estado `entregue` ou `confirmada`, e `Falhou` em todo o resto, inclusive resposta que não é JSON.
+
+**Para esconder anúncio, leia `Balcao.Situacao("sem_anuncio") == SituacaoDaCompra.Comprado`.** Servidor fora do ar não muda isso.
 
 ## O componente
 
@@ -161,7 +176,7 @@ public sealed class LojaDaUnity : MonoBehaviour
 
     readonly Dictionary<string, PendingOrder> pagas = new Dictionary<string, PendingOrder>(); // guardadas até a loja confirmar
     StoreController loja;
-    bool pronta;
+    bool pronta, buscaMarcada;
 
     public BalcaoDeCompras Balcao { get; private set; }
     public event Action Pronta;           // já dá para mostrar os preços
@@ -209,8 +224,18 @@ public sealed class LojaDaUnity : MonoBehaviour
         var item = ordem.CartOrdered.Items()[0];
         if (!Balcao.Conhece(item.Product.definition.id)) { Debug.LogWarning($"produto que esta versão não conhece: {item.Product.definition.id}"); return; } // sem confirmar, o dinheiro volta
         pagas[ordem.Info.TransactionID] = ordem;
-        if (await Balcao.Entregar(Chave(ordem, item), item.Product.definition.id, item.Quantity)) loja.ConfirmPurchase(ordem);
-        else StartCoroutine(Depois(() => Paga(ordem))); // nesta sessão, FetchPurchases não traz a mesma ordem de novo
+        var saida = await Balcao.Entregar(Chave(ordem, item), item.Product.definition.id, item.Quantity);
+        if (saida == Entrega.Entregue) loja.ConfirmPurchase(ordem);
+        else if (saida == Entrega.Falhou) StartCoroutine(Depois(() => Paga(ordem))); // nesta sessão, FetchPurchases não traz a mesma ordem de novo
+        else Aviso?.Invoke("Esta compra é de outra conta do jogo. Entre com ela para usar.");
+    }
+
+    async void Registrar(ConfirmedOrder ordem)
+    {
+        var item = ordem.CartOrdered.Items()[0];
+        if (await Balcao.JaTem(Chave(ordem, item), item.Product.definition.id) != Entrega.Falhou || buscaMarcada) return;
+        buscaMarcada = true;
+        StartCoroutine(Depois(() => { buscaMarcada = false; loja.FetchPurchases(); }));
     }
 
     IEnumerator Depois(Action fazer)
@@ -232,15 +257,16 @@ public sealed class LojaDaUnity : MonoBehaviour
         if (falha.FailureReason != PurchaseFailureReason.UserCancelled) Aviso?.Invoke("A compra não passou. Tente de novo.");
     }
 
-    /// Só acrescenta. Lista vazia não prova reembolso: sem internet, a Google pode omitir o que a pessoa tem.
+    /// Lista vazia não prova reembolso: sem internet, a Google pode omitir o que a pessoa tem. Sumir daqui só solta o botão que esperava pagamento.
     void Listou(Orders ordens)
     {
-        foreach (var o in ordens.ConfirmedOrders) Balcao.JaTem(Produto(o));
+        foreach (var o in ordens.ConfirmedOrders) Registrar(o);
         foreach (var o in ordens.DeferredOrders) Balcao.EsperarPagamento(Produto(o));
+        Balcao.SoltarPendentes(ordens.DeferredOrders.Select(Produto).Concat(ordens.PendingOrders.Select(Produto)).ToList());
     }
 
     /// A chave que o servidor espera, com a loja na frente. Sem servidor, é só um id que não se repete.
-    static string Chave(PendingOrder o, CartItem item)
+    static string Chave(Order o, CartItem item)
     {
         if (o.Info.Google == null) return (o.Info.Apple != null ? "apple:" : "teste:") + o.Info.TransactionID;
         return (item.Product.definition.type == ProductType.Subscription ? "google_assinatura:" : "google:") + o.Info.Google.PurchaseToken;
@@ -256,7 +282,8 @@ public sealed class LojaDaUnity : MonoBehaviour
 2. Faça `gravar` devolver `false` uma vez. O botão fica em `Entregando`, e 5 s depois a compra entra. As gemas sobem uma vez só.
 3. Troque de cena durante a compra: ela termina do mesmo jeito.
 4. No Android, use a conta de teste e o cartão lento: `OnPurchaseDeferred` primeiro, e `OnPurchasePending` minutos depois.
-5. No iPhone, o botão de restaurar traz o "sem anúncios" em um aparelho limpo.
+5. No iPhone, o botão de restaurar traz o "sem anúncios" em um aparelho limpo. Feche o jogo, ligue o modo avião e abra: ele continua lá.
+6. No Android, com o cartão lento que recusa: ao voltar para o jogo, o botão sai de `EsperandoPagamento`.
 
 ## Só na Unity
 

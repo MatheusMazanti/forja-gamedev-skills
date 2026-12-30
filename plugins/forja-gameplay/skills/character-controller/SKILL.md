@@ -19,7 +19,7 @@ O jogador não mede física, mede obediência. Bons controladores mentem a favor
 
 ## Peça assim
 
-> Crie o controlador de **[plataforma 2D no Godot 4.8]** com estes números de design: pulo de **[72 px]** em **[0,36 s]**, queda em **[0,28 s]**, velocidade de **[220 px/s]** alcançada em 0,10 s, virada de um lado ao outro em 0,08 s, pulo mínimo de 22 px, tolerância de borda de 0,10 s e memória do botão de 0,12 s. Calcule a gravidade a partir disso, com a mesma altura de pulo a 30, 60 e 240 Hz de física. Escreva um teste sem janela que confira cada número jogando.
+> Crie o controlador de **[plataforma 2D no Godot 4.8]** com estes números de design: pulo de **[72 px]** em **[0,36 s]**, queda em **[0,28 s]**, velocidade de **[220 px/s]** alcançada em 0,10 s, virada de um lado ao outro em 0,08 s, pulo mínimo de 22 px, tolerância de borda de 0,10 s, memória do botão de 0,12 s, desvio de quina de 4 px e plataforma vazada que se atravessa por baixo e se deixa com baixo + pulo. Calcule a gravidade a partir disso, com a mesma altura de pulo a 30, 60 e 240 Hz de física. Escreva um teste sem janela que confira cada número jogando.
 
 ## Como fazer
 
@@ -31,7 +31,9 @@ O jogador não mede física, mede obediência. Bons controladores mentem a favor
 6. **Guarde o botão** por 0,1 a 0,15 s.
 7. **Corte a subida** ao soltar o botão, para o pulo ter tamanho.
 8. **Limite a velocidade de queda.** O jogador precisa enxergar onde vai cair.
-9. **Desenhe a fase com esses números.** Mude o pulo e todas as distâncias mudam.
+9. **Desvie da quina.** Se a cabeça raspa só uns pixels de um bloco (até um quarto da largura do corpo), empurre o personagem para o lado e deixe o pulo seguir. Sem isso, 3 px de encontro acabam com o pulo no meio.
+10. **Plataforma vazada segura só quem vem de cima:** pula-se por dentro dela e pousa-se em cima. Baixo + pulo desce, e esse aperto não pode virar pulo. Com um pé no chão cheio, ele pula.
+11. **Desenhe a fase com esses números.** Mude o pulo e todas as distâncias mudam.
 
 ## Código
 
@@ -69,6 +71,7 @@ Pontos de partida: ajuste jogando.
 - Meça o pulo no seu jogo: guarde a altura ao sair do chão e o ponto mais alto até pousar. A diferença bate com a altura pedida, com 2% de margem, a 30, 60 e 240 Hz de física.
 - Dê a alguém que nunca jogou e observe quantas vezes ele reclama do botão.
 - Ande rente a paredes, quinas e rampas por 2 minutos: não prende nem treme.
+- Pule por baixo de cada plataforma vazada, pouse nela e desça. Pule bem na ponta de um bloco baixo: o personagem passa ao lado, e não para no ar.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs character-controller`, `node bancada/scripts.mjs character-controller` e `node bancada/cpp.mjs character-controller`.
 
@@ -77,6 +80,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Contador que sobra depois de pular.** Tolerância de borda que não zera vira pulo duplo: 96 px no lugar de 72. Memória do botão que não zera dá dois pulos com um aperto embaixo de teto baixo.
 - **Forma retangular prende em emenda de blocos** quando um fica um pouco mais alto que o vizinho. Use cápsula.
 - **Pulo mais baixo do que o pedido.** Somar a gravidade inteira antes de mover rouba altura, e mais em taxa baixa: com 72 px pedidos, medimos 65,5 px a 30 Hz, 68,8 a 60 Hz e 71,2 a 240 Hz. Com as duas metades, 72 px nas três.
+- **Plataforma vazada que puxa para cima** quem só raspou nela: pergunte onde estavam os pés **antes** do passo, e não se o corpo encosta nela agora.
 - **Virada com a taxa da arrancada** leva o dobro do tempo dela, e o personagem parece escorregar.
 - **Pulo que depende do FPS da tela:** veja `fixed-timestep`.
 

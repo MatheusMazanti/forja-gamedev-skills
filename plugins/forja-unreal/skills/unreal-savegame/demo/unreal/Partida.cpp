@@ -121,7 +121,9 @@ void UPartida::Gravar()
         AoTerminar.Broadcast(EResultadoDoSave::NaoGravou);
         return;
     }
-    Fotografar(); // já, e não quando chegar a vez: até lá, a fase pode ter fechado
+    Fotografar();
+    // Com o disco ocupado, este pedido espera, e o jogo continua. A cópia guarda tudo do mesmo instante: sem ela, iriam as moedas de depois com o baú ainda cheio.
+    NaEspera = Fila.Ocupada() ? DuplicateObject<UPartidaSalva>(Atual, this) : Atual.Get();
     Fila.Pedir(EPassoDoDisco::Gravar, Slot);
     Andar();
 }
@@ -131,7 +133,7 @@ void UPartida::Andar()
     while (Fila.Comecar())
     {
         const FPassoDoDisco P = Fila.Agora;
-        if (P.Qual == EPassoDoDisco::Gravar) { Escrever(Atual, P.Slot); return; } // segue em AoEscrever
+        if (P.Qual == EPassoDoDisco::Gravar) { Escrever(NaEspera, P.Slot); return; } // segue em AoEscrever
         if (P.Qual == EPassoDoDisco::Lista) { Escrever(Lista, ArquivoDaLista); return; }
         if (P.Qual == EPassoDoDisco::Apagar) { ApagarDoDisco(P.Slot); UListaDeSaves::Esquecer(Lista->Slots, P.Slot); Fila.Pedir(EPassoDoDisco::Lista); }
         if (P.Qual == EPassoDoDisco::Comecar) { UPartidaSalva* Nova = NovoSave<UPartidaSalva>(); Nova->Jogador.Fase = P.Fase; Trocar(Nova, P.Slot); }
@@ -162,6 +164,7 @@ void UPartida::IrParaOFundo()
     if (Slot.IsEmpty() || TrocandoDePartida() || Fila.VaiTrocar()) { return; }
     if (Tarefa.IsValid()) { Tarefa.Wait(); } // duas gravações ao mesmo tempo escolheriam o mesmo arquivo
     Fotografar();
+    NaEspera = DuplicateObject<UPartidaSalva>(Atual, this); // se há um pedido na fila, ele passa a levar esta
     TArray<uint8> Bytes;
     if (!UGameplayStatics::SaveGameToMemory(Atual, Bytes) || !GravarBytes(Slot, Bytes)) { AoTerminar.Broadcast(EResultadoDoSave::NaoGravou); return; }
     AnotarNaLista(Slot);
@@ -228,12 +231,20 @@ void UPartida::AoFalharAViagem(UWorld* Mundo, ETravelFailure::Type Motivo, const
 
 void UPartida::Fotografar()
 {
-    for (const auto& Par : Vivos) { if (const UIdDeSave* Quem = Par.Value.Get()) { Atual->Estado.Guardar(FaseDe(*Quem->GetOwner()), Par.Key, Quem->Fotografar()); } }
+    for (const auto& Par : Vivos) { if (const UIdDeSave* Quem = Par.Value.Get()) { Atual->Estado.Guardar(FaseDe(*Quem->GetOwner()), Par.Key, FotoDe(*Quem)); } }
     Atual->Versao = FVersaoDaPartida::Atual;
     const APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0);
     if (!Corpo) { return; } // no menu e na saída do jogo não há corpo: vale o último lugar conhecido
     const UPawnMovementComponent* Pernas = Corpo->GetMovementComponent();
     Atual->Jogador.Anotar(FaseDe(*this), Corpo->GetActorTransform(), !Pernas || !Pernas->IsFalling());
+}
+
+// Quem ficou sem chão já pode ter caído um pouco. Vale o último lugar firme: no de agora, ele voltaria enterrado.
+FAtorSalvo UPartida::FotoDe(const UIdDeSave& Quem) const
+{
+    FAtorSalvo Foto = Quem.Fotografar();
+    if (Quem.NasceuNoJogo() && !TemChao(*GetWorld(), Foto.Lugar.GetLocation())) { if (const FTransform* Firme = ComChao.Find(Quem.GetId())) { Foto.Lugar = *Firme; } }
+    return Foto;
 }
 
 void UPartida::ChegarNaFase()
@@ -274,9 +285,7 @@ void UPartida::SeguirOChao()
     }
     for (UIdDeSave* Quem : SemChao)
     {
-        FAtorSalvo Foto = Quem->Fotografar();
-        if (const FTransform* Firme = ComChao.Find(Quem->GetId())) { Foto.Lugar = *Firme; } // ele já pode ter caído um pouco
-        Atual->Estado.Guardar(Fase, Quem->GetId(), Foto);
+        Atual->Estado.Guardar(Fase, Quem->GetId(), FotoDe(*Quem));
         Vivos.Remove(Quem->GetId()); // antes de destruir: Sair entenderia que o item foi gasto
         Quem->GetOwner()->Destroy();
     }

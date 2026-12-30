@@ -27,7 +27,7 @@ O menu que funciona no seu monitor, com o seu mouse, quebra em quatro lugares: n
 
 1. **Ponha uma pilha no comando.** Cada camada diz três coisas: cobre a de baixo ou flutua, fecha com B ou não, pausa ou não. O jogo está pausado se *alguma* camada pausa. Se cada tela liga e desliga a pausa por conta própria, fechar as opções despausa o jogo com o menu de pausa ainda aberto.
 2. **Só a de cima responde.** Desligue foco e mouse na tela de baixo inteira. Esconder não basta: a janela de "Tem certeza?" deixa a tela de baixo à vista, e o direcional anda até ela.
-3. **Trave o jogo em um lugar só**, e solte quando o botão que fechou o menu for solto. Senão, o mesmo B fecha a pausa e faz o personagem rolar. No outro sentido, o Esc que abriu a pausa não pode fechá-la no mesmo quadro.
+3. **Trave o jogo em um lugar só**, e solte quando o botão que fechou o menu for solto. Senão, o mesmo B fecha a pausa e faz o personagem rolar. No outro sentido, o Esc que abriu a pausa não pode fechá-la no mesmo quadro. A leitura de entrada do jogo pergunta por essa trava antes de segurar uma tecla: se ela segurar o Espaço com o menu aberto, o botão não responde.
 4. **Nunca deixe a tela sem foco.** Ela abre com foco, voltar devolve o botão de origem, e botão que sumiu passa o foco ao mais perto. Clicaram no vazio? A primeira seta traz o foco de volta.
 5. **Um destaque só.** O foco acompanha o mouse, e o anel aparece com controle e teclado. Faça o anel com uma cor clara e uma borda escura: uma das duas contrasta com qualquer cena.
 6. **Repita ao segurar o direcional:** 0,4 s de espera, depois 10 por segundo. O teclado já repete sozinho; o controle, em quase toda engine, não.
@@ -46,7 +46,8 @@ Abra só o arquivo da sua engine:
 | Sua engine | Abra | Prova |
 |---|---|---|
 | Godot | [references/godot.md](references/godot.md) | executado: menus percorridos com botões de controle, cinco telas, pixels do anel |
-| Navegador | [references/web.md](references/web.md) | executado em Chromium: controle, teclado, mouse e toque |
+| Navegador, título, pausa e fim | [references/web.md](references/web.md) | executado em Chromium: teclado, mouse, toque e controle, com o jogo junto |
+| Navegador, com opções, telas empilhadas ou lista longa | [references/web-completa.md](references/web-completa.md) | executado em Chromium, e em três tamanhos de tela |
 | Unity | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
 
 ## Valores de partida
@@ -80,7 +81,8 @@ O que a unidade dá em telas reais, com botão de 48:
 - Conte os nós ou elementos da lista de mil itens: até 20 linhas. Abra a mesma lista vazia: o controle sai dela, e A não faz nada.
 - Na tela de opções, pare em cada controle: a barra de volume também tem anel, e segurar para o lado a move sem parar.
 - Mude o volume, feche o jogo, abra: o valor ficou. Escreva `volume=900` no arquivo: vira o máximo.
-- Quem copiou o módulo do navegador roda `node scripts/menu.mjs --teste` depois de mexer nele.
+- Feche a pausa com o Espaço em cima de Continuar: ela fecha, e o personagem não pula.
+- Quem copiou o módulo do navegador roda, depois de mexer nele, `node scripts/menu.mjs --teste` e `node scripts/juntas.mjs --teste`, que abre o Chrome e joga com o menu e a entrada juntos.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs game-ui`, `node bancada/visual.mjs game-ui`, `node bancada/scripts.mjs game-ui` e `node bancada/csharp.mjs game-ui`.
 

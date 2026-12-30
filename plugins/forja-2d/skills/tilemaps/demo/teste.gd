@@ -88,6 +88,33 @@ func corpos(fase: TileMapLayer) -> int: # corpos de física que formam o chão d
 			achados[r.rid] = true
 	return achados.size()
 
+func conferir_letras() -> void: # letra vira cena no pé do bloco, e mapa com erro não monta nada
+	var moeda := Marker2D.new()
+	moeda.gizmo_extents = 7 # para reconhecer a cena certa
+	var cena := PackedScene.new()
+	cena.pack(moeda)
+	moeda.free()
+	var textura := ImageTexture.create_from_image(Image.create(16, 16, false, Image.FORMAT_RGBA8))
+	var fase := Fase.new()
+	fase.textura = textura
+	fase.cenas = {"o": cena}
+	fase.mapa = "\n....\n.o..\n####\n"
+	root.add_child(fase)
+	var filhos := fase.get_children().map(func(n: Node2D): return n.position)
+	exigir(filhos == [Vector2(24, 32)] and fase.get_child(0).gizmo_extents == 7.0, "a letra vira a cena dela, no pé do bloco")
+	fase.free()
+	exigir(Fase.conferir("....\n...\n####", []) == "linha 2: tem 3 letras, e a primeira tem 4", "a linha torta é dita, com o número dela")
+	exigir(Fase.conferir("....\n.ox.\n####", ["o"]) == "linha 2, coluna 3: letra 'x' desconhecida", "a letra desconhecida é dita, com linha e coluna")
+	exigir(Fase.conferir("\n....\n####\n", []) == "", "linha vazia no começo e no fim não é erro")
+	fase = Fase.new()
+	fase.textura = textura
+	fase.mapa = "#x#"
+	Engine.print_error_messages = false # o push_error que se espera aqui reprovaria o teste
+	root.add_child(fase)
+	Engine.print_error_messages = true
+	exigir(fase.get_used_cells().is_empty(), "o mapa com erro não monta uma fase pela metade")
+	fase.free()
+
 func _initialize() -> void:
 	Engine.physics_ticks_per_second = 480 # 8 vezes mais rápido, com o mesmo passo de 1/60 s
 	Engine.time_scale = 8.0
@@ -100,6 +127,7 @@ func _initialize() -> void:
 	var pontos := [Vector2(8, 56), Vector2(80, 40), Vector2(88, 24), Vector2(184, 56)].map(func(p): return fase.get_cell_source_id(fase.local_to_map(p)) >= 0)
 	exigir(fase.get_used_cells().size() == 14 and pontos == [true, true, false, true], "cada # do texto vira um bloco no lugar certo")
 	fase.free()
+	conferir_letras()
 
 	var resumo := {}
 	for junta in [0, 16, 1]:

@@ -10,8 +10,15 @@ extends RefCounted
 ##   bola    [raio, contorno]
 ## A cor é um número: 0 tinta, 1 papel, e 2 em diante são as do desenho.
 
+## Os desenhos estão em dados/gravuras.json. Figura: o zero fica no chão, entre os pés. Carta: caixa de 130 por 92, com o zero no meio.
+
 const TINTA := Color("1c1411")
 const PAPEL := Color("f6e7c8")
+
+static var dados: Dictionary = Peleja.ler_json("res://dados/gravuras.json")
+
+static func figura(c: CanvasItem, nome: String) -> void:
+	desenhar(c, dados.figuras[nome].faz, dados.figuras[nome].cores.map(func(h): return Color(h)))
 
 static func desenhar(c: CanvasItem, desenho: Array, cores: Array = []) -> void:
 	var paleta := [TINTA, PAPEL] + cores
@@ -57,7 +64,7 @@ static func curva(pts: PackedVector2Array, fechada := false) -> PackedVector2Arr
 	return saida
 
 static func torta(pts: PackedVector2Array) -> PackedVector2Array:
-	var quanto := minf(0.7, pts[0].distance_to(pts[pts.size() / 2]) * 0.012) # olho e boca são pequenos: ali a goiva não treme
+	var quanto := minf(0.7, pts[0].distance_to(pts[pts.size() >> 1]) * 0.012) # olho e boca são pequenos: ali a goiva não treme
 	for i in pts.size():
 		pts[i] += Vector2(sin(pts[i].x * 7.1 + i * 2.3), sin(pts[i].y * 5.7 + i * 1.9)) * quanto
 	return pts
@@ -100,6 +107,13 @@ static func fio(c: CanvasItem, pts: PackedVector2Array, cor: Color, grossura: fl
 
 ## Moldura de folheto: o papel, a borda grossa e o filete.
 static func folheto(c: CanvasItem, r: Rect2, papel: Color, borda := 4.0) -> void:
-	c.draw_rect(r, TINTA)
-	c.draw_rect(r.grow(-borda), papel)
-	c.draw_rect(r.grow(-borda - 2.5), TINTA, false, 1.2)
+	massa(c, _cantos(r), TINTA)
+	massa(c, _cantos(r.grow(-borda)), papel)
+	quadro(c, r.grow(-borda - 3), TINTA, 1.4)
+
+static func quadro(c: CanvasItem, r: Rect2, cor: Color, grossura: float) -> void:
+	var pts := _cantos(r)
+	c.draw_polyline(pts + pts.slice(0, 2), cor, grossura, true)
+
+static func _cantos(r: Rect2) -> PackedVector2Array:
+	return [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]

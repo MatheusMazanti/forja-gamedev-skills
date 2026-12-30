@@ -2,7 +2,8 @@
 import { CARRO } from './carro.js';
 
 export const MEIA = 6.5, MURO = 9; // meia largura do asfalto e distância do meio até a proteção; entre os dois, terra molhada
-const PONTOS = [[-150, 0], [-50, -3], [60, 0], [150, 4], [226, 30], [262, 92], [236, 148], [168, 156], [104, 138], [52, 146], [28, 180], [54, 214], [104, 220], [150, 232], [168, 272], [132, 318], [58, 322], [-2, 286], [-62, 262], [-120, 276], [-186, 268], [-236, 216], [-240, 150], [-262, 92], [-256, 40], [-214, 8]];
+const PONTOS = [[-150, 0], [-50, -3], [60, 0], [150, 4], [226, 30], [262, 92], [236, 148], [168, 156], [104, 138], [52, 146], [28, 180], [54, 214], [104, 220], [150, 232],
+  [168, 272], [132, 318], [58, 322], [-2, 286], [-62, 262], [-120, 276], [-186, 268], [-236, 216], [-240, 150], [-262, 92], [-256, 40], [-214, 8]];
 
 /** Catmull-Rom centrípeta: passa por todos os pontos e não dá laço em ponto apertado. */
 function curva([a, b, c, d], t) {
@@ -47,10 +48,15 @@ export function ponto(s, lado = 0) {
 // --- Poças: s, lado, meio comprimento e meia largura. É a regra do jogo, então moram aqui, e o desenho lê a mesma função.
 export const POCAS = [
   [150, 2.6, 16, 2.6], [262, -3.6, 9, 1.8], [352, -1.5, 13, 2.4], [436, -2.6, 24, 3.2], [520, 1.6, 10, 2.2], [622, 3.4, 10, 2], [722, 2.6, 15, 3], [806, -3, 9, 2],
-  [902, -2.2, 17, 3], [990, -0.6, 13, 2.6], [1072, 3.8, 9, 1.8], [1196, 1.4, 15, 2.8], [1330, -2.4, 24, 3.2], [1462, 2.2, 10, 2.2], [1566, -2, 19, 3], [1650, 3.4, 9, 2], [1688, -2.9, 13, 2.7],
+  [902, -2.2, 17, 3], [990, -0.6, 13, 2.6], [1072, 3.8, 9, 1.8], [1196, 1.4, 15, 2.8], [1330, -2.4, 24, 3.2], [1462, 2.2, 10, 2.2], [1566, -2, 19, 3], [1650, 3.4, 9, 2],
+  [1688, -2.9, 13, 2.7],
 ];
-const sorte = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-export function ruido(x, y) { const i = Math.floor(x), j = Math.floor(y), s = (t) => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), m = (a, b, t) => a + (b - a) * t; return m(m(sorte(i, j), sorte(i + 1, j), u), m(sorte(i, j + 1), sorte(i + 1, j + 1), u), v); }
+/** Ruído suave de 0 a 1. O sorteio é com inteiros, sem seno: dá o mesmo número em qualquer navegador. */
+export function ruido(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), suave = (t) => t * t * (3 - 2 * t), u = suave(x - i), v = suave(y - j);
+  const sorte = (a, b) => { let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  return (sorte(i, j) * (1 - u) + sorte(i + 1, j) * u) * (1 - v) + (sorte(i, j + 1) * (1 - u) + sorte(i + 1, j + 1) * u) * v;
+}
 /** Quanto há de água, de 0 (seco) a 1 (fundo da poça). */
 export function agua(s, lado) {
   let maior = 0;

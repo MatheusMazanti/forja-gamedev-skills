@@ -192,20 +192,25 @@ public class CameraTestes
     {
         var cam = new SeguirDeLado(); float dt = 1f / fps; var eu = new Vector2(0f, 0f);
         cam.Iniciar(eu);
-        eu.x = 0.5f;
+        eu.x = 0.3f;
         for (int i = 0; i < fps; i++) cam.Passo(eu, 0f, true, dt);
         Assert.That(cam.Posicao.x, Is.Zero, "a câmera andou com o jogador dentro da zona morta");
         foreach (float lado in new[] { 1f, -1f })
         {
             for (int i = 0; i < fps * 3; i++) { eu.x += 6f * lado * dt; cam.Passo(eu, 6f * lado, true, dt); }
-            Assert.That((cam.Posicao.x - eu.x) * lado, Is.EqualTo(0.45f).Within(0.12f), "unidades que a câmera vai à frente do jogador");
+            Assert.That((cam.Posicao.x - eu.x) * lado, Is.EqualTo(2.31f).Within(0.12f), "unidades que a câmera vai à frente do jogador");
+            Assert.That((cam.Posicao.x - eu.x) * lado / cam.tela, Is.InRange(0.10f, 0.15f), "fração da tela que a câmera mostra a mais à frente");
         }
         eu.y = 2f;
         for (int i = 0; i < fps * 2; i++) cam.Passo(eu, 0f, true, dt);
         Assert.That(cam.Posicao.y, Is.EqualTo(2f).Within(0.02f), "o jogador pousou 2 unidades acima, e a câmera não subiu");
-        var foguete = new SeguirDeLado(); foguete.Iniciar(Vector2.zero);
-        for (int i = 0; i < fps * 3; i++) foguete.Passo(Vector2.zero, 100f, true, dt);
-        Assert.That(foguete.Posicao.x, Is.EqualTo(2.2f).Within(0.01f), "a antecipação passou do limite");
+        // Outra unidade: tela de 480 px e 220 px/s. E um arranque de 660 px/s, que não pode olhar mais à frente do que o limite.
+        var foguete = new SeguirDeLado { tela = 480f, velocidadeMaxima = 220f }; foguete.Iniciar(Vector2.zero); Vector2 onde = Vector2.zero;
+        foreach (float v in new[] { 220f, 660f })
+        {
+            for (int i = 0; i < fps * 3; i++) { onde.x += v * dt; foguete.Passo(onde, v, true, dt); }
+            Assert.That(foguete.Posicao.x - onde.x, Is.EqualTo(62.4f).Within(v * dt * 0.6f), "a antecipação passou do limite");
+        }
         cam.Passo(eu + new Vector2(80f, 0f), 0f, true, dt);
         Assert.That(cam.Posicao.x, Is.EqualTo(eu.x + 80f).Within(1e-3f), "o teleporte de 80 unidades deslizou em vez de cortar");
     }

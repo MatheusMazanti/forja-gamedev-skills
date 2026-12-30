@@ -25,8 +25,13 @@ func _init(nome: String) -> void:
 	quem = nome
 	add_child(_figura)
 	add_child(_barra)
-	_figura.draw.connect(func(): Gravura.desenhar(_figura, Figuras.DESENHOS[quem], Figuras.CORES[quem]))
+	_figura.draw.connect(func(): Gravura.figura(_figura, quem))
 	_barra.draw.connect(_desenhar_barra)
+
+func por(onde: Vector2, escala: float, da_barra := 1.0) -> void:
+	position = onde
+	altura = escala
+	_barra.scale = Vector2.ONE * da_barra
 
 ## nivel: 0 leve, 1 médio, 2 forte.
 func apanhar(nivel: int) -> void:
@@ -90,7 +95,9 @@ func _desenhar_barra() -> void:
 	_barra.draw_string_outline(Tema.cartaz, Vector2(r.position.x, r.position.y + 18), texto, HORIZONTAL_ALIGNMENT_CENTER, LARGO, 19, 7, Gravura.TINTA)
 	_barra.draw_string(Tema.cartaz, Vector2(r.position.x, r.position.y + 18), texto, HORIZONTAL_ALIGNMENT_CENTER, LARGO, 19, papel)
 	if quem != "zefa":
-		_barra.draw_string(Tema.cartaz, Vector2(-200, 54), tr("BICHO_" + quem.to_upper()), HORIZONTAL_ALIGNMENT_CENTER, 400, 16, papel)
+		var manha := "MANHA_" + quem.to_upper()
+		var nome := tr("BICHO_" + quem.to_upper())
+		_barra.draw_string(Tema.cartaz, Vector2(-220, 52), nome if tr(manha) == manha else "%s: %s" % [nome, tr(manha)], HORIZONTAL_ALIGNMENT_CENTER, 440, 15, papel)
 	var x := r.position.x - 26
 	if corpo.defesa > 0:
 		_sinal("defesa", corpo.defesa, Vector2(x, 23), Color("6db1d8"))
@@ -103,7 +110,7 @@ func _desenhar_barra() -> void:
 func _sinal(tipo: String, n: int, p: Vector2, cor: Color) -> void:
 	_barra.draw_circle(p, 20, Gravura.TINTA, true, -1.0, true)
 	_barra.draw_set_transform(p, 0, Vector2.ONE * 1.35)
-	Gravura.desenhar(_barra, Icones.SINAIS[tipo], [cor])
+	Gravura.desenhar(_barra, Gravura.dados.sinais[tipo], [cor])
 	_barra.draw_set_transform(Vector2.ZERO)
 	_barra.draw_string_outline(Tema.cartaz, p + Vector2(-20, 8), str(n), HORIZONTAL_ALIGNMENT_CENTER, 40, 18, 6, Gravura.TINTA)
 	_barra.draw_string(Tema.cartaz, p + Vector2(-20, 8), str(n), HORIZONTAL_ALIGNMENT_CENTER, 40, 18, Gravura.PAPEL)

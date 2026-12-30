@@ -1,4 +1,6 @@
 // Neve jogada pelas rodas. Antes: 400 esferas cinza, uma malha por partícula. Depois: 1600 partículas macias em uma chamada.
+import * as efeitos2d from './efeitos-2d.js'; // a parte de references/2d.md
+
 export const meta = { titulo: 'Particles', legendaAntes: '400 esferas soltas', legendaDepois: '1.600 partículas, 1 chamada', frames: 60 };
 const VIDA = 0.9, G = 7, ALTURA = 0.15, RODA_Z = 1.4;
 
@@ -72,8 +74,8 @@ export function apply({ THREE, scene, rng }, estado) {
 }
 
 // O spray sozinho em fundo preto: na câmera da demo, com os retângulos gravando profundidade, e de uma câmera que não vê a origem dele.
-export function measure({ THREE, renderer, scene, camera, width: w, height: h }, { spray }) {
-  if (!spray) return {};
+export function measure({ THREE, renderer, scene, camera, criarRng, width: w, height: h }, { spray }) {
+  if (!spray) return { efeitos: efeitos2d.medir(criarRng), paineis: { 'efeitos-2d': efeitos2d.painel(criarRng) } }; // não depende do antes e do depois: mede uma vez
   const c = document.createElement('canvas'), preto = new THREE.Scene(); c.width = w; c.height = h; preto.background = new THREE.Color(0); preto.add(spray);
   const g = c.getContext('2d', { willReadFrequently: true });
   const contar = () => { // pixels acesos, a parte deles que acende de leve (borda macia) e a soma da luz
@@ -106,5 +108,6 @@ export function check({ antes, depois, dif }) {
     { nome: 'a maioria das partículas é pequena', ok: depois.pequenas > 0.45, detalhe: `${(depois.pequenas * 100).toFixed(0)}% têm menos de 10 cm` },
     { nome: 'a partícula cresce durante a vida', ok: depois.larguras?.[1] > depois.larguras?.[0] * 1.3, detalhe: `largura de ${depois.larguras?.[0]} px com 10% da vida e ${depois.larguras?.[1]} px com 60%` },
     { nome: 'o jato aparece mesmo com a origem fora da tela', ok: longe > 2000, detalhe: `${longe} pixels` },
+    ...efeitos2d.conferir(antes),
   ];
 }
