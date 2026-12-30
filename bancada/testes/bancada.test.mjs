@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { RAIZ, BANCADA, contaComoErro, listarSkills, prepararProjetoGodot, passouNoGodot, metodosDeRender, reprovouPeloCaso, rodar, pastaTemporaria, apagarPasta } from '../comum.mjs';
+import { RAIZ, BANCADA, contaComoErro, listarSkills, prepararProjetoGodot, passouNoGodot, metodosDeRender, reprovouPeloCaso, interpretador, rodar, pastaTemporaria, apagarPasta } from '../comum.mjs';
 
 const msg = (tipo, texto, url) => ({ type: () => tipo, text: () => texto, location: () => ({ url }) });
 
@@ -97,4 +97,14 @@ test('os acentos dos scripts em Python sobrevivem quando outro programa lê a sa
   assert.equal(r.status, 0, r.texto);
   assert.match(r.texto, /[áéíóúãõç]/, 'a ajuda não tem acento nenhum');
   assert.ok(!r.texto.includes('\ufffd'), `acento estragado: ${r.texto.slice(0, 200)}`);
+});
+
+test('script que precisa do Blender não vira aprovado quando o Blender falta', (t) => {
+  const dir = pastaTemporaria('forja-bpy-'), arq = join(dir, 'a.py'), antes = process.env.BPY;
+  t.after(() => { apagarPasta(dir); if (antes === undefined) delete process.env.BPY; else process.env.BPY = antes; });
+  writeFileSync(arq, '#!/usr/bin/env python3\n# precisa: bpy\nprint("ok")\n');
+  delete process.env.BPY; assert.equal(interpretador(arq), null);
+  process.env.BPY = '/x/python'; assert.equal(interpretador(arq), '/x/python');
+  writeFileSync(arq, 'print("ok")\n'); assert.notEqual(interpretador(arq), '/x/python');
+  assert.equal(interpretador(join(dir, 'leia.md')), undefined);
 });

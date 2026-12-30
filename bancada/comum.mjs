@@ -85,6 +85,13 @@ export function rodar(cmd, args, ms, opcoes = {}) {
   });
 }
 
+/** Com que programa um script roda. Os que trazem a linha "# precisa: bpy" usam o Python do Blender (variável BPY); sem ele, devolve null. */
+export function interpretador(arq) {
+  if (arq.endsWith('.mjs')) return process.execPath;
+  if (!arq.endsWith('.py')) return undefined;
+  return /^# precisa: bpy\s*$/m.test(readFileSync(arq, 'utf8')) ? process.env.BPY ?? null : process.env.PYTHON ?? 'python3';
+}
+
 /** Fica com uma parte da lista: "2/3" é a segunda de três. Serve para dividir uma prova longa entre máquinas ou comandos. */
 export function parteDe(lista, parte) {
   if (!parte) return lista;

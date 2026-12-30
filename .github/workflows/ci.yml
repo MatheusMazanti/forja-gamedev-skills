@@ -28,7 +28,6 @@ jobs:
       - run: python3 scripts/validar.py
       - run: python3 scripts/gerar_catalogo.py --conferir
       - run: node bancada/scripts.mjs --todas
-      - run: node bancada/scripts.mjs --todas --mutante
       - run: node bancada/defeitos.mjs --conferir
       - run: node bancada/ativacao.mjs
       - run: python3 scripts/links.py --teste && python3 scripts/versoes.py --teste
@@ -81,6 +80,22 @@ jobs:
       - run: node bancada/csharp.mjs --todas
       - run: node bancada/csharp.mjs --todas --mutante
       - run: node --test bancada/testes/csharp.test.mjs
+  blender: # os scripts que usam o Blender rodam no pacote bpy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BPY: python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pip install bpy==5.3.1
+      - run: node bancada/scripts.mjs --todas --exigir-bpy
+      - run: node bancada/scripts.mjs --todas --mutante
   mutantes: # o teste do teste: cada trecho estragado precisa reprovar
     runs-on: ubuntu-latest
     timeout-minutes: 25

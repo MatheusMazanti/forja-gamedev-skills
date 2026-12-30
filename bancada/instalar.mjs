@@ -6,8 +6,8 @@
 //   4. os scripts rodam de dentro da pasta instalada, sem o repositório por perto
 // Uso: node bancada/instalar.mjs        (CLAUDE=/caminho/claude se ele não estiver no PATH)
 import { readFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
-import { join, extname } from 'node:path';
-import { RAIZ, emParalelo, listarSkills, rodar, pastaTemporaria, apagarPasta } from './comum.mjs';
+import { join } from 'node:path';
+import { RAIZ, emParalelo, listarSkills, rodar, interpretador, pastaTemporaria, apagarPasta } from './comum.mjs';
 
 const claude = process.env.CLAUDE ?? (process.platform === 'win32' ? 'claude.cmd' : 'claude');
 const plugins = readdirSync(join(RAIZ, 'plugins')).sort(), skills = listarSkills(), falhas = [];
@@ -46,9 +46,8 @@ await emParalelo(plugins.filter((p) => p !== 'forja-completa'), 4, async (p) => 
 
 const { casa, texto, ok } = await instalar('forja-completa'), tudo = instaladas(casa);
 conferir(ok && tudo.length === skills.length, `instalar forja-completa: ${tudo.length} de ${skills.length} skills`, texto);
-const RODAR = { '.py': process.env.PYTHON ?? 'python3', '.mjs': process.execPath };
-const scripts = tudo.flatMap(({ nome, dir }) => existsSync(join(dir, 'scripts')) ? readdirSync(join(dir, 'scripts')).filter((f) => RODAR[extname(f)]).map((f) => ({ nome, arq: join(dir, 'scripts', f), f })) : []);
-const ruins = (await emParalelo(scripts, 4, async (s) => ({ ...s, r: await rodar(RODAR[extname(s.f)], [s.arq, '--teste'], 60000, { cwd: casa }) }))).filter((s) => s.r.status !== 0);
+const scripts = tudo.flatMap(({ nome, dir }) => existsSync(join(dir, 'scripts')) ? readdirSync(join(dir, 'scripts')).filter((f) => interpretador(join(dir, 'scripts', f))).map((f) => ({ nome, arq: join(dir, 'scripts', f), f })) : []);
+const ruins = (await emParalelo(scripts, 4, async (s) => ({ ...s, r: await rodar(interpretador(s.arq), [s.arq, '--teste'], 60000, { cwd: casa }) }))).filter((s) => s.r.status !== 0);
 conferir(scripts.length > 0 && !ruins.length, `${scripts.length - ruins.length} de ${scripts.length} scripts rodam de dentro do plugin instalado`, ruins.map((s) => `${s.nome}/${s.f}: ${s.r.texto.trim().split('\n').at(-1)}`).join('\n'));
 apagarPasta(casa);
 console.log(falhas.length ? `\n${falhas.length} falha(s).` : '\nInstalação limpa conferida.');

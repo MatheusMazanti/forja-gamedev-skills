@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, cpSync, symlinkSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { availableParallelism } from 'node:os';
-import { RAIZ, BANCADA, listarSkills, emParalelo, rodar, reprovouPeloCaso, pastaTemporaria, apagarPasta } from './comum.mjs';
+import { RAIZ, BANCADA, listarSkills, emParalelo, rodar, reprovouPeloCaso, interpretador, pastaTemporaria, apagarPasta } from './comum.mjs';
 
 export const EXECUTAVEIS = { script: 'scripts.mjs', godot: 'godot.mjs', demo: 'visual.mjs', unity: 'csharp.mjs', bancada: null };
 const skills = new Map(listarSkills().map((s) => [s.nome, s]));
@@ -92,7 +92,7 @@ export async function provar(casos) {
 
 /** O --mutante de godot.mjs e scripts.mjs: confere a forma, exige um estrago por arquivo de teste e prova todos. Devolve o código de saída. */
 export async function modoMutante(tipo, alvo, arquivosDe) {
-  const casos = listarMutantes().filter((m) => m.tipo === tipo && alvo.some((s) => s.nome === m.skill));
+  const casos = listarMutantes().filter((m) => m.tipo === tipo && alvo.some((s) => s.nome === m.skill) && !(tipo === 'script' && existsSync(caminho(m, m.arquivo)) && interpretador(caminho(m, m.arquivo)) === null));
   const erros = casos.flatMap((m) => conferirMutante(m).map((p) => `${nome(m)}: ${p}`));
   for (const s of alvo) for (const f of arquivosDe(s)) if (!casos.some((m) => m.skill === s.nome && m.arquivo === f)) erros.push(`${s.nome}: nenhum mutante para ${f}. Sem ele, um teste vazio passaria. Registre em bancada/mutantes/${s.plugin}.json`);
   if (erros.length) { console.log(erros.map((e) => `ERRO  ${e}`).join('\n')); return 1; }
