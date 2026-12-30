@@ -17,8 +17,8 @@ O agente escolhe a skill pela descrição. Não precisa decorar nome nenhum.
 | Skill | O que faz |
 |---|---|
 | [`adaptive-music`](skills/adaptive-music/SKILL.md) | Faz a trilha acompanhar o jogo com camadas sincronizadas e trocas no compasso, sem corte brusco nem loop cansativo. |
-| [`audio-synthesis`](skills/audio-synthesis/SKILL.md) | Cria efeitos sonoros e música em loop por código, sem banco de sons, com um script que gera WAV ou síntese em tempo real no navegador. |
-| [`sound-mix`](skills/sound-mix/SKILL.md) | Equilibra música, efeitos, voz e ambiente para o jogador ouvir o que importa, com grupos, prioridade, abafamento automático e medição dos arquivos. |
+| [`audio-synthesis`](skills/audio-synthesis/SKILL.md) | Cria som por código, sem banco de sons, para efeitos, música em loop e som contínuo de motor, pneu, vento e água. |
+| [`sound-mix`](skills/sound-mix/SKILL.md) | Equilibra música, efeitos, voz e ambiente, com grupos, prioridade, abafamento automático e medição dos arquivos e do jogo inteiro. |
 
 ## O que este plugin roda
 

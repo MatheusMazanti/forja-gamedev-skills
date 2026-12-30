@@ -24,7 +24,7 @@ O agente escolhe a skill pela descrição. Não precisa decorar nome nenhum.
 | [`mesh-quantization`](skills/mesh-quantization/SKILL.md) | Reduz o peso das malhas trocando números de 32 bits por inteiros de 8 e 16 bits e aplicando meshopt, com erro medido em milímetros. |
 | [`object-pooling`](skills/object-pooling/SKILL.md) | Reaproveita balas, faíscas, inimigos e textos de dano em vez de criar e destruir, eliminando engasgos de coleta de lixo e de instanciação. |
 | [`occlusion-culling`](skills/occlusion-culling/SKILL.md) | Deixa de desenhar o que está escondido atrás de paredes e prédios, com PVS calculado antes, portais ou oclusores da engine. |
-| [`performance-triage`](skills/performance-triage/SKILL.md) | Descobre por que o jogo está lento antes de otimizar, separando CPU, GPU, memória, engasgos e tamanho de build, e aponta a técnica certa. |
+| [`performance-triage`](skills/performance-triage/SKILL.md) | Descobre por que o jogo está lento antes de otimizar, separando CPU, GPU, memória e build, e aponta a técnica certa. |
 | [`texture-compression`](skills/texture-compression/SKILL.md) | Reduz a memória de vídeo e o download das texturas escolhendo entre KTX2, BC7, ASTC, ETC2 e WebP conforme a plataforma. |
 | [`tree-shaking`](skills/tree-shaking/SKILL.md) | Remove do build web o código que o jogo não usa, com números medidos em three.js 0.188 e as causas reais de o bundler não conseguir cortar. |
 

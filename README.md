@@ -148,7 +148,7 @@ Lista completa, com origem e prova de cada uma: [docs/CATALOGO.md](docs/CATALOGO
 
 ## Ferramentas que vêm junto
 
-77 scripts, para o agente ou para você. Quase todos rodam só com Python ou Node, e todos aceitam `--help` e `--teste`. Alguns:
+84 scripts, para o agente ou para você. Quase todos rodam só com Python ou Node, e todos aceitam `--help` e `--teste`. Alguns:
 
 | Script | Faz |
 |---|---|
@@ -159,9 +159,11 @@ Lista completa, com origem e prova de cada uma: [docs/CATALOGO.md](docs/CATALOGO
 | `localization/scripts/traducao.py` | acha plural perdido, variável trocada e texto que estoura |
 | `blender-automation/scripts/exportar_glb.py` | exporta uma pasta de `.blend` para GLB, com LOD (precisa do Blender) |
 | `asset-pipeline-3d/scripts/validar_glb.py` | reprova modelo gigante, deitado, pesado ou sem UV |
-| `audio-synthesis/scripts/gerar_som.py` | cria efeitos e um loop musical em WAV |
+| `audio-synthesis/scripts/gerar_som.py` | cria efeitos, corda dedilhada e um loop musical em WAV |
+| `sound-mix/scripts/volume.py` | mede os sons um contra o outro e o jogo inteiro em LUFS, e diz quanto subir ou baixar |
 | `performance-triage/scripts/quadros.py` | diz se o problema é lentidão, engasgo ou vazamento |
 | `web-publish/scripts/conferir_build.py` | acha a causa da tela branca antes do upload |
+| `web-publish/scripts/abrir_no_quadro.mjs` | abre o build como no quadro de um portal, sem tamanho, controle nem armazenamento, e diz o que congelou |
 
 ## Até onde confiar
 

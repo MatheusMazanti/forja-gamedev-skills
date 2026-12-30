@@ -1407,5 +1407,18 @@
         "para": "\t# "
       }
     ]
+  },
+  {
+    "skill": "ambient-occlusion",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o filtro apaga o grão do sorteio",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "px = { value: new THREE.Vector2(1 / w, 1 / h) };",
+        "para": "px = { value: new THREE.Vector2(0, 0) };"
+      }
+    ]
   }
 ]

@@ -24,7 +24,7 @@
 | 2 | Pilha de efeitos | uma carta causa outra sem laço infinito | `turn-based-systems` |
 | 3 | Curva do baralho | `cartas.mjs` sai sem ERRO, e você sabe responder a cada AVISO | esta ficha |
 | 4 | Intenção do inimigo | o número do ícone é a vida que sai, e a pessoa decide entre bater e se defender | `turn-based-systems` |
-| 5 | Mão, arrastar, prever | dá para ver o dano antes de soltar | `game-ui`, `input-handling` |
+| 5 | Mão, arrastar, prever | dá para ver o dano antes de soltar | `game-ui` (`references/mao-godot.md` ou `references/mao-web.md`), `input-handling` |
 | 6 | Peso | a carta forte parece forte | `game-feel` |
 | 7 | Recompensa entre lutas | recusar é uma opção boa | `economy-progression` |
 | 8 | Texto gerado dos dados | o número na carta é o que ela faz | `localization` |

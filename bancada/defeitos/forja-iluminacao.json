@@ -109,7 +109,7 @@
     "testes": [
       {
         "tipo": "texto",
-        "arquivo": "SKILL.md",
+        "arquivo": "references/web.md",
         "tem": [
           "GodraysNode\\.js`[^\\n]*só aceita luz direcional e pontual",
           "O farol é `SpotLight`",
@@ -361,6 +361,96 @@
             "arquivo": "demo/demo.js",
             "de": "sol.shadow.normalBias = 0.08;",
             "para": "sol.shadow.normalBias = 1;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N36",
+    "skill": "hdri-sky",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava gerar o céu por código, como na demo, mas a função estava em bancada/util.js, que não vai no plugin instalado.",
+    "correcao": "ceuPorCodigo está publicada em references/web.md e roda na demo. Sai em half float, que todo aparelho com WebGL 2 filtra, e põe o sol a 0,01° da direção pedida.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "em half float, o céu por código dá a mesma imagem",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x)))",
+            "para": "new Uint16Array(px)"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/web.md",
+        "tem": [
+          "export function ceuPorCodigo\\("
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N37",
+    "skill": "volumetric-light",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava começar por névoa por distância e altura, com a cor do céu, e só dava FogExp2: sem altura, de cor única e calculada depois do tone mapping, então a mesma névoa mudava de cor ao ligar um composer.",
+    "correcao": "nevoaPorAltura troca o ShaderChunk da névoa. Com e sem composer, o pior trecho da tela muda 2,5 níveis de 255, contra 29, e o chão ao longe fica a 7 níveis do céu, contra 47.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a névoa no material sai igual com e sem composer",
+        "desfazer": [
+          {
+            "arquivo": "demo/nevoa.js",
+            "de": "// nevoa\\n#ifdef USE_FOG\\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\\n#endif\\n`,",
+            "para": "// nevoa\\n`,"
+          },
+          {
+            "arquivo": "demo/nevoa.js",
+            "de": "fog_fragment: '',",
+            "para": "fog_fragment: '#ifdef USE_FOG\\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\\n#endif',"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a névoa no material afina com a altura",
+        "desfazer": [
+          {
+            "arquivo": "demo/nevoa.js",
+            "de": "* mix(media, 1., nevoaForma.z);",
+            "para": ";"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N38",
+    "skill": "volumetric-light",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, a névoa simples ensinada apagava o céu inteiro: fog_sky_affect nasce em 1, e o texto não dizia.",
+    "correcao": "O código põe fog_sky_affect em 0. O teste fotografa o céu com e sem névoa, nos três renderizadores.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a névoa simples não apaga o céu",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "\tenv.fog_sky_affect = 0.0 ",
+            "para": "\tenv.fog_sky_affect = 1.0 "
           }
         ]
       }

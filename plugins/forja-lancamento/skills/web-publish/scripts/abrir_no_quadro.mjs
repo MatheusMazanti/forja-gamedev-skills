@@ -25,6 +25,8 @@ function acharNavegador() {
 /** Entra antes do código do jogo: junta os erros, conta os quadros e olha a imagem do maior canvas logo depois de o jogo desenhar. */
 function sonda() {
   const visto = { erros: [], quadros: 0, cores: 0, canvas: '' }, raf = window.requestAnimationFrame.bind(window); let olhar = false;
+  // O armazenamento de um quadro de outro site, com os cookies de terceiros bloqueados. Um sandbox de verdade também sujaria o canvas, e a imagem não poderia ser lida.
+  if (location.hostname === 'localhost') for (const nome of ['localStorage', 'sessionStorage']) Object.defineProperty(window, nome, { get() { throw new DOMException(`Failed to read the '${nome}' property from 'Window': Access is denied for this document.`, 'SecurityError'); } });
   addEventListener('error', (e) => { if (e.message) visto.erros.push(String(e.error ?? e.message)); });   // sem mensagem é arquivo que não veio: o servidor já anota
   addEventListener('unhandledrejection', (e) => visto.erros.push(String(e.reason)));
   const medir = () => {
@@ -55,7 +57,9 @@ async function comparar(espera, limite) {
   Object.assign(portal, { width: 320, height: 180 }); await dormir(espera * 500);
   for (const f of [comum, portal]) f.contentWindow.postMessage('apertar', '*');
   await dormir(espera * 500);
-  await fetch('/resultado', { method: 'POST', body: JSON.stringify(await Promise.all([comum, portal].map(perguntar))) });
+  let [c, p] = await Promise.all([comum, portal].map(perguntar));
+  for (let i = 0; i < 3 && c && p && !p.erros.length && (p.quadros < 2 && c.quadros || p.cores * 3 < c.cores); i++) { await dormir(1000); p = await perguntar(portal); }   // máquina ocupada: o portal pode só estar atrasado
+  await fetch('/resultado', { method: 'POST', body: JSON.stringify([c, p]) });
 }
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
@@ -66,7 +70,7 @@ async function conferir(pasta, espera = 5, limite = 20) {
   const servidor = createServer((q, r) => {
     const { pathname } = new URL(q.url, 'http://x'), arquivo = normalize(join(raiz, decodeURIComponent(pathname.replace(/^\/portal\/jogo\//, ''))));
     // Endereços diferentes, processos diferentes: um laço sem fim no quadro do portal não trava a página de fora. E o onload é só do primeiro: o outro pode nunca acabar de abrir.
-    if (pathname === '/') return void r.writeHead(200, { 'content-type': TIPOS['.html'] }).end(`<!doctype html><body style="margin: 0">${quadro('127.0.0.1', 'width="320" height="180"')}${quadro('localhost', `sandbox="allow-scripts" allow="gamepad 'none'" width="0" height="0"`)}<script>document.querySelector('iframe').onload = () => (${comparar})(${espera}, ${limite})</script>`);
+    if (pathname === '/') return void r.writeHead(200, { 'content-type': TIPOS['.html'] }).end(`<!doctype html><body style="margin: 0">${quadro('127.0.0.1', 'width="320" height="180"')}${quadro('localhost', `allow="gamepad 'none'" width="0" height="0"`)}<script>document.querySelector('iframe').onload = () => (${comparar})(${espera}, ${limite})</script>`);
     if (pathname === '/resultado') { let corpo = ''; q.on('data', (d) => { corpo += d; }).on('end', () => { r.end(); entregar(JSON.parse(corpo)); }); return; }
     if (!pathname.startsWith('/portal/jogo/') || !arquivo.startsWith(raiz + sep) || !existsSync(arquivo) || !statSync(arquivo).isFile()) { if (!pathname.endsWith('favicon.ico')) faltam.add(pathname.replace('/portal/jogo/', '')); return void r.writeHead(404).end(); }
     let dados = readFileSync(arquivo);
@@ -100,10 +104,10 @@ async function testar() {
   const jogo = ({ zoom = 'Math.max(300, Math.min(l, a)) / 300', pads = '(() => { try { return navigator.getGamepads(); } catch { return []; } })()', recorde = '0', fundo = './fundo.svg' } = {}) => ({
     'index.html': '<!doctype html><title>jogo</title><style>body { margin: 0 } canvas { width: 100vw; height: 100vh; display: block }</style><canvas></canvas><script type="module" src="./src/jogo.js"></script>',
     'fundo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>',
-    'src/jogo.js': `const c = document.querySelector('canvas'), g = c.getContext('2d'); new Image().src = '${fundo}'; let x = 0, recorde = ${recorde};
+    'src/jogo.js': `const c = document.querySelector('canvas'), g = c.getContext('2d'); const fundo = Object.assign(new Image(), { src: '${fundo}' }); let x = 0, recorde = ${recorde};
       const camera = () => { const l = c.width = c.clientWidth, a = c.height = c.clientHeight, zoom = ${zoom}; x += (100 / zoom - x) * 0.1; return zoom; };
       camera(); requestAnimationFrame(function quadro() { requestAnimationFrame(quadro); });
-      (function quadro() { const pads = ${pads}, zoom = camera(); for (let i = 0; i < 40; i++) { g.fillStyle = 'hsl(' + i * 9 + ' 80% 50%)'; g.fillRect((i * 30 - x) * zoom, i * 8 * zoom, 28 * zoom, 90 * zoom); } if (pads) requestAnimationFrame(quadro); })();` });
+      (function quadro() { const pads = ${pads}, zoom = camera(); if (fundo.width) g.drawImage(fundo, 0, 0); for (let i = 0; i < 40; i++) { g.fillStyle = 'hsl(' + i * 9 + ' 80% 50%)'; g.fillRect((i * 30 - x) * zoom, i * 8 * zoom, 28 * zoom, 90 * zoom); } if (pads) requestAnimationFrame(quadro); })();` });
   const abrir = async (arquivos, limite) => { for (const [f, t] of Object.entries(arquivos)) { mkdirSync(dirname(join(pasta, f)), { recursive: true }); writeFileSync(join(pasta, f), t); } return conferir(pasta, 0.6, limite); };
   const deve = async (caso, arquivos, trecho, limite) => { if (falhas.length) return; const erros = await abrir(arquivos, limite); if (trecho ? !erros.some((e) => e.includes(trecho)) : erros.length) falhas.push(`${caso}: ${erros.join(' | ') || 'nada'}`); };
   try {

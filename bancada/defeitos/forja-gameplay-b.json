@@ -689,5 +689,212 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N41",
+    "skill": "turn-based-systems",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Nenhuma skill ensinava a intenção do inimigo: planejar, guardar no estado, mostrar e recalcular quando o jogo muda. A ficha de cartas mandava para combat-system, que não fala disso, e a máquina de turn-based-systems pensava na hora.",
+    "correcao": "O tipo do inimigo ganhou plano. A jogada é escolhida no fim da vez dele e guardada pelo nome; o número sai de anuncio(), que joga a vez dele em uma cópia. A mesma regra na web, no Godot e na Unity, e a ficha aponta para lá.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/turnos.mjs",
+        "caso": "o ícone deveria dizer 4, e a perda, 1",
+        "desfazer": [
+          {
+            "arquivo": "scripts/turnos.mjs",
+            "de": "  for (const x of m.inimigos(u)) { x.bloqueio = 0; x.vida += 9999; }",
+            "para": "  for (const x of m.inimigos(u)) { x.vida += 9999; }"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o ícone deveria dizer 4, e a perda, 1",
+        "desfazer": [
+          {
+            "arquivo": "demo/mesa.gd",
+            "de": "\t\ty.bloqueio = 0\n\t\ty.vida += 9999\n",
+            "para": "\t\ty.vida += 9999\n"
+          }
+        ]
+      },
+      {
+        "tipo": "unity",
+        "arquivo": "demo/unity/MesaTestes.cs",
+        "caso": "o ícone deveria dizer 4, e a perda, 1",
+        "desfazer": [
+          {
+            "arquivo": "demo/unity/MesaIntencao.cs",
+            "de": "x.numeros[(int)Campo.Bloqueio] = 0; ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "guarda no estado a ação e o alvo, nunca o número"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/plugins/forja-nucleo/skills/genre-recipes/references/cartas.md",
+        "tem": [
+          "Intenção do inimigo \\|[^\\n]*`turn-based-systems`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N42",
+    "skill": "turn-based-systems",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Para cartas contra um inimigo só, o motor tinha 759 linhas no Godot, com grade, reação, visão e iniciativa que o jogo não usa.",
+    "correcao": "Duelo: 220 linhas no Godot e 140 na web, com intenção, prévia e save. O teste joga 25 lutas nele e na Mesa, com os mesmos comandos, e compara sorteio por sorteio. O texto diz quando passar para a Mesa.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/duelo.mjs",
+        "caso": "a mesma luta no motor grande deu outro estado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/duelo.mjs",
+            "de": "if (dano) dores.push(dano);",
+            "para": "if (dano) dores.push(dano + 1);"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o inimigo não fez o que anunciou",
+        "desfazer": [
+          {
+            "arquivo": "demo/duelo.gd",
+            "de": "\td.e.heroi.vida += 9999 # senão, o golpe que mata esconderia os seguintes\n\td.passar()\n",
+            "para": "\td.e.heroi.vida += 9999\n\td.vez_do_monstro()\n"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "## Comece pelo motor do tamanho do jogo"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/cartas-contra-um.md",
+        "tem": [
+          "Passe para a `Mesa` quando"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N43",
+    "skill": "save-system",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A skill não dizia como apagar um save. Só com o arquivo principal apagado, ler() abre a cópia .bak, e a corrida perdida volta.",
+    "correcao": "apagar() no Godot, na web, na Unity e na Unreal: a cópia sai antes, o save de versão mais nova é recusado, e a gravação atrasada não traz o save de volta.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o save apagado voltou pela cópia",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "if Salvar.apagar(caminho) != OK:",
+            "para": "if DirAccess.remove_absolute(caminho) != OK:"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/guarda.mjs",
+        "caso": "o save apagado voltou pela cópia",
+        "desfazer": [
+          {
+            "arquivo": "scripts/guarda.mjs",
+            "de": "for (const chave of [`${this.chave}.bak`, this.chave])",
+            "para": "for (const chave of [this.chave])"
+          }
+        ]
+      },
+      {
+        "tipo": "unity",
+        "arquivo": "demo/unity/SaveTestes.cs",
+        "caso": "o save apagado voltou pela cópia",
+        "desfazer": [
+          {
+            "arquivo": "demo/unity/ArquivoDeSave.cs",
+            "de": "new[] { temporario, copia, caminho }",
+            "para": "new[] { temporario, caminho }"
+          }
+        ]
+      },
+      {
+        "tipo": "unreal",
+        "arquivo": "demo/unreal/SaveTestes.cpp",
+        "caso": "o save apagado voltou pelo outro slot",
+        "desfazer": [
+          {
+            "arquivo": "demo/unreal/ArquivoDoSave.h",
+            "de": "(!Disco.Existe(Velho) || Disco.Apagar(Velho)) &&",
+            "para": "(!Disco.Existe(Velho) || Disco.Existe(Velho)) &&"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Apague com `apagar\\(\\)`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N44",
+    "skill": "save-system",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "salvar.gd usava JSON.stringify sem sort_keys falso e sem precisão completa: o que abria tinha outra ordem de chaves e números cortados. turn-based-systems manda gravar com ele e avisa que a ordem muda a partida.",
+    "correcao": "JSON.stringify(dados, \"\", false, true), e o teste compara a ordem das chaves e a última casa.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o save trocou a ordem das chaves",
+        "desfazer": [
+          {
+            "arquivo": "demo/salvar.gd",
+            "de": "\"dados\": dados}, \"\", false, true)",
+            "para": "\"dados\": dados}, \"\", true, true)"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o save cortou casas dos números",
+        "desfazer": [
+          {
+            "arquivo": "demo/salvar.gd",
+            "de": "\"dados\": dados}, \"\", false, true)",
+            "para": "\"dados\": dados}, \"\", false)"
+          }
+        ]
+      }
+    ]
   }
 ]

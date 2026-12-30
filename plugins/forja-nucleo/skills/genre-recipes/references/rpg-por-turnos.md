@@ -55,4 +55,4 @@ Planejamento com dívida: gastar a magia agora ou aguentar mais uma sala. E o al
 
 - Três bots, 1.000 lutas cada, com semente: só ataca; gasta tudo logo; joga com a regra "cura abaixo de 40%, fraqueza se houver". O terceiro termina o corredor, e o primeiro cai antes ou no chefe.
 - Anote vida e mana ao fim de cada luta: a linha precisa descer até o chefe. Se fica reta, a luta comum não cobra nada.
-- `dominancia.py`, de `core-loop`, aponta a habilidade que nunca é a melhor. O `encontros.py` de `difficulty-balance` luta em tempo real: use os alvos dele (quanto cada perfil deve vencer), com o seu simulador de turnos.
+- `dominancia.py`, de `core-loop`, aponta a habilidade que nunca é a melhor. O corredor de lutas é com a `difficulty-balance`: `sequencia.py corrida.json` antes de existir jogo, e `sequencia.py --medido medido.json` com a vida que os seus três bots tinham no fim de cada luta.

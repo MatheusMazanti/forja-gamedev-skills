@@ -53,18 +53,25 @@ export function setup({ THREE, scene, camera, rng, util }) {
   return { chao };
 }
 
-export function apply(ctx, estado) {
-  const { THREE, scene, camera, renderer, width: w, height: h, util } = ctx;
-  const cena = util.alvo(w, h, { profundidade: true }), oclusao = util.alvo(w, h, { samples: 0 });
-  const px = new THREE.Vector2(1 / w, 1 / h);
-  const calcular = util.passe(renderer, AO, { prof: { value: cena.depthTexture }, proj: { value: camera.projectionMatrix }, projInv: { value: camera.projectionMatrixInverse }, px: { value: px }, raio: { value: 0.8 } });
-  const juntar = util.passe(renderer, JUNTAR, { cor: { value: cena.texture }, ao: { value: oclusao.texture }, px: { value: px }, forca: { value: 1.6 } });
-  ctx.render = () => {
-    renderer.setRenderTarget(cena); renderer.render(scene, camera);
-    calcular.desenhar(oclusao);
-    juntar.desenhar();
+// trecho: passe
+/** O passe de AO inteiro. Chame desenhar() no lugar de renderer.render(scene, camera). raio em metros; forca é o expoente da oclusão. */
+export function criarOclusao(THREE, renderer, scene, camera, { raio = 0.8, forca = 1.6 } = {}) {
+  const { x: w, y: h } = renderer.getDrawingBufferSize(new THREE.Vector2()), px = { value: new THREE.Vector2(1 / w, 1 / h) };
+  const cena = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+  const oclusao = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }), tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); tela.frustumCulled = false;
+  const passe = (fragmentShader, uniforms) => {
+    const material = new THREE.ShaderMaterial({ fragmentShader, uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }' });
+    return { material, uniforms, desenhar(alvo = null) { tela.material = material; renderer.setRenderTarget(alvo); renderer.render(tela, camera); renderer.setRenderTarget(null); } };
   };
-  Object.assign(estado, { calcular, juntar, cena });
+  const calcular = passe(AO, { prof: { value: cena.depthTexture }, proj: { value: camera.projectionMatrix }, projInv: { value: camera.projectionMatrixInverse }, px, raio: { value: raio } });
+  const juntar = passe(JUNTAR, { cor: { value: cena.texture }, ao: { value: oclusao.texture }, px, forca: { value: forca } });
+  return { calcular, juntar, cena, desenhar(alvo = null) { renderer.setRenderTarget(cena); renderer.render(scene, camera); calcular.desenhar(oclusao); juntar.desenhar(alvo); } };
+}
+// fim: passe
+
+export function apply(ctx, estado) {
+  Object.assign(estado, criarOclusao(ctx.THREE, ctx.renderer, ctx.scene, ctx.camera));
+  ctx.render = () => estado.desenhar();
 }
 
 export function measure({ THREE, scene, camera, renderer, width: w, height: h, util }, { calcular, juntar, cena, chao }) {

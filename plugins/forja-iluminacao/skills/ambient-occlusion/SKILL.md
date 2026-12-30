@@ -38,7 +38,25 @@ A luz ambiente das engines chega igual em toda parte, inclusive embaixo do carro
 Os antigos `SSAOPass`, `SAOPass` e `GTAOPass` não existem mais nos addons do `WebGLRenderer`. As opções são:
 
 - **`WebGPURenderer`:** `three/addons/tsl/display/GTAONode.js`, pronto, com `DenoiseNode.js` para limpar.
-- **`WebGLRenderer`:** um passe próprio. A demo traz um completo em [demo/demo.js](demo/demo.js), nas constantes `AO` e `JUNTAR`, em cerca de 40 linhas de GLSL. O núcleo é este:
+- **`WebGLRenderer`:** um passe próprio. Copie `AO` e `JUNTAR`, de [demo/demo.js](demo/demo.js), e a função abaixo.
+
+```js demo/demo.js#passe
+/** O passe de AO inteiro. Chame desenhar() no lugar de renderer.render(scene, camera). raio em metros; forca é o expoente da oclusão. */
+export function criarOclusao(THREE, renderer, scene, camera, { raio = 0.8, forca = 1.6 } = {}) {
+  const { x: w, y: h } = renderer.getDrawingBufferSize(new THREE.Vector2()), px = { value: new THREE.Vector2(1 / w, 1 / h) };
+  const cena = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+  const oclusao = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }), tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); tela.frustumCulled = false;
+  const passe = (fragmentShader, uniforms) => {
+    const material = new THREE.ShaderMaterial({ fragmentShader, uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }' });
+    return { material, uniforms, desenhar(alvo = null) { tela.material = material; renderer.setRenderTarget(alvo); renderer.render(tela, camera); renderer.setRenderTarget(null); } };
+  };
+  const calcular = passe(AO, { prof: { value: cena.depthTexture }, proj: { value: camera.projectionMatrix }, projInv: { value: camera.projectionMatrixInverse }, px, raio: { value: raio } });
+  const juntar = passe(JUNTAR, { cor: { value: cena.texture }, ao: { value: oclusao.texture }, px, forca: { value: forca } });
+  return { calcular, juntar, cena, desenhar(alvo = null) { renderer.setRenderTarget(cena); renderer.render(scene, camera); calcular.desenhar(oclusao); juntar.desenhar(alvo); } };
+}
+```
+
+O núcleo de `AO` é este:
 
 ```glsl demo/demo.js#amostras
 for (int i = 0; i < 16; i++) {

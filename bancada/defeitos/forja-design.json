@@ -386,5 +386,47 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N45",
+    "skill": "difficulty-balance",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "encontros.py simula tempo real, e a ficha de cartas mandava para lá. Faltavam a conta para lutas em sequência com vida que não volta inteira e a faixa esperada de vitória por tipo de jogador.",
+    "correcao": "sequencia.py: orçamento de vida, três robôs com faixa de partida, um modelo para antes de existir jogo e --medido para ler as corridas do jogo pronto.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/sequencia.py",
+        "caso": "a vida não passou de uma luta para a outra",
+        "desfazer": [
+          {
+            "arquivo": "scripts/sequencia.py",
+            "de": "                vida = min(corrida[\"heroi\"][\"vida\"], vida + luta.get(\"cura\", 0))\n",
+            "para": "                vida = corrida[\"heroi\"][\"vida\"]\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/sequencia.py",
+        "caso": "o robô simples vence demais, e ninguém avisou",
+        "desfazer": [
+          {
+            "arquivo": "scripts/sequencia.py",
+            "de": "if x[\"corrida\"] > alto else None",
+            "para": "if x[\"corrida\"] > 2 else None"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "## Lutas por turnos em sequência",
+          "não serve para turnos nem cartas"
+        ]
+      }
+    ]
   }
 ]

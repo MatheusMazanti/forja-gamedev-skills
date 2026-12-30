@@ -365,5 +365,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N50",
+    "skill": "procedural-instancing",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No Godot, a cor por instância saía lavada no Forward+ e no Mobile, e certa no Compatibility.",
+    "correcao": "povoar liga vertex_color_is_srgb.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a cor por instância não aparece",
+        "desfazer": [
+          {
+            "arquivo": "demo/povoar.gd",
+            "de": "\tmaterial.vertex_color_is_srgb = true ",
+            "para": "\tmaterial.vertex_color_is_srgb = false "
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -834,5 +834,39 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N49",
+    "skill": "billboard-impostors",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A foto da normal saía de um MeshNormalMaterial: em copa de cartas, o vazio da folha entrava na foto e a normal do verso saía virada.",
+    "correcao": "gravarNormal parte do material da própria árvore, com o recorte e o onBeforeCompile dele.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "copa de cartas de folha: o impostor tem a luz do modelo",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "material.onBeforeCompile(sh, renderer); ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "copa de cartas de folha: o impostor tem a luz do modelo",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  const m = material.clone();\n",
+            "para": "  const m = material.clone(); m.alphaTest = 0;\n"
+          }
+        ]
+      }
+    ]
   }
 ]

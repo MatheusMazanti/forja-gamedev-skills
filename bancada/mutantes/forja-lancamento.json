@@ -2685,8 +2685,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/abrir_no_quadro.mjs",
-        "de": " allow=\"gamepad 'none'\"",
-        "para": ""
+        "de": "allow=\"gamepad 'none'\" width",
+        "para": "width"
       }
     ]
   },
@@ -2698,8 +2698,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/abrir_no_quadro.mjs",
-        "de": "sandbox=\"allow-scripts\"",
-        "para": "sandbox=\"allow-scripts allow-same-origin\""
+        "de": "if (location.hostname === 'localhost') for",
+        "para": "if (false) for"
       }
     ]
   },
@@ -2739,6 +2739,19 @@
         "arquivo": "scripts/abrir_no_quadro.mjs",
         "de": "Object.assign(portal, { width: 320, height: 180 }); ",
         "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "acusou um jogo certo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "`allow=\"gamepad 'none'\" width",
+        "para": "`sandbox=\"allow-scripts\" allow=\"gamepad 'none'\" width"
       }
     ]
   }

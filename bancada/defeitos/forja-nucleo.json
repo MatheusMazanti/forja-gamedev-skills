@@ -209,5 +209,32 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N40",
+    "skill": "visual-upgrade-ladder",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto dizia que dava para seguir a demo só com o plugin, mas o céu, a máscara das poças e as ondas vinham de bancada/util.js, que não vai nele.",
+    "correcao": "As três peças estão em demo/pecas.js, e o check reprova o degrau que chama a bancada.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "cada degrau usa só o que vem no plugin",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "fazer({ THREE, scene, renderer }, { amb, sol, arv })",
+            "para": "fazer({ THREE, scene, renderer, util }, { amb, sol, arv })"
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "ceuPorCodigo(THREE, { tipo: THREE.FloatType, ",
+            "para": "util.ceuHDR({ "
+          }
+        ]
+      }
+    ]
   }
 ]

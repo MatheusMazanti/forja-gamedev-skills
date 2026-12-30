@@ -518,5 +518,247 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N51",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No navegador, um clique no fundo do menu tirava o foco do botão, e Enter ou A não faziam nada: o jogo de assets/ligar.mjs ficava parado no título.",
+    "correcao": "Sem foco, Enter, Espaço e A valem para o primeiro botão. No Godot, o clique no fundo não tira o foco (medido no 4.8). Na Unity, Telas foca de novo no aperto de confirmar.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "clicaram no cenário, e o Enter deixou de valer como o primeiro botão",
+        "desfazer": [
+          {
+            "arquivo": "demo/interface.js",
+            "de": "    if ([' ', 'Enter'].includes(e.key)",
+            "para": "    if ([' '].includes(e.key)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "clicaram no cenário, e o botão A deixou de valer como o primeiro botão",
+        "desfazer": [
+          {
+            "arquivo": "demo/interface.js",
+            "de": "(this.ativo ?? this.botoes()[0])?.click(); else",
+            "para": "this.ativo?.click(); else"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N52",
+    "skill": "game-ui",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Quem pausava no meio do pulo, com o botão preso, voltava com a entrada travada até soltá-lo: o personagem andou 0 em 0,5 s e caía no buraco. Medido no navegador e no Godot; na Unity, pela mesma conta.",
+    "correcao": "Só o botão apertado com o menu aberto segura a volta. O jogo fica parado até soltarem o que fechou o menu, e o pulo que estava preso continua valendo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "    if (!this.aberta || !pedido) return;\n    if (typeof pedido === 'string' && !e.repeat) this.presas.add(e.code);",
+            "para": "    if (typeof pedido === 'string') this.presas.add(e.code);\n    if (!this.aberta || !pedido) return;"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+        "desfazer": [
+          {
+            "arquivo": "demo/interface.js",
+            "de": "if (this.pilha.topo && !e.repeat) {",
+            "para": "{"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "voltar da pausa soltou o pulo que estava no ar",
+        "desfazer": [
+          {
+            "arquivo": "scripts/menu.mjs",
+            "de": "if (this.saindo) return true; ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão, ou voltou com o pulo solto",
+        "desfazer": [
+          {
+            "arquivo": "demo/pilha.gd",
+            "de": "\t\t\tInput.action_release(a)",
+            "para": "\t\t\tpass"
+          }
+        ]
+      },
+      {
+        "tipo": "unity",
+        "arquivo": "demo/unity/InterfaceTestes.cs",
+        "caso": "o A preso desde antes da pausa contou como do menu",
+        "desfazer": [
+          {
+            "arquivo": "demo/unity/BotaoDoMenu.cs",
+            "de": "else if (!antes && noMenu) daqui = true;",
+            "para": "else daqui = true;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N53",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A tela de fim abria com o foco em \"De novo\", e o último pulo começava outra partida sem mostrar o resultado. Medido no navegador e no Godot; na Unity, pela mesma conta.",
+    "correcao": "A tela que abre sozinha espera 0,7 s antes de aceitar botão, clique ou toque: data-espera, espera: 0.7, SOZINHA no Godot e espera na Unity.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "this.aberta.inert = 'espera' in this.aberta.dataset; ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+        "desfazer": [
+          {
+            "arquivo": "assets/ligar.mjs",
+            "de": ", espera: 0.7",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+        "desfazer": [
+          {
+            "arquivo": "demo/pilha.gd",
+            "de": "if _pilha.back().modo & SOZINHA and",
+            "para": "if false and"
+          }
+        ]
+      },
+      {
+        "tipo": "unity",
+        "arquivo": "demo/unity/InterfaceTestes.cs",
+        "caso": "a tela de fim aceitou o último pulo",
+        "desfazer": [
+          {
+            "arquivo": "demo/unity/Pilha.cs",
+            "de": "Topo != null && Topo.Espera > 0f",
+            "para": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N54",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No quadro de um portal, o focus() ao abrir o título deixava no console \"Permissions policy violation: focus-without-user-activation\".",
+    "correcao": "O menu só pede o foco fora de um quadro de outro site, ou depois do primeiro gesto. Até lá, Enter vale para o primeiro botão.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "no quadro de um portal, abrir o menu deu aviso no console",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "if (navigator.userActivation?.hasBeenActive || self === top) ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "no quadro de um portal, abrir o menu deu aviso no console",
+        "desfazer": [
+          {
+            "arquivo": "demo/interface.js",
+            "de": "if (podeFocar()) ",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N55",
+    "skill": "game-feel",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O golpe apagava a escala que o alvo já tinha (modelo em 0,01 virava 1), e, no Godot, a árvore pausada no meio do golpe deixava o menu a 5% da velocidade.",
+    "correcao": "O alvo deforma a partir da escala que tem e volta para ela, e o nó de impacto usa PROCESS_MODE_ALWAYS.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/impacto.mjs",
+        "caso": "o alvo perdeu a escala que tinha",
+        "desfazer": [
+          {
+            "arquivo": "scripts/impacto.mjs",
+            "de": "r = alvo.repouso ??= { x: scale.x, y: scale.y, z: scale.z ?? 1 };",
+            "para": "r = { x: 1, y: 1, z: 1 };"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o alvo com escala 0,5 não achatou a partir dela",
+        "desfazer": [
+          {
+            "arquivo": "demo/impacto.gd",
+            "de": "desenho.scale = m[2] * Vector2(",
+            "para": "desenho.scale = Vector2("
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a árvore pausou no meio do golpe, e o menu ficou em câmera lenta",
+        "desfazer": [
+          {
+            "arquivo": "demo/impacto.gd",
+            "de": "process_mode = Node.PROCESS_MODE_ALWAYS",
+            "para": "pass"
+          }
+        ]
+      }
+    ]
   }
 ]

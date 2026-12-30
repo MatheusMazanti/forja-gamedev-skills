@@ -600,5 +600,49 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N39",
+    "skill": "roughness-maps",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O texto dizia que a poça clareia porque reflete o céu. Sob céu de entardecer e perto da câmera ela fica mais escura que o asfalto, porque reflete o alto escuro do céu com 4% de força, e a skill não avisava.",
+    "correcao": "A skill diz por quê, com a tabela medida (0,78 da luz do asfalto a 2,6 m), e dá clarearAgua, que leva a poça a 1,95 sem mexer no seco. No Godot, o ajuste é por textura.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "com clarearAgua a poça se destaca também de perto, e o seco não muda",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "1. - smoothstep(.1, .5, roughnessFactor)); // só",
+            "para": "1.); // só"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N48",
+    "skill": "clear-coat",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Seguindo a skill com bloom e sol baixo, o reflexo do sol no verniz passava de 65.504, virava uma mancha branca sobre o carro e abria um furo preto.",
+    "correcao": "limitarBrilho no material do verniz, com o threshold do bloom.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "com bloom e sol baixo, o teto segura a mancha branca",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "(4 * threshold).toFixed(2)",
+            "para": "(400 * threshold).toFixed(2)"
+          }
+        ]
+      }
+    ]
   }
 ]

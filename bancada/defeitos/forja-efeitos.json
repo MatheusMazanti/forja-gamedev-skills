@@ -464,5 +464,61 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N46",
+    "skill": "particles",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O spray usava uma origem só para todas as partículas: com o carro andando, a neve que já estava no ar andava junto com ele.",
+    "correcao": "Buffer circular com lugar, hora e velocidade por partícula, e emissão proporcional à força. No Godot, acompanhar() estica a caixa de nascimento e a de visibilidade.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "com o emissor andando, a neve fica onde nasceu",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "vec3 p = onde.xyz + vai.xyz * t",
+            "para": "vec3 p = vec3(onde.xy, 0.) + vai.xyz * t"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a 100 km/h o rastro não vira tufos",
+        "desfazer": [
+          {
+            "arquivo": "demo/spray.gd",
+            "de": "passo.abs() / 2.0 + ",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N47",
+    "skill": "emissive-bloom",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava limitar o valor máximo sem mostrar onde: o sol baixo refletido em verniz virava uma mancha branca que cobria a tela.",
+    "correcao": "limitarBrilho corta em 4 vezes o threshold, no material, antes de gravar no buffer.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o sol refletido no verniz não cobre a tela",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "(4 * limite).toFixed(2)",
+            "para": "(400 * limite).toFixed(2)"
+          }
+        ]
+      }
+    ]
   }
 ]
