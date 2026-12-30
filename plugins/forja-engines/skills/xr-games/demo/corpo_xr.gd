@@ -8,6 +8,7 @@ extends XROrigin3D
 @export var altura_do_jogo := 1.65  ## m dos olhos para os quais o jogo foi desenhado; usada só no modo sentado
 
 var _armado := true
+var _subida := 0.0  # m que quem joga sentado está acima do chão do jogo
 
 
 ## Um passo por empurrão do analógico. Chame a cada quadro com o Vector2 de "primary".
@@ -27,13 +28,14 @@ func girar(graus: float) -> void:
 	global_transform = Transform3D(giro * global_basis, eixo + giro * (global_position - eixo))
 
 
-## Põe a cabeça em cima do destino, que é um ponto do chão.
+## Põe a cabeça em cima do destino, que é um ponto do chão. Quem joga sentado continua na altura do jogo.
 func teleportar(destino: Vector3) -> void:
 	var desvio := cabeca.global_position - global_position
-	global_position = destino - Vector3(desvio.x, 0.0, desvio.z)
+	global_position = destino + Vector3(-desvio.x, _subida, -desvio.z)
 
 
 ## Quem joga sentado vê da altura do jogo. Chame com a pessoa olhando para a frente, e de novo no pose_recentered.
 func ajustar_altura(sentado: bool, chao: float) -> void:
-	global_position.y = chao + (maxf(0.0, altura_do_jogo - cabeca.position.y) if sentado else 0.0)
+	_subida = maxf(0.0, altura_do_jogo - cabeca.position.y) if sentado else 0.0
+	global_position.y = chao + _subida
 # fim: corpo

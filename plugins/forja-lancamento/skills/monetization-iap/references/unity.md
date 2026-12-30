@@ -6,7 +6,7 @@
 |---|---|---|
 | `BalcaoDeCompras.cs` | o estado de cada botão, e quando dá para confirmar | compilado e testado |
 | `CarteiraNoAparelho.cs` | jogo sem servidor: crédito e id da compra no mesmo save | compilado e testado |
-| `LojaDaUnity.cs` | liga os dois ao Unity IAP | compilado à parte, contra os nomes da documentação 5.6; fora da bancada |
+| `LojaDaUnity.cs` | liga os dois ao Unity IAP | compilado contra os nomes da documentação 5.6 |
 
 Os testes estão em [demo/unity/ComprasTestes.cs](../demo/unity/ComprasTestes.cs) e servem no Edit Mode do seu projeto.
 
@@ -143,7 +143,7 @@ Com servidor, escreva outra `ICarteira`: `Creditar` manda a chave que recebeu (`
 
 Não executado aqui; confirme na sua versão. Ponha em um objeto da primeira cena, preencha os ids e chame `Iniciar` depois de carregar o save.
 
-```csharp
+```csharp demo/unity/LojaDaUnity.cs#loja
 using System;
 using System.Collections;
 using System.Collections.Generic;

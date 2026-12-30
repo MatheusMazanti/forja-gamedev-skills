@@ -5,6 +5,7 @@ extends RefCounted
 
 var memoria := 0.12  ## s de amostras guardadas
 var janela := 0.04   ## s do trecho em que a velocidade é medida
+var cego := 0.2      ## s que a memória ainda vale depois de perder a mão de vista
 var _t: Array[float] = []
 var _p: Array[Vector3] = []
 var _q: Array[Quaternion] = []
@@ -21,9 +22,11 @@ func guardar(t: float, p: Vector3, base: Basis) -> void:
 		_t.pop_front(); _p.pop_front(); _q.pop_front()
 
 
-## O trecho mais rápido da memória: quando o dedo abre, a mão já está freando. Devolve [m/s, rad/s].
-func soltar() -> Array[Vector3]:
+## O trecho mais rápido da memória: quando o dedo abre, a mão já está freando. t é o instante de agora: sem ver a mão, a memória para no tempo e vence. Devolve [m/s, rad/s].
+func soltar(t: float) -> Array[Vector3]:
 	var melhor: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	if _t.is_empty() or t - _t[-1] > cego:
+		return melhor
 	for i in _t.size():
 		var j := i + 1
 		while j < _t.size() and _t[j] - _t[i] < janela - 1e-6:

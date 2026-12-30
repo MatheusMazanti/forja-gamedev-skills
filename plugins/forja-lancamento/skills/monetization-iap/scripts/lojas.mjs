@@ -222,6 +222,8 @@ async function teste() {
   ver((await livro.saldo('ana', 'gemas')) === 300 && !(await livro.tem('ana', 'sem_anuncio')) && (await livro.saldo('davi', 'gemas')) === 10 && (await livro.saldo('caio', 'gemas')) === 0, 'reembolso achado na revisão, sem nenhum aviso');
   ver(daSteam({ ...naSteam, status: 'Chargedback' }).situacao === 'desfeita' && daStripe({ ...sessao, status: 'expired', payment_status: 'unpaid', payment_intent: null }).situacao === 'desfeita', 'estorno da Steam e sessão vencida da Stripe');
 
+  for (const chave of ['web:cs_1', 'steam:77']) ver((await loja.confirmar(chave, { consumir: true, produtos: [] }).then(() => 'ok', (e) => e.message)) === 'ok', 'Steam e Stripe não esperam confirmação, e o livro pode pedir mesmo assim');
+
   // Avisos: só dizem qual compra olhar
   const pubsub = (d) => ({ messageId: 'm1', data: Buffer.from(JSON.stringify(d)).toString('base64') });
   igual(await avisoDaGoogle(pubsub({ oneTimeProductNotification: { purchaseToken: 'x', notificationType: 1 } }), { anuladas }), { id: 'google:m1', token: 'google:x' }, 'aviso de compra avulsa');

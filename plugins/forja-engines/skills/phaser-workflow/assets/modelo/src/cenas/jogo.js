@@ -39,7 +39,8 @@ export class Jogo extends Phaser.Scene {
     this.events.emit('fato', fato);
     if (fato !== 'moeda') return;
     // Com o som preso, cada play fica na fila, e todos tocam juntos no primeiro toque.
-    if (!this.sound.locked) this.sound.play('moeda');
+    // E play de som que não chegou lança um erro, que pararia o update no meio.
+    if (!this.sound.locked && this.cache.audio.exists('moeda')) this.sound.play('moeda');
     const brilho = this.brilhos.get(this.partida.x, this.partida.y); // null quando os 12 estão em uso
     if (!brilho) return;
     brilho.setActive(true).setVisible(true).setAlpha(1); // get não liga o que reaproveita: sem setActive, o próximo get devolve este mesmo

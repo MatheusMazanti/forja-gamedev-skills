@@ -19,7 +19,7 @@ async function abrir(tela, preparar = () => {}) {
 const pronto = (p) => p.waitForFunction(() => window.__jogo?.game.scene.isActive('Jogo') && window.__jogo.estado().noChao, null, { timeout: 15000 });
 const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 100); // daqui em diante, o tempo só anda com runFor
 
-{ // teclado, física, câmera, moeda, HUD
+{ // teclado, física, câmera, moeda, HUD, som, recomeço e troca de cena
   const { p, erros, andar, ler } = await abrir({ viewport: { width: 1280, height: 720 } });
   await pronto(p); await parar(p);
   certo(await ler(() => __jogo.game.renderer.type) === 2, 'o jogo usa WebGL, e não o Canvas');
@@ -28,20 +28,30 @@ const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 
   await p.keyboard.down('KeyD'); await andar(1000);
   const depois = await ler(() => __jogo.estado());
   certo(Math.abs(depois.x - antes.x - 90) < 4, `em 1 s com D, o herói anda 90 px (andou ${(depois.x - antes.x).toFixed(1)})`);
-  await andar(500);
+  await andar(700);
   certo((await ler(() => __jogo.estado())).moedas === 1, 'a primeira moeda foi pega');
-  await p.keyboard.up('KeyD');
+  await p.keyboard.up('KeyD'); await andar(50);
+
+  // O que está na tela, e não só o que a regra diz.
+  const v = await ler(() => { const { heroi, partida, moedas, cameras: { main } } = __jogo.cena('Jogo'); return { x: heroi.x - main.scrollX, y: heroi.y - main.scrollY, longe: Math.abs(heroi.x - partida.x), andou: main.scrollX, sobraram: moedas.filter((m) => m.visible).length, total: moedas.length, hud: __jogo.cena('Hud').children.list.map((o) => o.text ?? '').join(' ') }; });
+  const cor = async (x, y) => { const c = ler(([x, y]) => new Promise((ok) => { __jogo.game.renderer.snapshotPixel(x, y, (c) => ok(c.color.toString(16))); }), [x, y]); await andar(50); return c; };
+  certo(v.longe < 2 && await cor(v.x + 5, v.y + 5) === 'ff6b4a', 'o herói é desenhado onde a regra diz');
+  certo(await cor(v.x + 5, v.y + 16) === '4fa34a', 'o chão do mapa aparece debaixo dele');
+  certo(v.andou > 5 && Math.abs(v.x - 160) < 2, 'a câmera segue o herói');
+  certo(/moedas 1 +vidas 3/.test(v.hud) && v.sobraram === v.total - 1, 'a moeda some, e o HUD conta');
   await p.screenshot({ path: 'dist-teste/jogo.png' });
+
   await p.keyboard.press('Space'); await andar(50); // aperta e solta sem nenhum quadro no meio
   certo(!(await ler(() => __jogo.estado())).noChao, 'um toque mais curto que um quadro ainda pula');
   certo(!(await ler(() => __jogo.game.sound.locked)), 'depois da primeira tecla, o som está solto');
   await andar(1000);
 
-  // A troca de cena não pode deixar nada para trás.
+  // A troca de cena não pode deixar nada para trás, nem desligar o ouvinte dos outros.
+  for (let i = 0; i < 100 && await ler(() => __jogo.game.sound.sounds.length); i++) await andar(50); // o som da moeda acaba no tempo real, que não é o do teste
   const antes10 = await ler(() => __jogo.sobras());
   for (let i = 0; i < 10; i++) { await ler(() => { __jogo.cena('Jogo').scene.restart(); }); await andar(100); } // com chaves: sem elas, o evaluate devolve o jogo inteiro, e copiar isso leva segundos
-  const cresceu = Object.entries(await ler(() => __jogo.sobras())).filter(([nome, n]) => n > antes10[nome]).map(([nome, n]) => `${nome} foi de ${antes10[nome]} para ${n}`);
-  certo(!cresceu.length, `reiniciar a cena 10 vezes não deixa ouvinte, imagem nem som ${cresceu.join(', ')}`);
+  const mudou = Object.entries(await ler(() => __jogo.sobras())).filter(([nome, n]) => n !== antes10[nome]).map(([nome, n]) => `${nome} foi de ${antes10[nome]} para ${n}`);
+  certo(!mudou.length, `reiniciar a cena 10 vezes não deixa ouvinte, imagem nem som, e não tira o de ninguém ${mudou.join(', ')}`);
   certo(await ler(() => __jogo.game.scene.isActive('Hud')), 'o HUD volta depois do restart');
 
   await ler(() => dispatchEvent(new Event('blur'))); await andar(100);
@@ -50,17 +60,28 @@ const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 
   certo(await ler(() => __jogo.game.scene.isActive('Pausa')) && await ler(() => __jogo.estado().x) === parado, 'perder o foco pausa o jogo');
   await p.keyboard.up('KeyD'); await p.keyboard.press('KeyP'); await andar(100); await p.keyboard.down('KeyD'); await andar(500); await p.keyboard.up('KeyD');
   certo(await ler(() => __jogo.estado().x) > parado + 30, 'P tira da pausa');
+
+  await ler(() => { const { sound } = __jogo.game, tocar = sound.play, { partida } = __jogo.cena('Jogo'), m = partida.fase.moedas.at(-1); window.tocou = []; sound.play = (...a) => { const ok = tocar.apply(sound, a); window.tocou.push(`${a[0]} ${ok}`); return ok; }; Object.assign(partida, { x: m.x - 5, y: m.y - 7 }); });
+  await andar(50);
+  certo((await ler(() => window.tocou)).includes('moeda true'), 'a moeda toca o som');
+  await ler(() => { const { partida } = __jogo.cena('Jogo'); Object.assign(partida, { x: partida.fase.fim.x - 5, y: partida.fase.fim.y - 7 }); }); await andar(200);
+  const nova = await ler(() => __jogo.estado());
+  certo(nova.x < 60 && nova.moedas === 0 && !nova.fim, 'chegar ao fim recomeça a fase');
+
   await ler(() => { __jogo.cena('Jogo').scene.start('Pausa'); }); await andar(100);
   certo(!(await ler(() => __jogo.game.scene.isActive('Hud'))), 'sair do jogo fecha o HUD');
   certo(!erros.length, `nenhum erro no console${erros.length ? `: ${erros.join(' | ')}` : ''}`);
 }
 
-{ // celular: escala inteira e dois dedos ao mesmo tempo
-  const { p, andar, ler } = await abrir({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+/** O retângulo do jogo, quantos pixels do aparelho cada pixel dele ocupa e quanto da janela ele usa. */
+const medir = (p) => p.evaluate(() => { const { game } = __jogo, r = game.canvas.getBoundingClientRect(), vezes = (r.width / game.scale.width) * devicePixelRatio; return { x: r.x, y: r.y, z: r.width / game.scale.width, vezes, inteira: Math.abs(vezes - Math.round(vezes)) < 0.01 && getComputedStyle(game.canvas).imageRendering === 'pixelated', cabe: r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, tela: Math.round((100 * r.width * r.height) / innerWidth / innerHeight) }; });
+
+{ // celular deitado, com a barra do navegador: escala, dois dedos ao mesmo tempo e pausa com o dedo na tela
+  const { p, andar, ler } = await abrir({ viewport: { width: 750, height: 340 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
   await pronto(p); await parar(p);
-  const q = await ler(() => { const r = __jogo.game.canvas.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }), z = q.w / 320;
-  certo(Number.isInteger(z) && q.x >= 0 && q.y >= 0 && q.w <= 844 && q.h <= 390, `no celular, o jogo cabe inteiro e aumenta ${z}x`);
-  const dedo = (x, y, id) => ({ x: q.x + x * z, y: q.y + y * z, id }), cdp = await p.context().newCDPSession(p), toque = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const q = await medir(p);
+  certo(q.inteira && q.cabe && q.tela > 50, `no celular, o jogo cabe inteiro, com ${q.vezes.toFixed(2)} pixels do aparelho por pixel, e usa ${q.tela}% da tela`);
+  const dedo = (x, y, id) => ({ x: q.x + x * q.z, y: q.y + y * q.z, id }), cdp = await p.context().newCDPSession(p), toque = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   const antes = await ler(() => __jogo.estado().x);
   await toque('touchStart', dedo(78, 154, 1)); await andar(200);
   await toque('touchStart', dedo(78, 154, 1), dedo(290, 154, 2)); await andar(100);
@@ -69,14 +90,30 @@ const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 
   await p.screenshot({ path: 'dist-teste/celular.png' });
   await toque('touchEnd', dedo(78, 154, 1)); await andar(50);
   await toque('touchMove', dedo(28, 154, 1)); await andar(200);
-  certo((await ler(() => __jogo.cena('Jogo').partida.vx)) < 0, 'deslizar o dedo de um botão para o outro troca a direção');
+  const vx = () => ler(() => __jogo.cena('Jogo').partida.vx);
+  certo(await vx() < 0, 'deslizar o dedo de um botão para o outro troca a direção');
   await toque('touchEnd'); await andar(50);
-  certo((await ler(() => __jogo.cena('Jogo').partida.vx)) === 0, 'tirar o dedo para o herói');
+  certo(await vx() === 0, 'tirar o dedo para o herói');
+  await toque('touchStart', dedo(78, 154, 1)); await andar(50);
+  await ler(() => dispatchEvent(new Event('blur'))); await andar(100); // chega uma notificação, e a pessoa solta o dedo na tela de pausa
+  await toque('touchEnd'); await andar(50);
+  await toque('touchStart', dedo(160, 70, 1)); await andar(50); await toque('touchEnd'); await andar(200);
+  certo(!(await ler(() => __jogo.game.scene.isActive('Pausa'))) && await vx() === 0, 'soltar o botão durante a pausa não deixa o herói andando');
 }
 
-{ // arquivo que falta, e servidor que devolve uma página no lugar dele
-  for (const [caso, resposta] of [['com 404', { status: 404 }], ['com uma página no lugar', { status: 200, contentType: 'text/html', body: '<!doctype html>' }]]) {
-    const { p } = await abrir({}, (p) => p.route('**/blocos.svg', (r) => r.fulfill(resposta)));
+{ // densidade quebrada, como a do Windows a 150%, e janela que muda de tamanho
+  const { p, andar } = await abrir({ viewport: { width: 1280, height: 595 }, deviceScaleFactor: 1.5 });
+  await pronto(p); await parar(p);
+  const pequena = await medir(p);
+  await p.setViewportSize({ width: 1536, height: 730 }); await andar(1000);
+  const grande = await medir(p);
+  certo(pequena.inteira && grande.inteira && grande.cabe && grande.vezes > pequena.vezes, `com densidade 1,5, a escala segue inteira quando a janela cresce (${pequena.vezes.toFixed(2)} e ${grande.vezes.toFixed(2)})`);
+}
+
+{ // arquivo que falta, servidor que devolve uma página no lugar dele e servidor que não responde
+  for (const [caso, resposta] of [['com 404', { status: 404 }], ['com uma página no lugar', { status: 200, contentType: 'text/html', body: '<!doctype html>' }], ['sem resposta em 20 s', null]]) {
+    const { p, andar } = await abrir({}, (p) => p.route('**/blocos.svg', (r) => resposta && r.fulfill(resposta)));
+    if (!resposta) { await p.waitForFunction(() => window.__jogo?.cena('Carregar')?.faltam?.size === 1, null, { timeout: 15000 }); await andar(21000); }
     await p.waitForSelector('#erro:not([hidden])', { timeout: 15000 }).catch(() => {});
     certo(/blocos/.test(await p.textContent('#erro')), `${caso}, a tela diz qual arquivo faltou`);
   }

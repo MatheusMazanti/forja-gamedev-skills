@@ -7,6 +7,7 @@ export const AJUSTE = { velocidade: 90, gravidade: 900, pulo: 300, quedaMaxima: 
 export function lerTiled(mapa) {
   const colide = new Set(), camada = (nome) => mapa.layers.find((c) => c.name === nome);
   for (const t of mapa.tilesets) for (const b of t.tiles ?? []) if (b.properties?.some((p) => p.name === 'colide' && p.value)) colide.add(t.firstgid + b.id); // no mapa, o número é o id mais o firstgid
+  if (!Array.isArray(camada('Terreno').data)) throw new Error('A camada Terreno não é uma lista de blocos. No Tiled, em Map > Map Properties, use Layer Data Format = CSV e desmarque Infinite');
   const solido = camada('Terreno').data.map((gid) => colide.has(gid & 0x0fffffff)); // os bits de cima dizem se o bloco está virado
   const pontos = (nome) => camada('Objetos').objects.filter((o) => o.name === nome).map(({ x, y }) => ({ x, y }));
   return { largura: mapa.width, altura: mapa.height, bloco: mapa.tilewidth, solido, inicio: pontos('inicio')[0], moedas: pontos('moeda'), fim: pontos('fim')[0] };

@@ -7,6 +7,7 @@ signal recentrar  ## a pessoa segurou o botão de recentrar: reponha a altura e 
 
 @export var taxa_alvo := 90.0  ## a maior taxa que o SEU jogo sustenta
 var xr: OpenXRInterface
+var _pausei := false
 
 
 func _ready() -> void:
@@ -21,9 +22,22 @@ func _ready() -> void:
 	if RenderingServer.get_rendering_device():
 		tela.vrs_mode = Viewport.VRS_XR  # sem isto, o foveation do projeto não vale no Mobile nem no Forward+
 	xr.session_begun.connect(_ao_comecar)
-	xr.session_visible.connect(func() -> void: get_tree().paused = true)     # menu do sistema aberto, ou aparelho fora da cabeça
-	xr.session_focussed.connect(func() -> void: get_tree().paused = false)
+	xr.session_visible.connect(perder_foco)
+	xr.session_focussed.connect(voltar_foco)
 	xr.pose_recentered.connect(func() -> void: recentrar.emit())
+
+
+## Menu do sistema aberto, ou aparelho fora da cabeça.
+func perder_foco() -> void:
+	_pausei = _pausei or not get_tree().paused
+	get_tree().paused = true
+
+
+## Só desfaz a pausa que é daqui: quem abriu o menu do sistema com o jogo pausado volta para o jogo pausado.
+func voltar_foco() -> void:
+	if _pausei:
+		get_tree().paused = false
+	_pausei = false
 
 
 func _ao_comecar() -> void:

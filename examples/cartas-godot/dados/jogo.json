@@ -1,0 +1,46 @@
+{
+	"zefa": { "vida": 40, "folego": 3, "mao": 5, "limite": 8, "cafe": 10 },
+	"baralho": ["facao", "facao", "gibao", "gibao", "azar", "azar", "luar", "luar", "rasteira", "porteira"],
+	"cartas": {
+		"facao":       { "rima": "a", "custo": 1, "faz": [{ "tipo": "dano", "n": 6 }] },
+		"gibao":       { "rima": "a", "custo": 1, "faz": [{ "tipo": "defesa", "n": 5 }] },
+		"violao":      { "rima": "a", "custo": 0, "some": true, "faz": [{ "tipo": "comprar", "n": 2 }] },
+		"assombracao": { "rima": "a", "custo": 1, "faz": [{ "tipo": "medo", "n": 4 }, { "tipo": "dano", "n": 3 }] },
+		"procissao":   { "rima": "a", "custo": 1, "faz": [{ "tipo": "dano", "n": 3, "por_verso": true }] },
+		"azar":        { "rima": "b", "custo": 1, "faz": [{ "tipo": "dano", "n": 3, "golpes": 2 }] },
+		"luar":        { "rima": "b", "custo": 1, "faz": [{ "tipo": "defesa", "n": 5 }] },
+		"olhar":       { "rima": "b", "custo": 1, "faz": [{ "tipo": "marca", "n": 3 }] },
+		"voar":        { "rima": "b", "custo": 0, "some": true, "faz": [{ "tipo": "folego", "n": 1 }] },
+		"altar":       { "rima": "b", "custo": 1, "some": true, "faz": [{ "tipo": "cura", "n": 5 }] },
+		"rasteira":    { "rima": "c", "custo": 1, "faz": [{ "tipo": "dano", "n": 4 }, { "tipo": "medo", "n": 2 }] },
+		"porteira":    { "rima": "c", "custo": 1, "faz": [{ "tipo": "defesa", "n": 6 }] },
+		"fogueira":    { "rima": "c", "custo": 2, "faz": [{ "tipo": "dano", "n": 13 }] },
+		"cachoeira":   { "rima": "c", "custo": 2, "faz": [{ "tipo": "defesa", "n": 7 }, { "tipo": "dano", "n": 7 }] },
+		"feira":       { "rima": "c", "custo": 1, "faz": [{ "tipo": "comprar", "n": 2 }] },
+		"no":          { "rima": "", "custo": 1, "some": true, "faz": [] }
+	},
+	"premios": { "a": ["violao", "assombracao", "procissao"], "b": ["olhar", "voar", "altar"], "c": ["fogueira", "cachoeira", "feira"] },
+	"inimigos": [
+		{ "id": "carcara", "vida": 42, "jogadas": [
+			[{ "tipo": "dano", "n": 7 }],
+			[{ "tipo": "dano", "n": 5 }, { "tipo": "defesa", "n": 5 }],
+			[{ "tipo": "dano", "n": 9 }]] },
+		{ "id": "bode", "vida": 60, "jogadas": [
+			[{ "tipo": "defesa", "n": 10 }],
+			[{ "tipo": "dano", "n": 15 }],
+			[{ "tipo": "dano", "n": 8 }, { "tipo": "defesa", "n": 5 }]] },
+		{ "id": "fulozinha", "vida": 74, "jogadas": [
+			[{ "tipo": "no", "n": 1 }, { "tipo": "dano", "n": 6 }],
+			[{ "tipo": "dano", "n": 4, "golpes": 3 }],
+			[{ "tipo": "dano", "n": 12 }]] },
+		{ "id": "mula", "vida": 88, "jogadas": [
+			[{ "tipo": "forca", "n": 2 }, { "tipo": "defesa", "n": 8 }],
+			[{ "tipo": "dano", "n": 11 }],
+			[{ "tipo": "dano", "n": 4, "golpes": 3 }]] },
+		{ "id": "cao", "vida": 140, "escuta": true, "jogadas": [
+			[{ "tipo": "dano", "n": 12 }],
+			[{ "tipo": "dano", "n": 6, "golpes": 2 }],
+			[{ "tipo": "forca", "n": 2 }, { "tipo": "defesa", "n": 14 }],
+			[{ "tipo": "dano", "n": 16 }]] }
+	]
+}

@@ -30,7 +30,7 @@ AQUI = Path(__file__).resolve().parent
 REGISTRO = AQUI / "api_conferida.json"
 MOTOR = "6000.3"  # a LTS mais antiga para a qual o código é escrito; a mais nova é conferida com --motor
 PACOTES = {  # espaço de nomes, ou tipo inteiro: pacote@versão em que a página foi procurada
-    "UnityEngine.InputSystem": "com.unity.inputsystem@1.14", "UnityEngine.TestTools": "com.unity.test-framework@1.6", "UnityEngine.EventSystems": "com.unity.ugui@2.0", "UnityEngine.Localization": "com.unity.localization@1.5", "UnityEditor.Localization": "com.unity.localization@1.5", "UnityEngine.UI": "com.unity.ugui@2.0", "Unity.Cinemachine": "com.unity.cinemachine@3.1", "Unity.AI.Navigation": "com.unity.ai.navigation@2.0",
+    "UnityEngine.InputSystem": "com.unity.inputsystem@1.14", "UnityEngine.TestTools": "com.unity.test-framework@1.6", "UnityEngine.Purchasing": "com.unity.purchasing@5.6", "UnityEngine.EventSystems": "com.unity.ugui@2.0", "UnityEngine.Localization": "com.unity.localization@1.5", "UnityEditor.Localization": "com.unity.localization@1.5", "UnityEngine.UI": "com.unity.ugui@2.0", "Unity.Cinemachine": "com.unity.cinemachine@3.1", "Unity.AI.Navigation": "com.unity.ai.navigation@2.0",
     "UnityEngine.AddressableAssets": "com.unity.addressables@2.10", "UnityEngine.ResourceManagement": "com.unity.addressables@2.10", "UnityEditor.AddressableAssets": "com.unity.addressables@2.10",
     "UnityEngine.XR.Interaction.Toolkit": "com.unity.xr.interaction.toolkit@3.7", "Unity.XR.CoreUtils": "com.unity.xr.core-utils@2.5",
     "Unity.Netcode": "com.unity.netcode.gameobjects@2.14", "Unity.Services": "com.unity.services.multiplayer@2.6",

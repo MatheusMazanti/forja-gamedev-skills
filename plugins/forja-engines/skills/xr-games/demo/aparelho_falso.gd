@@ -35,6 +35,12 @@ func apertar(nome: StringName, acao: StringName, valor: Variant) -> void:
 	maos[nome].set_input(acao, valor)
 
 
+## As câmeras perderam a mão: o nó fica na última pose, e get_has_tracking_data() passa a falso. Com dedos, mande junto o "grip" em 0.
+func sumir(nome: StringName) -> void:
+	for pose: StringName in [&"default", &"aim", &"grip"]:
+		maos[nome].invalidate_pose(pose)
+
+
 ## Tire no fim do teste: enquanto existem, o aparelho de verdade disputa a mesma câmera.
 func remover() -> void:
 	XRServer.remove_tracker(cabeca)

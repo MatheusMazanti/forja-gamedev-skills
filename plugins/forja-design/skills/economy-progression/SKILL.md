@@ -1,6 +1,6 @@
 ---
 name: economy-progression
-description: Projeta moedas, preços, níveis e desbloqueios com simulação do tempo entre recompensas, sem muro no meio nem dinheiro sobrando no fim. Use em RPG, roguelike, idle, loja e upgrades, quando a progressão é lenta ou acaba cedo, ou quando pedirem "economia do jogo", "XP", "upgrade", "loja" ou "monetização".
+description: Projeta moedas, preços, níveis e desbloqueios com simulação do tempo entre recompensas, sem muro no meio nem dinheiro sobrando no fim. Use em RPG, roguelike, idle, loja e upgrades, quando a progressão é lenta ou acaba cedo, ou quando pedirem "economia do jogo", "XP", "upgrade", "loja" ou "moeda do jogo".
 metadata:
   forja-origem: complementar
   forja-verificacao: script
@@ -14,7 +14,7 @@ Progressão é o ritmo das horas, como o ciclo é o ritmo dos segundos. O jogado
 
 - Existe algo a acumular, comprar ou subir de nível.
 
-**Não é esta skill:** a ação em si é chata (`core-loop`: número subindo não conserta); força de cada sala (`difficulty-balance`); o código do inventário, da loja, do craft e do loot (`inventory-items`); loot box e compra por menores (`age-rating-compliance`).
+**Não é esta skill:** a ação em si é chata (`core-loop`: número subindo não conserta); força de cada sala (`difficulty-balance`); o código do inventário, da loja, do craft e do loot (`inventory-items`); loot box e compra por menores (`age-rating-compliance`); compra com dinheiro de verdade, anúncio e assinatura (`monetization-iap`).
 
 ## Peça assim
 
@@ -79,4 +79,4 @@ A lei muda por país. Confirme antes de lançar.
 
 ## Skills vizinhas
 
-`save-system` guarda por identificador. `game-telemetry` confere o ritmo real. `core-loop` é o que se está recompensando.
+`save-system` guarda por identificador. `game-telemetry` confere o ritmo real. `core-loop` é o que se está recompensando. `monetization-iap` vende com dinheiro de verdade.

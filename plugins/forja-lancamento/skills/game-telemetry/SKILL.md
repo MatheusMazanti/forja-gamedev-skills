@@ -14,7 +14,7 @@ Observar cinco pessoas diz por quê. Medir quinhentas diz onde. Com quatro tipos
 
 - Demo pública, teste aberto ou jogo lançado.
 
-**Não é esta skill:** menos de umas 30 pessoas (`human-playtest` rende mais); medir FPS (`performance-triage`).
+**Não é esta skill:** menos de umas 30 pessoas (`human-playtest` rende mais); medir FPS (`performance-triage`); conta de receita, conversão e retenção por dia (`monetization-iap`).
 
 ## Peça assim
 

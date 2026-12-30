@@ -40,7 +40,7 @@ O que o projeto gerado traz, e o que falta:
 3. **Pausa de verdade.** Ligue a pausa do som e do laço ao evento `pause` do plugin App, e não só ao `visibilitychange`.
 4. **Botão voltar do Android.** Trate `backButton`: abre a pausa. Sem isso, ele fecha o jogo no meio da fase.
 5. **Pareça um app.** Site embrulhado é recusado na App Store por falta de conteúdo próprio (4.2). Funcione sem internet, use tela cheia, área segura e vibração, e tire link para fora e barra de navegador.
-6. **Compra de conteúdo digital** passa pela compra da loja, e não pelo pagamento do site. Na App Store do Brasil dá para oferecer [outro pagamento ao lado da compra da Apple](https://developer.apple.com/support/app-distribution-in-brazil/) (aberta em 30/12/2026), com comissão e barreira para menor de 18.
+6. **Compra de conteúdo digital** passa pela compra da loja, e não pelo pagamento do site. Na App Store do Brasil dá para oferecer [outro pagamento ao lado da compra da Apple](https://developer.apple.com/support/app-distribution-in-brazil/) (aberta em 30/12/2026), com comissão e barreira para menor de 18. Os plugins e a ordem da entrega estão em `monetization-iap`.
 
 No CSS, a área segura vem de `env(safe-area-inset-top)` e irmãs, e só com `viewport-fit=cover` na meta tag.
 
