@@ -836,33 +836,25 @@
   "grupo": "reserva"
  },
  {
-  "id": "talos-engine-1",
+  "id": "engine-choice-4",
   "pedido": "Vi um vídeo de uma engine nova em que a IA cria o jogo, joga sozinha e conserta o que deu errado. Esqueci o nome, anunciaram agora em dezembro. Já dá pra baixar?",
-  "espera": "talos-engine",
-  "tipo": "direto",
-  "grupo": "reserva"
- },
- {
-  "id": "talos-engine-2",
-  "pedido": "Vale esperar a Talos pra fazer meu jogo de tiro com agentes ou começo hoje em outra? Quero saber o que está confirmado, quanto custa e como se pede acesso.",
-  "espera": "talos-engine",
-  "tipo": "direto",
-  "grupo": "ajuste"
- },
- {
-  "id": "talos-engine-3",
-  "pedido": "a engine do sean pinnock presta?",
-  "espera": "talos-engine",
-  "tipo": "direto",
-  "grupo": "ajuste"
- },
- {
-  "id": "talos-engine-viz-1",
-  "pedido": "Quero uma engine em que você, agente, crie e teste tudo por comando, sem depender de mim olhando a tela. Tem que ser gratuita e estar disponível hoje. É um jogo de plataforma pra PC. Qual você usa?",
   "espera": "engine-choice",
-  "tipo": "vizinho",
-  "parece": "talos-engine",
+  "tipo": "direto",
   "grupo": "reserva"
+ },
+ {
+  "id": "engine-choice-5",
+  "pedido": "Vale esperar a Talos pra fazer meu jogo de tiro com agentes ou começo hoje em outra? Quero saber o que está confirmado, quanto custa e como se pede acesso.",
+  "espera": "engine-choice",
+  "tipo": "direto",
+  "grupo": "ajuste"
+ },
+ {
+  "id": "engine-choice-6",
+  "pedido": "a engine do sean pinnock presta?",
+  "espera": "engine-choice",
+  "tipo": "direto",
+  "grupo": "ajuste"
  },
  {
   "id": "threejs-workflow-1",

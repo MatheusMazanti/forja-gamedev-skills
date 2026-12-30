@@ -153,45 +153,40 @@
   },
   {
     "id": "D52",
-    "skill": "talos-engine",
+    "skill": "engine-choice",
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "A skill se dizia conferida na fonte oficial, mas só leu três sites de notícia, por busca.",
-    "correcao": "O selo passou a conhecimento, e a abertura diz de onde vêm as informações.",
+    "correcao": "A skill talos-engine foi apagada em 30/12/2026. Ficou um parágrafo em engine-choice, que diz que as informações vêm de reportagens lidas por busca.",
     "testes": [
       {
         "tipo": "texto",
         "arquivo": "SKILL.md",
         "tem": [
-          "forja-verificacao: conhecimento\\n",
-          "o site oficial e os termos não foram abertos"
+          "\\*\\*Talos\\*\\*[^\\n]*consultadas por busca em 27/12/2026, sem abrir o site oficial"
         ],
         "naoTem": [
-          "forja-verificacao: [^\\n]*fonte"
+          "`talos-engine`"
         ]
       }
     ]
   },
   {
     "id": "D53",
-    "skill": "talos-engine",
+    "skill": "engine-choice",
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "Os comandos chamavam um arquivo de teste que não existe no repositório, e as medidas feitas com ele não podiam ser repetidas.",
-    "correcao": "A referência e as medidas saíram. O que ficou pode ser repetido com o comando citado ou com o teste de godot-workflow.",
+    "correcao": "A skill foi apagada. A receita de rodar muitas partidas com semente ficou em godot-workflow, sem citar arquivo que não existe.",
     "testes": [
       {
         "tipo": "texto",
-        "arquivo": "SKILL.md",
+        "arquivo": "/plugins/forja-engines/skills/godot-workflow/SKILL.md",
         "tem": [
-          "--script <seu_teste\\.gd>",
-          "`demo/teste\\.gd` de `godot-workflow`"
+          "passe a semente depois de `--`[^\\n]*abra um processo por semente"
         ],
         "naoTem": [
-          "simular\\.gd",
-          "0,46 s",
-          "0,58 s",
-          "`automated-playtest` mostra como montá-lo"
+          "simular\\.gd"
         ]
       }
     ]

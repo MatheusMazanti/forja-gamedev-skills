@@ -9,15 +9,15 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | Etapa | Situação |
 |---|---|
 | 1. Corrigir o que está errado | **pronta** em 30/12/2026 (commits `6cc50d5`, `4486df8`, `34db6da`; CI passou) |
-| 2. Fazer os testes provarem o que o texto ensina | **em andamento** |
-| 3. Abrir espaço para todas as engines | a fazer |
-| 4. Unity | a fazer |
+| 2. Fazer os testes provarem o que o texto ensina | feita (commit `383cd5f`); **revisão independente em andamento** |
+| 3. Abrir espaço para todas as engines | feita, falta a bateria final e a revisão |
+| 4. Unity | **em andamento**: bancada de C# pronta |
 | 5. O que falta para todo mundo | a fazer |
 | 6. Unreal | a fazer |
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** Etapa 2. A migração das skills parou no meio às 02:50 UTC de 30/12, porque o limite de uso de 5 horas acabou. Faltavam 37 itens de 267: são os erros que `python3 scripts/validar.py` mostra. Depois de zerar: revisão independente, bateria completa, CI na branch, commit. Já adiantado da Etapa 3: `docs/COMPLEMENTOS.md`. Guia dos agentes desta etapa: rascunho em `scratchpad/GUIA2.md` (some com a máquina; as regras estão em `docs/PADRAO-DE-SKILL.md`).
+**Agora:** (1) receber a revisão da Etapa 2 (workflow `forja-etapa2-revisar`) e consertar os achados. (2) Fechar a Etapa 3: bateria completa. (3) Etapa 4: a bancada de C# existe (`bancada/csharp.mjs`, assinaturas em `bancada/csharp/Assinaturas/`), e `character-controller` é o modelo: código em `demo/unity/*.cs`, testes em `*Testes.cs`, texto em `references/unity.md`, selo `unity`. Faltam: conferir as assinaturas na documentação (`bancada/csharp/conferir_api.py`), as outras 11 skills, `unity-workflow` nova (LTS atual é a 6.3; a Unity CLI substitui o MCP oficial) e o plugin `forja-unity`. Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 

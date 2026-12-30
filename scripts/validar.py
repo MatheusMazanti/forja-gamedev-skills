@@ -14,7 +14,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 from trechos import BLOCO, atualizar, ler_trechos, textos  # noqa: E402
 
 ORIGENS = {"reel", "complementar"}
-VERIFICACOES = {"demo", "script", "godot", "api", "fonte", "conhecimento"}
+VERIFICACOES = {"demo", "script", "godot", "api", "unity", "fonte", "conhecimento"}
 FONTES = {"turbo", "lag", "hover", "rally", "cinco-ferramentas", "sculta", "talos"}
 SECOES = ["Quando usar", "Peça assim", "Como fazer", "Verifique", "Armadilhas", "Skills vizinhas"]
 MAX_LINHAS = 260
@@ -146,6 +146,8 @@ def validar_prova(d, onde, verif, mutantes):
                         faixas = ler_trechos(fonte).get(trecho, ("", []))[1]
                         if faixas and not estragado(fonte, faixas, trocas.get((d.name, alvo), [])):
                             erro(onde, f"{nome}: nenhum mutante estraga o trecho {origem}, então nada prova que o teste depende dele (registre em bancada/mutantes/)")
+                elif origem and origem.split("#")[0].endswith(".cs") and TESTADO.search(re.sub(r"lógica foi testada", "", titulo)) or origem and origem.split("#")[0].endswith(".cs") and not (aviso_geral or AVISO.search(titulo + texto[:m.start()])):
+                    erro(onde, f"{nome}: C# compila e tem a lógica testada, mas não rodou no editor; diga 'não executado aqui; confirme na sua versão'")
                 elif origem == "bancada":
                     if not any(f"skill('{d.name}')" in t.read_text(encoding="utf-8") for t in (RAIZ / "bancada" / "testes").glob("*.mjs")):
                         erro(onde, f"{nome}: nenhum teste de bancada/testes/ lê e executa os blocos desta skill")
@@ -180,7 +182,7 @@ def validar_prova(d, onde, verif, mutantes):
             for x in medidas:
                 if x in MEDIDAS and not re.search(MEDIDAS[x], fonte):
                     erro(onde, f"{f} diz que mede {x}, mas não usa nenhuma chamada que meça isso")
-    for f in ["demo/teste.gd", "demo/teste_render.gd", *(f"scripts/{x.name}" for x in sorted((d / "scripts").glob("*")) if x.suffix in (".py", ".mjs"))]:
+    for f in ["demo/teste.gd", "demo/teste_render.gd", *(f"demo/unity/{x.name}" for x in sorted((d / "demo" / "unity").glob("*Testes.cs"))), *(f"scripts/{x.name}" for x in sorted((d / "scripts").glob("*")) if x.suffix in (".py", ".mjs"))]:
         if (d / f).is_file() and (d.name, f) not in testes:
             erro(onde, f"{f} não tem mutante: um teste vazio passaria (registre em bancada/mutantes/{d.parents[1].name}.json)")
 
@@ -221,6 +223,7 @@ def validar_skill(arq, nomes, mutantes):
         "demo": (d / "demo" / "demo.js").exists(),
         "godot": (d / "demo" / "teste.gd").exists() or (d / "demo" / "teste_render.gd").exists(),
         "api": (d / "demo" / "api.gd").exists(),
+        "unity": any((d / "demo" / "unity").glob("*Testes.cs")),
         "script": any((d / "scripts").glob("*.py")) or any((d / "scripts").glob("*.mjs")),
     }
     for tipo, existe in provas.items():
@@ -243,10 +246,12 @@ def validar_skill(arq, nomes, mutantes):
         if not (d / alvo).exists():
             erro(onde, f"link quebrado: {alvo}")
     # Arquivos de references/ e scripts/ só servem se a skill mandar o agente abri-los.
+    # O SKILL.md aponta as referências, e uma referência pode apontar o script ou o modelo que só interessa a ela.
+    referencias = "".join(x.read_text(encoding="utf-8") for x in textos(d)[1:])
     for sub in ("references", "scripts", "assets"):
         for f in (d / sub).glob("*") if (d / sub).exists() else []:
-            if f.is_file() and f.name not in corpo:
-                erro(onde, f"{sub}/{f.name} não é citado no SKILL.md")
+            if f.is_file() and f.name not in corpo and (sub == "references" or f.name not in referencias):
+                erro(onde, f"{sub}/{f.name} não é citado no SKILL.md" + ("" if sub == "references" else " nem em references/"))
     vizinhas = prosa.split("## Skills vizinhas")[-1] if "Skills vizinhas" in titulos else ""
     nao_e = re.search(r"\*\*Não é esta skill:\*\*(.*?)(?:\n\n|\Z)", prosa, re.S)
     for ref in re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)*)`", vizinhas + (nao_e.group(1) if nao_e else "")):

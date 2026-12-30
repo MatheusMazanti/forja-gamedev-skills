@@ -18,6 +18,17 @@ Os comandos e o código desta página não foram executados aqui: confirme na su
 
 **Não é esta skill:** ligar o agente ao editor aberto (`engine-mcp`); escolher engine (`engine-choice`).
 
+## O que fica com o plugin da Unity
+
+A Unity mantém um [plugin oficial para agentes](https://docs.unity.com/en-us/ai/unity-plugin/claude-code) (página aberta em 30/12/2026). Instale junto:
+
+```text
+/plugin marketplace add Unity-Technologies/unity-agent-plugin
+/plugin install unity@unity-agent-plugin
+```
+
+Ele cobre o que é da casa: pacotes, UI Toolkit e uGUI, URP, Shader Graph, compras, anúncios e serviços. A Forja cobre a técnica, os números e como provar. A licença dele é a Unity Companion License, que vale só para projetos que dependem da Unity.
+
 ## Peça assim
 
 > Projeto Unity **[6.3, URP]**. Implemente **[inventário]** em C#, com a lógica em classes comuns, sem `MonoBehaviour`, e testes em Edit Mode. Não edite `.unity`, `.prefab` nem `.meta` à mão: se precisar mudar a cena, escreva um script de editor com um item de menu que faça isso. Rode os testes em batchmode e mostre o resultado do XML.

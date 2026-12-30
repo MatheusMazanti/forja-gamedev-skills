@@ -10,7 +10,7 @@ A imagem acima saiu da própria biblioteca: uma cena, oito técnicas aplicadas e
 
 "Deixa realista" e "corrige o lag" não dizem nada a uma IA. "Soft shadows com sol a 25° e shadow map de 2048 cobrindo 36 m" diz tudo. Cada skill da Forja carrega o nome da técnica, um pedido pronto para copiar, os números de partida, o código e o jeito de provar que funcionou.
 
-São **89 skills em 14 plugins**. 68 têm código executado nos testes do repositório.
+São **88 skills em 14 plugins**. 68 têm código executado nos testes do repositório.
 
 ## Instalar
 
@@ -34,11 +34,13 @@ Depois instale só o que o projeto pede:
 | Som | `forja-audio` |
 | Publicando | `forja-lancamento` |
 
-Quer tudo? `/plugin install forja-completa@forja`. As descrições das 89 skills somam cerca de 12,7 mil tokens. O Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para essa lista e esconde as que não cabem. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto: em uma janela de 200 mil tokens, a lista inteira pede uns 7%.
+Quer tudo? `/plugin install forja-completa@forja`. As descrições das 88 skills somam cerca de 12,7 mil tokens. O Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para essa lista e esconde as que não cabem. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto: em uma janela de 200 mil tokens, a lista inteira pede uns 7%.
 
 ```json
 { "skillListingBudgetFraction": 0.07 }
 ```
+
+**Usa Unity, Unreal, Phaser, Roblox ou Blender?** Some o plugin oficial da sua engine: [docs/COMPLEMENTOS.md](docs/COMPLEMENTOS.md) traz o comando, a licença e o cuidado de cada um. A tabela do que a Forja cobre em cada engine está no fim do [catálogo](docs/CATALOGO.md).
 
 **Outros agentes** (Cursor, Codex, Gemini CLI): copie as pastas de `plugins/<plugin>/skills/` que quiser para a pasta de skills do agente.
 
@@ -66,7 +68,7 @@ Ou chame pelo nome:
 | **forja-nucleo** | roteador, tradução de pedido vago em técnica, escada visual, brief, marcos, ciclo do agente, memória do projeto |
 | **forja-design** | core loop, fases, dificuldade, economia, tutorial, HUD, narrativa, acessibilidade |
 | **forja-gameplay** | arquitetura, passo fixo, input, personagem, câmera, veículo, inimigos, combate, impacto, save, rede |
-| **forja-engines** | escolha de engine, fluxo em Godot, three.js, Unity e Unreal, avaliação da Talos |
+| **forja-engines** | escolha de engine, fluxo em Godot, three.js, Unity e Unreal |
 | **forja-ferramentas** | Jolt, Terrain3D, Effekseer, Voxel Tools, Recast, Sculta, MCP |
 | **forja-geometria** | malha de destaque, instancing, geração procedural, pipeline 3D, animação |
 | **forja-materiais** | ruído, normal, roughness, PBR, clear coat, subsurface, trim sheets |

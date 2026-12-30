@@ -3,7 +3,7 @@ name: character-controller
 description: Cria movimento de personagem com resposta boa, com pulo definido por altura e tempo, tolerância de borda, memória do botão e pulo variável, em um controlador 2D testado. Use quando o pulo flutua, o personagem escorrega, "cai antes de pular", gruda na parede, ou quando pedirem "movimento", "plataforma", "coyote time" ou "controle do personagem".
 metadata:
   forja-origem: complementar
-  forja-verificacao: godot
+  forja-verificacao: godot, script, unity
 ---
 
 # Character controller
@@ -35,56 +35,22 @@ O jogador não mede física, mede obediência. Bons controladores mentem a favor
 
 ## Código
 
-### Godot 4, 2D (testado em `demo/teste.gd`)
+O código fica em um arquivo por engine. Abra só o do seu projeto:
 
-O controlador completo está em [demo/jogador.gd](demo/jogador.gd). Correr e virar, com uma taxa para cada caso:
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Godot | [references/godot.md](references/godot.md) | executado, em 2D |
+| Navegador (Canvas, Phaser, three.js de lado) | [references/web.md](references/web.md) | executado, em 2D |
+| Unity, 2D e 3D | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+| Unreal | [references/unreal.md](references/unreal.md) | não executado aqui |
 
-```gdscript demo/jogador.gd#andar
-func _andar(dt: float) -> void:
-	var alvo := direcao * velocidade
-	if direcao * velocity.x < 0.0:
-		_virando = true # continua virando até a máxima do outro lado, senão a segunda metade usaria a taxa da arrancada
-	elif direcao == 0.0 or is_equal_approx(velocity.x, alvo):
-		_virando = false
-	var taxa := velocidade / tempo_ate_maxima
-	if direcao == 0.0:
-		taxa = velocidade / tempo_ate_parar
-	elif _virando:
-		taxa = 2.0 * velocidade / tempo_para_virar
-	velocity.x = move_toward(velocity.x, alvo, taxa * dt)
+Em qualquer uma, a conta é a mesma, e o passo que mais falta é o 3:
+
+```text
+g_subida = 2 × altura ÷ tempo_ate_topo²        v_pulo = g_subida × tempo_ate_topo
+g_queda  = 2 × altura ÷ tempo_de_queda²
+deslocamento do passo = (velocidade antes + velocidade depois) ÷ 2 × dt
 ```
-
-Pular e cair:
-
-```gdscript demo/jogador.gd#pular
-func _pular_e_cair(dt: float) -> void:
-	var g_subida := 2.0 * altura_pulo / (tempo_ate_topo * tempo_ate_topo)
-	var g_queda := 2.0 * altura_pulo / (tempo_de_queda * tempo_de_queda)
-	_borda = tolerancia_borda if is_on_floor() else _borda - dt
-	_botao -= dt
-	if is_on_floor():
-		_pulando = false
-	if _botao > 0.0 and _borda > 0.0:
-		velocity.y = -g_subida * tempo_ate_topo
-		_botao = 0.0 # sem isto, um aperto dá dois pulos embaixo de teto baixo
-		_borda = 0.0 # sem isto, apertar de novo logo depois dá um pulo duplo
-		_pulando = true
-	if _pulando and not segurando and velocity.y < 0.0: # só no pulo: a subida de um trampolim não é cortada
-		# Corta para a velocidade que ainda alcança a altura mínima.
-		velocity.y = maxf(velocity.y, -sqrt(2.0 * g_subida * altura_minima))
-	# Metade da gravidade antes de mover e metade depois: a altura sai igual em qualquer taxa de física.
-	var meio_passo := (g_subida if velocity.y < 0.0 else g_queda) * dt * 0.5
-	velocity.y = minf(velocity.y + meio_passo, queda_maxima)
-	move_and_slide()
-	if not is_on_floor():
-		velocity.y = minf(velocity.y + meio_passo, queda_maxima)
-```
-
-O teste joga sozinho: mede altura, subida, queda e toque curto a 30, 60 e 240 Hz, cronometra arrancada, virada e parada, pula depois de sair da borda, aperta antes de pousar e solta cedo. Depois aperta duas vezes seguidas, pula embaixo de teto baixo, cai de 4.000 px, sobe em um trampolim e anda sobre blocos soltos.
-
-### 3D
-
-Não executado aqui; confirme na sua versão. Use `CharacterBody3D` (Godot), `CharacterController` (Unity) ou `CharacterMovementComponent` (Unreal), com a mesma conta. No Godot e na Unity é o seu código que soma a gravidade: use as duas metades. Some: direção relativa à câmera, `floor_snap_length` para não quicar em rampa, degrau de até 30 cm e cápsula, nunca caixa.
 
 ## Valores de partida
 
@@ -100,20 +66,19 @@ Pontos de partida: ajuste jogando.
 
 ## Verifique
 
-- Meça o pulo no seu jogo: guarde `position.y` ao sair do chão e o menor valor até pousar. A diferença bate com a altura pedida, com 2% de margem, a 30, 60 e 240 Hz (`Engine.physics_ticks_per_second`).
+- Meça o pulo no seu jogo: guarde `position.y` ao sair do chão e o menor valor até pousar. A diferença bate com a altura pedida, com 2% de margem, a 30, 60 e 240 Hz de física.
 - Dê a alguém que nunca jogou e observe quantas vezes ele reclama do botão.
 - Ande rente a paredes, quinas e rampas por 2 minutos: não prende nem treme.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs character-controller`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs character-controller` e `node bancada/scripts.mjs character-controller`.
 
 ## Armadilhas
 
 - **Contador que sobra depois de pular.** Tolerância de borda que não zera vira pulo duplo: 96 px no lugar de 72. Memória do botão que não zera dá dois pulos com um aperto embaixo de teto baixo.
-- **Forma retangular presa em emenda de blocos.** Blocos alinhados não prendem no Godot 4.8. Basta um ficar 0,1 px mais alto que o vizinho, e o retângulo para ali. Uma cápsula de 16 px de largura passa por diferenças de até 2 px.
+- **Forma retangular prende em emenda de blocos** quando um fica um pouco mais alto que o vizinho. Use cápsula.
 - **Pulo mais baixo do que o pedido.** Somar a gravidade inteira antes de mover rouba altura, e mais em taxa baixa: com 72 px pedidos, medimos 65,5 px a 30 Hz, 68,8 a 60 Hz e 71,2 a 240 Hz. Com as duas metades, 72 px nas três.
 - **Virada com a taxa da arrancada** leva o dobro do tempo dela, e o personagem parece escorregar.
 - **Pulo que depende do FPS da tela:** veja `fixed-timestep`.
-- **`class_name` em projeto recém-criado** só vale depois de importar. Em teste, use `preload`.
 
 ## Skills vizinhas
 

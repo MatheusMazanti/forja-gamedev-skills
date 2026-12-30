@@ -62,7 +62,7 @@
     {
       "name": "forja-engines",
       "source": "./plugins/forja-engines",
-      "description": "Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity, Unreal e Talos.",
+      "description": "Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity e Unreal.",
       "category": "tecnica"
     },
     {

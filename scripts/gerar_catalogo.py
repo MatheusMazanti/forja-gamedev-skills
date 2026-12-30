@@ -16,7 +16,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 from validar import SEM_ENGINE, ler_frontmatter, secoes, sem_codigo  # noqa: E402
 from trechos import BLOCO, textos  # noqa: E402
 
-PROVA = {"demo": "demo", "godot": "Godot", "api": "só API", "script": "script", "fonte": "fonte", "conhecimento": "prática"}
+PROVA = {"demo": "demo", "godot": "Godot", "api": "só API", "unity": "C#", "script": "script", "fonte": "fonte", "conhecimento": "prática"}
 
 ENGINES = {"Godot": ({"gdscript", "gdshader"}, r"\bGodot\b"), "Web": ({"js", "mjs", "ts", "glsl"}, r"three\.js|\bPhaser\b|\bVite\b|Web Audio|navegador"),
            "Unity": ({"csharp", "cs", "hlsl"}, r"\bUnity\b"), "Unreal": ({"cpp"}, r"\bUnreal\b")}
@@ -60,7 +60,7 @@ def gerar():
         corpo.append("")
     topo = ["# Catálogo", "", "Arquivo gerado por `scripts/gerar_catalogo.py`. Não edite à mão.", "",
             f"{total} skills: {reels} vieram dos vídeos e {total - reels} completam a biblioteca. {provadas} têm código executado nos testes.", "",
-            "**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* mede o efeito em teste no Godot 4.8; *só API* confere que as propriedades existem no Godot 4.8, sem medir o efeito; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.", ""]
+            "**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* mede o efeito em teste no Godot 4.8; *só API* confere que as propriedades existem no Godot 4.8, sem medir o efeito; *C#* compila contra assinaturas da Unity e tem a lógica testada, sem rodar no editor; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.", ""]
     com = [(n, c) for n, c in por_engine if max(c.values()) >= 2]
     sem = [n for n, c in por_engine if max(c.values()) < 2]
     conta = " · ".join(f"{e}: {sum(c[e] == 4 for _, c in com)} executado, {sum(c[e] == 3 for _, c in com)} compila, {sum(c[e] == 2 for _, c in com)} código, {sum(c[e] == 1 for _, c in com)} orientação" for e in ENGINES)

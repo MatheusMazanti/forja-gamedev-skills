@@ -2,9 +2,9 @@
 
 Arquivo gerado por `scripts/gerar_catalogo.py`. Não edite à mão.
 
-89 skills: 39 vieram dos vídeos e 50 completam a biblioteca. 68 têm código executado nos testes.
+88 skills: 38 vieram dos vídeos e 50 completam a biblioteca. 68 têm código executado nos testes.
 
-**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* mede o efeito em teste no Godot 4.8; *só API* confere que as propriedades existem no Godot 4.8, sem medir o efeito; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.
+**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* mede o efeito em teste no Godot 4.8; *só API* confere que as propriedades existem no Godot 4.8, sem medir o efeito; *C#* compila contra assinaturas da Unity e tem a lógica testada, sem rodar no editor; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.
 
 ## forja-nucleo
 
@@ -115,13 +115,12 @@ Bibliotecas prontas: Jolt, Terrain3D, Effekseer, Voxel Tools, Recast, Sculta e c
 
 ## forja-engines
 
-Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity, Unreal e Talos.
+Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity e Unreal.
 
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`engine-choice`](../plugins/forja-engines/skills/engine-choice/SKILL.md) | Escolhe a engine ou biblioteca do jogo (Godot, Unity, Unreal, three.js, Phaser ou outra) pelo tipo de jogo, plataforma, licença e pelo quanto um agente consegue trabalhar nela. | complementar | prática |
 | [`godot-workflow`](../plugins/forja-engines/skills/godot-workflow/SKILL.md) | Mostra como um agente cria, roda e testa jogos no Godot 4 pela linha de comando, sem quebrar cenas e sem inventar API antiga. | complementar | Godot, fonte |
-| [`talos-engine`](../plugins/forja-engines/skills/talos-engine/SKILL.md) | Diz se vale adotar a Talos Engine, engine em Rust para agentes de IA, e como ter hoje em engines livres o que ela promete, com abertura rápida, simulação determinística e testes em paralelo. | vídeo: talos | prática |
 | [`threejs-workflow`](../plugins/forja-engines/skills/threejs-workflow/SKILL.md) | Mostra como um agente estrutura, roda e confere jogos three.js no navegador, com a API da versão instalada, laço de passo fixo, descarte de memória e captura por Playwright. | complementar | fonte |
 | [`unity-workflow`](../plugins/forja-engines/skills/unity-workflow/SKILL.md) | Orienta o agente em projetos Unity 6, com o que editar por texto, o que fazer pelo editor, testes em batchmode, cuidados com GUID e arquivos .meta. | complementar | prática, fonte |
 | [`unreal-workflow`](../plugins/forja-engines/skills/unreal-workflow/SKILL.md) | Orienta o agente em projetos Unreal Engine 5, com divisão entre C++ e Blueprint, macros de reflexão, testes por linha de comando e a integração oficial da Epic com agentes. | complementar | prática, fonte |
@@ -148,7 +147,7 @@ Sistemas de jogo: arquitetura, tempo fixo, input, personagem, câmera, veículo,
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`camera-systems`](../plugins/forja-gameplay/skills/camera-systems/SKILL.md) | Cria câmera que acompanha sem tremer nem enjoar, com zona morta, antecipação, amortecimento que não depende do FPS, colisão e FOV por velocidade. | complementar | script |
-| [`character-controller`](../plugins/forja-gameplay/skills/character-controller/SKILL.md) | Cria movimento de personagem com resposta boa, com pulo definido por altura e tempo, tolerância de borda, memória do botão e pulo variável, em um controlador 2D testado. | complementar | Godot |
+| [`character-controller`](../plugins/forja-gameplay/skills/character-controller/SKILL.md) | Cria movimento de personagem com resposta boa, com pulo definido por altura e tempo, tolerância de borda, memória do botão e pulo variável, em um controlador 2D testado. | complementar | Godot, script, C# |
 | [`combat-system`](../plugins/forja-gameplay/skills/combat-system/SKILL.md) | Estrutura combate com quadros de preparo, ativo e recuperação, dano, defesa e atordoamento, e traz um analisador que aponta golpe sem resposta ou dominante. | complementar | script |
 | [`enemy-ai`](../plugins/forja-gameplay/skills/enemy-ai/SKILL.md) | Cria inimigos que parecem espertos e são justos, com percepção gradual, aviso antes do golpe, vez de atacar em grupo e estados testados sem tela. | complementar | script |
 | [`fixed-timestep`](../plugins/forja-gameplay/skills/fixed-timestep/SKILL.md) | Faz o jogo se comportar igual a 30, 60 ou 144 FPS, com passo de simulação fixo, interpolação no desenho e proteção contra travadas. | complementar | script |
@@ -203,7 +202,7 @@ Calculada a partir dos blocos de código de cada skill:
 - orientação: diz o que fazer na engine, sem código;
 - vazio: nada sobre ela.
 
-Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado, 0 compila, 0 código, 3 orientação · Unity: 0 executado, 0 compila, 0 código, 42 orientação · Unreal: 0 executado, 0 compila, 0 código, 38 orientação.
+Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 49 executado, 0 compila, 0 código, 3 orientação · Unity: 0 executado, 1 compila, 0 código, 41 orientação · Unreal: 0 executado, 0 compila, 1 código, 37 orientação.
 
 | Skill | Godot | Web | Unity | Unreal |
 |---|---|---|---|---|
@@ -251,7 +250,7 @@ Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado,
 | `threejs-workflow` |  | **executado** |  |  |
 | `hud-ux` | **executado** |  | orientação | orientação |
 | `camera-systems` | orientação | **executado** | orientação | orientação |
-| `character-controller` | **executado** |  | orientação | orientação |
+| `character-controller` | **executado** | **executado** | **compila** | código |
 | `enemy-ai` |  | **executado** |  |  |
 | `fixed-timestep` | orientação | **executado** | orientação | orientação |
 | `game-architecture` |  | **executado** |  |  |
@@ -267,4 +266,4 @@ Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado,
 | `bug-hunting` |  | **executado** |  |  |
 | `web-publish` | orientação | **executado** | orientação |  |
 
-Sem código de engine, valem para qualquer uma: `forja`, `game-brief`, `name-the-technique`, `project-memory`, `vertical-slice`, `visual-upgrade-ladder`, `asset-pipeline-3d`, `pixel-art`, `tree-shaking`, `engine-mcp`, `sculta`, `engine-choice`, `talos-engine`, `unity-workflow`, `unreal-workflow`, `accessibility`, `core-loop`, `difficulty-balance`, `economy-progression`, `level-design`, `narrative-design`, `onboarding-tutorial`, `combat-system`, `human-playtest`, `visual-regression`, `asset-licensing`, `ci-builds`, `game-telemetry`, `steam-release`, `store-page-trailer`.
+Sem código de engine, valem para qualquer uma: `forja`, `game-brief`, `name-the-technique`, `project-memory`, `vertical-slice`, `visual-upgrade-ladder`, `asset-pipeline-3d`, `pixel-art`, `tree-shaking`, `engine-mcp`, `sculta`, `engine-choice`, `unity-workflow`, `unreal-workflow`, `accessibility`, `core-loop`, `difficulty-balance`, `economy-progression`, `level-design`, `narrative-design`, `onboarding-tutorial`, `combat-system`, `human-playtest`, `visual-regression`, `asset-licensing`, `ci-builds`, `game-telemetry`, `steam-release`, `store-page-trailer`.

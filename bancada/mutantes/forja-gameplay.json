@@ -1877,5 +1877,213 @@
         "para": "(m - 0.2) / 0.8"
       }
     ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "altura do pulo a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "(antes + p.vy) / 2 * dt",
+        "para": "p.vy * dt"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "tempo do pulo a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "gDesce = 2 * a.altura / a.queda ** 2",
+        "para": "gDesce = gSobe"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "altura do pulo curto a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "  if (p.pulando && !entrada.segura)",
+        "para": "  if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "tempo da virada a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "p.virando ? a.paraVirar / 2 : a.ateMaxima",
+        "para": "a.ateMaxima"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "tempo da virada a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "p.virando = true;",
+        "para": "p.virando = p.vx * alvo < 0 && false;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "tempo de arrancada e parada a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "!entrada.direcao ? a.ateParar : p.virando",
+        "para": "p.virando"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "tolerância de borda a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "p.tBorda = p.noChao ? a.borda : p.tBorda - dt;",
+        "para": "p.tBorda = p.noChao ? a.borda : 0;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "memória do botão a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "p.tBotao = entrada.apertou ? a.memoria : p.tBotao - dt;",
+        "para": "p.tBotao = entrada.apertou ? a.memoria : 0;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "pulos por aperto sob teto baixo a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "    p.tBotao = p.tBorda = 0;",
+        "para": "    p.tBorda = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "parede a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "p.x = dx > 0 ? b.x - largura : b.x + b.l;",
+        "para": "p.x = b.x - largura;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "altura do pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "return (antes + Velocidade) * 0.5f * dt;",
+        "para": "return Velocidade * dt;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "altura do pulo curto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "if (Pulando && !segurando)",
+        "para": "if (Pulando && altura < 0f)"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "tolerância de borda",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "noChao ? borda : tBorda - dt;",
+        "para": "noChao ? borda : 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "memória do botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "tBotao -= dt;",
+        "para": "tBotao = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "um aperto virou mais de um pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "tBotao = tBorda = 0f;",
+        "para": "tBorda = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "velocidade máxima de queda",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "-quedaMaxima);",
+        "para": "-999f);"
+      }
+    ]
   }
 ]

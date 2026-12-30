@@ -29,6 +29,8 @@ godot --headless --fixed-fps 60 --path . --script res://testes/t.gd # roda mais 
 godot --headless --path . --export-release "Web" build/index.html   # exige modelos de exportação da mesma versão
 ```
 
+Para testar muitas partidas, passe a semente depois de `--`, leia com `OS.get_cmdline_user_args()` e abra um processo por semente. No fim, imprima um resumo do estado: a mesma semente precisa dar o mesmo resumo. Sem `--fixed-fps`, 20 s de jogo levam 20 s.
+
 O Godot pode sair com código 0 mesmo com erro em script. Falhe também se a saída tiver `SCRIPT ERROR` ou `Parse Error`. O `--import` não acusa o script quebrado que nenhuma cena usa: passe cada um pelo `--check-only`.
 
 ## Como fazer

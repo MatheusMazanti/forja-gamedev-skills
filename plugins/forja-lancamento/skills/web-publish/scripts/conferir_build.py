@@ -10,6 +10,7 @@ import contextlib
 import fnmatch
 import gzip
 import io
+import os
 import posixpath
 import re
 import sys
@@ -120,9 +121,10 @@ def conferir(pasta, itch=False, inicial_mb=10, ignorar=()):
             if r.startswith("/"):
                 erros.append(f"{rel} usa caminho absoluto '{r}': quebra fora da raiz do domínio (no Vite, base: './')")
                 continue
-            alvo = (f.parent / unquote(r)).resolve()
+            # abspath, e não resolve(): no Windows, resolve() troca o nome pedido pelo do disco e esconde a maiúscula errada.
+            alvo = Path(os.path.abspath(f.parent / unquote(r)))
             try:
-                a = alvo.relative_to(pasta.resolve()).as_posix()
+                a = alvo.relative_to(os.path.abspath(pasta)).as_posix()
             except ValueError:
                 erros.append(f"{rel} aponta para fora da pasta: {r}")
                 continue

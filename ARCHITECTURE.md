@@ -44,7 +44,7 @@ docs/                             padrão de escrita, fontes, catálogo e defeit
 
 ### Vários plugins, não um só
 
-As descrições das 89 skills somam cerca de 12,7 mil tokens em toda sessão. O Claude Code reserva por padrão uma fração pequena do contexto para essa lista, e passa a esconder descrições quando ela estoura. Uma skill cuja descrição não aparece dificilmente é escolhida. Dividir por área deixa cada projeto carregar só o que usa: `forja-materiais` custa cerca de mil tokens.
+As descrições das 88 skills somam cerca de 12,7 mil tokens em toda sessão. O Claude Code reserva por padrão uma fração pequena do contexto para essa lista, e passa a esconder descrições quando ela estoura. Uma skill cuja descrição não aparece dificilmente é escolhida. Dividir por área deixa cada projeto carregar só o que usa: `forja-materiais` custa cerca de mil tokens.
 
 ### Pasta em português, skill com o termo da indústria
 

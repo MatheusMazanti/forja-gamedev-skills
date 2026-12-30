@@ -34,6 +34,8 @@ Consultado em 27/12/2026. Confira o repositório antes de instalar; este mercado
 | Blender | servidor do Blender Lab, relatado para o Blender 5.1 ou mais novo | `ahujasid/mcp-for-blender`, antes `blender-mcp` (GPL-3.0) |
 | Godot | não encontramos um oficial | `Coding-Solo/godot-mcp` (MIT), `hi-godot/godot-ai` |
 
+Para a Unity, o [plugin oficial para agentes](https://docs.unity.com/en-us/ai/unity-plugin/claude-code) (página aberta em 30/12/2026) é outra coisa: traz skills com a prática da Unity e não controla o editor. Serve mesmo sem MCP.
+
 Lemos os repositórios da Epic, da CoplayDev, do `mcp-for-blender` e do `godot-mcp`. Os demais vêm de resultados de busca, sem confirmação na página oficial.
 
 ## Como fazer

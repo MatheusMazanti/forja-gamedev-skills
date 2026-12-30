@@ -82,8 +82,8 @@ Faltava ao vídeo o passo zero: descobrir o gargalo. Virou `performance-triage`.
 | Com Sculta, o modelo barato vai de 4/6 a 6/6 | ◐ | está no README do projeto. Antes da correção eram 3/6; o 6/6 veio de um novo teste nas mesmas 6 peças | `sculta` |
 | Sculta é grátis | ◐ | sim, sob GPL-3.0: cuidado ao embutir no jogo | `sculta` |
 | 18 mil estrelas em 10 dias | não confirmada | | `sculta` |
-| Talos deixa agentes criarem e testarem jogos | ◐ | acesso por convite, código fechado, termos comerciais contraditórios nas reportagens | `talos-engine` |
-| Talos abre em 0,8 s | não verificada | o Godot sem janela abriu em 0,03 s (`godot --headless --quit`) | `talos-engine` |
+| Talos deixa agentes criarem e testarem jogos | ◐ | acesso por convite, código fechado, termos comerciais contraditórios nas reportagens | `engine-choice` |
+| Talos abre em 0,8 s | não verificada | o Godot sem janela abriu em 0,03 s (`godot --headless --quit`) | `engine-choice` |
 
 ## Outras consultas
 

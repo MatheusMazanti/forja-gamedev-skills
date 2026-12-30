@@ -127,7 +127,7 @@ export function passouNoGodot({ status, texto }) {
  *  Nos scripts, conta a mensagem do assert. O traceback também imprime a linha do código-fonte, que cita o caso mesmo quando o erro foi outro: essa não vale. */
 export function reprovouPeloCaso(tipo, texto, caso, fonte = '') {
   const doCodigo = new Set(fonte.split('\n').map((l) => l.trim()));
-  const marca = { demo: /✗/, godot: /FALHOU|ERROR:/, bancada: /^\s*(not ok|✖)/, script: /^(?!.*(✓|\bOK\b|\bok\b))/ }[tipo];
+  const marca = { demo: /✗/, godot: /FALHOU|ERROR:/, unity: /^(?!\s*Passed )/, bancada: /^\s*(not ok|✖)/, script: /^(?!.*(✓|\bOK\b|\bok\b))/ }[tipo];
   return texto.split('\n').some((l) => l.includes(caso) && marca.test(l) && !(tipo === 'script' && doCodigo.has(l.trim())));
 }
 

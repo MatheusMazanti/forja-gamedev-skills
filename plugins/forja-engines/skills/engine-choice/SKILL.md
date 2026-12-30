@@ -17,7 +17,7 @@ Godot e three.js foram executados e medidos aqui. O que esta página diz de Unit
 - Projeto novo, ou protótipo que vai virar projeto.
 - Dúvida sobre migrar.
 
-**Não é esta skill:** a engine já foi escolhida (vá ao fluxo dela: `godot-workflow`, `threejs-workflow`, `unity-workflow`, `unreal-workflow`); avaliar a Talos (`talos-engine`).
+**Não é esta skill:** a engine já foi escolhida (vá ao fluxo dela: `godot-workflow`, `threejs-workflow`, `unity-workflow`, `unreal-workflow`).
 
 ## Peça assim
 
@@ -47,6 +47,10 @@ Godot e three.js foram executados e medidos aqui. O que esta página diz de Unit
 Os tempos foram medidos em 29/12/2026, em Linux com 4 núcleos e sem placa de vídeo. Meça o ciclo da Unity e da Unreal no teste de 1 dia, com o seu projeto, antes de comparar.
 
 Os limites de faturamento de Unity e Unreal mudam. Leia a página oficial de preços no dia da decisão.
+
+## Outras engines
+
+- **Talos** (anunciada em 15/12/2026 como engine feita para agentes): não comece projeto nela. O acesso é por convite, o código é fechado e as reportagens se contradizem sobre preço e uso comercial ([AIGamer](https://www.aigamer.gg/news/talos-engine-rust-game-engine-ai-agents), [Gamemeca](https://www.gamemeca.com/en/view.php?gid=1785791); consultadas por busca em 27/12/2026, sem abrir o site oficial). O que ela promete, abrir rápido, simular sem janela e testar em paralelo, o Godot já faz hoje: veja `godot-workflow`. A documentação dela não é pública, então código da Talos escrito de memória é invenção.
 
 ## Como fazer
 
