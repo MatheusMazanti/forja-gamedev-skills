@@ -1261,7 +1261,7 @@
       {
         "arquivo": "scripts/dialogo.py",
         "de": "for c in nomes(s.get(\"se\"))]",
-        "para": "for c in [s.get(\"se\")] if c]"
+        "para": "for c in [(s.get(\"se\") or \"\").lstrip(\"!\")] if c]"
       }
     ]
   }
