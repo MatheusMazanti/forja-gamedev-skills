@@ -3,7 +3,7 @@ name: character-controller
 description: Cria movimento de personagem com resposta boa, com pulo definido por altura e tempo, tolerância de borda, memória do botão e pulo variável, em um controlador 2D testado. Use quando o pulo flutua, o personagem escorrega, "cai antes de pular", gruda na parede, ou quando pedirem "movimento", "plataforma", "coyote time" ou "controle do personagem".
 metadata:
   forja-origem: complementar
-  forja-verificacao: godot, script, unity
+  forja-verificacao: godot, script, unity, unreal
 ---
 
 # Character controller
@@ -42,7 +42,7 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 | Godot | [references/godot.md](references/godot.md) | executado, em 2D |
 | Navegador (Canvas, Phaser, three.js de lado) | [references/web.md](references/web.md) | executado, em 2D |
 | Unity, 2D e 3D | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
-| Unreal | [references/unreal.md](references/unreal.md) | não executado aqui |
+| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 
 Em qualquer uma, a conta é a mesma, e o passo que mais falta é o 3:
 

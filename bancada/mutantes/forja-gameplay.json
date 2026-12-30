@@ -3975,5 +3975,83 @@
         "para": "int(salvo.versao) > VERSAO + 1:"
       }
     ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloTestes.cpp",
+    "caso": "o pulo tem a altura pedida em qualquer taxa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDoPulo.h",
+        "de": "return 2.f * Altura / AteTopo; }",
+        "para": "return 1.8f * Altura / AteTopo; }"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloTestes.cpp",
+    "caso": "subir e cair levam 0,64 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDoPulo.h",
+        "de": "VelocidadeZ > 0.f ? AteTopo : Queda;",
+        "para": "AteTopo;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloTestes.cpp",
+    "caso": "soltar cedo dá o pulo mínimo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDoPulo.h",
+        "de": "FMath::Sqrt(2.f * GravidadeDe(1.f)",
+        "para": "FMath::Sqrt(1.f * GravidadeDe(1.f)"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloTestes.cpp",
+    "caso": "apertar de novo no ar deu pulo duplo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDoPulo.h",
+        "de": "const bool bPode = !bPulou && (",
+        "para": "const bool bPode = ("
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloTestes.cpp",
+    "caso": "0,14 s depois da borda não pula",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDoPulo.h",
+        "de": "TempoNoAr <= Borda",
+        "para": "TempoNoAr <= 2.f * Borda"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloTestes.cpp",
+    "caso": "apertar 0,08 s antes de pousar pula ao pousar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDoPulo.h",
+        "de": "TempoBotao = Memoria;",
+        "para": "TempoBotao = 0.02f;"
+      }
+    ]
   }
 ]

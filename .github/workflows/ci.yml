@@ -79,6 +79,19 @@ jobs:
       - run: python3 bancada/csharp/conferir_api.py
       - run: node bancada/csharp.mjs --todas
       - run: node --test bancada/testes/csharp.test.mjs
+  cpp: # o C++ das skills compila contra as assinaturas da Unreal, e a lógica passa nos testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: clang++ --version || sudo apt-get install -y clang
+      - run: python3 bancada/cpp/conferir_api.py
+      - run: node bancada/cpp.mjs --todas
+      - run: node bancada/cpp.mjs --todas --mutante
+      - run: node --test bancada/testes/cpp.test.mjs
   blender: # os scripts que usam o Blender rodam no pacote bpy
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -16,7 +16,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 from validar import SEM_ENGINE, ler_frontmatter, secoes  # noqa: E402
 from trechos import ler_blocos, sem_codigo, textos  # noqa: E402
 
-PROVA = {"demo": "demo", "godot": "Godot", "api": "só API", "unity": "C#", "script": "script", "fonte": "fonte", "conhecimento": "prática"}
+PROVA = {"demo": "demo", "godot": "Godot", "api": "só API", "unity": "C#", "unreal": "C++", "script": "script", "fonte": "fonte", "conhecimento": "prática"}
 
 ENGINES = {"Godot": ({"gdscript", "gdshader"}, r"\bGodot\b"), "Web": ({"js", "mjs", "ts", "glsl"}, r"three\.js|\bPhaser\b|\bVite\b|Web Audio|navegador"),
            "Unity": ({"csharp", "cs", "hlsl"}, r"\bUnity\b"), "Unreal": ({"cpp"}, r"\bUnreal\b")}

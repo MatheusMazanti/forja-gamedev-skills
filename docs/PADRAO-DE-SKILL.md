@@ -18,6 +18,7 @@ plugins/<plugin>/skills/<nome-da-skill>/
 ├── demo/teste.gd         teste do código de Godot, sem janela (lógica, física, som, tempo)
 ├── demo/teste_render.gd  teste de Godot com janela (pixels, chamadas de desenho)
 ├── demo/unity/*.cs       C# de references/unity.md; *Testes.cs testa a lógica
+├── demo/unreal/*.h|*.cpp C++ de references/unreal.md; *Testes.cpp testa a lógica
 ├── demo/api.gd           confere só que a API existe, quando não dá para medir o efeito
 ├── demo/override.cfg     ajustes de projeto que o teste de Godot precisa
 ├── scripts/*.py|*.mjs    ferramentas que o agente executa; aceitam --teste
@@ -36,12 +37,12 @@ description: O que faz, em uma frase. Use quando <sintoma que a pessoa descreve>
 metadata:
   forja-origem: reel            # reel | complementar
   forja-fontes: turbo, rally    # só para origem reel
-  forja-verificacao: demo, godot # demo | godot | script | api | unity | fonte | conhecimento
+  forja-verificacao: demo, godot # demo | godot | script | api | unity | unreal | fonte | conhecimento
 ---
 ```
 
 - `description` tem de 120 a 500 caracteres. É a única parte que o agente vê antes de decidir abrir a skill. Coloque nela as palavras que a pessoa digita, inclusive as leigas ("tá travando", "parece de plástico"). Não use dois-pontos seguido de espaço: quebra o YAML.
-- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o teste reprova quando o código estraga. `api`: a propriedade ou a função existe no Godot 4.8, mas o efeito não foi medido (`demo/api.gd`). `unity`: o C# compila e a lógica foi testada, mas nada rodou no editor (`demo/unity/`). `fonte`: conferido no código, no repositório ou no pacote oficial, com link e data na mesma seção ("aberta em 29/12/2026"). `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
+- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o teste reprova quando o código estraga. `api`: a propriedade ou a função existe no Godot 4.8, mas o efeito não foi medido (`demo/api.gd`). `unity`: o C# compila e a lógica foi testada, mas nada rodou no editor (`demo/unity/`). `unreal`: o mesmo, com C++ (`demo/unreal/`). `fonte`: conferido no código, no repositório ou no pacote oficial, com link e data na mesma seção ("aberta em 29/12/2026"). `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
 
 ## Seções, nesta ordem
 
@@ -141,6 +142,15 @@ A Unity não roda na bancada, mas quase todo erro de agente aparece antes de abr
 - **Assinatura que falta** vai em `bancada/csharp/Assinaturas/`, no arquivo do assunto, escrita à mão a partir da documentação. Depois rode `python3 bancada/csharp/conferir_api.py --abrir`, que procura cada nome na página oficial. O que ficou obsoleto leva `[Obsolete]`, e usar reprova.
 - **C# 9 e .NET Standard 2.1**, como na Unity 6.
 - A conferência olha nomes, e não o comportamento. Por isso o texto continua com "não executado aqui; confirme na sua versão".
+
+## C++ para a Unreal
+
+`node bancada/cpp.mjs <skill>` faz pela Unreal o que a bancada de C# faz pela Unity, com as mesmas regras: conta separada da classe de jogo, texto com "não executado aqui; confirme na sua versão".
+
+- **A lógica fica em `struct` ou classe comum**, que só inclui `CoreMinimal.h`. `FMath`, `FVector`, `TArray` e `FRandomStream` funcionam na bancada, como na engine. O `AActor` ou o componente fica fino.
+- **`demo/unreal/*Testes.cpp`** usa `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, o formato da engine: o mesmo arquivo roda no *Session Frontend*.
+- **Um mini-UHT lê as macros** e reprova o que o UHT, a coleta de lixo ou a replicação cobrariam depois: `GENERATED_BODY()` ausente, `.generated.h` fora do fim, ponteiro sem `UPROPERTY()`, RPC sem `Reliable`, variável replicada sem `DOREPLIFETIME`.
+- **Assinatura que falta** vai em `bancada/cpp/Assinaturas/`, no caminho do `#include` de verdade, com `// doc: Runtime/Engine/AActor` na linha do tipo. Depois rode `python3 bancada/cpp/conferir_api.py --abrir`.
 
 ## Scripts
 

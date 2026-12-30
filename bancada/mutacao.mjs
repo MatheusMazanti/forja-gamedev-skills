@@ -7,7 +7,7 @@ import { join, relative, sep } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { RAIZ, BANCADA, listarSkills, emParalelo, rodar, reprovouPeloCaso, interpretador, pastaTemporaria, apagarPasta } from './comum.mjs';
 
-export const EXECUTAVEIS = { script: 'scripts.mjs', godot: 'godot.mjs', demo: 'visual.mjs', unity: 'csharp.mjs', bancada: null };
+export const EXECUTAVEIS = { script: 'scripts.mjs', godot: 'godot.mjs', demo: 'visual.mjs', unity: 'csharp.mjs', unreal: 'cpp.mjs', bancada: null };
 const skills = new Map(listarSkills().map((s) => [s.nome, s]));
 
 /** Caminho do arquivo de um teste. Começando com "/", conta da raiz do repositório; senão, da pasta da skill. */

@@ -14,7 +14,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 from trechos import atualizar, ler_blocos, ler_trechos, sem_codigo, textos  # noqa: E402
 
 ORIGENS = {"reel", "complementar"}
-VERIFICACOES = {"demo", "script", "godot", "api", "unity", "fonte", "conhecimento"}
+VERIFICACOES = {"demo", "script", "godot", "api", "unity", "unreal", "fonte", "conhecimento"}
 FONTES = {"turbo", "lag", "hover", "rally", "cinco-ferramentas", "sculta", "talos"}
 SECOES = ["Quando usar", "Peça assim", "Como fazer", "Verifique", "Armadilhas", "Skills vizinhas"]
 MAX_LINHAS = 260
@@ -108,12 +108,12 @@ def secoes(corpo):
 
 def faixa_do_teste(nome, texto):
     """Linhas que são o teste, e não o código ensinado. Estragar o próprio teste não prova nada sobre o código."""
-    if nome.endswith((".gd", "Testes.cs")):
+    if nome.endswith((".gd", "Testes.cs", "Testes.cpp")):
         try:
             publicadas = {n for _, faixas in ler_trechos(texto).values() for a, b in faixas for n in range(a, b + 1)}
         except ValueError:
             publicadas = set()
-        return {n for n in range(1, texto.count("\n") + 2) if n not in publicadas} if re.search(r"(?:^|/)(?:teste|teste_render)\.gd$|Testes\.cs$", nome) else set()
+        return {n for n in range(1, texto.count("\n") + 2) if n not in publicadas} if re.search(r"(?:^|/)(?:teste|teste_render)\.gd$|Testes\.(?:cs|cpp)$", nome) else set()
     linhas, dentro, saida = texto.split("\n"), False, set()
     for n, linha in enumerate(linhas, 1):
         if re.match(r"(?:export )?(?:async )?(?:def|function) (?:testar|autoteste|teste)\b", linha):
@@ -188,11 +188,12 @@ def validar_prova(d, onde, verif, mutantes):
                     if alvo.endswith("api.gd"):
                         if diz_testado(titulo) or "API" not in titulo:
                             erro(onde, f"{nome}: código de api.gd não foi testado; o título precisa dizer que só a API foi conferida")
-                    elif extensao == ".cs":
-                        if not alvo.startswith("demo/unity/"):
-                            erro(onde, f"{nome}: C# publicado precisa ficar em demo/unity/, que a bancada compila")
+                    elif extensao in (".cs", ".cpp", ".h"):
+                        casa = "demo/unity/" if extensao == ".cs" else "demo/unreal/"
+                        if not alvo.startswith(casa):
+                            erro(onde, f"{nome}: código {extensao} publicado precisa ficar em {casa}, que a bancada compila")
                         if diz_testado(titulo) or not (aviso_geral or AVISO.search(antes)):
-                            erro(onde, f"{nome}: C# compila e tem a lógica testada, mas não rodou no editor; diga 'não executado aqui; confirme na sua versão'")
+                            erro(onde, f"{nome}: o código compila e tem a lógica testada, mas não rodou no editor; diga 'não executado aqui; confirme na sua versão'")
                     elif extensao not in (".js", ".mjs") and (d / alvo).is_file():  # o JavaScript é conferido pela cobertura, na bancada
                         try:
                             faixas = ler_trechos((d / alvo).read_text(encoding="utf-8")).get(trecho, ("", []))[1]
@@ -246,7 +247,7 @@ def validar_prova(d, onde, verif, mutantes):
             for x in medidas:
                 if x in MEDIDAS and not re.search(MEDIDAS[x], codigo):
                     erro(onde, f"{f} diz que mede {x}, mas não usa nenhuma chamada que meça isso")
-    for f in ["demo/teste.gd", "demo/teste_render.gd", *(f"demo/unity/{x.name}" for x in sorted((d / "demo" / "unity").glob("*Testes.cs"))),
+    for f in ["demo/teste.gd", "demo/teste_render.gd", *(f"demo/unity/{x.name}" for x in sorted((d / "demo" / "unity").glob("*Testes.cs"))), *(f"demo/unreal/{x.name}" for x in sorted((d / "demo" / "unreal").glob("*Testes.cpp"))),
               *(f"scripts/{x.name}" for x in sorted((d / "scripts").glob("*")) if x.suffix in (".py", ".mjs"))]:
         if (d / f).is_file() and not validos.get(f):
             erro(onde, f"{f} não tem mutante no código ensinado: um teste vazio passaria (registre em bancada/mutantes/{d.parents[1].name}.json)")
@@ -289,6 +290,7 @@ def validar_skill(arq, nomes, mutantes):
         "godot": (d / "demo" / "teste.gd").exists() or (d / "demo" / "teste_render.gd").exists(),
         "api": (d / "demo" / "api.gd").exists(),
         "unity": any((d / "demo" / "unity").glob("*Testes.cs")),
+        "unreal": any((d / "demo" / "unreal").glob("*Testes.cpp")),
         "script": any((d / "scripts").glob("*.py")) or any((d / "scripts").glob("*.mjs")),
     }
     for tipo, existe in provas.items():
