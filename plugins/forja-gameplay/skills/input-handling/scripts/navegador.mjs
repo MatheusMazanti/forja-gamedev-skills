@@ -39,7 +39,7 @@ const TECLAS = { Space: [' ', 32, ' '], Enter: ['Enter', 13, '\r'], Escape: ['Es
 /** Abre a página como um celular (largura e altura em pixels de CSS). Os eventos saem do próprio navegador, com o comportamento padrão que eles têm. */
 export async function abrir(url, { largura = 800, altura = 400 } = {}) {
   const perfil = mkdtempSync(join(tmpdir(), 'forja-navegador-'));
-  const args = ['--headless', '--remote-debugging-pipe', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-gpu', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'];
+  const args = ['--headless', '--remote-debugging-pipe', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-gpu', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'];   // no Linux, o Chromium baixado não abre com o sandbox em muita máquina. Abra só o seu jogo
   const chrome = spawn(acharNavegador(), args, { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] }), [, , , vai, vem] = chrome.stdio;
   const esperas = new Map(), erros = []; let n = 0, resto = '', sessao, carregou;
   process.on('exit', () => chrome.kill('SIGKILL'));                    // o teste caiu no meio: não deixa um Chromium para trás
@@ -159,9 +159,9 @@ async function jogar(p, certo) {
   certo(!fora && await segura('direita'), 'o dedo que saiu do botão continuou apertando, ou não apertou de novo ao voltar'); await p.dedos();
   // Jogo visto de cima: a metade esquerda vira analógico.
   await p.ler(`toque.firstElementChild.dataset.acao = 'mover', 0`);
-  await p.dedos([1, 100, 200]); await p.dedos([1, 100 + 56 * 0.6, 200]); const lado = await p.ler('jogo.entrada.direcao()');
+  await p.dedos([1, 100, 200]); await p.dedos([1, 100 + 56 * 0.6, 200]); const meio = await p.ler('jogo.entrada.direcao()');
   await p.dedos([1, 100, 200 - 56 * 3]); const cima = await p.ler('jogo.entrada.direcao()'); await p.dedos(); const solto = await p.ler('jogo.entrada.direcao()');
-  certo(Math.abs(lado[0] - 0.5) < 0.03 && Math.abs(cima[1] + 1) < 1e-6 && !solto[0] && !solto[1], `o analógico que nasce no dedo saiu errado: ${JSON.stringify([lado, cima, solto])}`);
+  certo(Math.abs(meio[0] - 0.5) < 0.03 && Math.abs(cima[1] + 1) < 1e-6 && !solto[0] && !solto[1], `o analógico que nasce no dedo saiu errado: ${JSON.stringify([meio, cima, solto])}`);
   await p.pedir('Emulation.setTouchEmulationEnabled', { enabled: false });
   certo(await p.ler('getComputedStyle(toque).display') === 'none', 'os botões de toque aparecem no computador sem tela de toque');
 

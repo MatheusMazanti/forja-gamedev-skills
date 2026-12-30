@@ -323,5 +323,67 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N08",
+    "skill": "game-architecture",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O índice mandava quem só tem um index.html abrir game-architecture com references/web.md, e esse arquivo não existia.",
+    "correcao": "references/web.md existe e explica um jogo web 2D pequeno e completo, em assets/web-2d, que scripts/comecar.mjs copia inteiro.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "references/web.md",
+        "tem": [
+          "assets/web-2d",
+          "node scripts/comecar\\.mjs"
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/comecar.mjs",
+        "caso": "não existe na pasta do jogo, ou é caminho absoluto",
+        "desfazer": [
+          {
+            "arquivo": "assets/web-2d/index.html",
+            "de": "src=\"src/principal.js\"",
+            "para": "src=\"/src/principal.js\""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N09",
+    "skill": "save-system",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A referência da web dizia que não foi executada e não trazia código: o agente escrevia JSON.parse direto, que deixa a tela preta em site que bloqueia, com save cortado e sem espaço.",
+    "correcao": "A classe Guarda, testada em Node e no Chromium com o localStorage de verdade: versão, migração, conferência dos campos, cópia, bloqueio, falta de espaço e duas abas.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "references/web.md",
+        "tem": [
+          "\\*\\*Prova:\\*\\* executado"
+        ],
+        "naoTem": [
+          "\\*\\*Prova:\\*\\* não executado"
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/guarda.mjs",
+        "caso": "uma aba apagou o recorde da outra",
+        "desfazer": [
+          {
+            "arquivo": "scripts/guarda.mjs",
+            "de": "if (this.abrir(this.chave).texto !== this.visto) this.ler();",
+            "para": ""
+          }
+        ]
+      }
+    ]
   }
 ]

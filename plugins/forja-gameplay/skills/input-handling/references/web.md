@@ -1,6 +1,6 @@
 # Input handling no navegador
 
-**Prova:** executado no Chromium 159, em `scripts/navegador.mjs --teste` (tecla, clique e dedo mandados pelo próprio navegador, com o jogo rodando), e em Node, em `scripts/entrada.mjs --teste` (a conta). O controle do teste é um objeto no formato que a página lê: o Chromium não simula um.
+**Prova:** executado no Chromium 159, em `scripts/navegador.mjs --teste` (tecla, clique e dedo mandados pelo próprio navegador, com o jogo rodando), e em Node, em `scripts/entrada.mjs --teste` (a conta). O controle do teste é um objeto no formato que a página lê, porque o protocolo de teste do Chromium não tem como simular um.
 
 ## O código (testado em `scripts/navegador.mjs` e `scripts/entrada.mjs`)
 
@@ -18,7 +18,7 @@ const semMenu = () => !document.activeElement?.matches('button, input, select, t
 export class Entrada {
   /** livre(): true quando a entrada é do jogo, e não de um menu. Sozinha, ela olha se o foco está em um botão. Com a game-ui, passe () => ui.pilha.livre. */
   constructor(guardar = 7, { acoes = ACOES, livre = semMenu } = {}) {   // 7 passos são 0,12 s a 60 por segundo
-    Object.assign(this, { guardar, acoes, livre, agora: 0, seguradas: new Map(), apertos: new Map(), vara: {}, vetor: [0, 0], aparelho: 'teclado' });
+    Object.assign(this, { guardar, acoes, livre, agora: 0, seguradas: new Map(), apertos: new Map(), alavanca: {}, vetor: [0, 0], aparelho: 'teclado' });
   }
   ligar(janela) {
     janela.addEventListener('keydown', (e) => {
@@ -47,10 +47,10 @@ export class Entrada {
     const por = (e) => { const acao = embaixo(e); if (acao !== this.seguradas.get(nome(e))) this.apertar(nome(e), acao); };
     area.addEventListener('pointerdown', (e) => {
       e.preventDefault(); area.setPointerCapture(e.pointerId); por(e);             // capturado: levantar o dedo fora da área também avisa
-      if (embaixo(e) === 'mover') this.vara = { dedo: nome(e), x: e.clientX, y: e.clientY, vetor: [0, 0] };   // o analógico nasce onde o dedo encosta
+      if (embaixo(e) === 'mover') this.alavanca = { dedo: nome(e), x: e.clientX, y: e.clientY, vetor: [0, 0] };   // o analógico nasce onde o dedo encosta
     });
     area.addEventListener('pointermove', (e) => {
-      const v = this.vara;
+      const v = this.alavanca;
       if (v.dedo === nome(e)) v.vetor = analogico({ axes: [(e.clientX - v.x) / 56, (e.clientY - v.y) / 56] });   // 56 px do centro é o máximo
       else if (this.seguradas.has(nome(e))) por(e);
     });
@@ -78,7 +78,7 @@ export class Entrada {
   direcao() {
     const s = (a) => Number(this.segura(a)), x = s('direita') - s('esquerda'), y = s('baixo') - s('cima'), m = Math.hypot(x, y);
     if (m || !this.livre()) return [x / (m || 1), y / (m || 1)];
-    return this.seguradas.has(this.vara.dedo) ? this.vara.vetor : this.vetor;
+    return this.seguradas.has(this.alavanca.dedo) ? this.alavanca.vetor : this.vetor;
   }
   /** cod: a ação. Pergunte só quando ela puder acontecer: responder "sim" gasta o aperto. */
   consumir(cod) {
@@ -165,6 +165,7 @@ console.log(await p.ler('meuJogo.x'), p.erros); await p.fechar();
 
 - **`preventDefault` no Espaço mata o botão do menu.** Medido: com o foco em Jogar e outro código segurando o Espaço, zero cliques. Segure só durante o jogo.
 - **O aperto que fecha o menu vira pulo.** O jogo parado não conta passos, então o aperto guardado não envelhece. É `livre()` que o recusa.
+- **Botão do HUD clicado com o mouse fica com o foco,** e o Espaço passa a ser dele. Faça-o com `data-acao`, ou passe um `livre()` seu.
 - **`touch-action: none` na área de toque.** Sem isso, o dedo que sobe vira rolagem, o navegador manda `pointercancel` e o personagem para no meio da corrida.
 - **O segundo dedo não gera `click`.** Botão que precisa responder com outro dedo na tela, como o de pausa, escuta `pointerdown`. Aqui, basta o `data-acao`.
 - **Lugar do botão guardado no começo do jogo** fica errado quando a tela gira. Pergunte a cada evento, como em `embaixo()`.

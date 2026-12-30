@@ -87,7 +87,7 @@ Depois, `pulo(ctx)` toca na hora. Se o jogo tem um `GainNode` com o volume dos e
 export const sortear = (sorteio = Math.random, folga = 0.05) => 1 - folga + 2 * folga * sorteio();
 
 /** Som COM nota (moeda, acerto, combo): cada disparo seguido sobe um degrau da escala da música; depois de `pausa` segundos, recomeça.
- *  tonica: nota MIDI do tom da música. escala: pentatônica menor; se a música é em tom maior, [0, 2, 4, 7, 9]. Devolve hertz. */
+ *  tonica: nota MIDI do tom da música (81 é lá, 84 é dó). escala: pentatônica menor; se a música é em tom maior, [0, 2, 4, 7, 9]. Devolve hertz. */
 export function criarEscada({ tonica = 81, escala = [0, 3, 5, 7, 10], degraus = 8, pausa = 1.1 } = {}) {
   let i = 0, ultimo = -Infinity;
   return (agora) => {
@@ -143,7 +143,7 @@ Para tocar: `const laco = await criarLaco(ctx, musica, 2, tema)` na tela de carr
 
 ### Ruído
 
-Para ruído (tiro, explosão), preencha um `AudioBuffer` uma vez e toque com `AudioBufferSourceNode` por um filtro passa-baixa. 
+Para ruído (tiro, explosão), preencha um `AudioBuffer` uma vez e toque com `AudioBufferSourceNode` por um filtro passa-baixa.
 
 ## No Godot (testado em `demo/teste.gd`)
 

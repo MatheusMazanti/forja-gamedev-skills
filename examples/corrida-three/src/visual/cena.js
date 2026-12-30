@@ -28,7 +28,7 @@ export class Cena {
   qualidade(nivel, w = innerWidth, h = innerHeight) {
     const q = QUALIDADES[nivel]; this.nivel = nivel; this.camera.aspect = w / h; this.imagem.usar(q, w, h); ajustarSombra(this.sol, ...q.sombra);
     for (const l of this.mundo.lotes) l.count = Math.ceil(l.instanceMatrix.count * (l.userData.enfeite ? q.mato : 1)); // menos planta onde a placa é fraca
-    if (this.espelho) { this.scene.remove(this.espelho); this.espelho.dispose(); this.espelho = null; }
+    if (this.espelho) { this.scene.remove(this.espelho); this.espelho.geometry.dispose(); this.espelho.dispose(); this.espelho = null; }
     if (!q.espelho) return;
     const { x, y } = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.espelho = criarEspelho(this.scene, this.comuns, Math.round(x * q.espelho), Math.round(y * q.espelho)); this.espelho.getReflectionCamera(this.camera).layers.disable(1);

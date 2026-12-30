@@ -219,5 +219,51 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N10",
+    "skill": "tilemaps",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, o leitor só conhecia o #: letra trocada, linha torta e os objetos que a própria skill manda desenhar (P, o, F) sumiam calados. Na web, não havia leitor nem desenho.",
+    "correcao": "fase.gd confere o mapa, diz linha e coluna do erro, não monta fase pela metade e faz nascer a cena de cada letra. Na web, scripts/mapa.mjs lê e demo/pedacos.js desenha.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a letra desconhecida é dita, com linha e coluna",
+        "desfazer": [
+          {
+            "arquivo": "demo/fase.gd",
+            "de": "if linhas[y][x] not in [\"#\", \".\"] + letras:",
+            "para": "if false:"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o mapa com erro não monta uma fase pela metade",
+        "desfazer": [
+          {
+            "arquivo": "demo/fase.gd",
+            "de": "\t\treturn\n\tvar bloco",
+            "para": "\tvar bloco"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/mapa.mjs",
+        "caso": "a linha torta não foi dita",
+        "desfazer": [
+          {
+            "arquivo": "scripts/mapa.mjs",
+            "de": "if (l.length !== colunas) erros",
+            "para": "if (false) erros"
+          }
+        ]
+      }
+    ]
   }
 ]

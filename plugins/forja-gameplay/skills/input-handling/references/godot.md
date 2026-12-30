@@ -25,6 +25,8 @@ func pulou(no_chao: bool) -> bool: # chame uma vez por _physics_process, com is_
 	return no_chao and pulo.consumir()
 ```
 
+**Com o `jogador.gd` de `character-controller`, não use `pulou()`:** a memória de 0,12 s já está lá, junto com a borda. Chame `apertar_pulo()` quando `Input.is_action_just_pressed("pular")` e `soltar_pulo()` quando `is_action_just_released`, sem olhar o chão. O `BotaoGuardado` fica para o que ele não faz, como o ataque.
+
 Tela de controles, em qualquer nó dela. Quando o jogador clicar em uma linha, faça `esperando = &"pular"` (o nome da ação), e mostre `aviso` em um `Label`:
 
 ```gdscript demo/tela_controles.gd#tela
@@ -50,9 +52,9 @@ func _input(evento: InputEvent) -> void:
 - **Dois jogadores na mesma tela:** crie ações por jogador (`p1_pular`, `p2_pular`), cada uma com o `device` do seu controle (0 e 1). O remapeamento mantém esse `device`, e os dois podem usar o mesmo botão.
 - **Evento limpo:** `remapear()` recria o evento só com a posição da tecla. Guardar o evento como ele chegou prende a ação à letra e ao Shift daquele momento.
 - **Atalho com Ctrl, Shift ou Alt:** deixe fora da lista de remapeamento. A tela troca por uma tecla só, e quem tenta Ctrl+K grava o Ctrl, que chega primeiro. S e Ctrl+S não contam como conflito, mas no Godot apertar Ctrl+S aciona também a ação do S.
-- **Toque:** `add_child(Toque.new())` quando `DisplayServer.is_touchscreen_available()`. Usa o nó `VirtualJoystick`, que existe desde o Godot 4.7. Troque o disco pela sua imagem em `texture_normal`, e não apague a linha: sem textura, `TouchScreenButton` some da tela, e a área de toque vai para o canto dele, porque é a textura que a centraliza.
+- **Toque:** `add_child(Toque.new())` quando `DisplayServer.is_touchscreen_available()`. Usa o nó `VirtualJoystick`, que existe desde o Godot 4.7. Os dois se arrumam quando a tela gira, e o dedo que escorrega até o botão também aperta: é o `passby_press`, que vem desligado. Ligue-o em todo botão que você criar. Troque o disco pela sua imagem em `texture_normal`, e não apague a linha: sem textura, `TouchScreenButton` some da tela, e a área de toque vai para o canto dele, porque é a textura que a centraliza.
 
-O teste manda eventos pela fila de entrada da engine: o analógico em 0,12 dá zero e em 0,6 dá 0,5; apertar 6 passos antes de pousar dá um pulo só, e 7 passos antes, nenhum; o dedo leva o personagem para os quatro lados; dois dedos andam e pulam juntos; e o remapeamento para tecla, botão do mouse, botão do controle e gatilho é conferido em outro processo, duas vezes seguidas, como quem fecha e abre o jogo. `demo/teste_render.gd` abre uma janela, conta os pixels do botão e do analógico e confere que a área de toque passa do desenho.
+O teste manda eventos pela fila de entrada da engine: o analógico em 0,12 dá zero e em 0,6 dá 0,5; apertar 6 passos antes de pousar dá um pulo só, e 7 passos antes, nenhum; o dedo leva o personagem para os quatro lados; dois dedos andam e pulam juntos; o dedo entra e sai do botão escorregando; com a tela girada, os dois controles respondem no lugar novo; e o remapeamento para tecla, botão do mouse, botão do controle e gatilho é conferido em outro processo, duas vezes seguidas, como quem fecha e abre o jogo. `demo/teste_render.gd` abre uma janela, conta os pixels do botão e do analógico e confere que a área de toque passa do desenho.
 
 ## Só no Godot
 

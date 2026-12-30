@@ -80,8 +80,8 @@ try {
       await p.evaluate(() => { const j = window.__jogo; j.agir('continuar'); j.agir('idioma'); });
       const antes = await jogar(p, 0.1); for (let i = 0; i < 4;
         i++) await p.evaluate((q) => { const { cena, quadro } = window.__jogo; cena.qualidade(q); quadro(1 / 60); }, [0, 1, 0, 2][i]); const depois = await jogar(p, 0.1);
-      certo(depois.texturas <= antes.texturas && depois.geometrias <= antes.geometrias + 1, 'trocar de qualidade quatro vezes não deixa lixo na placa', `${antes.texturas} texturas antes, ${depois.texturas} depois`);
-      r = await p.evaluate(() => { const j = window.__jogo; j.bot(30 * 110, 1 / 30, 1); const salvo = JSON.parse(localStorage.getItem('lusco-fusco'));
+      certo(depois.texturas <= antes.texturas && depois.geometrias <= antes.geometrias + 1, 'trocar de qualidade quatro vezes não deixa lixo na placa', `${antes.texturas} texturas e ${antes.geometrias} malhas antes, ${depois.texturas} e ${depois.geometrias} depois`);
+      r = await p.evaluate(() => { const j = window.__jogo; j.bot(30 * 110); const salvo = JSON.parse(localStorage.getItem('lusco-fusco'));
           return { modo: j.estado().modo, voltas: j.estado().e.carros[0].voltas, tempo: salvo.volta?.tempo, pontos: salvo.volta?.traco.length,
             titulo: document.getElementById('resultado').textContent }; });
       certo(r.modo === 'fim' && r.voltas.length === 3 && r.tempo === Math.min(...r.voltas) && r.pontos > 400,

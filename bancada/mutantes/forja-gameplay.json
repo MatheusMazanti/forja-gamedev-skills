@@ -12218,565 +12218,6 @@
     ]
   },
   {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "pulou por baixo da plataforma vazada",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "const entrou = (b) => !b.vazada && toca(b)",
-        "para": "const entrou = (b) => toca(b)"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "pulou por baixo da plataforma vazada",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "if (b.vazada && pesAntes <= b.y + FIO && toca(b))",
-        "para": "if (b.vazada && toca(b) && dy > 99)"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "a plataforma vazada barrou quem vinha andando",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "for (const b of blocos) if (entrou(b)) { p.x",
-        "para": "for (const b of blocos) if (toca(b)) { p.x"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "caiu da plataforma vazada só com baixo",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "Boolean(entrada.baixo) && p.naVazada && p.tBotao > 0;",
-        "para": "Boolean(entrada.baixo) && p.naVazada;"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "baixo + pulo na plataforma vazada a",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "  if (dy > 0 && !p.descendo) for",
-        "para": "  if (dy > 0) for"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "baixo + pulo na plataforma vazada a",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "  if (p.descendo) p.tBorda = p.tBotao = 0;\n",
-        "para": ""
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "baixo + pulo no chão cheio deixou de pular",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "Boolean(entrada.baixo) && p.naVazada && p.tBotao > 0;",
-        "para": "Boolean(entrada.baixo) && p.noChao && p.tBotao > 0;"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "com um pé no bloco cheio e outro na vazada",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "if (b.vazada && pesAntes <= b.y + FIO && toca(b)) { p.y",
-        "para": "if (b.vazada && pesAntes <= b.y + FIO && (toca(b) || bateu.chao)) { p.y"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "a quina não deixou passar",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "{ p.x = s; if (!blocos.some(entrou)) return bateu; }",
-        "para": "{ p.x = s; }"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "a quina deixou passar demais",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": ".filter((s) => Math.abs(s - x) <= quina + FIO)",
-        "para": ""
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "não entrou pela fresta da largura do corpo",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "p.x < b.x + b.l - FIO && p.x + largura > b.x + FIO &&",
-        "para": "p.x <= b.x + b.l && p.x + largura >= b.x &&"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "script",
-    "arquivo": "scripts/plataforma.mjs",
-    "caso": "a quina devia escolher a mais perto",
-    "desfazer": [
-      {
-        "arquivo": "scripts/plataforma.mjs",
-        "de": "saidas.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))",
-        "para": "saidas.reverse()"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "baixo + pulo não desceu da plataforma vazada",
-    "desfazer": [
-      {
-        "arquivo": "demo/jogador.gd",
-        "de": "\tposition.y += DENTRO\n",
-        "para": "\tpass\n"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "baixo + pulo não desceu da plataforma vazada",
-    "desfazer": [
-      {
-        "arquivo": "demo/jogador.gd",
-        "de": "\t_descer_da_vazada()\n\tif _botao",
-        "para": "\tif _botao"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "com um pé no bloco cheio, baixo + pulo devia pular",
-    "desfazer": [
-      {
-        "arquivo": "demo/jogador.gd",
-        "de": "\tif test_move(global_transform.translated(Vector2(0, DENTRO)), Vector2.DOWN):\n\t\treturn\n",
-        "para": ""
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "caiu da plataforma vazada só com baixo",
-    "desfazer": [
-      {
-        "arquivo": "demo/jogador.gd",
-        "de": "if not (abaixado and _botao > 0.0 and is_on_floor()):",
-        "para": "if not (abaixado and is_on_floor()):"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "a quina parou o pulo",
-    "desfazer": [
-      {
-        "arquivo": "demo/jogador.gd",
-        "de": "\t_desviar_da_quina(dt)\n",
-        "para": ""
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "desviou de uma quina grande demais",
-    "desfazer": [
-      {
-        "arquivo": "demo/jogador.gd",
-        "de": "range(1, desvio_de_quina + 1)",
-        "para": "range(1, 8 + 1)"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "subindo rente à parede, a quina afastou o personagem",
-    "desfazer": [
-      {
-        "arquivo": "demo/jogador.gd",
-        "de": "if not test_move(global_transform.translated(anda), sobe): #",
-        "para": "if not test_move(global_transform, anda + sobe): #"
-      }
-    ]
-  },
-  {
-    "skill": "character-controller",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "correndo, a quina parou o pulo",
-    "desfazer": [
-      {
-        "arquivo": "demo/jogador.gd",
-        "de": "\tvar anda := Vector2(velocity.x * dt, 0)\n",
-        "para": "\tvar anda := Vector2.ZERO\n"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "a pé, a câmera em pixels enquadra diferente da em metros",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "morta = 0.02 }) {",
-        "para": "morta = 0.8 / tela }) {"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "a pé, metros que a câmera vai à frente do jogador",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": " + jogador.vx * tempo; //",
-        "para": "; //"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "em pixels, fração da tela que a câmera vai à frente de quem corre",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": " + jogador.vx * tempo; //",
-        "para": "; //"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "em pixels, fração da tela que a câmera vai à frente de quem corre",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "const max = frente * tela,",
-        "para": "const max = 3,"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "acompanhar() sem vmax não reclamou",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "if (!(tela > 0 && vmax > 0)) throw",
-        "para": "if (false) throw"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "mexeu a tela, a",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "noChao || caindo) {",
-        "para": "noChao || y !== cam.chao) {"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "a tela não subiu depois do pouso",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "  else if (noChao || caindo) {",
-        "para": "  else if (caindo) {"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "na queda longa, o pé saiu do lugar na tela",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "  else if (noChao || caindo) {",
-        "para": "  else if (noChao) {"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "na queda longa, o pé saiu do lugar na tela",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "caindo || voando ? jogador.vy * rapida : 0;",
-        "para": "0;"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "no trampolim, a cabeça saiu da tela",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "  if (voando) cam.chao = y + folga; ",
-        "para": "  if (voando) cam.chao += 0; "
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "o pé que treme ao pousar fez a câmera passar",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "if (y < cam.chao - 0.01 * tela)",
-        "para": "if (y < cam.chao)"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "a câmera mostrou o lado de fora da fase",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "Math.max(0, Math.min(v, Math.max(0, fim)))",
-        "para": "v"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "script",
-    "arquivo": "scripts/camera.mjs",
-    "caso": "a volta ao poste deslizou em vez de cortar",
-    "desfazer": [
-      {
-        "arquivo": "scripts/camera.mjs",
-        "de": "> 2 * vista.l) Object.assign",
-        "para": "> 1e9) Object.assign"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "a câmera andou com o personagem dentro da zona morta",
-    "desfazer": [
-      {
-        "arquivo": "demo/camera_de_lado.gd",
-        "de": "maxf(absf(falta) - morta * tela, 0.0)",
-        "para": "absf(falta)"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "fração da tela que a câmera vai à frente",
-    "desfazer": [
-      {
-        "arquivo": "demo/camera_de_lado.gd",
-        "de": " + alvo.velocity.x * tempo #",
-        "para": " #"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "o pulo mexeu a tela",
-    "desfazer": [
-      {
-        "arquivo": "demo/camera_de_lado.gd",
-        "de": "\t\t_chao = y\n\tvar junto",
-        "para": "\t_chao = y\n\tvar junto"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "na queda longa, o pé foi de",
-    "desfazer": [
-      {
-        "arquivo": "demo/camera_de_lado.gd",
-        "de": "\telif alvo.is_on_floor() or caindo:\n",
-        "para": "\telif alvo.is_on_floor():\n"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "na queda longa, o pé foi de",
-    "desfazer": [
-      {
-        "arquivo": "demo/camera_de_lado.gd",
-        "de": "if y < _chao - 0.01 * tela: #",
-        "para": "if y < _chao: #"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "no trampolim, a cabeça saiu da tela",
-    "desfazer": [
-      {
-        "arquivo": "demo/camera_de_lado.gd",
-        "de": "\t\t_chao = y + folga\n",
-        "para": "\t\tpass\n"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "godot",
-    "arquivo": "demo/teste.gd",
-    "caso": "depois do pouso 64 px acima, a tela subiu",
-    "desfazer": [
-      {
-        "arquivo": "demo/camera_de_lado.gd",
-        "de": "return Vector2(meta + (falta + anda) * cai,",
-        "para": "return Vector2(atual - falta * 0.01,"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "unity",
-    "arquivo": "demo/unity/CameraTestes.cs",
-    "caso": "fração da tela que a câmera mostra a mais à frente",
-    "desfazer": [
-      {
-        "arquivo": "demo/unity/SeguirDeLado.cs",
-        "de": "        meta += velocidadeX * tempo; //",
-        "para": "        //"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "unity",
-    "arquivo": "demo/unity/CinemachineTestes.cs",
-    "caso": "fração da tela que a Cinemachine mostra a mais à frente",
-    "desfazer": [
-      {
-        "arquivo": "demo/unity/CamerasCinemachine.cs",
-        "de": "=> amortecer + (fracao + zonaMorta / 2f) * tela / velocidade;",
-        "para": "=> 0.4f;"
-      }
-    ]
-  },
-  {
-    "skill": "camera-systems",
-    "tipo": "unreal",
-    "arquivo": "demo/unreal/CameraTestes.cpp",
-    "caso": "cm que a câmera vai à frente do jogador",
-    "desfazer": [
-      {
-        "arquivo": "demo/unreal/SeguirDeLado.h",
-        "de": "        Meta += Velocidade * Tempo; //",
-        "para": "        //"
-      }
-    ]
-  },
-  {
     "skill": "input-handling",
     "tipo": "script",
     "arquivo": "scripts/entrada.mjs",
@@ -13103,6 +12544,604 @@
         "arquivo": "demo/interface.js",
         "de": "    if (e.key === ' ') { e.preventDefault(); if (!e.repeat) this.ativo?.click(); }",
         "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o dedo que escorregou até o botão não pulou",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "pulo.passby_press = true",
+        "para": "pulo.passby_press = false"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com a tela girada, o botão de pulo ficou no lugar antigo",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "\tget_viewport().size_changed.connect(_arrumar)",
+        "para": "\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/navegador.mjs",
+    "caso": "a corrida de lado deveria ser cheia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "return Number(this.segura('direita')) - Number(this.segura('esquerda')) || this.direcao()[0];",
+        "para": "return this.direcao()[0];"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "pulou por baixo da plataforma vazada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "const entrou = (b) => !b.vazada && toca(b)",
+        "para": "const entrou = (b) => toca(b)"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "pulou por baixo da plataforma vazada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "if (b.vazada && pesAntes <= b.y + FIO && toca(b))",
+        "para": "if (b.vazada && toca(b) && dy > 99)"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "a plataforma vazada barrou quem vinha andando",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "for (const b of blocos) if (entrou(b)) { p.x",
+        "para": "for (const b of blocos) if (toca(b)) { p.x"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "caiu da plataforma vazada só com baixo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "Boolean(entrada.baixo) && p.naVazada && p.tBotao > 0;",
+        "para": "Boolean(entrada.baixo) && p.naVazada;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "baixo + pulo na plataforma vazada a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "  if (dy > 0 && !p.descendo) for",
+        "para": "  if (dy > 0) for"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "baixo + pulo na plataforma vazada a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "  if (p.descendo) p.tBorda = p.tBotao = 0;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "baixo + pulo no chão cheio deixou de pular",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "Boolean(entrada.baixo) && p.naVazada && p.tBotao > 0;",
+        "para": "Boolean(entrada.baixo) && p.noChao && p.tBotao > 0;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "com um pé no bloco cheio e outro na vazada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "if (b.vazada && pesAntes <= b.y + FIO && toca(b)) { p.y",
+        "para": "if (b.vazada && pesAntes <= b.y + FIO && (toca(b) || bateu.chao)) { p.y"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "a quina não deixou passar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "{ p.x = s; if (!blocos.some(entrou)) return bateu; }",
+        "para": "{ p.x = s; }"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "a quina deixou passar demais",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": ".filter((s) => Math.abs(s - x) <= quina + FIO)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "não entrou pela fresta da largura do corpo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "p.x < b.x + b.l - FIO && p.x + largura > b.x + FIO &&",
+        "para": "p.x <= b.x + b.l && p.x + largura >= b.x &&"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "a quina devia escolher a mais perto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "saidas.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))",
+        "para": "saidas.reverse()"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "baixo + pulo não desceu da plataforma vazada",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\tposition.y += DENTRO\n",
+        "para": "\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "baixo + pulo não desceu da plataforma vazada",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t_descer_da_vazada()\n\tif _botao",
+        "para": "\tif _botao"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com um pé no bloco cheio, baixo + pulo devia pular",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\tif test_move(global_transform.translated(Vector2(0, DENTRO)), Vector2.DOWN):\n\t\treturn\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "caiu da plataforma vazada só com baixo",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "if not (abaixado and _botao > 0.0 and is_on_floor()):",
+        "para": "if not (abaixado and is_on_floor()):"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a quina parou o pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t_desviar_da_quina(dt)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "desviou de uma quina grande demais",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "range(1, desvio_de_quina + 1)",
+        "para": "range(1, 8 + 1)"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "subindo rente à parede, a quina afastou o personagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "if not test_move(global_transform.translated(anda), sobe): #",
+        "para": "if not test_move(global_transform, anda + sobe): #"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "correndo, a quina parou o pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\tvar anda := Vector2(velocity.x * dt, 0)\n",
+        "para": "\tvar anda := Vector2.ZERO\n"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a pé, a câmera em pixels enquadra diferente da em metros",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "morta = 0.02 }) {",
+        "para": "morta = 0.8 / tela }) {"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a pé, metros que a câmera vai à frente do jogador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": " + jogador.vx * tempo; //",
+        "para": "; //"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "em pixels, fração da tela que a câmera vai à frente de quem corre",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "{ tela: vista.l, vmax });",
+        "para": "{ tela: 18, vmax });"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a pé, a câmera em pixels enquadra diferente da em metros",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "const max = frente * tela,",
+        "para": "const max = 3,"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "acompanhar() sem vmax não reclamou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "if (!(tela > 0 && vmax > 0)) throw",
+        "para": "if (false) throw"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "mexeu a tela, a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "noChao || caindo) {",
+        "para": "noChao || y !== cam.chao) {"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a tela não subiu depois do pouso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "  else if (noChao || caindo) {",
+        "para": "  else if (caindo) {"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "na queda longa, o pé saiu do lugar na tela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "  else if (noChao || caindo) {",
+        "para": "  else if (noChao) {"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "na queda longa, o pé saiu do lugar na tela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "caindo || voando ? jogador.vy * rapida : 0;",
+        "para": "0;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "no trampolim, a cabeça saiu da tela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "  if (voando) cam.chao = y + folga; ",
+        "para": "  if (voando) cam.chao += 0; "
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "o pé que treme ao pousar fez a câmera passar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "if (y < cam.chao - 0.01 * tela)",
+        "para": "if (y < cam.chao)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a câmera mostrou o lado de fora da fase",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "Math.max(0, Math.min(v, Math.max(0, fim)))",
+        "para": "v"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a volta ao poste deslizou em vez de cortar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "> 2 * vista.l) Object.assign",
+        "para": "> 1e9) Object.assign"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a câmera andou com o personagem dentro da zona morta",
+    "desfazer": [
+      {
+        "arquivo": "demo/camera_de_lado.gd",
+        "de": "maxf(absf(falta) - morta * tela, 0.0)",
+        "para": "absf(falta)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "fração da tela que a câmera vai à frente",
+    "desfazer": [
+      {
+        "arquivo": "demo/camera_de_lado.gd",
+        "de": " + alvo.velocity.x * tempo #",
+        "para": " #"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pulo mexeu a tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/camera_de_lado.gd",
+        "de": "\t\t_chao = y\n\tvar junto",
+        "para": "\t_chao = y\n\tvar junto"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na queda longa, o pé foi de",
+    "desfazer": [
+      {
+        "arquivo": "demo/camera_de_lado.gd",
+        "de": "\telif alvo.is_on_floor() or caindo:\n",
+        "para": "\telif alvo.is_on_floor():\n"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na queda longa, o pé foi de",
+    "desfazer": [
+      {
+        "arquivo": "demo/camera_de_lado.gd",
+        "de": "if y < _chao - 0.01 * tela: #",
+        "para": "if y < _chao: #"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "no trampolim, a cabeça saiu da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/camera_de_lado.gd",
+        "de": "\t\t_chao = y + folga\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois do pouso 64 px acima, a tela subiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/camera_de_lado.gd",
+        "de": "return Vector2(meta + (falta + anda) * cai,",
+        "para": "return Vector2(atual - falta * 0.01,"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "fração da tela que a câmera mostra a mais à frente",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SeguirDeLado.cs",
+        "de": "        meta += velocidadeX * tempo; //",
+        "para": "        //"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CinemachineTestes.cs",
+    "caso": "fração da tela que a Cinemachine mostra a mais à frente",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CamerasCinemachine.cs",
+        "de": "=> amortecer + (fracao + zonaMorta / 2f) * tela / velocidade;",
+        "para": "=> 0.4f;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "cm que a câmera vai à frente do jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/SeguirDeLado.h",
+        "de": "        Meta += Velocidade * Tempo; //",
+        "para": "        //"
       }
     ]
   }

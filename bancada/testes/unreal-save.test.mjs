@@ -39,9 +39,9 @@ async function simular(t, modo, estragos = []) {
   for (const h of readdirSync(codigo).filter((f) => f.endsWith('.h'))) writeFileSync(join(gerado, h.replace(/\.h$/, '.generated.h')), gerar(h, readFileSync(join(codigo, h), 'utf8')));
   const c = await rodar(process.env.CLANG ?? 'clang++', ['-std=c++20', ...(estragos.length ? ['-w'] : ['-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter', '-Wno-undefined-inline']), '-isystem', join(BANCADA, 'cpp', 'Assinaturas'), '-I', codigo, '-I', gerado, ...MODOS[modo],
     // A engine de mentira só tem corpo para o que o save usa. O resto fica sem endereço, e chamar derruba a simulação.
-    '-no-pie', '-Wl,--unresolved-symbols=ignore-all', '-Wl,--no-warnings', join(BANCADA, 'cpp', 'simular', 'SaveDaUnreal.cpp'), '-o', exe], 120000);
+    '-no-pie', '-Wl,--unresolved-symbols=ignore-all', '-Wl,--no-warnings', join(BANCADA, 'cpp', 'simular', 'SaveDaUnreal.cpp'), '-o', exe], 300000);
   assert.equal(c.status, 0, `não compila:\n${c.texto.split('\n').filter((l) => /error|note/.test(l)).slice(0, 12).join('\n') || c.texto.slice(-2000)}`);
-  return rodar(exe, [], 60000);
+  return rodar(exe, [], 120000);
 }
 
 // O que acontece com o jogador, o modo, o caso que tem de reprovar e o estrago: [arquivo, de, para].

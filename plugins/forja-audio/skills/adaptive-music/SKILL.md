@@ -52,7 +52,7 @@ revezar duas camadas, x de 0 a 1: ganho de quem sai = cos(x × 90°), de quem en
 
 Na troca, o trecho novo começa do início, no compasso, e o anterior some em uma batida. Todo loop precisa durar um número inteiro de compassos.
 
-**Engine que só repete o arquivo inteiro:** grave no arquivo a segunda volta sozinha, com a cauda já dobrada. Para 8 compassos a 120 BPM (16 s):
+**Engine que só repete o arquivo inteiro:** grave no arquivo a segunda volta sozinha, com a cauda já dobrada. O custo é a música começar com essa cauda por baixo. Para 8 compassos a 120 BPM (16 s):
 
 ```bash
 ffmpeg -i volta-e-cauda.wav -filter_complex "[0]asplit[a][b];[b]adelay=16000:all=1[c];[a][c]amix=inputs=2:normalize=0:duration=longest,atrim=16:32,asetpts=PTS-STARTPTS" laco.wav

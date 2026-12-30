@@ -23,7 +23,7 @@ func _init(titulo := "", veu := 0.72) -> void:
 		Gravura.quadro(self, Rect2(Vector2.ZERO, size).grow(-10), Color(Gravura.PAPEL, veu), 4)
 		Gravura.quadro(self, Rect2(Vector2.ZERO, size).grow(-17), Color(Gravura.PAPEL, veu * 0.6), 1.5))
 	if titulo:
-		texto(titulo, 34)
+		texto(titulo, 30)
 
 func texto(frase: String, tamanho := 20) -> Label:
 	var l := Label.new()

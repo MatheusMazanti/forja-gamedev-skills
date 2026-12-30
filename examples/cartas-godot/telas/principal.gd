@@ -91,7 +91,7 @@ func premio() -> void:
 	var t := TelaMenu.new("PREMIO", 0.8)
 	t.traduzir(t.texto("PREMIO_SUB"), {"vida": jornada.e.vida, "max": Peleja.dados.zefa.vida})
 	t.rimas(jornada.e.baralho)
-	t.cartas(jornada.e.ofertas, func(i): _seguir(jornada.pegar.bind(jornada.e.ofertas[i])), 0.78 if _luta.size.y < 560 else 1.0)
+	t.cartas(jornada.e.ofertas, func(i): _seguir(jornada.pegar.bind(jornada.e.ofertas[i])), 0.7 if _luta.size.y < 560 else 1.0)
 	t.traduzir(t.botao("CAFE", _seguir.bind(jornada.cafe)), {"n": Peleja.dados.zefa.cafe})
 	t.botao("ESQUECER", func():
 		var lista := TelaMenu.new("ESQUECER", 0.95)

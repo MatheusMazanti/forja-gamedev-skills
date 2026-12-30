@@ -201,7 +201,7 @@ jobs:
         working-directory: bancada
       - run: npx playwright install --with-deps chromium
         working-directory: bancada
-      - run: node --test bancada/testes/bancada.test.mjs bancada/testes/prova.test.mjs bancada/testes/build-navegador.test.mjs bancada/testes/phaser.test.mjs
+      - run: node --test bancada/testes/bancada.test.mjs bancada/testes/prova.test.mjs bancada/testes/build-navegador.test.mjs bancada/testes/phaser.test.mjs bancada/testes/web-2d.test.mjs
       - run: node bancada/defeitos.mjs --plugin bancada --desfazer
       - run: node bancada/defeitos.mjs D24 D137 --desfazer
       - run: node bancada/visual.mjs --todas

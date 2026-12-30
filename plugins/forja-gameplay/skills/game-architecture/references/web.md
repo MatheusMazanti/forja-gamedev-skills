@@ -1,6 +1,6 @@
 # O começo de um jogo web 2D, sem biblioteca
 
-**Prova:** executado no Chromium 159, em `demo/demo.js` (três telas, 30 a 144 quadros por segundo, toque, pausa, rotação, recorde), e em Node, em `scripts/comecar.mjs --teste`.
+**Prova:** executado no Chromium 159, em `demo/demo.js` (três telas, 30 a 144 quadros por segundo, toque, pausa, rotação, recorde), e em Node, em `scripts/comecar.mjs --teste`. `testes/navegador.mjs`, que vai junto na cópia, passou em 30/12/2026 com teclado, dois dedos e o bloqueio de som ligado.
 
 Um jogo pequeno e completo em módulos, sem instalar nada: título, partida, pausa, fim, som, recorde, teclado e toque. Copie tudo e troque a regra. Para muitos objetos com brilho e filtro, vá de `phaser-workflow`; para 3D, de `threejs-workflow`.
 

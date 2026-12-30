@@ -18,7 +18,7 @@ const saida = op.saida ?? join(BANCADA, 'saida');
 const alvo = selecionar(nomes, op, (s) => existsSync(join(s.dir, 'demo', 'demo.js')));
 if (!existsSync(join(BANCADA, 'node_modules', 'three'))) { console.error('Falta o three. Rode: npm --prefix bancada install'); process.exit(2); }
 
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.png': 'image/png', '.glb': 'model/gltf-binary' };
+const TIPOS = { '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.png': 'image/png', '.glb': 'model/gltf-binary' };
 const servidor = createServer(async (req, res) => {
   try {
     const caminho = normalize(join(RAIZ, decodeURIComponent(new URL(req.url, 'http://x').pathname)));

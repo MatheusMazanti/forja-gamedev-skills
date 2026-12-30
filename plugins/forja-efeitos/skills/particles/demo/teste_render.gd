@@ -191,9 +191,14 @@ func em_2d() -> void: # as receitas de um jogo 2D, congeladas 0,1 s depois de ca
 		p.visible = true
 		p.speed_scale = 1.0
 		p.emitting = false
-	for i in 5: # uma moeda atrás da outra: a quinta usa de novo o primeiro emissor, que ainda está no ar
+	for i in 4:
 		e.soltar(&"moeda", Vector2(70 + i * 120, 180))
 	congelar.call(0.1)
+	await fotografar()
+	e.soltar(&"moeda", Vector2(550, 180)) # a quinta usa de novo o primeiro emissor, que ainda está no ar
+	for p: CPUParticles2D in e.get_children():
+		if p.global_position.x == 550.0:
+			p.request_particles_process(0.1)
 	var quinta: Dictionary = await olhar_em.call(Vector2(550, 180), 50)
 	print("quinta moeda seguida: %d pixels" % quinta.n)
 	conferir("em 2D, o efeito novo aparece mesmo com todos os emissores ocupados", quinta.n > 60)

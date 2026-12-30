@@ -108,7 +108,7 @@ export function pecasDaPlataforma(l, a = 14, [sombra, cor, luz] = ['#d9791f', '#
 // fim: tocavel
 
 // trecho: heroi
-const COXA = 9, BOTA = 4.5, ABRE = 0.8; // px do quadril ao tornozelo, px da bota, e quanto a perna abre, em radianos
+const COXA = 9, BOTA = 4.5, ABRE = 0.8, QUADRIL = COXA + BOTA; // px do quadril ao tornozelo, px da bota, quanto a perna abre, em radianos, e a altura do quadril
 /** Quanto a fase anda por pixel de chão: em meia volta, o pé recua 2 × COXA × sen(ABRE) = 12,9 px. Com outro número, ele patina. */
 export const PASSADA = Math.PI / (2 * COXA * Math.sin(ABRE));
 
@@ -132,14 +132,15 @@ export function pintarHeroi(ctx, x, y, { lado = 1, ritmo = 0, fase = 0, noAr = f
   const desce = noAr ? 0 : COXA * (1 - Math.cos(giro)); // perna aberta é mais baixa: sem descer o corpo, o pé flutua
   [[P.perna, P.bota, giro, 0], [P.pernaTras, P.botaTras, -giro, Math.PI]].forEach(([perna, bota, g, meia], i) => {
     const ergue = noAr ? 4 - i * 2 : Math.max(0, Math.cos(fase + meia)) * 5 * ritmo; // o pé que vai para a frente sai do chão
-    perna.giro = g; perna.y = -COXA - BOTA + desce - ergue;
+    perna.giro = g; perna.y = desce - QUADRIL - ergue;
     bota.x = perna.x - Math.sin(g) * COXA; bota.y = perna.y + Math.cos(g) * COXA; bota.giro = noAr ? 0.3 : ergue * 0.08; // a sola fica paralela ao chão
   });
   P.braco.giro = P.mao.giro = noAr ? 1.9 : 0.1 - giro; P.bracoTras.giro = noAr ? -2.2 : giro - 0.1; // braço ao contrário da perna
   P.ponta.giro = Math.sin(t * 12) * 0.12 * Math.max(ritmo, +noAr) + (noAr ? vy * 0.7 : ritmo - 1.1); // parado, o cachecol cai; correndo, voa para trás
   P.olho.d = t % 3.4 < 0.12 ? FECHADO : ABERTO; P.brilho.cor = P.olho.d === ABERTO ? '#ffffff' : ESCURO; // pisca
-  P.corpo.y = P.cinto.y = desce - 13; P.gola.y = P.ponta.y = desce - 25 + respira; P.braco.y = P.mao.y = P.bracoTras.y = desce - 22 + respira;
-  P.capuz.y = P.rosto.y = P.olho.y = P.brilho.y = desce * 1.4 - 35 + respira; // a cabeça mexe um pouco mais que o corpo
+  const tronco = desce - QUADRIL; // tudo daqui para cima conta do quadril
+  P.corpo.y = P.cinto.y = tronco + 0.5; P.gola.y = P.ponta.y = tronco - 11.5 + respira; P.braco.y = P.mao.y = P.bracoTras.y = tronco - 8.5 + respira;
+  P.capuz.y = P.rosto.y = P.olho.y = P.brilho.y = tronco + desce * 0.4 - 21.5 + respira; // a cabeça mexe um pouco mais que o corpo
   ctx.save(); ctx.translate(x, y); ctx.scale(lado * mola.x, mola.y); ctx.rotate(noAr ? vy * 0.2 : 0);
   recorte(ctx, ORDEM, contorno);
   ctx.restore();

@@ -64,8 +64,9 @@ export class Risco {
     g.setAttribute('position', this.pos); g.setAttribute('forca', this.forca); g.setIndex(idx);
     this.malha = new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      vertexShader: 'attribute float forca; varying float f; void main(){ f = forca; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-      fragmentShader: `varying float f; void main(){ gl_FragColor = vec4(mix(vec3(2.4, .22, .05), vec3(4.6, 2.3, .7), f * f) * f * f, 1.);\n${FIM} }`,
+      vertexShader: /* glsl */`attribute float forca; varying float f, lado;
+        void main() { lado = float(gl_VertexID % 2) * 2. - 1.; vec4 v = viewMatrix * vec4(position, 1.); f = forca * smoothstep(1.5, 5., -v.z); gl_Position = projectionMatrix * v; }`,
+      fragmentShader: `varying float f, lado; void main(){ gl_FragColor = vec4(mix(vec3(2.4, .22, .05), vec3(4.6, 2.3, .7), f * f) * f * f * (1. - lado * lado), 1.);\n${FIM} }`, // some na borda e perto da câmera
     }));
     this.malha.frustumCulled = false; this.malha.renderOrder = 2; scene.add(this.malha);
   }

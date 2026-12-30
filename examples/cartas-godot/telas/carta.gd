@@ -69,7 +69,9 @@ func _process(dt: float) -> void:
 		if _peguei != Vector2.INF:
 			sobe = maxf(sobe, _peguei.y - get_local_mouse_position().y)
 	z_index = 1 if marcada else 0
-	var grande := maxf(escala * 1.06, 0.98) if marcada else escala # no celular, a carta marcada cresce até dar para ler
+	var grande := escala
+	if marcada: # no celular, a carta marcada na mão cresce até dar para ler
+		grande = escala * 1.06 if escala > 0.9 else 0.98 if alvo != Vector2.INF else escala * 1.2
 	_folha.scale = _folha.scale.lerp(Vector2.ONE * grande, perto)
 	_folha.position.y = lerpf(_folha.position.y, TAMANHO.y * (escala - 1) - sobe, perto)
 	_folha.rotation = lerpf(_folha.rotation, 0.0 if marcada else sin(Time.get_ticks_msec() * 0.0012 + position.x) * 0.012, perto)

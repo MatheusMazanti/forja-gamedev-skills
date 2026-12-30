@@ -124,10 +124,11 @@ func _tramar() -> void:
 	e.rima = RIMAS[sortear(e) % RIMAS.size()]
 	if dados.inimigos[e.qual].has("escuta"):
 		var vezes := {}
-		for v: Dictionary in e.versos.slice(1):
-			vezes[v.rima] = vezes.get(v.rima, 0) + 1
-			if v.rima != "" and vezes[v.rima] >= vezes.values().max():
-				e.rima = v.rima
+		for v: Dictionary in e.versos:
+			if v.carta != "" and v.rima != "": # só os dela, e nó não é rima
+				vezes[v.rima] = vezes.get(v.rima, 0) + 1
+				if vezes[v.rima] >= vezes.values().max():
+					e.rima = v.rima
 
 func _efeitos(faz: Array, ns: Array, quem: String, outro: String) -> void:
 	for k in faz.size():

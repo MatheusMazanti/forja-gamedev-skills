@@ -15,6 +15,7 @@ func _initialize() -> void:
 	var corridas := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args() else 500
 	textos()
 	previa()
+	escuta()
 	save()
 	for nome: String in FAIXAS:
 		corridas_de(nome, Callable(Robos, nome), corridas)
@@ -68,6 +69,19 @@ func previa() -> void:
 				p.passar()
 				erros += int(vida - p.e.zefa.vida != leva)
 	certo(erros == 0, "a prévia e o golpe dão o mesmo número")
+
+## O Cão canta na rima que Zefa mais usou no turno. O verso dele não conta.
+func escuta() -> void:
+	var certos := 0
+	for semente in 100:
+		var p := Peleja.nova(Peleja.dados.inimigos.size() - 1, Peleja.dados.baralho, 50, semente)
+		var usadas := []
+		while p.pode(0):
+			usadas.append(p.carta(p.e.mao[0]).rima)
+			p.jogar(0)
+		p.passar()
+		certos += int(Peleja.RIMAS.all(func(r): return usadas.count(p.e.rima) >= usadas.count(r)))
+	certo(certos == 100, "o Cão canta na rima mais usada (%d de 100)" % certos)
 
 ## Grava em arquivo no meio da luta, abre e continua: a corrida termina igual à que não parou.
 func save() -> void:

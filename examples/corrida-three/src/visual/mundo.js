@@ -119,7 +119,7 @@ export function criarMundo(scene, { ruidos, folha }) {
   const tufos = [
     ...espalhar(3600, 3600, () => ({ ...beira(MURO - 1.1, MURO + 5.5), y: -0.05, t: entre(0.6, 1.4) })),
     ...espalhar(2600, 2600, () => { const p = beira(13, 62); if (p.d > 12.5 && noLago(p.x, p.z) > 1.02) return { ...p, t: entre(1.3, 3.2) }; }),
-  ].map((p) => ({ ...p, cor: cor(entre(0.12, 0.24), entre(0.1, 0.4), entre(0.4, 0.85)) })).sort(() => sorteio() - 0.5); // embaralhado: tirar os últimos rareia por igual
+  ].map((p) => ({ ...p, cor: cor(entre(0.12, 0.24), entre(0.1, 0.4), entre(0.3, 0.6)) })).sort(() => sorteio() - 0.5); // embaralhado: tirar os últimos rareia por igual
 
   const mato = semear(scene, capim(), verde, tufos, { sombra: false, alcance: 90, enfeite: true }), azaleias = semear(scene, azaleia(), verde, moitas, { alcance: 1 });
   const arvores = [

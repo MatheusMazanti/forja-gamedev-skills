@@ -11,6 +11,7 @@ class Peca:
 
 const COXA := 9.0 ## px do quadril ao tornozelo
 const BOTA := 4.5 ## px da bota
+const QUADRIL := COXA + BOTA ## px do quadril ao chão
 const ABRE := 0.8 ## radianos: quanto a perna abre
 const PASSADA := PI / (2.0 * COXA * sin(ABRE)) ## quanto a fase anda por pixel de chão. Com outro número, o pé patina
 const LINHA := 1.3 ## px de contorno
@@ -79,21 +80,22 @@ func _posar() -> void:
 		var bota: Peca = _p[[&"bota", &"bota_tras"][i]]
 		var ergue := 4.0 - i * 2.0 if no_ar else maxf(0.0, cos(fase + i * PI)) * 5.0 * ritmo # o pé que vai para a frente sai do chão
 		perna.giro = -giro if i else giro
-		perna.lugar.y = -COXA - BOTA + desce - ergue
+		perna.lugar.y = desce - QUADRIL - ergue
 		bota.lugar = perna.lugar + Vector2(0, COXA).rotated(perna.giro)
 		bota.giro = 0.3 if no_ar else ergue * 0.08 # a sola fica paralela ao chão
 	_p.braco.giro = 1.9 if no_ar else 0.1 - giro # braço ao contrário da perna
 	_p.mao.giro = _p.braco.giro
 	_p.braco_tras.giro = -2.2 if no_ar else giro - 0.1
 	_p.ponta.giro = sin(t * 12.0) * 0.12 * maxf(ritmo, float(no_ar)) + (vy * 0.7 if no_ar else ritmo - 1.1) # parado, o cachecol cai; correndo, voa para trás
+	var tronco := desce - QUADRIL # tudo daqui para cima conta do quadril
 	for nome in [&"corpo", &"cinto"]:
-		_p[nome].lugar.y = desce - 13.0
+		_p[nome].lugar.y = tronco + 0.5
 	for nome in [&"gola", &"ponta"]:
-		_p[nome].lugar.y = desce - 25.0 + respira
+		_p[nome].lugar.y = tronco - 11.5 + respira
 	for nome in [&"braco", &"mao", &"braco_tras"]:
-		_p[nome].lugar.y = desce - 22.0 + respira
+		_p[nome].lugar.y = tronco - 8.5 + respira
 	for nome in [&"capuz", &"rosto", &"olho", &"brilho"]:
-		_p[nome].lugar.y = desce * 1.4 - 35.0 + respira # a cabeça mexe um pouco mais que o corpo
+		_p[nome].lugar.y = tronco + desce * 0.4 - 21.5 + respira # a cabeça mexe um pouco mais que o corpo
 
 func _draw() -> void: # primeiro o contorno de TODAS as peças, depois as cores: as emendas somem
 	for q: Peca in _p.values():

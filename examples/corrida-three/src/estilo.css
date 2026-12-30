@@ -1,5 +1,5 @@
 :root { --noite: #1a1424; --papel: #fff3e0; --luz: #ffb35c; --brasa: #ff7a3c; --fio: rgb(255 243 224 / .16); --t: max(4px, env(safe-area-inset-top));
-  --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --u: clamp(.72px, min(100vw / 1100, 100vh / 620), 1.5px); }
+  --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --u: clamp(.8px, min(100vw / 1100, 100vh / 620), 1.5px); }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--noite); color: var(--papel);
   font: 500 16px/1.4 "Avenir Next", "Segoe UI Variable", "Segoe UI", Ubuntu, Cantarell, "Noto Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none;

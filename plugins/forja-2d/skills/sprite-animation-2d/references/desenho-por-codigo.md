@@ -8,7 +8,7 @@ Para quando não há imagem pronta. A cena é a mesma nos seis quadros, com as c
 
 ## A ordem
 
-1. **Paleta, antes de qualquer forma.** Um objeto com 12 nomes, e nenhuma cor escrita no meio do desenho. Uma paleta por hora do dia: o jogo ganha tarde e noite sem uma linha a mais.
+1. **Paleta, antes de qualquer forma.** Um objeto com 10 nomes, e nenhuma cor escrita no meio do desenho. Uma paleta por hora do dia: o jogo ganha tarde e noite sem uma linha a mais.
 2. **Fundo em camadas, apagado.** Céu, três fileiras de morros e névoa. Cada fileira mais perto é mais escura e anda mais depressa.
 3. **Contorno só no que se toca:** herói, inimigo, plataforma, moeda, espinho. O fundo não tem linha nenhuma. Quem joga separa o perigo do enfeite sem pensar.
 4. **Três tons no que se toca:** sombra embaixo, cor no meio, um fio de luz em cima. A luz vem sempre do mesmo lado.
@@ -22,7 +22,7 @@ Para quando não há imagem pronta. A cena é a mesma nos seis quadros, com as c
 | Herói contra cada morro | 3 para 1, no contorno **ou** na cor | ponto de partida: é o mínimo da WCAG para o que não é texto |
 | Ritmo das fileiras com a câmera | 0,05, 0,14 e 0,3 | ponto de partida |
 | Contorno | 1,3 px para um herói de 48 px | ponto de partida |
-| Cabeça | 45% da altura do herói | ponto de partida |
+| Cabeça | metade da altura do herói | ponto de partida |
 
 O herói contra o morro engana: de dia quem separa é o contorno escuro, e a cor quase empata com o verde. De noite o contorno some no escuro, e quem separa é a cor. Por isso a conta aceita um dos dois, e precisa ser feita em cada paleta.
 
@@ -155,7 +155,7 @@ Moeda, espinho e inimigo saem da mesma função, com 3 a 5 peças cada um.
 O pé é o ponto (0, 0). Quem chama guarda a fase, `fase += dx * lado * PASSADA`, com o `dx` que o corpo andou de verdade: encostado na parede, a perna para.
 
 ```js demo/desenho.js#heroi
-const COXA = 9, BOTA = 4.5, ABRE = 0.8; // px do quadril ao tornozelo, px da bota, e quanto a perna abre, em radianos
+const COXA = 9, BOTA = 4.5, ABRE = 0.8, QUADRIL = COXA + BOTA; // px do quadril ao tornozelo, px da bota, quanto a perna abre, em radianos, e a altura do quadril
 /** Quanto a fase anda por pixel de chão: em meia volta, o pé recua 2 × COXA × sen(ABRE) = 12,9 px. Com outro número, ele patina. */
 export const PASSADA = Math.PI / (2 * COXA * Math.sin(ABRE));
 
@@ -179,21 +179,22 @@ export function pintarHeroi(ctx, x, y, { lado = 1, ritmo = 0, fase = 0, noAr = f
   const desce = noAr ? 0 : COXA * (1 - Math.cos(giro)); // perna aberta é mais baixa: sem descer o corpo, o pé flutua
   [[P.perna, P.bota, giro, 0], [P.pernaTras, P.botaTras, -giro, Math.PI]].forEach(([perna, bota, g, meia], i) => {
     const ergue = noAr ? 4 - i * 2 : Math.max(0, Math.cos(fase + meia)) * 5 * ritmo; // o pé que vai para a frente sai do chão
-    perna.giro = g; perna.y = -COXA - BOTA + desce - ergue;
+    perna.giro = g; perna.y = desce - QUADRIL - ergue;
     bota.x = perna.x - Math.sin(g) * COXA; bota.y = perna.y + Math.cos(g) * COXA; bota.giro = noAr ? 0.3 : ergue * 0.08; // a sola fica paralela ao chão
   });
   P.braco.giro = P.mao.giro = noAr ? 1.9 : 0.1 - giro; P.bracoTras.giro = noAr ? -2.2 : giro - 0.1; // braço ao contrário da perna
   P.ponta.giro = Math.sin(t * 12) * 0.12 * Math.max(ritmo, +noAr) + (noAr ? vy * 0.7 : ritmo - 1.1); // parado, o cachecol cai; correndo, voa para trás
   P.olho.d = t % 3.4 < 0.12 ? FECHADO : ABERTO; P.brilho.cor = P.olho.d === ABERTO ? '#ffffff' : ESCURO; // pisca
-  P.corpo.y = P.cinto.y = desce - 13; P.gola.y = P.ponta.y = desce - 25 + respira; P.braco.y = P.mao.y = P.bracoTras.y = desce - 22 + respira;
-  P.capuz.y = P.rosto.y = P.olho.y = P.brilho.y = desce * 1.4 - 35 + respira; // a cabeça mexe um pouco mais que o corpo
+  const tronco = desce - QUADRIL; // tudo daqui para cima conta do quadril
+  P.corpo.y = P.cinto.y = tronco + 0.5; P.gola.y = P.ponta.y = tronco - 11.5 + respira; P.braco.y = P.mao.y = P.bracoTras.y = tronco - 8.5 + respira;
+  P.capuz.y = P.rosto.y = P.olho.y = P.brilho.y = tronco + desce * 0.4 - 21.5 + respira; // a cabeça mexe um pouco mais que o corpo
   ctx.save(); ctx.translate(x, y); ctx.scale(lado * mola.x, mola.y); ctx.rotate(noAr ? vy * 0.2 : 0);
   recorte(ctx, ORDEM, contorno);
   ctx.restore();
 }
 ```
 
-Para fazer outro personagem, troque os caminhos e as cores de `P` e mantenha os eixos: quadril, ombro, pescoço. Mudou o tamanho da perna? Mude `COXA` e `BOTA`; a passada se ajusta sozinha. `mola` é o achatamento de `game-feel`.
+Para fazer outro personagem, troque os caminhos e as cores de `P` e mantenha os eixos: quadril, ombro, pescoço. Mudou o tamanho da perna? Mude `COXA` e `BOTA`; o corpo e a passada se ajustam sozinhos. Acima de uns 130 px/s são 10 passos por segundo, e a perna vira um borrão: aumente `ABRE` ou `COXA`, e não mexa em `PASSADA`. `mola` é o achatamento de `game-feel`.
 
 ## Conferir
 
@@ -201,7 +202,7 @@ Para fazer outro personagem, troque os caminhos e as cores de `P` e mantenha os 
 - Ponha a tela em tons de cinza: herói, inimigo e plataforma saltam, e o fundo vira uma névoa.
 - Pinte o herói todo de preto. A silhueta diz para que lado ele olha e se corre ou cai?
 - Ponha uma marca no chão e ande devagar: o pé de apoio fica nela. No teste, em meia volta ele recuou 12,9 px, para 12,9 px andados.
-- Pare a câmera entre dois morros e ande: nenhuma árvore pula de lugar.
+- Ande com a câmera: nenhuma árvore pula de lugar, e o morro de trás quase não se mexe.
 
 ## Armadilhas
 

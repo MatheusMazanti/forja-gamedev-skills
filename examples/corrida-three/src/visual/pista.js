@@ -66,6 +66,8 @@ const ASFALTO = { // l: metros do meio da pista; s: metros desde a largada
     luzNoChao += vec3(1., .82, .55) * 1.1 * smoothstep(1., 5., r.x) * exp(-r.x * .075 - r.y * r.y / (.35 + r.x * r.x * .035)) * step(0., r.x);`,
   roughnessmap_fragment: 'roughnessFactor = mix(mix(.96, mix(.84, .54, umido) + .12 * grao, asfalto), .045, molhado);',
   normal_fragment_maps: 'normal = normalize(mix(normal, nonPerturbedNormal, max(molhado, .55 * umido * asfalto))); // a água cobre a brita',
+  // Mais céu na poça do que a água de verdade mostraria: ela é a regra do jogo, e precisa ser vista de longe até na qualidade leve.
+  lights_physical_fragment: 'material.specularColor = material.specularColorBlended = mix(material.specularColor, vec3(.42), molhado);',
   emissivemap_fragment: 'totalEmissiveRadiance += diffuseColor.rgb * luzNoChao * 5.;',
 };
 

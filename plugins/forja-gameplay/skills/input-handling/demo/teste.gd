@@ -118,6 +118,26 @@ func toque_na_tela() -> void:
 	await mandar(dedo(1, Vector2(1280 - 144 - 60, 576), false))
 	await mandar(dedo(0, arrasto.position, false))
 	conferir(mover() == Vector2.ZERO, "o personagem continuou andando sem dedo na tela")
+	# O dedo encosta no vazio e escorrega até o botão, e depois para fora dele.
+	await mandar(dedo(1, Vector2(900, 200)))
+	var solto := Input.is_action_pressed("pular")
+	await mandar(arrasta(1, Vector2(1280 - 144, 576)))
+	conferir(not solto and Input.is_action_pressed("pular"), "o dedo que escorregou até o botão não pulou")
+	await mandar(arrasta(1, Vector2(900, 200)))
+	conferir(not Input.is_action_pressed("pular"), "o dedo que escorregou para fora do botão continuou pulando")
+	await mandar(dedo(1, Vector2(900, 200), false))
+	# O celular gira com o jogo aberto.
+	root.size = Vector2i(720, 1280)
+	await process_frame
+	await process_frame
+	await mandar(dedo(1, Vector2(720 - 144, 1280 - 144)))
+	conferir(Input.is_action_pressed("pular"), "com a tela girada, o botão de pulo ficou no lugar antigo")
+	await mandar(dedo(1, Vector2(720 - 144, 1280 - 144), false))
+	await mandar(dedo(0, Vector2(200, 1100)))
+	await mandar(arrasta(0, Vector2(200 + 0.6 * 108, 1100)))
+	conferir(mover().distance_to(Vector2(0.5, 0)) < 0.01, "com a tela girada, o analógico não nasceu embaixo do dedo: %s" % mover())
+	await mandar(dedo(0, Vector2(200, 1100), false))
+	root.size = Vector2i(1280, 720)
 	na_tela.free()
 
 func remapear() -> void:
@@ -279,6 +299,12 @@ func dedo(qual: int, onde: Vector2, encostou := true) -> InputEventScreenTouch:
 	e.index = qual
 	e.position = onde
 	e.pressed = encostou
+	return e
+
+func arrasta(qual: int, onde: Vector2) -> InputEventScreenDrag:
+	var e := InputEventScreenDrag.new()
+	e.index = qual
+	e.position = onde
 	return e
 
 ## O que em um jogo fica em Projeto > Mapa de Entrada.
