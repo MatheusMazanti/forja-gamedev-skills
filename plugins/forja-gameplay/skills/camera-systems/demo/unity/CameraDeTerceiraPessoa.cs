@@ -8,12 +8,17 @@ public sealed class CameraDeTerceiraPessoa : MonoBehaviour
 {
     [SerializeField] CharacterController personagem; // com a origem no pé
     [SerializeField] InputActionReference olhar;     // Value, Vector2: <Mouse>/delta e <Gamepad>/rightStick
-    [SerializeField] LayerMask paredes;              // sem a camada do personagem
+    [SerializeField] LayerMask paredes = 1;          // a camada Default; marque só o cenário
     [SerializeField] Orbita orbita = new Orbita();
     [SerializeField] Olhar opcoes = new Olhar();     // sensibilidade e inversão do menu
     [SerializeField] Braco braco = new Braco();
 
-    void OnEnable() { olhar.action.Enable(); Cortar(); }
+    void OnEnable()
+    {
+        if (paredes.value == 0) Debug.LogWarning("Paredes está em Nothing: a câmera vai atravessar tudo.", this);
+        olhar.action.Enable();
+        Cortar();
+    }
 
     /// Chame depois de teleportar o personagem.
     public void Cortar() { orbita.Iniciar(personagem.transform.position, personagem.transform.eulerAngles.y); braco.Iniciar(); }

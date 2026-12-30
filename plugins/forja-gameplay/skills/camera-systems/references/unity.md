@@ -2,7 +2,7 @@
 
 **Prova:** compila e a lógica foi testada; não rodou no editor (não executado aqui; confirme na sua versão). Escrito para a Unity 6.3 LTS (6000.3) ou mais nova, até a 6.7, com o pacote Input System. A segunda metade usa a Cinemachine 3.1.
 
-Os testes estão em [CameraTestes.cs](../demo/unity/CameraTestes.cs) e servem também no Edit Mode do seu projeto. Eles chegam aos números da skill a 30, 60 e 144 quadros por segundo.
+Os testes estão em [CameraTestes.cs](../demo/unity/CameraTestes.cs) e servem também no Edit Mode do seu projeto. Eles chegam aos números da skill a 30, 60 e 144 quadros por segundo. [CinemachineTestes.cs](../demo/unity/CinemachineTestes.cs) só compila com o pacote: não o copie se escolher o código próprio.
 
 ## Escolha um dos dois caminhos
 
@@ -241,6 +241,8 @@ public sealed class SeguirDeLado
 
 Monte assim: um objeto vazio com o componente e a `Camera` como filha dele, com posição e giro zerados. O tremor de `game-feel` (`CameraQueTreme`) vai na filha, e o seguimento nunca o vê. Na câmera, *Near* em 0,1: o canto do plano próximo fica a 0,19 m do centro, dentro da esfera de 0,25 m. Com *Near* em 0,3, seriam 0,58 m, e a quina da parede apareceria cortada.
 
+**A parede só segura a câmera se a camada dela estiver marcada em `paredes`.** Crie a camada *Personagem* em *Edit → Project Settings → Tags and Layers*, ponha nela o personagem (ou o veículo) com os filhos, e marque em `paredes` só as camadas do cenário. Em *Nothing*, a câmera atravessa tudo, e o componente avisa no console.
+
 Atrás de um veículo com `Rigidbody`:
 
 ```csharp demo/unity/CameraDePerseguicao.cs#camera-perseguicao
@@ -252,13 +254,17 @@ public sealed class CameraDePerseguicao : MonoBehaviour
 {
     [SerializeField] Rigidbody veiculo;  // com Interpolate
     [SerializeField] Camera lente;       // a câmera filha
-    [SerializeField] LayerMask paredes;  // sem a camada do veículo
+    [SerializeField] LayerMask paredes = 1; // a camada Default; marque só o cenário
     [SerializeField] float centro = 1f;  // m acima da origem do veículo: daqui sai a esfera que procura parede
     [SerializeField] Perseguicao seguir = new Perseguicao();
     [SerializeField] Braco braco = new Braco();
     readonly VelocidadeNoQuadro velocidade = new VelocidadeNoQuadro();
 
-    void OnEnable() => Cortar();
+    void OnEnable()
+    {
+        if (paredes.value == 0) Debug.LogWarning("Paredes está em Nothing: a câmera vai atravessar tudo.", this);
+        Cortar();
+    }
 
     /// Chame depois de teleportar o veículo.
     public void Cortar() { seguir.Iniciar(veiculo.transform.eulerAngles.y); braco.Iniciar(); }
@@ -295,12 +301,17 @@ public sealed class CameraDeTerceiraPessoa : MonoBehaviour
 {
     [SerializeField] CharacterController personagem; // com a origem no pé
     [SerializeField] InputActionReference olhar;     // Value, Vector2: <Mouse>/delta e <Gamepad>/rightStick
-    [SerializeField] LayerMask paredes;              // sem a camada do personagem
+    [SerializeField] LayerMask paredes = 1;          // a camada Default; marque só o cenário
     [SerializeField] Orbita orbita = new Orbita();
     [SerializeField] Olhar opcoes = new Olhar();     // sensibilidade e inversão do menu
     [SerializeField] Braco braco = new Braco();
 
-    void OnEnable() { olhar.action.Enable(); Cortar(); }
+    void OnEnable()
+    {
+        if (paredes.value == 0) Debug.LogWarning("Paredes está em Nothing: a câmera vai atravessar tudo.", this);
+        olhar.action.Enable();
+        Cortar();
+    }
 
     /// Chame depois de teleportar o personagem.
     public void Cortar() { orbita.Iniciar(personagem.transform.position, personagem.transform.eulerAngles.y); braco.Iniciar(); }
@@ -533,6 +544,8 @@ public sealed class ZonaDeCamera : MonoBehaviour
 }
 ```
 
+O jogador precisa da tag *Player*, no mesmo objeto do colisor. Em jogo 2D, troque os dois métodos por `OnTriggerEnter2D` e `OnTriggerExit2D`, que recebem `Collider2D`.
+
 A mistura sai de *Default Blend*, no `CinemachineBrain`: 0,6 s aqui, contra 2 s do padrão. Para um par específico (entrar na sala do chefe com corte seco), crie um asset em *Custom Blends*. **Tela dividida:** cada `Camera` com o seu `CinemachineBrain` e um *Channel Mask* diferente, e cada `CinemachineCamera` com o *Output Channel* do seu jogador.
 
 Defaults e contas de amortecimento, mira e parede foram lidos no [código do pacote, ramo release/3.1](https://github.com/Unity-Technologies/com.unity.cinemachine/tree/release/3.1/com.unity.cinemachine/Runtime), aberto em 30/12/2026.
@@ -549,7 +562,7 @@ Defaults e contas de amortecimento, mira e parede foram lidos no [código do pac
 
 - **`SphereCast` ignora o colisor que já toca a esfera na partida** ([documentação](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/spherecast), aberta em 30/12/2026). Por isso ela sai de dentro do personagem, com raio menor que o da cápsula. Saindo de um ponto atrasado pela mola, começaria dentro da parede e a atravessaria.
 - **Teleporte com *Interpolate* ligado:** mude a posição, chame `Physics.SyncTransforms()` e só então `Cortar()`. Sem ela, a Unity ignora a mudança ([documentação](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody/interpolation), aberta em 30/12/2026).
-- **A camada do próprio alvo em `paredes`** cola a câmera na nuca do personagem. Deixe só o cenário.
+- **Arma, hitbox ou roda na camada de `paredes`** cola a câmera na nuca do alvo: o `SphereCast` só ignora o colisor de onde ele sai.
 - **Mouse multiplicado por `Time.deltaTime`:** o mouse já vem com o quanto andou no quadro. Multiplicado, o mesmo movimento da mão gira quase cinco vezes mais a 30 quadros do que a 144. O analógico é o contrário: sem `dt`, gira mais em máquina rápida.
 - **`Mathf.SmoothDamp` com a velocidade em variável local** recomeça do zero a cada quadro e se arrasta. Guarde em um campo, um por eixo.
 - **`Mathf.Lerp(posicao, alvo, 0.1f)`** é a linha do começo desta skill: em 0,3 s ela anda 61% do caminho a 30 quadros e 99,9% a 240.

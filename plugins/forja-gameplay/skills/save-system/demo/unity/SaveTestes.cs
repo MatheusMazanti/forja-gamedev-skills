@@ -84,16 +84,19 @@ public class SaveTestes
     {
         Escrever(caminho, "3F");
         Assert.That(Abrir().Ler().Estado, Is.EqualTo(EstadoDoSave.Corrompido), "corrompido sem cópia");
-        Escrever(caminho, DeOutraVersao(99, Json(500)));
-        SaveLido lido = Abrir().Ler();
-        Assert.That(lido.Estado, Is.EqualTo(EstadoDoSave.VersaoNova), "não reconheceu a versão do futuro");
-        Assert.That(lido.Json, Is.Null, "entregou os dados de uma versão que não conhece");
+        foreach (int futura in new[] { 4, 99 }) // a seguinte é a de quem voltou uma versão
+        {
+            Escrever(caminho, DeOutraVersao(futura, Json(500)));
+            SaveLido lido = Abrir().Ler();
+            Assert.That(lido.Estado, Is.EqualTo(EstadoDoSave.VersaoNova), "não reconheceu a versão do futuro");
+            Assert.That(lido.Json, Is.Null, "entregou os dados de uma versão que não conhece");
+        }
     }
 
     [TestCase(true)] [TestCase(false)]
     public void DoisAutosavesNaoApagamOSaveDeVersaoMaisNova(bool noPrincipal)
     {
-        string futuro = DeOutraVersao(99, Json(500)), antigo = noPrincipal ? DeOutraVersao(3, Json(1)) : "3F";
+        string futuro = DeOutraVersao(4, Json(500)), antigo = noPrincipal ? DeOutraVersao(3, Json(1)) : "3F";
         Escrever(caminho, noPrincipal ? futuro : antigo);
         Escrever(caminho + ".bak", noPrincipal ? antigo : futuro);
         var jogo = Abrir();
@@ -118,6 +121,21 @@ public class SaveTestes
         Directory.CreateDirectory(caminho + ".tmp"); // não dá para escrever ali
         Assert.Catch(() => Abrir().Gravar(Json(30), 1), "falhou calado");
         Assert.That(Abrir().Ler().Json, Is.EqualTo(Json(20)), "o save anterior se perdeu");
+    }
+
+    [Test]
+    public void OSaveNovoEntraPorTrocaDeNome()
+    {
+        Abrir().Gravar(Json(10), 1);
+        byte[] antes = File.ReadAllBytes(caminho), visto = new byte[antes.Length];
+        // Quem já tinha o arquivo aberto continua vendo o antigo inteiro. Gravado por cima, veria o novo, ou metade dele.
+        using (var aberto = new FileStream(caminho, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            Assert.DoesNotThrow(() => Abrir().Gravar(Json(20), 1), "gravou por cima do save, em vez de trocar o nome");
+            Assert.That(aberto.Read(visto, 0, visto.Length), Is.EqualTo(antes.Length));
+        }
+        Assert.That(visto, Is.EqualTo(antes), "gravou por cima do save, em vez de trocar o nome");
+        Assert.That(Abrir().Ler().Json, Is.EqualTo(Json(20)), "não leu o último");
     }
 
     [Test]

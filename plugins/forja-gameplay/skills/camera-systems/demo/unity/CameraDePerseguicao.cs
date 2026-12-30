@@ -7,13 +7,17 @@ public sealed class CameraDePerseguicao : MonoBehaviour
 {
     [SerializeField] Rigidbody veiculo;  // com Interpolate
     [SerializeField] Camera lente;       // a câmera filha
-    [SerializeField] LayerMask paredes;  // sem a camada do veículo
+    [SerializeField] LayerMask paredes = 1; // a camada Default; marque só o cenário
     [SerializeField] float centro = 1f;  // m acima da origem do veículo: daqui sai a esfera que procura parede
     [SerializeField] Perseguicao seguir = new Perseguicao();
     [SerializeField] Braco braco = new Braco();
     readonly VelocidadeNoQuadro velocidade = new VelocidadeNoQuadro();
 
-    void OnEnable() => Cortar();
+    void OnEnable()
+    {
+        if (paredes.value == 0) Debug.LogWarning("Paredes está em Nothing: a câmera vai atravessar tudo.", this);
+        Cortar();
+    }
 
     /// Chame depois de teleportar o veículo.
     public void Cortar() { seguir.Iniciar(veiculo.transform.eulerAngles.y); braco.Iniciar(); }

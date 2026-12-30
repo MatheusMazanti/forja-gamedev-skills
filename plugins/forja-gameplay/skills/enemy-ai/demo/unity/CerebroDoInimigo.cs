@@ -40,6 +40,7 @@ public sealed class CerebroDoInimigo
     float t, semVer, tonto, parado, viagem;
     bool viuAlguem, encarando;
     Vector3 ultimo; // onde viu o jogador pela última vez
+    Vector3 posto;  // para onde olhava quando nasceu
 
     public EstadoDoInimigo Estado { get; private set; } = EstadoDoInimigo.Patrulha;
     public float Alerta { get; private set; }     // 0 a 1: mostre com som ou ícone
@@ -57,6 +58,13 @@ public sealed class CerebroDoInimigo
     public CerebroDoInimigo(AjusteDoInimigo ajuste, VezDeAtacar vez, params Vector3[] rota) { a = ajuste; this.vez = vez; this.rota = rota; Destino = rota[0]; }
 
     public void Morrer() { if (Estado != EstadoDoInimigo.Morto) Mudar(EstadoDoInimigo.Morto); }
+    /// Levou dano: conta como ver quem bateu, a qualquer distância. Não interrompe o golpe dele.
+    public void Ferir(Vector3 deOnde)
+    {
+        if (Estado == EstadoDoInimigo.Morto) return;
+        ultimo = deOnde; semVer = 0f; viuAlguem = true; Alerta = 1f;
+        if (Estado == EstadoDoInimigo.Patrulha || Estado == EstadoDoInimigo.Procurar) Mudar(EstadoDoInimigo.Perseguir);
+    }
     public void Atordoar(float segundos) { if (Estado != EstadoDoInimigo.Morto) { tonto = segundos; Mudar(EstadoDoInimigo.Atordoado); } } // interrompe o golpe
 
     public void Passo(in Sentidos s, float dt)
@@ -64,6 +72,7 @@ public sealed class CerebroDoInimigo
         if (Estado == EstadoDoInimigo.Morto) return;
         t += dt;
         if (!Atacando) Frente = NoPlano(s.frente); // do aviso ao fim do descanso, a direção fica travada
+        if (posto == Vector3.zero) posto = Frente;
         bool ve = Ve(s);
         if (!vez.Renovar(this) && (Estado == EstadoDoInimigo.Aviso || Estado == EstadoDoInimigo.Golpe)) Mudar(EstadoDoInimigo.Perseguir); // ficou parado e a vez foi para outro: volta para a fila
         float d = Vector3.Distance(s.jogador, s.posicao);
@@ -87,6 +96,7 @@ public sealed class CerebroDoInimigo
                 if (vez.Pedir(this, dt)) Mudar(EstadoDoInimigo.Aviso);
                 break;
             case EstadoDoInimigo.Procurar:
+                Destino = ultimo; // de novo: depois de um atordoamento longo, ele chega aqui sem ter perseguido
                 if (Alerta >= 1f && ve) Mudar(EstadoDoInimigo.Perseguir);
                 else if (t > a.procura && (s.chegou || t > a.paciencia)) Mudar(EstadoDoInimigo.Patrulha);
                 break;
@@ -118,6 +128,7 @@ public sealed class CerebroDoInimigo
     {
         Destino = rota[ponto];
         if (chegou) parado += dt; else viagem += dt;
+        if (chegou && rota.Length == 1 && parado > 0.3f) { encarando = true; Frente = posto; return; } // guarda: de volta ao posto, vigia o mesmo lado de antes
         if (parado < a.pausa && viagem < a.paciencia) return;
         parado = viagem = 0f;
         ponto = (ponto + 1) % rota.Length;

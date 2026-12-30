@@ -401,5 +401,18 @@
         "para": "if (l.parcial || Agora"
       }
     ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "pediu outro caminho no meio da conta, e não andou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "if (l.pendente || !Precisa(l)) return false;",
+        "para": "if (!Precisa(l)) return false;"
+      }
+    ]
   }
 ]

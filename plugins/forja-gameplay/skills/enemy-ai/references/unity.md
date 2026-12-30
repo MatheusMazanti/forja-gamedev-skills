@@ -113,6 +113,7 @@ public sealed class CerebroDoInimigo
     float t, semVer, tonto, parado, viagem;
     bool viuAlguem, encarando;
     Vector3 ultimo; // onde viu o jogador pela última vez
+    Vector3 posto;  // para onde olhava quando nasceu
 
     public EstadoDoInimigo Estado { get; private set; } = EstadoDoInimigo.Patrulha;
     public float Alerta { get; private set; }     // 0 a 1: mostre com som ou ícone
@@ -130,6 +131,13 @@ public sealed class CerebroDoInimigo
     public CerebroDoInimigo(AjusteDoInimigo ajuste, VezDeAtacar vez, params Vector3[] rota) { a = ajuste; this.vez = vez; this.rota = rota; Destino = rota[0]; }
 
     public void Morrer() { if (Estado != EstadoDoInimigo.Morto) Mudar(EstadoDoInimigo.Morto); }
+    /// Levou dano: conta como ver quem bateu, a qualquer distância. Não interrompe o golpe dele.
+    public void Ferir(Vector3 deOnde)
+    {
+        if (Estado == EstadoDoInimigo.Morto) return;
+        ultimo = deOnde; semVer = 0f; viuAlguem = true; Alerta = 1f;
+        if (Estado == EstadoDoInimigo.Patrulha || Estado == EstadoDoInimigo.Procurar) Mudar(EstadoDoInimigo.Perseguir);
+    }
     public void Atordoar(float segundos) { if (Estado != EstadoDoInimigo.Morto) { tonto = segundos; Mudar(EstadoDoInimigo.Atordoado); } } // interrompe o golpe
 
     public void Passo(in Sentidos s, float dt)
@@ -137,6 +145,7 @@ public sealed class CerebroDoInimigo
         if (Estado == EstadoDoInimigo.Morto) return;
         t += dt;
         if (!Atacando) Frente = NoPlano(s.frente); // do aviso ao fim do descanso, a direção fica travada
+        if (posto == Vector3.zero) posto = Frente;
         bool ve = Ve(s);
         if (!vez.Renovar(this) && (Estado == EstadoDoInimigo.Aviso || Estado == EstadoDoInimigo.Golpe)) Mudar(EstadoDoInimigo.Perseguir); // ficou parado e a vez foi para outro: volta para a fila
         float d = Vector3.Distance(s.jogador, s.posicao);
@@ -160,6 +169,7 @@ public sealed class CerebroDoInimigo
                 if (vez.Pedir(this, dt)) Mudar(EstadoDoInimigo.Aviso);
                 break;
             case EstadoDoInimigo.Procurar:
+                Destino = ultimo; // de novo: depois de um atordoamento longo, ele chega aqui sem ter perseguido
                 if (Alerta >= 1f && ve) Mudar(EstadoDoInimigo.Perseguir);
                 else if (t > a.procura && (s.chegou || t > a.paciencia)) Mudar(EstadoDoInimigo.Patrulha);
                 break;
@@ -191,6 +201,7 @@ public sealed class CerebroDoInimigo
     {
         Destino = rota[ponto];
         if (chegou) parado += dt; else viagem += dt;
+        if (chegou && rota.Length == 1 && parado > 0.3f) { encarando = true; Frente = posto; return; } // guarda: de volta ao posto, vigia o mesmo lado de antes
         if (parado < a.pausa && viagem < a.paciencia) return;
         parado = viagem = 0f;
         ponto = (ponto + 1) % rota.Length;
@@ -248,12 +259,15 @@ public sealed class InimigoNavMesh : MonoBehaviour
     NavMeshAgent agente;
     CerebroDoInimigo cerebro;
     VezDeAtacar vez;
+    System.Action aoAcertar;
     Vector3 pedido;
     bool pediu, parede;
     float proximaVista, proximoPedido;
 
     public float Alerta => cerebro.Alerta;       // 0 a 1, para o ícone em cima da cabeça
-    public void Vigiar(Transform alvo) => jogador = alvo; // para inimigo criado durante o jogo
+    /// Para inimigo criado durante o jogo: o prefab não enxerga o jogador nem a vida dele, que estão na cena.
+    public void Vigiar(Transform alvo, System.Action aoAcertar) { jogador = alvo; this.aoAcertar = aoAcertar; }
+    public void Ferir(Vector3 deOnde) => cerebro.Ferir(deOnde); // chame em todo dano, com a posição de quem bateu
     public void Morrer() => cerebro.Morrer();    // chame quando a vida dele chegar a 0
     public void Atordoar(float segundos) => cerebro.Atordoar(segundos);
 
@@ -273,7 +287,7 @@ public sealed class InimigoNavMesh : MonoBehaviour
         for (int i = 0; i < patrulha.Length; i++) rota[i] = patrulha[i].position;
         cerebro = new CerebroDoInimigo(ajuste, vez, rota);
         cerebro.Mudou += AoMudar;
-        cerebro.Acertou += acertou.Invoke;
+        cerebro.Acertou += () => { acertou.Invoke(); aoAcertar?.Invoke(); };
         AoMudar(cerebro.Estado);
         agente.enabled = true;
         parede = true; // até o primeiro raio, ele não vê nada
@@ -359,17 +373,24 @@ public sealed class InimigoNavMesh : MonoBehaviour
 4. **Paredes:** só as layers do cenário. Jogador e inimigos ficam em outras, senão um inimigo tapa a visão do outro.
 5. **Patrulha:** objetos vazios na cena, fora da hierarquia do inimigo. Ele para 2 s em cada um. Sem nenhum, guarda o lugar onde nasceu.
 6. **Grupo:** ponha os que lutam juntos dentro de um objeto com `GrupoDeInimigos`. Sem ele, cada um tem a própria vez, e todos batem juntos.
-7. **Vida:** ligue *Acertou* no dano do jogador. Quando a vida do inimigo chegar a 0, chame `Morrer()`; em um golpe forte do jogador, `Atordoar(segundos)`.
+7. **Vida:** ligue *Acertou* no dano do jogador. Em todo dano que o inimigo levar, chame `Ferir(posicaoDeQuemBateu)`: sem isso, quem é atingido pelas costas a mais de 2,5 m continua a patrulha. Em um golpe forte, chame também `Atordoar(segundos)`, depois. Quando a vida chegar a 0, `Morrer()`.
 8. **Animator** (opcional), com *Apply Root Motion* desligado e dois parâmetros:
    - `Velocidade`, float em m/s, para misturar parado, andar e correr.
    - `Estado`, int: 0 patrulha, 1 perseguir, 2 procurar, 3 aviso, 4 golpe, 5 descanso, 6 atordoado, 7 morto. Uma transição de *Any State* para cada um, com `Estado` *Equals* o número, *Has Exit Time* e *Can Transition To Self* desligados. Ajuste a velocidade dos clipes para durarem 0,45 s, 0,15 s e 0,9 s: quem decide o tempo é o cérebro, e não o clipe.
 
-Inimigo criado durante o jogo: `Instantiate`, e depois `Vigiar(jogador)`. Com piscina de objetos, ponha a posição antes de ativar: o posto é lido no `OnEnable`.
+**Inimigo criado durante o jogo.** O grupo vai dentro do `Instantiate`, porque a vez é lida no `OnEnable`, que roda ali dentro. Pôr o pai depois não adianta: cada um fica com a própria vez, e todos batem juntos. O dano vai em `Vigiar`, porque o prefab não alcança a vida do jogador, que está na cena:
+
+```csharp
+InimigoNavMesh novo = Instantiate(prefab, posicao, giro, grupo.transform); // o objeto com GrupoDeInimigos
+novo.Vigiar(jogador, () => vidaDoJogador.Tirar(10));                       // a sua função de dano
+```
+
+Com piscina de objetos, ponha `GrupoDeInimigos` no objeto da `Piscina`, que é o pai de todos, e chame `Vigiar` a cada vez que pegar um. A posição vem antes de ativar: o posto é lido no `OnEnable`.
 
 ## Quantos inimigos
 
 - O raio de visão roda 10 vezes por segundo, em quadros diferentes para cada um. O resto roda todo quadro e é conta simples.
-- Cada um pede no máximo 5 caminhos por segundo, e só quando o destino muda. Acima de uns 20 atrás do mesmo jogador (ponto de partida), use o `Percurso` de `recast-navigation` no lugar de `Andar`: ele espalha os pedidos no tempo e sabe parar em volta de um alvo lotado.
+- Cada um pede no máximo 5 caminhos por segundo, e só quando o destino muda. Se com muitos deles `pathPending` demora, veja `pathfindingIterationsPerFrame` em `recast-navigation`.
 
 ## Quando usar o pacote Behavior
 
@@ -386,7 +407,8 @@ Mesmo com o *Behavior*, mantenha `VezDeAtacar` e o aviso de 0,45 s em código, e
 ## Conferir no editor
 
 - Selecione o inimigo com os *Gizmos* ligados. O amarelo abre 110° e vai a 12 m, o vermelho abre 120° e vai a 1,8 m. Com o jogo rodando, a linha até o jogador é verde quando a visão está livre e preta quando há parede.
-- Fique a 10 m, na frente dele: ele parte em 0,6 s. Volte atrás de uma parede: ele corre até onde viu você, espera, procura por 4 s e volta ao posto andando.
+- Fique a 10 m, na frente dele: ele parte em 0,6 s. Volte atrás de uma parede: ele corre até onde viu você, espera, procura por 4 s, volta ao posto andando e olha de novo para o lado que vigiava.
+- De costas, a 8 m, cause um dano nele: ele corre até o lugar do tiro.
 - No aviso, passe para as costas dele: não leva o golpe, e ele não gira para acompanhar.
 - Ponha 6 dentro do mesmo grupo: nunca mais de 2 em aviso ou golpe. Mate os que estão no aviso, um atrás do outro: o último ainda ataca.
 - Desligue um deles no Inspector no meio do aviso: outro ataca em seguida.
@@ -398,5 +420,5 @@ Mesmo com o *Behavior*, mantenha `VezDeAtacar` e o aviso de 0,45 s em código, e
 - **`SetDestination` com o destino do jogador a cada quadro** recomeça a conta, e o inimigo fica parado. É por isso que `Andar` espera 0,2 s e olha `pathPending`.
 - **"Fora do navmesh".** Inimigo criado longe do azul, ou antes de assar: `isOnNavMesh` é falso e este componente não faz nada. Chame `Warp` para um ponto de `NavMesh.SamplePosition`.
 - **Raio que bate no próprio inimigo.** Um raio que nasce dentro de um collider não acerta esse, mas acerta a arma na mão. Por isso *Paredes* é só cenário.
-- **Dois donos do movimento:** `Rigidbody` sem *Is Kinematic* junto com `NavMeshAgent` treme. Deixe um só.
+- **Dois donos do movimento:** `Rigidbody` sem *Is Kinematic* junto com `NavMeshAgent` treme. O `Perseguidor` de `recast-navigation` junto com este componente também briga: ele segue o jogador de qualquer distância e apaga a patrulha e o despiste. Deixe um só.
 - **Trigger do Animator que sobra.** Com `SetTrigger`, um aviso cancelado toca mais tarde. O int `Estado` não guarda pedido velho.

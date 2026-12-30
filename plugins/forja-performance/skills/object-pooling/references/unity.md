@@ -28,6 +28,8 @@ public sealed class Emprestimos<T> where T : class
     readonly Dictionary<T, Ficha> fichas;                 // uma por objeto, feita no carregamento: emprestar não aloca
     readonly LinkedList<T> emUso = new LinkedList<T>();   // na ordem em que saíram: o primeiro é o mais antigo
     readonly Falta quandoFalta;
+    readonly Func<T> tirar;                               // do lugar onde ficam os guardados; cria, se está vazio
+    readonly Action<T> guardar;
 
     public int Tamanho { get; }
     public int EmUso => emUso.Count;
@@ -40,18 +42,38 @@ public sealed class Emprestimos<T> where T : class
     public int TamanhoSugerido => ComFolga(Pico);
     static int ComFolga(int vivos) => vivos + (vivos + 4) / 5;
 
-    public Emprestimos(int tamanho, Falta quandoFalta)
+    public Emprestimos(int tamanho, Falta quandoFalta, Func<T> tirar, Action<T> guardar)
     {
         Tamanho = tamanho;
         this.quandoFalta = quandoFalta;
+        this.tirar = tirar;
+        this.guardar = guardar;
         fichas = new Dictionary<T, Ficha>(tamanho);
     }
 
     /// Ao criar o objeto.
     public void Registrar(T objeto) => fichas.Add(objeto, new Ficha { lugar = new LinkedListNode<T>(objeto) });
 
-    /// Antes de emprestar. Falso: recusado. Se devolverAntes não for nulo, tire esse de uso primeiro.
-    public bool Pode(out T devolverAntes)
+    /// Nulo quando a política é Recusar e acabou.
+    public T Pegar()
+    {
+        if (!Pode(out T antigo)) return null;
+        if (antigo != null) Devolver(antigo);
+        T objeto;
+        do objeto = tirar(); while (!fichas.ContainsKey(objeto)); // destruído enquanto estava guardado: tira outro
+        Saiu(objeto);
+        return objeto;
+    }
+
+    /// Só guarda se estava em uso: a bala que toca dois alvos no mesmo passo de física devolve duas vezes.
+    public bool Devolver(T objeto)
+    {
+        if (!Voltou(objeto)) return false;
+        guardar(objeto);
+        return true;
+    }
+
+    bool Pode(out T devolverAntes)
     {
         devolverAntes = null;
         if (emUso.Count < Tamanho) return true;
@@ -60,7 +82,7 @@ public sealed class Emprestimos<T> where T : class
         return quandoFalta != Falta.Recusar;
     }
 
-    public void Saiu(T objeto)
+    void Saiu(T objeto)
     {
         Ficha ficha = fichas[objeto];
         ficha.vez++;
@@ -68,8 +90,7 @@ public sealed class Emprestimos<T> where T : class
         Pico = Math.Max(Pico, emUso.Count);
     }
 
-    /// Falso quando já tinha voltado: a bala tocou dois alvos no mesmo passo de física. Não guarde de novo.
-    public bool Voltou(T objeto)
+    bool Voltou(T objeto)
     {
         Ficha ficha = fichas[objeto];
         if (ficha.lugar.List == null) return false;
@@ -105,7 +126,8 @@ public sealed class Piscina : MonoBehaviour
 
     void Awake()
     {
-        Uso = new Emprestimos<ItemDePiscina>(tamanho, quandoFalta);
+        // collectionCheck só existe no editor: na build, quem barra a devolução dupla é Emprestimos.
+        Uso = new Emprestimos<ItemDePiscina>(tamanho, quandoFalta, () => guardados.Get(), item => guardados.Release(item));
         // maxSize não limita quantos estão em jogo, só quantos ficam guardados: o que volta acima dele é destruído.
         guardados = new ObjectPool<ItemDePiscina>(Criar, null, item => item.Guardar(), item => Destroy(item.gameObject),
             collectionCheck: true, defaultCapacity: tamanho, maxSize: quandoFalta == Falta.Crescer ? 10000 : tamanho);
@@ -120,25 +142,19 @@ public sealed class Piscina : MonoBehaviour
         var item = Instantiate(prefab, transform);
         item.Preparar(this);
         Uso.Registrar(item);
-        item.gameObject.SetActive(false);               // o Awake dos scripts já rodou, e o primeiro tiro não paga por ele
+        item.Guardar();                                 // o Awake dos scripts já rodou, e o primeiro tiro não paga por ele
         return item;
     }
 
     /// Nulo quando a política é Recusar e acabou.
     public ItemDePiscina Pegar(Vector3 onde, Quaternion giro)
     {
-        if (!Uso.Pode(out var antigo)) return null;
-        if (antigo != null) Devolver(antigo);
-        var item = guardados.Get();
-        item.Acordar(onde, giro);
-        Uso.Saiu(item);
+        var item = Uso.Pegar();
+        if (item) item.Acordar(onde, giro);
         return item;
     }
 
-    public void Devolver(ItemDePiscina item)
-    {
-        if (Uso.Voltou(item)) guardados.Release(item);  // collectionCheck só existe no editor: na build, quem barra a devolução dupla é Voltou
-    }
+    public void Devolver(ItemDePiscina item) => Uso.Devolver(item);
 
     void OnDestroy() // ao sair do jogo ou da cena
     {
@@ -170,8 +186,8 @@ public sealed class ItemDePiscina : MonoBehaviour
 
     public void Devolver() { if (dona) dona.Devolver(this); else Destroy(gameObject); } // sem piscina, o prefab ainda serve
     /// Quem guarda referência a este objeto guarda junto a Vez. Quando Vale(vez) dá falso, ele já é outro.
-    public int Vez => dona.Uso.Vez(this);
-    public bool Vale(int vez) => dona.Uso.Vale(this, vez);
+    public int Vez => dona ? dona.Uso.Vez(this) : 0;
+    public bool Vale(int vez) => !dona || dona.Uso.Vale(this, vez);
 
     internal void Preparar(Piscina piscina) // procura os componentes uma vez só, no carregamento
     {
@@ -189,15 +205,15 @@ public sealed class ItemDePiscina : MonoBehaviour
         transform.SetPositionAndRotation(onde, giro);    // ainda desligado: a física não vê o salto
         transform.localScale = escala;
         foreach (var e in estados) e.Reiniciar();
-        gameObject.SetActive(true);
-        if (corpo && !corpo.isKinematic) corpo.linearVelocity = corpo.angularVelocity = Vector3.zero;
-        if (corpo2D) { corpo2D.linearVelocity = Vector2.zero; corpo2D.angularVelocity = 0f; }
+        gameObject.SetActive(true);                      // aqui roda o OnEnable: nada abaixo mexe na velocidade que ele deu
         foreach (var t in trilhas) t.Clear();            // depois de mudar de lugar: senão um risco liga a morte ao nascimento
         foreach (var p in particulas) { p.Clear(false); if (p.main.playOnAwake) p.Play(false); }
     }
 
     internal void Guardar()
     {
+        if (corpo && !corpo.isKinematic) corpo.linearVelocity = corpo.angularVelocity = Vector3.zero;
+        if (corpo2D) { corpo2D.linearVelocity = Vector2.zero; corpo2D.angularVelocity = 0f; }
         transform.SetParent(dona.transform, false);      // solta a flecha do inimigo em que ela cravou
         gameObject.SetActive(false);                     // para Update, corrotinas, física e desenho
     }
@@ -216,6 +232,7 @@ using UnityEngine;
 public sealed class Bala : MonoBehaviour, IReinicia
 {
     [SerializeField] float velocidade = 20f, vida = 0.5f; // m/s, s
+    [SerializeField] LayerMask alvos;                     // cenário e inimigo; sem a layer das balas e a de quem atira. Vazio, ela atravessa tudo
 
     ItemDePiscina item, alvo;
     int vezDoAlvo;
@@ -234,7 +251,11 @@ public sealed class Bala : MonoBehaviour, IReinicia
         if (resta <= 0f) item.Devolver();
     }
 
-    void OnTriggerEnter(Collider outro) => item.Devolver(); // aplique o dano aqui; dois alvos no mesmo passo chamam duas vezes
+    void OnTriggerEnter(Collider outro)
+    {
+        if ((alvos & (1 << outro.gameObject.layer)) == 0) return;
+        item.Devolver();                                  // aplique o dano antes desta linha; dois alvos no mesmo passo chamam duas vezes
+    }
 }
 ```
 
@@ -263,7 +284,7 @@ public sealed class EfeitoQueVolta : MonoBehaviour
 
 1. Crie um objeto vazio na origem, com escala 1, e ponha `Piscina`. Ela é a mãe de todos os objetos guardados.
 2. Na raiz do prefab, ponha `ItemDePiscina`. Deixe o prefab **ativo**: é no carregamento que o `Awake` de cada script precisa rodar.
-3. Para a `Bala`: *Collider* com *Is Trigger* e *Rigidbody* com *Is Kinematic*. A 20 m/s, ela anda 40 cm entre dois passos de física. Mais rápida que isso, ela pula parede fina: troque o gatilho por um `Physics.SphereCast` do ponto anterior ao atual.
+3. Para a `Bala`: *Collider* com *Is Trigger* e *Rigidbody* com *Is Kinematic*. Crie a layer `Bala`, ponha nela o prefab e marque em *Alvos* só as layers do cenário e do inimigo: gatilho cinemático também recebe aviso ao tocar outra bala e quem atirou, e sem isso o tiro de espingarda some no cano. Em *Edit → Project Settings → Physics*, na *Layer Collision Matrix*, desmarque `Bala` com `Bala` e `Bala` com a layer de quem atira, para a física nem fazer essa conta. A 20 m/s, ela anda 40 cm entre dois passos de física. Mais rápida que isso, ela pula parede fina: troque o gatilho por um `Physics.SphereCast` do ponto anterior ao atual.
 4. Para um efeito: `EfeitoQueVolta` no objeto do *Particle System* principal, que é a raiz do prefab. Os sistemas filhos também precisam de *Looping* desligado.
 5. No script da arma, guarde `[SerializeField] Piscina balas` e troque `Instantiate(prefab, p, r)` por `balas.Pegar(p, r)`. Chame a partir do `Start`: no `Awake` a piscina pode ainda não existir.
 6. Procure `Destroy(gameObject)` nos scripts do prefab e troque por `Devolver()` do `ItemDePiscina`.
@@ -292,7 +313,7 @@ public sealed class EfeitoQueVolta : MonoBehaviour
 | evento deste objeto que outros assinam, como `Morreu` | `Morreu = null` em `Reiniciar()`, antes de o dono novo assinar |
 | `Animator` | volta sozinho ao estado inicial, a não ser com `keepAnimatorStateOnDisable` |
 
-O `Start` roda uma vez só, no primeiro empréstimo. O que precisa acontecer a cada vida vai em `Reiniciar()` ou `OnEnable`.
+O `Start` roda uma vez só, no primeiro empréstimo. O que precisa acontecer a cada vida vai em `Reiniciar()`, com o objeto ainda desligado, ou em `OnEnable`. Velocidade e `AddForce` de um `Rigidbody` vão no `OnEnable`, ou em quem chamou `Pegar`: com o objeto desligado, `AddForce` não faz nada.
 
 ## Ver a diferença no Profiler
 
@@ -303,11 +324,20 @@ O `Start` roda uma vez só, no primeiro empréstimo. O que precisa acontecer a c
 
 Se `Instantiate` já custava menos de 0,2 ms no pior quadro, a piscina não vai mudar nada que se veja (ponto de partida: pouco mais de 1% do quadro a 60 FPS).
 
+## Engasga só no primeiro tiro
+
+É o shader. A Unity só o entrega à placa na primeira vez em que algo é desenhado com ele, e a piscina cria tudo desligado: o custo continua no primeiro tiro.
+
+- **Confirme:** no quadro do engasgo, o Profiler da build mostra `Shader.CreateGPUProgram` ou `CreateGraphicsGraphicsPipelineImpl`.
+- **Aqueça:** atrás da tela de carregamento, com a câmera e as luzes da fase, chame `Pegar` uma vez em cada piscina, com o objeto diante da câmera, espere um quadro e chame `Devolver`.
+- **Muitos efeitos:** grave uma `GraphicsStateCollection` jogando e chame `WarmUp()` no carregamento. A API ainda é experimental.
+
 ## Conferir no editor
 
 - Com o jogo rodando, a `Piscina` tem 360 filhos na *Hierarchy* antes do primeiro tiro, e continua com 360 depois de um minuto atirando.
 - Atire em dois inimigos encostados, para a bala tocar os dois no mesmo passo. Nenhum erro no Console, e nenhuma bala some da conta depois.
 - Olhe a trilha do segundo tiro em diante: ela começa no cano, sem um risco vindo de onde a bala morreu.
+- Atire três balas do mesmo ponto, com o cano dentro do collider do jogador: as três chegam à parede.
 - Mate um inimigo com um míssil teleguiado a caminho. O míssil segue reto, e não vira para o inimigo que renasceu do outro lado do mapa.
 
 ## Só na Unity
@@ -318,4 +348,4 @@ Se `Instantiate` já custava menos de 0,2 ms no pior quadro, a piscina não vai 
 - **Lista temporária também é lixo.** Para uma busca que enche uma lista por quadro, use `using (ListPool<Collider>.Get(out var lista))`, do mesmo espaço de nomes.
 - **Fora da thread principal não funciona:** nem `ObjectPool<T>` nem `Instantiate` podem ser chamados de um job.
 
-Fontes, abertas em 30/12/2026: [ObjectPool](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pool/objectpool1), [Release e a checagem só no editor](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pool/objectpool1/release), [reaproveitar objetos](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/optimizing-code-managed-memory/reusable-code), [SetActive e corrotinas](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/setactive), [Stop Action](https://docs.unity.com/en-us/engine/6000.3/manual/visual-effects/particle-systems/particle-system-modules/part-sys-main-module), [ver alocação no Profiler](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/track-garbage-collection), [coleta incremental](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/incremental-garbage-collection) e [Animator](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/keepanimatorstateondisable). A lista do que sobra em `Invoke`, `async` e eventos é prática da área.
+Fontes, abertas em 30/12/2026: [ObjectPool](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pool/objectpool1), [Release e a checagem só no editor](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pool/objectpool1/release), [reaproveitar objetos](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/optimizing-code-managed-memory/reusable-code), [SetActive e corrotinas](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/setactive), [AddForce em objeto desligado](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody/addforce), [gatilho cinemático](https://docs.unity.com/en-us/engine/6000.3/manual/physics-section/physics-overview/collision-section/collider-interactions/collider-types-interaction), [aquecer shaders](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/shaders/shader-troubleshooting/shader-reduce-stalling/shader-prevent-stutter/shader-pso-trace-warming/shader-prewarm), [Stop Action](https://docs.unity.com/en-us/engine/6000.3/manual/visual-effects/particle-systems/particle-system-modules/part-sys-main-module), [ver alocação no Profiler](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/track-garbage-collection), [coleta incremental](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/incremental-garbage-collection) e [Animator](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animator/keepanimatorstateondisable). A lista do que sobra em `Invoke`, `async` e eventos é prática da área.

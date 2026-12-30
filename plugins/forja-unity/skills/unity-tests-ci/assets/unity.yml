@@ -17,6 +17,7 @@ concurrency: # no mesmo ramo, uma por vez. Se chegam vários commits durante uma
   cancel-in-progress: false # cancelar no meio pode deixar a licença presa, e a próxima execução fica sem vaga
 jobs:
   conferir: # segundos, sem editor e sem licença
+    if: ${{ !github.event.deleted }} # apagar um ramo também é um push, e a execução gastaria a licença à toa, no commit do main. Os outros jobs dependem deste
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -21,12 +21,15 @@ public sealed class InimigoNavMesh : MonoBehaviour
     NavMeshAgent agente;
     CerebroDoInimigo cerebro;
     VezDeAtacar vez;
+    System.Action aoAcertar;
     Vector3 pedido;
     bool pediu, parede;
     float proximaVista, proximoPedido;
 
     public float Alerta => cerebro.Alerta;       // 0 a 1, para o ícone em cima da cabeça
-    public void Vigiar(Transform alvo) => jogador = alvo; // para inimigo criado durante o jogo
+    /// Para inimigo criado durante o jogo: o prefab não enxerga o jogador nem a vida dele, que estão na cena.
+    public void Vigiar(Transform alvo, System.Action aoAcertar) { jogador = alvo; this.aoAcertar = aoAcertar; }
+    public void Ferir(Vector3 deOnde) => cerebro.Ferir(deOnde); // chame em todo dano, com a posição de quem bateu
     public void Morrer() => cerebro.Morrer();    // chame quando a vida dele chegar a 0
     public void Atordoar(float segundos) => cerebro.Atordoar(segundos);
 
@@ -46,7 +49,7 @@ public sealed class InimigoNavMesh : MonoBehaviour
         for (int i = 0; i < patrulha.Length; i++) rota[i] = patrulha[i].position;
         cerebro = new CerebroDoInimigo(ajuste, vez, rota);
         cerebro.Mudou += AoMudar;
-        cerebro.Acertou += acertou.Invoke;
+        cerebro.Acertou += () => { acertou.Invoke(); aoAcertar?.Invoke(); };
         AoMudar(cerebro.Estado);
         agente.enabled = true;
         parede = true; // até o primeiro raio, ele não vê nada

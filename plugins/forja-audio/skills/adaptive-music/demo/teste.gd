@@ -18,6 +18,7 @@ var som := PackedFloat32Array()
 var taxa := 0.0
 var trilha: Trilha
 var estado := Trilha.Trecho.EXPLORACAO
+var informar := true # o jogo repete o estado em todo quadro
 
 func exigir(ok: bool, caso: String, detalhe: String) -> void:
 	print("%s %s (%s)" % ["ok  " if ok else "FALHOU:", caso, detalhe])
@@ -51,7 +52,8 @@ func _wav(hz: float, segundos: float, laco: bool) -> AudioStreamWAV:
 func jogar(segundos: float) -> void:
 	var fim := som.size() + int(segundos * taxa)
 	while som.size() < fim:
-		trilha.ir_para(estado)
+		if informar:
+			trilha.ir_para(estado)
 		await process_frame
 		for quadro in captura.get_buffer(captura.get_frames_available()):
 			if som.size() or absf(quadro.x) > 0.0005: # o relógio começa na primeira amostra com som
@@ -141,6 +143,7 @@ func _initialize() -> void:
 	await process_frame # em _initialize a árvore ainda não está ativa
 
 	tocar(_ogg("base"), _ogg("perigo"), _ogg("combate"), _wav(990, 0.5, false))
+	trilha.calma = 0.0 # nesta parte, a volta à exploração vale na hora
 	await jogar(0.12)
 	var perigo := [agora(330)] # volume da camada antes de o jogo informar a tensão, e depois com 0,5, 1 e 0
 	for tensao in [0.5, 1.0, 0.0]:
@@ -173,6 +176,26 @@ func _initialize() -> void:
 	exigir(vitoria > 0.0 and absf(espera - roundf(espera)) < 0.03, "a vitória entra no compasso", "%.2f s depois do combate" % espera)
 	var volta := quando(220, vitoria + 0.1) - vitoria
 	exigir(absf(volta - 0.5) < 0.04, "a música volta quando a vitória acaba", "a vitória dura 0,50 s e a exploração volta %.2f s depois dela" % volta)
+
+	tocar(_ogg("base"), _ogg("perigo"), _ogg("combate"), _ogg("base")) # sem vitória nesta parte
+	trilha.calma = 1.4 # o jogo usa 6 s; aqui, menos, para o teste não demorar
+	await jogar(0.2)
+	var saida := 0.0
+	for i in 4: # entra e sai do combate quatro vezes: 0,3 s dentro, 0,9 s fora
+		estado = Trilha.Trecho.COMBATE
+		await jogar(0.3)
+		saida = som.size() / taxa
+		estado = Trilha.Trecho.EXPLORACAO
+		await jogar(0.9)
+	luta = quando(660, 0.0)
+	var firme := quando(220, luta + 0.5) # a exploração só pode voltar uma vez, depois da calma
+	exigir(luta > 0.0 and firme < 0.0, "entrar e sair do combate não vira sirene", "combate ouvido em %.2f s, e exploração de volta em %.2f" % [luta, firme])
+	informar = false # o pedido de voltar já foi feito: a trilha não depende de o jogo repetir
+	await jogar(2.5)
+	informar = true
+	trilha.free()
+	volta = quando(220, luta + 0.5) - saida
+	exigir(volta > 1.4 - 0.1 and volta < 1.4 + 1.2, "a música volta à exploração depois da calma", "%.2f s depois do último combate" % volta)
 
 	exigir(avisos.textos.is_empty(), "com BPM não há aviso", "%d avisos" % avisos.textos.size())
 	# O mesmo código com WAV: sem BPM, a troca não espera. Se isto mudar em outra versão, o texto da skill muda junto.

@@ -151,7 +151,7 @@
       {
         "arquivo": "demo/unity/Movimento.cs",
         "de": "Aceleracao = 80f;",
-        "para": "Aceleracao = 40f;"
+        "para": "Aceleracao = 70f;"
       }
     ]
   },
@@ -176,8 +176,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Previsao.cs",
-        "de": "(ultimo - confirmado)",
-        "para": "(ultimo - confirmado + 1)"
+        "de": "eixos[2 * i + 1] = pendentes[i].z;",
+        "para": "eixos[2 * i + 1] = 0;"
       }
     ]
   },
@@ -747,9 +747,9 @@
     "caso": "o teleporte se desfez no comando seguinte",
     "desfazer": [
       {
-        "arquivo": "demo/unity/Autoridade.cs",
-        "de": "=> Estado = novo;",
-        "para": "=> Estado = new Estado { posicao = Estado.posicao, velocidade = novo.velocidade };"
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "Atual = oficial;",
+        "para": "if ((oficial.posicao - antes).magnitude < 40f) Atual = oficial;"
       }
     ]
   },
@@ -774,8 +774,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Autoridade.cs",
-        "de": "calado = Math.Max(0, calado - Movimento.Passo);",
-        "para": "calado = 0;"
+        "de": "Math.Max(0, calado - Movimento.Passo);",
+        "para": "0;"
       }
     ]
   },
@@ -867,6 +867,45 @@
         "arquivo": "demo/unity/Nascimento.cs",
         "de": "if (maisPerto <= melhor) continue;",
         "para": "if (maisPerto >= melhor && melhor >= 0f) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "o cliente acelerado seguiu andando sozinho na tela dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "(ultimo - confirmado)",
+        "para": "(ultimo - confirmado + 1)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "o morto se soltou parando de mandar comandos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "v.z), parado = Estado.parado };",
+        "para": "v.z) };"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "um atraso comum derrubou quem tinha ficado calado no chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "calado = Estado.velocidade.y == 0f ? 0 : Math.Max(",
+        "para": "calado = Math.Max("
       }
     ]
   }

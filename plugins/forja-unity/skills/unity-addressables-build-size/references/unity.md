@@ -290,7 +290,7 @@ public static class FasePorEndereco
 
 Deixe na *Scene List* só uma cena pequena de abertura. As fases viram Addressable e saem de lá, senão entram duas vezes no build.
 
-**Jogo em rede é exceção.** O Netcode for GameObjects [recusa cena fora da lista](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/develop-2.0.0/com.unity.netcode.gameobjects/Runtime/SceneManagement/NetworkSceneManager.cs), com `InvalidSceneName` (lido em 30/12/2026). Com ele, as fases ficam na *Scene List*, e só prefabs e arte viram Addressable.
+**Jogo em rede é exceção.** O Netcode for GameObjects [recusa cena fora da lista](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/develop-2.0.0/com.unity.netcode.gameobjects/Runtime/SceneManagement/NetworkSceneManager.cs), com `InvalidSceneName` (lido em 30/12/2026). Com ele, as fases ficam na *Scene List*, e só prefabs e arte viram Addressable. Prefab de rede vindo daqui precisa de `NetworkManager.AddNetworkPrefab` em todas as máquinas antes de ligar a rede ([documentação](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.14/api/Unity.Netcode.NetworkPrefabHandler.html), aberta em 30/12/2026).
 
 ## ConteudoRemoto.cs
 

@@ -790,5 +790,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N05",
+    "skill": "object-pooling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, um nó liberado enquanto estava guardado (um queue_free() antigo com temporizador) derrubava pegar(), e o tiro não saía.",
+    "correcao": "pegar() descarta da lista os nós que já não existem antes de tirar um.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "um nó liberado enquanto estava guardado não sai da piscina",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\t\twhile not livres.is_empty() and not is_instance_valid(livres.back()):\n\t\t\tlivres.pop_back()  # um queue_free() antigo liberou o nó já guardado\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
   }
 ]

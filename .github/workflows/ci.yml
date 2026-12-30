@@ -78,7 +78,6 @@ jobs:
           dotnet-version: 8.0.x
       - run: python3 bancada/csharp/conferir_api.py
       - run: node bancada/csharp.mjs --todas
-      - run: node bancada/csharp.mjs --todas --mutante
       - run: node --test bancada/testes/csharp.test.mjs
   blender: # os scripts que usam o Blender rodam no pacote bpy
     runs-on: ubuntu-latest
@@ -102,7 +101,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [godot.mjs --mutante, estragar.mjs]
+        prova: [godot.mjs --mutante, estragar.mjs, csharp.mjs --mutante]
         parte: [1/3, 2/3, 3/3]
     steps:
       - uses: actions/checkout@v7
@@ -113,6 +112,10 @@ jobs:
         uses: ./.github/actions/godot
         with:
           versao: ${{ env.GODOT_VERSAO }}
+      - if: startsWith(matrix.prova, 'csharp')
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
       - if: startsWith(matrix.prova, 'estragar')
         run: npm ci && npx playwright install --with-deps chromium
         working-directory: bancada

@@ -18,8 +18,8 @@ public sealed class ItemDePiscina : MonoBehaviour
 
     public void Devolver() { if (dona) dona.Devolver(this); else Destroy(gameObject); } // sem piscina, o prefab ainda serve
     /// Quem guarda referência a este objeto guarda junto a Vez. Quando Vale(vez) dá falso, ele já é outro.
-    public int Vez => dona.Uso.Vez(this);
-    public bool Vale(int vez) => dona.Uso.Vale(this, vez);
+    public int Vez => dona ? dona.Uso.Vez(this) : 0;
+    public bool Vale(int vez) => !dona || dona.Uso.Vale(this, vez);
 
     internal void Preparar(Piscina piscina) // procura os componentes uma vez só, no carregamento
     {
@@ -37,15 +37,15 @@ public sealed class ItemDePiscina : MonoBehaviour
         transform.SetPositionAndRotation(onde, giro);    // ainda desligado: a física não vê o salto
         transform.localScale = escala;
         foreach (var e in estados) e.Reiniciar();
-        gameObject.SetActive(true);
-        if (corpo && !corpo.isKinematic) corpo.linearVelocity = corpo.angularVelocity = Vector3.zero;
-        if (corpo2D) { corpo2D.linearVelocity = Vector2.zero; corpo2D.angularVelocity = 0f; }
+        gameObject.SetActive(true);                      // aqui roda o OnEnable: nada abaixo mexe na velocidade que ele deu
         foreach (var t in trilhas) t.Clear();            // depois de mudar de lugar: senão um risco liga a morte ao nascimento
         foreach (var p in particulas) { p.Clear(false); if (p.main.playOnAwake) p.Play(false); }
     }
 
     internal void Guardar()
     {
+        if (corpo && !corpo.isKinematic) corpo.linearVelocity = corpo.angularVelocity = Vector3.zero;
+        if (corpo2D) { corpo2D.linearVelocity = Vector2.zero; corpo2D.angularVelocity = 0f; }
         transform.SetParent(dona.transform, false);      // solta a flecha do inimigo em que ela cravou
         gameObject.SetActive(false);                     // para Update, corrotinas, física e desenho
     }

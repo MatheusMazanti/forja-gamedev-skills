@@ -24,7 +24,7 @@ func autosave(caminho: String, dados: Dictionary) -> void:
 
 O teste mata o jogo no meio da gravação. Em 10 mortes, gravar direto por cima do arquivo deixou os 10 saves ilegíveis; com `salvar.gd`, nenhum se perdeu. Ele também troca um número dentro do arquivo e confere que o jogo volta à cópia. E grava 2 MB onde só cabem 50 KB, como em um disco cheio: `gravar()` devolve erro e o save anterior fica inteiro. É a conferência do passo 3 que garante isso; sem ela, o arquivo cortado entra no lugar do bom e a resposta é `OK`.
 
-Depois abre um save da versão 99, dispara dois autosaves e confere que nem o arquivo nem a cópia mudaram.
+Depois abre um save da versão seguinte, a 4, dispara dois autosaves e confere que nem o arquivo nem a cópia mudaram.
 
 O envelope é um JSON com `soma` e `conteudo` e, dentro de `conteudo`, `versao` e `dados`.
 

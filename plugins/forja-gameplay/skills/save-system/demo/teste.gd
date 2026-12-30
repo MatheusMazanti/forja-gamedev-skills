@@ -77,7 +77,7 @@ func _initialize() -> void:
 		falhas.append("não separa save inexistente, corrompido e de versão mais nova: %s" % [estados])
 
 	# A pessoa volta para a versão antiga do jogo, e o autosave dispara duas vezes.
-	var futuro := pacote(99, {"moedas": 500})
+	var futuro := pacote(4, {"moedas": 500}) # a versão seguinte, a de quem voltou uma só
 	for caso in [["principal", futuro, pacote(3, {"moedas": 1})], ["cópia", "{\"soma", futuro]]:
 		escrever(c, caso[1])
 		escrever(c + ".bak", caso[2])

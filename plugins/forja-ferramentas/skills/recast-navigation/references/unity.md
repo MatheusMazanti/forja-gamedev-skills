@@ -6,7 +6,7 @@ O navmesh, o caminho e o desvio já são da Unity. O que falta é decidir quando
 
 ## O que ligar no editor
 
-Instale *AI Navigation* em *Window → Package Manager*. Depois:
+Instale *AI Navigation* em *Window → Package Management → Package Manager*. Depois:
 
 | Onde | Campo | Valor |
 |---|---|---|
@@ -177,7 +177,9 @@ public sealed class Perseguidor : MonoBehaviour
 }
 ```
 
-Leia `Situacao` no script que decide o que o inimigo faz (`enemy-ai`):
+`Perseguidor` serve para quem só persegue, como um zumbi ou um bicho de estimação. **Não o ponha junto com o `InimigoNavMesh` de `enemy-ai`:** aquele já leva o agente, com patrulha e despiste, e os dois brigariam pelo mesmo `NavMeshAgent`.
+
+Leia `Situacao` no script que decide o que o inimigo faz:
 
 | Situação | Quando | O que o inimigo faz |
 |---|---|---|

@@ -50,7 +50,8 @@ metadata:
 | Desenha o que está atrás de parede | `occlusion-culling` |
 | Triângulos menores que pixels ao longe | `level-of-detail`, `billboard-impostors` |
 | Muitas luzes dinâmicas em cenário fixo | `light-baking` |
-| Engasgo regular ao criar objetos | `object-pooling` |
+| Engasgo toda vez que cria objetos | `object-pooling` |
+| Engasgo só na primeira vez que um efeito aparece | shader compilado na hora: desenhe um de cada efeito atrás da tela de carregamento (veja `object-pooling`) |
 | Memória de vídeo estourada | `texture-compression` |
 | Malhas pesadas no download | `mesh-quantization` |
 | JavaScript grande | `tree-shaking` |

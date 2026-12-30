@@ -23,7 +23,7 @@ A música conta ao jogador o que está acontecendo antes de ele ver. Há duas t�
 ## Como fazer
 
 1. **Resuma o jogo em um número:** tensão de 0 a 1. A música só lê isso.
-2. **Suba rápido, desça devagar.** Combate entra em até 1 s; a calma volta em 5 a 10 s. Sem isso, a música liga e desliga a cada inimigo.
+2. **Suba rápido, desça devagar.** Combate entra em até 1 s; a calma volta em 5 a 10 s, no volume das camadas e na troca de trecho. Sem isso, a música liga e desliga a cada inimigo.
 3. **Camadas:** mesmo tempo, tom e duração exata, todas tocando juntas desde o início; só o volume muda.
 4. **Trechos:** troque na batida, no compasso ou no fim da frase, conforme a urgência.
 5. **Vitória e derrota** tomam o lugar da música por uma frase e a devolvem sozinhas. Avisos curtos (descoberta, item raro) tocam por cima, em outro tocador, com a música 6 dB mais baixa.

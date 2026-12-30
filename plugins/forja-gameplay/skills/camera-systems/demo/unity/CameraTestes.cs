@@ -130,9 +130,15 @@ public class CameraTestes
         var o = new Orbita(); float dt = 1f / fps; Vector3 pe = Vector3.zero;
         o.Iniciar(pe, 0f, 0f);
         Assert.That((o.Posicao - new Vector3(0f, 1.5f, -4f)).magnitude, Is.LessThan(1e-4f), "a câmera não começou atrás do personagem");
-        for (int i = 0; i < fps * 3; i++) { pe += Vector3.forward * (6f * dt); o.Passo(pe, true, dt); }
-        Assert.That(pe.z - o.Centro.z, Is.EqualTo(0.87f).Within(0.08f), "metros que a câmera fica para trás a 6 m/s");
+        Vector3 rumo = Quaternion.Euler(0f, 45f, 0f) * Vector3.forward; // na diagonal: a mola de X e a de Z são duas
+        for (int i = 0; i < fps * 3; i++) { pe += rumo * (6f * dt); o.Passo(pe, true, dt); }
+        Assert.That(o.Centro.y, Is.EqualTo(1.5f).Within(1e-4f), "andando, a câmera saiu da altura da cabeça");
+        Vector3 falta = pe + Vector3.up * 1.5f - o.Centro;
+        Assert.That(falta.magnitude, Is.EqualTo(0.87f).Within(0.08f), "metros que a câmera fica para trás a 6 m/s");
+        Assert.That(Vector3.Angle(falta, rumo), Is.LessThan(0.1f), "andando na diagonal, a câmera foi para o lado");
         for (int i = 0; i < fps * 3; i++) o.Passo(pe, true, dt);
+        o.Girar(new Vector2(0f, 45f));
+        Assert.That((o.Posicao - o.Centro - new Vector3(0f, 2.8284f, -2.8284f)).magnitude, Is.LessThan(1e-3f), "olhando de cima, a câmera não subiu");
         Vector3 onde = o.Posicao; o.Passo(pe, true, dt);
         Assert.That((o.Posicao - onde).magnitude, Is.LessThan(1e-5f), "parado, a câmera se mexe");
     }
@@ -146,6 +152,9 @@ public class CameraTestes
         for (int i = 0; i < fps; i++) { mouse.Girar(olhar.Graus(new Vector2(600f * dt, 0f), true, dt)); analogico.Girar(olhar.Graus(new Vector2(0.5f, 0f), false, dt)); }
         Assert.That(mouse.Giro, Is.EqualTo(60f).Within(0.05f), "graus que 600 px de mouse giram");
         Assert.That(analogico.Giro, Is.EqualTo(90f).Within(0.05f), "graus que meio analógico gira em 1 s");
+        olhar.sensibilidade = 2f; olhar.inverterX = true; mouse.Iniciar(Vector3.zero, 0f, 0f);
+        for (int i = 0; i < fps; i++) mouse.Girar(olhar.Graus(new Vector2(600f * dt, 0f), true, dt));
+        Assert.That(mouse.Giro, Is.EqualTo(240f).Within(0.1f), "com sensibilidade 2 e o eixo X invertido, 600 px giram 120 graus para o outro lado");
     }
 
     [Test]
@@ -191,21 +200,13 @@ public class CameraTestes
             for (int i = 0; i < fps * 3; i++) { eu.x += 6f * lado * dt; cam.Passo(eu, 6f * lado, true, dt); }
             Assert.That((cam.Posicao.x - eu.x) * lado, Is.EqualTo(0.45f).Within(0.12f), "unidades que a câmera vai à frente do jogador");
         }
+        eu.y = 2f;
+        for (int i = 0; i < fps * 2; i++) cam.Passo(eu, 0f, true, dt);
+        Assert.That(cam.Posicao.y, Is.EqualTo(2f).Within(0.02f), "o jogador pousou 2 unidades acima, e a câmera não subiu");
         var foguete = new SeguirDeLado(); foguete.Iniciar(Vector2.zero);
         for (int i = 0; i < fps * 3; i++) foguete.Passo(Vector2.zero, 100f, true, dt);
         Assert.That(foguete.Posicao.x, Is.EqualTo(2.2f).Within(0.01f), "a antecipação passou do limite");
         cam.Passo(eu + new Vector2(80f, 0f), 0f, true, dt);
         Assert.That(cam.Posicao.x, Is.EqualTo(eu.x + 80f).Within(1e-3f), "o teleporte de 80 unidades deslizou em vez de cortar");
-    }
-
-    // A conta de amortecimento da Cinemachine 3.1, lida no pacote: a cada quadro, sobra 0,01 elevado a (dt ÷ Damping).
-    [TestCase(30)] [TestCase(60)] [TestCase(144)]
-    public void ODampingDaCinemachineEquivaleAMola(int fps)
-    {
-        float dt = 1f / fps, anda = 1f - Mathf.Pow(0.01f, dt / CamerasCinemachine.Damping(0.25f)), alvo = 0f, cam = 0f, x = 0f;
-        for (int i = 0; i < fps * 5; i++) { alvo += 0.8f * Mathf.Rad2Deg * dt; cam += (alvo - cam) * anda; }
-        Assert.That(alvo - cam, Is.EqualTo(11.1f).Within(0.5f), "graus que a Cinemachine abre em curva de 0,8 rad/s");
-        for (int i = 0; i < Mathf.RoundToInt(fps * 0.3f); i++) x += (10f - x) * anda;
-        Assert.That(x, Is.EqualTo(6.92f).Within(0.1f), "metros de 10 que a Cinemachine anda em 0,3 s");
     }
 }

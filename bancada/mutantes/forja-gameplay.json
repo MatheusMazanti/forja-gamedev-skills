@@ -2814,8 +2814,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/CerebroDoInimigo.cs",
-        "de": "Destino = ultimo;",
-        "para": "Destino = s.jogador;"
+        "de": "Destino = ultimo; // onde viu",
+        "para": "Destino = s.jogador; // onde viu"
       }
     ]
   },
@@ -3342,7 +3342,7 @@
   {
     "skill": "camera-systems",
     "tipo": "unity",
-    "arquivo": "demo/unity/CameraTestes.cs",
+    "arquivo": "demo/unity/CinemachineTestes.cs",
     "caso": "graus que a Cinemachine abre em curva de 0,8 rad/s",
     "desfazer": [
       {
@@ -3557,6 +3557,422 @@
         "arquivo": "demo/unity/Controles.inputactions",
         "de": "{\"name\": \"Atacar\", \"type\"",
         "para": "{\"name\": \"Atirar\", \"type\""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "apertar de novo no ar deu pulo duplo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "noChao &= Velocidade <= 0f;",
+        "para": "noChao &= altura > 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "apertar de novo no ar deu pulo duplo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "tBotao = tBorda = 0f;",
+        "para": "tBotao = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "bateu no teto e ficou parado no ar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "BaterNoTeto() => Velocidade = Math.Min(Velocidade, 0f);",
+        "para": "BaterNoTeto() { }"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PuloTestes.cs",
+    "caso": "pousou, e o pulo ainda não acabou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pulo.cs",
+        "de": "{ Velocidade = 0f; Pulando = false; }",
+        "para": "Velocidade = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "tempo de arrancada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "virando ? paraVirar * 0.5f : ateMaxima;",
+        "para": "paraVirar * 0.5f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "tempo de virada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "virando ? paraVirar * 0.5f : ateMaxima;",
+        "para": "ateMaxima;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "tempo de parada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "alvo == Vector3.zero ? ateParar : virando",
+        "para": "virando"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "virar para um lado qualquer demora mais que dar meia-volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "> 45f)",
+        "para": "> 135f)"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "arrancada depois de uma virada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "virando = false;",
+        "para": "virando &= true;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "parado, o resto da conta da física contou como virada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "atual.sqrMagnitude > 0.01f && ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "na rampa, o personagem saiu do chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "Rumo(normal) * v - normal * 0.5f",
+        "para": "new Vector2(v, -0.5f)"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "a rampa mudou a velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "new Vector2(normal.y, -normal.x);",
+        "para": "Vector2.right * normal.y;"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CorridaTestes.cs",
+    "caso": "parado na rampa, ele escorrega",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Corrida.cs",
+        "de": "- normal * 0.5f",
+        "para": "- Vector2.up * 0.5f"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "olhando de cima, a câmera não subiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Orbita.cs",
+        "de": "Centro - Rotacao * Vector3.forward",
+        "para": "Centro - Quaternion.Euler(0f, Giro, 0f) * Vector3.forward"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "andando, a câmera saiu da altura da cabeça",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Orbita.cs",
+        "de": "vertical.Passo(pe.y, noChao, dt) + altura",
+        "para": "vertical.Passo(pe.y, noChao, dt)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "metros que a câmera fica para trás a 6 m/s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Orbita.cs",
+        "de": "ref vx, tempo,",
+        "para": "ref vx, tempo * 9f,"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "andando na diagonal, a câmera foi para o lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Orbita.cs",
+        "de": "ref vx, tempo,",
+        "para": "ref vx, tempo * 1.1f,"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "com sensibilidade 2 e o eixo X invertido, 600 px giram 120 graus para o outro lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Olhar.cs",
+        "de": "inverterX ? -g.x : g.x",
+        "para": "g.x"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "com sensibilidade 2 e o eixo X invertido, 600 px giram 120 graus para o outro lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Olhar.cs",
+        "de": "* sensibilidade);",
+        "para": "* 1f);"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "o jogador pousou 2 unidades acima, e a câmera não subiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SeguirDeLado.cs",
+        "de": "vertical.Passo(alvo.y, noChao, dt)",
+        "para": "Posicao.y"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "em câmera lenta, o golpe acelerou o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EscalaDoTempo.cs",
+        "de": "cameraLenta * noGolpe",
+        "para": "noGolpe"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "vinte golpes juntos passaram do tremor máximo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tremor.cs",
+        "de": "Math.Min(1f, trauma + quanto)",
+        "para": "Math.Min(9f, trauma + quanto)"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "não reconheceu a versão do futuro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "versao > versaoDoJogo ?",
+        "para": "versao > versaoDoJogo + 1 ?"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "gravou por cima do save, em vez de trocar o nome",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "else File.Replace(temporario, caminho, LerUm(caminho).Estado == EstadoDoSave.Pronto ? copia : null);",
+        "para": "else { if (LerUm(caminho).Estado == EstadoDoSave.Pronto) File.Copy(caminho, copia, true); File.Copy(temporario, caminho, true); }"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "não foi ao lugar de onde veio o tiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "this.ultimo = { x: de.x, z: de.z }; this.semVer = 0;",
+        "para": "this.ultimo ??= { x: this.x, z: this.z }; this.semVer = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "levou um tiro pelas costas e não reagiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "if (Estado == EstadoDoInimigo.Patrulha || Estado == EstadoDoInimigo.Procurar) Mudar(EstadoDoInimigo.Perseguir);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "um dano comum interrompeu o golpe dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "if (Estado == EstadoDoInimigo.Patrulha || Estado == EstadoDoInimigo.Procurar) Mudar(EstadoDoInimigo.Perseguir);",
+        "para": "Mudar(EstadoDoInimigo.Perseguir);"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "voltou ao posto de costas para o que vigiava",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "encarando = true; Frente = posto; return;",
+        "para": "encarando = true; return;"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "procurou em outro lugar, e não onde viu o jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "                Destino = ultimo; // de novo: depois de um atordoamento longo, ele chega aqui sem ter perseguido\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "ficou parado enquanto procurava",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "Estado == EstadoDoInimigo.Patrulha || Estado == EstadoDoInimigo.Procurar ? a.andar",
+        "para": "Estado == EstadoDoInimigo.Patrulha ? a.andar"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "esqueceu o jogador ao sair do atordoamento",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "Mudar(viuAlguem ? EstadoDoInimigo.Perseguir : EstadoDoInimigo.Patrulha)",
+        "para": "Mudar(EstadoDoInimigo.Patrulha)"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "dois autosaves apagaram o save de versão mais nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "int(salvo.versao) > VERSAO:",
+        "para": "int(salvo.versao) > VERSAO + 1:"
       }
     ]
   }

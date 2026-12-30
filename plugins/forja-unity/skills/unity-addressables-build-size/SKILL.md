@@ -78,7 +78,7 @@ O manual diz que texturas, sons e animações costumam ser a maior parte, e cód
 | *Released*, e a memória não desce | outro asset do mesmo bundle ainda está em uso | separe em grupos o que sai em horas diferentes |
 | Bundle aberto que ninguém pediu | um asset do seu bundle aponta para ele, mesmo que você não use esse asset | junte os dois ou corte a referência |
 | O mesmo arquivo em dois bundles | asset comum que não é Addressable é copiado para cada um | torne-o Addressable, em um grupo próprio |
-| O mesmo arquivo na cena e no bundle | cena da *Scene List* com referência direta | `AssetReference`, ou a cena também vira Addressable |
+| O mesmo arquivo na cena e no bundle | cena da *Scene List* com referência direta | `AssetReference`, ou a cena também vira Addressable. Com Netcode for GameObjects, só a primeira: a fase precisa ficar na *Scene List* |
 
 Esse módulo pede *Debug Build Layout* ligado e *Play Mode Script* em *Use Existing Build*, e **só mostra grupos de bundles**. Com *Content Directory*, ele fica [vazio mesmo com vazamento](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/ProfilerModule.html) (página aberta em 30/12/2026). Chame `AcervoDePrefabs.EmUso()` no menu, que vale para os dois formatos, e compare duas fotos do Memory Profiler, antes e depois da fase. Lista vazia, e o asset continua na memória? Procure uma referência direta a ele, como na última linha da tabela. A segunda, a terceira e a quarta linhas são problemas de bundle: *Content Directory* não os tem.
 

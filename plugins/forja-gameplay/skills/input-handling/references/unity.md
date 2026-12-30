@@ -250,6 +250,7 @@ public sealed class AparelhoAtivo : MonoBehaviour
         if (o != InputActionChange.ActionPerformed) return; // só o que virou ação: a folga do analógico não chega aqui
         InputControl controle = ((InputAction)quem).activeControl;
         if (controle == null || controle.device is Mouse && !(controle is ButtonControl)) return; // esbarrar no mouse não troca os ícones
+        if (controle.device == Atual) return; // o analógico age quase todo quadro, e a conta da família gasta memória
         bool primeira = Atual == null;
         Atual = controle.device;
         FamiliaDeBotoes nova = Icones.Familia(Atual.layout, NaTela(Atual), InputSystem.IsFirstLayoutBasedOnSecond);

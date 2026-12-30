@@ -28,8 +28,8 @@ public sealed class Autoridade
             Confirmado = n;                 // confirma também o que vai recusar, senão o cliente nunca é corrigido
             if (!(credito >= Movimento.Passo)) continue; // um segundo de jogo por segundo real
             credito -= Movimento.Passo;
-            calado = Math.Max(0, calado - Movimento.Passo);
             Estado = Movimento.Andar(Estado, eixos[2 * i], eixos[2 * i + 1], mover);
+            calado = Estado.velocidade.y == 0f ? 0 : Math.Max(0, calado - Movimento.Passo); // no chão, o silêncio de antes não conta
         }
     }
 
@@ -41,7 +41,6 @@ public sealed class Autoridade
         calado -= Movimento.Passo;
         Vector3 v = Estado.velocidade;
         Estado caiu = Movimento.Andar(new Estado { posicao = Estado.posicao, velocidade = new Vector3(0f, v.y, 0f) }, 0, 0, mover);
-        if (caiu.velocidade.y == 0f) calado = 0; // no chão, o silêncio não muda nada
         Estado = new Estado { posicao = caiu.posicao, velocidade = new Vector3(v.x, caiu.velocidade.y, v.z), parado = Estado.parado };
     }
 

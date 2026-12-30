@@ -22,7 +22,7 @@ Se o seu código usa `.asmdef`, referencie `Unity.Netcode.Runtime`, `Unity.Input
 
 1. **`NetworkManager`:** objeto vazio com os componentes *Network Manager*, `Sala` e `FasesDeRede`, em uma cena de abertura que só roda uma vez e carrega o menu. Ele atravessa as cenas sozinho: se morar no menu, cada volta ao menu cria outro. Em *Network Transport*, escolha *UnityTransport*. Deixe *Tick Rate* em 30 e *Enable Scene Management* ligado.
 2. **Prefab do jogador:** na raiz, `NetworkObject`, `CharacterController` (com *Min Move Distance* 0), `JogadorDeRede` e `VidaDeRede`. Um filho vazio, `Visual`, vai no campo *Visual*. A malha fica dentro dele, no campo *Malha* da vida. No campo *Mover*, escolha a ação *Player/Move* do asset de Input Actions: vazio, ele lança exceção ao nascer, e o dono não anda. Arraste o prefab para *Default Player Prefab*, no `NetworkManager`.
-3. **Outros prefabs de rede** (inimigo, projétil) entram na lista de prefabs do `NetworkManager`. Quem cria é o servidor, com `Spawn()`.
+3. **Outros prefabs de rede** (inimigo, projétil) entram na lista de prefabs do `NetworkManager`. Quem cria é o servidor, com `Spawn()`. O que vem de Addressables não está na lista: carregue e registre com `NetworkManager.AddNetworkPrefab`, em todas as máquinas, [antes de ligar a rede](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.14/api/Unity.Netcode.NetworkPrefabHandler.html) (página aberta em 30/12/2026).
 4. **Camada `Jogador`** que não colide com ela mesma, em *Edit → Project Settings → Physics*.
 5. **Pontos de nascimento:** em cada fase, um objeto vazio por jogador, com a tag *Respawn*, que [já vem na Unity](https://docs.unity3d.com/6000.3/Documentation/Manual/Tags.html). Deixe-o na altura em que fica a raiz do jogador em pé.
 6. **Todas as cenas na *Scene List***, em *File → Build Profiles*: a abertura, o menu e as fases. O NGO só troca para cena que está lá, e devolve `InvalidSceneName` para o resto. Se o projeto usa Addressables, as fases continuam na lista e só prefabs e arte viram Addressable.
@@ -161,8 +161,8 @@ public sealed class Autoridade
             Confirmado = n;                 // confirma também o que vai recusar, senão o cliente nunca é corrigido
             if (!(credito >= Movimento.Passo)) continue; // um segundo de jogo por segundo real
             credito -= Movimento.Passo;
-            calado = Math.Max(0, calado - Movimento.Passo);
             Estado = Movimento.Andar(Estado, eixos[2 * i], eixos[2 * i + 1], mover);
+            calado = Estado.velocidade.y == 0f ? 0 : Math.Max(0, calado - Movimento.Passo); // no chão, o silêncio de antes não conta
         }
     }
 
@@ -174,7 +174,6 @@ public sealed class Autoridade
         calado -= Movimento.Passo;
         Vector3 v = Estado.velocidade;
         Estado caiu = Movimento.Andar(new Estado { posicao = Estado.posicao, velocidade = new Vector3(0f, v.y, 0f) }, 0, 0, mover);
-        if (caiu.velocidade.y == 0f) calado = 0; // no chão, o silêncio não muda nada
         Estado = new Estado { posicao = caiu.posicao, velocidade = new Vector3(v.x, caiu.velocidade.y, v.z), parado = Estado.parado };
     }
 

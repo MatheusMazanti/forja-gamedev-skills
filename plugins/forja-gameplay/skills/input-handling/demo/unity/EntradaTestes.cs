@@ -101,22 +101,30 @@ public class EntradaTestes
         Assert.That(Icones.Sprite(FamiliaDeBotoes.PlayStation, "buttonSouth") + Icones.Sprite(FamiliaDeBotoes.Xbox, "dpad/up"), Is.EqualTo("ps_buttonSouthxbox_dpad_up"), "nome do sprite");
     }
 
-    static string Asset([CallerFilePath] string aqui = "") => File.ReadAllText(Path.Combine(Path.GetDirectoryName(aqui), "Controles.inputactions"));
+    // Na Unity, procura em Assets. Aqui, ao lado deste arquivo.
+    static string Asset([CallerFilePath] string aqui = "") =>
+        File.ReadAllText(Directory.GetFiles(Directory.Exists("Assets") ? "Assets" : Path.GetDirectoryName(aqui), "Controles.inputactions", SearchOption.AllDirectories)[0]);
 
-    // Cada ligação do asset fica em uma linha: { "name": ..., "path": ... }.
+    static List<string> ComOCampo(string texto, string campo) => Regex.Matches(texto, @"\{[^{}]*\}").Cast<Match>().Select(m => m.Value).Where(o => Regex.IsMatch(o, $"\"{campo}\"\\s*:")).ToList();
+    static string Campo(string objeto, string nome) => Regex.Match(objeto, $"\"{nome}\"\\s*:\\s*\"?([^\",}}\\s]*)").Groups[1].Value;
+
+    // regravado: o editor de ações da Unity salva um campo por linha.
     [Test]
-    public void OAssetTemOsDoisAparelhosSemConflito()
+    public void OAssetTemOsDoisAparelhosSemConflito([Values] bool regravado)
     {
-        string texto = Asset(); string Campo(string linha, string nome) => Regex.Match(linha, $"\"{nome}\": \"?([^\",}}]*)").Groups[1].Value;
-        foreach (string mapa in Regex.Split(texto, "\"bindings\": \\[").Skip(1))
+        string texto = Asset();
+        if (regravado) texto = Regex.Replace(texto, @"(?<=[,{}\[\]])\s*", "\n    ");
+        foreach (string mapa in Regex.Split(texto, "\"bindings\"\\s*:\\s*\\[").Skip(1))
         {
-            var linhas = mapa.Split('\n').Where(l => l.Contains("\"path\"")).ToList();
-            var ligacoes = linhas.Select(l => new Ligacao(Guid.Parse(Campo(l, "id")), Campo(l, "action"), Campo(l, "path"), Campo(l, "isComposite") == "true", Campo(l, "isPartOfComposite") == "true")).ToList();
+            var lidas = ComOCampo(mapa, "path");
+            var ligacoes = lidas.Select(l => new Ligacao(Guid.Parse(Campo(l, "id")), Campo(l, "action"), Campo(l, "path"), Campo(l, "isComposite") == "true", Campo(l, "isPartOfComposite") == "true")).ToList();
+            Assert.That(ligacoes.Count, Is.GreaterThan(1), "o teste não leu as ligações do asset");
             foreach (var l in ligacoes.Where(l => !l.composta)) Assert.That(Conflitos.Com(l.caminho, l.id, ligacoes), Is.Null, "duas ações do asset com a mesma entrada: " + l.caminho);
-            foreach (var acao in linhas.GroupBy(l => Campo(l, "action"))) Assert.That(acao.Select(l => Campo(l, "groups")).Distinct(), Is.EquivalentTo(new[] { "Teclado", "Controle" }), "aparelhos da ação " + acao.Key);
+            foreach (var acao in lidas.GroupBy(l => Campo(l, "action"))) Assert.That(acao.Select(l => Campo(l, "groups").Trim(';')).Distinct(), Is.EquivalentTo(new[] { "Teclado", "Controle" }), "aparelhos da ação " + acao.Key);
         }
-        var ids = Regex.Matches(texto, "\"id\": \"([^\"]+)\"").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+        var ids = Regex.Matches(texto, "\"id\"\\s*:\\s*\"([^\"]+)\"").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
         Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Count), "id repetido no asset: a troca salva de uma ação cairia na outra");
-        foreach (string nome in new[] { "Mover", "Olhar", "Pular", "Atacar", "Pausar", "Voltar" }) Assert.That(texto, Does.Contain($"{{\"name\": \"{nome}\", \"type\""), "ação que o código procura");
+        var acoes = ComOCampo(texto, "expectedControlType").Select(a => Campo(a, "name")).ToList();
+        foreach (string nome in new[] { "Mover", "Olhar", "Pular", "Atacar", "Pausar", "Voltar" }) Assert.That(acoes, Does.Contain(nome), "ação que o código procura");
     }
 }

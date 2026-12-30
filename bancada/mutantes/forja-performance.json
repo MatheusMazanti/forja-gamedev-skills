@@ -1420,5 +1420,18 @@
         "para": "emUso.AddLast(ficha.lugar = new LinkedListNode<T>(objeto));"
       }
     ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "um guardado foi destruído, e a piscina quebrou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "do objeto = tirar(); while (!fichas.ContainsKey(objeto));",
+        "para": "objeto = tirar();"
+      }
+    ]
   }
 ]

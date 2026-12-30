@@ -116,6 +116,7 @@ namespace UnityEngine
         public void MovePosition(Vector2 position) => throw So.Assinatura;
         public bool IsTouching(ContactFilter2D contactFilter) => throw So.Assinatura;
         public int GetContacts(ContactPoint2D[] contacts) => throw So.Assinatura;
+        public int GetContacts(ContactFilter2D contactFilter, ContactPoint2D[] contacts) => throw So.Assinatura;
         [Obsolete("Renomeado na Unity 6: use linearVelocity.")] public Vector2 velocity { get => throw So.Assinatura; set => throw So.Assinatura; }
         [Obsolete("Renomeado na Unity 6: use linearDamping.")] public float drag { get => throw So.Assinatura; set => throw So.Assinatura; }
         [Obsolete("Use bodyType.")] public bool isKinematic { get => throw So.Assinatura; set => throw So.Assinatura; }

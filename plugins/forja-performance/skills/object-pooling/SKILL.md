@@ -24,12 +24,13 @@ Criar um inimigo no meio da ação aloca memória, monta componentes e, mais tar
 
 ## Como fazer
 
-1. **Meça o pico.** Tamanho = nascimentos por segundo × vida em segundos, mais 20%. Dez por quadro a 60 FPS, vivendo 0,5 s, são 300 vivos, ou 360 com a folga.
-2. **Crie tudo no carregamento**, atrás da tela de abertura.
-3. **Escreva a limpeza primeiro.** Quase todo defeito de piscina é estado antigo: inimigo que nasce com a vida ou o alvo do anterior.
-4. **Desative de verdade:** fora da física, do desenho e da atualização.
-5. **Decida a falta** antes que ela aconteça, com a tabela abaixo.
-6. **Confirme o ganho.** Em objeto pequeno, a linguagem já é rápida. Multiplique os nascimentos por quadro pelo custo de cada um antes de escrever a piscina.
+1. **Engasga em todo tiro, ou só no primeiro?** Só no primeiro, costuma ser o shader, compilado na hora em que o efeito aparece na tela. A piscina não resolve, porque guarda os objetos sem desenhar: atrás da tela de carregamento, desenhe um de cada efeito diante da câmera por um quadro. Em todo tiro, siga os passos.
+2. **Meça o pico.** Tamanho = nascimentos por segundo × vida em segundos, mais 20%. Dez por quadro a 60 FPS, vivendo 0,5 s, são 300 vivos, ou 360 com a folga.
+3. **Crie tudo no carregamento**, atrás da tela de abertura.
+4. **Escreva a limpeza primeiro.** Quase todo defeito de piscina é estado antigo: inimigo que nasce com a vida ou o alvo do anterior.
+5. **Desative de verdade:** fora da física, do desenho e da atualização.
+6. **Decida a falta** antes que ela aconteça, com a tabela abaixo.
+7. **Confirme o ganho.** Em objeto pequeno, a linguagem já é rápida. Multiplique os nascimentos por quadro pelo custo de cada um antes de escrever a piscina.
 
 ## Código
 

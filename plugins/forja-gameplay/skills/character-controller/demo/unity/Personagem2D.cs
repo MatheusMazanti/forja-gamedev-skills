@@ -5,14 +5,14 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody2D))]
 public sealed class Personagem2D : MonoBehaviour
 {
-    [SerializeField] float velocidade = 7f, ateMaxima = 0.10f, ateParar = 0.08f, paraVirar = 0.08f;
+    [SerializeField] Corrida corrida = new Corrida();
     [SerializeField] Pulo pulo = new Pulo();
     [SerializeField] LayerMask chao = ~0;
     [SerializeField] InputActionReference mover, pular;
 
     Rigidbody2D corpo;
     ContactFilter2D piso, teto;
-    bool virando;
+    readonly ContactPoint2D[] contato = new ContactPoint2D[1];
 
     void Awake()
     {
@@ -26,15 +26,15 @@ public sealed class Personagem2D : MonoBehaviour
 
     void FixedUpdate()
     {
-        float dt = Time.fixedDeltaTime, vx = corpo.linearVelocity.x, alvo = mover.action.ReadValue<Vector2>().x * velocidade;
-        if (alvo * vx < 0f) virando = true;
-        else if (alvo == 0f || Mathf.Approximately(vx, alvo)) virando = false;
-        float tempo = alvo == 0f ? ateParar : virando ? paraVirar * 0.5f : ateMaxima;
-        vx = Mathf.MoveTowards(vx, alvo, velocidade / tempo * dt);
+        float dt = Time.fixedDeltaTime;
+        bool noChao = corpo.GetContacts(piso, contato) > 0;
+        Vector2 normal = noChao && !pulo.Pulando ? contato[0].normal : Vector2.up;
+        float v = Vector2.Dot(corpo.linearVelocity, Corrida.Rumo(normal)), alvo = mover.action.ReadValue<Vector2>().x * corrida.maxima;
+        v = corrida.Passo(Vector3.right * v, Vector3.right * alvo, dt).x;
 
         if (corpo.IsTouching(teto)) pulo.BaterNoTeto();
-        float sobe = pulo.Passo(corpo.IsTouching(piso), pular.action.IsPressed(), dt);
-        corpo.linearVelocity = new Vector2(vx, sobe / dt); // com gravidade 0, a física anda exatamente isto
+        float sobe = pulo.Passo(noChao, pular.action.IsPressed(), dt);
+        corpo.linearVelocity = noChao && !pulo.Pulando ? Corrida.NoChao(normal, v) : new Vector2(v, sobe / dt); // com gravidade 0, a física anda exatamente isto
     }
 }
 // fim: personagem2d

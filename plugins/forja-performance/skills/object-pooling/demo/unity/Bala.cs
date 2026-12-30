@@ -6,6 +6,7 @@ using UnityEngine;
 public sealed class Bala : MonoBehaviour, IReinicia
 {
     [SerializeField] float velocidade = 20f, vida = 0.5f; // m/s, s
+    [SerializeField] LayerMask alvos;                     // cenário e inimigo; sem a layer das balas e a de quem atira. Vazio, ela atravessa tudo
 
     ItemDePiscina item, alvo;
     int vezDoAlvo;
@@ -24,6 +25,10 @@ public sealed class Bala : MonoBehaviour, IReinicia
         if (resta <= 0f) item.Devolver();
     }
 
-    void OnTriggerEnter(Collider outro) => item.Devolver(); // aplique o dano aqui; dois alvos no mesmo passo chamam duas vezes
+    void OnTriggerEnter(Collider outro)
+    {
+        if ((alvos & (1 << outro.gameObject.layer)) == 0) return;
+        item.Devolver();                                  // aplique o dano antes desta linha; dois alvos no mesmo passo chamam duas vezes
+    }
 }
 // fim: bala

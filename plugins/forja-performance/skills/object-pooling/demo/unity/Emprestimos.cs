@@ -12,6 +12,8 @@ public sealed class Emprestimos<T> where T : class
     readonly Dictionary<T, Ficha> fichas;                 // uma por objeto, feita no carregamento: emprestar não aloca
     readonly LinkedList<T> emUso = new LinkedList<T>();   // na ordem em que saíram: o primeiro é o mais antigo
     readonly Falta quandoFalta;
+    readonly Func<T> tirar;                               // do lugar onde ficam os guardados; cria, se está vazio
+    readonly Action<T> guardar;
 
     public int Tamanho { get; }
     public int EmUso => emUso.Count;
@@ -24,18 +26,38 @@ public sealed class Emprestimos<T> where T : class
     public int TamanhoSugerido => ComFolga(Pico);
     static int ComFolga(int vivos) => vivos + (vivos + 4) / 5;
 
-    public Emprestimos(int tamanho, Falta quandoFalta)
+    public Emprestimos(int tamanho, Falta quandoFalta, Func<T> tirar, Action<T> guardar)
     {
         Tamanho = tamanho;
         this.quandoFalta = quandoFalta;
+        this.tirar = tirar;
+        this.guardar = guardar;
         fichas = new Dictionary<T, Ficha>(tamanho);
     }
 
     /// Ao criar o objeto.
     public void Registrar(T objeto) => fichas.Add(objeto, new Ficha { lugar = new LinkedListNode<T>(objeto) });
 
-    /// Antes de emprestar. Falso: recusado. Se devolverAntes não for nulo, tire esse de uso primeiro.
-    public bool Pode(out T devolverAntes)
+    /// Nulo quando a política é Recusar e acabou.
+    public T Pegar()
+    {
+        if (!Pode(out T antigo)) return null;
+        if (antigo != null) Devolver(antigo);
+        T objeto;
+        do objeto = tirar(); while (!fichas.ContainsKey(objeto)); // destruído enquanto estava guardado: tira outro
+        Saiu(objeto);
+        return objeto;
+    }
+
+    /// Só guarda se estava em uso: a bala que toca dois alvos no mesmo passo de física devolve duas vezes.
+    public bool Devolver(T objeto)
+    {
+        if (!Voltou(objeto)) return false;
+        guardar(objeto);
+        return true;
+    }
+
+    bool Pode(out T devolverAntes)
     {
         devolverAntes = null;
         if (emUso.Count < Tamanho) return true;
@@ -44,7 +66,7 @@ public sealed class Emprestimos<T> where T : class
         return quandoFalta != Falta.Recusar;
     }
 
-    public void Saiu(T objeto)
+    void Saiu(T objeto)
     {
         Ficha ficha = fichas[objeto];
         ficha.vez++;
@@ -52,8 +74,7 @@ public sealed class Emprestimos<T> where T : class
         Pico = Math.Max(Pico, emUso.Count);
     }
 
-    /// Falso quando já tinha voltado: a bala tocou dois alvos no mesmo passo de física. Não guarde de novo.
-    public bool Voltou(T objeto)
+    bool Voltou(T objeto)
     {
         Ficha ficha = fichas[objeto];
         if (ficha.lugar.List == null) return false;

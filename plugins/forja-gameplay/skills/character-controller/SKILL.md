@@ -66,7 +66,7 @@ Pontos de partida: ajuste jogando.
 
 ## Verifique
 
-- Meça o pulo no seu jogo: guarde `position.y` ao sair do chão e o menor valor até pousar. A diferença bate com a altura pedida, com 2% de margem, a 30, 60 e 240 Hz de física.
+- Meça o pulo no seu jogo: guarde a altura ao sair do chão e o ponto mais alto até pousar. A diferença bate com a altura pedida, com 2% de margem, a 30, 60 e 240 Hz de física.
 - Dê a alguém que nunca jogou e observe quantas vezes ele reclama do botão.
 - Ande rente a paredes, quinas e rampas por 2 minutos: não prende nem treme.
 

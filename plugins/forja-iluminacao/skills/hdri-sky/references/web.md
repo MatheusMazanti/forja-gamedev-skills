@@ -37,5 +37,6 @@ luz.color.set(0xffb066); luz.intensity = 3;
 
 ## Só no three.js
 
+- **Proporção entre céu e sol:** a luz do céu se regula em `scene.environmentIntensity`, que vale 1 de fábrica, e a do sol em `luz.intensity`. Mexa nelas até a sombra ficar com 1/10 a 1/5 da luz do sol. `scene.backgroundIntensity` muda só o fundo.
 - **Céu em arquivo:** use `HDRLoader` (`three/addons/loaders/HDRLoader.js`). `RGBELoader` é o nome antigo, já marcado como obsoleto.
 - **Para ler os pixels com a função acima,** carregue com `.setDataType(THREE.FloatType)`. O padrão é half float, os números saem codificados, e no teste o sol foi parar a 80° do lugar.

@@ -13,6 +13,8 @@ namespace UnityEngine
         public static void FromJsonOverwrite(string json, object objectToOverwrite) => throw So.Assinatura;
     }
 
+    public sealed class Resources { public static T Load<T>(string path) where T : Object => throw So.Assinatura; }
+
     public partial class Awaitable
     {
         public static MainThreadAwaitable MainThreadAsync() => throw So.Assinatura;

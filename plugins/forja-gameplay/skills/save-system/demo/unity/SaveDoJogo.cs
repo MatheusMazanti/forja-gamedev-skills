@@ -4,16 +4,15 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Events;
 
-/// Um objeto na primeira cena, na raiz da hierarquia. Abre o save antes do Start dos outros e grava sozinho.
-[DefaultExecutionOrder(-100)]
+/// Vai na raiz do prefab Assets/Resources/SaveDoJogo.prefab, com a tela de aviso dentro. Abre o save antes da primeira cena e grava sozinho.
 public sealed class SaveDoJogo : MonoBehaviour
 {
     public static SaveDoJogo Atual { get; private set; }
 
     [SerializeField] string nome = "save.dat";
     [SerializeField] float intervalo = 30f;       // s, no mínimo, entre dois autosaves
-    [SerializeField] UnityEvent<string> avisar;   // ligue no texto de aviso da sua tela
-    [SerializeField] UnityEvent<bool> gravando;   // ligue no ícone de salvando
+    [SerializeField] UnityEvent<string> avisar;   // ligue no texto de aviso, que é filho deste objeto
+    [SerializeField] UnityEvent<bool> gravando;   // ligue no ícone de salvando, também filho
 
     public DadosDoJogo Dados { get; private set; } = new DadosDoJogo();
 
@@ -23,6 +22,10 @@ public sealed class SaveDoJogo : MonoBehaviour
     bool alterado, emSegundoPlano, bloqueado;
     long ordem;
     float proximo;
+
+    // Nasce sozinho, e não em uma cena: dar Play direto em uma fase também funciona.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Nascer() => Instantiate(Resources.Load<SaveDoJogo>("SaveDoJogo"));
 
     void Awake()
     {

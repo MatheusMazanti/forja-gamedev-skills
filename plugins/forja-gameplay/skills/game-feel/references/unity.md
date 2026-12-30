@@ -228,7 +228,7 @@ public sealed class Impacto : MonoBehaviour
 }
 ```
 
-No acerto: `impacto.Bater(1, alvo)`. No menu: `Relogio.Atual.Menu = true`. Na opção de tremor: `cameraQueTreme.Forca = 0.5f`.
+No acerto: `impacto.Bater(1, alvo)`. No menu: `Relogio.Atual.Menu = true`. Na opção de tremor: `cameraQueTreme.Forca = 0.5f`, ou o `Forca` de `TremorPorImpulso`.
 
 - **Hierarquia da câmera:** o pai segue o jogador e aponta; a câmera é filha dele, com este componente. O tremor fica nela, e o pai nunca o vê.
 - **Unidades:** `maximo` é 0,35 unidade com trauma 1. Em jogo 3D com a câmera perto do personagem, comece com `maximo` em 0,1 e deixe o giro.
@@ -247,8 +247,11 @@ using UnityEngine;
 public sealed class TremorPorImpulso : MonoBehaviour
 {
     [SerializeField] float maximo = 0.35f;            // unidades, com trauma 1
-    [SerializeField, Range(0f, 1f)] float forca = 1f; // opção do menu
+    [SerializeField, Range(0f, 1f)] float forca = 1f;
     CinemachineImpulseSource fonte;
+
+    /// Opção do menu, de 0 a 1.
+    public float Forca { get => forca; set => forca = Mathf.Clamp01(value); }
 
     void Awake() => fonte = GetComponent<CinemachineImpulseSource>();
 

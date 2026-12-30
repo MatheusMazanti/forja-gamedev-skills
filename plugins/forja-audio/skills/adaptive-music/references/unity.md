@@ -4,11 +4,11 @@
 
 | Arquivo | Para quê | Onde vai |
 |---|---|---|
-| `Compasso.cs`, `Agenda.cs`, `Tensao.cs` | próximo compasso, ordem das trocas e ganho das camadas | classes comuns, testadas |
+| `Compasso.cs`, `Agenda.cs`, `Tensao.cs`, `Calma.cs` | próximo compasso, ordem das trocas, ganho das camadas e volta à calma | classes comuns, testadas |
 | `Trilha.cs` | cria os `AudioSource`, agenda e mistura | um objeto da cena |
-| `MixDaTrilha.cs` | menu abafado e aviso por cima, com snapshots | o mesmo objeto |
+| `EstadoDoMix.cs`, `MixDaTrilha.cs` | menu abafado e aviso por cima, com snapshots | a conta, testada, e o mesmo objeto |
 
-O teste, em [TrilhaTestes.cs](../demo/unity/TrilhaTestes.cs), imita o relógio do áudio a 30, 60 e 144 FPS. Com compassos de 1 s, o combate pedido em 0,74 s entra em 1,00 s, e a exploração volta no instante em que a vitória acaba.
+O teste, em [TrilhaTestes.cs](../demo/unity/TrilhaTestes.cs), imita o relógio do áudio a 30, 60 e 144 FPS. Com compassos de 1 s, o combate pedido em 0,74 s entra em 1,00 s, e a exploração volta no instante em que a vitória acaba. Com 10 combates em 1 minuto, a música troca de trecho duas vezes: na entrada do primeiro e 6 s depois do último. [MixTestes.cs](../demo/unity/MixTestes.cs) confere menu e aviso ao mesmo tempo.
 
 ## Importe o áudio para o loop fechar
 
@@ -129,6 +129,29 @@ public sealed class Tensao
 }
 ```
 
+```csharp demo/unity/Calma.cs#calma
+using System;
+
+/// O trecho que a música deve seguir. O perigo vale na hora; a volta ao trecho 0 espera a calma durar, senão a música vira sirene.
+[Serializable]
+public sealed class Calma
+{
+    public float espera = 6f; // s seguidos de trecho 0 pedido antes de a música voltar a ele
+    public int Trecho { get; private set; }
+    float desde;
+
+    /// Uma vez por quadro, com o que o jogo pede agora.
+    public void Passo(int pedido, float dt)
+    {
+        desde = pedido == 0 ? desde + dt : 0f;
+        if (pedido != 0 || desde >= espera) Trecho = pedido;
+    }
+
+    /// Sem esperar: depois da vitória, a calma já veio.
+    public void Voltar(int pedido) => Trecho = pedido;
+}
+```
+
 ## Trilha.cs
 
 ```csharp demo/unity/Trilha.cs#trilha
@@ -159,6 +182,7 @@ public sealed class Trilha : MonoBehaviour
     [SerializeField] Trecho[] trechos; // o 0 toca primeiro
     [SerializeField] AudioMixerGroup saida;
     [SerializeField] Tensao tensao = new Tensao();
+    [SerializeField] Calma calma = new Calma();
     const double Margem = 0.15; // s de antecedência para o áudio preparar o clipe
 
     public float TensaoPedida { get; set; } // 0 a 1
@@ -205,11 +229,13 @@ public sealed class Trilha : MonoBehaviour
         if (sumiu >= 0) foreach (Camada c in trechos[sumiu].camadas) c.fonte.Stop();
 
         Trecho atual = trechos[agenda.Atual];
-        int quer = deUmaVez >= 0 ? deUmaVez : pedido;
+        calma.Passo(pedido, Time.unscaledDeltaTime);
+        int quer = deUmaVez >= 0 ? deUmaVez : calma.Trecho;
         if (atual.umaVez && agenda.Livre) // a vitória já marca a volta, para o instante em que ela acaba
         {
             agenda.Marcar(pedido, trechos[pedido].bpm, trechos[pedido].batidas, agenda.Inicio + Duracao(atual.camadas[0].clipe));
             Tocar(pedido, agenda.Troca);
+            calma.Voltar(pedido);
         }
         else if (agenda.Pedir(quer, trechos[quer].bpm, trechos[quer].batidas, agora, Margem))
         {
@@ -239,7 +265,7 @@ No Inspector, na ordem que o jogo vai usar:
 | 1, combate | não | combate (0, 0) |
 | 2, vitória | sim | vitória (0, 0), com pelo menos um compasso |
 
-No jogo, em todo quadro: `trilha.TensaoPedida = tensao;` e `trilha.IrPara(emCombate ? 1 : 0);`. Na vitória, uma vez: `trilha.IrPara(2);`. O pedido feito a menos de 0,15 s do compasso fica para o seguinte.
+No jogo, em todo quadro: `trilha.TensaoPedida = tensao;` e `trilha.IrPara(emCombate ? 1 : 0);`. O combate vale na hora, e a exploração, o trecho 0, só depois de *Espera* segundos seguidos de calma. Na vitória, uma vez: `trilha.IrPara(2);`. O pedido feito a menos de 0,15 s do compasso fica para o seguinte.
 
 ## Menu e aviso, com AudioMixer
 
@@ -251,8 +277,23 @@ Crie um AudioMixer com os grupos *Musica* e *Avisos*, ligue *Musica* no campo `s
 | menu | *Lowpass Simple* em 800 Hz |
 | aviso | −6 dB |
 
+```csharp demo/unity/EstadoDoMix.cs#estado
+using System;
+
+public enum Mix { Normal, Menu, Aviso }
+
+/// Qual mix vale agora. O menu manda no aviso, e cada um termina sem desfazer o outro.
+public sealed class EstadoDoMix
+{
+    public bool menu;
+    double fimDoAviso = double.NegativeInfinity;
+
+    public void Avisar(double agora, double segundos) => fimDoAviso = Math.Max(fimDoAviso, agora + segundos);
+    public Mix Em(double agora) => menu ? Mix.Menu : agora < fimDoAviso ? Mix.Aviso : Mix.Normal;
+}
+```
+
 ```csharp demo/unity/MixDaTrilha.cs#mix
-using System.Collections;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -262,24 +303,27 @@ public sealed class MixDaTrilha : MonoBehaviour
     [SerializeField] AudioMixer mixer;
     [SerializeField] AudioMixerSnapshot normal, menu, aviso; // menu: Lowpass na música; aviso: grupo da música em -6 dB
     [SerializeField] AudioSource avisos;                     // outro tocador, em outro grupo
-    Coroutine baixando;
+    readonly EstadoDoMix estado = new EstadoDoMix();
+    Mix atual;
 
     void Start() => mixer.updateMode = AudioMixerUpdateMode.UnscaledTime; // senão a transição não anda com Time.timeScale em 0
 
-    public void AbrirMenu(bool aberto) => (aberto ? menu : normal).TransitionTo(0.3f);
+    public void AbrirMenu(bool aberto) => estado.menu = aberto;
 
     public void Avisar(AudioClip som)
     {
         avisos.PlayOneShot(som);
-        if (baixando != null) StopCoroutine(baixando); // o fim do aviso anterior não pode subir a música no meio deste
-        baixando = StartCoroutine(Baixar(som.length));
+        estado.Avisar(Time.unscaledTime, som.length);
     }
 
-    IEnumerator Baixar(float segundos)
+    void Update()
     {
-        aviso.TransitionTo(0.1f);
-        yield return new WaitForSecondsRealtime(segundos);
-        normal.TransitionTo(0.5f);
+        Mix novo = estado.Em(Time.unscaledTime);
+        if (novo == atual) return;
+        if (novo == Mix.Aviso) aviso.TransitionTo(0.1f);
+        else if (novo == Mix.Menu) menu.TransitionTo(0.3f);
+        else normal.TransitionTo(atual == Mix.Aviso ? 0.5f : 0.3f);
+        atual = novo;
     }
 }
 ```
@@ -298,7 +342,8 @@ public sealed class MixDaTrilha : MonoBehaviour
 - Grave a saída, marque o ponto da troca e meça: ela cai em um múltiplo do compasso, contado do início do trecho, com menos de 1 ms de erro.
 - Em *Window → Analysis → Profiler → Audio*, com a tensão em 0, todas as camadas do trecho aparecem tocando. Se uma só aparece quando a tensão sobe, ela está fora do tempo.
 - Escreva no console `fonte.timeSamples` das camadas do mesmo trecho: os números são iguais.
-- Alterne o combate a cada 50 ms por 10 s. A música muda no máximo uma vez por compasso.
+- Alterne o combate a cada 50 ms por 10 s. A música entra no combate uma vez e volta 6 s depois.
+- Toque um aviso e abra o menu no meio dele: a música continua abafada quando o aviso acaba.
 - Deixe um loop de 16 s repetir 20 vezes e compare com um metrônomo.
 
 ## Só na Unity
@@ -309,4 +354,5 @@ public sealed class MixDaTrilha : MonoBehaviour
 - **Mais de 32 sons ao mesmo tempo:** a Unity cala os de menor prioridade, e depois os mais baixos. Camada muda é a primeira da fila. Por isso o código usa `priority = 0`.
 - **Snapshot que não anda no menu:** o AudioMixer usa o tempo do jogo por padrão. Ponha *Update Mode* em *Unscaled Time*.
 - **`SetFloat` do mixer em `Awake` ou `OnEnable`** pode não valer. Chame a partir do `Start`.
+- **`LoadScene` corta a música:** a cena nova [destrói os objetos da antiga](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Object.DontDestroyOnLoad.html) (aberta em 30/12/2026). Ponha `Trilha` e `MixDaTrilha` em um objeto raiz e chame `DontDestroyOnLoad(gameObject)` no `Awake`. Voltar à primeira cena cria outro: guarde o primeiro em um campo `static` e destrua o que chegar depois.
 - **Na web,** o AudioMixer só muda volume: o *Lowpass* do menu não funciona. O arquivo vira AAC, que pode dar clique na emenda, e o som só começa depois de um toque da pessoa.

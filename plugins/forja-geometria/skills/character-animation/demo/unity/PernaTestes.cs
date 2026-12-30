@@ -105,6 +105,20 @@ public class PernaTestes
         Assert.That(Vector3.Distance(antes, Parado(180f)), Is.LessThan(0.001f), "o pé não voltou para o clipe");
     }
 
+    // Parado em uma plataforma que se move: o corpo, o clipe e o chão andam juntos.
+    [Test]
+    public void EmPlataformaOPeVaiJunto([Values(0f, 2f)] float lado, [Values(-2f, 0f, 2f)] float sobe)
+    {
+        var pes = new PesPresos(); const float dt = 1f / 60f; Vector3 anda = new Vector3(lado, sobe, 0f) * dt, onde = Vector3.zero;
+        for (int q = 0; q < 120; q++)
+        {
+            if (q > 0) onde += anda;
+            Vector3 clipe = onde + Parado(0f), olhar = clipe + pes.Desvio(0);
+            Vector3 pe = pes.Passo(0, clipe, new Vector3(olhar.x, onde.y, olhar.z), onde.y, Tornozelo, true, dt, q > 0 ? anda : Vector3.zero);
+            Assert.That(Vector3.Distance(pe, clipe), Is.LessThan(0.001f), "em plataforma, o pé ficou para trás");
+        }
+    }
+
     [Test]
     public void NoPuloOPeNaoProcuraOChao()
     {

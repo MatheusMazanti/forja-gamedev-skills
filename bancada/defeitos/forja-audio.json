@@ -370,5 +370,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N02",
+    "skill": "adaptive-music",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, chamar ir_para() em todo quadro com o estado atual, como o texto manda, trocava a música a cada entrada e saída do combate.",
+    "correcao": "trilha.gd só volta do combate para a exploração depois de 6 s seguidos sem perigo.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "entrar e sair do combate não vira sirene",
+        "desfazer": [
+          {
+            "arquivo": "demo/trilha.gd",
+            "de": " and sem_perigo < calma:",
+            "para": " and sem_perigo < 0.0:"
+          }
+        ]
+      }
+    ]
   }
 ]

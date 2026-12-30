@@ -986,5 +986,31 @@
         "para": "raioDoFiltro + 1f;"
       }
     ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "o sol do céu por código não está na altura pedida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CeuPorCodigo.cs",
+        "de": "new Vector3(Mathf.Cos(h), Mathf.Sin(h), 0f)",
+        "para": "new Vector3(Mathf.Sin(h), Mathf.Cos(h), 0f)"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "o céu por código ficou escuro ou claro demais",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CeuPorCodigo.cs",
+        "de": "new Color(0.16f, 0.25f, 0.55f)",
+        "para": "new Color(1.6f, 2.5f, 5.5f)"
+      }
+    ]
   }
 ]

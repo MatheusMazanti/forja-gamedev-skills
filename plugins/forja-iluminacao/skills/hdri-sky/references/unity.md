@@ -15,12 +15,16 @@ Este é também o caminho para "deixar o visual em URP bonito": um script só mo
 | `VisualURP.cs` | aplica tudo na cena | `Assets/Scripts` |
 | `CeuImportado.cs` | importa o céu com os ajustes certos | uma pasta `Editor` |
 | `MontarVisualURP.cs` | menu que cria o material e o objeto | uma pasta `Editor` |
+| `CeuPorCodigo.cs` | menu que pinta um céu, para quem não tem um `.hdr` | uma pasta `Editor` |
 
-2. Ponha o `.hdr` ou `.exr` em `Assets/Ceus`, depois dos scripts. Se ele já estava lá, use *Reimport*.
+2. Consiga o céu:
+   - **Sem arquivo:** o menu *Forja → Criar céu por código* grava `Assets/Ceus/ceu-por-codigo.exr`, limpo e com o sol a 10°, e já o deixa selecionado.
+   - **Com nuvens de verdade:** baixe um `.hdr` de 2K a 4K com o sol entre 5 e 15° do horizonte. Os da [Poly Haven](https://polyhaven.com/hdris) são CC0 ([dito por ela](https://github.com/Poly-Haven/Public-API), aberto em 30/12/2026). Confira a licença na página do arquivo e registre com `asset-licensing`. Ponha em `Assets/Ceus`, depois dos scripts. Se ele já estava lá, use *Reimport*.
 3. Selecione a imagem e use o menu *Forja → Montar visual URP com o céu selecionado*. Salve a cena.
    Por código, no Editor: `Selection.activeObject = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Ceus/tarde.hdr"); MontarVisualURP.Montar();`. Não use `-nographics`: o script lê o céu pela GPU.
 4. Confira com as duas esferas, na seção "Conferir no editor".
-5. Só então passe para `soft-shadows` (cascatas e bias), `ambient-occlusion`, `emissive-bloom` e `color-grading`, nessa ordem. Com o componente de `soft-shadows`, ponha `alcanceDaSombra` em 0 aqui, para a sombra ter um dono só.
+5. **Tire a cara de plástico.** Todo material *URP/Lit* nasce com *Smoothness* 0,5 e brilha igual por inteiro. Ajuste cada um: 0,05 a 0,25 em asfalto e concreto, 0 a 0,15 em tecido e borracha, 0,2 a 0,4 em madeira, 0,75 a 0,9 em metal polido, este com *Metallic* 1 (pontos de partida). No que ocupa muito da tela, ponha também mapa de relevo (`normal-maps`) e mapa de brilho (`roughness-maps`).
+6. Só então passe para `soft-shadows` (cascatas e bias), `ambient-occlusion`, `emissive-bloom` e `color-grading`, nessa ordem. Com o componente de `soft-shadows`, ponha `alcanceDaSombra` em 0 aqui, para a sombra ter um dono só.
 
 Se o projeto usa *Assembly Definition*, o de `Assets/Scripts` precisa citar `Unity.RenderPipelines.Core.Runtime` e `Unity.RenderPipelines.Universal.Runtime`, e o do Editor precisa citar o de `Assets/Scripts`.
 
@@ -274,13 +278,61 @@ public sealed class CeuImportado : AssetPostprocessor
 }
 ```
 
+O céu por código tem o sol no meio da imagem. Para pô-lo onde a fase pede, use `azimuteDoSol`. A luz dele mede 0,40, como a da demo.
+
+```csharp demo/unity/CeuPorCodigo.cs#codigo
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+/// Fica em uma pasta Editor. Para quem não tem um .hdr: pinta um céu limpo de fim de tarde e grava em Assets/Ceus, já selecionado para o outro menu.
+public static class CeuPorCodigo
+{
+    const float AlturaDoSol = 10f; // graus acima do horizonte. De 5 a 15, sombra longa e luz quente
+
+    [MenuItem("Forja/Criar céu por código")]
+    public static void Criar()
+    {
+        const int largura = 2048, altura = 1024;
+        const string caminho = "Assets/Ceus/ceu-por-codigo.exr";
+        var imagem = new Texture2D(largura, altura, TextureFormat.RGBAHalf, false, true);
+        imagem.SetPixels(Pintar(largura, altura, AlturaDoSol));
+        Directory.CreateDirectory("Assets/Ceus");
+        File.WriteAllBytes(caminho, imagem.EncodeToEXR(Texture2D.EXRFlags.CompressZIP));
+        Object.DestroyImmediate(imagem);
+        AssetDatabase.Refresh();
+        Selection.activeObject = AssetDatabase.LoadAssetAtPath<Texture2D>(caminho);
+    }
+
+    /// Sol no meio da imagem, horizonte claro, alto azul e chão escuro. A linha de baixo vem primeiro, como em SetPixels.
+    public static Color[] Pintar(int largura, int altura, float alturaDoSol)
+    {
+        float h = alturaDoSol * Mathf.Deg2Rad;
+        var sol = new Vector3(Mathf.Cos(h), Mathf.Sin(h), 0f);
+        Color horizonte = Color.Lerp(new Color(1.5f, 0.75f, 0.4f), new Color(0.9f, 1.05f, 1.2f), alturaDoSol / 40f), alto = new Color(0.16f, 0.25f, 0.55f), chao = new Color(0.35f, 0.33f, 0.36f);
+        var px = new Color[largura * altura];
+        for (int n = 0; n < px.Length; n++)
+        {
+            Vector3 d = SolDoCeu.Direcao((n % largura + 0.5f) / largura, (n / largura + 0.5f) / altura);
+            float perto = Mathf.Max(0f, Vector3.Dot(d, sol));
+            float brilho = d.y < 0f ? 0f : 0.8f * Mathf.Pow(perto, 24f) + 50f * Mathf.Clamp01((perto - 0.9996f) / 0.0002f); // clarão em volta e disco de uns 1,5°
+            Color c = d.y < 0f ? chao : Color.Lerp(horizonte, alto, Mathf.Sqrt(d.y));
+            px[n] = new Color(c.r + brilho, c.g + 0.7f * brilho, c.b + 0.45f * brilho);
+        }
+        return px;
+    }
+}
+```
+
 Na primeira vez, a Unity pode reimportar as texturas do projeto, porque há um importador novo. Uma imagem de 4096 × 2048 ocupa 8 MB no PC (BC6H). No Android e no iOS, ASTC HDR 6×6 dá 3,6 MB, mas aparelho sem suporte abre a textura em 32 MB ou mais: use 2048, que gasta um quarto disso.
 
 ```csharp demo/unity/MontarVisualURP.cs#montar
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 /// Fica em uma pasta Editor. Com o .hdr selecionado no Project, cria o material do céu e o objeto com VisualURP, e liga as sombras no URP Asset.
 /// Pode rodar de novo com outro céu: reaproveita o que já existe na cena.
@@ -301,8 +353,10 @@ public static class MontarVisualURP
             AssetDatabase.CreateAsset(ceu, caminho); // como asset usado na cena, ele leva o shader para o build
         }
 
-        Light sol = RenderSettings.sun != null ? RenderSettings.sun : Object.FindAnyObjectByType<Light>();
-        if (sol == null || sol.type != LightType.Directional)
+        Light sol = RenderSettings.sun;
+        if (sol == null || sol.type != LightType.Directional) // olha todas as luzes: pegar uma qualquer podia trazer um poste, e a cena ficava com dois sóis
+            sol = SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(raiz => raiz.GetComponentsInChildren<Light>()).FirstOrDefault(luz => luz.type == LightType.Directional);
+        if (sol == null)
         {
             sol = new GameObject("Sol").AddComponent<Light>();
             sol.type = LightType.Directional;
@@ -346,7 +400,7 @@ A sonda do script fotografa só o céu e serve para fora. Em cada interior, ponh
 - **Esfera espelhada** (material *URP/Lit*, *Metallic* 1, *Smoothness* 0,95): mostra o céu, com o sol do lado em que a sombra **não** cai.
 - **Esfera cinza** (*Metallic* 0, *Smoothness* 0, *Base Map* com RGB 118). Com `curva` em *None*, o ponto virado para o sol tem luminosidade perto de 118 de 255. No lado da sombra, com 15% de luz, a conta dá uns 45; aceite de 35 a 60.
 - **Desligue a Directional Light.** Sobra uma cena com volume e sem sombra nítida. Se tudo ficou preto, a luz ambiente não veio do céu.
-- **Conte as luzes direcionais:** uma só. Duas somam, e na URP só uma faz sombra. O menu usa a do *Sun Source* ou a primeira que achar, e cria outra se a que achou não for direcional.
+- **Conte as luzes direcionais:** uma só. Duas somam, e na URP só uma faz sombra. O menu usa a do *Sun Source* ou a primeira direcional da cena, e só cria uma se não houver nenhuma. Se havia mais de uma, apague as outras.
 
 ## Só na Unity
 
@@ -369,4 +423,4 @@ A sonda do script fotografa só o céu e serve para fora. Em cada interior, ponh
 
 ## Fontes
 
-Páginas da Unity abertas em 30/12/2026: [Skybox/Panoramic](https://docs.unity.com/en-us/engine/6000.3/manual/creating-environments/sky/skybox-material-reference/shader-skybox-panoramic), [RenderSettings.skybox](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/skybox), [DynamicGI.UpdateEnvironment](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/dynamicgi/updateenvironment), [luz ambiente na Unity 6](https://docs.unity.com/en-us/engine/6000.3/manual/upgrade-guides/upgrade-guide-unity6), [Reflection Probes na URP](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/reflection-probes/introduction), [Tonemapping](https://docs.unity.com/en-us/engine/6000.3/manual/post-processing-and-full-screen-effects/urp/effect-list/tonemapping), [formatos de textura](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/textures/textures-getting-started/texture-compression-formats/texture-formats-reference), [novidades da 6.7](https://docs.unity.com/en-us/engine/6000.7/manual/whats-new/unity67), [ShadowsVolumeOverride](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.7/api/UnityEngine.Rendering.Universal.ShadowsVolumeOverride.html) e [HDRI Sky do HDRP](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@17.3/manual/create-an-hdri-sky.html). A orientação da imagem e do *Rotation* foi lida em uma [cópia pública do shader](https://github.com/TwoTailsGames/Unity-Built-in-Shaders/blob/master/DefaultResourcesExtra/Skybox-Panoramic.shader), aberta no mesmo dia.
+Páginas da Unity abertas em 30/12/2026: [Skybox/Panoramic](https://docs.unity.com/en-us/engine/6000.3/manual/creating-environments/sky/skybox-material-reference/shader-skybox-panoramic), [RenderSettings.skybox](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rendersettings/skybox), [DynamicGI.UpdateEnvironment](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/dynamicgi/updateenvironment), [luz ambiente na Unity 6](https://docs.unity.com/en-us/engine/6000.3/manual/upgrade-guides/upgrade-guide-unity6), [Reflection Probes na URP](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/reflection-probes/introduction), [Tonemapping](https://docs.unity.com/en-us/engine/6000.3/manual/post-processing-and-full-screen-effects/urp/effect-list/tonemapping), [formatos de textura](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/textures/textures-getting-started/texture-compression-formats/texture-formats-reference), [novidades da 6.7](https://docs.unity.com/en-us/engine/6000.7/manual/whats-new/unity67), [ShadowsVolumeOverride](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.7/api/UnityEngine.Rendering.Universal.ShadowsVolumeOverride.html) [*Smoothness* de fábrica no Lit.shader](https://github.com/Unity-Technologies/Graphics/blob/6000.3/staging/Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader) e [HDRI Sky do HDRP](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@17.3/manual/create-an-hdri-sky.html). A orientação da imagem e do *Rotation* foi lida em uma [cópia pública do shader](https://github.com/TwoTailsGames/Unity-Built-in-Shaders/blob/master/DefaultResourcesExtra/Skybox-Panoramic.shader), aberta no mesmo dia.

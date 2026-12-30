@@ -35,6 +35,8 @@ class Piscina:
 		return no
 
 	func pegar(onde: Vector2) -> Node2D:
+		while not livres.is_empty() and not is_instance_valid(livres.back()):
+			livres.pop_back()  # um queue_free() antigo liberou o nó já guardado
 		var no: Node2D = _criar() if livres.is_empty() else livres.pop_back()  # se criados subir em jogo, aumente o tamanho
 		no.position = onde
 		no.show()

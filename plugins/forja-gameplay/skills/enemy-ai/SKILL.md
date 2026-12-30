@@ -18,12 +18,12 @@ Bom inimigo não é o que vence, é o que o jogador entende. Ele precisa ser lid
 
 ## Peça assim
 
-> Crie o inimigo **[guarda]** a partir do código desta skill para **[Unity com NavMesh]**: cone de visão de **[110°]** e **[12 m]**, com linha de visão; nota o jogador em **[0,6 s]**, mais rápido de perto; persegue até onde o viu pela última vez; procura por 4 s e desiste. Golpe com **[0,45 s]** de aviso e **[0,9 s]** de descanso, só acerta em um arco de **[120°]** à frente, e a direção trava quando o aviso começa. No máximo **[2]** atacam ao mesmo tempo, e quem morre, some ou fica atordoado devolve a vez. Teste sem tela: costas, parede, desistência, rolar para trás durante o aviso e matar inimigos no meio do aviso.
+> Crie o inimigo **[guarda]** a partir do código desta skill para **[Unity com NavMesh]**: cone de visão de **[110°]** e **[12 m]**, com linha de visão; nota o jogador em **[0,6 s]**, mais rápido de perto; persegue até onde o viu pela última vez; procura por 4 s e desiste. Levar dano conta como ver quem bateu. Golpe com **[0,45 s]** de aviso e **[0,9 s]** de descanso, só acerta em um arco de **[120°]** à frente, e a direção trava quando o aviso começa. No máximo **[2]** atacam ao mesmo tempo, e quem morre, some ou fica atordoado devolve a vez. Teste sem tela: costas, parede, desistência, rolar para trás durante o aviso e matar inimigos no meio do aviso.
 
 ## Como fazer
 
 1. **Descreva em uma frase** o que o inimigo obriga o jogador a fazer. "O escudeiro obriga a dar a volta." Sem frase, ele é só vida extra.
-2. **Percepção acumula.** Um medidor sobe enquanto vê e desce devagar. Mostre-o com som ou ícone.
+2. **Percepção acumula.** Um medidor sobe enquanto vê e desce devagar. Mostre-o com som ou ícone. Levar dano enche o medidor e conta como ver quem bateu: atingido pelas costas, ele vai até o lugar do tiro.
 3. **Persiga a última posição vista,** não a posição real. É o que permite despistar.
 4. **Avise sempre antes do golpe:** pose, som e luz, por 0,4 a 0,6 s. Ataque forte, mais tempo. Vire para o jogador antes do aviso e trave a direção até o fim do golpe.
 5. **Acerte por direção, não só por distância.** Quem rolou para as costas durante o aviso leu o golpe e merece escapar.
@@ -59,6 +59,7 @@ export function quadro(grupo, jogador, engine, dt) {
 ```
 
 - **Outros números:** `criarGrupo(postos, 2, { ...AJUSTE, visao: 15 })` cria um grupo que enxerga até 15 m. O resto continua como na tabela `AJUSTE` do arquivo.
+- **Dano:** chame `ferir({ x, z })` em todo golpe que ele levar, com a posição de quem bateu. Ele persegue, procura ali e desiste. Não interrompe o golpe dele: para isso, chame `atordoar(segundos)` logo depois.
 - **Morte:** `morrer()` devolve a vez no mesmo passo e cancela o golpe. `atordoar(segundos)` faz o mesmo e depois ele volta a perseguir.
 - **Sumiço:** se o inimigo é apagado da cena sem chamar `morrer()`, a vez dele vence depois de 0,5 s sem `passo()`, e vai para quem está esperando. Se ele só estava parado (fora da tela, congelado) e volta no meio do aviso, larga o golpe e pede a vez de novo. Se você chama `passo()` com intervalo maior que esse, aumente a validade com `new Vez(2, 1)`, senão a vez vence entre dois passos e nenhum golpe termina.
 - **Facilidade do golpe:** medido com o jogador andando em círculo a 1,5 m do inimigo, a 2 m/s ele leva todos os golpes e a 3 m/s não leva nenhum. Se ficar fácil, alargue `arco` (é o cosseno da metade do arco: 90° para cada lado é 0) ou deixe o inimigo virar na primeira metade do aviso.
@@ -73,6 +74,7 @@ Três fases, cada uma com 2 a 4 golpes já ensinados e uma combinação nova. Mo
 
 - Mostre um vídeo sem som para alguém: a pessoa sabe dizer quando o inimigo a viu e quando vai bater.
 - Cada golpe pode ser evitado por quem o vê pela segunda vez.
+- Atire nele pelas costas, a 8 m, e se esconda: ele vai até o lugar do tiro, procura e desiste.
 - Mate inimigos durante o aviso, um atrás do outro: o último ainda ataca.
 - Deixe 20 inimigos rodando 10 minutos: nenhum preso.
 - `node scripts/inimigo.mjs --teste` confere percepção, aviso, arco do golpe e fila de ataque. Mudou `AJUSTE`? Ele aponta cada número que ficou diferente do texto.

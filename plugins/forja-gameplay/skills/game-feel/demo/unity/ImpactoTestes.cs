@@ -74,6 +74,8 @@ public class ImpactoTestes
         Assert.That(e.Passo(1f / 60f, 65), Is.EqualTo(1f), "depois do menu, o jogo ficou preso");
         e.cameraLenta = 0.3f;
         Assert.That(e.Passo(1f / 60f, 66), Is.EqualTo(0.3f), "a câmera lenta não vale fora do golpe");
+        e.Golpear(0.06f, 67);
+        Assert.That(e.Passo(1f / 60f, 68), Is.EqualTo(0.015f).Within(1e-6f), "em câmera lenta, o golpe acelerou o jogo");
     }
 
     [Test]
@@ -83,6 +85,9 @@ public class ImpactoTestes
         for (int i = 0; i < 119; i++) { float x = t.Passo(1f / 240f).x; salto = Math.Max(salto, Math.Abs(x - antes)); if (x * antes < 0f) voltas++; antes = x; }
         Assert.That(salto, Is.LessThan(0.06f), "o tremor pula de um quadro para o outro");
         Assert.That(voltas, Is.GreaterThan(5), "o tremor não vai e volta");
+        for (int i = 0; i < 20; i++) t.Bater(0.6f);
+        for (int i = 0; i < 240; i++) Assert.That(Math.Abs(t.Passo(1f / 240f).x), Is.LessThanOrEqualTo(t.maximo), "vinte golpes juntos passaram do tremor máximo");
+        Assert.That(t.Passo(1f / 240f).x, Is.Zero, "1 s depois de vinte golpes, a câmera ainda treme");
     }
 
     [Test]

@@ -88,12 +88,51 @@ public class InimigoTestes
 
         i = new Corpo(Posto);
         i.Rodar(Em(6f, 0f), 1f);
-        float ate = i.Ate(EstadoDoInimigo.Procurar, Em(6f, 9f), parede: true), procura = i.Ate(EstadoDoInimigo.Patrulha, Em(6f, 9f), parede: true);
+        float ate = i.Ate(EstadoDoInimigo.Procurar, Em(6f, 9f), parede: true);
+        Assert.That(Vector3.Distance(i.pos, Em(6f, 0f)), Is.LessThan(0.05f), "terminou onde viu o jogador por último");
+        float procura = i.Ate(EstadoDoInimigo.Patrulha, Em(6f, 9f), parede: true);
         Assert.That(ate, Is.EqualTo(3f).Within(0.05f), "segundos até parar de perseguir quem sumiu");
         Assert.That(procura, Is.EqualTo(4f).Within(0.05f), "segundos de procura");
-        Assert.That(Vector3.Distance(i.pos, Em(6f, 0f)), Is.LessThan(0.05f), "terminou onde viu o jogador por último");
+        Assert.That(Vector3.Distance(i.pos, Em(6f, 0f)), Is.LessThan(0.05f), "saiu de onde viu o jogador enquanto procurava");
         i.Rodar(Em(6f, 9f), 5f, parede: true);
         Assert.That(Vector3.Distance(i.pos, Posto), Is.LessThan(0.05f), "não voltou para o posto"); // 6 m a 1,5 m/s
+        Assert.That(Vector3.Angle(i.frente, Vector3.right), Is.LessThan(1f), "voltou ao posto de costas para o que vigiava");
+        i.Rodar(Em(6f, 0f), 10f, parede: true); // muito depois, ele continua de guarda
+        Assert.That(i.Ate(EstadoDoInimigo.Perseguir, Em(10f, 0f)), Is.LessThan(0.7f), "voltou ao posto e não viu o jogador passar na frente");
+    }
+
+    [Test]
+    public void LevarDanoEComoVerQuemBateu()
+    {
+        var i = new Corpo(Posto);
+        i.c.Ferir(Em(-8f, 0f));
+        Assert.That(i.c.Estado, Is.EqualTo(EstadoDoInimigo.Perseguir), "levou um tiro pelas costas e não reagiu");
+        Assert.That(i.Ate(EstadoDoInimigo.Procurar, Em(-8f, 20f)), Is.EqualTo(3f).Within(0.05f), "segundos até parar de perseguir quem atirou e sumiu");
+        Assert.That(Vector3.Distance(i.pos, Em(-8f, 0f)), Is.LessThan(0.05f), "não foi ao lugar de onde veio o tiro");
+
+        i = new Corpo(Posto);
+        i.c.Ferir(Em(-8f, 0f)); i.c.Atordoar(1f);
+        i.Rodar(Em(-8f, 0f), 1.1f);
+        Assert.That(i.c.Estado, Is.EqualTo(EstadoDoInimigo.Perseguir), "o golpe forte pelas costas o devolveu à patrulha");
+
+        i = new Corpo(Posto);
+        i.Ate(EstadoDoInimigo.Aviso, Em(1.5f, 0f)); i.c.Ferir(Em(1.5f, 0f));
+        Assert.That(i.c.Estado, Is.EqualTo(EstadoDoInimigo.Aviso), "um dano comum interrompeu o golpe dele");
+        i.c.Morrer(); i.c.Ferir(Em(1.5f, 0f));
+        Assert.That(i.c.Estado, Is.EqualTo(EstadoDoInimigo.Morto), "o dano ressuscitou o morto");
+    }
+
+    [Test]
+    public void AtordoadoPorMuitoTempoProcuraOndeViu()
+    {
+        var i = new Corpo(Posto);
+        i.Rodar(Em(6f, 0f), 0.3f);
+        i.c.Atordoar(4f); // mais que os 3 s de memória: ele sai do atordoamento direto para a procura
+        i.Ate(EstadoDoInimigo.Procurar, Em(6f, 9f), parede: true);
+        i.Passo(Em(6f, 9f), parede: true);
+        Assert.That(i.c.Velocidade, Is.EqualTo(1.5f), "ficou parado enquanto procurava");
+        i.Ate(EstadoDoInimigo.Patrulha, Em(6f, 9f), parede: true);
+        Assert.That(Vector3.Distance(i.pos, Em(6f, 0f)), Is.LessThan(0.2f), "procurou em outro lugar, e não onde viu o jogador");
     }
 
     [Test]
@@ -235,6 +274,7 @@ public class InimigoTestes
         Assert.That((i.acertos, i.vez.Ocupadas), Is.EqualTo((0, 0)), "atordoar não interrompeu o golpe");
         i.Rodar(Em(1.5f, 0f), 1.5f);
         Assert.That(i.acertos, Is.EqualTo(1), "não voltou do atordoamento");
+        Assert.That(i.eventos[i.eventos.IndexOf(EstadoDoInimigo.Atordoado) + 1], Is.EqualTo(EstadoDoInimigo.Perseguir), "esqueceu o jogador ao sair do atordoamento");
     }
 
     [TestCase(0.5f, false)] [TestCase(1f, true)]

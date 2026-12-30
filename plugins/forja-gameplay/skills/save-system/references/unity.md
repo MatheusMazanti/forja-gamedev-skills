@@ -9,7 +9,7 @@
 | `SaveDoJogo.cs` | o componente: abre no começo, grava em segundo plano, ao pausar e ao sair |
 | `IdEstavel.cs`, `GerarIds.cs` | identificador que não muda para baú, porta e item de cena |
 
-`ArquivoDeSave`, `DadosDoJogo` e `Migracao` não usam nada da Unity. Os testes estão em [demo/unity/SaveTestes.cs](../demo/unity/SaveTestes.cs) e servem no Edit Mode do seu projeto. Eles cortam um save de verdade em cada byte possível, trocam um número dentro dele, abrem um save da versão 99, simulam um disco que guarda só a metade e gravam 200 vezes de duas threads.
+`ArquivoDeSave`, `DadosDoJogo` e `Migracao` não usam nada da Unity. Os testes estão em [demo/unity/SaveTestes.cs](../demo/unity/SaveTestes.cs) e servem no Edit Mode do seu projeto. Eles cortam um save de verdade em cada byte possível, trocam um número dentro dele, abrem um save da versão seguinte e um da 99, conferem que o novo entra por troca de nome, simulam um disco que guarda só a metade e gravam 200 vezes de duas threads.
 
 ## O arquivo
 
@@ -202,16 +202,15 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Events;
 
-/// Um objeto na primeira cena, na raiz da hierarquia. Abre o save antes do Start dos outros e grava sozinho.
-[DefaultExecutionOrder(-100)]
+/// Vai na raiz do prefab Assets/Resources/SaveDoJogo.prefab, com a tela de aviso dentro. Abre o save antes da primeira cena e grava sozinho.
 public sealed class SaveDoJogo : MonoBehaviour
 {
     public static SaveDoJogo Atual { get; private set; }
 
     [SerializeField] string nome = "save.dat";
     [SerializeField] float intervalo = 30f;       // s, no mínimo, entre dois autosaves
-    [SerializeField] UnityEvent<string> avisar;   // ligue no texto de aviso da sua tela
-    [SerializeField] UnityEvent<bool> gravando;   // ligue no ícone de salvando
+    [SerializeField] UnityEvent<string> avisar;   // ligue no texto de aviso, que é filho deste objeto
+    [SerializeField] UnityEvent<bool> gravando;   // ligue no ícone de salvando, também filho
 
     public DadosDoJogo Dados { get; private set; } = new DadosDoJogo();
 
@@ -221,6 +220,10 @@ public sealed class SaveDoJogo : MonoBehaviour
     bool alterado, emSegundoPlano, bloqueado;
     long ordem;
     float proximo;
+
+    // Nasce sozinho, e não em uma cena: dar Play direto em uma fase também funciona.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Nascer() => Instantiate(Resources.Load<SaveDoJogo>("SaveDoJogo"));
 
     void Awake()
     {
@@ -303,7 +306,7 @@ public sealed class SaveDoJogo : MonoBehaviour
 }
 ```
 
-- **Na cena:** crie um objeto na raiz da primeira cena e ponha `SaveDoJogo` nele. Ligue *Avisar* em uma função que mostra um texto na tela, e *Gravando* no ícone de salvando.
+- **No projeto:** crie o prefab `Assets/Resources/SaveDoJogo.prefab`, com `SaveDoJogo` na raiz e um *Canvas* como filho, com o texto de aviso e o ícone de salvando. Dentro do prefab, ligue *Avisar* em uma função que mostra o texto, e *Gravando* no ícone. Não ponha o objeto em cena nenhuma: ele nasce antes da primeira, qualquer que ela seja. O *Canvas* precisa ser filho: ligado na tela de uma cena, o aviso para de chegar na primeira troca de cena, sem erro nenhum.
 - **No jogo:** `SaveDoJogo.Atual.Dados.moedas += 10;` e depois `SaveDoJogo.Atual.MarcarAlterado();`. No menu *Salvar e sair*, chame `GravarAgora()`; se devolver `false`, pergunte antes de fechar.
 - **Nunca ponha em `Dados` um estado passageiro.** Ele pode ir para o disco a qualquer momento. Guarde o último ponto seguro, e não a posição no meio de uma queda.
 - **Save que não abriu não é sobrescrito.** Versão mais nova, arquivo preso por outro programa ou erro em um degrau: o jogo avisa e para de gravar, em vez de começar do zero por cima.
@@ -411,13 +414,16 @@ sealed class GerarIds : AssetModificationProcessor
 
 Comece com `JsonUtility`. Troque quando os dados pedirem dicionário, e não antes. As regras dele estão em [Serialization rules](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/code-reload-serialization/script-serialization/rules) e em [ToJson](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jsonutility/tojson), abertas em 30/12/2026.
 
-A troca para o Newtonsoft mexe em duas linhas de `SaveDoJogo.cs`. Não foi executada na Unity; no .NET 8, com a mesma Json.NET 13.0.2, um save da versão 1 migrou:
+A troca para o Newtonsoft mexe em dois pontos de `SaveDoJogo.cs`. Não foi executada na Unity; no .NET 8, com a mesma Json.NET 13.0.2, um save da versão 1 migrou:
 
 ```csharp
 // com "using Newtonsoft.Json;" no começo do arquivo
-migracao = new Migracao(JsonConvert.PopulateObject, JsonConvert.SerializeObject);
+var trocar = new JsonSerializerSettings { ObjectCreationHandling = ObjectCreationHandling.Replace };
+migracao = new Migracao((json, alvo) => JsonConvert.PopulateObject(json, alvo, trocar), JsonConvert.SerializeObject);
 string Foto() => JsonConvert.SerializeObject(Dados);
 ```
+
+O `Replace` é obrigatório. Sem ele, a Json.NET acrescenta à lista que a classe já criou, e uma lista que começa com `"tutorial"` ganha mais um `"tutorial"` a cada vez que o jogo abre.
 
 Ele encontra os campos por reflexão, e o corte de código da build pode apagar o que parece sem uso. Proteja as classes de dados em um `link.xml`, ou com `[Preserve]` na classe e em cada campo ([como preservar código](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/script-compilation/managed-code-stripping/preserving), aberta em 30/12/2026). Teste a build, e não só o editor.
 
@@ -440,17 +446,19 @@ Ele encontra os campos por reflexão, e o corte de código da build pode apagar 
 
 A Steam copia antes de abrir o jogo e depois de fechar. Se duas pessoas usam o mesmo usuário do computador, grave em uma subpasta com o Steam ID de 64 bits e ponha `{64BitSteamID}` no fim da subpasta da tabela.
 
-**Web.** Três coisas mudam:
+**Web.** Quatro coisas mudam:
 
 - O disco é memória do navegador. Sem `autoSyncPersistentDataPath: true` no objeto `config` do seu *Web Template*, os arquivos somem ao fechar a aba. A outra saída é um plugin `.jslib` que chame `JS_FileSystem_Sync()` depois de gravar ([configuração do template](https://docs.unity3d.com/6000.3/Documentation/Manual/web-templates-build-configuration.html), aberta em 30/12/2026).
 - A pasta depende do endereço da página, sem o nome do arquivo. Publicar em outro endereço começa do zero: ofereça exportar o save em texto.
 - Não existe thread de fundo em C#. `Awaitable.BackgroundThreadAsync` usa `Task.Run` por dentro ([código](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.3/Runtime/Export/Scripting/Awaitable.Threading.cs)), e `Task.Run` trava a página ([limites do .NET na web](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/webgl/develop/web-dotnet-api-support)), abertos em 30/12/2026. Por isso o `#if` do componente.
+- `OnApplicationQuit` não roda: ao fechar a aba, perde-se o que mudou desde o último autosave. Baixe *Intervalo* para 5 s (ponto de partida) e chame `GravarAgora()` ao terminar cada fase.
 
 **Celular.** O sistema suspende o jogo em vez de fechar, e `OnApplicationQuit` pode nunca ser chamado ([OnApplicationQuit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/onapplicationquit), aberta em 30/12/2026). Quem salva é `OnApplicationPause(true)` e `OnApplicationFocus(false)`, na thread principal, sem `await`.
 
 ## Conferir no editor
 
 - Rode, ganhe uma moeda e pare. Em `Application.persistentDataPath` existe `save.dat`, e nenhum `save.dat.tmp`. Na segunda vez aparece `save.dat.bak`.
+- Dê Play direto em uma fase, troque de cena, crie uma pasta chamada `save.dat.tmp` ao lado do save e ganhe uma moeda: o aviso "Não foi possível salvar." aparece. Apague a pasta no fim.
 - Abra `save.dat` em um editor de texto, troque um número e salve. Ao rodar, o jogo volta para a cópia. Estrague os dois: aparece o aviso de danificado.
 - No *Profiler*, o quadro do autosave tem só o `ToJson` na thread principal. A escrita aparece em outra thread.
 - Salve a cena com dois baús duplicados: o Console diz qual ganhou identificador novo, e o campo `id` dos dois está preenchido e diferente. Se a cena continuar marcada como alterada, salve de novo.
@@ -460,6 +468,7 @@ A Steam copia antes de abrir o jogo e depois de fechar. Se duas pessoas usam o m
 
 - **Campo que não volta.** `Dictionary`, propriedade ou classe sem `[Serializable]`: o `JsonUtility` pula sem avisar. Leia o `save.dat` uma vez e procure cada campo.
 - **Item salvo pela referência ao `ScriptableObject`.** O número gravado só vale até fechar o jogo. Salve um texto que você escolheu, como `"espada_curta"`, e procure o item por ele ao abrir.
+- **Enum vai para o save como número.** Um valor novo no meio da lista troca o item do jogador, sem erro. Dê número fixo a cada um (`Espada = 0, Arco = 1`) e nunca reaproveite um número, ou salve um texto.
 - **`persistentDataPath` fora da thread principal** dá erro. Leia uma vez no `Awake`, como o componente faz.
 - **Erro que some em `async`.** Uma exceção depois do `await` não chega a quem chamou. `Tentar` a captura e devolve, e `Terminar` avisa o jogador.
 - **Dados de teste no editor:** ele e a build do Windows usam a mesma pasta. Mude o campo *Nome* para `save-dev.dat` enquanto desenvolve.

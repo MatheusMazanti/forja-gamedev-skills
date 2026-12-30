@@ -17,19 +17,12 @@ public class EmprestimosTestes
 
         public Mundo(int tamanho, Falta falta)
         {
-            uso = new Emprestimos<Objeto>(tamanho, falta);
+            uso = new Emprestimos<Objeto>(tamanho, falta, () => guardados.Count > 0 ? guardados.Pop() : Criar(), guardados.Push);
             for (int i = 0; i < tamanho; i++) guardados.Push(Criar());
         }
         Objeto Criar() { var o = new Objeto(); uso.Registrar(o); criados++; return o; }
-        public Objeto Pegar()
-        {
-            if (!uso.Pode(out var antigo)) return null;
-            if (antigo != null) Devolver(antigo);
-            var o = guardados.Count > 0 ? guardados.Pop() : Criar();
-            uso.Saiu(o);
-            return o;
-        }
-        public bool Devolver(Objeto o) { if (!uso.Voltou(o)) return false; guardados.Push(o); return true; }
+        public Objeto Pegar() => uso.Pegar();
+        public bool Devolver(Objeto o) => uso.Devolver(o);
     }
 
     // 600 faíscas por segundo, com 0,5 s de vida, por 5 s de jogo.
@@ -112,6 +105,15 @@ public class EmprestimosTestes
         m.uso.Esquecer(m.Pegar());
         Assert.That(m.uso.EmUso, Is.EqualTo(0), "o objeto destruído ainda ocupa a vaga");
         Assert.That(m.Pegar(), Is.Not.Null, "a piscina ficou sem vaga para sempre");
+    }
+
+    [Test]
+    public void DestruidoEnquantoGuardadoNaoSai()
+    {
+        var m = new Mundo(2, Falta.Crescer); Objeto a = m.Pegar(); m.Devolver(a);
+        m.uso.Esquecer(a); // o Destroy(gameObject, 3f) antigo disparou com a bala já de volta, no alto da pilha
+        Assert.DoesNotThrow(() => { m.Pegar(); m.Pegar(); }, "um guardado foi destruído, e a piscina quebrou");
+        Assert.That((m.criados, m.uso.EmUso), Is.EqualTo((3, 2)), "não criou outro no lugar do destruído");
     }
 
     [Test]

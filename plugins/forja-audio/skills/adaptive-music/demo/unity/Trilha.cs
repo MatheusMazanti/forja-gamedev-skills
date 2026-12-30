@@ -26,6 +26,7 @@ public sealed class Trilha : MonoBehaviour
     [SerializeField] Trecho[] trechos; // o 0 toca primeiro
     [SerializeField] AudioMixerGroup saida;
     [SerializeField] Tensao tensao = new Tensao();
+    [SerializeField] Calma calma = new Calma();
     const double Margem = 0.15; // s de antecedência para o áudio preparar o clipe
 
     public float TensaoPedida { get; set; } // 0 a 1
@@ -72,11 +73,13 @@ public sealed class Trilha : MonoBehaviour
         if (sumiu >= 0) foreach (Camada c in trechos[sumiu].camadas) c.fonte.Stop();
 
         Trecho atual = trechos[agenda.Atual];
-        int quer = deUmaVez >= 0 ? deUmaVez : pedido;
+        calma.Passo(pedido, Time.unscaledDeltaTime);
+        int quer = deUmaVez >= 0 ? deUmaVez : calma.Trecho;
         if (atual.umaVez && agenda.Livre) // a vitória já marca a volta, para o instante em que ela acaba
         {
             agenda.Marcar(pedido, trechos[pedido].bpm, trechos[pedido].batidas, agenda.Inicio + Duracao(atual.camadas[0].clipe));
             Tocar(pedido, agenda.Troca);
+            calma.Voltar(pedido);
         }
         else if (agenda.Pedir(quer, trechos[quer].bpm, trechos[quer].batidas, agora, Margem))
         {

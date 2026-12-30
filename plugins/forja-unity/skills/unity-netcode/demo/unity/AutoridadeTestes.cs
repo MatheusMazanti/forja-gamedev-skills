@@ -91,6 +91,29 @@ public class AutoridadeTestes
     }
 
     [Test]
+    public void SilencioNaoSoltaQuemEstaPreso()
+    {
+        var s = new Autoridade(new Estado { posicao = new Vector3(0f, 1f, 0f), parado = true }, 0);
+        for (int q = 0; q < 100; q++) s.Passar(Mundo);
+        s.Receber(25, Frente(25), 2, Mundo);
+        Assert.That(s.Estado.posicao.x, Is.EqualTo(0f), "o morto se soltou parando de mandar comandos");
+    }
+
+    [Test]
+    public void SilencioNoChaoNaoGastaAFolgaDoProximoPulo()
+    {
+        foreach (int calado in new[] { 28, 100 }) // 0,56 s e 2 s sem rede, no chão
+        {
+            var s = new Autoridade(default, 0); int n = 0;
+            for (int q = 0; q < calado; q++) s.Passar(Mundo);
+            for (int q = 0; q < 10; q++) { n++; s.Receber(n, Frente(1), 5 + n * 0.02, Mundo); s.Passar(Mundo); }
+            s.Impor(new Estado { posicao = new Vector3(0f, 10f, 0f) });
+            for (int q = 0; q < 5; q++) s.Passar(Mundo); // 0,1 s de atraso comum, agora no ar
+            Assert.That(s.Estado.posicao.y, Is.EqualTo(10f), "um atraso comum derrubou quem tinha ficado calado no chão");
+        }
+    }
+
+    [Test]
     public void PacoteEstragadoNaoFazNada()
     {
         var s = new Autoridade(default, 0);

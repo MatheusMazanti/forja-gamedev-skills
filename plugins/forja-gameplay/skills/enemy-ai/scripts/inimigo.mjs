@@ -24,6 +24,8 @@ export class Inimigo {
   /** Toda troca de estado passa por aqui: sair do ataque, por qualquer motivo, devolve a vez. */
   mudar(e) { this.estado = e; this.t = 0; this.eventos.push(e); if (!NO_ATAQUE.includes(e)) this.vez.soltar(this); }
   morrer() { if (this.estado !== 'morto') this.mudar('morto'); }
+  /** Levou dano de {x,z}: conta como ver quem bateu, a qualquer distância. Não interrompe o golpe dele. */
+  ferir(de) { if (this.estado === 'morto') return; this.ultimo = { x: de.x, z: de.z }; this.semVer = 0; this.alerta = 1; if (this.estado === 'patrulha' || this.estado === 'procurar') this.mudar('perseguir'); }
   atordoar(segundos) { if (this.estado !== 'morto') { this.tonto = segundos; this.mudar('atordoado'); } }  // interrompe o golpe
   olhar(p) { const dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz); if (d > 1e-3) { this.dx = dx / d; this.dz = dz / d; } return d; }
   /** O alvo está à frente, dentro de um arco? limite é o cosseno da metade do arco. */
@@ -113,6 +115,10 @@ function conferir(certo) {
   max = 0; for (let k = 0; k < 300; k++) { quadro(grupo, alvo, engine, dt); max = Math.max(max, atacando(grupo)); }
   certo(parados.length === 2 && max === 2, `quem parou no meio do aviso voltou batendo sem a vez: ${max} atacaram juntos`);
   i = new Inimigo(0, 0, new Vez(1)); ate(i, { x: 1.5, z: 0 }, 'aviso'); i.atordoar(1); rodar(i, { x: 1.5, z: 0 }, 0.9); certo(i.acertou === 0 && i.vez.donos.size === 0, 'atordoar não interrompeu o golpe'); rodar(i, { x: 1.5, z: 0 }, 1.5); certo(i.acertou === 1, 'não voltou do atordoamento');
+  // Levar dano conta como ver quem bateu: ele reage fora do cone, procura no lugar do tiro e desiste.
+  i = new Inimigo(0, 0, new Vez()); i.ferir({ x: -8, z: 0 }); certo(i.estado === 'perseguir', 'levou um tiro pelas costas e não reagiu'); rodar(i, { x: -8, z: 20 }, 3.5); certo(i.estado === 'procurar' && Math.hypot(i.x + 8, i.z) < 0.1, 'não foi ao lugar de onde veio o tiro'); rodar(i, { x: -8, z: 20 }, 4); certo(i.estado === 'patrulha', 'não desistiu de quem atirou e sumiu');
+  i = new Inimigo(0, 0, new Vez()); i.ferir({ x: -8, z: 0 }); i.atordoar(1); rodar(i, { x: -8, z: 0 }, 1.1); certo(i.estado === 'perseguir', 'o golpe forte pelas costas o devolveu à patrulha');
+  i = new Inimigo(0, 0, new Vez()); ate(i, { x: 1.5, z: 0 }, 'aviso'); i.ferir({ x: 1.5, z: 0 }); certo(i.estado === 'aviso', 'um dano comum interrompeu o golpe dele'); i.morrer(); i.ferir({ x: 1.5, z: 0 }); certo(i.estado === 'morto', 'o dano ressuscitou o morto');
 
   // Os números de AJUSTE, com o inimigo longe da origem. Quanto leva para notar, de longe e de perto:
   const X = 7, Z = -4, em = (dx, dz) => ({ x: X + dx, z: Z + dz }), aqui = (vez = new Vez()) => new Inimigo(X, Z, vez), graus = (d, a) => em(d * Math.cos((a * Math.PI) / 180), d * Math.sin((a * Math.PI) / 180));

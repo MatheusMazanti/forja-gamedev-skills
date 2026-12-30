@@ -14,7 +14,8 @@ public sealed class Piscina : MonoBehaviour
 
     void Awake()
     {
-        Uso = new Emprestimos<ItemDePiscina>(tamanho, quandoFalta);
+        // collectionCheck só existe no editor: na build, quem barra a devolução dupla é Emprestimos.
+        Uso = new Emprestimos<ItemDePiscina>(tamanho, quandoFalta, () => guardados.Get(), item => guardados.Release(item));
         // maxSize não limita quantos estão em jogo, só quantos ficam guardados: o que volta acima dele é destruído.
         guardados = new ObjectPool<ItemDePiscina>(Criar, null, item => item.Guardar(), item => Destroy(item.gameObject),
             collectionCheck: true, defaultCapacity: tamanho, maxSize: quandoFalta == Falta.Crescer ? 10000 : tamanho);
@@ -29,25 +30,19 @@ public sealed class Piscina : MonoBehaviour
         var item = Instantiate(prefab, transform);
         item.Preparar(this);
         Uso.Registrar(item);
-        item.gameObject.SetActive(false);               // o Awake dos scripts já rodou, e o primeiro tiro não paga por ele
+        item.Guardar();                                 // o Awake dos scripts já rodou, e o primeiro tiro não paga por ele
         return item;
     }
 
     /// Nulo quando a política é Recusar e acabou.
     public ItemDePiscina Pegar(Vector3 onde, Quaternion giro)
     {
-        if (!Uso.Pode(out var antigo)) return null;
-        if (antigo != null) Devolver(antigo);
-        var item = guardados.Get();
-        item.Acordar(onde, giro);
-        Uso.Saiu(item);
+        var item = Uso.Pegar();
+        if (item) item.Acordar(onde, giro);
         return item;
     }
 
-    public void Devolver(ItemDePiscina item)
-    {
-        if (Uso.Voltou(item)) guardados.Release(item);  // collectionCheck só existe no editor: na build, quem barra a devolução dupla é Voltou
-    }
+    public void Devolver(ItemDePiscina item) => Uso.Devolver(item);
 
     void OnDestroy() // ao sair do jogo ou da cena
     {

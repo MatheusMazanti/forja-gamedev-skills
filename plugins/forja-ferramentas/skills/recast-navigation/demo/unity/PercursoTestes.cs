@@ -13,6 +13,7 @@ public class PercursoTestes
         public Percurso p = new Percurso();
         public Vector3 posicao;
         public float velocidade = 4f, limite = float.MaxValue; // limite: x em que o navmesh acaba (alvo além dele é caminho parcial)
+        public int conta = 3;        // quadros até o caminho sair
         public bool preso, semMapa, gastaCaminho; // gastaCaminho: ao chegar, o agente fica sem caminho e remainingDistance volta a 0
         public readonly List<float> pedidos = new List<float>();
         public readonly List<Situacao> fases = new List<Situacao>();
@@ -27,7 +28,7 @@ public class PercursoTestes
                 Vector3 fim = new Vector3(Mathf.Min(destino.x, limite), destino.y, destino.z);
                 bool pendente = espera > 0;
                 var l = new Leitura { posicao = posicao, alvo = alvo(t), pendente = pendente, resta = pendente || !temCaminho ? 0f : Vector3.Distance(posicao, fim), parcial = temCaminho && !pendente && destino.x > limite, semCaminho = !aceito };
-                if (p.Passo(l, dt)) { pedidos.Add(t); aceito = !semMapa; if (aceito) { destino = l.alvo; espera = 3; } } // sem mapa, SetDestination devolve falso
+                if (p.Passo(l, dt)) { pedidos.Add(t); aceito = !semMapa; if (aceito) { destino = l.alvo; espera = conta; } } // sem mapa, SetDestination devolve falso
                 if (fases.Count == 0 || fases[fases.Count - 1] != p.Agora) fases.Add(p.Agora);
                 if (gastaCaminho && p.Agora == Situacao.Chegou && !pendente) temCaminho = false;
                 if (!preso && temCaminho && !pendente && (p.Agora == Situacao.Andando || p.Agora == Situacao.Travou)) posicao = Vector3.MoveTowards(posicao, fim, velocidade * dt);
@@ -74,6 +75,14 @@ public class PercursoTestes
     {
         var a = new Agente(); a.Rodar(hz, 10f, t => X(10f + 6f * t));
         Assert.That(a.pedidos.Count, Is.InRange(38, 40), "caminhos em 10 s");
+    }
+
+    [Test]
+    public void FilaDeCaminhosCheiaNaoParaOAgente()
+    {
+        var a = new Agente { conta = 24 }; // 0,4 s para o caminho sair, mais que os 0,25 s entre dois pedidos
+        a.Rodar(60, 10f, t => X(10f + 3f * t));
+        Assert.That(a.posicao.x, Is.GreaterThan(8f), "pediu outro caminho no meio da conta, e não andou");
     }
 
     [TestCase(30, 14)] [TestCase(60, 7)] [TestCase(144, 4)]

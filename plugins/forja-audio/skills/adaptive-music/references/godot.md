@@ -1,6 +1,6 @@
 # Adaptive music no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd`: grava a saída do barramento e mede quando cada trecho é ouvido, com OGG e com WAV, o volume das camadas, a volta da vitória e a importação.
+**Prova:** executado no Godot 4.8, em `demo/teste.gd`: grava a saída do barramento e mede quando cada trecho é ouvido, com OGG e com WAV, o volume das camadas, a volta da vitória e a importação. Também entra e sai do combate quatro vezes: a música só volta à exploração uma vez.
 
 ## Trilha em um nó só (testado em `demo/teste.gd`)
 
@@ -30,6 +30,9 @@ enum Trecho { EXPLORACAO, COMBATE, VITORIA }
 
 var camadas := AudioStreamSynchronized.new()
 var destino := Trecho.EXPLORACAO
+var pedido := Trecho.EXPLORACAO
+var calma := 6.0 # segundos seguidos sem perigo antes de a música voltar à exploração
+var sem_perigo := 0.0
 
 func montar(base: AudioStream, perigo: AudioStream, combate: AudioStream, vitoria: AudioStream) -> void:
 	for faixa in [base, combate]:
@@ -55,17 +58,27 @@ func montar(base: AudioStream, perigo: AudioStream, combate: AudioStream, vitori
 
 # Pode ser chamada em todo quadro, com o estado atual do jogo.
 func ir_para(trecho: Trecho) -> void:
+	pedido = Trecho.EXPLORACAO if trecho == Trecho.VITORIA else trecho
+	if trecho != Trecho.EXPLORACAO:
+		sem_perigo = 0.0
+	elif destino == Trecho.COMBATE and sem_perigo < calma: # sem esta espera, entrar e sair do combate vira sirene
+		return
 	var controle := get_stream_playback() as AudioStreamPlaybackInteractive
 	if trecho == destino or trecho == controle.get_current_clip_index(): # pedir o trecho que já toca emudece a música
 		return
 	destino = Trecho.EXPLORACAO if trecho == Trecho.VITORIA else trecho
 	controle.switch_to_clip(trecho)
 
+func _process(delta: float) -> void:
+	sem_perigo += delta
+	if stream:
+		ir_para(pedido) # a volta que ficou esperando a calma
+
 func ajustar_tensao(tensao: float) -> void: # 0 a 1
 	camadas.set_sync_stream_volume(1, linear_to_db(tensao))
 ```
 
-No jogo, chame `montar()` uma vez, com os quatro arquivos já importados. Em todo quadro, chame `ajustar_tensao()` e `ir_para()` com o estado atual. Peça `Trecho.VITORIA` uma vez só: a exploração volta sem outro pedido.
+No jogo, chame `montar()` uma vez, com os quatro arquivos já importados. Em todo quadro, chame `ajustar_tensao()` e `ir_para()` com o estado atual. A volta à exploração espera 6 s seguidos sem perigo (`calma`), senão entrar e sair do combate vira sirene. Suavize a tensão antes de passá-la: 1 s para subir, 6 s para descer. Peça `Trecho.VITORIA` uma vez só: a exploração volta sem outro pedido.
 
 O teste grava o que sai do barramento e mede quando cada trecho é ouvido, com compassos de 1 s:
 

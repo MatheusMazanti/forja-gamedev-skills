@@ -2,9 +2,9 @@
 
 Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.
 
-Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 1.
+Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 6.
 
-Dos corrigidos, 128 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.
+Dos corrigidos, 132 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.
 
 ## bancada
 
@@ -44,6 +44,7 @@ Dos corrigidos, 128 têm teste que **executa** e reprova quando o defeito volta 
 | D113 (médio) | `sound-mix` | Grupos de som, voz que abaixa a música e limite de cópias eram o pedido central da skill, mas não tinham código nem teste. | **Corrigido.** A skill traz o código para Godot e para Web Audio. Os testes gravam a saída e medem o volume de cada grupo, a queda de 8 dB, o limite de três cópias somando todas as gravações do mesmo efeito e o limitador. | teste no Godot, demo |
 | D114 (médio) | `adaptive-music` | O teste passava mesmo sem a troca de música e mesmo com a troca imediata no lugar da troca no compasso. | **Corrigido.** O teste grava a saída de som e mede o instante em que cada trecho é ouvido, contra o compasso. | teste no Godot |
 | D115 (médio) | `adaptive-music` | A vitória tomava o lugar da música e nada a trazia de volta: quando ela acabava, o jogo ficava mudo. | **Corrigido.** A vitória entra no compasso e avança sozinha para a exploração. O teste mede quando a música volta. | teste no Godot |
+| N02 (médio) | `adaptive-music` | No Godot, chamar ir_para() em todo quadro com o estado atual, como o texto manda, trocava a música a cada entrada e saída do combate. | **Corrigido.** trilha.gd só volta do combate para a exploração depois de 6 s seguidos sem perigo. | teste no Godot |
 
 ## forja-design
 
@@ -114,6 +115,8 @@ Dos corrigidos, 128 têm teste que **executa** e reprova quando o defeito volta 
 | D45 (médio) | `input-handling` | No navegador, um único aperto de botão valia por 8 passos seguidos, então o ataque saía repetido. | **Corrigido.** consumir() entrega o aperto uma vez e o apaga. O código agora é um módulo com autoteste, e o Godot ganhou o equivalente. | autoteste do script, teste no Godot |
 | D46 (médio) | `input-handling` | O texto dizia o contrário do que acontece: o toque curto se perde quando a tela é mais rápida que a física, e não mais lenta. | **Corrigido.** A armadilha diz quando o toque se perde e separa Godot, navegador e Unity, com o que foi medido no Godot 4.8 e no Chromium. | regra de texto |
 | D47 (médio) | `input-handling` | O teste dizia simular teclado e controle, mas só mexia o analógico. Memória do botão, conflito, toque e reabrir o jogo não tinham teste, e os dois últimos nem código. | **Corrigido.** Há código para os quatro, e o teste manda eventos de tecla, botão e dedo pela engine e confere o remapeamento em um segundo processo. | teste no Godot |
+| N04 (médio) | `enemy-ai` | Quem levava dano pelas costas a mais de 2,5 m seguia na patrulha, e não havia função para receber o golpe. | **Corrigido.** ferir() conta como ver quem bateu, enche o medidor e passa a perseguir. O SKILL.md manda chamar em todo dano. | autoteste do script |
+| N06 (leve) | `character-controller` | O Verifique mandava guardar o menor valor de position.y até pousar, o que só vale onde o Y cresce para baixo. Na Unity, a medida dá zero. | **Corrigido.** O texto pede a altura ao sair do chão e o ponto mais alto até pousar. | regra de texto |
 
 ## forja-gameplay-b
 
@@ -142,6 +145,7 @@ Dos corrigidos, 128 têm teste que **executa** e reprova quando o defeito volta 
 | D67 (médio) | `character-animation` | A skill dizia que o som do passo some na mistura de clipes. O caso comum é o contrário: os dois clipes disparam e o passo toca em dobro. | **Corrigido.** A armadilha descreve o som em dobro, medido no Godot com misturas de 5% a 95%, e a skill traz um filtro que deixa passar um som por apoio do pé. | teste no Godot, regra de texto |
 | D68 (leve) | `character-animation` | Só três funções matemáticas tinham teste. Nada provava pé preso no chão, transição sem tranco ou resposta rápida. | **Corrigido.** Um teste no Godot põe bonecos para andar no plano e em rampas de 25 graus e mede o deslize do pé, a folga até o chão, o giro do joelho, o salto de pose na ida e na volta do ataque e os quadros até ele aparecer. | teste no Godot |
 | N01 (médio) | `character-animation` | No pulo, o código que prende os pés continuava procurando o chão e baixava o quadril até o limite de 30 cm. | **Corrigido.** pes_no_chao.gd olha is_on_floor(): no ar, solta os pés e devolve o quadril ao clipe. | teste no Godot |
+| N03 (leve) | `character-animation` | No Godot, em plataforma que se move, o pé preso ficava no ponto do mundo e deslizava 6,7 cm em relação a ela. | **Corrigido.** pes_no_chao.gd guarda o piso embaixo de cada pé e soma ao ponto preso quanto ele andou. | teste no Godot |
 
 ## forja-iluminacao
 
@@ -230,6 +234,7 @@ Dos corrigidos, 128 têm teste que **executa** e reprova quando o defeito volta 
 | D132 (leve) | `object-pooling` | A skill dizia que no Godot a piscina só vale para centenas por segundo, sem ter medido. | **Corrigido.** Medido no Godot 4.8, com o jogo rodando: 90 µs para instanciar e liberar um inimigo de 10 nós, contra 12 µs com piscina (bala de 3 nós: 15 contra 5). A skill mostra a conta e traz a piscina em GDScript. Serve também para RigidBody2D, que renasce no ponto pedido mesmo depois de andar e girar. | teste no Godot, regra de texto |
 | D133 (médio) | `mesh-quantization` | A skill listava dois ajustes da Unity como se somassem. Ligar um desliga o outro na mesma malha e pode gastar mais memória de vídeo. | **Corrigido.** Uma tabela mostra onde fica cada ajuste, o que ele reduz e quando usar. | regra de texto |
 | D134 (leve) | `mesh-quantization` | O script era só uma calculadora: não abria nenhum modelo, e a skill não mostrava quanto um arquivo de verdade diminui. | **Corrigido.** O script abre GLB e glTF e mostra bytes por atributo e erro em milímetros de cada malha. Medido em um capacete da Khronos: 3.646 KB caem para 781 KB com meshopt e para 166 KB sem as tangentes. | autoteste do script, regra de texto |
+| N05 (médio) | `object-pooling` | No Godot, um nó liberado enquanto estava guardado (um queue_free() antigo com temporizador) derrubava pegar(), e o tiro não saía. | **Corrigido.** pegar() descarta da lista os nós que já não existem antes de tirar um. | teste no Godot |
 
 ## forja-qualidade
 

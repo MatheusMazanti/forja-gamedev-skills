@@ -39,11 +39,14 @@ namespace UnityEngine
 
     public sealed class Texture2D : Texture
     {
+        [Flags] public enum EXRFlags { None = 0, OutputAsFloat = 1, CompressZIP = 2, CompressRLE = 4, CompressPIZ = 8 }
         public Texture2D(int width, int height, TextureFormat textureFormat, bool mipChain, bool linear) { }
         public Color[] GetPixels() => throw So.Assinatura;
         public void SetPixels(Color[] colors) => throw So.Assinatura;
         public void ReadPixels(Rect source, int destX, int destY) => throw So.Assinatura;
     }
+
+    public static class ImageConversion { public static byte[] EncodeToEXR(this Texture2D tex, Texture2D.EXRFlags flags) => throw So.Assinatura; }
 
     public class RenderTexture : Texture
     {

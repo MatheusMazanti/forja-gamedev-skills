@@ -129,6 +129,7 @@ func _initialize() -> void:
 		conferir(medidas[i].quadril < 0.04, "com os pés presos, o quadril não salta")
 	await conferir_ataque(bonecos[1], arvores[1])
 	await conferir_pulo()
+	await conferir_plataforma()
 	await conferir_passos()
 	print("OK" if falhas.is_empty() else "FALHOU")
 	quit(0 if falhas.is_empty() else 1)
@@ -177,6 +178,36 @@ func conferir_pulo() -> void: # com os pés presos, no plano: no ar, o corpo tem
 	print("no pulo de %.0f cm, o quadril desce até %.1f cm em relação ao clipe" % [m.altura * 100, m.descida * 100])
 	conferir(m.altura > 0.5 and b.is_on_floor(), "o boneco pula e pousa")
 	conferir(m.descida < 0.01, "no pulo, o quadril não desce procurando o chão")
+	b.free()
+
+func conferir_plataforma() -> void: # anda de lado e sobe, com o boneco andando em cima: o pé apoiado fica parado em relação a ela
+	var plataforma := bloco(Vector3(4, 1, 40), Vector3(300, -0.5, 0), 0.0, AnimatableBody3D.new())
+	var b := Boneco.new()
+	b.position = Vector3(300, 0.05, 0)
+	root.add_child(b)
+	var arvore := montar_arvore(b, b.animacoes)
+	montar_pes(b.esqueleto, b)
+	b.velocidade = 1.0
+	ajustar_passada(arvore, b.velocidade)
+	var m := {deslize = 0.0, inicio = [null, null], quadro = 0}
+	b.esqueleto.skeleton_updated.connect(func() -> void:
+		for lado in 2:
+			var fase := fposmod(arvore["parameters/andar/clipe/current_position"] / Boneco.CICLO + 0.5 * lado, 1.0)
+			if m.quadro < 40 or fase < 0.08 or fase > 0.42:
+				m.inicio[lado] = null
+				continue
+			var pe := posicao_do_osso(b, "pe_" + "ed"[lado]) - plataforma.global_position
+			if m.inicio[lado] == null:
+				m.inicio[lado] = pe
+			m.deslize = maxf(m.deslize, pe.distance_to(m.inicio[lado])))
+	for quadro in 160:
+		m.quadro = quadro
+		if quadro > 20:
+			plataforma.position += Vector3(2.0, 0.5, 0) / 60.0
+		await physics_frame
+	print("em plataforma a 2 m/s para o lado e 0,5 m/s para cima, o pé apoiado desliza até %.1f cm" % (m.deslize * 100))
+	conferir(b.position.x > 303.0 and b.is_on_floor(), "a plataforma leva o boneco")
+	conferir(m.deslize < 0.01, "em plataforma que se move, o pé apoiado vai junto com ela")
 	b.free()
 
 func conferir_passos() -> void:
@@ -261,8 +292,7 @@ func medir_pes(m: Dictionary, b: CharacterBody3D, arvore: AnimationTree) -> void
 		m.deslize = maxf(m.deslize, Vector2(pe.x - m.inicio[lado].x, pe.z - m.inicio[lado].z).length())
 		m.folga = maxf(m.folga, absf(pe.y - chao.y - Boneco.TORNOZELO))
 
-func bloco(tamanho: Vector3, posicao: Vector3, graus: float) -> void:
-	var corpo := StaticBody3D.new()
+func bloco(tamanho: Vector3, posicao: Vector3, graus: float, corpo: PhysicsBody3D = StaticBody3D.new()) -> PhysicsBody3D:
 	var forma := CollisionShape3D.new()
 	var caixa := BoxShape3D.new()
 	caixa.size = tamanho
@@ -271,6 +301,7 @@ func bloco(tamanho: Vector3, posicao: Vector3, graus: float) -> void:
 	corpo.position = posicao
 	corpo.rotation_degrees.x = graus
 	root.add_child(corpo)
+	return corpo
 
 func conferir(ok: bool, caso: String) -> void:
 	if not ok:

@@ -19,6 +19,7 @@ public sealed class Cadencia
         // Abaixo da velocidade do clipe de andar, primeiro ele toca mais devagar. Só depois entra o clipe parado.
         float andar = velocidades[1], alvo = velocidade < andar ? Math.Min(velocidade / minima, andar) : Math.Min(velocidade, velocidades[velocidades.Length - 1]);
         Mistura = Suavizar(Mistura, alvo, meiaVida, dt);
+        if (velocidade < 0.01f && Mistura < 0.001f) Mistura = 0f; // a suavização nunca chega: o clipe de andar continuaria tocando com peso mínimo
         float feita = VelocidadeDa(Mistura);
         Passada = feita < 0.01f ? 1f : Math.Min(maxima, Math.Max(minima, velocidade / feita));
     }
