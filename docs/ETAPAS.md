@@ -17,7 +17,7 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** Etapa 2. Ferramentas prontas (`scripts/trechos.py`, `bancada/mutacao.mjs`, regras novas em `scripts/validar.py`). Falta migrar as skills (a lista de erros do validador é a lista de trabalho), criar os pedidos de ativação e ampliar o CI.
+**Agora:** Etapa 2. Ferramentas, testes e pedidos de ativação prontos (92,5% de acerto na reserva, no Claude Code real). Sete agentes migram as skills para o formato novo: a lista de erros de `scripts/validar.py` é a lista de trabalho. Depois: revisão independente, bateria completa, CI na branch e commit. Já adiantado da Etapa 3: `docs/COMPLEMENTOS.md`.
 
 ## Decisões da pessoa
 
