@@ -4,6 +4,7 @@
 //   demo/unity/*Testes.cs     testes da lógica; servem também como testes de Edit Mode na Unity
 //   demo/unity/*PlayMode.cs   testes de Play Mode: compilam com o NUnit, mas não rodam aqui
 // Reprova quando o código não compila em C# 9, usa nome que não existe nas assinaturas, API obsoleta em alguma versão de 6000.0 a 6000.7, ou um teste falha.
+// Com mais de uma skill, também compila todas no mesmo projeto: duas classes com o mesmo nome quebrariam o jogo de quem usa as duas.
 // O que isto NÃO prova: como o código se comporta no editor. O selo diz "compila e a lógica foi testada; não rodou no editor".
 // Uso: node bancada/csharp.mjs <skill>... | --todas  [--mutante [--parte 1/2]]      precisa do SDK do .NET 8 ou mais novo
 import { spawnSync } from 'node:child_process';
@@ -33,13 +34,18 @@ for (const s of alvo) {
   writeFileSync(join(prova, `${s.nome}-testes.csproj`), projeto('net8.0', '<IsPackable>false</IsPackable><RollForward>Major</RollForward>', itens('Compile', comNUnit(s).map((f) => join(pasta(s), f))) + itens('ProjectReference', [join(lib, `${s.nome}.csproj`)])
     + '<PackageReference Include="NUnit" Version="3.14.0" /><PackageReference Include="NUnit3TestAdapter" Version="4.6.0" /><PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />'));
 }
+if (alvo.length > 1) {
+  mkdirSync(join(obra, 'todas-juntas'));
+  writeFileSync(join(obra, 'todas-juntas', 'todas-juntas.csproj'), projeto('netstandard2.1', '', itens('Compile', alvo.flatMap((s) => arquivos(s).filter((f) => !comNUnit(s).includes(f)).map((f) => join(pasta(s), f)))) + itens('ProjectReference', [join(obra, 'Assinaturas', 'Assinaturas.csproj')])));
+}
 // Um projeto que aponta para todos: o MSBuild compila em paralelo e restaura os pacotes uma vez só.
-writeFileSync(join(obra, 'Tudo.proj'), `<Project DefaultTargets="Build"><ItemGroup>${itens('P', alvo.map((s) => join(obra, `${s.nome}-testes`, `${s.nome}-testes.csproj`)))}</ItemGroup>
+writeFileSync(join(obra, 'Tudo.proj'), `<Project DefaultTargets="Build"><ItemGroup>${itens('P', [...alvo.map((s) => join(obra, `${s.nome}-testes`, `${s.nome}-testes.csproj`)), ...(alvo.length > 1 ? [join(obra, 'todas-juntas', 'todas-juntas.csproj')] : [])])}</ItemGroup>
 <Target Name="Restore"><MSBuild Projects="@(P)" Targets="Restore" BuildInParallel="true" /></Target><Target Name="Build"><MSBuild Projects="@(P)" Targets="Build" BuildInParallel="true" ContinueOnError="true" /></Target></Project>`);
 const env = { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1', DOTNET_CLI_UI_LANGUAGE: 'en', MSBUILDDISABLENODEREUSE: '1' };
 const restaurar = await rodar(dotnet, ['msbuild', join(obra, 'Tudo.proj'), '-t:Restore', '-v:q', '-nologo', '-m'], 240000, { env });
 const compilar = await rodar(dotnet, ['msbuild', join(obra, 'Tudo.proj'), '-t:Build', '-v:q', '-nologo', '-m'], 300000, { env });
-const doCompilador = [...new Set((restaurar.texto + compilar.texto).split('\n').filter((l) => /error /.test(l)).map((l) => l.trim().replace(/ \[.*\]$/, '')))];
+const erros = (restaurar.texto + compilar.texto).split('\n').filter((l) => /error /.test(l)), limpar = (l) => l.trim().replace(/ \[.*\]$/, '');
+const doCompilador = [...new Set(erros.filter((l) => !l.includes('todas-juntas.csproj')).map(limpar))], juntas = [...new Set(erros.filter((l) => l.includes('todas-juntas.csproj')).map(limpar))].filter((l) => !doCompilador.includes(l));
 
 const res = await emParalelo(alvo, 3, async (s) => {
   const dll = join(obra, `${s.nome}-testes`, 'bin', 'Debug', 'net8.0', `${s.nome}-testes.dll`), meus = doCompilador.filter((l) => l.includes(`${s.nome}`));
@@ -55,6 +61,10 @@ const res = await emParalelo(alvo, 3, async (s) => {
   return !problemas.length;
 });
 apagarPasta(obra);
+if (alvo.length > 1) {
+  console.log(juntas.length ? `FALHA todas juntas no mesmo projeto\n${juntas.slice(0, 20).map((l) => `        ${l}`).join('\n')}` : 'OK    todas juntas no mesmo projeto');
+  if (juntas.length) res.push(false);
+}
 const falhas = res.filter((ok) => !ok).length;
-console.log(`\n${res.length - falhas}/${res.length} skills com C# compilam e passam na lógica. Nada disto rodou no editor.`);
+console.log(`\n${res.length - falhas}/${res.length} provas de C# passaram: compila, e a lógica está certa. Nada disto rodou no editor.`);
 process.exit(falhas ? 1 : 0);
