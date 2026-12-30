@@ -35,7 +35,7 @@ ls node_modules/three/examples/jsm/postprocessing   # o que existe de verdade
 4. **Separe simulação e desenho.** A simulação roda em Node, sem navegador, e o teste fica instantâneo.
 5. **Passo fixo com acumulador** (`fixed-timestep`). `setAnimationLoop` entrega o tempo do monitor, que varia.
 6. **Descarte o que sai,** cada coisa com o `dispose()` dela. `scene.remove` não libera memória. A tabela abaixo traz o que o `dispose()` do objeto maior esquece.
-7. **Limite a densidade de pixels:** `renderer.setPixelRatio(Math.min(devicePixelRatio, 2))`.
+7. **Limite a densidade e o total de pixels:** `renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(8.3e6 / (largura * altura))))`. O teto de 2 cuida do celular; o total, do monitor 4K, que com densidade 1 já pede 8,3 milhões. O limite de cada nível é ponto de partida.
 8. **Trate redimensionar, perder o foco e perder o contexto WebGL.** Quando o contexto volta, o three.js refaz malha e textura, mas não o que você pintou em um `WebGLRenderTarget`: pinte de novo em `webglcontextrestored`.
 
 ## O que cada `dispose()` não solta

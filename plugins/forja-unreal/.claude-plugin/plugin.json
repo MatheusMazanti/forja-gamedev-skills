@@ -1,6 +1,6 @@
 {
   "name": "forja-unreal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Só o que é exclusivo da Unreal: personagem com Enhanced Input, inimigos com IA da engine, replicação e SaveGame, em C++.",
   "author": {
     "name": "Matheus Mazanti"

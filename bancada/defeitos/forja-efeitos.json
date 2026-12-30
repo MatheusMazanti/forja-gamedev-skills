@@ -520,5 +520,117 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N84",
+    "skill": "motion-blur",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "No passe do EffectComposer, a caixa do que fica nítido contava o facho dos faróis preso ao carro, de 14 m: tudo o que estava na frente do carro ficava sem borrão. E contava só a primeira roda de um InstancedMesh.",
+    "correcao": "A caixa ignora o que não grava profundidade e usa a caixa própria do lote e da malha com ossos.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/composer.js",
+        "caso": "com EffectComposer, a caixa do carro conta as rodas em lote e ignora o facho",
+        "desfazer": [
+          {
+            "arquivo": "demo/composer.js",
+            "de": " || [o.material].flat().every((m) => !m.depthWrite)",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/composer.js",
+        "caso": "com EffectComposer, a caixa do carro conta as rodas em lote e ignora o facho",
+        "desfazer": [
+          {
+            "arquivo": "demo/composer.js",
+            "de": "o.computeBoundingBox ? o : o.geometry;",
+            "para": "o.geometry;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N85",
+    "skill": "motion-blur",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "criarMotionBlur pedia w e h sem dizer a unidade e nunca mais mudava: em tela de densidade 2, ou depois de esticar a janela, o jogo saía borrado.",
+    "correcao": "A função mede o canvas a cada quadro, em pixels da placa, e só refaz os alvos quando ele muda.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "quando a janela muda de tamanho, a imagem acompanha",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "for (const a of [cena, mascara]) a.setSize(tam.x, tam.y);",
+            "para": "if (cena.width < 2) for (const a of [cena, mascara]) a.setSize(tam.x, tam.y);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N86",
+    "skill": "emissive-bloom",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "brancoMaisClaro pintava também o letreiro de branco. Com uma lâmpada colada nele, como o passo 8 manda, ele virava o ponto mais claro da cena: na base 3D, o threshold foi de 3,3 para até 97.",
+    "correcao": "O letreiro fica preto na medida, e a névoa fica de fora.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a lâmpada colada no letreiro não sobe o threshold",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "...(emissive ?? [])) > 0.5",
+            "para": "...(emissive ?? [])) > 5"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N87",
+    "skill": "particles",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Em 2D, quem ficava parado em uma plataforma que anda soltava poeira de passo no Godot, e quem mudava de lugar no chão, como em uma porta, soltava dezenas de poeiras em seguida no Canvas.",
+    "correcao": "No Godot, a passada conta a velocidade do corpo, que não inclui a da plataforma. No Canvas, um salto de lugar solta uma poeira só.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "em 2D, quem está parado em plataforma que anda não solta poeira",
+        "desfazer": [
+          {
+            "arquivo": "demo/efeitos_2d.gd",
+            "de": "corpo.velocity.x * corpo.get_physics_process_delta_time()",
+            "para": "corpo.get_position_delta().x"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/particulas2d.mjs",
+        "caso": "quem muda de lugar no chão, como em uma porta",
+        "desfazer": [
+          {
+            "arquivo": "scripts/particulas2d.mjs",
+            "de": "andou %= passada",
+            "para": "andou -= passada"
+          }
+        ]
+      }
+    ]
   }
 ]

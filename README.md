@@ -47,7 +47,7 @@ Três jogos pequenos e completos, feitos por agentes que só tinham as skills da
 | ![Zefa, repentista, duela com a Mula sem Cabeça, em xilogravura de cordel](examples/cartas-godot/captura.jpg) | **[Peleja](examples/cartas-godot/LEIAME.md)**, cartas no Godot. Um desafio de viola em cordel: a carta que rima com o verso anterior vale o dobro. |
 | ![Um carro cruza uma poça que reflete o céu do entardecer e as bandeirinhas](examples/corrida-three/captura.jpg) | **[Lusco-Fusco](examples/corrida-three/LEIAME.md)**, corrida em three.js. Cada poça guarda um pedaço do céu: derrapar nela junta luz para o impulso. |
 
-Os autores anotaram onde as skills não bastaram, e cada falta virou conserto. Robôs jogam os três do começo ao fim a cada mudança. Se são gostosos de jogar, só você pode dizer.
+Os autores anotaram onde as skills não bastaram, e essas faltas viraram consertos. Robôs jogam os três do começo ao fim a cada mudança. Se são gostosos de jogar, só você pode dizer.
 
 ## Sua engine
 

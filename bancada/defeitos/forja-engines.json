@@ -338,5 +338,61 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N90",
+    "skill": "threejs-workflow",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A base 3D não aceitava o que a tabela dela manda colar: nevoaPorAltura quebrava o shader de tudo, ShaderMaterial com fog: true ficava sem névoa, folha() fora de um lote não compilava, e um roughnessMap posto na relva não fazia nada.",
+    "correcao": "A névoa da base usa o mesmo lugar e a mesma marca da de volumetric-light, folha() serve em qualquer malha, e a relva multiplica a roughness em vez de trocá-la.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "caso": "o que as outras skills mandam colar funciona na base",
+        "desfazer": [
+          {
+            "arquivo": "assets/base-3d/src/visual/ceu.js",
+            "de": "`// nevoa\\n#ifdef",
+            "para": "`#ifdef"
+          }
+        ]
+      },
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "caso": "o que as outras skills mandam colar funciona na base",
+        "desfazer": [
+          {
+            "arquivo": "assets/base-3d/src/visual/material.js",
+            "de": "roughnessFactor *= mix",
+            "para": "roughnessFactor = mix"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N91",
+    "skill": "threejs-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A base 3D limitava só a densidade: em monitor 4K com densidade 1, o nível mais leve ainda desenhava 8,3 milhões de pixels, e a qualidade automática não tinha para onde descer.",
+    "correcao": "Cada nível tem também um teto de pixels na tela toda.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "caso": "a base 3D passa em testes/regras.mjs e testes/navegador.mjs",
+        "desfazer": [
+          {
+            "arquivo": "assets/base-3d/src/visual/imagem.js",
+            "de": ", Math.sqrt(this.milhoes * 1e6 / (l * a))",
+            "para": ""
+          }
+        ]
+      }
+    ]
   }
 ]

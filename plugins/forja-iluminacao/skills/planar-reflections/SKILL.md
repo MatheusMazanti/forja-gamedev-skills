@@ -186,6 +186,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Objeto abaixo do chão aparece no reflexo:** falta cortar a segunda câmera no plano da água. O `Reflector` já corta. Nele, a causa é um `clipBias` alto: com 0,5, uma bola 30 cm abaixo do chão da demo apareceu refletida; com 0, o padrão, não.
 - **Dois `Reflector` de frente um para o outro** desenham a cena em cadeia.
 - **Reflexo com brilho diferente do resto da cena:** faltam os chunks `tonemapping_fragment` e `colorspace_fragment` no fim do shader. Sem o segundo, o reflexo da demo cai para metade do brilho. Com composer, pode deixá-los: dentro de um render target eles não fazem nada, e a curva entra uma vez só, no `OutputPass`.
+- **Com `motion-blur`, o reflexo vira risco:** o borrão usa a profundidade do chão. As armadilhas de lá dizem como deixar o espelho nítido.
 - **Terreno com relevo:** o planar supõe um plano. Em estrada inclinada, use SSR.
 
 ## Skills vizinhas

@@ -1,6 +1,6 @@
 {
   "name": "forja-unity",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Só o que é exclusivo da Unity: testes e builds no CI, Addressables com tamanho do build e multiplayer com Netcode.",
   "author": {
     "name": "Matheus Mazanti"

@@ -87,5 +87,5 @@ if (jogando && opcao === 'auto') automatica.quadro(agora - antes);
 
 - **Passe o tempo sem corte.** O laço de passo fixo costuma limitar o `dt` a 0,1 ou 0,25 s. Com o corte, a classe não vê a travada inteira. A aba escondida não atrapalha: um quadro de 10 minutos conta como um só.
 - **Ao voltar da pausa, chame `automatica.limpar()`:** os primeiros quadros engasgam, e o nível que caiu não volta nesta sessão.
-- **O que mudar em cada nível, no three.js:** o teto de `setPixelRatio`, ter ou não `EffectComposer`, `shadow.mapSize` e o `count` das `InstancedMesh`. Em Canvas 2D: o teto da densidade, a quantidade de partículas e as luzes.
+- **O que mudar em cada nível, no three.js:** o teto de `setPixelRatio`, em densidade e em pixels da tela toda (em monitor 4K com densidade 1, só o segundo alivia), ter ou não `EffectComposer`, `shadow.mapSize` e o `count` das `InstancedMesh`. Em Canvas 2D: o teto da densidade, a quantidade de partículas e as luzes.
 - **Celular preso a 30 quadros** pela economia de bateria desce até o fim, porque 33 ms parecem lentidão. Se isso incomoda, passe `alvo: 30` no celular.

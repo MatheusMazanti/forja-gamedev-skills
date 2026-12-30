@@ -644,5 +644,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N88",
+    "skill": "clear-coat",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "limitarBrilho apagava, sem aviso, o código que outra técnica já tinha posto no shader da tinta, como ruído, sujeira ou o enxertar da base 3D.",
+    "correcao": "Ela chama o código anterior, junta a chave dele à do shader, e chamar de novo só troca o número.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o teto mantém o código que outra técnica já pôs no material",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "    antes.compilar.call(material, sh, renderer); ",
+            "para": "    "
+          }
+        ]
+      }
+    ]
   }
 ]

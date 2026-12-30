@@ -852,7 +852,7 @@
     "desfazer": [
       {
         "arquivo": "demo/demo.js",
-        "de": "  material.customProgramCacheKey = () => `teto ${threshold}`; //",
+        "de": "  material.customProgramCacheKey = () => `${antes.chave} teto ${threshold}`; //",
         "para": "  //"
       }
     ]

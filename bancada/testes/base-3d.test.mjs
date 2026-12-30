@@ -32,7 +32,7 @@ after(() => apagarPasta(raiz));
 test('a base 3D passa em testes/regras.mjs e testes/navegador.mjs, e o build publicado não leva o gancho', async () => {
   const r = await jogar([]);
   assert.equal(r.status, 0, r.texto);
-  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 35, r.texto);
+  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 36, r.texto);
   const regras = await r.node('testes/regras.mjs');
   assert.equal(regras.status, 0, regras.texto);
   const publicado = await r.node(VITE, 'build', '--logLevel', 'warn');
@@ -57,11 +57,12 @@ const ESTRAGOS = [
   ['imagem', 'src/visual/imagem.js', 'for (const p of this.composer?.passes ?? []) p.dispose();', '', 'trocar a qualidade 4 vezes não deixa sobra'],
   ['imagem', 'src/visual/imagem.js', 'c.addPass(new OutputPass());  ', 'c.insertPass(new OutputPass(), 1);  ', 'a cor do chão e da névoa não muda'],
   ['imagem', 'src/visual/imagem.js', 'type: THREE.HalfFloatType, ', '', 'a luz ganha halo no nível alto'],
-  ['imagem', 'src/visual/ceu.js', 'opaque_fragment: `${THREE.ShaderChunk.opaque_fragment}\\n#ifdef', 'fog_fragment: `#ifdef', 'a cor do chão e da névoa não muda'], // a névoa de volta ao lugar original, depois da curva de luz
+  ['imagem', 'src/visual/ceu.js', 'tonemapping_fragment: `// nevoa', 'fog_fragment: `// nevoa', 'a cor do chão e da névoa não muda'], // a névoa de volta ao lugar original, depois da curva de luz
   ['imagem', 'src/principal.js', "if (telas.aberta === 'jogo' && guarda.dados.imagem === 'auto') automatica", "if (telas.aberta === 'jogo') automatica", 'o nível que a pessoa escolhe não muda sozinho'],
   ['imagem', 'src/principal.js', 'automatica.quadro(ms);', ';', 'a imagem desce sozinha até a leve'],
   ['celular', 'src/visual/imagem.js', ' this.composer?.setSize(l, a);', '', 'o brilho trabalha na metade da tela'],
-  ['celular', 'src/visual/imagem.js', 'Math.min(devicePixelRatio, this.pixels)', 'devicePixelRatio', 'o canvas para em 2 pixels por ponto'],
+  ['celular', 'src/visual/imagem.js', ', Math.sqrt(this.milhoes * 1e6 / (l * a))', '', 'em monitor 4K, nenhum nível passa do teto de pixels'],
+  ['celular', 'src/visual/imagem.js', 'Math.min(devicePixelRatio, this.pixels, ', 'Math.min(devicePixelRatio, ', 'o canvas para em 2 pixels por ponto'],
   ['celular', 'src/visual/cena.js', 'Math.max(ABERTURA, 2 * Math.atan(cabe) * 180 / Math.PI)', 'ABERTURA', 'em pé e deitado, cabem 4 m'],
   ['celular', 'src/visual/cena.js', 'camera.aspect = l / a;', 'camera.aspect ||= l / a;', 'girar o celular não estica nada'],
   ['celular', 'src/visual/cena.js', ", touchAction: 'none'", '', 'arrastar no lado esquerdo anda'],
@@ -136,4 +137,36 @@ test('os trechos publicados rodam fora do jogo, e reprovam quando estragados', a
     const texto = readFileSync(f, 'utf8'); assert.equal(texto.split(de).length, 2, `o trecho a estragar aparece uma vez: ${de}`); writeFileSync(f, texto.replace(de, () => para));
     assert.ok((await usarTrechos(dir)).includes(caso), `estragar "${de.slice(0, 40)}" não reprovou "${caso}"`);
   }
+});
+
+/** Junta à base o que outras skills mandam colar nela. Devolve os problemas. */
+const colar = (dir) => comThree(dir, (p) => p.evaluate(async () => {
+  const THREE = await import('three'), { Ceu } = await import('/base/src/visual/ceu.js'), { folha, relva } = await import('/base/src/visual/material.js'), { nevoaPorAltura } = await import('/base/src/visual/nevoa.js'), { limitarBrilho } = await import('/base/src/visual/verniz.js'), problemas = new Set();
+  const renderer = new THREE.WebGLRenderer(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 2, 0.1, 2000), gl = renderer.getContext(); renderer.setSize(160, 80); renderer.debug.onShaderError = () => problemas.add('shader não compila');
+  const ceu = new Ceu(renderer, scene); camera.position.y = 2;
+  const cor = (material, z = -900) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).scale(-2 * z, -2 * z, 1), material), px = new Uint8Array(4); m.position.z = z; scene.add(m); renderer.render(scene, camera); gl.readPixels(80, 40, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); scene.remove(m); return [...px.slice(0, 3)]; };
+  const longe = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i]))), verde = { value: new THREE.Color(0, 1, 0) }; // o ShaderMaterial comum do three.js, com névoa
+  const proprio = () => new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { verde }]), vertexShader: '#include <fog_pars_vertex>\nvoid main() { vec4 mvPosition = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}', fragmentShader: 'uniform vec3 verde;\n#include <fog_pars_fragment>\nvoid main() { gl_FragColor = vec4(verde, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}' });
+  const igual = (caso) => { const a = cor(proprio(), -150), b = cor(new THREE.MeshBasicMaterial({ color: verde.value }), -150); if (longe(a, b) > 2 || a[0] < 60) problemas.add(`${caso}: ${a} e ${b}`); };
+  igual('o ShaderMaterial recebe a névoa dos outros'); cor(folha(0x2c4630), -5);
+  const liso = relva(), fosco = relva(); liso.roughnessMap = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); liso.roughnessMap.needsUpdate = true; if (longe(cor(liso, -5), cor(fosco, -5)) < 5) problemas.add('o roughnessMap posto na relva vale');
+  const antes = cor(liso, -5); limitarBrilho(liso, 100); if (longe(cor(liso, -5), antes) > 2) problemas.add('limitarBrilho mantém o que enxertar pôs');
+  nevoaPorAltura(THREE, { altura: 3, cor: [0.4, 0.3, 0.5], direcao: ceu.sol.position.toArray() }); for (const o of [liso, fosco]) o.dispose(); cor(relva(), -5); igual('depois de nevoaPorAltura, o ShaderMaterial recebe a névoa dos outros');
+  return [...problemas];
+}));
+test('o que as outras skills mandam colar funciona na base, e o teste reprova quando ela não deixa', async () => {
+  const copia = (arquivo, de, para) => {
+    const dir = join(raiz, `c${n++}`), visual = join(dir, 'src', 'visual'); cpSync(MODELO, dir, { recursive: true });
+    cpSync(join(pasta('volumetric-light'), 'demo', 'nevoa.js'), join(visual, 'nevoa.js')); cpSync(join(pasta('clear-coat'), 'demo', 'demo.js'), join(visual, 'verniz.js'));
+    if (arquivo) { const f = join(visual, arquivo), texto = readFileSync(f, 'utf8'); assert.equal(texto.split(de).length, 2, `o trecho a estragar aparece uma vez em ${arquivo}: ${de}`); writeFileSync(f, texto.replace(de, () => para)); }
+    return dir;
+  };
+  assert.deepEqual(await colar(copia()), []);
+  for (const [arquivo, de, para, caso] of [
+    ['ceu.js', 'tonemapping_fragment: `// nevoa\\n#ifdef', 'opaque_fragment: `${THREE.ShaderChunk.opaque_fragment}\\n#ifdef', 'o ShaderMaterial recebe a névoa dos outros'],
+    ['ceu.js', '`// nevoa\\n#ifdef', '`#ifdef', 'shader não compila'],
+    ['material.js', '#ifdef USE_INSTANCING', '#if 1', 'shader não compila'],
+    ['material.js', 'roughnessFactor *= mix', 'roughnessFactor = mix', 'o roughnessMap posto na relva vale'],
+    ['verniz.js', 'antes.compilar.call(material, sh, renderer);', '', 'limitarBrilho mantém o que enxertar pôs'],
+  ]) { const r = await colar(copia(arquivo, de, para)); assert.ok(r.some((x) => x.startsWith(caso)), `estragar ${arquivo} (${de.slice(0, 40)}) não reprovou "${caso}": ${r}`); }
 });

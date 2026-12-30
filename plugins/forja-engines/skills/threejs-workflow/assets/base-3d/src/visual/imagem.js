@@ -5,10 +5,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-export const QUALIDADES = [ // pixels: teto de densidade. sombra: mapa em pixels e metros cobertos. enfeite: quanto do capim aparece
-  { nome: 'baixa', pixels: 1, passes: false, sombra: [1024, 26], enfeite: 0.3 },
-  { nome: 'média', pixels: 1.5, passes: true, amostras: 0, sombra: [1024, 26], enfeite: 0.6 },
-  { nome: 'alta', pixels: 2, passes: true, amostras: 4, sombra: [2048, 30], enfeite: 1 },
+export const QUALIDADES = [ // pixels: teto de densidade. milhoes: teto de pixels na tela toda, que em monitor 4K chega antes. sombra: mapa em pixels e metros cobertos. enfeite: quanto do capim aparece
+  { nome: 'baixa', pixels: 1, milhoes: 2.1, passes: false, sombra: [1024, 26], enfeite: 0.3 },
+  { nome: 'média', pixels: 1.5, milhoes: 3.7, passes: true, amostras: 0, sombra: [1024, 26], enfeite: 0.6 },
+  { nome: 'alta', pixels: 2, milhoes: 8.3, passes: true, amostras: 4, sombra: [2048, 30], enfeite: 1 },
 ];
 
 // trecho: cadeia
@@ -19,7 +19,7 @@ export class Imagem {
   }
   /** Troca de nível: solta tudo do anterior e monta a cadeia do novo. */
   usar(q) {
-    this.soltar(); this.pixels = q.pixels;
+    this.soltar(); this.pixels = q.pixels; this.milhoes = q.milhoes;
     if (!q.passes) return;                                       // no leve, o three.js desenha direto na tela e aplica a curva sozinho
     const { renderer, scene, camera } = this, alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.amostras }); // half float: o bloom precisa do que passa de 1
     const c = this.composer = new EffectComposer(renderer, alvo);
@@ -36,7 +36,7 @@ export class Imagem {
   }
   /** Depois de usar(), e quando a tela muda. l e a em pixels de CSS. */
   medir(l, a) {
-    const densidade = Math.min(devicePixelRatio, this.pixels);
+    const densidade = Math.min(devicePixelRatio, this.pixels, Math.sqrt(this.milhoes * 1e6 / (l * a))); // sem o terceiro, o nível mais leve ainda desenharia 8,3 milhões em um monitor 4K
     this.renderer.setPixelRatio(densidade); this.renderer.setSize(l, a, false);
     this.composer?.setPixelRatio(densidade); this.composer?.setSize(l, a); // o alvo próprio acima só ganha o tamanho certo aqui
   }

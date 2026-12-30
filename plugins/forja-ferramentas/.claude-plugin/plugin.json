@@ -1,6 +1,6 @@
 {
   "name": "forja-ferramentas",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Bibliotecas prontas: Jolt, Terrain3D, Effekseer, Voxel Tools, Recast, Sculta e conexão com engines via MCP.",
   "author": {
     "name": "Matheus Mazanti"

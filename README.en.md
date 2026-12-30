@@ -49,7 +49,7 @@ Three small, complete games, made by agents that had only the Forja skills at ha
 | ![A folk singer duels the Headless Mule, in Brazilian woodcut style](examples/cartas-godot/captura.jpg) | **[Peleja](examples/cartas-godot/LEIAME.md)**, a card game in Godot. A sung duel in the style of Brazilian *cordel*: a card that rhymes with the previous verse counts double. |
 | ![A car crosses a puddle that reflects the dusk sky and the bunting](examples/corrida-three/captura.jpg) | **[Lusco-Fusco](examples/corrida-three/LEIAME.md)**, a three.js racer. Every puddle keeps a piece of the sky: drifting through it gathers light for the boost. |
 
-All three play in English too. Their authors wrote down where the skills fell short, and each gap became a fix. Bots play all three from start to finish on every change. Whether they feel good, only you can say.
+All three play in English too. Their authors wrote down where the skills fell short, and those gaps became fixes. Bots play all three from start to finish on every change. Whether they feel good, only you can say.
 
 ## Your engine
 

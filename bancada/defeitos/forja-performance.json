@@ -868,5 +868,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N89",
+    "skill": "performance-triage",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, a pausa logo depois de uma medida contava como um quadro de segundos. Com mais um quadro atrasado na volta, a imagem descia um nível, e ele não voltava na sessão.",
+    "correcao": "A medida recomeça sozinha em NOTIFICATION_UNPAUSED.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o engasgo da volta da pausa derrubou a imagem",
+        "desfazer": [
+          {
+            "arquivo": "demo/qualidade_automatica.gd",
+            "de": "\tif o_que == NOTIFICATION_UNPAUSED:\n\t\tlimpar()\n",
+            "para": "\tpass\n"
+          }
+        ]
+      }
+    ]
   }
 ]

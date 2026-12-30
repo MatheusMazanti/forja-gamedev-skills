@@ -125,6 +125,8 @@ const BLOCOS = {
     const emPe = await medir(); await p.setViewportSize({ width: 844, height: 390 }); const deitado = await medir();
     certo([emPe, deitado].every((m) => Math.abs(m.densidade - 2) < 0.01), `no nível alto, o canvas para em 2 pixels por ponto, e não em 3 (${emPe.densidade} e ${deitado.densidade.toFixed(2)})`);
     certo([emPe, deitado].every((m) => Math.abs(m.brilho - 0.5) < 0.01), `o brilho trabalha na metade da tela, e não na tela multiplicada duas vezes pela densidade (${emPe.brilho.toFixed(2)})`);
+    const milhoes = await ler(() => { const { imagem, renderer: { domElement: c } } = __jogo.cena; imagem.medir(3840, 2160); __jogo.cena.l = 0; return c.width * c.height / 1e6; }); // l = 0: o próximo quadro volta ao tamanho da tela
+    certo(milhoes < 8.4, `em monitor 4K, nenhum nível passa do teto de pixels (${milhoes.toFixed(1)} milhões)`);
     certo([emPe, deitado].every((m) => m.cabe), 'em pé e deitado, cabem 4 m para cada lado do herói'); certo(Math.abs(emPe.estica / deitado.estica - 1) < 0.1, `girar o celular não estica nada (${emPe.estica.toFixed(2)} e ${deitado.estica.toFixed(2)})`);
     certo(!erros.length, `nenhum erro nem aviso no console do celular ${erros.join(' | ')}`);
   },

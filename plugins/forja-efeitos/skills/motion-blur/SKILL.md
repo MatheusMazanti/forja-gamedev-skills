@@ -200,6 +200,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Carros rivais borrados errado:** a reprojeção não sabe que eles andam. Só vetores de movimento por objeto resolvem.
 - **Nada borra depois de juntar com o composer:** falta `depthTexture` no alvo, ou há um passe entre o `RenderPass` e o borrão. O passe acima para com erro no lugar de falhar em silêncio.
 - **Mancha nítida em volta do carro:** `fixo` tem peça demais. Antena e sombra de plano esticam a caixa. Facho e fumaça, que não gravam profundidade, o passe do composer já ignora; a versão sem composer desenha tudo na máscara. Passe só a lataria e as rodas.
+- **Reflexo no chão vira risco** (`planar-reflections`): o passe usa a profundidade do asfalto, e o que se vê no espelho está bem mais longe. No jogo [corrida-three](https://github.com/MatheusMazanti/forja-gamedev-skills/blob/main/examples/corrida-three/src/visual/pista.js), o espelho marca no alfa onde está (`blendSrcAlpha: ZeroFactor`, `blendDstAlpha: OneMinusSrcAlphaFactor`), e o borrão multiplica a velocidade por `pow(alfa, 8.)`. Só funciona com este passe ligado, porque é ele que devolve o alfa a 1.
 - **Céu:** a profundidade máxima vira posição muito distante. Com a câmera só avançando, ele quase não borra, o que está certo.
 
 ## Skills vizinhas

@@ -62,7 +62,7 @@ export class Imagem {
   }
   /** Troca de nível: solta tudo do anterior e monta a cadeia do novo. */
   usar(q) {
-    this.soltar(); this.pixels = q.pixels;
+    this.soltar(); this.pixels = q.pixels; this.milhoes = q.milhoes;
     if (!q.passes) return;                                       // no leve, o three.js desenha direto na tela e aplica a curva sozinho
     const { renderer, scene, camera } = this, alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.amostras }); // half float: o bloom precisa do que passa de 1
     const c = this.composer = new EffectComposer(renderer, alvo);
@@ -79,7 +79,7 @@ export class Imagem {
   }
   /** Depois de usar(), e quando a tela muda. l e a em pixels de CSS. */
   medir(l, a) {
-    const densidade = Math.min(devicePixelRatio, this.pixels);
+    const densidade = Math.min(devicePixelRatio, this.pixels, Math.sqrt(this.milhoes * 1e6 / (l * a))); // sem o terceiro, o nível mais leve ainda desenharia 8,3 milhões em um monitor 4K
     this.renderer.setPixelRatio(densidade); this.renderer.setSize(l, a, false);
     this.composer?.setPixelRatio(densidade); this.composer?.setSize(l, a); // o alvo próprio acima só ganha o tamanho certo aqui
   }

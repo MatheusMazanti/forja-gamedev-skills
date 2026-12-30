@@ -122,7 +122,7 @@ func _chapa(q: Peca, pontos: PackedVector2Array, cor: Color) -> void:
 	draw_polyline(pontos + PackedVector2Array([pontos[0]]), cor, 0.5, true) # polígono não tem borda suave, e o MSAA 2D não existe no Compatibility
 ```
 
-No personagem, `boneco.fase += get_position_delta().x * lado * boneco.PASSADA` depois do `move_and_slide()`, com `ritmo`, `no_ar` e `vy` do corpo. Com o boneco em outra escala, divida `PASSADA` por ela, ou o pé patina. Virar é `boneco.scale.x = lado`, no boneco, e nunca no `CharacterBody2D`.
+No personagem, `boneco.fase += velocity.x * delta * lado * boneco.PASSADA` depois do `move_and_slide()` (com `get_position_delta()`, quem está parado em uma plataforma que anda mexe as pernas), com `ritmo`, `no_ar` e `vy` do corpo. Com o boneco em outra escala, divida `PASSADA` por ela, ou o pé patina. Virar é `boneco.scale.x = lado`, no boneco, e nunca no `CharacterBody2D`.
 
 ## O fundo
 

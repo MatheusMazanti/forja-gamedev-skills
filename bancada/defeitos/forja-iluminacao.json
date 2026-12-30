@@ -455,5 +455,110 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N80",
+    "skill": "volumetric-light",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "nevoaPorAltura deixava sem névoa todo ShaderMaterial escrito do jeito do three.js. Os impostores de billboard-impostors, que ficam ao longe, saíam quase pretos no meio da névoa, sem aviso. E, chamada na base 3D de threejs-workflow, quebrava o shader de todos os materiais.",
+    "correcao": "A névoa entra no começo do tonemapping_fragment, que o ShaderMaterial também inclui, e chamar de novo troca a anterior.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a névoa no material afina com a altura",
+        "desfazer": [
+          {
+            "arquivo": "demo/nevoa.js",
+            "de": "tonemapping_fragment: [`",
+            "para": "opaque_fragment: [THREE.ShaderChunk.opaque_fragment, `"
+          },
+          {
+            "arquivo": "demo/nevoa.js",
+            "de": "THREE.ShaderChunk.tonemapping_fragment.replace(/\\/\\/ nevoa[^]*?#endif\\n/, '')",
+            "para": "''"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a névoa no material afina com a altura",
+        "desfazer": [
+          {
+            "arquivo": "demo/nevoa.js",
+            "de": ".replace(/\\/\\/ nevoa[^]*?#endif\\n/, '')",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N81",
+    "skill": "volumetric-light",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Em ponto abaixo de chao, como o fundo de um vale, a névoa por altura saía fraca: a conta tratava o trecho de baixo como se ele não existisse, com erro de até 0,11 na luz que passa.",
+    "correcao": "A parte do raio abaixo do chão conta com a densidade inteira. O erro contra 4 mil passos cai para menos de 0,001, também com o chão a 15 m.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a névoa no material afina com a altura",
+        "desfazer": [
+          {
+            "arquivo": "demo/nevoa.js",
+            "de": "(max(0., -piso) + max(0., -piso - raio.y))",
+            "para": "0."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N82",
+    "skill": "volumetric-light",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O raymarch guardava o tamanho da tela em que nasceu, e o texto mandava criar o passe de novo a cada redimensionamento, sem dizer como soltar o antigo: cada vez deixava na placa um alvo HDR do tamanho da tela.",
+    "correcao": "O passe acompanha a janela sozinho, sem textura de sobra.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o raymarch acompanha o tamanho da janela",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "renderer.getDrawingBufferSize(tam); cena.setSize(tam.x, tam.y);",
+            "para": "if (cena.width < 2) { renderer.getDrawingBufferSize(tam); cena.setSize(tam.x, tam.y); }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N83",
+    "skill": "hdri-sky",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "ceuPorCodigo trocava a cor do horizonte pela do chão de uma linha da imagem para a outra. Com a névoa de volumetric-light, sobrava um risco roxo entre o chão e o céu, e o Verifique de lá mandava procurar o erro na cor da névoa.",
+    "correcao": "Abaixo do horizonte, a cor do chão entra aos poucos, em 6 graus.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o céu por código não tem risco no horizonte",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "Math.min(1, -v.y * 10)",
+            "para": "1"
+          }
+        ]
+      }
+    ]
   }
 ]

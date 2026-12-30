@@ -1,6 +1,6 @@
 {
   "name": "forja-iluminacao",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Luz e atmosfera: céu HDRI, sombras suaves, oclusão, reflexos planares e luz volumétrica.",
   "author": {
     "name": "Matheus Mazanti"

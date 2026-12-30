@@ -18,7 +18,7 @@ A Forja passou de 89 para 111 skills e deixou de ser só Godot e navegador.
 
 ### Consertado
 
-- **209 defeitos** achados em uma avaliação e em revisões independentes, cada um com um teste que reprova se ele voltar. A lista está em [docs/DEFEITOS.md](docs/DEFEITOS.md). Os que mais mudam o resultado: o save que sumia quando a pessoa voltava para uma versão antiga do jogo, o cliente de rede que podia correr 16 vezes mais rápido, os inimigos que paravam de atacar para sempre e a licença "CC BY-NC" que passava como liberada para venda.
+- **245 defeitos** achados em uma avaliação e em revisões independentes, cada um com um teste que reprova se ele voltar. A lista está em [docs/DEFEITOS.md](docs/DEFEITOS.md). Os que mais mudam o resultado: o save que sumia quando a pessoa voltava para uma versão antiga do jogo, o cliente de rede que podia correr 16 vezes mais rápido, os inimigos que paravam de atacar para sempre e a licença "CC BY-NC" que passava como liberada para venda.
 - **O texto e o código não se separam mais.** O código das skills é copiado do arquivo que roda nos testes, e o validador reprova diferença.
 
 ### Saiu
