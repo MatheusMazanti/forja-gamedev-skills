@@ -525,7 +525,10 @@
     "pedido": "RPG com luta por turnos, grupo de quatro contra até cinco monstros. Preciso da fórmula de dano, da ordem de ação por velocidade e de fraquezas elementais sem que um golpe só vire a resposta pra tudo.",
     "espera": "combat-system",
     "tipo": "direto",
-    "grupo": "ajuste"
+    "grupo": "ajuste",
+    "aceita": [
+      "turn-based-systems"
+    ]
   },
   {
     "id": "combat-system-3",
@@ -708,7 +711,10 @@
     "pedido": "FPS 4 contra 4 em Unreal com servidor dedicado. Preciso de predição no cliente, reconciliação e compensação de atraso no tiro pra quem joga com 120 ms de ping.",
     "espera": "multiplayer-netcode",
     "tipo": "direto",
-    "grupo": "ajuste"
+    "grupo": "ajuste",
+    "aceita": [
+      "unreal-replication"
+    ]
   },
   {
     "id": "multiplayer-netcode-3",
