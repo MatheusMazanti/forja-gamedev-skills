@@ -30,6 +30,7 @@ jobs:
       - run: node bancada/scripts.mjs --todas
       - run: node bancada/defeitos.mjs --conferir
       - run: node bancada/ativacao.mjs
+      - run: node bancada/icones.mjs
       - run: python3 scripts/links.py --teste && python3 scripts/versoes.py --teste
   windows: # quem faz jogo usa Windows: os scripts precisam rodar lá
     runs-on: windows-latest
