@@ -51,7 +51,7 @@ try {
     certo(await p.isVisible('#pausa'), 'Esc pausa');
     certo(!erros.length, 'console limpo no build publicado', erros.join(' | ')); await fechar();
   }
-  const PLACA = { baixa: [170, 750], media: [330, 1500], alta: [330, 1700] }; // teto de chamadas e de milhares de triângulos, com sombra e espelho dentro da conta
+  const PLACA = { baixa: [150, 600], alta: [280, 1300] }; // teto de chamadas e de milhares de triângulos, com sombra e espelho dentro da conta
   for (const [tela, largura, altura, qualidade, extra] of [['computador', 1280, 720, 'alta', {}],
       ['celular', 844, 390, 'baixa', { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }]]) {
     const { p, erros, fechar } = await abrir('teste', largura, altura, extra); await p.waitForFunction(() => window.__jogo, null, ESPERA);
@@ -61,7 +61,8 @@ try {
     for (const [nome, s] of [['largada', 7], ['poca', 9.7], ['grampo', 10], ['curva', 5.8], ['reta', 19.6]]) { r = await jogar(p, s);
       pior = { chamadas: Math.max(pior.chamadas, r.chamadas), mil: Math.max(pior.mil, r.mil) }; await foto(p, `${tela}-${nome}`); }
     certo(r.andou > 1500, `${tela}: o robô anda quase uma volta`, `${r.andou.toFixed(0)} m`);
-    certo(pior.chamadas <= PLACA[qualidade][0] && pior.mil <= PLACA[qualidade][1], `${tela}: cabe no orçamento da qualidade ${qualidade}`, `${pior.chamadas} chamadas e ${pior.mil} mil triângulos no pior quadro, com sombra${qualidade === 'baixa' ? '' : ' e espelho'}`);
+    const [chamadas, mil] = PLACA[qualidade], conta = `${pior.chamadas} chamadas e ${pior.mil} mil triângulos no pior quadro, com sombra${qualidade === 'baixa' ? '' : ' e espelho'}`;
+    certo(pior.chamadas <= chamadas && pior.mil <= mil, `${tela}: cabe no orçamento da qualidade ${qualidade}`, conta);
     if (tela === 'celular') { // dois dedos de verdade: um vira, outro derrapa
       const cdp = await p.context().newCDPSession(p), mao = await p.locator('#mao').boundingBox(), dedos = [{ x: 120, y: 300, id: 1 }, { x: mao.x + 40, y: mao.y + 40, id: 2 }];
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: dedos });
@@ -80,7 +81,8 @@ try {
       await p.evaluate(() => { const j = window.__jogo; j.agir('continuar'); j.agir('idioma'); });
       const antes = await jogar(p, 0.1); for (let i = 0; i < 4;
         i++) await p.evaluate((q) => { const { cena, quadro } = window.__jogo; cena.qualidade(q); quadro(1 / 60); }, [0, 1, 0, 2][i]); const depois = await jogar(p, 0.1);
-      certo(depois.texturas <= antes.texturas && depois.geometrias <= antes.geometrias + 1, 'trocar de qualidade quatro vezes não deixa lixo na placa', `${antes.texturas} texturas e ${antes.geometrias} malhas antes, ${depois.texturas} e ${depois.geometrias} depois`);
+      const lixo = `${antes.texturas} texturas e ${antes.geometrias} malhas antes, ${depois.texturas} e ${depois.geometrias} depois`;
+      certo(depois.texturas <= antes.texturas && depois.geometrias <= antes.geometrias + 1, 'trocar de qualidade quatro vezes não deixa lixo na placa', lixo);
       r = await p.evaluate(() => { const j = window.__jogo; j.bot(30 * 110); const salvo = JSON.parse(localStorage.getItem('lusco-fusco'));
           return { modo: j.estado().modo, voltas: j.estado().e.carros[0].voltas, tempo: salvo.volta?.tempo, pontos: salvo.volta?.traco.length,
             titulo: document.getElementById('resultado').textContent }; });

@@ -73,7 +73,7 @@ O primeiro faz um robô correr as 3 voltas, compara a corrida a 30, 60 e 144 qua
 
 | Qualidade | O que tem | Chamadas | Triângulos |
 |---|---|---|---|
-| leve | sombra, poça que reflete só o céu | CHAMADAS_LEVE | TRI_LEVE |
-| alta | espelho d'água, brilho, borrão, 4 amostras por pixel | CHAMADAS_ALTA | TRI_ALTA |
+| leve | sombra, poça que reflete só o céu | 119 | 523 mil |
+| alta | espelho d'água, brilho, borrão, 4 amostras por pixel | 214 | 1,05 milhão |
 
-É o pior de cinco quadros, com a sombra e o espelho dentro da conta. **O que ninguém mediu ainda:** quadros por segundo em placa de vídeo e em celular de verdade, porque a máquina do teste desenha por software; se o som agrada; e se é gostoso de dirigir. Isso só gente jogando.
+É o pior de cinco quadros, com a sombra e o espelho dentro da conta; a média fica entre as duas. **O que ninguém mediu ainda:** quadros por segundo em placa de vídeo e em celular de verdade, porque a máquina do teste desenha por software; se o som agrada; e se é gostoso de dirigir. Isso só gente jogando.

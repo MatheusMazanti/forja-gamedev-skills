@@ -4,7 +4,7 @@ Zefa do Repente enfrenta cinco bichos do sertão, e o último é o Cão. A arma 
 
 ![Zefa contra a Mula sem Cabeça, com os versos do turno pendurados no cordão](captura.jpg)
 
-Uma corrida leva de 24 a 31 turnos, medidos com robôs. Com 15 a 20 s para pensar cada turno, são de 8 a 12 minutos.
+Uma corrida leva de 23 a 31 turnos, medidos com robôs. Com 15 a 20 s para pensar cada turno, são de 8 a 12 minutos.
 
 ## Abrir
 
@@ -68,9 +68,9 @@ O primeiro joga 500 corridas com cada robô, com sementes de 1 a 500. Medido em 
 
 | Robô | O que ele faz | Vence a corrida | Luta a luta |
 |---|---|---|---|
-| simples | canta a carta que brilha e nunca olha o verso do bicho | SIMPLES_V% | SIMPLES_L |
-| médio | olha o verso do bicho, uma carta por vez | MEDIO_V% | MEDIO_L |
-| bom | planeja duas cartas à frente | BOM_V% | BOM_L |
+| simples | canta a carta que brilha e nunca olha o verso do bicho | 9% | 100, 91, 81, 54, 22% |
+| médio | olha o verso do bicho, uma carta por vez | 36% | 100, 100, 94, 79, 48% |
+| bom | planeja duas cartas à frente | 99% | 100, 100, 100, 100, 99% |
 
 As faixas aceitas vêm de `difficulty-balance`. O médio segue a curva da skill: quase tudo no começo, 60 a 80% no meio, 40 a 60% no chefe, sem salto acima de 35 pontos. Com cinco lutas em sequência, isso dá de 20 a 50% da corrida. O simples precisa chegar à terceira luta em metade das vezes, e vencer de 5 a 25%: rimar sem olhar o bicho leva longe, e não até o fim. O bom vence de 90 a 100%: quem planeja o turno perde pela jogada, e não pela sorte.
 

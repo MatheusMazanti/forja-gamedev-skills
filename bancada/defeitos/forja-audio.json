@@ -392,5 +392,73 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N13",
+    "skill": "adaptive-music",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, o loop fechado em beat_count cortava a cauda da última nota, e nada no texto avisava. No navegador, marcar loopEnd no fim dos compassos fazia o mesmo e estalava.",
+    "correcao": "O arquivo leva duas voltas e só a segunda se repete: loop_offset no Godot, loopStart e loopEnd no navegador. Os testes ouvem a cauda depois da emenda e comparam o laço com a música tocada direto.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a cauda da última nota atravessa a emenda",
+        "desfazer": [
+          {
+            "arquivo": "demo/importar.ini",
+            "de": "loop_offset=8.0\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o laço emenda sem estalo e com a cauda",
+        "desfazer": [
+          {
+            "arquivo": "demo/trilha.js",
+            "de": "tocar(off, 0); tocar(off, volta);",
+            "para": "tocar(off, volta);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N14",
+    "skill": "audio-synthesis",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto mandava sortear a altura de todo efeito, e gerar_som.py gravava a moeda até 5% fora do tom: quase um semitom, desafinada por cima da música que o mesmo script gera.",
+    "correcao": "Som sem nota é sorteado; som com nota sobe a escala da música, no script, no navegador e no Godot.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "sozinho, sai desafinado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "r.uniform(0.997, 1.003)",
+            "para": "r.uniform(0.95, 1.05)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "variação fora de lá menor",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "semitons = d[(v - 1) % len(d)] + 12 * ((v - 1) // len(d))",
+            "para": "semitons = v - 1"
+          }
+        ]
+      }
+    ]
   }
 ]

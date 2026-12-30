@@ -1264,5 +1264,226 @@
         "para": "for c in [(s.get(\"se\") or \"\").lstrip(\"!\")] if c]"
       }
     ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "a conta do vão difere do pulo simulado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/alcance.py",
+        "de": "return corpo + velocidade *",
+        "para": "return velocidade *"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o leitor não juntou os blocos em retângulos",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "if (emCima) emCima.a += bloco;",
+        "para": "if (emCima) emCima.a += 0;"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o leitor não marcou a plataforma vazada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "a: bloco / 4, vazada: true });",
+        "para": "a: bloco / 4 });"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o leitor errou o lugar do começo ou do fim",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "lugar = { x: x + bloco / 2, y: y + bloco }",
+        "para": "lugar = { x, y }"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "linha de outro tamanho passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "|| mapa.some((linha) => linha.length !== colunas)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "letra desconhecida passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "      else throw new Error(`sala \"${nome}\", linha ${j + 1}: a letra \"${letras}\" não existe`);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "fase sem fim passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "if (!fase.inicio || !fase.fim) throw",
+        "para": "if (!fase.inicio) throw"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o exemplo não passa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "  for (const x of [-bloco, fase.l]) fase.blocos.push(",
+        "para": "  for (const x of [600]) fase.blocos.push("
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "blocos de vão são impossíveis, e passaram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "const fase = lerFase(dados), ajustes = { ...controle.AJUSTES,",
+        "para": "const fase = lerFase(dados), ajustes = { ...controle.AJUSTES, velocidade: 240,"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "blocos de vão deviam passar só com o pulo inteiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "altura: ajustes.altura * folga, velocidade: ajustes.velocidade * folga }",
+        "para": "altura: ajustes.altura }"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "a moeda dentro da parede passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "if (!inteiro.moedas.has(j)) erros",
+        "para": "if (inteiro.moedas.size < 1) erros"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o poço sem saída passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "if (!no.sai && no.vai.some((v) => v.sai))",
+        "para": "if (!no.sai)"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "uma parede de espinhos devia parar a fase",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": " || fase.espinhos.some((e) => encosta(p, corpo, e));",
+        "para": ";"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "os ajustes do fase.json não entraram na conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": ", ...dados.ajustes }",
+        "para": " }"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o SKILL.md não traz o alcance medido",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "9,9 blocos, e 11,1 com a tolerância de borda",
+        "para": "8,8 blocos, e 10,2 com a tolerância de borda"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "a ficha de plataforma não traz o alcance medido",
+    "desfazer": [
+      {
+        "arquivo": "/plugins/forja-nucleo/skills/genre-recipes/references/plataforma-e-metroidvania.md",
+        "de": "9,9 blocos, e 11,1 com a tolerância de borda",
+        "para": "8,8 blocos, e 10,2 com a tolerância de borda"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "não traz a saída do exemplo",
+    "desfazer": [
+      {
+        "arquivo": "references/fase-linear.md",
+        "de": "dá para terminar, até com 75% do pulo",
+        "para": "dá para terminar"
+      }
+    ]
   }
 ]

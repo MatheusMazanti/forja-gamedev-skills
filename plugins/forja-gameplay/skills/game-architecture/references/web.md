@@ -112,8 +112,9 @@ O desenho mistura a posição do passo anterior com a atual, na proporção `alf
 |---|---|
 | fase em blocos, desenhada em letras | `tilemaps`, com `references/web.md` |
 | correr e pular | `character-controller`, com `references/web.md` |
-| controle e troca de teclas | `input-handling`, com `references/web.md` |
-| menu com setas, opções e lista longa | `game-ui`, com `references/web.md` |
+| controle, toque na tela e teclas | `input-handling`, com `references/web.md` |
+| título, pausa e fim com teclado, controle e toque | `game-ui`, com `references/web.md` |
+| opções com barra, telas empilhadas e lista longa | `game-ui`, com `references/web-completa.md` |
 | câmera que olha para a frente | `camera-systems`, com `references/web.md` |
 | música e efeitos melhores | `audio-synthesis` → `sound-mix` |
 

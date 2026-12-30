@@ -40,7 +40,7 @@
 		{ "id": "cao", "vida": 130, "escuta": true, "jogadas": [
 			[{ "tipo": "dano", "n": 10 }],
 			[{ "tipo": "dano", "n": 4, "golpes": 2 }],
-			[{ "tipo": "forca", "n": 2 }, { "tipo": "defesa", "n": 10 }],
-			[{ "tipo": "dano", "n": 12 }]] }
+			[{ "tipo": "forca", "n": 3 }, { "tipo": "dano", "n": 3 }],
+			[{ "tipo": "dano", "n": 11 }, { "tipo": "defesa", "n": 8 }]] }
 	]
 }

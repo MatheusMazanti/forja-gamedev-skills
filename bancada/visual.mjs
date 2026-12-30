@@ -73,6 +73,7 @@ const resumo = await emParalelo(alvo, 3, async (s) => {
     const { imagens, ...dados } = r;
     await writeFile(join(dir, 'metricas.json'), JSON.stringify(dados, null, 2));
     if (op.gravar && ok) await writeFile(join(s.dir, 'demo', 'antes-depois.jpg'), b(r.imagens.painel));
+    if (op.gravar && ok) for (const [nome, foto] of Object.entries({ ...r.antes.paineis, ...r.depois.paineis })) await writeFile(join(s.dir, 'demo', `${nome}.jpg`), b(foto)); // measure() pode devolver outras fotos
     item = { skill: s.nome, ok, ...dados, erros };
   }
   if (!op.json && op.mutante) console.log(`${ok ? 'OK    reprovou sem a técnica:' : 'FALHA passou mesmo sem a técnica:'} ${s.nome}`);

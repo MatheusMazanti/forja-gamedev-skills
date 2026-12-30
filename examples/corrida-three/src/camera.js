@@ -1,7 +1,7 @@
 // Câmera de perseguição da skill camera-systems: a mola segura o ângulo e o recuo, nunca a posição no mundo. Assim o carro não foge dela a 200 km/h.
 const VMAX = 60;
 /** Mola com amortecimento crítico: chega rápido, não passa do ponto e responde igual em qualquer FPS. */
-export function seguir(atual, alvo, estado, tempo, dt) {
+function seguir(atual, alvo, estado, tempo, dt) {
   const w = 2 / Math.max(1e-4, tempo), x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), d = atual - alvo, t = (estado.v + w * d) * dt;
   estado.v = (estado.v - w * t) * e;
   return alvo + (d + t) * e;

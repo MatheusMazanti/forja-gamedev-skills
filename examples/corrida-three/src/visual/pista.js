@@ -130,7 +130,8 @@ export function criarEspelho(scene, comuns, largura, altura) {
     const [a, b, c, d] = [0, 1].flatMap((f) => [-1.4, 1.4].map((k) => { const s = s0 + ((i + f) / 6 - 1) * comprida * 1.4, l = borda(l0 + k * larga); return vertice(...ponto(s, l).slice(0, 2), l, s); }));
     idx.push(a, b, c, b, d, c);
   }
-  const meio = vertice(LAGO.x, LAGO.z, 99, 0), roda = Array.from({ length: 49 }, (_, i) => (i / 48) * 2 * Math.PI).map((a) => vertice(LAGO.x + Math.cos(a) * LAGO.rx, LAGO.z + Math.sin(a) * LAGO.rz, 99, 0));
+  const margem = (_, i) => { const a = (i / 48) * 2 * Math.PI; return vertice(LAGO.x + Math.cos(a) * LAGO.rx, LAGO.z + Math.sin(a) * LAGO.rz, 99, 0); }; // lado 99 quer dizer lago
+  const meio = vertice(LAGO.x, LAGO.z, 99, 0), roda = Array.from({ length: 49 }, margem);
   for (let i = 0; i < 48; i++) idx.push(meio, roda[i + 1], roda[i]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', Vetores(pos, 3)); g.setAttribute('pista', Vetores(pista, 2)); g.setIndex(idx); g.computeBoundingSphere();
   const espelho = new Reflector(g, { textureWidth: largura, textureHeight: altura, multisample: 0, shader: ESPELHO });

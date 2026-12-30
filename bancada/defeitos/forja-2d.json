@@ -265,5 +265,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N17",
+    "skill": "lighting-2d",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "criarLuz2D media a tela uma vez só. Quando o celular girava ou a janela mudava, a luz sumia da parte nova da tela.",
+    "correcao": "O tamanho é conferido a cada quadro, e a luz segue a câmera e o zoom ligados no ctx.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a tela gira e a luz continua no lugar",
+        "desfazer": [
+          {
+            "arquivo": "demo/luz2d.js",
+            "de": "if (c.width !== l || c.height !== a)",
+            "para": "if (c.width === 300 && c.height === 150)"
+          }
+        ]
+      }
+    ]
   }
 ]

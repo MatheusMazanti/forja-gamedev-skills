@@ -20,7 +20,6 @@ func _ready() -> void:
 	_tarefa = WorkerThreadPool.add_task(_compor)
 
 func _exit_tree() -> void:
-	_musica.stop()
 	if _tarefa >= 0:
 		WorkerThreadPool.wait_for_task_completion(_tarefa)
 
@@ -35,6 +34,9 @@ func toca(nome: String, nivel := 0) -> void:
 
 func viola(rimas_seguidas: int) -> void:
 	toca("viola", mini(rimas_seguidas, ESCADA.size() - 1))
+
+func calar() -> void:
+	_musica.stop()
 
 func andamento(vezes: float) -> void:
 	_musica.pitch_scale = vezes

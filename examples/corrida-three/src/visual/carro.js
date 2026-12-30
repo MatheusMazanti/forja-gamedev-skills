@@ -20,20 +20,21 @@ function pele(seccoes, m, linha, dono) {
   const pos = [], grupos = {}, largura = 2 * m - 1;
   for (let i = 0; i < seccoes; i++) for (let j = 0; j < largura; j++) { const [x, y, z] = linha(i / (seccoes - 1), Math.min(j, largura - 1 - j) / (m - 1)); pos.push(x, y, j < m ? z : -z); }
   for (let i = 0; i < seccoes - 1; i++) for (let j = 0; j < largura - 1; j++) {
-    const a = i * largura + j, b = a + largura, nome = dono(i / (seccoes - 1), Math.min(j, largura - 2 - j) / (m - 1)); (grupos[nome] ??= []).push(a, b, a + 1, b, b + 1, a + 1);
+    const a = i * largura + j, b = a + largura, nome = dono(i / (seccoes - 1), Math.min(j, largura - 2 - j) / (m - 1));
+    (grupos[nome] ??= []).push(a, b, a + 1, b, b + 1, a + 1);
   }
   const inteira = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); 
   inteira.setIndex(Object.values(grupos).flat()); inteira.computeVertexNormals();
   return Object.fromEntries(Object.entries(grupos).map(([nome, idx]) => [nome, inteira.clone().setIndex(idx)])); // normais de antes da separação: vidro e lata continuam a mesma curva
 }
-const lataria = () => pele(79, 16, (i, t) => {
+const lataria = (fino) => pele(...(fino ? [79, 16] : [45, 10]), (i, t) => {
   const x = 2.02 * Math.sin((i * 2 - 1) * PI / 2), a = Math.abs(x) / 2.05, roda = Math.abs(x) - EIXO, arco = Math.abs(roda) < 0.42 ? Math.sqrt(0.42 ** 2 - roda * roda) + RODA - 0.03 : 0;
   const w = 0.815 * (1 - a ** 5) ** 0.36 + 0.045 * Math.exp(-((roda / 0.42) ** 2)); // meia largura: afina nas pontas e engorda nos para-lamas
   const base = Math.max(0.2 + 0.16 * a ** 8, arco), cintura = Math.max(base + 0.02, 0.5 * TOPO(x) + 0.09); // a borda de baixo sobe em volta da roda, e isso já é a caixa de roda
   if (t < 0.3) return [x, lerp(base, cintura, t / 0.3), w * (0.955 + 0.045 * Math.sin((t / 0.3) * PI / 2))];
   const f = ((t - 0.3) / 0.7) * PI / 2; return [x, lerp(cintura, TOPO(x), Math.sin(f) ** 0.62), w * Math.max(0, Math.cos(f)) ** 0.5];
 }, () => 'tinta').tinta;
-const cabine = () => pele(61, 19, (i, t) => {
+const cabine = (fino) => pele(...(fino ? [61, 19] : [37, 11]), (i, t) => {
   const x = -1.55 + 2.41 * i, base = Math.min(TOPO(x) - 0.05, TETO(x) - 0.02), alto = TETO(x) - base, w = 0.7 - 0.09 * ((x + 0.35) / 1.2) ** 2, f = t * PI / 2, c = Math.max(0, Math.cos(f));
   return [x, base + alto * Math.sin(f) ** 0.8, (w - 0.2 * alto) * c ** 0.42 + 0.2 * alto * c];
 }, (i, t) => { // para-brisa, vidro de trás, janela da porta e janelinha
@@ -42,15 +43,16 @@ const cabine = () => pele(61, 19, (i, t) => {
 });
 
 const por = (g, x, y, z, rz = 0) => g.applyMatrix4(new THREE.Matrix4().makeRotationZ(rz).setPosition(x, y, z));
-const caixa = (l, a, f, r = 0.02) => new RoundedBoxGeometry(l, a, f, 2, r), cano = (r) => new THREE.CylinderGeometry(r, r, 0.22, 14).rotateZ(PI / 2), aroEm = (r, fino) => new THREE.TorusGeometry(r, fino, 8, 24).rotateY(PI / 2);
 const juntar = (l) => mergeGeometries(l.map((geometria) => { const g = geometria.index ? geometria.toNonIndexed() : geometria; g.deleteAttribute('uv'); return g; }));
 const dois = (f) => [-1, 1].flatMap(f);
 
-let pecas; // as geometrias são as mesmas para os quatro carros e o fantasma
-function fabricar() {
-  const cab = cabine(), LANTERNAS = [0.36, 0.58], grelha = (_, i) => por(caixa(0.05, 0.025, 0.72, 0.01), -1.36 - i * 0.085, 0.9 - i * 0.012, 0, 0.1);
+/** fino: a malha de quem joga, que está sempre perto. Os adversários dividem uma com um terço dos triângulos. */
+function fabricar(fino) {
+  const lados = (n) => (fino ? n : Math.ceil(n * 0.5)), caixa = (l, a, f, r = 0.02) => new RoundedBoxGeometry(l, a, f, fino ? 2 : 1, r);
+  const cano = (r) => new THREE.CylinderGeometry(r, r, 0.22, lados(14)).rotateZ(PI / 2), aroEm = (r, grosso) => new THREE.TorusGeometry(r, grosso, lados(8), lados(24)).rotateY(PI / 2);
+  const cab = cabine(fino), LANTERNAS = [0.36, 0.58], grelha = (_, i) => por(caixa(0.05, 0.025, 0.72, 0.01), -1.36 - i * 0.085, 0.9 - i * 0.012, 0, 0.1);
   return {
-    tinta: juntar([lataria(), cab.tinta, ...dois((k) => por(caixa(0.16, 0.09, 0.12, 0.04), 0.42, 0.95, k * 0.8))]), vidro: juntar([cab.vidro]),
+    tinta: juntar([lataria(fino), cab.tinta, ...dois((k) => por(caixa(0.16, 0.09, 0.12, 0.04), 0.42, 0.95, k * 0.8))]), vidro: juntar([cab.vidro]),
     preto: juntar([ // assoalho, grade, respiro do motor, painel das lanternas e saia de trás
       por(caixa(3.3, 0.3, 1.3), 0, 0.3, 0), por(caixa(0.05, 0.1, 0.7), 1.99, 0.44, 0), ...Array.from({ length: 5 }, grelha),
       por(caixa(0.06, 0.17, 1.36, 0.03), -1.965, 0.63, 0), por(caixa(0.16, 0.1, 1.2, 0.03), -1.9, 0.27, 0),
@@ -60,15 +62,17 @@ function fabricar() {
       ...dois((k) => [por(cano(0.032), -1.98, 0.24, k * 0.34), por(cano(0.032), -1.98, 0.24, k * 0.44), por(aroEm(0.125, 0.018), 1.83, 0.6, k * 0.56)]),
       ...dois((k) => LANTERNAS.map((z) => por(aroEm(0.083, 0.012), -2, 0.635, k * z))),
     ]),
-    lanterna: juntar(dois((k) => LANTERNAS.map((z) => por(new THREE.SphereGeometry(0.082, 16, 8).scale(0.35, 1, 1), -1.99, 0.635, k * z)))),
-    farol: juntar(dois((k) => por(new THREE.SphereGeometry(0.12, 18, 10).scale(0.4, 1, 1), 1.81, 0.6, k * 0.56))),
-    pneu: juntar([new THREE.TorusGeometry(RODA - 0.095, 0.095, 12, 32), new THREE.CylinderGeometry(RODA - 0.1, RODA - 0.1, 0.12, 24).rotateX(PI / 2)]),
+    lanterna: juntar(dois((k) => LANTERNAS.map((z) => por(new THREE.SphereGeometry(0.082, lados(16), lados(8)).scale(0.35, 1, 1), -1.99, 0.635, k * z)))),
+    farol: juntar(dois((k) => por(new THREE.SphereGeometry(0.12, lados(18), lados(10)).scale(0.4, 1, 1), 1.81, 0.6, k * 0.56))),
+    pneu: juntar([new THREE.TorusGeometry(RODA - 0.095, 0.095, lados(12), lados(36)), new THREE.CylinderGeometry(RODA - 0.1, RODA - 0.1, 0.12, lados(24)).rotateX(PI / 2)]),
     aro: juntar(dois((k) => [
-      new THREE.TorusGeometry(RODA - 0.12, 0.014, 6, 28).translate(0, 0, k * 0.075), new THREE.CylinderGeometry(0.05, 0.06, 0.03, 14).rotateX(PI / 2).translate(0, 0, k * 0.09),
+      new THREE.TorusGeometry(RODA - 0.12, 0.014, lados(6), lados(28)).translate(0, 0, k * 0.075), new THREE.CylinderGeometry(0.05, 0.06, 0.03, 14).rotateX(PI / 2).translate(0, 0, k * 0.09),
       ...Array.from({ length: 5 }, (_, i) => new THREE.BoxGeometry(0.17, 0.05, 0.02).translate(0.1, 0, k * 0.075).rotateZ((i * 2 * PI) / 5)),
     ])),
   };
 }
+const guardadas = new Map(), pecasDe = (fino) => guardadas.get(fino) ?? guardadas.set(fino, fabricar(fino)).get(fino); // cada malha é feita uma vez
+
 const M = (color, roughness, metalness = 0, mais) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...mais });
 const COMUM = { // o que é igual em todos os carros
   vidro: M(0x0a0e14, 0.06, 0.1, { side: THREE.DoubleSide }), preto: M(0x0b0c0e, 0.75), cromo: M(0xd5d9de, 0.14, 1), pneu: M(0x101012, 0.92), aro: M(0xb9bdc4, 0.25, 0.95),
@@ -96,10 +100,9 @@ function adesivo(largura, altura, desenho, x, y, z, giro) {
 }
 function escrever(g, texto, cor, corpo, x, y) { g.fillStyle = cor; g.font = `800 ${corpo}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(texto, x, y); }
 
-/** cor: tinta da lataria; faixa: listras de corrida. O grupo devolvido tem a frente em +X e recebe pose() a cada quadro. */
+/** cor: tinta da lataria; faixa: listras de corrida, só no carro de quem joga. O grupo devolvido tem a frente em +X e recebe pose() a cada quadro. */
 export function criarCarro(cor, numero, faixa) {
-  pecas ??= fabricar();
-  const grupo = new THREE.Group(), corpo = new THREE.Group(), lanterna = M(0x5a0606, 0.25, 0, { emissive: 0xff2a12 }), { vidro, preto, cromo, farol } = COMUM;
+  const pecas = pecasDe(!!faixa), grupo = new THREE.Group(), corpo = new THREE.Group(), lanterna = M(0x5a0606, 0.25, 0, { emissive: 0xff2a12 }), { vidro, preto, cromo, farol } = COMUM;
   for (const [nome, material] of Object.entries({ tinta: pintura(cor, faixa), lanterna, vidro, preto, cromo, farol })) {
     const m = new THREE.Mesh(pecas[nome], material); m.castShadow = nome !== 'lanterna' && nome !== 'farol'; m.receiveShadow = nome === 'tinta'; corpo.add(m);
   }
@@ -130,8 +133,7 @@ export function criarCarro(cor, numero, faixa) {
 
 /** O fantasma é feito de luz: só a borda do carro, sem peso nenhum na tela. */
 export function criarFantasma() {
-  pecas ??= fabricar();
-  const luz = new THREE.ShaderMaterial({
+  const pecas = pecasDe(false), luz = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { forca: { value: 1 } },
     vertexShader: /* glsl */`varying vec3 n, v; varying float y;
       void main() { y = position.y; vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }`,

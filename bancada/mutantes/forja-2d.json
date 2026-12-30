@@ -1651,19 +1651,6 @@
     "skill": "lighting-2d",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
-    "caso": "a tela gira e a luz continua no lugar",
-    "desfazer": [
-      {
-        "arquivo": "demo/luz2d.js",
-        "de": "if (c.width !== l || c.height !== a)",
-        "para": "if (c.width === 300 && c.height === 150)"
-      }
-    ]
-  },
-  {
-    "skill": "lighting-2d",
-    "tipo": "demo",
-    "arquivo": "demo/demo.js",
     "caso": "a luz segue a câmera e o zoom do jogo",
     "desfazer": [
       {

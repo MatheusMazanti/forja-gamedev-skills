@@ -1,6 +1,6 @@
 // As regras da corrida. Não importa three, não lê relógio nem teclado: recebe comandos, anda um passo e deixa recados na fila de eventos.
 import { andar, deriva, empurrar, limitar, novoCarro, velocidade } from './carro.js';
-import { MEIA, MURO, PISTA, giroCurto, piso, ponto, projetar } from './pista.js';
+import { MURO, PISTA, giroCurto, piso, ponto, projetar } from './pista.js';
 import { pilotar } from './pilotos.js';
 
 export const PASSO = 1 / 120, VOLTAS = 3, LARGADA = 3; // LARGADA: segundos de contagem

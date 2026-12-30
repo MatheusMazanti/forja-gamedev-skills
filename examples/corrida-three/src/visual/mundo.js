@@ -72,8 +72,8 @@ function serras() {
 
 /** Junta as cópias por trecho: um lote só é desenhado inteiro ou não é, então cada trecho some sozinho quando sai da tela. */
 function semear(scene, geo, material, lista, { sombra = true, alcance = 0, enfeite = false } = {}) {
-  const o = new THREE.Object3D(), grupos = Map.groupBy(lista, (p) => p.trecho ?? 0);
-  return [...grupos.values()].map((g) => {
+  const o = new THREE.Object3D(), grupos = {}; for (const p of lista) (grupos[p.trecho ?? 0] ??= []).push(p);
+  return Object.values(grupos).map((g) => {
     const m = new THREE.InstancedMesh(geo, material, g.length);
     g.forEach(({ x, y = -0.05, z, giro = entre(0, 6.3), t = 1, estica = 1, cor: c = BRANCO }, i) => {
       o.position.set(x, y, z); o.rotation.y = giro; o.scale.set(t, t * estica, t); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c);

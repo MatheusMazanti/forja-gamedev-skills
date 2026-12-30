@@ -24,9 +24,10 @@ func _initialize() -> void:
 	await corrida_com_mouse()
 	await celular_com_toque()
 	await so_com_controle()
-	root.get_node("Som").free() # sair com a música tocando faz o Godot avisar de dois objetos esquecidos
-	await esperar(0.2)
 	print("OK, %d capturas" % fotos if falhas == 0 else "%d falha(s)" % falhas)
+	root.get_node("Som").free() # sair com som tocando faz o Godot avisar de objetos esquecidos
+	OS.delay_msec(200) # a linha do áudio anda no relógio de verdade, e não no de --fixed-fps
+	await esperar(0.1)
 	quit(mini(falhas, 1))
 
 # ---- as três provas ----

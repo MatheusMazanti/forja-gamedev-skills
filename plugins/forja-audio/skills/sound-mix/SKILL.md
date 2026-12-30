@@ -34,7 +34,7 @@ O script mostra pico, volume médio dos trechos com som, silêncio no começo e 
 2. **Crie grupos** com volume independente e um limitador no final.
 3. **Ponto de partida:** voz em 0 dB, efeitos do jogador em −6, demais efeitos em −9, música em −12 a −16, ambiente em −18.
 4. **Limite cópias.** Dez moedas espalhadas em 0,1 s somam cerca de 10 dB de volume e 14 dB de pico (mediana de 300 rajadas sorteadas, com a moeda de `audio-synthesis`). No mesmo quadro, somam 20 dB. Toque até 3.
-5. **Varie:** 3 a 5 gravações, altura de ±5%, volume de ±2 dB.
+5. **Varie:** 3 a 5 gravações, volume de ±2 dB e altura de ±5%. Som com nota (moeda, acerto) não sorteia altura: sobe a escala da música (`audio-synthesis`).
 6. **Abafe por necessidade:** voz abaixa música; explosão abaixa tudo por 0,3 s.
 7. **Espalhe no espaço.** Volume cheio até uns 2 m, silêncio na distância em que deixa de importar. Interface e voz de narrador não são espaciais.
 8. **Divida as frequências:** se o grave da música cobre o da explosão, corte a música abaixo de 100 Hz.

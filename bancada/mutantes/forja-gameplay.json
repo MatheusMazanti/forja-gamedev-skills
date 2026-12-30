@@ -11631,19 +11631,6 @@
     "skill": "game-feel",
     "tipo": "script",
     "arquivo": "scripts/impacto.mjs",
-    "caso": "tremor do golpe forte em pixels",
-    "desfazer": [
-      {
-        "arquivo": "scripts/impacto.mjs",
-        "de": "new Tremor({ max: 0.035 * alturaDaTela })",
-        "para": "new Tremor()"
-      }
-    ]
-  },
-  {
-    "skill": "game-feel",
-    "tipo": "script",
-    "arquivo": "scripts/impacto.mjs",
     "caso": "no Canvas, achatar tirou o pé do chão",
     "desfazer": [
       {
@@ -12997,8 +12984,21 @@
     "desfazer": [
       {
         "arquivo": "scripts/camera.mjs",
-        "de": "Math.max(0, Math.min(v, Math.max(0, fim)))",
-        "para": "v"
+        "de": "Math.max(0, Math.min(v, sobra)))",
+        "para": "v)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "fase menor que a tela devia ficar no meio e embaixo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "sobra < 0 ? sobra * lado : ",
+        "para": ""
       }
     ]
   },
@@ -13110,7 +13110,7 @@
     "skill": "camera-systems",
     "tipo": "unity",
     "arquivo": "demo/unity/CameraTestes.cs",
-    "caso": "fração da tela que a câmera mostra a mais à frente",
+    "caso": "unidades que a câmera vai à frente do jogador",
     "desfazer": [
       {
         "arquivo": "demo/unity/SeguirDeLado.cs",

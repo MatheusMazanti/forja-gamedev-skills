@@ -48,8 +48,8 @@ export function enquadrarPlataforma(cam, jogador, dt, vista, fase, { vmax, chaoN
   if (Math.hypot(jogador.x - cam.x, jogador.y - cam.y) > 2 * vista.l) Object.assign(cam, novaCamera(jogador)); // teleporte: corta, em vez de deslizar
   acompanhar(cam, jogador, dt, { tela: vista.l, vmax });
   acompanharAltura(cam, jogador, dt, { tela: vista.a });
-  const prender = (v, fim) => Math.max(0, Math.min(v, Math.max(0, fim))); // nunca mostra o lado de fora da fase
-  return { x: prender(cam.x - vista.l / 2, fase.l - vista.l), y: prender(cam.y - vista.a * chaoNaTela, fase.a - vista.a) };
+  const caber = (v, sobra, lado) => (sobra < 0 ? sobra * lado : Math.max(0, Math.min(v, sobra))); // nunca mostra o lado de fora da fase
+  return { x: caber(cam.x - vista.l / 2, fase.l - vista.l, 0.5), y: caber(cam.y - vista.a * chaoNaTela, fase.a - vista.a, 1) }; // fase menor que a tela: no meio, e encostada embaixo
 }
 // fim: plataforma
 
@@ -111,6 +111,7 @@ async function testarPlataforma(certo, perto) {
     certo(passou < 25, `o pé que treme ao pousar fez a câmera passar ${passou.toFixed(0)} px do chão, a ${hz} Hz`);
     // Borda da fase e volta ao ponto de salvamento.
     const canto = cena(chao, 20, 3000, hz).rodar(0.5, { ...NADA, direcao: -1 }); certo(canto.canto.x === 0, 'a câmera mostrou o lado de fora da fase');
+    const curta = enquadrarPlataforma(novaCamera({ x: 50, y: 100 }), { x: 50, y: 100, vx: 0, vy: 0, noChao: true }, 1 / hz, vista, { l: 320, a: 160 }, { vmax: 220 }); certo(curta.x === -80 && curta.y === -110, `fase menor que a tela devia ficar no meio e embaixo: ${curta.x}, ${curta.y}`);
     const morre = cena(chao, 9000, 3000, hz); morre.rodar(0.5, { ...NADA, direcao: 1 }); Object.assign(morre.p, { x: 1000, vx: 0 }); morre.rodar(1 / hz, NADA); perto(morre.cam.x, 1008, 1, 'a volta ao poste deslizou em vez de cortar');
   }
 }

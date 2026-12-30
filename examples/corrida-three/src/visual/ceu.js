@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 
 const azimute = 0.5, altura = 0.155; // o sol: 29° à direita da reta de largada, 9° acima do horizonte
-export const SOL = new THREE.Vector3(Math.cos(azimute) * Math.cos(altura), Math.sin(altura), Math.sin(azimute) * Math.cos(altura));
-export const COR_SOL = new THREE.Color(1, 0.56, 0.27);
+const SOL = new THREE.Vector3(Math.cos(azimute) * Math.cos(altura), Math.sin(altura), Math.sin(azimute) * Math.cos(altura));
+const COR_SOL = new THREE.Color(1, 0.56, 0.27);
 
 const v3 = (v) => `vec3(${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v.z.toFixed(4)})`;
 /** Cor do ar na linha do horizonte: dourada para o lado do sol, malva para o outro. */

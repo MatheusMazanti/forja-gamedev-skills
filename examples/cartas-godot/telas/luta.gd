@@ -59,7 +59,7 @@ func pedir_pausa() -> void:
 
 func _arrumar() -> void:
 	_k = lerpf(0.72, 1.0, clampf((size.y - 440) / 280, 0, 1))
-	_mesa = size.y - 232 * _k
+	_mesa = size.y - 228 * _k
 	var chao := _mesa - 92 * _k
 	_cenario.chao = chao
 	_cenario.size = size

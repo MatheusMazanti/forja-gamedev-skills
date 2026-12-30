@@ -111,7 +111,7 @@ O exemplo é `character-controller`.
 | `setup(ctx)` | monta a cena "antes" e devolve o estado |
 | `apply(ctx, estado)` | aplica a técnica, e só ela |
 | `update(ctx, estado, t, dt)` | opcional, para cenas que se mexem |
-| `measure(ctx, estado)` | opcional, devolve números extras |
+| `measure(ctx, estado)` | opcional, devolve números extras; em `paineis: { nome: dataURL }`, outras fotos, que `--gravar` salva em `demo/<nome>.jpg` |
 | `check({ antes, depois, dif, pxAntes, pxDepois, width, height })` | devolve `[{ nome, ok, detalhe }]` |
 
 `ctx` traz `THREE`, `renderer`, `scene`, `camera`, `width`, `height`, `rng` (com semente), `addon('postprocessing/EffectComposer.js')`, `util` (ruído, texturas, normal e céu HDR procedurais, em `bancada/util.js`) e `render`, que você troca para usar um composer. As métricas já trazem `luzMedia`, `luzDesvio`, `luzMax`, `fracEstourada`, `fracPreta`, `saturacao`, `chamadas`, `triangulos`, `texturas` e `programas`.

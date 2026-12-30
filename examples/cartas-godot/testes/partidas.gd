@@ -4,7 +4,7 @@ extends SceneTree
 
 const LIMITE := 40 # turnos em uma luta. Passou disso, ninguém ganha nem perde: é defeito
 ## Quantas corridas em cem cada robô deve vencer, e o porquê, em LEIAME.md.
-const FAIXAS := {"simples": [5, 25], "medio": [20, 50], "bom": [85, 99]}
+const FAIXAS := {"simples": [5, 25], "medio": [20, 50], "bom": [90, 100]}
 var falhas := 0
 
 func certo(passou: bool, o_que: String) -> void:

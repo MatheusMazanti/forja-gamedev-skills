@@ -385,5 +385,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N18",
+    "skill": "game-feel",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "criarImpacto exigia a câmera e o scale.set do three.js, e o tremor máximo de 0,35 não dizia a unidade: em um Canvas de 540 px, ninguém o vê.",
+    "correcao": "alturaDaTela diz a unidade, a câmera é opcional e pintarMundo desenha em Canvas 2D.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/impacto.mjs",
+        "caso": "tremor do golpe forte em pixels",
+        "desfazer": [
+          {
+            "arquivo": "scripts/impacto.mjs",
+            "de": "new Tremor({ max: 0.035 * alturaDaTela })",
+            "para": "new Tremor()"
+          }
+        ]
+      }
+    ]
   }
 ]

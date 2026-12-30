@@ -445,5 +445,78 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N15",
+    "skill": "game-ui",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "input-handling mandava segurar o Espaço com preventDefault, e o menu de game-ui contava com o clique nativo do Espaço: juntas, o botão com foco não respondia. E o Espaço que fechava o menu virava pulo.",
+    "correcao": "A Entrada só segura a tecla e só guarda o aperto quando livre() é true, e a Interface faz o clique do Espaço por conta própria.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "no título, o Espaço não começou o jogo uma vez",
+        "desfazer": [
+          {
+            "arquivo": "/plugins/forja-gameplay/skills/input-handling/scripts/entrada.mjs",
+            "de": "if (this.livre()) e.preventDefault();",
+            "para": "e.preventDefault();"
+          },
+          {
+            "arquivo": "demo/interface.js",
+            "de": "    if (e.key === ' ') { e.preventDefault(); if (!e.repeat) this.ativo?.click(); }",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "ou o mesmo aperto virou pulo",
+        "desfazer": [
+          {
+            "arquivo": "/plugins/forja-gameplay/skills/input-handling/scripts/entrada.mjs",
+            "de": "    if (this.livre()) this.apertos.set(acao, this.agora);",
+            "para": "    this.apertos.set(acao, this.agora);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N16",
+    "skill": "input-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, demo/toque.gd calculava o lugar dos botões só ao abrir: com o celular girado, o pulo ficava no lugar antigo. E o dedo que escorregava até o botão não apertava.",
+    "correcao": "Os controles se arrumam em size_changed, com os tamanhos pelo lado curto da tela, e o botão usa passby_press.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "com a tela girada, o botão de pulo ficou no lugar antigo",
+        "desfazer": [
+          {
+            "arquivo": "demo/toque.gd",
+            "de": "\tget_viewport().size_changed.connect(_arrumar)",
+            "para": "\tpass"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o dedo que escorregou até o botão não pulou",
+        "desfazer": [
+          {
+            "arquivo": "demo/toque.gd",
+            "de": "pulo.passby_press = true",
+            "para": "pulo.passby_press = false"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -59,8 +59,8 @@ Para jogo 2D no navegador, sem biblioteca, com uma fase ou uma partida curta. Um
 | 2. A regra | `core-loop` → `character-controller`, se há pulo | *Como fazer*, 1 a 4 → `references/web.md` | jogar com formas lisas segura 2 minutos |
 | 3. A fase | `level-design` → `tilemaps` | *Como fazer*, 1 a 3 → `references/web.md` | há começo, meio e fim |
 | 4. A prova | `automated-playtest` → `difficulty-balance` | *Script* → *Como fazer*, 1 a 4 | um robô termina o jogo, e outro, distraído, perde |
-| 5. A sensação | `camera-systems` → `game-feel` → `audio-synthesis` | `references/web.md` das duas → *Efeito com nota* | cada ação responde na tela e no som |
-| 6. A cara | `lighting-2d` → `sprite-animation-2d` → `sound-mix` | *Como fazer*, 1 a 4 → `references/web.md` → *Web Audio* | uma captura pequena mostra quem é o herói e o que mata |
+| 5. A sensação | `camera-systems` → `game-feel` → `particles` → `audio-synthesis` | `references/web.md` das duas primeiras → `references/2d.md` → *Efeito com nota* | cada ação responde na tela e no som |
+| 6. A cara | `sprite-animation-2d` → `lighting-2d` → `sound-mix` | `references/desenho-por-codigo.md` → *Como fazer*, 1 a 4 → *Web Audio* | uma captura pequena mostra quem é o herói e o que mata |
 | 7. Quem chega | `onboarding-tutorial` → `game-ui` → `accessibility` | *Como fazer* → `references/web.md` → *Essencial* | alguém joga até o fim sem você falar |
 | 8. No ar | `web-publish` → `human-playtest` | *Como fazer* → *Como fazer* e *Perguntas* | o link abre no celular de outra pessoa |
 
@@ -76,7 +76,8 @@ Por momento do projeto:
 | Quero um jogo tipo X, ou de um gênero conhecido | `genre-recipes`, com uma ficha só → a primeira skill da ordem dela |
 | Protótipo que não diverte | `core-loop` → `game-feel` → `human-playtest` |
 | Funciona e é feio (3D) | `visual-upgrade-ladder` → a skill de cada degrau |
-| Funciona e é feio (2D) | `pixel-art` → `sprite-animation-2d` → `lighting-2d` → `particles` |
+| Funciona e é feio (2D), com arte em pixel | `pixel-art` → `sprite-animation-2d` → `lighting-2d` → `particles` |
+| Funciona e é feio (2D), sem arte nenhuma | `sprite-animation-2d` (direto em `references/desenho-por-codigo.md`) → `particles` (`references/2d.md`) → `game-feel` → `lighting-2d` |
 | Tá travando | `performance-triage` → a técnica que ela apontar |
 | O agente vive quebrando o jogo | `agent-build-loop` → `game-architecture` → `automated-playtest` |
 | Pronto para publicar na web | `web-publish` → `ci-builds` → `game-telemetry` |

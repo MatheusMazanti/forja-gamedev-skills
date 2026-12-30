@@ -22,8 +22,8 @@ export function enquadrarPlataforma(cam, jogador, dt, vista, fase, { vmax, chaoN
   if (Math.hypot(jogador.x - cam.x, jogador.y - cam.y) > 2 * vista.l) Object.assign(cam, novaCamera(jogador)); // teleporte: corta, em vez de deslizar
   acompanhar(cam, jogador, dt, { tela: vista.l, vmax });
   acompanharAltura(cam, jogador, dt, { tela: vista.a });
-  const prender = (v, fim) => Math.max(0, Math.min(v, Math.max(0, fim))); // nunca mostra o lado de fora da fase
-  return { x: prender(cam.x - vista.l / 2, fase.l - vista.l), y: prender(cam.y - vista.a * chaoNaTela, fase.a - vista.a) };
+  const caber = (v, sobra, lado) => (sobra < 0 ? sobra * lado : Math.max(0, Math.min(v, sobra))); // nunca mostra o lado de fora da fase
+  return { x: caber(cam.x - vista.l / 2, fase.l - vista.l, 0.5), y: caber(cam.y - vista.a * chaoNaTela, fase.a - vista.a, 1) }; // fase menor que a tela: no meio, e encostada embaixo
 }
 ```
 

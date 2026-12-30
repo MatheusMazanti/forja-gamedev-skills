@@ -6,6 +6,7 @@ var jornada: Jornada
 var _luta: Luta
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false # quem fecha a janela passa por _sair()
 	Tema.usar()
 	get_window().size_changed.connect(_escala)
 	_escala()
@@ -19,7 +20,9 @@ func _ready() -> void:
 	capa()
 
 func _notification(o_que: int) -> void:
-	if o_que in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED]:
+	if o_que == NOTIFICATION_WM_CLOSE_REQUEST:
+		_sair()
+	elif o_que == NOTIFICATION_APPLICATION_PAUSED:
 		Opcoes.salvar()
 
 ## Uma unidade é 1 pixel em 1280x720 e cresce com a tela. No celular deitado sobram 440 unidades de altura: menos que isso esmaga a mão, e mais encolhe a letra.
@@ -65,6 +68,8 @@ func _perguntar() -> void: # o que não tem volta pergunta, e o foco nasce no bo
 
 func _sair() -> void:
 	Opcoes.salvar()
+	Som.calar() # sair com a música tocando faz o Godot avisar de objetos esquecidos
+	await get_tree().create_timer(0.1).timeout
 	get_tree().quit()
 
 func lutar() -> void:
