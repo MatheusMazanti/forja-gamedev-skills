@@ -76,6 +76,9 @@ func jogar(hz: int, x: float) -> void:
 	for i in int(hz * 1.4):
 		await physics_frame
 		pes.append(pe_na_tela(eu, cam))
+	cam.limit_left = int(eu.position.x)
+	await passos(3)
+	conferir(absf(cam.get_screen_center_position().x - cam.limit_left - TELA.x / 2.0) < 1.0, "o limite da Camera2D não segurou a tela na beira da fase, a %d Hz" % hz)
 	conferir(pes.min() * TELA.y > 24.0, "no trampolim, a cabeça saiu da tela: pé a %.0f px do topo, a %d Hz" % [pes.min() * TELA.y, hz])
 	eu.queue_free()
 	cam.queue_free()

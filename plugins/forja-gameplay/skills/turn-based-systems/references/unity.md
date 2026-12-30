@@ -9,6 +9,7 @@ Copie de `demo/unity/`, menos o arquivo de testes, que serve no Edit Mode do seu
 | [DadosDeTurnos.cs](../demo/unity/DadosDeTurnos.cs), [JogoDeTurnos.cs](../demo/unity/JogoDeTurnos.cs) | o que o jogo tem, editado no Inspector |
 | [EstadoDaMesa.cs](../demo/unity/EstadoDaMesa.cs) | o que muda na partida, comandos e fatos, tudo gravável com `JsonUtility` |
 | [Mesa.cs](../demo/unity/Mesa.cs), [MesaEfeitos.cs](../demo/unity/MesaEfeitos.cs) | as regras |
+| [MesaIntencao.cs](../demo/unity/MesaIntencao.cs) | o inimigo que mostra o que vai fazer |
 | [Grade.cs](../demo/unity/Grade.cs) | distância, alcance, caminho e visão em quadrados e hexágonos |
 | [Adversario.cs](../demo/unity/Adversario.cs) | a máquina |
 | [GravacaoDeTurnos.cs](../demo/unity/GravacaoDeTurnos.cs), [FilaDaTela.cs](../demo/unity/FilaDaTela.cs) | save com replay, e a fila de animação |
@@ -28,7 +29,7 @@ public enum Campo { Em, Vida, Bloqueio, Energia, Passos, Reacao, Agiu, Demora, Q
 public enum Zona { Compra, Mao, Descarte, Exilio, Jogo } // Jogo: a carta que está sendo resolvida
 public enum Alvo { Inimigo, Aliado, Eu, Todos, Carta }  // Carta: outra carta da mão
 public enum Momento { Antes, Depois, Passo }
-public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guardar, FimDaVez, Golpe, Dano, Cura, Soma, Comprar, Anular, Empurrar, Parar, Baratear } // os sete primeiros são do motor. Efeito novo entra no fim: o Inspector grava o número
+public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guardar, FimDaVez, Golpe, Dano, Cura, Soma, Comprar, Anular, Empurrar, Parar, Baratear, Planejar } // os sete primeiros e Planejar são do motor. Efeito novo entra no fim: o Inspector grava o número
 
 /// O que o jogo tem, igual para todas as partidas. Ponha em um ScriptableObject e edite no Inspector. Um id não pode se repetir na lista dele.
 [Serializable] public sealed class DadosDeTurnos
@@ -57,7 +58,7 @@ public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guard
             Se(momento != null && a.alvo == Alvo.Carta, $"{onde}: reação não escolhe carta");
             foreach (EfeitoDeTurno x in a.faz ?? new EfeitoDeTurno[0])
             {
-                Se(x.tipo == TipoDeEfeito.Golpe ? x.chance < 1 || x.chance > 100 || x.max < x.min : x.tipo <= TipoDeEfeito.FimDaVez, $"{onde}: efeito {x.tipo} com chance {x.chance} e dano de {x.min} a {x.max}");
+                Se(x.tipo == TipoDeEfeito.Golpe ? x.chance < 1 || x.chance > 100 || x.max < x.min : x.tipo <= TipoDeEfeito.FimDaVez || x.tipo == TipoDeEfeito.Planejar, $"{onde}: efeito {x.tipo} com chance {x.chance} e dano de {x.min} a {x.max}");
                 Se(x.mais.Any(y => y.tipo <= TipoDeEfeito.Golpe), $"{onde}: 'mais' só aceita efeito simples");
                 foreach (EfeitoSimples y in x.mais.Prepend(x))
                 {
@@ -89,6 +90,12 @@ public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guard
             Se(t.reacoes.Length > 0 && t.reage < 1, $"tipo {t.id}: tem reações, e reage 0 não deixa usar nenhuma");
             foreach (string nome in t.acoes.Concat(t.baralho)) Se(acoes.All(a => a.id != nome), $"tipo {t.id}: a ação '{nome}' não existe");
             foreach (ReacaoDeTurno r in t.reacoes) Acao(r, $"reação {t.id}/{r.id}");
+            Se(t.plano.Length > 0 && temMapa, $"tipo {t.id}: plano é para jogo sem mapa");
+            foreach (PassoDoPlano p in t.plano)
+            {
+                Se(p.opcoes.Length == 0, $"tipo {t.id}: passo vazio no plano");
+                foreach (string nome in p.opcoes) Se(!t.acoes.Contains(nome) || acoes.Any(a => a.id == nome && (a.custo > t.energia || a.alvo == Alvo.Carta)), $"tipo {t.id}: a jogada '{nome}' do plano não está nas ações dele, custa mais que a energia ou pede uma carta");
+            }
         }
         foreach (LugarInicial u in unidades)
         {
@@ -100,7 +107,8 @@ public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guard
     }
 }
 [Serializable] public sealed class EstadoDeBoneco { public Campo campo; public int dano; public int forca = 100, sofre = 100; } // porcentagem do dano que o portador causa, e do que ele leva
-[Serializable] public sealed class TipoDeBoneco { public string id; public int vida, vel, energia, passos, mao, reage = 1; public string[] acoes = { }, baralho = { }; public ReacaoDeTurno[] reacoes = { }; } // reage: quantas reações por rodada
+[Serializable] public sealed class TipoDeBoneco { public string id; public int vida, vel, energia, passos, mao, reage = 1; public string[] acoes = { }, baralho = { }; public ReacaoDeTurno[] reacoes = { }; public PassoDoPlano[] plano = { }; } // reage: quantas reações por rodada. plano: o inimigo mostra o que vai fazer, nesta ordem, em roda
+[Serializable] public sealed class PassoDoPlano { public string[] opcoes = { }; } // mais de uma: sorteio. Repetir o nome aumenta a chance
 [Serializable] public class AcaoDeTurno { public string id; public Alvo alvo; public int custo, alcance = 99, tempo = 100; public bool visao, exila, encerra; public EfeitoDeTurno[] faz; } // encerra: quem usa não anda nem age mais nesta vez
 [Serializable] public sealed class ReacaoDeTurno : AcaoDeTurno { public Momento quando; public bool pergunta; }
 [Serializable] public class EfeitoSimples { public TipoDeEfeito tipo; public int n; public Campo campo; public bool emMim; } // emMim: cai em quem usou, e não no alvo
@@ -240,16 +248,18 @@ public sealed class MesaNaCena : MonoBehaviour
 | jogar a carta que muda outra | `Pedir(ComandoDeTurno.Jogar(quem, carta, "", outra))` |
 | acelerar e pular | `Velocidade = 3f` e `Pular()` |
 | barra de ordem | `Mesa.Ordem(8)` |
+| ícone da intenção, com a fila vazia | `Mesa.Anuncio("m1")`: `acao`, `alvo`, `bruto["h1"].max` (o número do ícone) e `previsto["h1"].max` (a vida que sai mesmo). Durante a animação, só o nome: `Visto["m1"].intencao.acao` |
 | botões da reação | `Mesa.E.agora.espera.opcoes`, e `Pedir(ComandoDeTurno.Responder(quem, opcao))` (`""` recusa) |
 
 ## O miolo
 
-Só os quatro `Mudar()` escrevem no estado. Leia antes de mudar uma regra:
+Só os cinco `Mudar()` escrevem no estado. Leia antes de mudar uma regra:
 
 ```csharp demo/unity/Mesa.cs#miolo
 /// Guardam o valor antigo: desfazer é ler o diário de trás para frente.
 void Mudar(Boneco b, Campo c, int valor) { if (b[c] == valor) return; diario.Add(new Anotacao { b = b, qual = (int)c, numero = b[c] }); b.numeros[(int)c] = valor; }
 void Mudar(Boneco b, Zona z, int[] cartas) { diario.Add(new Anotacao { b = b, qual = (int)z, cartas = b[z] }); b.montes[(int)z].cartas = cartas; }
+void Mudar(Boneco b, Intencao nova) { diario.Add(new Anotacao { b = b, intencao = b.intencao }); b.intencao = nova; }
 void Mudar(int carta, CopiaDeCarta nova) { diario.Add(new Anotacao { qual = carta, copia = E.copias[carta] }); E.copias[carta] = nova; }
 void Mudar(Andamento novo) { diario.Add(new Anotacao { agora = E.agora }); E.agora = novo; }
 void Voltar(List<Anotacao> um)
@@ -257,6 +267,7 @@ void Voltar(List<Anotacao> um)
     for (int i = um.Count - 1; i >= 0; i--)
         if (um[i].copia is CopiaDeCarta antiga) E.copias[um[i].qual] = antiga;
         else if (um[i].b == null) E.agora = um[i].agora;
+        else if (um[i].intencao is Intencao era) um[i].b.intencao = era;
         else if (um[i].cartas != null) um[i].b.montes[um[i].qual].cartas = um[i].cartas;
         else um[i].b.numeros[um[i].qual] = um[i].numero;
 }
@@ -270,7 +281,8 @@ FatoDeTurno Fato(TipoDeFato tipo, string quem = "", string alvo = "", string nom
         Anotacao x = diario[contados];
         if (x.copia != null) f.copias.Add((x.qual, E.copias[x.qual]));
         if (x.b == null) continue;
-        if (x.cartas != null) f.montes.Add((x.b.id, (Zona)x.qual, x.b.montes[x.qual].cartas));
+        if (x.intencao != null) f.intencoes.Add((x.b.id, x.b.intencao));
+        else if (x.cartas != null) f.montes.Add((x.b.id, (Zona)x.qual, x.b.montes[x.qual].cartas));
         else f.numeros.Add((x.b.id, (Campo)x.qual, x.b.numeros[x.qual]));
     }
     Fatos.Add(f);
@@ -313,6 +325,64 @@ void Resolver()
         a.pilha = a.pilha.Take(a.pilha.Length - 1).ToArray();
         Mudar(a);
         Efeito(x);
+    }
+}
+```
+
+## A intenção do inimigo
+
+No tipo do inimigo, preencha `plano`: um passo por turno, com uma opção, ou mais de uma para sortear. `Adversario.Pensar()` já devolve a jogada anunciada, então a cena não muda:
+
+```csharp demo/unity/MesaIntencao.cs#intencao
+using System.Collections.Generic;
+using System.Linq;
+
+/// O inimigo que mostra o que vai fazer. O estado guarda a ação e o alvo; o número sai de Anuncio(), com o jogo de agora.
+public sealed partial class Mesa
+{
+    /// No fim da vez dele, escolhe a próxima jogada. O plano roda em ordem; um passo com mais de uma opção é sorteio.
+    void Planejar(Boneco u)
+    {
+        PassoDoPlano[] plano = Tipo(u).plano; Intencao i = u.intencao;
+        string[] opcoes = plano[i.plano % plano.Length].opcoes;
+        i.plano++;
+        i.acao = opcoes[Escolha(Enumerable.Repeat(1, opcoes.Length).ToArray())];
+        Anunciar(u, i);
+    }
+    /// Contra quem vai a jogada: um inimigo ao acaso, ou o aliado que perdeu mais vida. Se o alvo cai antes da hora, Dano() chama de novo.
+    void Anunciar(Boneco u, Intencao i)
+    {
+        int Falta(Boneco b) => Tipo(b).vida - b[Campo.Vida];
+        Alvo quer = acoes[i.acao].alvo; Boneco[] lista = Inimigos(u).ToArray();
+        i.alvo = quer == Alvo.Aliado ? Vivos.Where(b => b.lado == u.lado).Aggregate((a, b) => Falta(b) > Falta(a) ? b : a).id
+            : quer == Alvo.Inimigo && lista.Length > 0 ? lista[Escolha(Enumerable.Repeat(1, lista.Length).ToArray())].id : "";
+        Mudar(u, i);
+        Fato(TipoDeFato.Planejou, u.id, i.alvo, i.acao);
+    }
+
+    /// O comando de quem anunciou e está na vez; null se ninguém anunciou. Atordoado (intencao com acao vazia, por Mudar) ou sem poder agir, passa a vez.
+    public ComandoDeTurno? Anunciado(string quem = null)
+    {
+        quem ??= E.agora.vez.FirstOrDefault();
+        if (E.agora.fim != "" || E.agora.espera.Aberta || quem == null || Tipo(porId[quem]).plano.Length == 0) return null;
+        ComandoDeTurno cmd = ComandoDeTurno.Agir(quem, porId[quem].intencao.acao, porId[quem].intencao.alvo);
+        return Validar(cmd) == "" ? cmd : ComandoDeTurno.Passar(quem);
+    }
+
+    /// Os dois no formato de Prever(). bruto["h1"].max é o número do ícone; previsto["h1"], a vida que sai mesmo, com o bloqueio de agora.
+    public sealed class Mostrada { public string acao, alvo; public Dictionary<string, Previsto> bruto, previsto; }
+    /// Para desenhar em cima do inimigo. É a vez dele de verdade, jogada em uma cópia: fraco, bloqueio e veneno mudam o número sozinhos. Chame de novo a cada fato. null quando não há intenção.
+    public Mostrada Anuncio(string quem)
+    {
+        Boneco u = Vivo(quem);
+        if (E.agora.fim != "" || u == null || !u.intencao.Aberta) return null;
+        var m = new Mesa(Dados, E.Copia());
+        for (int n = 0; n < 99 && m.E.agora.fim == "" && (m.E.agora.espera.Aberta || !m.E.agora.vez.Contains(quem)); n++) // até a vez dele, com todos passando
+            m.Fazer(m.E.agora.espera.Aberta ? ComandoDeTurno.Responder(m.E.agora.espera.quem, "") : ComandoDeTurno.Passar(m.E.agora.vez[0]));
+        ComandoDeTurno cmd = ComandoDeTurno.Agir(quem, u.intencao.acao, u.intencao.alvo);
+        var previsto = m.Prever(cmd);
+        foreach (Boneco x in m.Inimigos(u)) { x.numeros[(int)Campo.Bloqueio] = 0; x.numeros[(int)Campo.Vida] += 9999; } // a vida que sobra é para o golpe que mata não esconder os seguintes
+        return new Mostrada { acao = u.intencao.acao, alvo = u.intencao.alvo, bruto = m.Prever(cmd), previsto = previsto };
     }
 }
 ```

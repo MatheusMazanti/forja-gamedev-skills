@@ -28,6 +28,7 @@ public sealed class FilaDaTela
         float dura = tocar(f);
         foreach (var (id, campo, valor) in f.numeros) Visto[id].numeros[(int)campo] = valor;
         foreach (var (id, zona, cartas) in f.montes) Visto[id].montes[(int)zona].cartas = cartas;
+        foreach (var (id, nova) in f.intencoes) Visto[id].intencao = nova;
         foreach (var (carta, nova) in f.copias) Cartas[carta] = nova;
         return dura;
     }

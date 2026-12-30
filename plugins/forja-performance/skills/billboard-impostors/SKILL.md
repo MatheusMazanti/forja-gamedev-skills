@@ -63,6 +63,21 @@ gl_FragColor = vec4(c.rgb / c.a * luz / 3.14159265, 1.); // na borda, a cor vem 
 
 Na demo, uma caixa com uma cor em cada lado e o sol de lado, em 8 giros, sai com a cor do modelo real: diferença de até 2 em 255, com névoa e tone mapping ligados. Ampliada 1,4 vez e vista de frente, de quina e de lado, ocupa os mesmos pixels do modelo, com até 1,2% de diferença.
 
+Se a copa é feita de cartas de folha, a foto da normal precisa sair do material da própria árvore, com o recorte dele:
+
+```js demo/demo.js#normal
+/** Cópia do material que grava a normal no lugar da cor. Parte dele mesmo, e não de um MeshNormalMaterial, para manter o recorte da folha e o que o onBeforeCompile dele faz com a normal. */
+function gravarNormal(THREE, material) {
+  if (material.isMeshBasicMaterial) return new THREE.MeshNormalMaterial({ side: material.side }); // este não calcula normal
+  const m = material.clone();
+  m.onBeforeCompile = (sh, renderer) => { material.onBeforeCompile(sh, renderer); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4(normalize(normal) * .5 + .5, 1.);'); };
+  m.customProgramCacheKey = () => `normal ${material.customProgramCacheKey()}`;
+  return m;
+}
+```
+
+Com um `MeshNormalMaterial` para tudo, o vazio da folha entra na foto e as cartas vistas pelas costas gravam a normal virada. Medido em uma copa com o sol de lado: o modelo tem brilho médio 10 em uma metade e 46 na outra; o impostor saía com 18 e 23, e com o código acima sai com 10 e 47.
+
 ### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Godot:** `Sprite3D` com `billboard = BILLBOARD_FIXED_Y`, ou `MultiMesh` de quads com `billboard_mode` no material. Um ângulo só; para vários, use um shader como o acima. Combine com `visibility_range_begin`.
@@ -82,10 +97,11 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 - **Borda escura:** no contorno, o pixel do atlas mistura o objeto com o fundo vazio, que é preto. Divida a cor pelo alfa no shader, como acima; sem a divisão, a borda ficou até 48% mais escura no teste da demo. Trocar a cor de limpeza não ajuda: o three.js a multiplica pelo alfa, e com alfa 0 qualquer cor vira preto.
 - **Cor diferente do modelo:** tone mapping ou sRGB aplicado na captura e de novo na tela. Capture em linear, sem curva e sem luz.
+- **Metade das folhas preta, já na árvore 3D:** com `side: DoubleSide`, o three.js vira a normal no verso da carta. Conserte no material da árvore antes de fotografar, com `onBeforeCompile`: depois de `#include <normal_fragment_begin>`, `normal = nonPerturbedNormal = normalize(vNormal);`.
 - **Floresta com luz trocada:** metade das árvores clara do lado errado. A foto foi tirada já com o sol e girou com a cópia. Guarde a normal.
 - **Sombra do impostor** gira junto com a câmera. Desligue a sombra deles ou use a malha simples só para sombra.
 - **Atlas borrado:** 128 px bastam para objeto de até 60 px na tela. Acima disso, aumente.
 
 ## Skills vizinhas
 
-`level-of-detail` cuida das distâncias médias. `volumetric-light` ajuda a esconder a troca com névoa. `procedural-instancing` monta o lote.
+`level-of-detail` cuida das distâncias médias. `volumetric-light` ajuda a esconder a troca com névoa. `procedural-instancing` monta o lote e traz árvore, arbusto e capim feitos por código.

@@ -1,6 +1,10 @@
 extends RefCounted
 ## Spray de neve ou poeira de uma roda.
 
+# trecho: caixa
+const CAIXA := AABB(Vector3(-4, -1, -1), Vector3(8, 4, 8)) # cobre o jato inteiro com o carro parado, em metros
+# fim: caixa
+
 static func criar(derrapagem: float) -> GPUParticles3D:
 	# trecho: spray
 	# 1. Quantas partículas nascem
@@ -8,10 +12,12 @@ static func criar(derrapagem: float) -> GPUParticles3D:
 	p.amount = 1600
 	p.lifetime = 0.9
 	p.amount_ratio = clampf(derrapagem, 0.0, 1.0)  # varia a emissão sem reiniciar o sistema
-	p.visibility_aabb = AABB(Vector3(-4, -1, -1), Vector3(8, 4, 8))  # caixa que cobre o jato inteiro: quando ela sai da tela, tudo some
+	p.visibility_aabb = CAIXA                      # quando a caixa sai da tela, tudo some
 
 	# 2. Como cada uma se move, cresce e some
 	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX # a caixa onde elas nascem, que acompanhar() estica
+	m.emission_box_extents = Vector3(0.1, 0, 0.1)
 	m.direction = Vector3(0, 0.6, 1)
 	m.spread = 35.0
 	m.initial_velocity_min = 2.0
@@ -52,3 +58,15 @@ static func criar(derrapagem: float) -> GPUParticles3D:
 	p.draw_pass_1 = quad
 	# fim: spray
 	return p
+
+# trecho: acompanhar
+## A cada quadro, com o carro andando. forca: de 0 a 1. vel: a velocidade do carro no mundo, em m/s.
+static func acompanhar(jato: GPUParticles3D, forca: float, vel: Vector3) -> void:
+	jato.amount_ratio = clampf(forca, 0.0, 1.0)
+	var local := jato.global_basis.inverse() * vel
+	var passo := local * maxf(1.0 / jato.fixed_fps, jato.get_process_delta_time())
+	var m: ParticleProcessMaterial = jato.process_material
+	m.emission_box_extents = passo.abs() / 2.0 + Vector3(0.1, 0, 0.1) # nascem no caminho todo, e não em um ponto por passo
+	m.emission_shape_offset = -passo / 2.0
+	jato.visibility_aabb = CAIXA.merge(AABB(CAIXA.position - local * jato.lifetime, CAIXA.size)) # o que está no ar ficou para trás
+# fim: acompanhar

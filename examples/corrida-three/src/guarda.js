@@ -2,7 +2,8 @@
 import { PISTA } from './sim/pista.js';
 
 const CHAVE = 'lusco-fusco', VERSAO = 1, TRACADO = Math.round(PISTA.total * 100); // mudou o traçado, o fantasma antigo atravessaria o morro
-export const PADRAO = { volta: null, idioma: null, imagem: 'auto', som: true, musica: true, calmo: false };
+const calmo = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; // o pedido do sistema vale até a pessoa escolher aqui
+export const PADRAO = { volta: null, idioma: null, imagem: 'auto', som: true, musica: true, calmo }, IMAGENS = ['auto', 'baixa', 'media', 'alta'];
 
 /** Só aceita uma volta que faça sentido: o arquivo pode ser de outra versão ou ter sido mexido. */
 export function voltaValida(v) {
@@ -13,7 +14,7 @@ export function ler(onde = globalThis.localStorage) {
   let d = {}; try { d = JSON.parse(onde.getItem(CHAVE)) ?? {}; } catch { /* bloqueado ou estragado */ }
   if (d.versao > VERSAO) return { ...PADRAO, futuro: true }; // gravado por uma versão mais nova: joga sem recorde e não grava por cima
   const r = { ...PADRAO }; for (const k of Object.keys(PADRAO)) if (typeof d[k] === typeof PADRAO[k] && d[k] !== null) r[k] = d[k];
-  if (typeof d.idioma === 'string') r.idioma = d.idioma; r.volta = voltaValida(d.volta) ? d.volta : null; return r;
+  if (typeof d.idioma === 'string') r.idioma = d.idioma; if (!IMAGENS.includes(r.imagem)) r.imagem = 'auto'; r.volta = voltaValida(d.volta) ? d.volta : null; return r;
 }
 export function gravar(dados, onde = globalThis.localStorage) {
   if (dados.futuro) return false;

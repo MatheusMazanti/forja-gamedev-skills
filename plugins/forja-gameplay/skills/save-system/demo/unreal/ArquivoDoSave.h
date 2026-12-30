@@ -61,6 +61,7 @@ struct IDiscoDeSlots
     virtual bool Existe(const FString& Slot) const = 0;
     virtual bool Ler(const FString& Slot, TArray<uint8>& Bytes) const = 0;
     virtual bool Gravar(const FString& Slot, const TArray<uint8>& Bytes) = 0;
+    virtual bool Apagar(const FString& Slot) { return false; } // não é "= 0": o disco escrito antes desta função continua compilando, e quem apaga fica sabendo que não apagou
 };
 
 /** Um save em dois slots. Cada gravação vai para o slot que não tem o save bom, então nada que aconteça no meio dela perde o anterior. */
@@ -96,6 +97,17 @@ public:
         const TArray<uint8> Bytes = FEnvelopeDoSave::Fechar(Dados, Versao, Atual.Ordem + 1);
         TArray<uint8> Volta;
         return Disco.Gravar(Alvo, Bytes) && Disco.Ler(Alvo, Volta) && Volta == Bytes;
+    }
+
+    /** Apaga os dois slots. Só com um apagado, Ler() abre o outro, e a partida perdida volta. Devolve false se sobrou algum. */
+    bool Apagar()
+    {
+        const FSaveLido Atual = Ler();
+        if (Atual.Estado == EEstadoDoSave::VersaoNova) { return false; } // a mesma recusa de Gravar()
+        const bool bNoA = Atual.Slot == SlotA;
+        const FString& Velho = bNoA ? SlotB : SlotA; // sai primeiro: se o jogo morre no meio, sobra o save de agora, e não o antigo
+        const FString& Novo = bNoA ? SlotA : SlotB;
+        return (!Disco.Existe(Velho) || Disco.Apagar(Velho)) && (!Disco.Existe(Novo) || Disco.Apagar(Novo));
     }
 
 private:

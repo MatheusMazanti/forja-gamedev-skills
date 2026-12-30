@@ -35,21 +35,22 @@ export const doArquivo = (buffer) => (ctx, t0) => {
 };
 ```
 
-O arquivo precisa ter uma volta e a cauda, em WAV ou OGG: `doArquivo(await ctx.decodeAudioData(await (await fetch('base.ogg')).arrayBuffer()))`. MP3 ganha silêncio nas pontas e tira a camada do tempo.
+O arquivo precisa ter uma volta e a cauda, em WAV ou OGG: `doArquivo(await ctx.decodeAudioData(await (await fetch('base.ogg')).arrayBuffer()))`. MP3 ganha silêncio nas pontas e tira a camada do tempo. OGG só abre no iPhone do iOS 18.4 em diante (a fonte está em `phaser-workflow`): se o jogo vai para lá, use WAV, ou WAV de reserva quando `decodeAudioData` recusar.
 
 ## O laço: toque duas voltas e repita só a segunda (testado em `demo/demo.js`)
 
 Cortar o laço no fim dos compassos corta também a cauda da última nota: a onda quebra na emenda e estala. Na segunda volta, a cauda da primeira já está por cima do começo, e a emenda some.
 
 ```js demo/trilha.js#laco
-/** Toca duas voltas e devolve as duas: só a segunda se repete, porque já nasce com a cauda da primeira por cima. dB: volume médio dela. */
+/** Toca duas voltas e devolve as duas: só a segunda se repete, porque já nasce com a cauda da primeira por cima. dB: volume médio dela, com pico de até 0,7. */
 export async function gravarLaco(tocar, volta, { taxa, dB = -20, canais = 1 }) {
   const off = new OfflineAudioContext(canais, Math.round(volta * 2 * taxa), taxa);
   tocar(off, 0); tocar(off, volta);
   const buffer = await off.startRendering(), lados = Array.from({ length: canais }, (_, c) => buffer.getChannelData(c));
-  let soma = 0;
-  for (const s of lados) for (let i = s.length / 2; i < s.length; i++) soma += s[i] ** 2;
-  const ganho = 10 ** (dB / 20) / (Math.sqrt(soma / canais / (buffer.length / 2)) || 1); // iguala: sem isto, trocar de camada muda o volume
+  let soma = 0, pico = 0;
+  for (const s of lados) for (let i = s.length / 2; i < s.length; i++) { soma += s[i] ** 2; pico = Math.max(pico, Math.abs(s[i])); }
+  const iguala = 10 ** (dB / 20) / (Math.sqrt(soma / canais / (buffer.length / 2)) || 1); // sem isto, trocar de camada muda o volume
+  const ganho = Math.min(iguala, 0.7 / (pico || 1));                                     // quase só silêncio, como um prato por volta: igualar pelo volume médio distorceria
   for (const s of lados) for (let i = 0; i < s.length; i++) s[i] *= ganho;
   return buffer;
 }
@@ -115,7 +116,7 @@ export class Trecho {
 | volume geral durante a troca | cai 2,9 dB | varia 0,4 dB |
 | volume da noite contra o do dia | 7 dB a mais | 0,0 dB, porque `gravarLaco` iguala |
 
-`gravarLaco` deixa todas as camadas em −20 dB: o peso de cada uma é o volume, de 0 a 1, em `carregar` e `ir`. `ir()` pode ser chamado no meio de outra troca. Para a tensão, passe o tempo: `ir({ tensao: 0.8 }, 2)` sobe em cerca de 2 s e desce em 6 s. Chame quando o valor mudar, e não em todo quadro.
+`gravarLaco` deixa todas as camadas em −20 dB: o peso de cada uma é o volume, de 0 a 1, em `carregar` e `ir`. A exceção é a camada quase toda em silêncio, como um prato por volta: ela fica mais baixa, com pico de 0,7, porque nos −20 dB o pico passaria de 1 e distorceria (medido: 2,2 com uma nota a cada 4 s, e 4,4 a cada 16 s). `ir()` pode ser chamado no meio de outra troca. Para a tensão, passe o tempo: `ir({ tensao: 0.8 }, 2)` sobe em cerca de 2 s e desce em 6 s. Chame quando o valor mudar, e não em todo quadro.
 
 ## Combate no compasso e vitória que devolve a música (testado em `demo/demo.js`)
 
@@ -128,7 +129,7 @@ export class Trilha {
   }
   estado(perigo) {
     const agora = this.exploracao.ctx.currentTime;
-    if (perigo) this.perigoEm = agora;
+    if (perigo && agora >= this.livreEm) this.perigoEm = agora; // com a vitória no ar, não conta: o inimigo que ainda some da lista traria o combate de volta
     const quer = agora - this.perigoEm < this.calma ? this.combate : this.exploracao;
     if (quer === this.atual || agora < this.livreEm) return; // uma troca por vez
     const quando = this.atual.proxima(this.atual.compasso);

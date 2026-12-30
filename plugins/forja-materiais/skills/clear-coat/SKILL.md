@@ -29,7 +29,8 @@ Pintura automotiva tem duas camadas: tinta com flocos embaixo e verniz liso em c
 3. **Ajuste a base sem verniz.** Tinta metálica fica entre 0,4 e 0,6 de roughness. Se a base já for lisa, o verniz quase não acrescenta: com 0,1 na demo, o contorno mais nítido vai só de 213 para 218.
 4. **Coloque os flocos na normal da base, não na do verniz.** O verniz real é liso por cima dos flocos.
 5. **Ligue o verniz** e compare com a mesma câmera.
-6. **Suje.** Poeira nas partes baixas sobe a `clearcoatRoughness`; carro inteiro sem poeira parece render de catálogo.
+6. **Com bloom no jogo, ponha um teto no brilho.** O sol baixo refletido no verniz passa de 65 mil, o máximo do buffer. O bloom transforma esse ponto em uma mancha que cobre o carro, e no meio dela pode aparecer um furo preto. O código está abaixo.
+7. **Suje.** Poeira nas partes baixas sobe a `clearcoatRoughness`; carro inteiro sem poeira parece render de catálogo.
 
 ## Código
 
@@ -53,6 +54,23 @@ tinta.clearcoatRoughness = 0.05;
 
 Não precisa de `needsUpdate`: o `MeshPhysicalMaterial` recompila sozinho quando `clearcoat` sai de 0.
 
+Se o jogo tem bloom, chame isto na tinta, com o mesmo threshold dele:
+
+```js demo/demo.js#teto
+/** Para jogo com bloom: corta o brilho da peça em 4 vezes o threshold dele, antes de gravar no buffer. */
+export function limitarBrilho(material, threshold) {
+  material.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(${(4 * threshold).toFixed(2)}));`);
+  };
+  material.customProgramCacheKey = () => `teto ${threshold}`; // sem isto, dois tetos diferentes dividiriam o mesmo shader
+  material.needsUpdate = true;
+}
+```
+
+![O carro contra o sol baixo, sem e com o teto](demo/sol-no-verniz.jpg)
+
+Medido com sol de intensidade 6 e bloom de força 0,35 e threshold 2,6: a parte estourada da tela cai de 1,0% para 0,2%, o véu azulado some, e o reflexo continua com halo. `emissive-bloom` põe o mesmo teto em todos os materiais de uma vez e mostra como medir o threshold. Use um dos dois, e não os dois na mesma peça.
+
 ### Godot 4 (testado em `demo/teste_render.gd`)
 
 ```gdscript demo/teste_render.gd#verniz
@@ -63,6 +81,8 @@ func envernizar(material: StandardMaterial3D, roughness: float) -> void:
 ```
 
 Chame `envernizar(tinta, 0.05)` depois de dar à tinta o `metallic` e a `roughness` da base. A conta converte a escala: o Godot espreme de 0 a 1 em uma faixa só de brilho nítido, então 0,05 vira 0,015; 0,1 vira 0,09; 0,2 vira 0,39 (tirada do [shader da 4.8](https://github.com/godotengine/godot/blob/4.8-stable/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl#L212), lido em 29/12/2026). No teste, o brilho do verniz cobre os mesmos 21, 89 e 274 pixels que o de uma peça sem verniz com essa roughness. Escrever 0,05 direto espalha o brilho por 2,5 vezes mais pixels.
+
+No Godot, o teto já existe: `glow_hdr_luminance_cap`, em 12, no `Environment`. Só confira que ninguém o subiu.
 
 O verniz do Godot ignora o normal map: os flocos em `normal_texture` mexem só na tinta, como na peça real.
 
@@ -88,6 +108,7 @@ São pontos de partida. O three.js trata qualquer `clearcoatRoughness` abaixo de
 
 - Na mesma imagem, precisa haver dois brilhos: um largo e colorido, da tinta, e um estreito e branco, do verniz. Clarear o ambiente não cria o segundo: na demo, o ponto mais branco da lataria vai de 120 (de 255) a 149 com o ambiente 60% mais forte, e a 255 com o verniz.
 - Gire o carro devagar. O reflexo deve correr contínuo pelo painel. Se quebrar em facetas, o problema é a malha ou as normais.
+- Com bloom, ponha o carro entre a câmera e o sol baixo. O reflexo precisa ser um ponto claro com halo, com a lataria ainda visível em volta.
 - Compare as chamadas de desenho: não mudam. O custo está no shader.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs clear-coat`.
@@ -95,9 +116,10 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 ## Armadilhas
 
 - **Verniz invisível, ou só um véu claro:** a cena só tem luz ambiente, ou o ambiente refletido não tem contraste.
+- **Mancha branca ou azulada em volta do carro, só com sol baixo:** é o bloom em cima do reflexo do sol. Baixar a força do bloom apaga também os faróis; ponha o teto do passo 6.
 - **Verniz em todos os carros do trânsito:** gasta pixel onde ninguém nota. Deixe no jogador e no rival mais próximo; os outros usam o material comum.
 - **`clearcoat` acima de 1:** não faz nada (no three.js, 3 dá a mesma imagem que 1). Para mais brilho, aumente o contraste do ambiente.
 
 ## Skills vizinhas
 
-`hdri-sky` dá o que refletir. `high-poly-hero` prepara as curvas. `level-of-detail` troca o material a distância.
+`hdri-sky` dá o que refletir. `emissive-bloom` mede o threshold que o teto usa. `high-poly-hero` prepara as curvas. `level-of-detail` troca o material a distância.

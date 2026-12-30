@@ -45,11 +45,10 @@ func chave(nome: String, ligada: bool, ao_mudar: Callable) -> CheckButton:
 	b.toggled.connect(ao_mudar)
 	return _por(b, nome)
 
-## Troca as variáveis da frase. Com quantos, escolhe a forma do plural.
-func traduzir(no: Control, v: Dictionary, quantos := -1) -> void:
-	var frase: String = no.text
+## Troca as variáveis da frase.
+func traduzir(no: Control, v: Dictionary) -> void:
 	no.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	no.text = (tr_n(frase, frase, quantos) if quantos >= 0 else tr(frase)).format(v)
+	no.text = tr(no.text).format(v)
 
 ## Cartas em fila, que quebra de linha quando não cabem.
 func cartas(nomes: Array, escolher: Callable, escala := 1.0) -> void:
@@ -62,6 +61,10 @@ func cartas(nomes: Array, escolher: Callable, escala := 1.0) -> void:
 		c.mostrar({}, true)
 		c.cantada.connect(escolher.bind(i))
 		fila.add_child(c)
+	for c: Carta in fila.get_children(): # para o lado, a carta do lado, em roda: pela distância, o Godot escolheria o botão de baixo
+		var outra := fila.get_child((c.get_index() + 1) % nomes.size())
+		c.focus_neighbor_right = c.get_path_to(outra)
+		outra.focus_neighbor_left = outra.get_path_to(c)
 	fila.custom_minimum_size.x = minf(nomes.size() * (Carta.TAMANHO.x * escala + 22), 820)
 	var folga := MarginContainer.new() # a carta marcada sobe: sem folga, a rolagem a corta
 	folga.add_theme_constant_override("margin_top", 30)

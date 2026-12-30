@@ -66,6 +66,17 @@ public class ArquivoDeSave
         }
     }
 
+    /// Apaga o save e a cópia. Só com o principal apagado, Ler() abre a cópia, e a partida perdida volta. A foto que ainda estava a caminho do disco é ignorada pela "ordem".
+    public void Apagar(long ordem)
+    {
+        lock (trava)
+        {
+            if (Ler().Estado == EstadoDoSave.VersaoNova) throw new InvalidOperationException("Este save é de uma versão mais nova do jogo, e não foi apagado.");
+            ultimaOrdem = ordem;
+            foreach (string parte in new[] { temporario, copia, caminho }) Remover(parte); // o principal por último: se o jogo morre no meio, sobra o save de agora, e não o antigo
+        }
+    }
+
     public SaveLido Ler()
     {
         lock (trava)
@@ -89,6 +100,8 @@ public class ArquivoDeSave
             f.Flush(true); // true leva ao disco antes da troca; sem isso, uma queda de energia deixa um arquivo vazio com o nome certo
         }
     }
+
+    protected virtual void Remover(string arquivo) { if (File.Exists(arquivo)) File.Delete(arquivo); }
 
     SaveLido LerUm(string arquivo)
     {
@@ -269,6 +282,17 @@ public sealed class SaveDoJogo : MonoBehaviour
         return erro == null;
     }
 
+    /// A corrida acabou, ou o jogador pediu para recomeçar. Devolve false se o save continua no disco.
+    public bool Apagar()
+    {
+        if (arquivo == null || bloqueado) return false;
+        try { arquivo.Apagar(++ordem); } // a gravação em curso termina antes, e a que chegar depois é ignorada
+        catch (Exception e) { Debug.LogException(e); avisar.Invoke("Não foi possível apagar o save."); return false; }
+        Dados = new DadosDoJogo();
+        alterado = false;
+        return true;
+    }
+
     async void GravarEmSegundoPlano()
     {
         emSegundoPlano = true;
@@ -308,6 +332,7 @@ public sealed class SaveDoJogo : MonoBehaviour
 
 - **No projeto:** crie o prefab `Assets/Resources/SaveDoJogo.prefab`, com `SaveDoJogo` na raiz e um *Canvas* como filho, com o texto de aviso e o ícone de salvando. Dentro do prefab, ligue *Avisar* em uma função que mostra o texto, e *Gravando* no ícone. Não ponha o objeto em cena nenhuma: ele nasce antes da primeira, qualquer que ela seja. O *Canvas* precisa ser filho: ligado na tela de uma cena, o aviso para de chegar na primeira troca de cena, sem erro nenhum.
 - **No jogo:** `SaveDoJogo.Atual.Dados.moedas += 10;` e depois `SaveDoJogo.Atual.MarcarAlterado();`. No menu *Salvar e sair*, chame `GravarAgora()`; se devolver `false`, pergunte antes de fechar.
+- **Fim da corrida ou *Recomeçar*:** `SaveDoJogo.Atual.Apagar();`, que devolve `false` se o save continua no disco. `File.Delete` só no `save.dat` traz a partida perdida de volta, pela cópia. O recorde que fica mora em outro arquivo: outro `ArquivoDeSave`, gravado antes.
 - **Nunca ponha em `Dados` um estado passageiro.** Ele pode ir para o disco a qualquer momento. Guarde o último ponto seguro, e não a posição no meio de uma queda.
 - **Save que não abriu não é sobrescrito.** Versão mais nova, arquivo preso por outro programa ou erro em um degrau: o jogo avisa e para de gravar, em vez de começar do zero por cima.
 - **Por que em segundo plano:** `Flush(true)` espera o disco, e em disco lento isso pode passar de um quadro. O JSON sai na thread principal, porque é nela que o jogo mexe em `Dados`.
@@ -458,6 +483,7 @@ A Steam copia antes de abrir o jogo e depois de fechar. Se duas pessoas usam o m
 ## Conferir no editor
 
 - Rode, ganhe uma moeda e pare. Em `Application.persistentDataPath` existe `save.dat`, e nenhum `save.dat.tmp`. Na segunda vez aparece `save.dat.bak`.
+- Grave duas vezes, chame `Apagar()` e pare: não sobra nenhum `save.dat*`. Ao rodar de novo, o jogo começa do zero.
 - Dê Play direto em uma fase, troque de cena, crie uma pasta chamada `save.dat.tmp` ao lado do save e ganhe uma moeda: o aviso "Não foi possível salvar." aparece. Apague a pasta no fim.
 - Abra `save.dat` em um editor de texto, troque um número e salve. Ao rodar, o jogo volta para a cópia. Estrague os dois: aparece o aviso de danificado.
 - No *Profiler*, o quadro do autosave tem só o `ToJson` na thread principal. A escrita aparece em outra thread.

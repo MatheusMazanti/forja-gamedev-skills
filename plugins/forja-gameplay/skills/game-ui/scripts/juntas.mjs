@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { abrir, servir } from '../../input-handling/scripts/navegador.mjs';
 
 const RAIZ = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
-const pagina = (modulo, extra = '') => servir(RAIZ, `<!doctype html><meta name="viewport" content="width=device-width"><body style="margin: 0; height: 3000px"><canvas id="jogo"></canvas>${extra}<script type="module" src="/game-ui/assets/${modulo}"></script>`);
+const pagina = (modulo) => {
+  const jogo = `<!doctype html><meta name="viewport" content="width=device-width"><body style="margin: 0; height: 3000px"><canvas id="jogo"></canvas><script type="module" src="/game-ui/assets/${modulo}"></script>`;
+  return servir(RAIZ, { '/': jogo, '/jogo': jogo, '/portal': `<!doctype html><body style="margin: 0"><iframe sandbox="allow-scripts" allow="gamepad 'none'" width="800" height="400" src="/jogo"></iframe>` });
+};
 const PADS = `window.pads = [null], window.pad = (...botoes) => [{ mapping: 'standard', axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: botoes.includes(i) })) }], navigator.getGamepads = () => pads, 0`;
 
 /** O mesmo roteiro para as duas versões. abaixo: a tela que abre o segundo botão da pausa. */
@@ -41,6 +44,17 @@ async function percorrer(p, certo, abaixo) {
   await tocar(760, 350); await p.ate('false', 100); const b = await botao(); certo(await jogo('tela') === 'pausa' && await voltou(() => tocar(...b)), 'com a pausa aberta, o toque passou para o jogo, ou Continuar não respondeu ao dedo');
   certo(await pula(() => tocar(600, 200)), 'a metade direita da tela não pulou');
   await pausar(); await p.clicar(5, 200); await p.tecla('ArrowDown'); certo(await foco() === 'Continuar', 'clicaram no vazio, e a seta não trouxe o foco de volta'); await p.tecla('Escape'); await livre();
+  await pausar(); await p.clicar(5, 200); certo(await voltou(() => p.tecla('Space')), 'clicaram no cenário, e o Espaço deixou de valer como o primeiro botão');
+  await pausar(); await p.clicar(5, 200); certo(await voltou(() => p.tecla('Enter')), 'clicaram no cenário, e o Enter deixou de valer como o primeiro botão');
+
+  // Pausar no meio do pulo e voltar, com o Espaço e o D presos. O Esc fica 0,1 s apertado, como em um dedo de verdade. "soltos" conta os passos em que o jogo não viu o pulo preso.
+  const demorar = async (desce, sobe) => { await desce(); await p.ate('false', 100); await sobe(); }, noPulo = async (caso, pausa) => {
+    const soltos = await jogo('soltos'); await pausa(); const abriu = await tela('pausa'); await p.ate('false', 150); const ficou = await jogo('tela') === 'pausa'; await pausa();
+    certo(abriu && ficou && await p.ate('jogo.livre', 1000), `quem pausou no meio do pulo ficou sem o jogo até soltar o botão (${caso})`);
+    const x = await jogo('x'); await p.ate(`jogo.passos > ${await jogo('passos')} + 12`); certo(await jogo('soltos') === soltos, `voltar da pausa soltou o pulo que estava no ar (${caso})`); return await jogo('x') > x;
+  };
+  await p.descer('KeyD'); await p.descer('Space'); await p.ate('false', 60);
+  certo(await noPulo('Espaço', () => demorar(() => p.descer('Escape'), () => p.subir('Escape'))), 'quem pausou correndo, com a tecla presa, voltou parado'); await p.subir('Space'); await p.subir('KeyD');
 
   // Controle de mentira, no formato que o navegador devolve.
   await p.ler(PADS); const aperta = (...n) => p.ler(`pads = pad(${n}), 0`);
@@ -48,7 +62,30 @@ async function percorrer(p, certo, abaixo) {
   await aperta(); await p.ate('false', 60); await aperta(0); await tela('jogo'); await p.ate('false', 100); const cedo = await jogo('livre');
   certo(!cedo && await voltou(() => aperta()), 'o botão A que fechou a pausa virou pulo, ou o jogo voltou antes de ele ser solto');
   certo(await pula(() => aperta(0)), 'o botão A não pulou no jogo'); await aperta();
+  await aperta(0); await p.ate('false', 60); await noPulo('botão A', () => demorar(() => aperta(0, 9), () => aperta(0))); await aperta();
+  await pausar(); await p.clicar(5, 200); certo(await voltou(async () => { await aperta(0); await p.ate('false', 60); await aperta(); }), 'clicaram no cenário, e o botão A deixou de valer como o primeiro botão');
   await pausar(); await aperta(13); await p.ate('false', 60); const desceu = await foco(); await p.ler('pads = [{ ...pad()[0], axes: [0, -0.9] }], 0'); await p.ate('false', 60); const subiu = await foco(); await aperta(1); certo(await tela('jogo') && desceu !== 'Continuar' && subiu === 'Continuar', 'na pausa, o direcional desce, o analógico sobe e o B fecha: um dos três não funcionou'); await aperta(); await livre();
+
+  // A partida acaba enquanto a pessoa ainda martela o pulo. A máquina lenta passa da espera antes dos apertos: aí não vale, e começa de novo.
+  const acabar = async () => {
+    await p.ler(`jogo.fim = true, (function ver() { if (jogo.tela === 'fim') window.abriu = performance.now(); else requestAnimationFrame(ver); })(), 0`); certo(await tela('fim'), 'a tela de fim não abriu');
+    const b = await botao(); await p.tecla('Space'); await p.tecla('Enter'); await p.clicar(...b); await aperta(0); await p.ate('false', 40); await aperta(); return p.ler('performance.now() - abriu');
+  };
+  let partidas = await jogo('partidas'), vezes = 0;
+  while (await acabar() > 650 && vezes++ < 9) { await p.ate('document.activeElement.textContent === "De novo"'); await p.tecla('Enter'); await tela('jogo'); await livre(); partidas = await jogo('partidas'); }
+  certo(await jogo('tela') === 'fim' && await jogo('partidas') === partidas, 'a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado');
+  certo(await p.ate('document.activeElement.textContent === "De novo"') && await voltou(() => p.tecla('Enter')) && await jogo('partidas') === partidas + 1, 'De novo não começou outra partida');
+}
+
+/** O jogo no quadro de outro site, sem permissão de controle nem de foco antes do primeiro gesto. */
+async function noPortal(site, certo) {
+  const p = await abrir(`${site.url}portal`);
+  try {
+    certo(await p.quadro.ate('window.jogo?.tela === "titulo"', 20000), 'no quadro de um portal, o jogo não abriu'); await p.ate('false', 100);
+    certo(!p.avisos.length, `no quadro de um portal, abrir o menu deu aviso no console: ${p.avisos[0]}`);
+    await p.clicar(5, 200); await p.tecla('Enter'); certo(await p.quadro.ate('jogo.tela === "jogo" && jogo.partidas === 1'), 'no quadro de um portal, o Enter não começou o jogo');
+    certo(!p.erros.length, `erro no quadro de um portal: ${p.erros[0]}`);
+  } finally { await p.fechar(); }
 }
 
 async function testar() {
@@ -58,9 +95,7 @@ async function testar() {
     try {                                                              // para na primeira falha: o resto do roteiro só esperaria à toa
       await percorrer(p, certo, abaixo);
       if (versao === 'mínima') {
-        await p.ler('jogo.fim = true, 0'); certo(await p.ate('jogo.tela === "fim"'), 'a tela de fim não abriu');
-        await p.tecla('Enter'); certo(await p.ate('jogo.partidas === 3 && jogo.livre'), 'De novo não começou outra partida');
-        await p.tecla('Escape'); await p.ate('jogo.tela === "pausa"'); await p.clicar(5, 200); await p.tecla('Space'); certo(await p.ate('jogo.livre'), 'clicaram no cenário, e o Espaço deixou de valer como o primeiro botão');
+        await p.tecla('Escape'); await p.ate('jogo.tela === "pausa"'); await p.tecla('Escape'); await p.ate('jogo.livre');
         await p.descer('Enter'); await p.ler('dispatchEvent(new Event("blur"))'); await p.ate('jogo.tela === "pausa"'); await p.tecla('Escape'); certo(await p.ate('jogo.livre'), 'uma tecla presa ao sair da janela travou o jogo'); await p.subir('Enter');
         await p.ler(`navigator.getGamepads = () => { throw new DOMException('negado', 'SecurityError'); }, 0`); await p.tecla('Escape'); certo(await p.ate('jogo.tela === "pausa"'), 'o iframe que proíbe o controle derrubou o jogo');
       } else {
@@ -72,7 +107,7 @@ async function testar() {
       }
     } catch (e) { falhas.push(`${e.message} (versão ${versao})`); }
     for (const e of p.erros) falhas.push(`erro na página: ${e} (versão ${versao})`);
-    await p.fechar(site); site.fechar();
+    await p.fechar(site); if (!falhas.length) await noPortal(site, certo).catch((e) => falhas.push(`${e.message} (versão ${versao})`)); site.fechar();
   }
   if (falhas.length) { console.error(falhas.map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; } else console.log('ok: menu e jogo dividem Espaço, Enter, Esc, dedo e botões do controle, nas versões mínima e completa');
 }

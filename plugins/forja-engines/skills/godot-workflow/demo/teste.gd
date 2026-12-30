@@ -4,6 +4,7 @@ extends SceneTree
 
 var falhas := 0
 var pasta: DirAccess # projeto de rascunho; o Godot apaga a pasta no fim
+var importacao := Thread.new() # abre o editor e é o passo lento: anda em paralelo com o resto
 
 func confere(ok: bool, caso: String, detalhe := "") -> void:
 	if not ok:
@@ -13,7 +14,8 @@ func confere(ok: bool, caso: String, detalhe := "") -> void:
 func _initialize() -> void:
 	await process_frame
 	pasta = DirAccess.create_temp("forja")
-	escrever("project.godot", "config_version=5\n[application]\nconfig/name=\"rascunho\"\n")
+	montar_projeto()
+	comecar_importacao()
 	testar_consulta()
 	testar_cena()
 	testar_inicio()
@@ -22,7 +24,8 @@ func _initialize() -> void:
 	await testar_migracao()
 	testar_importacao()
 	testar_comandos()
-	testar_avisos()
+	testar_conferir()
+	testar_rodar()
 	print("OK" if falhas == 0 else "%d falha(s)" % falhas)
 	quit(1 if falhas else 0)
 
@@ -131,17 +134,25 @@ func testar_migracao() -> void:
 	var antigos := {"yield": "func f():\n\tyield(self, \"x\")", "export var": "export var a = 1", "onready var": "onready var a = 1",
 		"connect com texto": "signal x\nfunc f():\n\tconnect(\"x\", self, \"f\")",
 		"move_and_slide com argumentos": "func f(corpo: CharacterBody3D):\n\tcorpo.move_and_slide(Vector3.ZERO, Vector3.UP)"}
-	for nome: String in antigos:
-		confere(checar("extends Node\n" + antigos[nome] + "\n") == 1, "a sintaxe de Godot 3 passou no --check-only", nome)
-	confere(checar("extends Node\nsignal x\n@export var a := 1\n@onready var b := name\nfunc f():\n\tawait x\n\tx.connect(f)\n") == 0, "a coluna Atual não compila")
+	antigos["atual"] = "signal x\n@export var a := 1\n@onready var b := name\nfunc f():\n\tawait x\n\tx.connect(f)"
+	for i in antigos.size():
+		escrever("rascunhos/v%d.gd" % i, "extends Node\n%s\n" % antigos.values()[i])
+	escrever("varios.gd", "extends SceneTree\nfunc _initialize():\n\tfor i in 9:\n\t\tvar s = load(\"res://rascunhos/v%d.gd\" % i) if ResourceLoader.exists(\"res://rascunhos/v%d.gd\" % i) else null\n\t\tif s and s.can_instantiate():\n\t\t\tprint(\"compila \", i)\n\tquit()\n") # todos em uma abertura só
+	var compila := rodar(["--script", "res://varios.gd"]).saida as String
+	for i in antigos.size() - 1:
+		confere(not "compila %d" % i in compila, "a sintaxe de Godot 3 passou no --check-only", antigos.keys()[i])
+	confere("compila %d" % (antigos.size() - 1) in compila, "a coluna Atual não compila", compila.right(300))
 
-func testar_importacao() -> void:
+func comecar_importacao() -> void:
 	Image.create(8, 8, false, Image.FORMAT_RGB8).save_png(pasta.get_current_dir().path_join("quadro.png"))
 	escrever("ler.gd", "extends SceneTree\nfunc _initialize():\n\tquit(0 if ResourceLoader.exists(\"res://quadro.png\") and load(\"res://quadro.png\").get_width() == 8 else 3)\n")
 	var antes := rodar(["--script", "res://ler.gd"])
 	confere(antes.codigo == 3, "a imagem abriu sem importar: o passo do --import mudou", "código %d" % antes.codigo)
 	escrever("solto.gd", "extends Node\nfunc f():\n\tvar x: int = \"a\"\n")
-	var importou := rodar(["--import"])
+	importacao.start(func() -> Dictionary: return rodar(["--import"]))
+
+func testar_importacao() -> void:
+	var importou: Dictionary = importacao.wait_to_finish()
 	confere(not "solto.gd" in importou.saida and rodar(["--check-only", "--script", "res://solto.gd"]).codigo == 1, "o --import passou a acusar script que nenhuma cena usa: atualize os comandos")
 	var depois := rodar(["--script", "res://ler.gd"])
 	confere(depois.codigo == 0, "a imagem não abriu depois do --import", "código %d" % depois.codigo)
@@ -157,22 +168,91 @@ func testar_comandos() -> void:
 	print("3 s de jogo com --fixed-fps: %d ms" % gasto)
 	confere(r.codigo == 0 and gasto < 2500, "3 s de jogo com --fixed-fps não rodaram mais rápido que o relógio", "%d ms" % gasto)
 
-# Muda o project.godot do rascunho, então é o último.
-func testar_avisos() -> void:
-	var inventado := "func f(corpo: CharacterBody3D):\n\tcorpo.pular_alto()\n"
-	var antigo := "func g(cena: PackedScene):\n\tcena.instance()\n"
-	var campo := "func h(corpo: CharacterBody3D):\n\tcorpo.velocidade = 3\n"
-	confere(checar("extends Node\n" + inventado + antigo + campo) == 0, "o --check-only passou a pegar nome inventado sozinho: atualize o passo 4")
-	escrever("project.godot", "config_version=5\n[application]\nconfig/name=\"rascunho\"\n" + FileAccess.get_file_as_string("res://demo/avisos.cfg"))
-	for codigo: String in [inventado, antigo, campo]:
-		confere(checar("extends Node\n" + codigo) == 1, "nome inventado passou no --check-only com os avisos ligados", codigo.get_slice("\t", 1))
-	confere(checar("extends Node\nfunc f(corpo: CharacterBody3D):\n\tcorpo.velocity = Vector3.UP\n\tcorpo.move_and_slide()\n") == 0, "os avisos ligados acusaram código certo")
-	pasta.make_dir_recursive("addons/x")
-	escrever("addons/x/a.gd", "extends Node\n" + inventado)
-	confere(rodar(["--check-only", "--script", "res://addons/x/a.gd"]).codigo == 0, "os avisos acusaram um addon")
+func montar_projeto() -> void:
+	for p in ["addons/x", "rascunhos", "testes"]:
+		pasta.make_dir_recursive(p)
+	escrever("project.godot", "config_version=5\n[application]\nconfig/name=\"rascunho\"\nconfig/features=PackedStringArray(\"4.8\")\n[autoload]\nTelas=\"*res://telas.gd\"\n")
+	escrever("telas.gd", "extends Node\nfunc abrir(nome: String) -> void:\n\tprint(\"abriu \", nome)\n")
+	escrever("carta.gd", "class_name Carta\nextends Node\nvar estado := {vida = 3}\nfunc jogar() -> int:\n\tTelas.abrir(\"carta\")\n\treturn estado.vida\n")
+	escrever("quebrada.gd", "class_name Quebrada\nextends RefCounted\n") # compila por enquanto
+	escrever("rascunhos/.gdignore", "")
+
+func testar_conferir() -> void: # o testar_importacao já rodou o --import, sem estas duas classes
+	var conferir := ["--quit-after", "600", "--script", ProjectSettings.globalize_path("res://demo/conferir.gd")]
+	for sobra in ["solto.gd", "quebra.gd", "varios.gd"]:
+		DirAccess.remove_absolute(caminho(sobra))
+	escrever("nova.gd", "class_name Nova\nextends Node\n")
+	var r := rodar(conferir)
+	confere(r.codigo == 1 and "a classe Nova não está registrada" in r.saida, "o conferir.gd rodou sem o --import e não avisou", r.saida.right(300))
+	DirAccess.remove_absolute(caminho("nova.gd"))
+	r = rodar(["--check-only", "--script", "res://carta.gd"])
+	confere(r.codigo == 1 and "Identifier not found: Telas" in r.saida, "o --check-only passou a conhecer os autoloads: atualize os comandos", r.saida.right(300))
+	escrever("certo.gd", "extends Node\nvar mapa := {}\nfunc _input(evento: InputEvent) -> void:\n\tif evento is InputEventKey and evento.pressed:\n\t\tmapa.x = evento.keycode\n\t\tprint(mapa.x)\nfunc g(alvo) -> void:\n\talvo.LevarDano()\n\talvo.jogar()\n\talvo.append(mapa)\n")
+	escrever("Alvo.cs", "public partial class Alvo : Godot.Node { public void LevarDano() { } }\n")
+	r = rodar(conferir)
+	confere(r.codigo == 0 and "OK, 7 scripts" in r.saida, "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#", r.saida.right(400))
+	var inventado := "extends Node\nfunc f(corpo: CharacterBody3D):\n\tcorpo.pular_alto()\n"
+	confere(checar(inventado) == 0, "o --check-only passou a pegar nome inventado sozinho: atualize o passo 4")
+	DirAccess.remove_absolute(caminho("t.gd"))
+	escrever("addons/x/a.gd", inventado)
+	escrever("addons/x/plugin.gd", "extends Node\nfunc apagar_tudo(_n): pass\n")
+	escrever("rascunhos/b.gd", "isto não é código\n")
+	escrever("telas.gd", "extends Node\nfunc abrir(nome: String) -> void:\n\tprint(\"abriu \", nome, 5 / 2)\n")
+	escrever("errado.gd", inventado + "\tcorpo.pressa = 3\n\tvar x = get_node(\"A\").texto\nfunc g(alvo):\n\talvo.voar_longe()\n\talvo.apagar_tudo(5)\n")
+	escrever("quebrada.gd", "class_name Quebrada\nextends RefCounted\nvar x: int = \"a\"\n")
+	r = rodar(conferir)
+	for linha: String in ["errado.gd:3: pular_alto não existe em CharacterBody3D", "errado.gd:4: pressa não existe em CharacterBody3D", "errado.gd:5: The local variable \"x\"", "errado.gd:5: texto não existe em Node",
+			"errado.gd:7: voar_longe não existe em classe nenhuma", "quebrada.gd:3: Cannot assign", "telas.gd:3: Integer division"]:
+		confere("res://" + linha in r.saida, "o conferir.gd não acusou", linha)
+	for linha: String in ["\nres://errado.gd:8", "\nres://addons/", "\nres://rascunhos/", "\nres://certo.gd:", "\nres://carta.gd:"]:
+		confere(not linha in r.saida, "o conferir.gd acusou o que está certo ou fica de fora", linha.strip_edges())
+	confere(r.codigo == 1 and " em 8 scripts" in r.saida, "o conferir.gd achou problema e não saiu com 1", r.saida.right(200))
+
+func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
+	escrever("telas.gd", "extends Node\nfunc abrir(nome: String) -> void:\n\tprint(\"abriu \", nome)\n")
+	pasta.copy("res://demo/rodar.gd", caminho("rodar.gd"))
+	var toque := "\tvar som := AudioStreamPlayer.new()\n\tsom.stream = AudioStreamWAV.new()\n\tsom.stream.mix_rate = 22050\n\tsom.stream.data = PackedByteArray(range(256)) + PackedByteArray(range(256))\n\tsom.stream.loop_mode = 1\n\tsom.stream.loop_end = 512\n\troot.add_child(som)\n\tsom.play()\n\tawait create_timer(0.1).timeout\n"
+	var rapido := ["--fixed-fps", "60"]
+	var pedidos := []
+	# As armadilhas do --script direto. Sem o --quit-after, os três primeiros não sairiam nunca.
+	var direto := ["Carta.new().free()", "Quebrada.new()", "var nada = null\n\tnada.sumir()"]
+	for i in direto.size():
+		escrever("direto%d.gd" % i, "extends SceneTree\nfunc _initialize():\n\t%s\n\tprint(\"OK\")\n\tquit()\n" % direto[i])
+		pedidos.append(rapido + ["--quit-after", "120", "--script", "res://direto%d.gd" % i])
+	escrever("mudo.gd", "extends SceneTree\nfunc _initialize():\n\tawait process_frame\n" + toque + "\tquit()\n")
+	pedidos.append(rapido + ["--script", "res://mudo.gd"])
+	pasta.copy("res://demo/exemplo_carta.gd", caminho("testes/carta.gd"))
+	var corpos := {
+		"toca": "\tTelas.abrir(\"menu\")\n" + toque.replace("root.", "get_tree().root.").replace("await create", "await get_tree().create"),
+		"acusa": "\tpush_error(\"a carta não chegou\")\n",
+		"cai": "\tawait get_tree().process_frame\n\tvar nada = null\n\tnada.sumir()\n",
+		"eterno": "\tawait get_tree().create_timer(1e9).timeout\n",
+		"quebrado": "\tQuebrada.new()\n",
+	}
+	for nome: String in corpos:
+		escrever("testes/%s.gd" % nome, "extends Node\nfunc testar() -> void:\n" + corpos[nome])
+	var casos: Array[Array] = [["carta"], ["toca"], ["acusa"], ["cai"], ["eterno"], ["quebrado"], ["carta", "acusa"], ["nao_existe"], []]
+	for caso in casos:
+		pedidos.append(rapido + ["--quit-after", "3600", "--script", "res://rodar.gd", "--"] + caso.map(func(n: String) -> String: return "res://testes/%s.gd" % n))
+	var saidas := []
+	saidas.resize(pedidos.size())
+	var grupo := WorkerThreadPool.add_group_task(func(i: int) -> void: saidas[i] = rodar(pedidos[i]), pedidos.size(), 4)
+	WorkerThreadPool.wait_for_group_task_completion(grupo)
+	for i in direto.size():
+		confere(saidas[i].codigo == 0 and "SCRIPT ERROR" in saidas[i].saida and not "OK" in saidas[i].saida, "o --script direto mudou: atualize as armadilhas", "%s: %s" % [direto[i], saidas[i].saida.right(300)])
+	confere("leaked at exit" in saidas[3].saida, "sair com som tocando deixou de acusar vazamento: atualize a armadilha")
+	for i in casos.size():
+		var r: Dictionary = saidas[4 + i]
+		var certo := i < 2
+		confere(r.codigo == (0 if certo else 1) and ("\nOK\n" in r.saida) == certo and ("FALHOU" in r.saida) != certo, "o rodar.gd errou o resultado de um teste", "%s: código %d, %s" % [casos[i], r.codigo, r.saida.right(300)])
+	confere("abriu carta" in saidas[4].saida and "abriu menu" in saidas[5].saida, "o teste aberto pelo rodar.gd não usou a classe e o autoload", saidas[4].saida.right(300))
+	confere(not "leaked at exit" in saidas[5].saida, "o rodar.gd saiu com som tocando", saidas[5].saida.right(200))
+
+func caminho(nome: String) -> String:
+	return pasta.get_current_dir().path_join(nome)
 
 func escrever(nome: String, texto: String) -> void:
-	var f := FileAccess.open(pasta.get_current_dir().path_join(nome), FileAccess.WRITE)
+	var f := FileAccess.open(caminho(nome), FileAccess.WRITE)
 	f.store_string(texto)
 	f.close()
 

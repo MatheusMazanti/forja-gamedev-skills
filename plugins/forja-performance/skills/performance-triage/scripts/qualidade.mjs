@@ -41,20 +41,20 @@ function aparelho({ trabalho, comeco = 1, segundos = 600, hz = 60, alvo, ruido =
 }
 
 function testar() {
-  const exigir = (ok, caso) => { if (!ok) throw new Error(caso); }, conta = ({ nivel, trocas }) => `nível ${nivel}, trocas: ${trocas.map(([t, n]) => `${n} aos ${t.toFixed(1)} s`).join(', ') || 'nenhuma'}`;
+  const exigir = (ok, caso) => { if (!ok) throw new Error(caso); }, conta = ({ nivel, trocas }) => `nível ${nivel}, trocas: ${trocas.length}${trocas.slice(0, 4).map(([t, n]) => `, para ${n} aos ${t.toFixed(1)} s`).join('')}`;
   let r = aparelho({ trabalho: [5, 8, 12] }); const subiu = r.trocas[0]?.[0];
   exigir(r.nivel === 2 && r.trocas.length === 1 && subiu > 4 && subiu < 6, `aparelho forte sobe uma vez, depois de três medidas boas: ${conta(r)}`);
-  r = aparelho({ trabalho: [14, 30, 45], comeco: 2 }); const desceu = r.trocas.at(-1)?.[0];
-  exigir(r.nivel === 0 && r.trocas.length === 2 && desceu < 4, `aparelho fraco vai do nível 2 ao 0 em menos de 4 s: ${conta(r)}`);
   r = aparelho({ trabalho: [8, 14, 20] });
   exigir(r.nivel === 1 && r.trocas.length === 2, `aparelho do meio tenta subir uma vez, volta e fica, em 10 minutos: ${conta(r)}`);
+  r = aparelho({ trabalho: [14, 30, 45], comeco: 2 }); const desceu = r.trocas.at(-1)?.[0];
+  exigir(r.nivel === 0 && r.trocas.length === 2 && desceu < 4, `aparelho fraco vai do nível 2 ao 0 em menos de 4 s: ${conta(r)}`);
   r = aparelho({ trabalho: [8, 12, 14], atraso: (i, n) => n > 0 && i % 10 < 3 });
   exigir(r.nivel === 0, `com 3 quadros atrasados em cada 10, desce: ${conta(r)}`);
   r = aparelho({ trabalho: [90, 150, 400], comeco: 2, segundos: 20 });
   exigir(r.nivel === 0, `aparelho muito lento, a 2 quadros por segundo, também desce: ${conta(r)}`);
-  r = aparelho({ trabalho: [14, 16, 30], comeco: 2, compila: 300 });
+  r = aparelho({ trabalho: [14, 16, 30], comeco: 2, compila: 600 });
   exigir(r.nivel === 1, `o engasgo de compilar shader depois da troca não derruba mais um nível: ${conta(r)}`);
-  r = aparelho({ trabalho: [8, 12, 14], segundos: 60 }); const antes = r.trocas.length; r.a.quadro(600000); for (let i = 0; i < 400; i++) r.a.quadro(16.7);
+  r = aparelho({ trabalho: [8, 12, 14], segundos: 60 }); const antes = r.trocas.length; r.a.limpar(); for (let i = 0; i < 5; i++) r.a.quadro(16.7); r.a.quadro(600000); for (let i = 0; i < 400; i++) r.a.quadro(16.7);
   exigir(r.a.nivel === 2 && r.trocas.length === antes, 'dez minutos com a aba escondida não contam como lentidão');
   r = aparelho({ trabalho: [10, 14, 25], alvo: 30 });
   exigir(r.nivel === 2 && r.trocas.length === 1, `com alvo de 30 FPS, 33 ms por quadro está bom: ${conta(r)}`);

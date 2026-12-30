@@ -97,7 +97,10 @@ export function criarMundo(scene, { ruidos, folha }) {
     vertice: { common: 'uniform float tempo;', begin_vertex: /* glsl */`
       transformed.xz += .010 * position.y * vec2(sin(tempo * 1.3 + instanceMatrix[3].x), cos(tempo * 1.1 + instanceMatrix[3].z)); // o tronco balança
       transformed.xz += .015 * sin(tempo * 4. + position.xz * 3.) * min(1., position.y);                                         // a folha treme` },
-    fragmento: { normal_fragment_begin: 'normal = nonPerturbedNormal = normalize(vNormal);' }, // o three.js vira a normal no verso da carta, e metade da copa ficaria preta
+    fragmento: {
+      normal_fragment_begin: 'normal = nonPerturbedNormal = normalize(vNormal);', // o three.js vira a normal no verso da carta, e metade da copa ficaria preta
+      lights_physical_fragment: 'material.specularColor = material.specularColorBlended = vec3(0.); material.specularF90 = 0.;', // normal de costas para a câmera daria brilho rasante: folha creme
+    },
   });
 
   const perto = espalhar(150, 1500, (l) => {

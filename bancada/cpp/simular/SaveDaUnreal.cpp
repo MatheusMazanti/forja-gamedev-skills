@@ -170,6 +170,17 @@ CASO("a fase nova não abre: a partida de antes continua")
     CONFERE(LugarSalvo(Dois) == 7 && NoDisco(Dois)->Progresso.Moedas == 0);
 }
 
+CASO("trocar de partida duas vezes seguidas, e a segunda não abre: volta a que se jogava")
+{
+    Jogar(Dois); IrAte(7); GravarAteOFim();
+    Jogar(Um); IrAte(100); GravarAteOFim();
+    Partida->Comecar(TEXT("tres"), Praia);
+    Partida->Carregar(Dois); // mudou de ideia antes de a fase abrir
+    ViagemNaoSai();
+    IrAte(900); GravarAteOFim();
+    CONFERE(LugarSalvo(Um) == 900 && LugarSalvo(Dois) == 7 && !NoDisco(TEXT("tres")));
+}
+
 CASO("carregar com gravação em curso: abre depois dela, e nada passa de uma partida para a outra")
 {
     Jogar(Dois); IrAte(7); GravarAteOFim();
@@ -392,6 +403,17 @@ CASO("o celular manda o jogo para o fundo com um pedido na espera")
     IrAte(300); IrParaOFundo();
     TerminarTudo(); // o jogador voltou, e a fila continua
     CONFERE(LugarSalvo(Um) == 300);
+}
+
+CASO("o celular manda o jogo para o fundo no meio da troca de partida")
+{
+    Jogar(Dois); IrAte(7); GravarAteOFim();
+    Jogar(Um); IrAte(100); GravarAteOFim();
+    Partida->Carregar(Dois);
+    IrAte(500); IrParaOFundo(); // a fase velha ainda está na tela, e o slot já é o outro
+    CONFERE(LugarSalvo(Dois) == 7 && LugarSalvo(Um) == 100);
+    Viajar();
+    CONFERE(Onde() == 7);
 }
 
 CASO("fechar o jogo no meio da gravação espera ela terminar")

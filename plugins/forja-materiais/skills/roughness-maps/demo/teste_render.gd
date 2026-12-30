@@ -15,6 +15,18 @@ func aplicar_roughness(material: StandardMaterial3D, mapa: Texture2D) -> void:
 	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN # o padrão é o vermelho, que no ORM guarda a oclusão
 # fim: roughness
 
+# trecho: agua-visivel
+# Poça que se vê também de perto. Na água, o material vira metal, e a cor passa a ser a força do reflexo em qualquer ângulo.
+# cor: a textura de cor, com cinza 0,68 na água (0,42 em linear). orm: roughness no verde; no azul, 1 na água e 0 no seco
+func clarear_agua(material: StandardMaterial3D, cor: Texture2D, orm: Texture2D) -> void:
+	aplicar_roughness(material, orm)
+	material.albedo_texture = cor
+	material.albedo_color = Color.WHITE # multiplica a textura
+	material.metallic = 1.0             # idem
+	material.metallic_texture = orm
+	material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+# fim: agua-visivel
+
 func asfalto(roughness: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.3, 0.3, 0.3)
@@ -63,6 +75,27 @@ func _initialize() -> void:
 	camera.position = Vector3(0, 8, 0) # de cima, o reflexo quase some
 	camera.rotation_degrees.x = -90
 	var de_cima := await fotografar(material)
+	# Fim de tarde, com o olhar a 40 graus do chão: o reflexo vem do alto escuro do céu.
+	var tarde := mundo.environment.sky.sky_material as ProceduralSkyMaterial
+	tarde.sky_top_color = Color(0.19, 0.26, 0.45)
+	tarde.sky_horizon_color = Color(1.0, 0.73, 0.58)
+	sol.rotation_degrees = Vector3(-9, 90, 0)
+	camera.position = Vector3(0, 2.2, 2)
+	camera.rotation_degrees.x = -40
+	for i in 12: # o céu refaz a luz ambiente aos poucos
+		await RenderingServer.frame_post_draw
+	material.albedo_color = Color(0.3, 0.3, 0.3)
+	var perto := await fotografar(material)
+	material.metallic_specular = 1.0 # o caminho errado: vale para o material inteiro
+	var tudo := await fotografar(material)
+	material.metallic_specular = 0.5
+	imagem.fill_rect(Rect2i(0, 0, 32, 4), Color(1.0, 0.06, 1.0))
+	var tinta := Image.create(64, 4, false, Image.FORMAT_RGB8)
+	tinta.fill(Color(0.3, 0.3, 0.3))
+	tinta.fill_rect(Rect2i(0, 0, 32, 4), Color(0.68, 0.68, 0.68))
+	clarear_agua(material, ImageTexture.create_from_image(tinta), ImageTexture.create_from_image(imagem))
+	var clara := await fotografar(material)
+	print("ao entardecer, a 40 graus: água ÷ asfalto %.2f; com metallic_specular em 1, %.2f, e o asfalto ×%.2f; com clarear_agua, %.2f, e o asfalto ×%.2f" % [perto.x / perto.y, tudo.x / tudo.y, tudo.y / perto.y, clara.x / clara.y, clara.y / perto.y])
 	print("água ÷ asfalto: %.2f antes, %.2f depois, %.2f visto de cima" % [antes.x / antes.y, depois.x / depois.y, de_cima.x / de_cima.y])
 	print("mapa ÷ material de roughness fixa: água %.3f, asfalto %.3f" % [depois.x / agua, depois.y / seco])
 	var falhas: Array[String] = []
@@ -70,5 +103,7 @@ func _initialize() -> void:
 		falhas.append("contra a luz, a água fica mais clara que o asfalto")
 	if absf(depois.x / agua - 1.0) > 0.03 or absf(depois.y / seco - 1.0) > 0.03:
 		falhas.append("cada parte fica com a roughness gravada no verde")
+	if perto.x / perto.y > 0.9 or clara.x / clara.y < 1.3 or absf(clara.y / perto.y - 1.0) > 0.03:
+		falhas.append("de perto, ao entardecer, a poça se destaca e o asfalto não muda")
 	print("OK" if falhas.is_empty() else "FALHOU: " + "; ".join(falhas))
 	quit(0 if falhas.is_empty() else 1)

@@ -10,6 +10,7 @@ namespace { constexpr int32 Intervalo = 30; } // s, no mínimo, entre dois autos
 bool FSlotsDaEngine::Existe(const FString& Slot) const { return UGameplayStatics::DoesSaveGameExist(Slot, Usuario); }
 bool FSlotsDaEngine::Ler(const FString& Slot, TArray<uint8>& Bytes) const { return UGameplayStatics::LoadDataFromSlot(Bytes, Slot, Usuario); }
 bool FSlotsDaEngine::Gravar(const FString& Slot, const TArray<uint8>& Bytes) { return UGameplayStatics::SaveDataToSlot(Bytes, Slot, Usuario); }
+bool FSlotsDaEngine::Apagar(const FString& Slot) { return UGameplayStatics::DeleteGameInSlot(Slot, Usuario); }
 
 void USaveDoJogo::Initialize(FSubsystemCollectionBase& Colecao)
 {
@@ -30,9 +31,11 @@ void USaveDoJogo::Deinitialize()
     Super::Deinitialize();
 }
 
+void USaveDoJogo::Recomecar() { Dados = Cast<UDadosDoSave>(UGameplayStatics::CreateSaveGameObject(UDadosDoSave::StaticClass())); }
+
 void USaveDoJogo::Abrir()
 {
-    Dados = Cast<UDadosDoSave>(UGameplayStatics::CreateSaveGameObject(UDadosDoSave::StaticClass()));
+    Recomecar();
     const FSaveLido Lido = Arquivo->Ler();
     if (Lido.Estado == EEstadoDoSave::Corrompido) { Avisar(NSLOCTEXT("Save", "Danificado", "O save e a cópia estão danificados.")); }
     if (Lido.Estado == EEstadoDoSave::VersaoNova) { bBloqueado = true; Avisar(NSLOCTEXT("Save", "VersaoNova", "Save de uma versão mais nova. Atualize o jogo para continuar.")); }
@@ -72,6 +75,15 @@ bool USaveDoJogo::GravarAgora()
     bAlterado = false;
     Terminar(UGameplayStatics::SaveGameToMemory(Dados, Foto) && Arquivo->Gravar(Foto));
     return !bAlterado;
+}
+
+bool USaveDoJogo::Apagar()
+{
+    if (Tarefa.IsValid()) { Terminar(Tarefa.GetResult()); } // a gravação em curso termina antes: depois, ela traria o save de volta
+    if (bBloqueado || !Arquivo->Apagar()) { Avisar(NSLOCTEXT("Save", "NaoApagou", "Não foi possível apagar o save.")); return false; }
+    Recomecar();
+    bAlterado = false;
+    return true;
 }
 
 // No celular, o sistema pode encerrar o jogo que está no fundo sem avisar. Esta é a última chance, e precisa terminar antes de a função voltar.

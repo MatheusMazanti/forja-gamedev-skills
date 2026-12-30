@@ -14,11 +14,18 @@ static func nova(semente: int) -> Jornada:
 func guardar() -> Dictionary:
 	return e.merged({"peleja": peleja.e})
 
+## Devolve null se o save é de outra montagem do jogo: falta um campo, ou ele cita carta, bicho ou jogada que não existe mais.
 static func abrir(salvo: Dictionary) -> Jornada:
+	var modelo := nova(0).guardar()
+	if not salvo.has_all(modelo.keys()) or not salvo.peleja is Dictionary or not salvo.peleja.has_all(modelo.peleja.keys()):
+		return null
 	var j := Jornada.new()
 	j.e = Peleja.inteiros(salvo.duplicate(true))
 	j.peleja = Peleja.aberta(j.e.peleja)
 	j.e.erase("peleja")
+	var bichos: Array = Peleja.dados.inimigos
+	if j.e.luta >= bichos.size() or j.peleja.e.jogada >= bichos[j.e.luta].jogadas.size() or not Peleja.dados.cartas.has_all(j.e.baralho + j.e.ofertas + j.peleja.e.cartas):
+		return null
 	return j
 
 func _lutar() -> void:

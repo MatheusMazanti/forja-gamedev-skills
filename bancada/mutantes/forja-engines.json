@@ -29,12 +29,12 @@
     "skill": "godot-workflow",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
-    "caso": "nome inventado passou no --check-only com os avisos ligados",
+    "caso": "o conferir.gd não acusou",
     "desfazer": [
       {
-        "arquivo": "demo/avisos.cfg",
-        "de": "unsafe_method_access=2",
-        "para": "unsafe_method_access=1"
+        "arquivo": "demo/conferir.gd",
+        "de": "if m and not existe(",
+        "para": "if m and false and not existe("
       }
     ]
   },
@@ -42,12 +42,12 @@
     "skill": "godot-workflow",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
-    "caso": "nome inventado passou no --check-only com os avisos ligados",
+    "caso": "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#",
     "desfazer": [
       {
-        "arquivo": "demo/avisos.cfg",
-        "de": "unsafe_property_access=2",
-        "para": "unsafe_property_access=1"
+        "arquivo": "demo/conferir.gd",
+        "de": "if m and not existe(m.get_string(2), m.get_string(3), m.get_string(1) == \"method\"):",
+        "para": "if m:"
       }
     ]
   },
@@ -4186,6 +4186,175 @@
         "arquivo": "scripts/conferir_csharp.py",
         "de": "uids.get(atributo(cabecalho, \"uid\")) or escrito",
         "para": "escrito"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o conferir.gd não acusou",
+    "desfazer": [
+      {
+        "arquivo": "demo/conferir.gd",
+        "de": "ResourceLoader.CACHE_MODE_IGNORE",
+        "para": "ResourceLoader.CACHE_MODE_REUSE"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o conferir.gd não acusou",
+    "desfazer": [
+      {
+        "arquivo": "demo/conferir.gd",
+        "de": "\tawait process_frame # o compilador só lê as opções novas no quadro seguinte\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o conferir.gd rodou sem o --import e não avisou",
+    "desfazer": [
+      {
+        "arquivo": "demo/conferir.gd",
+        "de": "if c not in registradas:",
+        "para": "if false:"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o conferir.gd acusou o que está certo ou fica de fora",
+    "desfazer": [
+      {
+        "arquivo": "demo/conferir.gd",
+        "de": "if not FileAccess.file_exists(pasta.path_join(d).path_join(\".gdignore\")):",
+        "para": "if true:"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o conferir.gd achou problema e não saiu com 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/conferir.gd",
+        "de": "quit(1 if achados else 0)",
+        "para": "quit()"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o rodar.gd errou o resultado de um teste",
+    "desfazer": [
+      {
+        "arquivo": "demo/rodar.gd",
+        "de": "quit(1 if vigia.erros or faltam else 0)",
+        "para": "quit()"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o rodar.gd errou o resultado de um teste",
+    "desfazer": [
+      {
+        "arquivo": "demo/rodar.gd",
+        "de": "erros += int(tipo != ERROR_TYPE_WARNING)",
+        "para": "erros += int(tipo > 9)"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o rodar.gd errou o resultado de um teste",
+    "desfazer": [
+      {
+        "arquivo": "demo/rodar.gd",
+        "de": "await teste.testar()",
+        "para": "teste.testar()"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o rodar.gd errou o resultado de um teste",
+    "desfazer": [
+      {
+        "arquivo": "demo/rodar.gd",
+        "de": "\t\tpush_error(\"diga os testes depois de --\")\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o rodar.gd saiu com som tocando",
+    "desfazer": [
+      {
+        "arquivo": "demo/rodar.gd",
+        "de": "\tOS.delay_msec(200)",
+        "para": "\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o rodar.gd errou o resultado de um teste",
+    "desfazer": [
+      {
+        "arquivo": "demo/exemplo_carta.gd",
+        "de": "if dano != 3:",
+        "para": "if dano == 3:"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "bancada",
+    "arquivo": "/bancada/testes/godot-avisos.test.mjs",
+    "caso": "o pacote exportado leva imagem solta e teste, e o filtro de export_presets.cfg tira o que ele lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/export_presets.cfg",
+        "de": "exclude_filter=\"testes/*, capturas/*\"",
+        "para": "exclude_filter=\"\""
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "bancada",
+    "arquivo": "/bancada/testes/godot-avisos.test.mjs",
+    "caso": "o pacote exportado leva imagem solta e teste, e o filtro de export_presets.cfg tira o que ele lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/export_presets.cfg",
+        "de": "include_filter=\"*.txt\"",
+        "para": "include_filter=\"\""
       }
     ]
   }

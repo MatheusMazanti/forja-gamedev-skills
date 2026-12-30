@@ -40,6 +40,7 @@ using System.Linq;
             partes.AddRange(new[] { b.id, b.tipo, b.lado });
             partes.AddRange(b.numeros.Select(n => $"{n}"));
             partes.AddRange(b.montes.Select(m => string.Join(",", m.cartas)));
+            if (b.intencao.tem) partes.AddRange(new[] { $"{b.intencao.plano}", b.intencao.acao, b.intencao.alvo });
         }
         uint h = 2166136261;
         foreach (char letra in string.Join("|", partes)) h = unchecked((h ^ letra) * 16777619);

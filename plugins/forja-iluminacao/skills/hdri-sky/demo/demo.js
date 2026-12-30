@@ -22,6 +22,25 @@ export function direcaoDoSol(THREE, textura) {
 }
 // fim: direcao
 
+// trecho: ceu
+/** Céu equiretangular HDR sem arquivo nenhum: degradê, halo e disco do sol. direcao aponta da cena para o sol; as cores são lineares e podem passar de 1. */
+export function ceuPorCodigo(THREE, { direcao = [0.55, 0.16, -0.8], topo = [0.16, 0.22, 0.5], horizonte = [1.5, 0.75, 0.4], chao = [0.35, 0.33, 0.4], corSol = [1, 0.62, 0.32], sol = 60, w = 512, h = 256, tipo = THREE.HalfFloatType } = {}) {
+  const paraOSol = new THREE.Vector3(...direcao).normalize(), v = new THREE.Vector3(), px = new Float32Array(w * h * 4).fill(1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const giro = ((x + 0.5) / w - 0.5) * 2 * Math.PI, alto = ((y + 0.5) / h - 0.5) * Math.PI; // o meio da imagem é +X, e a linha de baixo vem primeiro
+    v.set(Math.cos(alto) * Math.cos(giro), Math.sin(alto), Math.cos(alto) * Math.sin(giro));
+    const perto = Math.max(0, v.dot(paraOSol)), subida = Math.sqrt(Math.max(0, v.y)); // a raiz junta o degradê perto do horizonte
+    const brilho = 0.8 * perto ** 24 + sol * THREE.MathUtils.clamp((perto - 0.9965) / 0.0025, 0, 1); // halo largo mais o disco
+    for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = (v.y < 0 ? chao[k] : THREE.MathUtils.lerp(horizonte[k], topo[k], subida)) + corSol[k] * brilho;
+  }
+  const dados = tipo === THREE.HalfFloatType ? new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x))) : px;
+  const ceu = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, tipo);
+  ceu.magFilter = ceu.minFilter = THREE.LinearFilter;
+  ceu.mapping = THREE.EquirectangularReflectionMapping; ceu.needsUpdate = true;
+  return ceu;
+}
+// fim: ceu
+
 export function setup({ THREE, scene, camera, renderer, rng, util }) {
   renderer.toneMapping = THREE.AgXToneMapping;
   scene.background = new THREE.Color(0x9ec3dc);
@@ -37,8 +56,8 @@ export function setup({ THREE, scene, camera, renderer, rng, util }) {
   return { ambiente, luz };
 }
 
-export function apply({ THREE, scene, util }, { ambiente, luz }) {
-  const ceu = util.ceuHDR({ direcao: SOL, sol: 300, topo: [0.16, 0.22, 0.5], horizonte: [1.5, 0.75, 0.4], chao: [0.35, 0.33, 0.4], corSol: [1, 0.62, 0.32], w: 512, h: 256 });
+export function apply({ THREE, scene }, { ambiente, luz }) {
+  const ceu = ceuPorCodigo(THREE, { direcao: SOL, sol: 300, tipo: THREE.FloatType }); // faz o papel do arquivo .hdr
   ceu.mapping = THREE.UVMapping;                        // como sai do HDRLoader
   // trecho: uso
   ceu.mapping = THREE.EquirectangularReflectionMapping; // sem isto a imagem vira papel de parede plano
@@ -61,20 +80,22 @@ function arquivoHDR({ data, width: w, height: h }) {
 }
 
 // Aponta uma câmera para onde a luz vem e mede a quantos graus do centro está o sol que aparece no céu.
-export async function measure({ THREE, scene, renderer, util, addon }, { luz }) {
+export async function measure({ THREE, scene, camera, renderer, addon }, { luz }) {
   const n = 256, abertura = 40, alvo = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), px = new Float32Array(n * n * 4);
-  const cam = new THREE.PerspectiveCamera(abertura, 1, 0.1, 1); cam.position.set(0, 100, 0); cam.lookAt(luz.position.clone().add(cam.position));
-  renderer.setRenderTarget(alvo); renderer.render(scene, cam); renderer.setRenderTarget(null);
-  renderer.readRenderTargetPixels(alvo, 0, 0, n, n, px); alvo.dispose();
-  let sx = 0, sy = 0, s = 0;
-  for (let i = 0; i < n * n; i++) if (px[i * 4] > 50) { sx += i % n; sy += Math.floor(i / n); s++; } // só o disco do sol passa de 50
-  const desvio = Math.hypot(sx / s - (n - 1) / 2, sy / s - (n - 1) / 2) / (n / 2) * Math.tan(abertura / 2 * Math.PI / 180);
+  const cam = new THREE.PerspectiveCamera(abertura, 1, 0.1, 1); cam.position.set(0, 100, 0);
+  const procurarOSol = (paraOnde) => { // graus entre a direção dada e o disco que aparece no céu, ou null se ele não aparece
+    cam.lookAt(new THREE.Vector3(...paraOnde).add(cam.position)); renderer.setRenderTarget(alvo); renderer.render(scene, cam); renderer.setRenderTarget(null);
+    renderer.readRenderTargetPixels(alvo, 0, 0, n, n, px);
+    let sx = 0, sy = 0, s = 0;
+    for (let i = 0; i < n * n; i++) if (px[i * 4] > 50) { sx += i % n; sy += Math.floor(i / n); s++; } // só o disco do sol passa de 50
+    return s ? Math.atan(Math.hypot(sx / s - (n - 1) / 2, sy / s - (n - 1) / 2) / (n / 2) * Math.tan(abertura / 2 * Math.PI / 180)) * 180 / Math.PI : null;
+  }, desvioDoSol = procurarOSol(luz.position);
   // O mesmo sol, agora com um brilho forte na água, 27° abaixo dele. A média dos dois apontaria para o vazio no meio.
-  const ceu = util.ceuHDR({ direcao: SOL, sol: 300 }), agua = util.ceuHDR({ direcao: [0.55, -0.3, -0.8], sol: 200 });
+  const comSol = (direcao, sol) => ceuPorCodigo(THREE, { direcao, sol, w: 256, h: 128, tipo: THREE.FloatType }), ceu = comSol(SOL, 300), agua = comSol([0.55, -0.3, -0.8], 200);
   ceu.image.data.forEach((v, i, d) => { d[i] = v + agua.image.data[i]; });
   const comBrilho = direcaoDoSol(THREE, ceu).angleTo(new THREE.Vector3(...SOL).normalize()) * 180 / Math.PI;
   // Um sol na borda da imagem fica metade em cada lado dela.
-  const naBorda = [-1, 0.16, 0.001], desvioNaBorda = direcaoDoSol(THREE, util.ceuHDR({ direcao: naBorda, sol: 300 })).angleTo(new THREE.Vector3(...naBorda).normalize()) * 180 / Math.PI;
+  const naBorda = [-1, 0.16, 0.001], desvioNaBorda = direcaoDoSol(THREE, comSol(naBorda, 300)).angleTo(new THREE.Vector3(...naBorda).normalize()) * 180 / Math.PI;
   // Esfera cinza fosca, com o sol à direita da tela. De cada lado, a cor com a luz direcional ligada e desligada.
   const paraOSol = luz.position.clone().normalize(), outros = scene.children.filter((o) => !o.isLight && o.visible); outros.forEach((o) => { o.visible = false; });
   const esfera = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 1 })), frente = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
@@ -89,12 +110,30 @@ export async function measure({ THREE, scene, renderer, util, addon }, { luz }) 
   const { HDRLoader } = await addon('loaders/HDRLoader.js'), url = URL.createObjectURL(new Blob(arquivoHDR(ceu.image)));
   const doArquivo = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(url), semTipo = await new HDRLoader().loadAsync(url);
   const erro = (t) => direcaoDoSol(THREE, t).angleTo(new THREE.Vector3(...SOL).normalize()) * 180 / Math.PI;
-  return { quente: quente[0] / quente[2], frio: frio[0] / frio[2], escuro: escuro[0], volume: claro[0] / escuro[0], desvioDoArquivo: erro(doArquivo), desvioEmHalf: erro(semTipo), desvioDoSol: s ? Math.atan(desvio) * 180 / Math.PI : null, desvioComBrilho: comBrilho, desvioNaBorda };
+  // O céu por código direto na cena, em half float, com a luz na mesma direção. Ele precisa ficar igual ao mesmo céu em float.
+  const guardado = [scene.background, scene.environment, luz.position.clone()], codigo = {};
+  if (scene.background.isTexture) {
+    // trecho: por-codigo
+    const direcao = [0.55, 0.16, -0.8];                       // da cena para o sol, 9° acima do horizonte
+    scene.background = scene.environment = ceuPorCodigo(THREE, { direcao });
+    luz.position.set(...direcao).multiplyScalar(30);          // a luz sai do mesmo lugar: não é preciso procurar o sol na imagem
+    // fim: por-codigo
+    const alvo3 = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), foto = () => { renderer.setRenderTarget(alvo3); renderer.render(scene, camera); renderer.setRenderTarget(null); const p = new Float32Array(n * n * 4); renderer.readRenderTargetPixels(alvo3, 0, 0, n, n, p); return p; };
+    codigo.desvioPorCodigo = procurarOSol(direcao); const meio = foto(), usados = [scene.background];
+    scene.background = scene.environment = ceuPorCodigo(THREE, { direcao, tipo: THREE.FloatType }); const inteiro = foto(); usados.push(scene.background);
+    codigo.difDoHalf = meio.reduce((m, v, i) => i % 4 === 3 ? m : Math.max(m, Math.abs(v - inteiro[i]) / Math.max(0.05, inteiro[i])), 0);
+    codigo.kbPorCodigo = usados[0].image.data.byteLength / 1024;
+    [scene.background, scene.environment] = guardado; luz.position.copy(guardado[2]); alvo3.dispose(); usados.forEach((t) => t.dispose());
+  }
+  alvo.dispose();
+  return { ...codigo, quente: quente[0] / quente[2], frio: frio[0] / frio[2], escuro: escuro[0], volume: claro[0] / escuro[0], desvioDoArquivo: erro(doArquivo), desvioEmHalf: erro(semTipo), desvioDoSol, desvioComBrilho: comBrilho, desvioNaBorda };
 }
 
 export function check({ antes, depois, dif }) {
   return [
     { nome: 'a luz vem do sol que aparece no céu', ok: depois.desvioDoSol !== null && depois.desvioDoSol < 1, detalhe: depois.desvioDoSol === null ? 'o sol não está onde a luz aponta' : `${depois.desvioDoSol.toFixed(2)}° de desvio` },
+    { nome: 'o céu por código põe o sol na direção pedida', ok: depois.desvioPorCodigo != null && depois.desvioPorCodigo < 0.5, detalhe: `${depois.desvioPorCodigo?.toFixed(2)}° de desvio` },
+    { nome: 'em half float, o céu por código dá a mesma imagem', ok: depois.difDoHalf < 0.02, detalhe: `${(depois.difDoHalf * 100).toFixed(1)}% de diferença no pior pixel, com ${depois.kbPorCodigo} KB` },
     { nome: 'um brilho forte na água não desvia o sol', ok: depois.desvioComBrilho < 1, detalhe: `${depois.desvioComBrilho.toFixed(2)}° de desvio` },
     { nome: 'o sol partido na emenda da imagem é achado inteiro', ok: depois.desvioNaBorda < 0.5, detalhe: `${depois.desvioNaBorda.toFixed(2)}° de desvio` },
     { nome: 'o sol também é achado em arquivo .hdr', ok: depois.desvioDoArquivo < 1 && depois.desvioEmHalf > 5, detalhe: `${depois.desvioDoArquivo.toFixed(2)}° de desvio em FloatType e ${depois.desvioEmHalf.toFixed(0)}° no padrão, half float` },

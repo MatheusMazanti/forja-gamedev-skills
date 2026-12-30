@@ -15,6 +15,7 @@ namespace
         TMap<FString, TArray<uint8>> Slots;
         int32 CortarEm = -1;   // guarda só estes bytes e diz que deu certo, como um disco cheio que não reclama
         bool bRecusar = false;
+        int32 ApagaAte = 9;    // depois de apagar tantos slots, o jogo morre
         virtual bool Existe(const FString& Slot) const override { return Slots.Contains(Slot); }
         virtual bool Ler(const FString& Slot, TArray<uint8>& Bytes) const override { const TArray<uint8>* P = Slots.Find(Slot); if (P) { Bytes = *P; } return P != nullptr; }
         virtual bool Gravar(const FString& Slot, const TArray<uint8>& Bytes) override
@@ -25,6 +26,7 @@ namespace
             Slots.Add(Slot, Parte);
             return true;
         }
+        virtual bool Apagar(const FString& Slot) override { return ApagaAte-- > 0 && Slots.Remove(Slot) > 0; }
     };
 
     TArray<uint8> BytesDeMoedas(uint8 N) { return {N, 1, 2, 3}; }
@@ -69,6 +71,26 @@ bool FJogoMortoTeste::RunTest(const FString& Parameters)
     FDiscoDeTeste D = Antes; D.bRecusar = true;
     TestFalse(TEXT("falhou calado"), GravarMoedas(D, 30));
     TestEqual(TEXT("a gravação recusada mexeu no save anterior"), MoedasLidas(D), 20);
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FApagarOSaveTeste, "Forja.Save.Apagar", SinaisDoSave)
+bool FApagarOSaveTeste::RunTest(const FString& Parameters)
+{
+    for (uint8 Quantos = 1; Quantos <= 3; Quantos++) // o save de agora ora está em um slot, ora no outro
+    {
+        FDiscoDeTeste D;
+        for (uint8 N = 1; N <= Quantos; N++) { GravarMoedas(D, N); }
+        FDiscoDeTeste Morto = D; Morto.ApagaAte = Quantos == 1 ? 0 : 1;
+        TestFalse(TEXT("disse que apagou, e sobrou um slot"), FArquivoDoSave(Morto, TEXT("save"), VersaoDoJogo).Apagar());
+        TestEqual(TEXT("o jogo morreu no meio de apagar, e abriu o save antigo"), MoedasLidas(Morto), int32(Quantos));
+        TestTrue(TEXT("não apagou"), FArquivoDoSave(D, TEXT("save"), VersaoDoJogo).Apagar());
+        TestTrue(TEXT("o save apagado voltou pelo outro slot"), EstadoDoDisco(D) == EEstadoDoSave::NaoExiste && D.Slots.Num() == 0);
+        TestTrue(TEXT("depois de apagar, não gravou a partida nova"), GravarMoedas(D, 9) && MoedasLidas(D) == 9);
+    }
+    FDiscoDeTeste D; GravarMoedas(D, 200, 4);
+    TestFalse(TEXT("apagou um save de versão mais nova"), FArquivoDoSave(D, TEXT("save"), VersaoDoJogo).Apagar());
+    TestEqual(TEXT("apagou um save de versão mais nova"), D.Slots.Num(), 1);
     return !HasAnyErrors();
 }
 

@@ -128,8 +128,66 @@ func _initialize() -> void:
 	print("sem derrapagem: %d pixels" % parado.acesos)
 	conferir("sem derrapagem, nada é emitido", parado.acesos == 0)
 
+	await andando()
 	await em_2d()
 	encerrar()
+
+## O jato a 100 km/h, visto de cima. Devolve onde o rastro começa e acaba, em metros a partir do ponto em que parou de soltar, e a parte dele sem partícula nenhuma.
+func correr(acompanha: bool, so_o_fim := false) -> Dictionary:
+	const V := 100.0 / 3.6
+	var p := Spray.criar(1.0)
+	p.process_material.gravity = Vector3.ZERO # parada no ar: o que se vê é onde cada uma nasceu
+	p.process_material.initial_velocity_min = 0.0
+	p.process_material.initial_velocity_max = 0.0
+	p.draw_pass_1.size = Vector2(0.25, 0.25)
+	if not acompanha and not so_o_fim:
+		p.visibility_aabb = AABB(Vector3.ONE * -60, Vector3.ONE * 120) # para comparar só os tufos
+	root.add_child(p)
+	var t := 0.0
+	while t < 1.4:
+		await process_frame
+		var dt := p.get_process_delta_time()
+		p.position.z -= V * dt
+		t += dt
+		if acompanha:
+			Spray.acompanhar(p, 1.0 if t < 1.1 else 0.0, Vector3(0, 0, -V))
+		elif t >= 1.1:
+			p.amount_ratio = 0.0
+		if t < 1.1:
+			camera.position.z = p.position.z + 8.0
+	p.speed_scale = 0.0
+	if so_o_fim: # só o fim do rastro, com o carro longe da tela
+		camera.position.z = p.position.z + 21.0
+	var foto := await fotografar()
+	p.queue_free()
+	var com: Array[int] = []
+	for x in foto.get_width(): # o rastro corre na horizontal da foto
+		for y in range(170, 190):
+			if foto.get_pixel(x, y).get_luminance() > 0.03:
+				com.append(x)
+				break
+	if com.is_empty():
+		return {comeca = INF, buracos = 1.0}
+	return {comeca = (com[0] - 320) * camera.size / 360.0 + 8.0, buracos = 1.0 - com.size() / float(com[-1] - com[0] + 1)}
+
+func andando() -> void:
+	for n in root.get_children():
+		if n != camera:
+			n.free()
+	camera.environment.background_color = Color.BLACK
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 11.25 # 32 pixels por metro
+	camera.basis = Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP) # de cima, com o +Z do mundo para a direita da foto
+	camera.position.y = 20.0
+	var certo := await correr(true)
+	var sem := await correr(false)
+	print("a 100 km/h, o rastro começa a %.1f m de onde parou de soltar e tem %.0f%% de buracos; sem acompanhar(), %.0f%%" % [certo.comeca, 100.0 * certo.buracos, 100.0 * sem.buracos])
+	conferir("com o carro andando, a neve fica onde nasceu", absf(certo.comeca) < 3.0)
+	conferir("a 100 km/h o rastro não vira tufos", certo.buracos < 0.35 and sem.buracos > 0.5)
+	var fim := await correr(true, true)
+	var fim_sem := await correr(false, true)
+	print("só o fim do rastro na tela: %s com acompanhar(), %s sem" % [fim.comeca < INF, fim_sem.comeca < INF])
+	conferir("o fim do rastro aparece com o carro fora da tela", fim.comeca < INF and fim_sem.comeca == INF)
 
 func em_2d() -> void: # as receitas de um jogo 2D, congeladas 0,1 s depois de cada acontecimento
 	for n in root.get_children():

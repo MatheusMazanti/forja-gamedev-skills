@@ -1,9 +1,9 @@
 ---
 name: performance-triage
-description: Descobre por que o jogo está lento antes de otimizar, separando CPU, GPU, memória, engasgos e tamanho de build, e aponta a técnica certa. Use sempre primeiro quando disserem "tá travando", "lag", "FPS baixo", "engasga", "esquenta o celular", "demora para carregar" ou "o build está enorme".
+description: Descobre por que o jogo está lento antes de otimizar, separando CPU, GPU, memória e build, e aponta a técnica certa. Use sempre primeiro quando disserem "tá travando", "lag", "FPS baixo", "engasga", "esquenta o celular", "demora para carregar", "build enorme" ou "ajustar a qualidade sozinho".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script, unity
+  forja-verificacao: script, godot, unity
 ---
 
 # Performance triage
@@ -60,15 +60,29 @@ metadata:
 
 Os limites de chamadas são pontos de partida; dependem do aparelho e do custo de cada uma.
 
+## Qualidade automática
+
+Otimizar serve ao aparelho que você tem na mão. Para os outros, principalmente em jogo aberto por link, o jogo mede o próprio tempo de quadro e troca o nível da imagem. Adivinhar pelo nome da placa erra; medir, não.
+
+1. **Faça de 2 a 4 níveis em uma tabela só.** Cada um muda, nesta ordem de ganho: densidade de pixels, passes de tela, mapa de sombra e quantidade de enfeite. O herói, o perigo e a cor da cena ficam iguais em todos.
+2. **Comece no meio;** no celular, no mais leve. Guarde o nível achado, e a próxima visita já começa nele.
+3. **Desça rápido.** A cada 1,5 s, se um quarto dos quadros passou de 1,25 vez o orçamento (20,8 ms a 60 FPS), desce um nível. A mediana não serve: com 30% dos quadros atrasados, ela ainda diz 16,7 ms.
+4. **Suba com cuidado.** Só depois de três medidas seguidas com 9 em cada 10 quadros até 1,11 vez o orçamento (18,5 ms). Com VSync a folga não aparece, então subir é uma tentativa.
+5. **Não oscile.** O nível que engasgou não volta nesta sessão. É essa linha que impede o vaivém.
+6. **Meça só com a partida andando,** e pule os quadros logo depois da troca, que compilam shader.
+7. **A escolha da pessoa vence.** Ponha nas opções "auto" e os níveis pelo nome.
+
+Os limites são pontos de partida. Medido em `scripts/qualidade.mjs`, com aparelhos simulados: o forte sobe aos 4,6 s, o fraco vai do nível 2 ao 0 em 3,4 s, e o que fica entre dois níveis faz duas trocas e para, em 10 minutos. O código está em `web.md` e `godot.md`, na tabela abaixo.
+
 ## Código
 
 Cada engine tem o jeito dela de gravar os tempos de quadro. O arquivo é o mesmo: um tempo em ms por linha, ou uma planilha com ele na primeira coluna numérica. Abra só o da sua:
 
 | Sua engine | Abra | Prova |
 |---|---|---|
-| Navegador, com three.js | [references/web.md](references/web.md) | executado |
+| Navegador, com three.js: gravador e qualidade automática | [references/web.md](references/web.md) | executado |
 | Unity: gravador que roda no celular, teste das metades automático e o que olhar no Profiler | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
-| Godot | [references/godot.md](references/godot.md) | não executado aqui; confirme na sua versão |
+| Godot: contadores, tempo de quadro e qualidade automática | [references/godot.md](references/godot.md) | executado |
 | Unreal | sem arquivo: `stat unit` mostra Game, Draw e GPU; o maior é o gargalo. Detalhe com Unreal Insights | não executado aqui; confirme na sua versão |
 
 ### Ler o arquivo com `quadros.py` (testado em `scripts/quadros.py --teste`)
@@ -84,8 +98,9 @@ Com VSync, os tempos vêm em múltiplos do intervalo do monitor (16,7 ms a 60 Hz
 - O relatório diz gargalo, número antes, número depois e aparelho.
 - O ganho aparece no p99, não só na média.
 - A imagem não piorou: compare capturas (`visual-regression`).
+- Com qualidade automática, trave o jogo de propósito por 3 s: a imagem desce. Tire a trava e jogue 1 minuto: ela não fica trocando.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs performance-triage` e `node bancada/csharp.mjs performance-triage`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs performance-triage`, `node bancada/godot.mjs performance-triage` e `node bancada/csharp.mjs performance-triage`.
 
 ## Armadilhas
 
@@ -93,8 +108,9 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Medir com ferramentas abertas ou em máquina de desenvolvimento.** O jogador não tem essa placa.
 - **Celular esquenta** e reduz a frequência depois de alguns minutos. Meça 10 minutos, não 10 segundos.
 - **Limite de quadros com cara de lentidão.** Tempo cravado em 33,3 ms o jogo inteiro pode ser só o limite de FPS, e aí nenhuma otimização muda nada. Confira o limite antes de cortar: a Unity começa em 30 no celular (não executado aqui; confirme na sua versão).
+- **Trocar de nível deixa sobra na placa.** O nível novo aparece mais rápido que o antigo some: confira a memória de vídeo depois de 4 trocas (`threejs-workflow` diz o que cada `dispose()` esquece).
 - **Copiar números de vídeo.** "16 para 60 FPS" vale para aquela cena e aquele aparelho.
 
 ## Skills vizinhas
 
-Todas as de `forja-performance` partem daqui. `automated-playtest` repete o caminho de medição a cada versão.
+Todas as de `forja-performance` partem daqui. `threejs-workflow` traz um jogo pronto com os três níveis e a troca automática ligados. `automated-playtest` repete o caminho de medição a cada versão.

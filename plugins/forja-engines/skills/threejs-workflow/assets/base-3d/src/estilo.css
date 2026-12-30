@@ -1,0 +1,21 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #2b2438; user-select: none; -webkit-user-select: none; }
+body { font: 600 clamp(16px, 3.2vmin, 26px) / 1.35 system-ui, sans-serif; color: #fff6ea; }
+
+/* Uma tela por vez: quem manda é body[data-tela]. As margens respeitam o recorte do celular. z-index: os botões de toque que você acrescentar ficam por baixo. */
+section { position: fixed; inset: 0; z-index: 1; display: none; justify-items: center; align-content: safe center; gap: 0.6em; overflow-y: auto; text-align: center; background: #1d173099;
+  padding: max(1em, env(safe-area-inset-top)) max(1em, env(safe-area-inset-right)) max(1em, env(safe-area-inset-bottom)) max(1em, env(safe-area-inset-left)); }
+[data-tela="carregando"] #carregando, [data-tela="titulo"] #titulo, [data-tela="pausa"] #pausa, [data-tela="fim"] #fim { display: grid; }
+
+button { min-width: 11em; min-height: 48px; padding: 0.4em 1em; border: 0; border-radius: 0.5em; background: #ffb65c; color: #1d1730; font: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+[role="switch"], .opcao { background: #473d63; color: #fff6ea; }
+[role="switch"]::after { content: ": não"; } [role="switch"][aria-checked="true"]::after { content: ": sim"; }
+
+#placar { position: fixed; z-index: 1; top: max(12px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right));
+  display: flex; justify-content: space-between; align-items: center; font-size: 1.6em; pointer-events: none; text-shadow: 0 2px 6px #1d1730; }
+#placar button { min-width: 48px; font-size: 0.6em; background: #473d63cc; color: #fff6ea; pointer-events: auto; }
+body:not([data-tela="jogo"]) #placar { display: none; }
+#dedo { position: fixed; width: 80px; height: 80px; margin: -40px; border: 2px solid #ffffff80; border-radius: 50%; pointer-events: none; }
+#dedo::after { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: #ffffffa0; transform: translate(var(--x), var(--y)); }
+.dedos { display: none; } @media (pointer: coarse) { .dedos { display: block; } .teclas { display: none; } }

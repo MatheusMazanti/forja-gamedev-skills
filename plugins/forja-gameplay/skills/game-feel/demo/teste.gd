@@ -56,6 +56,12 @@ func _initialize() -> void:
 		golpe.call(2)
 	exigir(onde.call().is_equal_approx(parado) and camera.offset == Vector2.ZERO and camera.rotation == 0.0, "a câmera não voltou para o lugar depois de 20 golpes")
 	exigir(golpe.call(2, 0.0).treme < 0.01, "com o tremor em 0 no menu, a câmera tremeu")
+	alvo.scale = Vector2(-0.5, 0.5) # sprite que o jogo já usa pela metade
+	forte = golpe.call(2)
+	exigir(absf(forte.baixo - 0.5 * 0.73) < 0.01, "o alvo com escala 0,5 não achatou a partir dela: %.2f" % forte.baixo)
+	exigir(alvo.scale == Vector2(-0.5, 0.5) and no._molas.is_empty(), "depois do golpe, o alvo não voltou para a escala que tinha: %s" % alvo.scale)
+	alvo.scale = Vector2(-1, 1)
+	forte = golpe.call(2)
 	camera.zoom = Vector2(2, 2)
 	exigir(absf(golpe.call(2).treme - forte.treme) < 0.1, "com zoom, o tremor na tela mudou de tamanho")
 
@@ -78,6 +84,13 @@ func _initialize() -> void:
 	print("em 1 s de verdade, o jogo andou %.3f s sem golpe e %.3f s com dois golpes fortes" % [livre, preso])
 	exigir(livre - preso > 0.07 and livre - preso < 0.17, "a pausa do golpe não segurou o jogo por 0,12 s, ou os golpes somaram")
 	exigir(Engine.time_scale == 1.0, "o tempo não voltou ao normal")
+	no.impacto(2, alvo) # o golpe que mata: a árvore pausa no meio dele
+	await process_frame
+	await process_frame
+	paused = true
+	await create_timer(0.4, true, false, true).timeout
+	exigir(Engine.time_scale == 1.0, "a árvore pausou no meio do golpe, e o menu ficou em câmera lenta")
+	paused = false
 	no.impacto(1, alvo)
 	alvo.free()
 	await process_frame

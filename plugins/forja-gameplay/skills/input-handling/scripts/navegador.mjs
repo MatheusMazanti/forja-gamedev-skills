@@ -23,13 +23,14 @@ function acharNavegador() {
 }
 
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
-/** Servidor de uma pasta. O endereço "/" devolve o html dado. */
+/** Servidor de uma pasta. O endereço "/" devolve o html dado; para mais de uma página, passe { '/': html, '/outra': html }. */
 export async function servir(raiz, html) {
+  const paginas = typeof html === 'string' ? { '/': html } : html;
   const servidor = createServer((q, r) => {
     const caminho = normalize(join(raiz, decodeURIComponent(q.url.split('?')[0])));
-    if (q.url === '/') return void r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
+    if (paginas[q.url]) return void r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(paginas[q.url]);
     if (!caminho.startsWith(raiz + sep) || !existsSync(caminho)) return void r.writeHead(404).end();
-    r.writeHead(200, { 'content-type': TIPOS[extname(caminho)] ?? 'application/octet-stream' }).end(readFileSync(caminho));
+    r.writeHead(200, { 'content-type': TIPOS[extname(caminho)] ?? 'application/octet-stream', 'access-control-allow-origin': '*' }).end(readFileSync(caminho));
   });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   return { url: `http://127.0.0.1:${servidor.address().port}/`, raiz, fechar: () => servidor.close() };
@@ -41,7 +42,7 @@ export async function abrir(url, { largura = 800, altura = 400 } = {}) {
   const perfil = mkdtempSync(join(tmpdir(), 'forja-navegador-'));
   const args = ['--headless', '--remote-debugging-pipe', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-gpu', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'];   // no Linux, o Chromium baixado não abre com o sandbox em muita máquina. Abra só o seu jogo
   const chrome = spawn(acharNavegador(), args, { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] }), [, , , vai, vem] = chrome.stdio;
-  const esperas = new Map(), erros = []; let n = 0, resto = '', sessao, carregou;
+  const esperas = new Map(), erros = [], avisos = []; let n = 0, dentro = null, resto = '', sessao, principal, carregou;
   process.on('exit', () => chrome.kill('SIGKILL'));                    // o teste caiu no meio: não deixa um Chromium para trás
   vai.on('error', () => {});                                            // o navegador fechou antes da resposta: quem espera recebe o erro abaixo
   for (const fim of ['exit', 'error']) chrome.on(fim, () => { for (const [, falhar] of esperas.values()) falhar(new Error(`o navegador fechou, ou não abriu: ${chrome.spawnfile}`)); });
@@ -50,26 +51,32 @@ export async function abrir(url, { largura = 800, altura = 400 } = {}) {
     for (const m of partes.map((x) => JSON.parse(x))) {
       if (m.id) { const [ok, falhar] = esperas.get(m.id); esperas.delete(m.id); if (m.error) falhar(new Error(m.error.message)); else ok(m.result); }
       if (m.method === 'Page.loadEventFired') carregou();
+      if (m.method === 'Log.entryAdded') avisos.push(m.params.entry.text);   // o que o próprio navegador escreve no console
+      if (m.method === 'Target.attachedToTarget' && sessao) for (const x of ['Runtime.enable', 'Log.enable', 'Runtime.runIfWaitingForDebugger']) pedir(x, {}, m.params.sessionId).catch(() => {});   // o <iframe> que o Chrome põe em outro processo
+      if (m.method === 'Runtime.executionContextCreated' && m.params.context.auxData.frameId !== principal) dentro = [m.params.context.id, m.sessionId];
       if (m.method === 'Runtime.exceptionThrown') erros.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
     }
   });
-  const pedir = (method, params = {}) => new Promise((ok, falhar) => { esperas.set(++n, [ok, falhar]); vai.write(`${JSON.stringify({ id: n, method, params, sessionId: sessao })}\0`); });
+  const pedir = (method, params = {}, sessionId = sessao) => new Promise((ok, falhar) => { esperas.set(++n, [ok, falhar]); vai.write(`${JSON.stringify({ id: n, method, params, sessionId })}\0`); });
   const { targetId } = await pedir('Target.createTarget', { url: 'about:blank' });
-  sessao = (await pedir('Target.attachToTarget', { targetId, flatten: true })).sessionId;
-  for (const x of ['Page', 'Runtime', 'Profiler']) await pedir(`${x}.enable`);
+  sessao = (await pedir('Target.attachToTarget', { targetId, flatten: true })).sessionId; principal = targetId;
+  for (const x of ['Page', 'Runtime', 'Log', 'Profiler']) await pedir(`${x}.enable`);
+  await pedir('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
   await pedir('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
 
   const p = {
-    erros, pedir,
+    erros, avisos, pedir,
     /** Gira ou muda o tamanho da tela, com a página aberta. */
     tela: (width, height) => pedir('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true, screenOrientation: width > height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 } }),
-    async ler(codigo) {
-      const r = await pedir('Runtime.evaluate', { expression: codigo, awaitPromise: true, returnByValue: true });
+    async ler(codigo, [contextId, sessionId] = []) {
+      const r = await pedir('Runtime.evaluate', { expression: codigo, awaitPromise: true, returnByValue: true, contextId }, sessionId);
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
       return r.result.value;
     },
     /** Espera a condição valer na página. Devolve false se não aconteceu em `ms`. */
-    ate: (condicao, ms = 5000) => p.ler(`new Promise((ok) => { const fim = performance.now() + ${ms}; (function ver() { if (${condicao}) ok(true); else if (performance.now() > fim) ok(false); else requestAnimationFrame(ver); })(); })`),
+    ate: (condicao, ms = 5000, onde = []) => p.ler(`new Promise((ok) => { const fim = performance.now() + ${ms}; (function ver() { if (${condicao}) ok(true); else if (performance.now() > fim) ok(false); else requestAnimationFrame(ver); })(); })`, onde),
+    /** ler e ate dentro do <iframe> da página, como o quadro de um portal. */
+    quadro: { ler: (codigo) => p.ler(codigo, dentro), ate: (condicao, ms) => p.ate(condicao, ms, dentro) },
     async descer(code, repetida = false) { const [key, windowsVirtualKeyCode, text] = TECLAS[code] ?? [code.slice(3).toLowerCase(), code.charCodeAt(3), code.slice(3).toLowerCase()]; await pedir('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', code, key, text, windowsVirtualKeyCode, autoRepeat: repetida }); },
     async subir(code) { const [key, windowsVirtualKeyCode] = TECLAS[code] ?? [code.slice(3).toLowerCase(), code.charCodeAt(3)]; await pedir('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode }); },
     async tecla(code) { await p.descer(code); await p.subir(code); },

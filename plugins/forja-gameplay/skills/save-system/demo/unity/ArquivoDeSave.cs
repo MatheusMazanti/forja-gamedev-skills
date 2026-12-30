@@ -49,6 +49,17 @@ public class ArquivoDeSave
         }
     }
 
+    /// Apaga o save e a cópia. Só com o principal apagado, Ler() abre a cópia, e a partida perdida volta. A foto que ainda estava a caminho do disco é ignorada pela "ordem".
+    public void Apagar(long ordem)
+    {
+        lock (trava)
+        {
+            if (Ler().Estado == EstadoDoSave.VersaoNova) throw new InvalidOperationException("Este save é de uma versão mais nova do jogo, e não foi apagado.");
+            ultimaOrdem = ordem;
+            foreach (string parte in new[] { temporario, copia, caminho }) Remover(parte); // o principal por último: se o jogo morre no meio, sobra o save de agora, e não o antigo
+        }
+    }
+
     public SaveLido Ler()
     {
         lock (trava)
@@ -72,6 +83,8 @@ public class ArquivoDeSave
             f.Flush(true); // true leva ao disco antes da troca; sem isso, uma queda de energia deixa um arquivo vazio com o nome certo
         }
     }
+
+    protected virtual void Remover(string arquivo) { if (File.Exists(arquivo)) File.Delete(arquivo); }
 
     SaveLido LerUm(string arquivo)
     {

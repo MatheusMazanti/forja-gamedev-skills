@@ -4,6 +4,7 @@ extends Node
 const ARQUIVO := "user://peleja.save"
 var jornada: Jornada
 var _luta: Luta
+var _avisou := false # que não deu para salvar
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false # quem fecha a janela passa por _sair()
@@ -39,18 +40,19 @@ func capa() -> void:
 	Som.andamento(1.0)
 	var t := Capa.new()
 	var salvo := Salvar.ler(ARQUIVO)
-	var no_meio: bool = salvo.estado == Salvar.Estado.PRONTO and salvo.dados.fase in ["luta", "premio"]
+	var guardada: Jornada = Jornada.abrir(salvo.dados) if salvo.estado == Salvar.Estado.PRONTO else null
+	var no_meio: bool = guardada != null and guardada.e.fase in ["luta", "premio"]
 	if no_meio:
 		t.botao("CONTINUAR", func():
-			jornada = Jornada.abrir(salvo.dados)
+			jornada = guardada
 			lutar())
 	t.botao("NOVA", _perguntar if no_meio else nova)
 	t.botao("OPCOES", opcoes)
 	if not OS.has_feature("web") and not OS.has_feature("mobile"):
 		t.botao("SAIR", _sair)
 	Telas.abrir(t, Telas.FIXA)
-	if salvo.estado in [Salvar.Estado.CORROMPIDO, Salvar.Estado.VERSAO_NOVA]:
-		var m := TelaMenu.new()
+	if salvo.estado != Salvar.Estado.NAO_EXISTE and guardada == null:
+		var m := TelaMenu.new("", 0.9)
 		m.texto("SAVE_NOVO" if salvo.estado == Salvar.Estado.VERSAO_NOVA else "SAVE_RUIM", 24)
 		m.botao("VOLTAR", Telas.voltar)
 		Telas.abrir(m, Telas.SOBRE)
@@ -116,7 +118,7 @@ func fim() -> void:
 	Som.toca("vitoria" if venceu else "derrota")
 	var t := TelaMenu.new("", 0.86)
 	t.texto("VITORIA" if venceu else "DERROTA", 25)
-	t.traduzir(t.texto("RIMAS_FEITAS", 17), {"n": jornada.e.rimas, "t": jornada.e.turnos}, jornada.e.rimas)
+	t.traduzir(t.texto("RIMAS_FEITAS", 17), {"n": jornada.e.rimas, "t": jornada.e.turnos})
 	t.botao("DE_NOVO", nova)
 	t.botao("INICIO", capa)
 	Telas.abrir(t, Telas.SOBRE | Telas.FIXA)
@@ -142,5 +144,7 @@ func opcoes() -> void:
 # ---- save ----
 
 func salvar() -> void:
-	if Salvar.gravar(ARQUIVO, jornada.guardar()) != OK:
-		_luta.dizer("SAVE_FALHOU") # nunca falhe calado: a pessoa fecha achando que salvou
+	var falhou := Salvar.gravar(ARQUIVO, jornada.guardar()) != OK
+	if falhou and not _avisou: # nunca falhe calado: a pessoa fecha achando que salvou. Mas uma vez basta
+		_luta.dizer("SAVE_FALHOU", Tema.SANGUE, 4.0)
+	_avisou = falhou

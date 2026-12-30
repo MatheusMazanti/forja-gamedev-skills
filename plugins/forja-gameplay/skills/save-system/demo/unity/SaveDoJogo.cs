@@ -71,6 +71,17 @@ public sealed class SaveDoJogo : MonoBehaviour
         return erro == null;
     }
 
+    /// A corrida acabou, ou o jogador pediu para recomeçar. Devolve false se o save continua no disco.
+    public bool Apagar()
+    {
+        if (arquivo == null || bloqueado) return false;
+        try { arquivo.Apagar(++ordem); } // a gravação em curso termina antes, e a que chegar depois é ignorada
+        catch (Exception e) { Debug.LogException(e); avisar.Invoke("Não foi possível apagar o save."); return false; }
+        Dados = new DadosDoJogo();
+        alterado = false;
+        return true;
+    }
+
     async void GravarEmSegundoPlano()
     {
         emSegundoPlano = true;

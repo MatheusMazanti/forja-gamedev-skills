@@ -14,7 +14,7 @@ public sealed class Adversario
     /// O melhor comando de quem tem a vez. Olha 2 jogadas do próprio turno, pela média dos resultados, e supõe que o adversário escolhe a pior reação.
     /// O limite é em jogadas testadas, e não em tempo: com relógio, a mesma partida daria outra em um aparelho lento.
     public static ComandoDeTurno Pensar(Mesa mesa, int fundo = 2, int largura = 6, int folego = 4000)
-        => new Adversario(mesa.SemSegredo(mesa.LadoDaVez), mesa.LadoDaVez, largura, folego).Melhor(fundo).cmd;
+        => mesa.Anunciado() ?? new Adversario(mesa.SemSegredo(mesa.LadoDaVez), mesa.LadoDaVez, largura, folego).Melhor(fundo).cmd; // quem mostrou a intenção faz o que mostrou
 
     (ComandoDeTurno cmd, double nota) Melhor(int resta)
     {

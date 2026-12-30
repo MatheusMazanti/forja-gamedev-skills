@@ -13,6 +13,7 @@ export function brancoMaisClaro({ THREE, renderer, scene, camera }) {
     if (!o.material) return;
     const { lightMap = null, lightMapIntensity = 1 } = [o.material].flat()[0];
     pintados.push([o, o.material]); o.material = new THREE.MeshStandardMaterial({ roughness: 1, lightMap, lightMapIntensity });
+    o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, 1.);'); }; // mede sem o teto de limitarBrilho
   });
   renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null);
   renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); alvo.dispose();
@@ -32,6 +33,15 @@ export function acender(m, limite) {
   m.emissiveIntensity = 1.2 * limite / Math.max(l, minimo);
 }
 // fim: medida
+
+// trecho: teto
+/** Teto de brilho em todo material do three.js, 4 vezes o threshold: acima de qualquer letreiro de acender(), abaixo do sol refletido em verniz, metal ou água, que passa de 10 mil. */
+export function limitarBrilho({ THREE, scene }, limite) {
+  const { ShaderChunk } = THREE, linha = `gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(${(4 * limite).toFixed(2)}));`;
+  ShaderChunk.opaque_fragment = `${ShaderChunk.opaque_fragment.split('// teto')[0]}// teto\n${linha}\n`; // entra antes de gravar no buffer; chamar de novo só troca o número
+  scene.traverse((o) => { for (const m of [o.material].flat()) m?.dispose(); }); // quem já foi desenhado guarda o shader antigo: assim ele compila de novo
+}
+// fim: teto
 
 export function setup({ THREE, scene, camera, renderer, rng }) {
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -65,6 +75,7 @@ export async function apply(ctx, estado) {
   // trecho: uso
   const limite = limiteDoBloom(ctx);
   for (const m of letreiros) acender(m, limite);
+  limitarBrilho(ctx, limite); // depois de medir, e outra vez se a força do sol mudar
 
   const composer = new EffectComposer(renderer); // alvos internos já são half float e guardam valores acima de 1
   composer.addPass(new RenderPass(scene, camera));
@@ -75,9 +86,28 @@ export async function apply(ctx, estado) {
   // fim: uso
   Object.assign(estado, { bloom, limite });
 }
+/** Um capô envernizado com o sol baixo na frente, com e sem o teto, de letreiros apagados. alto: maior valor no buffer; cobertos: pixels que o bloom clareia mais de 40 níveis. Devolve também as duas fotos, lado a lado. */
+function solNoVerniz(ctx, { bloom, limite, sol, letreiros }) {
+  const { THREE, scene, camera, renderer, width: w, height: h } = ctx, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), r = {}, painel = document.createElement('canvas'), p = painel.getContext('2d'); c.width = w; c.height = painel.height = h; painel.width = w * 2 + 4; p.fillStyle = '#fff'; p.fillRect(0, 0, w * 2 + 4, h); p.font = '600 18px sans-serif';
+  const capo = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshPhysicalMaterial({ color: 0x0b3fc4, metalness: 0.55, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.05 }));
+  capo.scale.set(1.5, 0.5, 2); capo.position.set(0.3, 0.7, 2.6); scene.add(capo);
+  const lugar = sol.position.clone(), acesos = letreiros.map((m) => m.emissiveIntensity); sol.position.set(0.3, 1.6, -8); letreiros.forEach((m) => { m.emissiveIntensity = 0; });
+  const foto = (ligado) => { bloom.enabled = ligado; ctx.render(0); g.drawImage(renderer.domElement, 0, 0); return g.getImageData(0, 0, w, h).data; };
+  const alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(w * h * 4);
+  for (const nome of ['sem', 'com']) {
+    limitarBrilho(ctx, nome === 'com' ? limite : 1e6);
+    const a = foto(false), b = foto(true); renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px);
+    let alto = 0, cobertos = 0; for (let i = 0; i < a.length; i += 4) { alto = Math.max(alto, px[i], px[i + 1], px[i + 2]); if (b[i] - a[i] > 40) cobertos++; }
+    r[nome] = { alto, cobertos: cobertos / (w * h) };
+    const x = nome === 'com' ? w + 4 : 0, texto = nome === 'com' ? 'com limitarBrilho' : 'sol no verniz, sem teto'; p.drawImage(c, x, 0); p.fillStyle = 'rgba(0,0,0,.65)'; p.fillRect(x + 10, 10, p.measureText(texto).width + 20, 30); p.fillStyle = '#fff'; p.fillText(texto, x + 20, 31);
+  }
+  scene.remove(capo); alvo.dispose(); sol.position.copy(lugar); letreiros.forEach((m, i) => { m.emissiveIntensity = acesos[i]; }); return { ...r, foto: painel.toDataURL('image/jpeg', 0.82) };
+}
+
 // Quanto o bloom soma à imagem, com e sem os letreiros acesos.
-export function measure(ctx, { letreiros, sol, bloom, limite }) {
-  if (!bloom) return {};
+export function measure(ctx, estado) {
+  const { letreiros, sol, bloom, limite } = estado; if (!bloom) return {};
+  const { foto: painel, ...verniz } = solNoVerniz(ctx, estado);
   const { renderer, width: w, height: h } = ctx, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }), foto = (ligado) => { bloom.enabled = ligado; ctx.render(0); g.drawImage(renderer.domElement, 0, 0); return g.getImageData(0, 0, w, h).data; };
   const acesos = letreiros.map((m) => m.emissiveIntensity);
@@ -92,11 +122,13 @@ export function measure(ctx, { letreiros, sol, bloom, limite }) {
   const luz = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); luz.needsUpdate = true;
   const assada = comBola({ roughness: 1, lightMap: luz, lightMapIntensity: 30 }); scene.remove(bola);
   // O pior caso para a rua: todos os letreiros em azul puro e depois em vermelho puro. Mede o canal que mais sobe no alto da imagem, longe deles.
-  const cores = letreiros.map((m) => m.emissive.clone()), r = { haloDaParede, limite, metal, fosca, assada, tinta: 0, letreiroMaisFraco: Infinity };
+  const cores = letreiros.map((m) => m.emissive.clone()), r = { haloDaParede, limite, metal, fosca, assada, verniz, paineis: { 'sol-no-verniz': painel }, tinta: 0, letreiroMaisFraco: Infinity };
   // Céu claro não é parede: o threshold precisa sair igual. Com o sol quase apagado, ele para em 1.
   const ceu = scene.background, forca = sol.intensity;
   scene.background = new THREE.Color(8, 8, 8); r.comCeuClaro = limiteDoBloom(ctx); scene.background = ceu;
+  sol.intensity = 100; r.comSolForte = limiteDoBloom(ctx); // dez vezes o sol da cena, já com o teto ligado
   sol.intensity = 1; r.brancoFraco = brancoMaisClaro(ctx); r.comSolFraco = limiteDoBloom(ctx); sol.intensity = forca;
+  limitarBrilho(ctx, 1e6); // sem o teto, que esconderia uma cor pura forte demais
   for (const cor of [0x0000ff, 0xff0000, null]) { // null: volta às cores da cena
     letreiros.forEach((m, i) => { if (cor === null) { m.emissive.copy(cores[i]); m.emissiveIntensity = acesos[i]; } else { m.emissive.set(cor); acender(m, limite); } });
     r.letreiroMaisFraco = Math.min(r.letreiroMaisFraco, ...letreiros.map((m) => m.emissiveIntensity * luminancia(m.emissive.r, m.emissive.g, m.emissive.b)));
@@ -104,6 +136,7 @@ export function measure(ctx, { letreiros, sol, bloom, limite }) {
     for (let i = 0; i < n * 4; i++) if (i % 4 < 3) soma[i % 4] += com[i] - sem[i];
     r.tinta = Math.max(r.tinta, ...soma.map((s) => s / n));
   }
+  limitarBrilho(ctx, limite); ctx.render(0);
   return r;
 }
 
@@ -119,8 +152,11 @@ export function check({ pxAntes, pxDepois, width: w, height: h, depois }) {
     { nome: 'a luz assada em lightMap conta no threshold', ok: assada > fosca + 8, detalhe: `${assada?.toFixed(2)} com a esfera clareada só pelo lightMap` },
     { nome: 'o céu claro não sobe o threshold', ok: Math.abs(depois.comCeuClaro / limite - 1) < 0.02, detalhe: `${depois.comCeuClaro?.toFixed(2)} com um céu de valor 8` },
     { nome: 'com sol fraco, o threshold para em 1', ok: depois.brancoFraco < 0.5 && depois.comSolFraco === 1, detalhe: `${depois.comSolFraco} com o branco em ${depois.brancoFraco?.toFixed(2)}` },
+    { nome: 'medir de novo com sol mais forte não para no teto', ok: depois.comSolForte > 8 * limite, detalhe: `threshold ${depois.comSolForte?.toFixed(1)} com dez vezes o sol, teto em ${(4 * limite).toFixed(1)}` },
     { nome: 'todo letreiro passa do threshold, até o azul e o vermelho', ok: letreiroMaisFraco > limite, detalhe: `o mais fraco tem ${letreiroMaisFraco?.toFixed(2)} de luminância` },
     { nome: 'azul puro ou vermelho puro não tinge a rua', ok: tinta < 60, detalhe: `no alto da imagem, o canal que mais sobe ganha ${tinta?.toFixed(0)} de 255` },
+    { nome: 'o sol refletido no verniz não cobre a tela', ok: depois.verniz?.sem.cobertos > 0.4 && depois.verniz.com.cobertos < 0.4 * depois.verniz.sem.cobertos, detalhe: `o bloom clareia ${(100 * depois.verniz?.sem.cobertos).toFixed(0)}% da tela sem teto e ${(100 * depois.verniz?.com.cobertos).toFixed(0)}% com ele; maior valor no buffer: ${depois.verniz?.sem.alto.toFixed(0)} e ${depois.verniz?.com.alto.toFixed(1)}` },
+    { nome: 'o teto fica acima de todo letreiro, até o azul puro', ok: depois.verniz?.com.alto > (1.2 * limite) / 0.35, detalhe: `teto ${depois.verniz?.com.alto.toFixed(1)}; o canal mais forte de um letreiro chega a ${(1.2 * limite / 0.35).toFixed(1)}` },
     { nome: 'o chão distante deles não virou névoa', ok: dc < dl * 0.4 && depois.fracEstourada < 0.06, detalhe: `+${dc.toFixed(3)} de luz no chão` },
   ];
 }

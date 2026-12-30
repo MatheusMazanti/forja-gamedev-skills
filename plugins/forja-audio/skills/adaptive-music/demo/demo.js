@@ -1,5 +1,5 @@
 // A trilha do navegador, renderizada com OfflineAudioContext e medida: quando cada camada entra, o volume geral na troca, a emenda do laço, o combate e a vitória.
-import { CAMADAS, doArquivo, gravarLaco, Trecho, Trilha } from './trilha.js';
+import { CAMADAS, doArquivo, gravarLaco, nota, Trecho, Trilha } from './trilha.js';
 
 export const meta = { titulo: 'Trilha em camadas', legendaAntes: 'troca na hora, laço de uma volta', legendaDepois: 'troca na batida, laço da segunda volta' };
 
@@ -109,6 +109,7 @@ export async function apply(ctx, estado) {
 
   const lacos = {}, taxa = TAXA;
   for (const nome of ['dia', 'noite']) lacos[nome] = await gravarLaco(CAMADAS[nome], VOLTA, { taxa });
+  const prato = (await gravarLaco((ctx, t0) => nota(ctx, t0, 90, { dura: 0.15 }), VOLTA, { taxa })).getChannelData(0); estado.prato = Math.max(...Array.from({ length: 3 * TAXA / 10 }, (_, i) => Math.abs(prato[VOLTA * TAXA + i])));   // uma nota por volta
   lacos.arquivo = await gravarLaco(doArquivo(estado.arquivo), VOLTA, { taxa });
   estado.volumes = dB(rms(lacos.noite.getChannelData(0), VOLTA, VOLTA) / rms(lacos.dia.getChannelData(0), VOLTA, VOLTA));
   estado.doArquivo = await renderizar(3 * VOLTA, (audio) => emLaco(audio, lacos.arquivo, VOLTA, 2 * VOLTA));
@@ -117,22 +118,22 @@ export async function apply(ctx, estado) {
 
   // O jogo inteiro, com compassos de 1 s: três sustos seguidos, calma, combate de novo e vitória.
   const curto = { bpm: 240, compassos: 2 }, perigo = (t) => (t > 1.3 && t < 1.6) || (t > 2.2 && t < 2.4) || (t > 3 && t < 3.3) || (t > 6.3 && t < 8);
-  estado.jogo = await renderizar(11, async (audio) => {
+  estado.jogo = await renderizar(12, async (audio) => {
     const vitoria = await (() => { const off = new OfflineAudioContext(1, 1.2 * TAXA, TAXA), osc = new OscillatorNode(off, { frequency: 800 }), v = new GainNode(off, { gain: 0.1414 }); osc.connect(v).connect(off.destination); osc.start(0); return off.startRendering(); })();
     const exploracao = await new Trecho(audio, curto).carregar({ base: tom(400) }, { base: 1 });
     const combate = await new Trecho(audio, curto).carregar({ comeco: tom(1000, 0, 0.25), resto: tom(600, 0.25) }, { comeco: 1, resto: 1 });
     return { trilha: new Trilha(exploracao, combate, 1.5), vitoria };
-  }, ({ trilha, vitoria }) => Object.fromEntries(Array.from({ length: 200 }, (_, i) => (i + 1) / 20).map((t) => [t, () => { trilha.estado(perigo(t)); if (t === 7.7) trilha.vitoria(vitoria, 1); }])));
+  }, ({ trilha, vitoria }) => Object.fromEntries(Array.from({ length: 235 }, (_, i) => (i + 1) / 20).map((t) => [t, () => { trilha.estado(perigo(t)); if (t === 7.7) trilha.vitoria(vitoria, 1); }])));
   desenhar(estado);
 }
 
-export function measure(ctx, { troca, vaivem, meia, laco, ideal, emenda, volumes, doArquivo: arq, musica, jogo }) {
+export function measure(ctx, { troca, vaivem, meia, laco, ideal, emenda, volumes, prato, doArquivo: arq, musica, jogo }) {
   const degrau = (s) => { const i = Math.round(emenda * TAXA); let m = 0; for (let k = -4; k < 4; k++) m = Math.max(m, Math.abs(s[i + k - 1] - 2 * s[i + k] + s[i + k + 1])); return m; }; // a quebra da onda: a inclinação normal dela não conta
   const m = { entra: quando(troca, 600, 1), sai: quando(troca, 400, 1, false), queda: desvio(troca, 1.2, 3.9), volumes, erro: erroDoLaco(laco, ideal), quebra: degrau(laco) / degrau(ideal) * rms(ideal, 1, 2) / rms(laco, 1, 2) };
   if (!jogo) return m;
   const luta = quando(jogo, 1000), volta = quando(jogo, 400, luta + 0.5), luta2 = quando(jogo, 1000, volta), vitoria = quando(jogo, 800), retorno = quando(jogo, 400, vitoria + 0.5);
-  return { ...m, naMusica: dB(rms(musica, 4.1, VOLTA) / rms(musica, 0.1, VOLTA)), vaivem: desvio(vaivem, 0.8, 3.9), meia: dB(nivel(meia, 400, 1) / nivel(meia, 600, 1)), erroArquivo: erroDoLaco(arq, ideal),
-    luta, volta, luta2, vitoria, retorno, somem: [quando(jogo, 400, luta, false) - luta, quando(jogo, 600, vitoria, false) - vitoria], fimDaVitoria: quando(jogo, 800, vitoria, false) - vitoria };
+  return { ...m, prato, naMusica: dB(rms(musica, 4.1, VOLTA) / rms(musica, 0.1, VOLTA)), vaivem: desvio(vaivem, 0.8, 3.9), meia: dB(nivel(meia, 400, 1) / nivel(meia, 600, 1)), erroArquivo: erroDoLaco(arq, ideal),
+    luta, volta, luta2, vitoria, retorno, somem: [quando(jogo, 400, luta, false) - luta, quando(jogo, 600, vitoria, false) - vitoria], fimDaVitoria: quando(jogo, 800, vitoria, false) - vitoria, lutaDepois: quando(jogo, 1000, retorno) };
 }
 
 export function check({ antes: a, depois: d }) {
@@ -144,12 +145,14 @@ export function check({ antes: a, depois: d }) {
     { nome: 'com a música de verdade, o dia e a noite soam no mesmo volume', ok: Math.abs(d.naMusica) < 0.5, detalhe: `a volta da noite contra a do dia: ${f(d.naMusica, 1)} dB` },
     { nome: 'desfazer a troca no meio também não muda o volume', ok: Math.abs(d.vaivem) < 1, detalhe: `maior desvio de ${f(d.vaivem, 1)} dB` },
     { nome: 'as camadas que se revezam têm o mesmo volume médio', ok: Math.abs(a.volumes) > 1 && Math.abs(d.volumes) < 0.1, detalhe: `noite contra dia: ${f(a.volumes, 1)} -> ${f(Math.abs(d.volumes), 1)} dB` },
+    { nome: 'a camada com uma nota por volta não distorce', ok: d.prato > 0.6 && d.prato < 0.71, detalhe: `pico de ${f(d.prato)}` },
     { nome: 'meia tensão deixa a camada 6 dB mais baixa', ok: Math.abs(d.meia + 6) < 0.2, detalhe: `${f(d.meia, 1)} dB` },
     { nome: 'o laço emenda sem estalo e com a cauda', ok: a.erro > 0.05 && a.quebra > 5 && d.erro < 0.001 && d.quebra < 1.1, detalhe: `diferença para a música tocada direto: ${f(a.erro, 4)} -> ${f(d.erro, 4)}; quebra da onda na emenda, contra a normal: ${f(a.quebra, 1)} -> ${f(d.quebra, 1)} vezes` },
     { nome: 'um arquivo com cauda vira o mesmo laço', ok: d.erroArquivo < 0.001, detalhe: `diferença de ${f(d.erroArquivo, 4)}` },
     { nome: 'o combate entra no compasso, do início', ok: em(d.luta, 2.1), detalhe: `perigo em 1,35 s, com compassos em 0,10 s, 1,10 s, 2,10 s...: ouvido em ${f(d.luta)} s` },
     { nome: 'entrar e sair do combate não vira sirene', ok: em(d.volta, 5.1), detalhe: `três sustos até 3,25 s, e a exploração só volta em ${f(d.volta)} s, depois de 1,5 s de calma` },
     { nome: 'o trecho anterior some em uma batida', ok: d.somem?.every((x) => x > 0.15 && x < 0.24), detalhe: `${d.somem?.map((x) => f(x)).join(' e ')} s, com batidas de 0,25 s` },
+    { nome: 'depois da vitória, o combate não volta sozinho', ok: Number.isNaN(d.lutaDepois), detalhe: `o jogo ainda avisou perigo por 0,3 s depois dela; combate de novo em ${f(d.lutaDepois)} s` },
     { nome: 'a vitória entra no compasso e devolve a música', ok: em(d.luta2, 7.1) && em(d.vitoria, 8.1) && em(d.retorno, 9.1) && d.fimDaVitoria < 1.25, detalhe: `combate em ${f(d.luta2)} s, vitória em ${f(d.vitoria)} s, exploração em ${f(d.retorno)} s` },
   ];
 }

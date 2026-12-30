@@ -6,6 +6,7 @@ Uso:
   python3 gerar_som.py pulo moeda explosao -o sons/            (um WAV por nome)
   python3 gerar_som.py pulo --variacoes 5 -o sons/             (pulo_1.wav ... pulo_5.wav, cada um em outra altura)
   python3 gerar_som.py moeda --variacoes 6 -o sons/            (moeda_1.wav ... moeda_6.wav, subindo a escala da música)
+  python3 gerar_som.py viola --variacoes 5 -o sons/            (corda dedilhada, também subindo a escala)
   python3 gerar_som.py musica --bpm 132 --semente 7 -o sons/   (loop de 8 compassos em lá menor; --tom 3 passa a música e a moeda para dó menor)
   python3 gerar_som.py --teste
 """
@@ -63,6 +64,18 @@ def ruido(dur, corte0, corte1, r, queda=4.0):
     return saida
 
 
+def corda(hz, dur, r):
+    """Corda dedilhada (Karplus-Strong): um estalo de ruído dá voltas em uma fila, e cada volta sai mais macia. A volta tem o tamanho de uma onda da nota."""
+    volta = TAXA / hz - 0.5  # a média de duas amostras vizinhas atrasa meia amostra
+    n = int(volta)
+    resto = volta - n  # nota aguda tem volta curta: sem a parte quebrada, ela desafina
+    perda = 0.001 ** (1 / (hz * dur))  # cai 60 dB em 'dur' segundos; a nota aguda, um pouco antes, porque a média também tira força dela
+    s = []
+    for i in range(int(dur * TAXA)):
+        s.append(r.choice((-1.0, 1.0)) if i < n + 2 else perda * 0.5 * ((1 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2]))
+    return [x * envelope(i / TAXA, dur, 0.001, 0) for i, x in enumerate(s)]
+
+
 def somar(*camadas):
     """Mistura (sinal, volume, atraso em segundos)."""
     n = max(len(s) + int(a * TAXA) for s, _, a in camadas)
@@ -102,13 +115,14 @@ EFEITOS = {
     "explosao": lambda r, a: somar((ruido(1.3, 2600 * a, 70 * a, r, 5), 1, 0), (varrer(0.9, 95 * a, 28 * a, "seno", 4), 0.9, 0), (ruido(0.05, 9000 * a, 3000 * a, r, 3), 0.5, 0)),
     "dano": lambda r, a: varrer(0.28, 420 * a, 110 * a, "serra", 4, 1, 0.12),
     "powerup": lambda r, a: somar(*[(varrer(0.13, nota(n) * a, nota(n) * a, "quadrada", 2), 0.5, i * 0.07) for i, n in enumerate((60, 64, 67, 72, 76))]),
+    "viola": lambda r, a: somar((corda(nota(69) * a, 1.2, r), 0.8, 0), (corda(nota(81) * a * 1.003, 0.9, r), 0.4, 0.012)),  # corda em par: a segunda, uma oitava acima e um fio fora
     "clique": lambda r, a: varrer(0.045, 1100 * a, 800 * a, "triangular", 4),
     "passo": lambda r, a: ruido(0.09, 1400 * a * r.uniform(0.7, 1.3), 250 * a, r, 8),
 }
 
 
 # Efeito com nota: quantos semitons ele pode subir inteiro sem sair do tom da música.
-DEGRAUS = {"moeda": (0, 1, 3, 5, 8, 10), "powerup": (0, 5, 7)}
+DEGRAUS = {"moeda": (0, 1, 3, 5, 8, 10), "powerup": (0, 5, 7), "viola": (0, 3, 5, 7, 10)}
 
 
 def efeito(nome, r, v=1, n=1):
@@ -183,7 +197,21 @@ def altura(s):
     return 5 * TAXA / (subidas[5] - subidas[0])
 
 
+def desvio(s, hz):
+    """Quantos centésimos de semitom o som está longe de hz: compara o som com ele mesmo quatro ondas depois. Serve para corda, que passa por zero várias vezes em cada onda."""
+    de, p = int(0.15 * TAXA), 4 * TAXA / hz
+    atrasos = range(int(p * 0.94), int(p * 1.06) + 2)
+    c = [sum(x * y for x, y in zip(s[de:de + 1500], s[de + n:])) for n in atrasos]
+    k = max(range(1, len(c) - 1), key=c.__getitem__)
+    return 1200 * math.log2(p / (atrasos[k] + (c[k - 1] - c[k + 1]) / (2 * (c[k - 1] - 2 * c[k] + c[k + 1]))))
+
+
 def testar():
+    for hz in (110, 440, 1318.5):
+        s = corda(hz, 1.0, random.Random(1))
+        assert abs(desvio(s, hz)) < 1, f"a corda de {hz} Hz desafinou {desvio(s, hz):.1f} centésimos de semitom"
+        cai = 10 * math.log10(sum(x * x for x in s[4410:8820]) / sum(x * x for x in s[26460:30870]))
+        assert 28 < cai < 40, f"a corda de {hz} Hz caiu {cai:.0f} dB em 0,5 s, e o pedido são 30"
     for nome in EFEITOS:
         s = normalizar(efeito(nome, random.Random(1)))
         assert 0.03 < len(s) / TAXA < 2, f"{nome}: duração estranha"
@@ -192,7 +220,10 @@ def testar():
         assert abs(s[0]) < 0.05 and abs(s[-1]) < 0.02, f"{nome}: estala no começo ou no fim"
         assert efeito(nome, random.Random(3)) == efeito(nome, random.Random(3)), f"{nome}: não é determinístico"
         assert efeito(nome, random.Random(3)) != efeito(nome, random.Random(4)), f"{nome}: outra semente deu o mesmo som"
-        if nome in DEGRAUS:
+        if nome == "viola":
+            tortos = [desvio(efeito(nome, random.Random(v), v, 5), 440 * 2 ** (d / 12)) for v, d in enumerate((0, 3, 5, 7, 10), 1)]
+            assert max(map(abs, tortos)) < 5, f"viola: variação fora da escala de lá menor, em centésimos de semitom: {tortos}"
+        elif nome in DEGRAUS:
             n = [69 + 12 * math.log2(altura(efeito(nome, SemChiado(v), v, 4)) / 440) for v in (1, 2, 3, 4)]
             assert all(abs(x - round(x)) < 0.2 and round(x) % 12 in (9, 11, 0, 2, 4, 5, 7) for x in n), f"{nome}: variação fora de lá menor, notas {n}"
             assert all(y - x > 0.8 for x, y in zip(n, n[1:])), f"{nome}: as variações não sobem a escala, notas {n}"

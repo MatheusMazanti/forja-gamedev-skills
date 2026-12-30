@@ -2,6 +2,7 @@ extends Node
 ## Faz o papel do BillingClient do plugin no teste: mesmos sinais, métodos e campos. Perde resposta e deixa compra pendente.
 
 signal connected
+@warning_ignore("unused_signal")
 signal disconnected
 signal connect_error(response_code: int, debug_message: String)
 signal query_product_details_response(response: Dictionary)
@@ -36,6 +37,7 @@ func query_product_details(lista: PackedStringArray, tipo: int) -> void:
 	var saida := []
 	for p in lista:
 		consultados[p] = true
+		@warning_ignore("incompatible_ternary") # o que não existe vem null, como no plugin
 		saida.append({"product_id": p, "one_time_purchase_offer_details_list": [{"formatted_price": "R$ 4,90"}] if tipo == 0 else null,
 			"subscription_offer_details": null if tipo == 0 else [{"base_plan_id": "mensal", "offer_id": null, "pricing_phases": [{"formatted_price": "Grátis"}, {"formatted_price": "R$ 9,90"}]}]})
 	query_product_details_response.emit.call_deferred({"response_code": 0, "product_details": saida})

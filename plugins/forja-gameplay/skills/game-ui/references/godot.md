@@ -12,6 +12,7 @@ Copie os arquivos que for usar. Cada um funciona sozinho.
 | [demo/escala.gd](../demo/escala.gd) | pixels por unidade | `class_name Escala` |
 | [demo/lista.gd](../demo/lista.gd) | mil itens com 9 linhas em uma janela de 420 de altura, em lista ou em grade | `class_name ListaLonga` |
 | [demo/opcoes.gd](../demo/opcoes.gd) | opções que valem na hora e salvam | `class_name Opcoes` |
+| [demo/mao.gd](../demo/mao.gd) | mão de cartas e casa de tabuleiro: em [mao-godot.md](mao-godot.md) | `class_name Mao` |
 
 Precisa do Godot 4.6 ou mais novo (`grab_focus(true)`, que foca sem desenhar o anel). Os sons no tema são do 4.8: em versão anterior, tire as duas linhas de `sons`.
 
@@ -40,6 +41,13 @@ func _process(_dt: float) -> void: # o jogo, em qualquer nó dele
 		pausa.botao("Opções", abrir_opcoes)
 		pausa.botao("Apagar save", func(): Telas.perguntar("Apagar o save? Não dá para desfazer.", "Apagar", apagar_save))
 		Telas.abrir(pausa)
+
+func acabou() -> void: # a partida terminou
+	var fim := TelaMenu.new()
+	fim.botao("De novo", func():
+		Telas.fechar_tudo()
+		get_tree().reload_current_scene())
+	Telas.abrir(fim, Telas.FIXA | Telas.SOZINHA) # abriu sem a pessoa pedir: ignora botão por 0,7 s, ou o último pulo aperta "De novo"
 
 func abrir_opcoes() -> void:
 	var t := TelaMenu.new()
@@ -89,11 +97,13 @@ extends CanvasLayer
 
 signal mudou # abriu, fechou ou trocou a tela de cima
 signal aparelho_mudou(qual: StringName) # troque os ícones de botão aqui
+signal pediu_pausa(tela: Control) # B, Esc ou Start na tela FIXA. Na mesa de um jogo de cartas, abra a pausa aqui
 
-enum { SOBRE = 1, FIXA = 2, SEM_PAUSA = 4 } # janela por cima da outra; tela que não fecha com B; menu de jogo em rede
+enum { SOBRE = 1, FIXA = 2, SEM_PAUSA = 4, SOZINHA = 8 } # janela por cima da outra; tela que não fecha com B; menu de jogo em rede; tela que abre sem a pessoa pedir, como a de fim
 const DIRECOES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_page_up", &"ui_page_down"]
 const ATRASO := 0.4 # s segurando o direcional até começar a repetir
 const CADA := 0.1 # s entre repetições
+const ESPERA := 700 # ms em que a tela SOZINHA ignora botão, toque e clique: senão o último pulo aperta "De novo"
 
 var aparelho := &"teclado" # "teclado", "controle", "mouse" ou "toque"
 var livre := true # o jogo só lê a entrada quando for true. Com SEM_PAUSA, é a única trava
@@ -118,17 +128,23 @@ func _ready() -> void:
 # Tela que já está na cena é só escondida ao fechar. Tela criada na hora, ainda sem pai, entra aqui e é apagada ao fechar.
 func abrir(tela: Control, modo := 0) -> void:
 	_lembrar()
+	if _pilha.is_empty():
+		for a in fecham + [&"ui_accept"]:
+			Input.action_release(a) # o Espaço do pulo, preso desde antes da pausa, é do jogo: sem isto, a volta espera a pessoa soltá-lo
 	var criada := tela.get_parent() == null
 	if criada:
 		add_child(tela)
 	tela.move_to_front()
 	_abriu_em = Engine.get_process_frames()
-	_pilha.append({tela = tela, modo = modo, criada = criada, onde = null, nao = Callable(), processo = tela.process_mode})
+	_pilha.append({tela = tela, modo = modo, criada = criada, desde = Time.get_ticks_msec(), onde = null, nao = Callable(), processo = tela.process_mode})
 	tela.process_mode = PROCESS_MODE_ALWAYS # tela da cena para junto com o jogo: o foco andaria, e nenhum botão apertaria
 	_atualizar()
 
 func voltar() -> void:
-	if _pilha.is_empty() or _pilha.back().modo & FIXA:
+	if _pilha.is_empty():
+		return
+	if _pilha.back().modo & FIXA:
+		pediu_pausa.emit(_pilha.back().tela)
 		return
 	var c: Dictionary = _pilha.pop_back()
 	_tirar(c)
@@ -179,11 +195,14 @@ func _input(evento: InputEvent) -> void:
 	_notar_aparelho(evento)
 	if _pilha.is_empty():
 		return
+	if _pilha.back().modo & SOZINHA and Time.get_ticks_msec() - _pilha.back().desde < ESPERA:
+		get_viewport().set_input_as_handled()
+		return
 	var dono := _lembrar()
 	if dono == null and (evento.is_action_pressed(&"ui_accept") or DIRECOES.any(func(a): return evento.is_action_pressed(a))):
 		_focar(_pilha.back()) # o botão com foco sumiu, ou a pessoa clicou no vazio: sem isto o controle fica sem saída
 		get_viewport().set_input_as_handled()
-	if evento is InputEventMouseMotion and not (dono is LineEdit or dono is TextEdit): # um destaque só: o foco acompanha o mouse
+	if evento is InputEventMouseMotion and evento.button_mask == 0 and not (dono is LineEdit or dono is TextEdit): # um destaque só: o foco acompanha o mouse, menos no meio de um arrasto
 		var embaixo := get_viewport().gui_get_hovered_control()
 		if embaixo != dono and _serve(embaixo):
 			embaixo.grab_focus(true)
@@ -268,6 +287,8 @@ func _cursor() -> void:
 
 - `Telas.abrir(titulo, Telas.FIXA | Telas.SEM_PAUSA)`: tela de título, que B não fecha. O botão "Jogar" chama `Telas.fechar_tudo`.
 - `Telas.abrir(menu, Telas.SEM_PAUSA)`: jogo em rede, que não para. O personagem então lê `if not Telas.livre: return` antes de qualquer entrada.
+- `Telas.abrir(fim, Telas.FIXA | Telas.SOZINHA)`: tela que abre sem a pessoa pedir. Sem `SOZINHA`, medido: um A e um clique a mais recomeçaram a partida duas vezes.
+- `Telas.pediu_pausa` avisa B, Esc ou Start em tela `FIXA`: na mesa de um jogo de cartas, abra a pausa ali.
 - `Telas.aparelho_mudou` troca os ícones de botão. Teclado e mouse são o mesmo conjunto de ícones.
 - `Telas.cancelar` é o texto do botão seguro: com traduções, ponha a chave (`localization`).
 - `Telas.fechar_tudo()` antes de `change_scene_to_file()`. O autoload sobrevive à troca, e a pausa junto com ele.
@@ -632,6 +653,7 @@ static func _aceitar(chave: StringName, valor: Variant) -> Variant:
 		return regra[0]
 	if regra.size() < 3:
 		return valor
+	@warning_ignore("incompatible_ternary") # float ou int, conforme o padrão
 	return clampf(valor, regra[1], regra[2]) if regra[0] is float else clampi(int(valor), regra[1], regra[2]) # padrão com ponto (1.0) guarda a parte quebrada
 ```
 
@@ -648,6 +670,9 @@ Chame `Opcoes.salvar()` ao sair da tela de opções, como em `abrir_opcoes()`, e
 - **O tema posto em `root` não chega aos menus** quando eles estão em um `CanvasLayer`: o botão fica com a letra 16 de fábrica, sem erro nenhum. Medido. Use `TemaJogo.usar()`, ou *Projeto → Configurações → GUI → Tema → Personalizado*.
 - **Base fixa em celular em pé.** Com `canvas_items`, `expand` e 1280×720, a letra de 22 vira 6,7 pontos em 1170×2532. É o que `Escala` corrige. Em jogo 2D ela também aumenta o mundo: divida `Camera2D.zoom` por `content_scale_factor`.
 - **O controle anda no menu e não confirma nem volta,** porque as ações `ui_accept` e `ui_cancel` vêm só com teclado. O `_ready()` da pilha resolve.
+- **`ui_accept` já vem com o Espaço,** que também é o pulo. Quem pausa no ar, com ele preso, só receberia o jogo de volta ao soltá-lo. `abrir()` chama `Input.action_release()` nas ações do menu: a sua ação de pulo continua presa. Por isso o pulo usa uma ação sua, e nunca `ui_accept`.
+- **Clicar no fundo do menu não tira o foco,** ao contrário do navegador (medido no 4.8). O que tira é o botão sumir.
+- **`grab_focus()` no movimento do mouse rouba o foco no meio de um arrasto.** Só com `button_mask == 0`.
 - **Segurar o direcional anda um botão só.** O Godot repete tecla, e não botão de controle: em 60 quadros com ele apertado, o foco não saiu do lugar. É o papel de `_repetir()`.
 - **O tema de fábrica mostra o foco com um fio fino,** e o `HSlider` nem isso tem: ele só clareia. `TelaMenu.barra()` desenha o anel nele. O anel desta skill passou de 3:1 de contraste sobre branco, cinza, preto e a própria cor do anel.
 - **Rolagem dentro de rolagem:** o dedo mexe nas duas, e focar a de dentro antes do primeiro layout dá `ERROR: Unable to make the control visible`. `encher()` tira a coluna da rolagem de fora.

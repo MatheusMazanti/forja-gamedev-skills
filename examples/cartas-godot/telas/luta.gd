@@ -60,7 +60,7 @@ func pedir_pausa() -> void:
 func _arrumar() -> void:
 	_k = lerpf(0.72, 1.0, clampf((size.y - 440) / 280, 0, 1))
 	_mesa = size.y - 228 * _k
-	var chao := _mesa - 92 * _k
+	var chao := _mesa - 102 * _k # a barra de vida, o nome do bicho e os raios da carta marcada cabem entre os dois
 	_cenario.chao = chao
 	_cenario.size = size
 	_cenario.queue_redraw()
@@ -83,11 +83,11 @@ func _arrumar() -> void:
 # ---- comandos ----
 
 func _cantar(n: int) -> void:
+	var i: int = peleja.e.mao.find(n)
+	if i < 0 or peleja.e.fim != "" or _mal_chegou():
+		return
 	if _fila: # quem tem pressa não espera a animação: o resultado é o mesmo
 		_pular()
-	var i: int = peleja.e.mao.find(n)
-	if i < 0 or peleja.e.fim != "":
-		return
 	if not peleja.pode(i):
 		dizer("SEM_FOLEGO")
 		Som.toca("nao")
@@ -96,10 +96,19 @@ func _cantar(n: int) -> void:
 	_receber()
 
 func _calar() -> void:
+	if _mal_chegou():
+		return
+	var na_vez_dele := _fila.any(func(f): return f.tipo == "turno")
 	_pular()
-	if peleja.e.fim == "":
+	if na_vez_dele: # o segundo clique apressa o bicho. Passar de novo custaria um turno inteiro
+		_falta = 0.3
+	elif peleja.e.fim == "":
 		peleja.passar()
 		_receber()
+
+## A mão nova acabou de aparecer: este aperto ainda era para o bicho.
+func _mal_chegou() -> bool:
+	return not _fila and _falta > 0.0 and visto.versos.size() == 1
 
 func _receber() -> void:
 	_fila.append_array(peleja.fatos)
@@ -116,10 +125,12 @@ func _pular() -> void:
 # ---- os fatos ----
 
 func _process(dt: float) -> void:
+	if Telas.topo() != self and not _fim: # com a pausa aberta, o que está acontecendo espera
+		return
 	_falta -= dt
 	while _falta <= 0.0 and _fila:
 		_falta = maxf(0.0, _falta) + _contar(_fila.pop_front(), false)
-	if not _fila and _falta <= 0.0 and visto.fim != "" and not _fim:
+	if not _fila and _falta <= -0.6 and visto.fim != "" and not _fim: # um respiro: vê-se quem caiu, e o aperto apressado não escolhe o prêmio
 		_fim = true
 		acabou.emit()
 	if visto.turno == 1 and visto.qual == 0:
@@ -151,6 +162,8 @@ func _contar(f: Dictionary, calado: bool) -> float:
 				_numero(b, ("−%d" if f.tipo == "medo" else "+%d") % f.n, Tema.RIMAS.b if f.tipo == "defesa" else Gravura.PAPEL)
 				dura = 0.24
 	_atualizar()
+	if f.tipo == "turno" and Telas.aparelho in [&"teclado", &"controle"]:
+		_marcar()
 	return dura
 
 func _contar_verso(f: Dictionary) -> float:
@@ -177,6 +190,8 @@ func _contar_verso(f: Dictionary) -> float:
 		dizer("RIMOU", Tema.SANGUE, 0.9)
 	elif f.rimou:
 		_numero(_zefa, "×2", Tema.RIMAS[visto.versos[-1].rima].lightened(0.2), 34)
+	elif visto.versos[-1].rima and visto.versos[-1].carta == visto.versos[-2].carta: # facão com facão: a terminação é igual e não dobrou
+		dizer("MESMA_PALAVRA", Gravura.TINTA, 1.6)
 	return 0.24
 
 func _contar_dano(f: Dictionary) -> float:
@@ -198,6 +213,7 @@ func _atualizar() -> void:
 			var sai: Carta = _mao[n]
 			_mao.erase(n)
 			sai.focus_mode = FOCUS_NONE
+			sai.mouse_filter = MOUSE_FILTER_IGNORE
 			sai.alvo = Vector2(-220, size.y)
 			get_tree().create_timer(0.4).timeout.connect(sai.queue_free)
 	for n: int in visto.mao:
@@ -215,17 +231,28 @@ func _atualizar() -> void:
 
 func _por_a_mao() -> void:
 	var quantas: int = visto.mao.size()
-	var largo := size.x - 340 * _k
+	var largo := size.x - 150 * _k - 196 * _passar.scale.x # entre o fôlego e o botão de passar
 	var passo := minf(166 * _k, (largo - 156 * _k) / maxi(1, quantas - 1))
 	for i in quantas:
 		var c: Carta = _mao[visto.mao[i]]
 		c.alvo = Vector2(150 * _k + (largo - passo * (quantas - 1) - 156 * _k) / 2 + passo * i, _mesa + (10 if i % 2 else 2) * _k)
 		move_child(c, -1)
+	move_child(_passar, -1) # por último: ao abrir a luta, o foco nasce em uma carta
+
+## Sem mouse, o turno começa na mão, na carta que rima. Se o foco ficasse no botão de passar, um aperto a mais perderia o turno.
+func _marcar() -> void:
+	var qual: Carta = null
+	for n: int in visto.mao:
+		if not qual or (_mao[n].lido.rimou and not qual.lido.rimou):
+			qual = _mao[n]
+	if qual:
+		qual.grab_focus()
 
 ## Antes de apertar: o que a carta marcada faz, e quanto Zefa leva depois dela. A conta é a da regra, jogada em uma cópia.
 func _prever() -> void:
 	var p := Peleja.aberta(visto.duplicate(true))
 	p.mudo = true
+	var assiste: bool = visto.fim != "" or (visto.versos.size() > 1 and visto.versos[-1].carta == "") # enquanto o bicho canta, vale o que já foi anunciado
 	var marcada := {}
 	for i: int in visto.mao.size():
 		var c: Carta = _mao[visto.mao[i]]
@@ -236,9 +263,10 @@ func _prever() -> void:
 			p.jogar(i)
 			break
 	_bicho.vai_perder = visto.bicho.vida - p.e.bicho.vida
-	_zefa.vai_perder = 0 if p.e.fim else p.ameaca()
-	_cordao.mostrar(visto, p.ler_bicho(), marcada)
-	_placar.set_meta("leva", _zefa.vai_perder)
+	_zefa.vai_perder = 0 if p.e.fim or assiste else p.ameaca()
+	_cordao.mostrar(visto, _cordao.lido if assiste else p.ler_bicho(), marcada)
+	_passar.self_modulate = Color.WHITE if assiste or _mao.values().any(func(c): return c.paga) else Tema.RIMAS.c # sem carta que o fôlego pague, só resta passar
+	_placar.set_meta("leva", -1 if assiste else _zefa.vai_perder)
 	_placar.queue_redraw()
 
 func _desenhar_placar() -> void:
@@ -252,7 +280,9 @@ func _desenhar_placar() -> void:
 	_placar.draw_string(Tema.cartaz, Vector2(-76, 68), tr("FOLEGO"), HORIZONTAL_ALIGNMENT_CENTER, 152, 17, papel)
 	_placar.draw_string(Tema.letra, Vector2(-76, 100), tr("BARALHO").format({"n": visto.compra.size()}), HORIZONTAL_ALIGNMENT_CENTER, 152, 15, papel)
 	_placar.draw_string(Tema.letra, Vector2(-76, 120), tr("DESCARTE").format({"n": visto.descarte.size()}), HORIZONTAL_ALIGNMENT_CENTER, 152, 15, papel)
-	var leva: int = _placar.get_meta("leva", 0)
+	var leva: int = _placar.get_meta("leva", -1)
+	if leva < 0:
+		return
 	var s := _passar.scale.x
 	_placar.draw_set_transform(_passar.position + Vector2(86 * s, -14 * s), 0, Vector2.ONE * s)
 	_placar.draw_string(Tema.cartaz, Vector2(-93, 0), tr("LEVA" if leva else "LEVA_ZERO").format({"n": leva}), HORIZONTAL_ALIGNMENT_CENTER, 186, 16, Color("ff8a70") if leva else papel)

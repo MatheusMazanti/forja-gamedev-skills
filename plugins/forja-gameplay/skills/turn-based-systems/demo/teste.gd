@@ -6,7 +6,9 @@ const Mesa := preload("res://demo/mesa.gd") # class_name só vale depois de impo
 const Maquina := preload("res://demo/maquina.gd")
 const FilaDaTela := preload("res://demo/fila_da_tela.gd")
 const Partida := preload("res://demo/partida.gd")
-const OURO := {"tatico": "1 472845831", "hex": "1 934543255", "cartas": "10 3644527312", "cheia": "11 3843402773", "maquina": "3782198524"}
+const Duelo := preload("res://demo/duelo.gd")
+const NaTela := preload("res://demo/duelo_na_tela.gd")
+const OURO := {"tatico": "1 472845831", "hex": "1 934543255", "cartas": "10 3644527312", "cheia": "11 3843402773", "maquina": "3782198524", "intencao": "8 2828911943", "duelo": "17 3522384698"}
 var falhas: Array[String] = []
 var ex: Dictionary
 var _s := 1
@@ -32,9 +34,12 @@ func _initialize() -> void:
 	no_caminho()
 	os_dados()
 	cartas()
+	intencao()
 	ordem_e_sorte()
 	maquina()
 	arquivo()
+	sem_aviso()
+	await duelo_de_cartas()
 	await na_cena()
 	for f in falhas:
 		print("FALHOU: ", f)
@@ -147,7 +152,8 @@ func sorteadas() -> void:
 		var partidas := 1
 		var conta := 0
 		for i in 300:
-			p.fazer(qualquer(p))
+			var dito: Dictionary = p.anunciado()
+			p.fazer(dito if dito else qualquer(p))
 			conta = ((conta ^ p.resumo()) * 16777619) & 0xFFFFFFFF
 			if p.e.fim != "":
 				p = Mesa.nova(ex[nome], 7 + 1000 * partidas)
@@ -331,6 +337,65 @@ func cartas() -> void:
 	m.fazer({"tipo": "agir", "quem": "h1", "carta": estudo, "alvo": ""})
 	conferir(u.mao.size() == 10 and u.compra.is_empty() and u.descarte.size() == 3 and m.e.sorte == sorte, "com a mão cheia, comprar reembaralhou o descarte")
 
+## Quem anunciou faz o que anunciou, com o número que a tela mostrou. O jogo muda, e o número muda junto; o alvo cai, e a mesma jogada vai para outro.
+func intencao() -> void:
+	var feitas := 0
+	for semente in 6:
+		_s = semente + 1
+		var m = Mesa.nova(ex.intencao, semente)
+		for i in 120:
+			var cmd: Dictionary = m.anunciado()
+			if m.e.fim != "" or not cmd:
+				if m.e.fim == "":
+					m.fazer(qualquer(m))
+				continue
+			var antes := str(m.e)
+			var dito: Dictionary = m.anuncio(cmd.quem)
+			conferir(str(m.e) == antes and Maquina.pensar(m) == cmd, "anuncio() mexeu na partida, ou a máquina não fez o que o inimigo anunciou")
+			var vidas := [m.e.unidades.h1.vida, m.e.unidades.h2.vida]
+			m.fazer(cmd)
+			feitas += int(cmd.tipo == "agir")
+			for k in 2 if dito else 0:
+				var id: String = ["h1", "h2"][k]
+				var perdeu: int = vidas[k] - m.e.unidades[id].vida
+				var x: Dictionary = dito.previsto.get(id, {"min": 0, "max": 0, "chance": 0.0})
+				conferir(perdeu >= x.min and perdeu <= x.max or perdeu == 0 and x.chance < 1.0, "a intenção prometeu %s em %s, e ele perdeu %d" % [x, id, perdeu])
+	conferir(feitas > 40, "só %d intenções conferidas" % feitas)
+	var d: Dictionary = ex.intencao.duplicate(true)
+	d.tipos.lobo.plano = ["mordida"]
+	d.acoes.mordida.faz = [3, 3].map(func(n): return {"tipo": "golpe", "chance": 100, "dano": [n, n]})
+	d.unidades = d.unidades.filter(func(b): return b.id in ["h1", "h2", "m1"])
+	var m = Mesa.nova(d, 1)
+	var u: Dictionary = m.e.unidades
+	var alvo: String = u.m1.contra
+	var outro := "h2" if alvo == "h1" else "h1"
+	var ve := func() -> Array:
+		var a: Dictionary = m.anuncio("m1")
+		return [a.alvo, a.bruto.get(a.alvo, {}).get("max", 0), a.previsto.get(a.alvo, {}).get("max", 0)]
+	conferir(ve.call() == [alvo, 6, 6], "duas mordidas de 3 deveriam mostrar 6: %s" % [ve.call()])
+	u.m1.fraco = 1
+	u[alvo].bloqueio = 3
+	conferir(ve.call() == [alvo, 4, 1], "com fraco e 3 de bloqueio, o ícone deveria dizer 4, e a perda, 1: %s" % [ve.call()])
+	u.m1.fraco = 0
+	u[alvo].merge({"bloqueio": 0, "vida": 2}, true)
+	conferir(ve.call() == [alvo, 6, 2], "o golpe que mata deveria mostrar o número inteiro: %s" % [ve.call()])
+	m.limpar()
+	m.empilhar([{"tipo": "dano", "em": alvo, "n": 99}])
+	m.resolver()
+	conferir(ve.call() == [outro, 6, 6] and u.m1.intencao == "mordida", "o alvo caiu, e a jogada não foi para o outro: %s" % [ve.call()])
+	var volta = Mesa.new(d, Mesa.inteiros(JSON.parse_string(JSON.stringify(m.e, "", false))))
+	conferir(volta.anuncio("m1") == m.anuncio("m1"), "a intenção não sobreviveu ao save")
+	m.mudar(u.m1, "intencao", "")
+	m.fazer({"tipo": "passar", "quem": outro})
+	conferir(m.e.vez == ["m1"] and m.anunciado().tipo == "passar" and m.anuncio("m1") == {}, "atordoado, deveria perder a vez")
+	m.fazer(m.anunciado())
+	conferir(u.m1.intencao == "mordida", "depois de perder a vez, não planejou de novo")
+	d.tipos.lobo.merge({"plano": [["benzer"]], "acoes": ["benzer"]}, true)
+	d.unidades.append({"id": "m2", "tipo": "ogro", "lado": "monstro"})
+	m = Mesa.nova(d, 1)
+	m.e.unidades.m2.vida -= 5
+	conferir(m.mirar(m.e.unidades.m1) == "m2", "a cura não vai para o aliado mais ferido")
+
 func ordem_e_sorte() -> void:
 	var m = duelo("bruxa", "cavaleiro", 0, 63, func(d) -> void:
 		d.iniciativa = "linha"
@@ -395,6 +460,97 @@ func arquivo() -> void:
 	var mudou: Dictionary = ex.tatico.duplicate(true)
 	mudou.tipos.cavaleiro.vida = 13
 	conferir(Mesa.repetir(mudou, lido) == 0, "as regras mudaram, e a repetição não percebeu")
+
+## Os arquivos copiados abrem sem aviso no editor, com a configuração de fábrica.
+func sem_aviso() -> void:
+	for p in ProjectSettings.get_property_list():
+		if p.name.begins_with("debug/gdscript/warnings/") and p.type == TYPE_INT and ProjectSettings.get_setting(p.name) == 1:
+			ProjectSettings.set_setting(p.name, 2) # aviso vira erro
+	for nome in ["mesa", "maquina", "fila_da_tela", "duelo"]:
+		var copia := GDScript.new()
+		copia.source_code = FileAccess.get_file_as_string("res://demo/%s.gd" % nome)
+		conferir(copia.reload() == OK, "%s.gd dá aviso no editor" % nome)
+
+## A versão pequena, contra a da web e pelas mesmas contas à mão.
+func duelo_de_cartas() -> void:
+	var dados: Dictionary = Duelo.inteiros(JSON.parse_string(FileAccess.get_file_as_string("res://demo/duelo.json")))
+	_s = 7
+	var lutas := 1
+	var conta := 2166136261
+	var d = Duelo.novo(dados, dados.corrida[0].contra, 7)
+	for i in 400:
+		var pode: Array = d.e.mao.filter(func(k): return d.pode(k) == "") + [-1]
+		var n: int = pode[acaso() % pode.size()]
+		var dito: Dictionary = d.anuncio()
+		var antes: int = d.e.heroi.vida
+		if n < 0:
+			d.passar()
+			conferir(antes - d.e.heroi.vida == dito.perde and (d.e.fim != "" or d.batidas == dito.golpes), "o inimigo não fez o que anunciou")
+		else:
+			var previsto: Dictionary = d.prever(n)
+			var dele: int = d.e.monstro.vida
+			d.jogar(n)
+			conferir(dele - d.e.monstro.vida == previsto.tira and d.anuncio().get("perde", 0) == previsto.perde, "a carta não fez o que a prévia prometeu")
+		var agora: Dictionary = d.anuncio()
+		for letra in JSON.stringify([d.e, agora if agora else null], "", false).to_utf8_buffer():
+			conta = ((conta ^ letra) * 16777619) & 0xFFFFFFFF
+		if i % 9 == 0: # grava e abre no meio
+			d = Duelo.new(dados, Duelo.inteiros(JSON.parse_string(JSON.stringify(d.e, "", false))))
+		if d.e.fim != "":
+			d = Duelo.novo(dados, dados.corrida[lutas % 5].contra, 7 + 1000 * lutas)
+			lutas += 1
+	conferir("%d %d" % [lutas, conta] == OURO.duelo, "a mesma luta de cartas saiu diferente da versão web: %d %d" % [lutas, conta])
+	await na_mesa_de_cartas(dados)
+
+func na_mesa_de_cartas(dados: Dictionary) -> void:
+	dados = dados.duplicate(true)
+	dados.heroi.baralho = ["frasco", "escudo", "golpe", "escudo", "escudo"]
+	dados.inimigos.lobo.plano = ["bote"]
+	var tela := NaTela.new()
+	tela.intencao = Label.new()
+	tela.mao = HBoxContainer.new()
+	tela.passar = Button.new()
+	for x in [tela.intencao, tela.mao, tela.passar]:
+		tela.add_child(x)
+	root.add_child(tela)
+	var fim := []
+	tela.acabou.connect(func(quem): fim.append(quem))
+	var espera := func() -> void:
+		while tela.duelo and tela.ocupada():
+			await process_frame
+		await process_frame
+	var clicar := func(nome: String) -> void:
+		for b: Button in tela.mao.get_children():
+			if b.text.begins_with(nome):
+				b.pressed.emit()
+				return
+		conferir(false, "não há botão para %s na mão" % nome)
+	tela.comecar(Duelo.novo(dados, "lobo", 1))
+	await espera.call()
+	conferir(tela.intencao.text == "4 x3" and tela.mao.get_child_count() == 5, "a tela não mostrou a intenção ou a mão: '%s'" % tela.intencao.text)
+	clicar.call("frasco")
+	await espera.call()
+	conferir(tela.intencao.text == "3 x3", "fraco não mudou o número do ícone na tela: '%s'" % tela.intencao.text)
+	clicar.call("escudo")
+	await espera.call()
+	conferir(tela.intencao.text == "3 x3 (perde 4)", "o bloqueio não mudou o que a tela diz que sai: '%s'" % tela.intencao.text)
+	tela.passar.pressed.emit()
+	await process_frame
+	await process_frame
+	conferir(tela.duelo.e.heroi.vida == 46 and tela.visto.heroi.vida == 50 and tela.intencao.text == "" and tela.passar.disabled, "a tela pulou para o fim da jogada")
+	clicar.call("golpe") if tela.mao.get_child_count() else null # no meio da animação, o clique não vale
+	await espera.call()
+	conferir(tela.visto == tela.duelo.e and tela.visto.heroi.vida == 46 and tela.visto.heroi.energia == 3, "a tela não chegou ao fim da jogada, ou aceitou clique no meio dela")
+	for caso in [["uivo", {}, "se prepara"], ["mordida", {"vida": 9}, "9 (mata)"], ["uivo", {"veneno": 1}, "se prepara (perde 3)"]]:
+		dados.inimigos.lobo.plano = [caso[0]]
+		var d = Duelo.novo(dados, "lobo", 1)
+		d.e.heroi.merge(caso[1], true)
+		conferir(NaTela.dizer(d.anuncio()) == caso[2], "a intenção deveria dizer '%s', e diz '%s'" % [caso[2], NaTela.dizer(d.anuncio())])
+	tela.duelo.e.heroi.vida = 1
+	tela.passar.pressed.emit()
+	await espera.call()
+	conferir(fim == ["monstro"], "a tela não avisou o fim da luta: %s" % [fim])
+	tela.queue_free()
 
 func na_cena() -> void:
 	Engine.time_scale = 20.0

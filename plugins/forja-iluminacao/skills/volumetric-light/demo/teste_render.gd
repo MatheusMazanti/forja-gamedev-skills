@@ -28,7 +28,33 @@ func ligar_nevoa_simples(env: Environment) -> void:
 	env.fog_density = 0.028                      # por metro de distância
 	env.fog_height = 1.5                         # topo da névoa baixa. Com 0, o padrão, nada acima de y = 0 muda
 	env.fog_height_density = 0.2                 # por metro abaixo do topo, a qualquer distância da câmera
+	env.fog_sky_affect = 0.0                     # com 1, o padrão, o céu inteiro vira a cor da névoa
+	env.fog_sun_scatter = 0.1                    # puxa a névoa para a cor do sol, do lado dele
 	# fim: simples
+
+# trecho: facho-barato
+## Cone aditivo na frente de um farol ou poste. Funciona nos três renderizadores e não faz sombra.
+func por_facho(farol: SpotLight3D, comprimento := 14.0, boca := 0.1) -> MeshInstance3D:
+	var abre := tan(deg_to_rad(farol.spot_angle))
+	var cone := CylinderMesh.new()
+	cone.height = comprimento
+	cone.top_radius = boca
+	cone.bottom_radius = boca + abre * comprimento
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var facho := MeshInstance3D.new()
+	facho.mesh = cone
+	var material := ShaderMaterial.new()
+	material.shader = load("res://demo/facho.gdshader") # o caminho no seu projeto
+	material.set_shader_parameter("comprimento", comprimento)
+	material.set_shader_parameter("abre", abre)
+	material.set_shader_parameter("cor", farol.light_color)
+	facho.material_override = material
+	facho.rotation_degrees.x = 90            # o cone nasce em pé; o SpotLight3D aponta para -Z
+	facho.position.z = -comprimento / 2.0
+	farol.add_child(facho)
+	return facho
+# fim: facho-barato
 
 func exigir(ok: bool, caso: String) -> void:
 	if not ok:
@@ -73,6 +99,88 @@ func passa() -> Array:
 	await olhar(Vector3(100, 1, 0), Vector3(100, 1, -10))
 	var nevoa := cor(Vector3(100, 5, -10)).g
 	return PLACAS.map(func(d): return (cor(lugar(d)).g - nevoa) / (1.0 - nevoa))
+
+## O facho de malha, no mesmo farol, sem névoa nenhuma: aparece, não tem linha no contorno e não pula quando a câmera o atravessa.
+func medir_facho_barato(metodo: String, farol: SpotLight3D) -> void:
+	var facho := por_facho(farol)
+	var luz := facho.material_override as ShaderMaterial
+	luz.set_shader_parameter("chao", -50.0)
+	await olhar(Vector3(8, 1, -6), Vector3(0, 1, -6))
+	var coluna: Array = range(360).map(func(y): return foto.get_pixel(320, y).srgb_to_linear().r)
+	var meio: float = coluna.max()
+	var degrau := 0.0
+	for y in range(1, 360):
+		degrau = maxf(degrau, absf(coluna[y] - coluna[y - 1]) / maxf(meio, 0.0001))
+	var fora := cor(Vector3(0, 4, -6)).r
+	# A parede do cone passa por x = 1,59 a 7 m do farol. A câmera olha para +X, de 10 cm antes dela para 20 cm depois.
+	var pulos: Array[float] = []
+	for perto: float in [4.0, 0.001]:
+		luz.set_shader_parameter("perto", perto)
+		await olhar(Vector3(1.4, 1, -7), Vector3(9, 1, -7))
+		var antes := cor(Vector3(9, 1, -7)).r
+		await olhar(Vector3(1.8, 1, -7), Vector3(9, 1, -7))
+		pulos.append(absf(cor(Vector3(9, 1, -7)).r - antes) / maxf(meio, 0.0001))
+	luz.set_shader_parameter("perto", 4.0)
+	var parede := placa(Vector3(0, -1, -8), Vector3(12, 2, 24), Color.BLACK) # piso com o topo em y = 0
+	var riscos: Array[float] = []
+	for chao: float in [0.0, -50.0]:
+		luz.set_shader_parameter("chao", chao)
+		await olhar(Vector3(8, 3, -10), Vector3(0, 0, -10))
+		var linha: Array = range(360).map(func(y): return foto.get_pixel(320, y).srgb_to_linear().r)
+		var maior := 0.0
+		for y in range(1, 360):
+			maior = maxf(maior, absf(linha[y] - linha[y - 1]))
+		riscos.append(maior / maxf(linha.max(), 0.0001))
+	parede.free()
+	facho.free()
+	print("%s, facho de malha: %.3f no meio, %.4f fora; maior degrau no contorno %.0f%%; ao atravessar, pula %.0f%% (%.0f%% sem o desvanecer); risco no piso %.0f%% (%.0f%% sem)" % [metodo, meio, fora, degrau * 100, pulos[0] * 100, pulos[1] * 100, riscos[0] * 100, riscos[1] * 100])
+	exigir(absf(meio - 0.187) < 0.03 and fora < 0.001, "o facho de malha tem a mesma luz nos três renderizadores")
+	exigir(degrau < 0.12, "o facho de malha não tem linha no contorno")
+	exigir(pulos[0] < 0.1 and pulos[1] > 0.3, "o facho de malha some perto da câmera")
+	exigir(riscos[0] < 0.2 and riscos[1] > 0.5, "o facho de malha não risca o piso")
+
+## A névoa simples sob um céu de verdade: o céu não pode mudar de cor, e a névoa fica mais clara para o lado do sol.
+func medir_ceu(metodo: String, env: Environment) -> void:
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
+	env.sky.sky_material = ProceduralSkyMaterial.new()
+	var sol := DirectionalLight3D.new()
+	sol.rotation_degrees.x = -9 # o sol fica para +Z
+	sol.light_color = Color(1.0, 0.6, 0.3)
+	root.add_child(sol)
+	var alto := Vector3(500, 60, -60)
+	var ceu: Array[Color] = []
+	for caso: Array in [[false, 0.0], [true, 0.0], [true, 1.0]]:
+		env.fog_enabled = caso[0]
+		env.fog_sky_affect = caso[1]
+		await olhar(Vector3(500, 1, 0), alto)
+		ceu.append(cor(alto))
+	env.fog_sky_affect = 0.0
+	var lados: Array[float] = []
+	for z: float in [400.0, -400.0]: # duas placas pretas tão longe que só sobra a cor da névoa
+		var longe := placa(Vector3(500, 1, z), Vector3(80, 80, 1), Color.BLACK)
+		await olhar(Vector3(500, 1, 0), Vector3(500, 1, z))
+		lados.append(cor(Vector3(500, 1, z)).r)
+		longe.free()
+	env.fog_height_density = 0.0
+	var pontos: Array[Vector3] = [Vector3(490, 1, -60), Vector3(510, 25, -60)] # a mesma distância, no pé e no topo de um morro
+	var morro: Array[MeshInstance3D] = []
+	for ponto in pontos:
+		morro.append(placa(ponto, Vector3(6, 6, 1), Color.BLACK))
+	await olhar(Vector3(500, 1, 0), Vector3(500, 10, -60))
+	var pe_e_topo: Array = pontos.map(func(q): return cor(q).b)
+	for m in morro:
+		m.free()
+	env.fog_height_density = 0.2
+	sol.free()
+	env.background_mode = Environment.BG_COLOR
+	env.sky = null
+	var muda := func(c: Color) -> float: return maxf(absf(c.r - ceu[0].r), absf(c.b - ceu[0].b))
+	print("%s, céu com a névoa simples: muda %.3f; com fog_sky_affect em 1, %.3f. Vermelho da névoa: %.3f para o lado do sol, %.3f do outro. Azul da névoa a 60 m: %.3f no pé do morro, %.3f no topo" % [metodo, muda.call(ceu[1]), muda.call(ceu[2]), lados[0], lados[1], pe_e_topo[0], pe_e_topo[1]])
+	exigir(muda.call(ceu[1]) < 0.01 and muda.call(ceu[2]) > 0.05, "a névoa simples não apaga o céu")
+	exigir(lados[0] > lados[1] + 0.05, "a névoa simples puxa para a cor do sol")
+	exigir(pe_e_topo[0] > 0.1 and absf(pe_e_topo[0] - pe_e_topo[1]) < 0.02, "a fog_density não afina com a altura")
 
 func _initialize() -> void:
 	var metodo := RenderingServer.get_current_rendering_method()
@@ -133,7 +241,10 @@ func _initialize() -> void:
 	print("%s, placas a 10, 40 e 100 m: passa %.2f, %.2f e %.2f; com volumetric_fog_length em 200, %.2f a 100 m" % [metodo, volume[0], volume[1], volume[2], comprida[2]])
 
 	env.volumetric_fog_enabled = false
+	await medir_facho_barato(metodo, farol)
 	ligar_nevoa_simples(env)
+	await medir_ceu(metodo, env)
+	env.fog_sky_affect = 1.0 # daqui em diante, o fundo mostra a cor da névoa
 	var simples := await passa()
 	var tom := cor(Vector3(100, 5, -10))
 	await olhar(Vector3(200, 1, 0), Vector3(200, 1, -2))

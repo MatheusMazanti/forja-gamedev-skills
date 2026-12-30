@@ -27,6 +27,7 @@ export function guardarRecorde(guarda, pontos, avisar) {
 - **Leia de `guarda.dados`.** Ele existe sempre, até com o armazenamento bloqueado. Mude só dentro de `guarda.mudar((d) => { ... })`.
 - **Grave no fim da partida e a cada opção trocada,** nunca por quadro: `localStorage` trava a página enquanto grava. Se há progresso no meio da partida, grave também em `visibilitychange`, quando `document.hidden`. No celular, a página some sem outro aviso.
 - **O motivo que não é `gravado` aparece na tela uma vez por visita.** O jogo segue.
+- **Para recomeçar, `guarda.apagar()`.** `localStorage.removeItem` só na chave principal não apaga: a cópia, em `.bak`, traz o save de volta. A outra aba aberta também recomeça. Se uma corrida acaba e o recorde fica, use duas: `new Guarda('jogo', ...)` e `new Guarda('jogo-corrida', ...)`.
 - **A chave leva o nome do jogo.** Todos os jogos servidos pelo mesmo domínio dividem o mesmo espaço, como em `usuario.github.io/jogo-a` e `/jogo-b`.
 
 ## A classe (testada em `scripts/guarda.mjs`)
@@ -50,7 +51,7 @@ export class Guarda {
     const achado = ['versao-nova', 'pronto', 'bloqueado', 'corrompido', 'novo'].map((e) => lidos.find((l) => l.estado === e)).find(Boolean);
     this.visto = lidos[0].texto;
     this.estado = achado.estado;
-    if (achado.dados) this.dados = this.conferir(achado.dados);
+    if (achado.dados || achado.estado === 'novo') this.dados = this.conferir(achado.dados ?? {});   // novo: outra aba apagou o save, e esta não pode trazê-lo de volta
   }
   /** Muda os dados e grava. Devolve gravado, cheio, bloqueado ou versao-nova. Nos três últimos, a mudança só vale até fechar a página: avise. */
   mudar(fn) {
@@ -68,6 +69,15 @@ export class Guarda {
     }
     this.visto = novo; this.estado = 'pronto';
     return 'gravado';
+  }
+  /** Apaga o save e a cópia, e volta aos valores de quem começa. Só com removeItem na chave, a cópia traz o save de volta. Devolve apagado, bloqueado ou versao-nova, que não é apagado. */
+  apagar() {
+    this.ler();
+    if (this.estado !== 'versao-nova') this.dados = this.conferir({});
+    if (['versao-nova', 'bloqueado'].includes(this.estado)) return this.estado;
+    for (const chave of [`${this.chave}.bak`, this.chave]) this.caixa().removeItem(chave);   // a cópia primeiro: se a página fecha no meio, sobra o save de agora
+    this.ler();
+    return 'apagado';
   }
   abrir(chave) {
     let texto;

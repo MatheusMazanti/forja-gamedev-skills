@@ -1183,5 +1183,291 @@
         "para": "\t_andou += 1.0\n"
       }
     ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, o carro não deixa fantasma no asfalto",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": "float w = solto(mundo(uv));",
+        "para": "float w = 1.;"
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, o chão borra e o carro fica nítido",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": "if (solto(m) > .5) for",
+        "para": "for"
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, o chão borra e o carro fica nítido",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": "    local.min.y += 0.02;",
+        "para": "    local.expandByScalar(3);"
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, o chão borra e o carro fica nítido",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": ".multiply(o.matrixWorld)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, o corte de câmera sai nítido",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": "if (this.cortou) { u.vpAnterior.value.copy(vp); this.cortou = false; }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, o borrão não muda com o FPS e some na pausa",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": "dt > 0 ? this.exposicao / dt : 0",
+        "para": "this.exposicao * 60"
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, a falta de depthTexture avisa",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": "    if (!origem.depthTexture) throw",
+        "para": "    if (false) throw"
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, em densidade 2 o alvo e os passes têm o tamanho da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": "  composer.setSize(w, h); ",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com o emissor andando, a neve fica onde nasceu",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "vec3 p = onde.xyz + vai.xyz * t",
+        "para": "vec3 p = vec3(onde.xy, 0.) + vai.xyz * t"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a 100 km/h o rastro não tem buracos",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "p.lerpVectors(antes, lugar, f);",
+        "para": "p.copy(lugar);"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a emissão segue a força e não o FPS",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "max / vida * dt;",
+        "para": "max / vida / 60;"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a emissão segue a força e não o FPS",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "Math.min(1, Math.max(0, forca)) * parte",
+        "para": "Math.ceil(forca) * parte"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a emissão segue a força e não o FPS",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "sobra -= n;",
+        "para": "sobra = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "com o carro andando, a neve fica onde nasceu",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "\tp.amount = 1600\n",
+        "para": "\tp.amount = 1600\n\tp.local_coords = true\n"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a 100 km/h o rastro não vira tufos",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "passo.abs() / 2.0 + ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o fim do rastro aparece com o carro fora da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "CAIXA.position - local * jato.lifetime",
+        "para": "CAIXA.position"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o sol refletido no verniz não cobre a tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  scene.traverse((o) => { for (const m of [o.material].flat()) m?.dispose(); }); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o sol refletido no verniz não cobre a tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(4 * limite).toFixed(2)",
+        "para": "(400 * limite).toFixed(2)"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o teto fica acima de todo letreiro, até o azul puro",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(4 * limite).toFixed(2)",
+        "para": "(1.5 * limite).toFixed(2)"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "medir de novo com sol mais forte não para no teto",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "'gl_FragColor = vec4(outgoingLight, 1.);'",
+        "para": "'#include <opaque_fragment>'"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o teto do glow segura o sol no verniz",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.glow_hdr_threshold = limite\n",
+        "para": "\tenv.glow_hdr_threshold = limite\n\tenv.glow_hdr_luminance_cap = 65504.0\n"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a caixa de visibilidade cobre o jato inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "AABB(Vector3(-4, -1, -1), Vector3(8, 4, 8)) #",
+        "para": "AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)) #"
+      }
+    ]
   }
 ]

@@ -54,6 +54,7 @@ const ESTRAGOS = [
   ['a partida fechada continua ouvindo a engine', 'no editor', 'depois de fechar o jogo, nenhum evento da engine chama a partida', ['Partida.cpp', 'GEngine->OnTravelFailure().RemoveAll(this);', '']],
   ['a porta entre duas fases leva ao lugar do save', 'no editor', 'atravessar a porta para outra fase e voltar', ['Partida.cpp', '    bChegando = false;\n    Anterior = nullptr;', '    Anterior = nullptr;']],
   ['a fase que não abriu troca a partida assim mesmo', 'no editor', 'a fase nova não abre: a partida de antes continua', ['Partida.cpp', '    Atual = Anterior;\n    Slot = SlotAnterior;\n', '']],
+  ['depois de duas trocas seguidas, a fase que não abre deixa a partida errada', 'no editor', 'trocar de partida duas vezes seguidas, e a segunda não abre: volta a que se jogava', ['Partida.cpp', 'if (!TrocandoDePartida()) { Anterior = Atual; SlotAnterior = Slot; }', 'Anterior = Atual; SlotAnterior = Slot;']],
   ['o autosave no meio da troca vai para o slot errado', 'no editor', 'carregar com gravação em curso: abre depois dela, e nada passa de uma partida para a outra', ['Partida.cpp', 'TrocandoDePartida() || Fila.VaiTrocar())\n    {', 'TrocandoDePartida())\n    {']],
   ['a fase velha grava na partida nova', 'no editor', 'carregar com gravação em curso: abre depois dela, e nada passa de uma partida para a outra', ['Partida.cpp', 'if (Quem.GetWorld() == MundoVelho.Get()) { return; }', '']],
   ['o save de um jogo mais novo abre', 'no editor', 'o save de versão mais nova é recusado, e o que não existe também', ['Partida.cpp', 'bMaisNova || (Nova && Nova->Versao > FVersaoDaPartida::Atual)', 'bMaisNova']],
@@ -74,6 +75,7 @@ const ESTRAGOS = [
   ['o item que ficou sem chão some do save', 'no editor', 'mundo aberto: o item sai com o chão e volta com ele, no último lugar firme', ['Partida.cpp', 'Vivos.Remove(Quem->GetId()); // antes de destruir', '// antes de destruir']],
   ['ao ir para o fundo, duas gravações ao mesmo tempo', 'no editor, com a save-system', 'o celular manda o jogo para o fundo com uma gravação em curso', ['Partida.cpp', 'if (Tarefa.IsValid()) { Tarefa.Wait(); } // duas', '// duas']],
   ['o pedido que esperava volta por cima do que o celular gravou', 'no editor, com a save-system', 'o celular manda o jogo para o fundo com um pedido na espera', ['Partida.cpp', '    NaEspera = DuplicateObject<UPartidaSalva>(Atual, this); // se há', '    // se há']],
+  ['ao ir para o fundo no meio da troca, a fase velha vai para o slot novo', 'no editor, com a save-system', 'o celular manda o jogo para o fundo no meio da troca de partida', ['Partida.cpp', 'if (Slot.IsEmpty() || TrocandoDePartida() || Fila.VaiTrocar()) { return; }', 'if (Slot.IsEmpty()) { return; }']],
   ['ninguém guarda a gravação em curso', 'no editor, com a save-system', 'o celular manda o jogo para o fundo com uma gravação em curso', ['Partida.cpp', 'Tarefa = UE::Tasks::Launch', 'UE::Tasks::Launch']],
   ['fechar o jogo corta a gravação', 'no editor, com a save-system', 'fechar o jogo no meio da gravação espera ela terminar', ['Partida.cpp', '    if (Tarefa.IsValid()) { Tarefa.Wait(); }\n#endif', '#endif']],
 ];

@@ -16,10 +16,11 @@ export class Tela {
     this.escala = escala; this.zoom = Math.min(l, a) / LADO;
     this.l = l / this.zoom; this.a = a / this.zoom;    // quanto do mundo cabe na tela
   }
-  /** Daqui em diante, desenhe em unidades do mundo. A vista segue o ponto e para nas bordas; mundo menor que a tela fica no meio. */
+  /** Daqui em diante, desenhe em unidades do mundo. A vista segue o ponto e para nas bordas; mundo menor que a tela fica no meio. O canto dela fica em x e y. */
   olhar(x, y, mundo) {
     const eixo = (ponto, cabe, tamanho) => tamanho <= cabe ? (tamanho - cabe) / 2 : Math.max(0, Math.min(tamanho - cabe, ponto - cabe / 2));
     const ex = Math.round(eixo(x, this.l, mundo.l) * this.zoom), ey = Math.round(eixo(y, this.a, mundo.a) * this.zoom); // pixel inteiro: o cenário não treme quando a vista anda
+    this.x = ex / this.zoom; this.y = ey / this.zoom;
     this.ctx.setTransform(this.zoom, 0, 0, this.zoom, -ex, -ey);
   }
   /** Para o que fica preso à tela, em pixels de CSS. */

@@ -1,4 +1,4 @@
-// Sons com nota no navegador: a altura de cada disparo, a moeda que sobe a escala e a música em laço. A demo toca tudo isto e mede.
+// Sons com nota no navegador: a altura de cada disparo, a moeda que sobe a escala, a corda dedilhada e a música em laço. A demo toca tudo isto e mede.
 
 // trecho: altura
 /** Som SEM nota (passo, tiro, impacto, pulo que desliza): sorteie até 5% para cada lado, a cada disparo. */
@@ -33,6 +33,19 @@ export function moeda(ctx, destino, hz, quando = ctx.currentTime) {
   nota(ctx, destino, { hz: hz * 2 ** (5 / 12), quando: quando + 0.07, volume: 0.15, onda: 'square' });
 }
 // fim: nota
+
+// trecho: corda
+/** Corda dedilhada (Karplus-Strong), para viola, harpa e baixo: um estalo de ruído dá voltas em uma fila, e cada volta sai mais macia.
+ *  Devolve um AudioBuffer, que some em `dura` segundos; a nota aguda some antes, como na viola. Calcule ao carregar, uma por nota, e não no disparo. */
+export function criarCorda(ctx, hz, { dura = 1.2, sorteio = Math.random } = {}) {
+  const taxa = ctx.sampleRate, som = ctx.createBuffer(1, Math.round(dura * taxa), taxa), s = som.getChannelData(0);
+  const volta = taxa / hz - 0.5, n = Math.floor(volta), resto = volta - n; // a média de duas amostras atrasa meia; sem o resto, nota aguda desafina
+  const perda = 0.001 ** (1 / (hz * dura));
+  for (let i = 0; i < s.length; i++) s[i] = i < n + 2 ? sorteio() * 2 - 1 : perda * 0.5 * ((1 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2]);
+  for (let i = 0; i < s.length; i++) s[i] *= Math.min(1, i / 40, (s.length - 1 - i) / 400); // as pontas em zero, para não estalar
+  return som;
+}
+// fim: corda
 
 // trecho: laco
 /** Música em laço, sem emenda: grava duas voltas e repete só a segunda, que já nasce com a cauda da primeira por cima do começo.

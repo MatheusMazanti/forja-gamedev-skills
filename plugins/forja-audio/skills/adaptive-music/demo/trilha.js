@@ -29,14 +29,15 @@ export const doArquivo = (buffer) => (ctx, t0) => {
 // fim: camadas
 
 // trecho: laco
-/** Toca duas voltas e devolve as duas: só a segunda se repete, porque já nasce com a cauda da primeira por cima. dB: volume médio dela. */
+/** Toca duas voltas e devolve as duas: só a segunda se repete, porque já nasce com a cauda da primeira por cima. dB: volume médio dela, com pico de até 0,7. */
 export async function gravarLaco(tocar, volta, { taxa, dB = -20, canais = 1 }) {
   const off = new OfflineAudioContext(canais, Math.round(volta * 2 * taxa), taxa);
   tocar(off, 0); tocar(off, volta);
   const buffer = await off.startRendering(), lados = Array.from({ length: canais }, (_, c) => buffer.getChannelData(c));
-  let soma = 0;
-  for (const s of lados) for (let i = s.length / 2; i < s.length; i++) soma += s[i] ** 2;
-  const ganho = 10 ** (dB / 20) / (Math.sqrt(soma / canais / (buffer.length / 2)) || 1); // iguala: sem isto, trocar de camada muda o volume
+  let soma = 0, pico = 0;
+  for (const s of lados) for (let i = s.length / 2; i < s.length; i++) { soma += s[i] ** 2; pico = Math.max(pico, Math.abs(s[i])); }
+  const iguala = 10 ** (dB / 20) / (Math.sqrt(soma / canais / (buffer.length / 2)) || 1); // sem isto, trocar de camada muda o volume
+  const ganho = Math.min(iguala, 0.7 / (pico || 1));                                     // quase só silêncio, como um prato por volta: igualar pelo volume médio distorceria
   for (const s of lados) for (let i = 0; i < s.length; i++) s[i] *= ganho;
   return buffer;
 }
@@ -101,7 +102,7 @@ export class Trilha {
   }
   estado(perigo) {
     const agora = this.exploracao.ctx.currentTime;
-    if (perigo) this.perigoEm = agora;
+    if (perigo && agora >= this.livreEm) this.perigoEm = agora; // com a vitória no ar, não conta: o inimigo que ainda some da lista traria o combate de volta
     const quer = agora - this.perigoEm < this.calma ? this.combate : this.exploracao;
     if (quer === this.atual || agora < this.livreEm) return; // uma troca por vez
     const quando = this.atual.proxima(this.atual.compasso);

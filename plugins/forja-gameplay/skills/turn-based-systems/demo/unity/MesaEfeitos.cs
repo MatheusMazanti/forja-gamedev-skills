@@ -17,6 +17,7 @@ public sealed partial class Mesa
             AcaoDeTurno def = Uso(u, c, out int custo);
             Mudar(u, Campo.Energia, u[Campo.Energia] - custo);
             Mudar(u, Campo.Demora, u[Campo.Demora] + def.tempo);
+            if (u.intencao.Aberta) { Intencao i = u.intencao; i.acao = ""; Mudar(u, i); } // cumpriu o que anunciou: a próxima sai no fim da vez dele
             if (c.carta >= 0) // sai da mão já: "compre 2" com a mão cheia conta esta vaga
             {
                 Mudar(u, Zona.Mao, u[Zona.Mao].Where(k => k != c.carta).ToArray());
@@ -59,6 +60,7 @@ public sealed partial class Mesa
             case TipoDeEfeito.FimDaVez: if (de != null) FimDaVez(de); break; // null: a ação encerrava a vez, e ele caiu no contra-ataque
             case TipoDeEfeito.Passo: if (de != null && de[Campo.Em] == x.casa) Passo(de, x.casas); break; // caiu, ou foi empurrado no meio do caminho
             case TipoDeEfeito.Golpe: if (em != null) Golpe(x, de, em); break;
+            case TipoDeEfeito.Planejar: if (de != null && de.intencao.tem) Planejar(de); break;
             case TipoDeEfeito.Janela: if (de != null && em != null) Janela(x.quando, de, x.em); break;
             case TipoDeEfeito.Reagir:
                 de = porId[x.de];
@@ -118,6 +120,7 @@ public sealed partial class Mesa
         Mudar(u, Campo.Quando, u[Campo.Quando] + Espera(u, u[Campo.Demora]));
         TirarDaVez(u);
         Fato(TipoDeFato.Terminou, u.id);
+        dores.Add(new ItemDaPilha { tipo = TipoDeEfeito.Planejar, de = u.id });
         Empilhar(dores.ToArray());
     }
     void TirarDaVez(Boneco u) { Andamento a = E.agora; a.vez = a.vez.Where(id => id != u.id).ToArray(); Mudar(a); }
@@ -187,7 +190,11 @@ public sealed partial class Mesa
         TirarDaVez(t); // sem isto, o jogo espera para sempre a jogada de quem morreu no contra-ataque
         Fato(TipoDeFato.Caiu, t.id);
         string[] lados = Vivos.Select(u => u.lado).Distinct().ToArray();
-        if (lados.Length > 1) return;
+        if (lados.Length > 1)
+        {
+            foreach (Boneco u in Vivos.Where(x => x.intencao.Aberta && x.intencao.alvo == t.id).ToArray()) Anunciar(u, u.intencao); // quem mirava nele escolhe outro alvo, e a jogada anunciada continua a mesma
+            return;
+        }
         Andamento a = E.agora; a.pilha = new ItemDaPilha[0]; a.fim = lados[0]; Mudar(a);
         Fato(TipoDeFato.Fim, nome: a.fim);
     }

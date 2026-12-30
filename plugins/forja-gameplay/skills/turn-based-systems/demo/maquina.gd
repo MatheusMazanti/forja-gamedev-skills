@@ -34,6 +34,9 @@ static func avaliar(m, lado: String) -> float:
 ## O melhor comando de quem tem a vez. Olha 2 jogadas do próprio turno, pela média dos resultados, e supõe que o adversário escolhe a pior reação.
 ## O limite é em jogadas testadas, e não em tempo: com relógio, a mesma partida daria outra em uma máquina lenta.
 static func pensar(mesa, fundo := 2, largura := 6, folego := 4000) -> Dictionary:
+	var dito: Dictionary = mesa.anunciado()
+	if dito: # quem mostrou a intenção faz o que mostrou
+		return dito
 	var eu: String = mesa.lado_da_vez()
 	return _melhor(sem_segredo(mesa, eu), eu, fundo, largura, [folego])[0]
 

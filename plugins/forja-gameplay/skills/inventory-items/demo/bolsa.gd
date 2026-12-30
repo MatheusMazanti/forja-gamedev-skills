@@ -90,6 +90,7 @@ func por(p: Dictionary, vaga: Variant = null) -> void:
 		negar("cheia")
 
 func copia() -> RefCounted:
+	@warning_ignore("incompatible_ternary") # a lista de encaixes ou a quantidade de vagas
 	var c: RefCounted = get_script().new(catalogo, encaixes if encaixes else vagas.size(), peso_maximo)
 	c.vagas = vagas.duplicate(true)
 	c.moedas = moedas

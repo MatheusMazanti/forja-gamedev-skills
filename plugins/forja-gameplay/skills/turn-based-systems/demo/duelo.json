@@ -1,0 +1,26 @@
+{
+ "heroi": {"vida":50,"energia":3,"mao":5,"baralho":["golpe","golpe","golpe","golpe","escudo","escudo","escudo","escudo","frasco","expor"]},
+ "estados": {"veneno":{"dano":3},"fraco":{"forca":75},"exposto":{"sofre":150}},
+ "acoes": {
+  "golpe": {"custo":1,"faz":[{"tipo":"golpe","n":6}]},
+  "escudo": {"custo":1,"alvo":"eu","faz":[{"tipo":"soma","campo":"bloqueio","n":5}]},
+  "frasco": {"custo":1,"faz":[{"tipo":"soma","campo":"fraco","n":2},{"tipo":"soma","campo":"veneno","n":2}]},
+  "expor": {"custo":2,"faz":[{"tipo":"golpe","n":8},{"tipo":"soma","campo":"exposto","n":2}]},
+  "investida": {"custo":1,"faz":[{"tipo":"golpe","n":5},{"tipo":"soma","campo":"bloqueio","n":4,"em":"eu"}]},
+  "estudo": {"custo":0,"alvo":"eu","exila":true,"faz":[{"tipo":"comprar","n":2}]},
+  "rajada": {"custo":1,"faz":[{"tipo":"golpe","n":3},{"tipo":"golpe","n":3},{"tipo":"golpe","n":3}]},
+  "mordida": {"faz":[{"tipo":"golpe","n":9}]},
+  "bote": {"faz":[{"tipo":"golpe","n":4},{"tipo":"golpe","n":4},{"tipo":"golpe","n":4}]},
+  "uivo": {"alvo":"eu","faz":[{"tipo":"soma","campo":"bloqueio","n":9}]},
+  "rasgo": {"faz":[{"tipo":"golpe","n":6},{"tipo":"soma","campo":"exposto","n":2}]},
+  "pancada": {"faz":[{"tipo":"golpe","n":17}]}
+ },
+ "inimigos": {
+  "lobo": {"vida":38,"plano":["mordida",["mordida","uivo"],"rasgo"]},
+  "javali": {"vida":60,"plano":["uivo","pancada",["mordida","rasgo"]]},
+  "alcateia": {"vida":72,"plano":["bote",["uivo","rasgo"],"bote"]},
+  "urso": {"vida":84,"plano":["rasgo","pancada",["uivo","mordida","mordida"]]},
+  "velho": {"vida":70,"plano":["uivo","rasgo","bote","pancada"]}
+ },
+ "corrida": [{"contra":"lobo","cura":10,"premio":"investida"},{"contra":"javali","cura":10,"premio":"rajada"},{"contra":"alcateia","cura":10,"premio":"estudo"},{"contra":"urso","cura":10,"premio":"investida"},{"contra":"velho"}]
+}

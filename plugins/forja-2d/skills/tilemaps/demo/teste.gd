@@ -106,9 +106,13 @@ func conferir_letras() -> void: # letra vira cena no pé do bloco, e mapa com er
 	exigir(Fase.conferir("....\n...\n####", []) == "linha 2: tem 3 letras, e a primeira tem 4", "a linha torta é dita, com o número dela")
 	exigir(Fase.conferir("....\n.ox.\n####", ["o"]) == "linha 2, coluna 3: letra 'x' desconhecida", "a letra desconhecida é dita, com linha e coluna")
 	exigir(Fase.conferir("\n....\n####\n", []) == "", "linha vazia no começo e no fim não é erro")
+	exigir(Fase.conferir("....\r\n####\r\n", []) == "", "o fim de linha do Windows não é letra desconhecida")
+	exigir(Fase.conferir("P.P.\n####", ["P", "F"], "PF") == "a letra 'P' aparece 2 vezes, e precisa ser 1\na letra 'F' aparece 0 vezes, e precisa ser 1", "falta ou sobra do que é único é dita")
 	fase = Fase.new()
 	fase.textura = textura
-	fase.mapa = "#x#"
+	fase.cenas = {"o": cena}
+	fase.unicas = "o"
+	fase.mapa = "#.#"
 	Engine.print_error_messages = false # o push_error que se espera aqui reprovaria o teste
 	root.add_child(fase)
 	Engine.print_error_messages = true

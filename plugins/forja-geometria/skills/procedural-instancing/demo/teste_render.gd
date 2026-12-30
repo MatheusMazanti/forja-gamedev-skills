@@ -5,6 +5,7 @@ extends SceneTree
 # que a semente decide a imagem e que o conjunto custa as mesmas chamadas de desenho que um cubo só.
 
 const Povoar := preload("res://demo/povoar.gd")
+const Vegetacao := preload("res://demo/vegetacao.gd")
 var falhas: Array[String] = []
 
 func _initialize() -> void:
@@ -58,6 +59,9 @@ func _initialize() -> void:
 	conferir(variacao > 0.05, "a cor por instância não aparece")
 	conferir(girados > 250 and girados < 480, "cada cópia deveria ter o seu giro")
 	conferir(iguais[0] and not iguais[1], "a mesma semente deveria dar a mesma imagem, e outra semente, outra")
+	for n in root.get_children():
+		n.free()
+	await vegetacao()
 	print("OK" if falhas.is_empty() else "FALHOU")
 	quit(0 if falhas.is_empty() else 1)
 
@@ -70,3 +74,114 @@ func conferir(ok: bool, caso: String) -> void:
 	if not ok:
 		falhas.append(caso)
 		print("FALHOU: ", caso)
+
+## MultiMesh de uma planta. O material das cópias fica com quem chama.
+func plantar(malha: Mesh, material: Material, lugares: Array[Transform3D]) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = malha
+	mm.instance_count = lugares.size()
+	for i in lugares.size():
+		mm.set_instance_transform(i, lugares[i])
+	var no := MultiMeshInstance3D.new()
+	no.multimesh = mm
+	no.material_override = material
+	root.add_child(no)
+	return no
+
+func fotografar() -> Image:
+	await chamadas()
+	return root.get_texture().get_image()
+
+func escuro(foto: Image) -> float: # % da tela
+	var n := 0
+	for y in range(0, foto.get_height(), 2):
+		for x in range(0, foto.get_width(), 2):
+			var c := foto.get_pixel(x, y)
+			n += int(maxf(c.r, maxf(c.g, c.b)) < 0.25)
+	return 400.0 * n / (foto.get_width() * foto.get_height())
+
+func vegetacao() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("a9c6dd")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("dbe9ff")
+	env.ambient_light_energy = 0.45
+	var camera := Camera3D.new()
+	camera.environment = env
+	camera.fov = 50
+	root.add_child(camera)
+	camera.look_at_from_position(Vector3(0, 1.8, 9), Vector3(0, 2.2, -8))
+	var sol := DirectionalLight3D.new()
+	sol.light_color = Color("ffe6c0")
+	sol.light_energy = 1.3
+	root.add_child(sol)
+	sol.look_at_from_position(Vector3(9, 12, 10), Vector3.ZERO)
+	var chao := MeshInstance3D.new()
+	chao.mesh = PlaneMesh.new()
+	chao.mesh.size = Vector2(160, 160)
+	chao.mesh.material = StandardMaterial3D.new()
+	chao.mesh.material.albedo_color = Color("5f7034")
+	root.add_child(chao)
+	var folhagem: ShaderMaterial = Vegetacao.material(rng)
+	var sem_plantas := await chamadas()
+	var espalhar := func(n: int, largo: float, fundo: float) -> Array[Transform3D]:
+		var l: Array[Transform3D] = []
+		for i in n:
+			l.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * rng.randf_range(0.8, 1.4), Vector3((rng.randf() - 0.5) * largo, 0, 4.0 - rng.randf() * fundo)))
+		return l
+	var triangulos := {}
+	for planta in [["arvore", Vegetacao.arvore(rng), 24, 70.0, 50.0], ["longe", Vegetacao.arvore(rng, true), 40, 90.0, 80.0], ["arbusto", Vegetacao.arbusto(rng), 40, 40.0, 30.0], ["capim", Vegetacao.capim(rng), 2000, 24.0, 24.0]]:
+		plantar(planta[1], folhagem, espalhar.call(planta[2], planta[3], planta[4]))
+		triangulos[planta[0]] = planta[1].surface_get_array_len(0) / 3
+	var certa := await fotografar()
+	var custo := await chamadas() - sem_plantas
+	var codigo := folhagem.shader.code
+	folhagem.shader.code = codigo.replace("if (!FRONT_FACING) { NORMAL = -NORMAL; }", "")
+	var virada := await fotografar()
+	folhagem.shader.code = codigo
+	print("triângulos: %s; %d chamadas para as 4 plantas; escuro em %.1f%% da tela, e %.1f%% sem o conserto da normal" % [triangulos, custo, escuro(certa), escuro(virada)])
+	conferir(triangulos.arvore <= 210 and triangulos.longe <= 60 and triangulos.arbusto <= 40 and triangulos.capim <= 9 and custo == 4, "as plantas são baratas")
+	conferir(escuro(certa) < 0.6 * escuro(virada) and escuro(virada) > 5.0, "nenhuma folha preta com a normal consertada")
+	if OS.has_environment("FORJA_FOTO"):
+		certa.save_png(OS.get_environment("FORJA_FOTO") + "_certa.png")
+		virada.save_png(OS.get_environment("FORJA_FOTO") + "_virada.png")
+
+	# Duas árvores iguais, uma girada meia volta, com o vento para a direita da tela.
+	for n in root.get_children():
+		if n is MultiMeshInstance3D or n == chao:
+			n.free()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 6.0
+	camera.look_at_from_position(Vector3(0, 3, 10), Vector3(0, 3, 0))
+	plantar(Vegetacao.arvore(rng), folhagem, [Transform3D(Basis(), Vector3(-2.6, 0, 0)), Transform3D(Basis(Vector3.UP, PI), Vector3(2.6, 0, 0))] as Array[Transform3D])
+	folhagem.set_shader_parameter(&"sopro", Vector2.ZERO)
+	var parado := centros(await fotografar())
+	folhagem.set_shader_parameter(&"sopro", Vector2(1, 0))
+	var andou: Array[Vector4] = []
+	for i in 9:
+		andou.append(centros(await fotografar()) - parado)
+		await create_timer(0.4).timeout
+	var copa := andou.map(func(v): return v.x)
+	var outra := andou.map(func(v): return v.y)
+	var pe := andou.map(func(v): return maxf(absf(v.z), absf(v.w)))
+	print("ao vento, a copa anda de %.1f a %.1f cm, a da cópia girada, de %.1f a %.1f, e o pé, até %.1f" % [copa.min(), copa.max(), outra.min(), outra.max(), pe.max()])
+	conferir(copa.max() - copa.min() > 4.0 and copa.max() > 5.0 and pe.max() < 1.0, "a copa cede ao vento e o pé fica no lugar")
+	conferir(outra.max() > 5.0 and outra.min() > -2.0, "cópia girada cede para o mesmo lado")
+
+func centros(foto: Image) -> Vector4: # centro em x, em cm, da copa e do pé: copa esquerda, copa direita, pé esquerdo, pé direito
+	var r := Vector4()
+	for k in 4:
+		var soma := 0.0
+		var n := 0
+		for y in range(60, 190) if k < 2 else range(340, 355):
+			for x in range(320 * (k % 2), 320 * (k % 2) + 320):
+				var c := foto.get_pixel(x, y)
+				if absf(c.r - 0.663) + absf(c.b - 0.867) > 0.08: # não é o fundo
+					soma += x
+					n += 1
+		r[k] = soma / maxi(n, 1) * 600.0 / 360.0
+	return r

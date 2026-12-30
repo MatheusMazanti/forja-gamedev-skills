@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-/// As regras de um jogo de turnos, sem nada da Unity. Só os quatro Mudar() escrevem no estado.
+/// As regras de um jogo de turnos, sem nada da Unity. Só os cinco Mudar() escrevem no estado.
 public sealed partial class Mesa
 {
     public readonly DadosDeTurnos Dados;
@@ -18,7 +18,7 @@ public sealed partial class Mesa
     int contados;
     bool revelou;
 
-    struct Anotacao { public Boneco b; public int qual, numero; public int[] cartas; public Andamento agora; public CopiaDeCarta? copia; }
+    struct Anotacao { public Boneco b; public int qual, numero; public int[] cartas; public Andamento agora; public CopiaDeCarta? copia; public Intencao? intencao; }
 
     public Mesa(DadosDeTurnos dados, EstadoDaMesa estado)
     {
@@ -42,7 +42,9 @@ public sealed partial class Mesa
         }
         m.E.copias = copias.ToArray();
         m.Limpar();
+        foreach (Boneco b in bonecos) b.intencao = new Intencao { tem = m.Tipo(b).plano.Length > 0, acao = "", alvo = "" };
         m.Inicio = m.E.Copia();
+        m.Empilhar(bonecos.Select(b => new ItemDaPilha { tipo = TipoDeEfeito.Planejar, de = b.id }).ToArray());
         m.Resolver();
         return m;
     }
@@ -53,6 +55,7 @@ public sealed partial class Mesa
     /// Guardam o valor antigo: desfazer é ler o diário de trás para frente.
     void Mudar(Boneco b, Campo c, int valor) { if (b[c] == valor) return; diario.Add(new Anotacao { b = b, qual = (int)c, numero = b[c] }); b.numeros[(int)c] = valor; }
     void Mudar(Boneco b, Zona z, int[] cartas) { diario.Add(new Anotacao { b = b, qual = (int)z, cartas = b[z] }); b.montes[(int)z].cartas = cartas; }
+    void Mudar(Boneco b, Intencao nova) { diario.Add(new Anotacao { b = b, intencao = b.intencao }); b.intencao = nova; }
     void Mudar(int carta, CopiaDeCarta nova) { diario.Add(new Anotacao { qual = carta, copia = E.copias[carta] }); E.copias[carta] = nova; }
     void Mudar(Andamento novo) { diario.Add(new Anotacao { agora = E.agora }); E.agora = novo; }
     void Voltar(List<Anotacao> um)
@@ -60,6 +63,7 @@ public sealed partial class Mesa
         for (int i = um.Count - 1; i >= 0; i--)
             if (um[i].copia is CopiaDeCarta antiga) E.copias[um[i].qual] = antiga;
             else if (um[i].b == null) E.agora = um[i].agora;
+            else if (um[i].intencao is Intencao era) um[i].b.intencao = era;
             else if (um[i].cartas != null) um[i].b.montes[um[i].qual].cartas = um[i].cartas;
             else um[i].b.numeros[um[i].qual] = um[i].numero;
     }
@@ -73,7 +77,8 @@ public sealed partial class Mesa
             Anotacao x = diario[contados];
             if (x.copia != null) f.copias.Add((x.qual, E.copias[x.qual]));
             if (x.b == null) continue;
-            if (x.cartas != null) f.montes.Add((x.b.id, (Zona)x.qual, x.b.montes[x.qual].cartas));
+            if (x.intencao != null) f.intencoes.Add((x.b.id, x.b.intencao));
+            else if (x.cartas != null) f.montes.Add((x.b.id, (Zona)x.qual, x.b.montes[x.qual].cartas));
             else f.numeros.Add((x.b.id, (Campo)x.qual, x.b.numeros[x.qual]));
         }
         Fatos.Add(f);

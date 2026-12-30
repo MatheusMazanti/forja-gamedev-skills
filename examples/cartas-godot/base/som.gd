@@ -36,7 +36,8 @@ func viola(rimas_seguidas: int) -> void:
 	toca("viola", mini(rimas_seguidas, ESCADA.size() - 1))
 
 func calar() -> void:
-	_musica.stop()
+	for t: AudioStreamPlayer in [_musica] + _tocadores.values():
+		t.stop()
 
 func andamento(vezes: float) -> void:
 	_musica.pitch_scale = vezes
@@ -44,6 +45,7 @@ func andamento(vezes: float) -> void:
 # ---- síntese ----
 
 func _compor() -> void:
+	_acaso.seed = 7 # o mesmo som toda vez que o jogo abre
 	var efeitos := {
 		"golpe0": _somar([[_ruido(0.12, 2600, 300), 0.8, 0.0], [_tom(0.14, 170, 70), 1.0, 0.0]]),
 		"golpe1": _somar([[_ruido(0.2, 3200, 220), 0.9, 0.0], [_tom(0.24, 150, 48), 1.2, 0.0]]),
@@ -73,6 +75,7 @@ func _ligar(nome: String, som: AudioStreamWAV) -> void:
 	var t := AudioStreamPlayer.new()
 	t.stream = som
 	t.bus = &"Efeitos"
+	t.volume_db = -5.0 if nome in ["papel", "vira"] else 0.0 # com o mesmo volume médio, o chiado agudo soa 4 dB mais alto que o golpe
 	t.max_polyphony = 3 # dez iguais no mesmo quadro somariam 20 dB
 	add_child(t)
 	_tocadores[nome] = t
@@ -88,13 +91,16 @@ func _corda(midi: float, dura: float) -> PackedFloat32Array:
 	var quebra := volta - n
 	var s := PackedFloat32Array()
 	s.resize(int(dura * TAXA))
-	for i in s.size():
-		if i <= n:
-			s[i] = _acaso.randf_range(-1, 1)
-		else:
-			var a := s[i - n]
-			var b := s[i - n - 1]
-			s[i] = 0.996 * 0.5 * (lerpf(a, b, quebra) + lerpf(b, s[maxi(i - n - 2, 0)], quebra))
+	var media := 0.0
+	for i in n + 1:
+		s[i] = _acaso.randf_range(-1, 1)
+		media += s[i] / (n + 1)
+	for i in n + 1: # a média do sorteio nunca sai da fila: vira um degrau surdo, que come o volume da nota
+		s[i] -= media
+	for i in range(n + 1, s.size()):
+		var a := s[i - n]
+		var b := s[i - n - 1]
+		s[i] = 0.996 * 0.5 * (lerpf(a, b, quebra) + lerpf(b, s[maxi(i - n - 2, 0)], quebra))
 	return _pontas(s, 0.0)
 
 func _tom(dura: float, de: float, ate: float) -> PackedFloat32Array:

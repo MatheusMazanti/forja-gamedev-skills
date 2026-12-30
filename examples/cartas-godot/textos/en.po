@@ -184,6 +184,9 @@ msgstr "you take nothing"
 msgid "RIMOU"
 msgstr "It rhymes, it doubles!"
 
+msgid "MESMA_PALAVRA"
+msgstr "The same word is no rhyme"
+
 msgid "ELE_RIMA"
 msgstr "It rhymes with you: double!"
 
@@ -278,9 +281,7 @@ msgid "SAVE_FALHOU"
 msgstr "The game could not be saved."
 
 msgid "RIMAS_FEITAS"
-msgid_plural "RIMAS_FEITAS"
-msgstr[0] "{n} rhyme in {t} turns"
-msgstr[1] "{n} rhymes in {t} turns"
+msgstr "Rhymes: {n}. Turns: {t}."
 
 msgid "DEIXA"
 msgstr "its cue"

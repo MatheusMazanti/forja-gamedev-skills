@@ -1,9 +1,10 @@
-// O carro: modelo de dois eixos da skill vehicle-handling, com três acréscimos daqui: marcha à ré, turbo e a volta da velocidade do mundo para o carro.
+// O carro: modelo de dois eixos da skill vehicle-handling, com acréscimos daqui: marcha à ré, turbo, traseira firme, arco e teto da derrapagem, e a volta da velocidade do mundo para o carro.
 export const CARRO = {
-  massa: 1200, potencia: 350000, tracaoMax: 17000, tracaoTras: 0.66, arrasto: 1.05, rolamento: 180, freio: 19000, freioFrente: 0.6, freioMao: 0.18,
+  massa: 1200, potencia: 350000, tracaoMax: 17000, tracaoTras: 0.66, arrasto: 1.05, rolamento: 180, freio: 19000, freioFrente: 0.6, freioMao: 0.26,
   entreEixos: 2.6, centroFrente: 1.25, inercia: 1700, aderencia: 1.7, sobra: 0.38, firmezaFrente: 0.88, rigidez: 13, rigidezTras: 17,
-  // arco e turbo, em m/s²: quanto a derrapagem fecha a curva e quanto o impulso empurra
-  estercoMax: 0.6, estercoRapido: 0.1, vRef: 55, ajuda: 0.7, alinha: 0.25, arco: 24, turbo: 7.5,
+  // arco e turbo, em m/s²: quanto a derrapagem fecha a curva e quanto o impulso empurra. firme: quanto a traseira segura a mais sem freio de mão.
+  // teto, em radianos: passou desse ângulo, o carro resiste a girar. Com 0,2 s de reflexo, sem ele a pessoa roda.
+  estercoMax: 0.6, estercoRapido: 0.1, vRef: 55, ajuda: 0.7, alinha: 0.25, arco: 30, turbo: 7.5, firme: 1.6, teto: 0.5,
 };
 export const novoCarro = () => ({ x: 0, z: 0, ang: 0, vx: 0, vz: 0, giro: 0, esterco: 0 }); // vx: para a frente, vz: para a direita, nos eixos do carro
 export const limitar = (v, m) => Math.max(-m, Math.min(m, v));
@@ -21,7 +22,7 @@ const curvaPneu = (alfa, rig) => Math.sin(1.45 * Math.atan(alfa * rig)); // cheg
 /** O pneu tem um limite só: o que ele gasta em fx, acelerando ou freando, falta para segurar de lado. */
 const lateral = (alfa, rig, fx, limite) => -curvaPneu(alfa, rig) * Math.sqrt(limite * limite - fx * fx);
 
-/** entrada: { gas: -1..1 (negativo é ré), freio: 0..1, direcao: -1..1, mao: bool, turbo: bool }; piso: aderência que sobra, de 0 a 1. */
+/** entrada: { gas: -1..1 (negativo é ré), freio: 0..1, direcao: -1..1, mao: bool, turbo: bool, firme: bool }; piso: aderência que sobra, de 0 a 1. */
 export function andar(c, e, piso, dt, p = CARRO) {
   const v = Math.abs(c.vx), rapidez = Math.hypot(c.vx, c.vz), sentido = Math.sign(c.vx) || 1, a = p.centroFrente, b = p.entreEixos - a, desvio = (deriva(c, p) * Math.PI) / 180;
   const alvo = e.direcao * estercoEm(v, p) + p.ajuda * desvio; // as rodas já viram sozinhas para onde a traseira desliza
@@ -32,11 +33,11 @@ export function andar(c, e, piso, dt, p = CARRO) {
   const xt = limitar(motor * p.tracaoTras - sentido * (e.freio * p.freio * (1 - p.freioFrente) + (e.mao ? 2500 : 0)), uso * limT);
   const cos = Math.cos(c.esterco), sen = Math.sin(c.esterco), vf = c.vz + a * c.giro, vt = c.vz - b * c.giro;
   const af = Math.atan2(vf * cos - c.vx * sen, Math.max(Math.abs(c.vx * cos + vf * sen), 4)), at = Math.atan2(vt, Math.max(v, 4));
-  const lf = lateral(af, p.rigidez, xf, limF) * p.firmezaFrente, lt = lateral(at, p.rigidezTras, xt, limT) * (e.mao ? p.freioMao : 1);
+  const lf = lateral(af, p.rigidez, xf, limF) * p.firmezaFrente, lt = lateral(at, p.rigidezTras, xt, limT) * (e.mao ? p.freioMao : e.firme ? p.firme : 1);
   const zf = xf * sen + lf * cos; // a roda da frente puxa para onde aponta
   const ax = (xf * cos - lf * sen + xt - sentido * (p.arrasto * v * v + p.rolamento)) / p.massa + c.vz * c.giro + (e.turbo ? p.turbo : 0);
   const az = (zf + lt) / p.massa - c.vx * c.giro;
-  const alinhar = p.alinha * p.aderencia * piso * p.massa * 9.81 * (Math.sin(desvio) + 0.6 * az / Math.max(v, 5)); // leva a frente para onde o carro anda
+  const alinhar = p.alinha * p.aderencia * piso * p.massa * 9.81 * (Math.sin(desvio) * (1 + 12 * Math.max(0, Math.abs(desvio) - p.teto)) + 0.6 * az / Math.max(v, 5)); // leva a frente para onde o carro anda
   if (!e.gas && rapidez + Math.abs(c.giro) < -ax * sentido * dt) { c.vx = c.vz = c.giro = 0; return; } // o freio para o carro, não o empurra para trás
   c.vx += ax * dt; c.vz += az * dt; c.giro += ((a * zf - b * lt + alinhar) / p.inercia) * dt;
   if (c.vx > 0 && Math.abs(desvio) > 0.12) { // arco: a derrapagem fecha a curva em vez de abrir, e não rouba velocidade

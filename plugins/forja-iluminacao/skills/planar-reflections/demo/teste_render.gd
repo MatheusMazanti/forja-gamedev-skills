@@ -30,17 +30,26 @@ func por_sonda(mundo: Node3D, sala: Vector3, centro: Vector3) -> ReflectionProbe
 	# fim: sonda
 	return sonda
 
+# trecho: camadas
+## Partículas, folhagem e efeitos continuam na tela, mas a sonda deixa de desenhar.
+func tirar_da_sonda(sonda: ReflectionProbe, fora: Array[VisualInstance3D]) -> void:
+	for objeto in fora:
+		objeto.layers = 1 << 1    # só a camada 2; a Camera3D vê todas de fábrica
+	sonda.cull_mask &= ~(1 << 1)  # e a sonda, todas menos ela
+# fim: camadas
+
 func exigir(ok: bool, caso: String) -> void:
 	if not ok:
 		falhas.append(caso)
 
-func caixa(mundo: Node3D, tamanho: Vector3, posicao: Vector3, material: Material) -> void:
+func caixa(mundo: Node3D, tamanho: Vector3, posicao: Vector3, material: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = BoxMesh.new()
 	m.mesh.size = tamanho
 	m.position = posicao
 	m.material_override = material
 	mundo.add_child(m)
+	return m
 
 func fotografar() -> Image:
 	for i in 10: # a sonda leva alguns quadros para ficar pronta
@@ -90,7 +99,7 @@ func _initialize() -> void:
 	for lado in [-1, 1]:
 		caixa(mundo, Vector3(SALA.x, SALA.y, 0.2), Vector3(0, SALA.y / 2, lado * (SALA.z / 2 + 0.1)), reboco)
 		caixa(mundo, Vector3(0.2, SALA.y, SALA.z), Vector3(lado * (SALA.x / 2 + 0.1), SALA.y / 2, 0), reboco)
-	caixa(mundo, Vector3(1, 1, 0.04), PAINEL, tinta)
+	var painel := caixa(mundo, Vector3(1, 1, 0.04), PAINEL, tinta)
 
 	cam.look_at_from_position(Vector3(1.5, 1.6, 2), NA_TELA)
 	var sem := await erro()
@@ -112,9 +121,15 @@ func _initialize() -> void:
 	var com_sonda := await erro()
 	sonda.size += Vector3.ONE * 2.0
 	var folgada := await erro()
+	sonda.size -= Vector3.ONE * 2.0
+	tirar_da_sonda(sonda, [painel])
+	var sem_painel := await erro()
+	cam.look_at_from_position(Vector3(1.5, 1.6, 2), NA_TELA)
+	var no_lugar := (await fotografar()).get_pixelv(Vector2i(cam.unproject_position(PAINEL)))
 	print("%s, erro do reflexo em px (999 = não aparece): sem nada %.1f; SSR %.1f; SSR com o painel fora da tela %.1f" % [metodo, sem, ssr, ssr_fora])
 	print("%s, força do reflexo no SSR: %.2f com roughness 0,1, %.2f com 0,5 e %.2f com 0,7" % [metodo, liso, meio, fosco])
 	print("%s, painel fora da tela: sem nada %.1f, com a sonda %.1f, com a sonda 2 m maior que a sala %.1f" % [metodo, sem_sonda, com_sonda, folgada])
+	print("%s, painel fora das camadas da sonda: %.1f; na tela, ele continua com vermelho %.2f" % [metodo, sem_painel, no_lugar.r])
 	if metodo == "forward_plus":
 		exigir(sem == 999.0 and ssr < 8.0, "o SSR reflete o painel no piso")
 		exigir(meio < liso * 0.7 and meio > 0.01 and fosco < 0.005, "o SSR enfraquece com a roughness e some em 0,7")
@@ -123,6 +138,7 @@ func _initialize() -> void:
 	exigir(ssr_fora == 999.0, "o SSR não mostra o que está fora da tela")
 	# Certa, erra até 1,7 px; com a sonda na altura do piso, 4,6.
 	exigir(sem_sonda == 999.0 and com_sonda < 3.0, "a sonda mostra o painel no lugar certo, mesmo fora da tela")
+	exigir(sem_painel == 999.0 and no_lugar.r > 0.9 and no_lugar.g < 0.1, "o que sai das camadas da sonda some só do reflexo")
 	exigir(folgada > 12.0, "caixa maior que a sala desloca o reflexo")
 	for f in falhas:
 		print("FALHOU: ", f)

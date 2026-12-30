@@ -1807,11 +1807,11 @@
     "skill": "tilemaps",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
-    "caso": "a memória para no limite de pedaços",
+    "caso": "a memória para no limite pedido, em qualquer zoom",
     "desfazer": [
       {
         "arquivo": "demo/pedacos.js",
-        "de": "while (this.prontos.size > Math.max(this.guardar, naTela))",
+        "de": "while (this.prontos.size > Math.max(cabem, naTela))",
         "para": "while (false)"
       }
     ]
@@ -1824,8 +1824,8 @@
     "desfazer": [
       {
         "arquivo": "demo/pedacos.js",
-        "de": "Math.max(this.guardar, naTela)",
-        "para": "this.guardar"
+        "de": "Math.max(cabem, naTela)",
+        "para": "cabem"
       }
     ]
   },
@@ -1917,6 +1917,110 @@
         "arquivo": "demo/fase.gd",
         "de": "\t\treturn\n\tvar bloco",
         "para": "\tvar bloco"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "trocar um bloco mexeu no vizinho",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "slice(cx + 1); };",
+        "para": "slice(cx); };"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "script",
+    "arquivo": "scripts/mapa.mjs",
+    "caso": "a letra em solidos não virou parede",
+    "desfazer": [
+      {
+        "arquivo": "scripts/mapa.mjs",
+        "de": "solidos.includes(mapa.letra(cx, cy))",
+        "para": "mapa.letra(cx, cy) === '#'"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a transformação que o jogo estava usando não muda o desenho, e volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "    ctx.setTransform(1, 0, 0, 1, 0, 0);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a transformação que o jogo estava usando não muda o desenho, e volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "    ctx.setTransform(antes);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a memória para no limite pedido, em qualquer zoom",
+    "desfazer": [
+      {
+        "arquivo": "demo/pedacos.js",
+        "de": "(T * escala) ** 2",
+        "para": "T ** 2"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o fim de linha do Windows não é letra desconhecida",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "texto.replace(\"\\r\", \"\")",
+        "para": "texto"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "falta ou sobra do que é único é dita",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "if texto.count(letra) != 1:",
+        "para": "if texto.count(letra) > 1:"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o mapa com erro não monta uma fase pela metade",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "cenas.keys(), unicas)",
+        "para": "cenas.keys())"
       }
     ]
   }

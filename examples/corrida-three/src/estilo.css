@@ -12,7 +12,7 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; back
 /* Painel: o que é urgente fica perto do carro, o resto na borda. */
 #painel { position: fixed; inset: calc(18 * var(--u) + var(--t)) calc(22 * var(--u) + var(--r)) calc(18 * var(--u) + var(--b)) calc(22 * var(--u) + var(--l)); pointer-events: none;
   font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgb(24 8 30 / .55), 0 0 14px rgb(24 8 30 / .45); transition: opacity .3s; }
-body:not([data-modo="correndo"], [data-modo="pausa"]) :is(#painel, #toque, #pausar) { opacity: 0; pointer-events: none; }
+body:not([data-modo="correndo"]) :is(#painel, #toque, #pausar) { opacity: 0; pointer-events: none; }
 #painel b { font-weight: 800; font-style: italic; letter-spacing: -.02em; }
 #lugar { position: absolute; left: 0; top: 0; line-height: .9; }
 #posicao { font-size: calc(66 * var(--u)); } #de { font-size: calc(26 * var(--u)); font-weight: 700; opacity: .75; }
@@ -32,7 +32,7 @@ body:not([data-modo="correndo"], [data-modo="pausa"]) :is(#painel, #toque, #paus
 #velocidade.turbo .luz { stroke: #fff2cf; } #velocidade.cheia .luz { stroke: #ffe0a0; }
 #kmh { font-size: calc(46 * var(--u)); } #velocidade span { font-size: calc(13 * var(--u)); opacity: .8; }
 #aviso { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 6px); width: max-content; max-width: 78vw; text-align: center; font-size: calc(23 * var(--u));
-  font-weight: 700; opacity: 0; transition: opacity .18s, transform .18s; } #aviso.on { opacity: 1; transform: translate(-50%, 0); }
+  font-weight: 700; line-height: 1.3; padding: .35em .9em; border-radius: .7em; background: rgb(24 12 32 / .58); opacity: 0; transition: opacity .18s, transform .18s; } #aviso.on { opacity: 1; transform: translate(-50%, 0); }
 #aviso small { display: block; font-size: .72em; font-weight: 600; opacity: .9; } #aviso em { color: var(--luz); font-style: normal; }
 #conta { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); font-size: calc(130 * var(--u)); font-weight: 800; font-style: italic; white-space: nowrap; }
 #conta.longo { font-size: calc(76 * var(--u)); } #conta.bate { animation: bate .9s ease-out both; }
@@ -61,7 +61,7 @@ body[data-aparelho="toque"] #velocidade span { font-size: 10px; }
 .nome { width: min(100%, 440px); overflow: visible; display: block; } .nome path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .nome .a { stroke: #5a2247; stroke-width: .22; } .nome .b { stroke: var(--brasa); stroke-width: .15; } .nome .c { stroke: #ffe3b0; stroke-width: .055; }
 h2 { font-size: clamp(30px, 5vw, 44px); font-weight: 800; font-style: italic; line-height: 1.05; letter-spacing: -.02em; }
-.lema { font-size: clamp(17px, 2vw, 21px); font-weight: 600; line-height: 1.3; text-wrap: balance; } .ajuda { font-size: 14px; opacity: .85; }
+.lema { font-size: clamp(17px, 2vw, 21px); font-weight: 600; line-height: 1.3; } .ajuda { font-size: 14px; opacity: .85; } p { text-wrap: balance; }
 .acoes, .opcoes { display: flex; flex-wrap: wrap; gap: 10px; }
 button { font: inherit; font-weight: 700; color: inherit; min-height: 48px; padding: 8px 18px; border: 0; border-radius: 10px; background: rgb(255 243 224 / .10);
   box-shadow: inset 0 0 0 1px var(--fio); cursor: pointer; touch-action: manipulation; } button:hover { background: rgb(255 243 224 / .2); } button:active { transform: scale(.97); }
@@ -70,13 +70,14 @@ button:focus-visible, body[data-aparelho="controle"] button:focus { outline: 3px
 .opcoes button { font-size: 14px; font-weight: 600; padding: 6px 12px; min-height: 44px; } .opcoes b { font-weight: 800; color: var(--luz); margin-left: 5px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } td { padding: 7px 8px; border-bottom: 1px solid var(--fio); } td:last-child { text-align: right; }
 tr.eu { color: var(--luz); font-weight: 800; }
-#suas { font-variant-numeric: tabular-nums; opacity: .92; }
+#suas { font-variant-numeric: tabular-nums; opacity: .92; } #suas span { white-space: nowrap; }
+@media (max-height: 460px), (max-width: 720px) { #fim { background: rgb(26 16 38 / .74); } } /* em tela pequena o texto fica em cima do céu claro e do carro */
 @media (max-width: 720px) and (orientation: portrait) { .folha { align-content: space-between;
   background: linear-gradient(180deg, rgb(26 16 38 / .82), transparent 42%, rgb(26 16 38 / .3) 55%, rgb(26 16 38 / .92)); } #titulo .coluna { min-height: calc(100dvh - 60px);
   grid-template-rows: auto auto auto 1fr; } #titulo .acoes { align-self: end; } #titulo .forte { width: 100%; } #mapa { width: 92px; height: 70px; right: 0; top: 46px;
   } #aviso { font-size: 18px; }
   body[data-aparelho="toque"] #velocidade { bottom: 128px; } #freio { right: calc(38px + var(--r)); bottom: calc(132px + var(--b)); } }
-@media (max-height: 460px) { .coluna { gap: 9px; } #titulo .nome { max-width: 330px; } #titulo .coluna { width: min(410px, 52vw); } .lema { font-size: 16px;
+@media (max-height: 460px) { .folha { padding-block: calc(8px + var(--t)) calc(8px + var(--b)); } .coluna { gap: 8px; } #titulo .nome { max-width: 330px; } #titulo .coluna { width: min(410px, 52vw); } .lema { font-size: 16px;
   } .opcoes button { min-height: 40px; padding: 4px 10px; font-size: 13px; } .ajuda, #titulo p { font-size: 13px; line-height: 1.3; } #titulo .lema { font-size: 15px;
   } .acoes button { min-height: 44px; } td { padding: 4px 8px; } }
 @media (prefers-reduced-motion: reduce) { #conta.bate { animation-duration: .01s; animation-fill-mode: none; } }

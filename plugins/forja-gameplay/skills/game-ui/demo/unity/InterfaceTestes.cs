@@ -50,6 +50,28 @@ public class InterfaceTestes
         Assert.IsTrue(p.Topo == null && cancelou == 1, "o botão Jogar não fechou a tela de título, ou deixou uma pergunta sem resposta");
     }
 
+    [Test]
+    public void OPuloPresoNaoSeguraAVolta()
+    {
+        var a = new BotaoDoMenu(); var esc = new BotaoDoMenu();
+        a.Preso(true, false);                                                    // o pulo, antes da pausa
+        Assert.IsFalse(a.Preso(true, true) || esc.Preso(false, true), "o A preso desde antes da pausa contou como do menu");
+        Assert.IsTrue(esc.Preso(true, true) && esc.Preso(true, true), "o jogo voltou com o Esc que fechou o menu ainda apertado");
+        Assert.IsFalse(a.Preso(true, true) || esc.Preso(false, true), "quem pausou no meio do pulo ficou sem o jogo até soltar o botão");
+        a.Preso(false, true);
+        Assert.IsTrue(a.Preso(true, true), "o A apertado no menu não segurou a volta: ele viraria pulo");
+    }
+
+    [Test]
+    public void ATelaQueAbreSozinhaEspera()
+    {
+        var p = new Pilha<string>();
+        p.Abrir("fim", fixa: true, espera: 0.7f);
+        Assert.IsTrue(p.Esperando && !p.Passou(0.4f), "a tela de fim aceitou o último pulo");
+        Assert.IsTrue(p.Passou(0.4f) && !p.Esperando, "a tela de fim nunca aceita botão");
+        Assert.IsFalse(p.Passou(0.4f), "a espera acaba mais de uma vez");
+    }
+
     [TestCase(1280, 720, 1f, 1f, 1f)]
     [TestCase(3440, 1440, 1f, 1f, 2f)]
     [TestCase(1170, 2532, 2.875f, 1f, 2.875f)]   // 460 dpi: 407 dp de largura

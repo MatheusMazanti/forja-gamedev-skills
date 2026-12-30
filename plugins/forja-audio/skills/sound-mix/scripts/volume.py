@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""Mede pico e volume médio dos sons do jogo e aponta o que está fora do conjunto.
+"""Mede pico e volume médio dos sons do jogo e aponta o que está fora do conjunto. Mede também o jogo inteiro, em LUFS.
 
 Uso:
   python3 volume.py sons/*.wav musica/*.ogg
+  python3 volume.py --jogo partida.wav --alvo -18     (uma gravação do que o jogador ouve; diz quanto subir ou baixar)
   python3 volume.py --teste
 
 Lê WAV sozinho (8, 16, 24 e 32 bits, inteiro ou float). OGG, MP3, M4A e FLAC precisam do ffmpeg instalado.
 O arquivo que não der para ler é pulado com aviso, os outros são medidos, e o programa sai com código 1.
-O volume é RMS dos trechos com som, em dBFS. Serve para comparar arquivos entre si; não é LUFS.
+O volume dos arquivos é RMS dos trechos com som, em dBFS: serve para comparar um com o outro, mesmo os curtos.
+O do jogo é o LUFS integrado da ITU-R BS.1770, que pesa o ouvido e ignora o silêncio. Pede pelo menos 0,4 s de som.
 """
 import argparse
 import array
 import math
 import operator
+import random
+import re
 import shutil
 import struct
 import subprocess
@@ -66,6 +70,45 @@ def ler_som(caminho, ffmpeg):
     return ler_wav(r.stdout)
 
 
+def lufs(s, canais, taxa, cheio=1.0):
+    """LUFS integrado da ITU-R BS.1770, para mono e estéreo: filtro K, blocos de 400 ms a cada 100 ms e duas portas, que tiram o silêncio da média."""
+    k, q = math.tan(math.pi * 1681.974450955533 / taxa), 0.7071752369554196  # as constantes do f_ebur128.c do FFmpeg, que servem para qualquer taxa
+    vh = 10 ** (3.999843853973347 / 20)
+    vb, n = vh ** 0.4996667741545416, 1 + k / q + k * k
+    agudos = [(vh + vb * k / q + k * k) / n, 2 * (k * k - vh) / n, (vh - vb * k / q + k * k) / n, 2 * (k * k - 1) / n, (1 - k / q + k * k) / n]
+    k, q = math.tan(math.pi * 38.13547087602444 / taxa), 0.5003270373238773
+    n = 1 + k / q + k * k
+    graves = [1.0, -2.0, 1.0, 2 * (k * k - 1) / n, (1 - k / q + k * k) / n]
+    passo = round(taxa / 10)
+    partes = [0.0] * (len(s) // canais // passo)  # energia de cada 100 ms, com os canais somados
+    for c in range(canais):
+        x = [v / cheio for v in s[c::canais]]
+        for b0, b1, b2, a1, a2 in (agudos, graves):
+            z1 = z2 = 0.0
+            for i, v in enumerate(x):
+                y = b0 * v + z1
+                z1, z2 = b1 * v - a1 * y + z2, b2 * v - a2 * y
+                x[i] = y
+        for i in range(len(partes)):
+            b = x[i * passo:(i + 1) * passo]
+            partes[i] += sum(map(operator.mul, b, b)) / passo
+    volume = lambda e: -0.691 + 10 * math.log10(max(e, 1e-12))
+    media = lambda b: sum(b) / len(b) if b else 0.0
+    blocos = [e for e in (sum(partes[i:i + 4]) / 4 for i in range(len(partes) - 3)) if volume(e) > -70]
+    return volume(media([e for e in blocos if volume(e) > volume(media(blocos)) - 10]))
+
+
+def conselho(volume, pico, alvo):
+    """O que fazer com a gravação do jogo inteiro. O ganho entra ANTES do limitador."""
+    falta = alvo - volume
+    if volume < -70:
+        return "sem som para medir: a gravação está muda, ou tem menos de 0,4 s"
+    if abs(falta) <= 2:
+        return "no alvo, com a folga de 2 LU"
+    sobra = pico + falta + 1  # o pico precisa parar 1 dB antes do máximo
+    return f"{'suba' if falta > 0 else 'baixe'} {abs(falta):.1f} dB, antes do limitador" + (f"; {sobra:.1f} dB do pico vão ficar no limitador" if falta > 0 and sobra > 0 else "") + ("; é muito: baixe antes os sons que furam" if falta > 0 and sobra > 6 else "")
+
+
 def medir(caminho, ffmpeg=None):
     taxa, canais, s, cheio = ler_som(caminho, ffmpeg)
     pico = max(max(s), -min(s)) / cheio
@@ -87,7 +130,7 @@ def avisos(m, mediana):
     if m["atraso"] > 0.03:
         a.append(f"{m['atraso'] * 1000:.0f} ms de silêncio no começo: parece atraso do controle")
     if m["estalo"]:
-        a.append("começa ou termina fora de zero: vai estalar")
+        a.append("começa ou termina fora de zero: vai estalar, a não ser que seja um laço que emenda")
     return a
 
 
@@ -106,8 +149,8 @@ def medir_todos(arquivos, ffmpeg):
 
 def testar():
     with tempfile.TemporaryDirectory() as d:
-        def gravar(nome, formato, bits, dados, canais=1):
-            cab = struct.pack("<HHIIHH", formato, canais, 22050, 22050 * canais * bits // 8, canais * bits // 8, bits)
+        def gravar(nome, formato, bits, dados, canais=1, taxa=22050):
+            cab = struct.pack("<HHIIHH", formato, canais, taxa, taxa * canais * bits // 8, canais * bits // 8, bits)
             (Path(d) / nome).write_bytes(b"RIFF" + struct.pack("<I", 28 + len(dados)) + b"WAVEfmt " + struct.pack("<I", 16) + cab + b"data" + struct.pack("<I", len(dados)) + dados)
             return str(Path(d) / nome)
 
@@ -161,7 +204,23 @@ def testar():
             except Exception as e:
                 raise AssertionError(f"WAV danificado derrubou o lote: {nome}, {e!r}") from e
             assert list(m) == [lote[0]] and "WAV" in pulados[str(ruim)], f"WAV danificado derrubou o lote: {nome}, {pulados}"
+        # O jogo inteiro. Pela definição da norma, um seno de 997 Hz no máximo, em um canal só, dá -3,01 LUFS. Em dois canais, 3,01 a mais.
+        seno = lambda amp, seg, taxa: [amp * math.sin(math.tau * 997 * i / taxa) for i in range(int(seg * taxa))]
+        for taxa in (48000, 22050):
+            assert abs(lufs(seno(1, 1, taxa), 1, taxa) + 3.01) < 0.1, f"LUFS errado em {taxa} Hz: {lufs(seno(1, 1, taxa), 1, taxa):.2f}, e a norma dá -3,01"
+        fala = seno(0.1, 2, 22050)
+        assert abs(lufs([x for v in fala for x in (v, v)], 2, 22050) + 20) < 0.1, "LUFS errado em estéreo: os canais somam"
+        assert lufs([0.1 * math.sin(math.tau * 40 * i / 22050) for i in range(44100)], 1, 22050) < -26, "LUFS sem o filtro K: o grave de 40 Hz contou inteiro"
+        assert abs(lufs(fala + [0.0] * 22050 * 6 + seno(0.01, 6, 22050), 1, 22050) + 23.1) < 0.4, "LUFS sem as portas: o silêncio e o trecho baixo entraram na média"
+        assert "suba 8.0 dB" in conselho(-26, -12, -18) and "do pico" not in conselho(-26, -12, -18), conselho(-26, -12, -18)
+        assert "5.0 dB do pico" in conselho(-26, -4, -18) and "baixe 4.0 dB" in conselho(-14, -1, -18) and "no alvo" in conselho(-19, -3, -18) and "é muito" in conselho(-30, -4, -18) and "muda" in conselho(lufs([0.0] * 9000, 1, 22050), -120, -18), "conselho errado para o ganho do jogo"
         if shutil.which("ffmpeg"):
+            r = random.Random(3)  # ruído que muda de volume, grave de um lado e agudo do outro
+            v = [x for i in range(44100 * 8) for g in [0.4 if i // 22050 % 5 < 2 else 0.03] for x in (g * math.sin(i * 0.01), g * r.uniform(-1, 1))]
+            partida = gravar("partida.wav", 3, 32, struct.pack(f"<{len(v)}f", *v), 2, 44100)
+            fala = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-i", partida, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+            dele = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", fala)[-1])
+            assert abs(lufs(v, 2, 44100) - dele) < 0.1, f"LUFS diferente do ffmpeg: {lufs(v, 2, 44100):.2f} e {dele}"
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", lote[0], "-c:a", "libvorbis", str(ogg)], check=True)
             assert abs(medir(ogg, "ffmpeg")["rms"] - a["rms"]) < 0.5, "OGG medido errado"
     print("ok")
@@ -170,10 +229,21 @@ def testar():
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("arquivos", nargs="*")
+    p.add_argument("--jogo", metavar="GRAVACAO", help="mede em LUFS uma gravação do que o jogador ouve")
+    p.add_argument("--alvo", type=float, default=-18, help="volume alvo do jogo, em LUFS (padrão: -18)")
     p.add_argument("--teste", action="store_true")
     a = p.parse_args()
     if a.teste:
         return testar()
+    if a.jogo:
+        try:
+            taxa, canais, s, cheio = ler_som(a.jogo, shutil.which("ffmpeg"))
+        except (OSError, ValueError, struct.error) as e:
+            print(f"não deu para ler {a.jogo}: {e}")
+            return 1
+        v, pico = lufs(s, canais, taxa, cheio), 20 * math.log10(max(max(s), -min(s), 1e-6 * cheio) / cheio)
+        print(f"{Path(a.jogo).name}: {v:.1f} LUFS, pico {pico:.1f} dB, {len(s) / canais / taxa:.0f} s. Alvo {a.alvo:g}: {conselho(v, pico, a.alvo)}")
+        return 0
     if not a.arquivos:
         p.error("informe os arquivos de som")
     m, pulados = medir_todos(a.arquivos, shutil.which("ffmpeg"))

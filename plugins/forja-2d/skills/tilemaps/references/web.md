@@ -10,9 +10,10 @@ Copie o bloco e mude só a legenda:
 
 ```js scripts/mapa.mjs#mapa
 /**
- * blocos: letras que ficam na grade ('#' chão, '^' espinho). objetos: { letra: tipo }, que saem da grade e viram uma lista.
+ * blocos: letras que ficam na grade ('#' chão, '^' espinho). solidos: as que seguram o corpo; tijolo novo entra nas duas listas, senão o herói o atravessa.
+ * objetos: { letra: tipo }, que saem da grade e viram uma lista.
  * unicos: tipos que precisam aparecer uma vez só. O vazio é '.', e nunca espaço: editor e agente apagam espaço no fim da linha.
- * O erro diz todos os problemas de uma vez, com linha e coluna contadas a partir de 1, como no editor de texto.
+ * O erro diz todos os problemas de uma vez, com linha e coluna contadas a partir de 1, no canto do mapa.
  */
 export function lerMapa(texto, { blocos = '#', solidos = '#', objetos = {}, unicos = [], bloco = 16 } = {}) {
   const linhas = texto.replace(/^\s*\n|\s+$/g, '').split('\n').map((l) => l.trim()), colunas = linhas[0].length, erros = [];
@@ -75,6 +76,7 @@ export function montarFase(texto = FASE) {
 - `x` e `y` de cada objeto são o pé, no meio do bloco. Um corpo com o canto em cima à esquerda, como o de `character-controller`, nasce em `(x - largura / 2, y - altura)`.
 - `paredes` já vem no formato de `moverEmBlocos`, de `character-controller`.
 - Espinho fica na grade sem ser sólido: pergunte `mapa.letra(cx, cy) === '^'`.
+- Plataforma vazada, que se atravessa por baixo, não sai daqui: ponha `'='` em `blocos` e some a `paredes` um `{ x, y, l: 16, a: 4, vazada: true }` por letra, ou use `lerFase`, de `level-design`, que já a separa.
 - **Mapa com erro não abre,** e o erro diz tudo de uma vez:
 
 ```text
@@ -94,14 +96,15 @@ Um `fillRect` por bloco deixa linhas finas entre os blocos e repete todo o traba
 ```js demo/pedacos.js#pedacos
 /** Desenha um mapa de blocos em Canvas 2D. Cada pedaço de lado x lado blocos é pintado uma vez, em um canvas à parte, e depois só copiado. */
 export class Pedacos {
-  /** pintar(g, letra, x, y, cx, cy) pinta um bloco, em pixels do mundo. Ele pode passar um pouco da borda, como um capim. liso: false para pixel art. */
-  constructor(mapa, pintar, { lado = 16, guardar = 24, liso = true } = {}) { Object.assign(this, { mapa, pintar, lado, guardar, liso, prontos: new Map(), escala: 0 }); }
+  /** pintar(g, letra, x, y, cx, cy) pinta um bloco, em pixels do mundo. Ele pode passar um pouco da borda, como um capim. liso: false para pixel art. memoria: MB de pedaços guardados fora da tela. */
+  constructor(mapa, pintar, { lado = 16, memoria = 64, liso = true } = {}) { Object.assign(this, { mapa, pintar, lado, memoria, liso, prontos: new Map(), escala: 0 }); }
 
-  /** (camX, camY): o canto de cima à esquerda da vista, em pixels do mundo. zoom: pixels do canvas por pixel do mundo. Chame com setTransform(1, 0, 0, 1, 0, 0). */
+  /** (camX, camY): o canto de cima à esquerda da vista, em pixels do mundo. zoom: pixels do canvas por pixel do mundo. Não importa a transformação que o ctx tinha: ela volta no fim. */
   desenhar(ctx, camX, camY, zoom) {
-    const T = this.lado * this.mapa.bloco, { width, height } = ctx.canvas, escala = this.liso ? Math.ceil(zoom) : 1;
+    const T = this.lado * this.mapa.bloco, { width, height } = ctx.canvas, escala = this.liso ? Math.ceil(zoom) : 1, antes = ctx.getTransform();
     if (escala !== this.escala) { this.escala = escala; this.prontos.clear(); }                     // a tela girou ou mudou de zoom: pinta de novo, na resolução certa
     const ultimoX = Math.floor((camX + width / zoom) / T), ultimoY = Math.floor((camY + height / zoom) / T);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = this.liso;                                                          // aqui, e não na criação: mudar o tamanho do canvas apaga este ajuste
     for (let py = Math.floor(camY / T); py <= ultimoY; py++) for (let px = Math.floor(camX / T); px <= ultimoX; px++) {
       const pedaco = this.pegar(px, py);
@@ -109,8 +112,9 @@ export class Pedacos {
       const x = Math.round((px * T - camX) * zoom), y = Math.round((py * T - camY) * zoom);         // as bordas caem em pixel inteiro, e a do vizinho é a mesma conta: não sobra fresta
       ctx.drawImage(pedaco, x, y, Math.round(((px + 1) * T - camX) * zoom) - x, Math.round(((py + 1) * T - camY) * zoom) - y);
     }
-    const naTela = (ultimoX - Math.floor(camX / T) + 1) * (ultimoY - Math.floor(camY / T) + 1);
-    while (this.prontos.size > Math.max(this.guardar, naTela)) this.prontos.delete(this.prontos.keys().next().value);   // sai o que está há mais tempo sem uso, e nunca o que está na tela
+    ctx.setTransform(antes);
+    const naTela = (ultimoX - Math.floor(camX / T) + 1) * (ultimoY - Math.floor(camY / T) + 1), cabem = this.memoria * 1e6 / (4 * (T * escala) ** 2);   // 4 bytes por pixel
+    while (this.prontos.size > Math.max(cabem, naTela)) this.prontos.delete(this.prontos.keys().next().value);   // sai o que está há mais tempo sem uso, e nunca o que está na tela
   }
   /** O bloco (cx, cy) mudou no mapa: joga fora só os pedaços que o mostram. */
   mudou(cx, cy) { for (const y of [cy - 1, cy + 1]) for (const x of [cx - 1, cx + 1]) this.prontos.delete(`${Math.floor(x / this.lado)},${Math.floor(y / this.lado)}`); }
@@ -148,9 +152,9 @@ export const pintor = (mapa) => (g, letra, x, y, cx, cy) => {
 };
 ```
 
-Crie uma vez, com `const terreno = new Pedacos(mapa, pintor(mapa))`. Em todo quadro, antes dos personagens, `ctx.setTransform(1, 0, 0, 1, 0, 0)` e `terreno.desenhar(ctx, camera.x, camera.y, zoom)`.
+Crie uma vez, com `const terreno = new Pedacos(mapa, pintor(mapa))`. Em todo quadro, antes dos personagens, `terreno.desenhar(ctx, camera.x, camera.y, zoom)`. No jogo pronto de `game-architecture`, é `terreno.desenhar(ctx, tela.x, tela.y, tela.zoom)`, logo depois de `tela.olhar(x, y, { l: mapa.largura, a: mapa.altura })`.
 
 - **Só o que fica parado entra no pedaço.** Moeda, herói, água que mexe e capim ao vento são desenhados por cima, a cada quadro.
 - **Bloco que quebra:** `mapa.trocar(cx, cy, '.')`, `terreno.mudou(cx, cy)` e `paredes = juntarParedes(mapa)`.
 - **Pixel art:** `liso: false` e zoom inteiro. Com zoom quebrado não aparece cor nova, mas uns pixels ficam mais largos que outros.
-- **Memória:** cada pedaço ocupa `(16 × 16 × zoom arredondado para cima)² × 4` bytes: 2,4 MB com zoom 3. O limite de 24 (ponto de partida) dá 57 MB, e nunca tira o que está na tela.
+- **Memória:** cada pedaço ocupa `(16 × 16 × zoom arredondado para cima)² × 4` bytes: 2,4 MB com zoom 3, e 17 MB com o zoom 8 de um monitor 4K. O limite é `memoria`, 64 MB (ponto de partida), e o que está na tela nunca sai.

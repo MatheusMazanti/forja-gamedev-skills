@@ -77,7 +77,7 @@ export class PasseDeBorrao extends Pass {
     this.tela = new FullScreenQuad(this.material);
   }
   render(renderer, destino, origem, dt) {
-    if (!origem.depthTexture) throw new Error('Falta depthTexture no alvo entregue ao EffectComposer.'); // sem ela, nada borra e nada avisa
+    if (!origem.depthTexture) throw new Error('Falta depthTexture no alvo entregue ao EffectComposer.'); // sem isto, a posição sai errada e nada avisa
     const u = this.material.uniforms, { camera, vp } = this;
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     if (this.cortou) { u.vpAnterior.value.copy(vp); this.cortou = false; } // ponha cortou = true em teleporte e em troca de câmera
@@ -85,7 +85,7 @@ export class PasseDeBorrao extends Pass {
     u.invVP.value.copy(vp).invert();
     u.paraCaixa.value.multiplyMatrices(this.fixo.matrixWorld, this.caixa).invert();
     u.obturador.value = dt > 0 ? this.exposicao / dt : 0;
-    renderer.setRenderTarget(this.renderToScreen ? null : destino); this.tela.render(renderer);
+    renderer.setRenderTarget(destino); this.tela.render(renderer); // quem escreve na tela é o OutputPass, no fim da cadeia
     u.vpAnterior.value.copy(vp);
   }
   dispose() { this.material.dispose(); this.tela.dispose(); }
@@ -105,7 +105,7 @@ composer.addPass(new OutputPass());   // tone mapping e sRGB, por último
 composer.setSize(w, h);               // em pixels de CSS, aqui e a cada resize: sem isto, em tela de densidade 2 a imagem sai pela metade
 ```
 
-A cada quadro, `composer.render(dt)`, com o `dt` real em segundos, depois de mover a câmera e o carro. `borrao.exposicao` é o tempo de obturador aberto: a opção de intensidade do jogador multiplica esse valor, e com 0 vale desligar o passe (`borrao.enabled = false`). Ponha o borrão logo depois do `RenderPass`: os passes seguintes trocam de alvo, e a profundidade não vai junto.
+A cada quadro, `composer.render(dt)`, com o `dt` real em segundos, depois de mover a câmera e o carro. `borrao.exposicao` é o tempo de obturador aberto: a opção de intensidade do jogador multiplica esse valor. Em 0, desligue o passe com `borrao.enabled = false`, e ao religar marque `borrao.cortou = true`. Ponha o borrão logo depois do `RenderPass`: os passes seguintes trocam de alvo, e a profundidade não vai junto.
 
 ### Three.js sem composer (testado na demo)
 

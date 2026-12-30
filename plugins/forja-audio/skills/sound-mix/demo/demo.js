@@ -1,6 +1,6 @@
 // O mesmo trecho de jogo renderizado duas vezes com OfflineAudioContext: música o tempo todo, duas falas emendadas com um grito curto no
 // meio da segunda, duas rajadas de 10 moedas, sorteadas entre 4 gravações, e uma moeda sozinha.
-import { criarMixagem } from './mixagem.js';
+import { baixar, criarGravador, criarMixagem } from './mixagem.js';
 
 export const meta = { legendaAntes: 'tudo no volume do arquivo', legendaDepois: 'grupos, voz abaixa a música, 3 cópias' };
 
@@ -68,6 +68,22 @@ async function ensaiar(mixado) {
   return { degrau: cortado.reduce((m, x, i) => Math.max(m, i ? Math.abs(x - cortado[i - 1]) : 0), 0) / pico(cortado), metade: 20 * Math.log10(pico(await tom(0.5)) / pico(await tom(1))), pico: pico(altos), grupos: HZ.map((hz) => nivelDoTom(juntos, hz, 0.08, 0.28)), copias: HZ.slice(0, 4).map((hz) => nivelDoTom(quatro, hz, 0.16, 0.26)) };
 }
 
+/** Um jogo ao vivo por 0,6 s, com o ganho do jogo em +8 dB, gravado como quem desenvolve grava. Devolve o volume do tom na gravação e no arquivo original. */
+async function gravarAoVivo() {
+  const ctx = new AudioContext({ sampleRate: TAXA }), mix = criarMixagem(ctx, { ganho: 8 }), gravador = criarGravador(ctx, mix.fim);
+  await ctx.resume();
+  mix.tocar(criarSom(2, (t) => 0.1 * onda(500, t)), 'voz');
+  await new Promise((ok) => setTimeout(ok, 100));
+  gravador.comecar();
+  await new Promise((ok) => setTimeout(ok, 600));
+  const blob = await gravador.parar(), som = (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0), pedidos = [];
+  const clicar = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { pedidos.push(this.download, this.href.slice(0, 5)); }; // não baixa nada na bancada
+  baixar(blob); HTMLAnchorElement.prototype.click = clicar;
+  await ctx.close();
+  return { segundos: som.length / TAXA, ganho: nivelDoTom(som, 500, 0.2, 0.4) + 20, baixou: pedidos.join(' '), tipo: blob.type };
+}
+
 function desenhar(estado) {
   const g = estado.tela.getContext('2d'), W = 640, H = 360, topo = 44, alto = (H - topo) / 4;
   g.fillStyle = '#12161d'; g.fillRect(0, 0, W, H);
@@ -110,6 +126,7 @@ export async function setup(ctx) {
 export async function apply(ctx, estado) {
   estado.som = await renderizar(comMixagem, estado.sons);
   estado.ensaio = await ensaiar(true);
+  estado.aoVivo = await gravarAoVivo();
   estado.atraso = 0.006; // o DynamicsCompressorNode atrasa o som em 6 ms, e as janelas de medida são curtas
   desenhar(estado);
 }
@@ -122,14 +139,14 @@ const volume = (s, de, ate) => {
   return 10 * Math.log10(Math.max(1e-12, e / (b - a)));
 };
 
-export function measure(ctx, { som: [musica, voz, moedas, tudo], ensaio, atraso = 0 }) {
+export function measure(ctx, { som: [musica, voz, moedas, tudo], ensaio, aoVivo, atraso = 0 }) {
   const nivel = (s, de, ate) => volume(s, de + atraso, ate + atraso);
   return {
     musica: { solo: nivel(musica, 0.5, 1), fala: nivel(musica, 1.3, 1.5), segunda: nivel(musica, 1.8, 1.9), grito: nivel(musica, 2.08, 2.15), fim: nivel(musica, 2.74, 2.99) },
     vozNaFala: nivel(voz, 1.3, 1.5),
     sozinha: nivel(moedas, SOZINHA, SOZINHA + 0.2),
     rajada: Math.max(...RAJADAS.map((t) => nivel(moedas, t + 0.1, t + 0.3))) - nivel(moedas, SOZINHA, SOZINHA + 0.2),
-    ensaio,
+    ensaio, aoVivo,
     fracEstourou: tudo.reduce((n, x) => n + (Math.abs(x) > 1), 0) / tudo.length,
   };
 }
@@ -153,6 +170,7 @@ export function check({ antes, depois }) {
     { nome: 'o limitador segura três sons altos', ok: antes.ensaio.pico > 2.5 && depois.ensaio.pico < 1.05, detalhe: `pico de ${antes.ensaio.pico.toFixed(2)} -> ${depois.ensaio.pico.toFixed(2)}` },
     { nome: 'o limitador soma 1,7 dB a tudo', ok: Math.abs(depois.musica.solo - antes.musica.solo + 14 - 1.7) < 0.2, detalhe: `a música, no grupo de -14 dB, saiu ${f(depois.musica.solo - antes.musica.solo)} dB` },
     { nome: 'a cópia cortada some sem estalo', ok: antes.ensaio.degrau > 0.9 && depois.ensaio.degrau < 0.05, detalhe: `maior degrau entre duas amostras: ${antes.ensaio.degrau.toFixed(3)} -> ${depois.ensaio.degrau.toFixed(3)} do pico` },
+    { nome: 'o ganho do jogo e o gravador valem ao vivo', ok: Math.abs(depois.aoVivo?.ganho - 9.7) < 0.7 && depois.aoVivo.segundos > 0.4 && depois.aoVivo.baixou === 'partida.webm blob:', detalhe: `pedidos 8 dB, mais 1,7 do limitador: saiu ${f(depois.aoVivo?.ganho ?? 0)} em ${f(depois.aoVivo?.segundos ?? 0)} s de ${depois.aoVivo?.tipo}` },
     { nome: 'metade do controle do menu baixa o grupo em 6 dB', ok: Math.abs(depois.ensaio.metade + 6) < 0.2, detalhe: `${f(depois.ensaio.metade)} dB` },
   ];
 }

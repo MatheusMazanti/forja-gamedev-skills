@@ -31,7 +31,8 @@ Perder o save é o único defeito que o jogador não perdoa. Os culpados são se
 6. **Recuse save do futuro na leitura e na gravação.** Acontece com quem volta para uma versão antiga na loja, ou joga em dois computadores com a mesma nuvem. Se a leitura só devolver "vazio", o jogo começa do zero e dois autosaves apagam o save novo e a cópia.
 7. **Separe os motivos de não haver save.** Não existe: comece. Corrompido: avise antes de recomeçar. Versão mais nova: peça para atualizar.
 8. **Autosave em momento seguro,** com ícone, e nunca no meio de uma queda.
-9. **Guarde saves reais de cada versão** e rode a migração neles no CI.
+9. **Apague com `apagar()`,** e nunca só o arquivo principal: a leitura recorre à cópia, e a partida perdida volta. Em jogo com corrida que acaba, a corrida mora em um arquivo e o progresso que fica (recorde, desbloqueio) em outro. No fim: grave o progresso, depois apague a corrida.
+10. **Guarde saves reais de cada versão** e rode a migração neles no CI.
 
 ## Código
 
@@ -57,6 +58,9 @@ ler:    algum dos dois é de versão mais nova?  devolva "versão mais nova", me
         save passa na soma?                    ele, depois da migração
         save.bak passa na soma?                ele, depois da migração
         nenhum dos dois existe?                "não existe"; senão, "corrompido"
+
+apagar: 1. algum dos dois é de versão mais nova?  recuse e avise
+        2. save.tmp, save.bak e só então save       se o jogo morre no meio, sobra o save de agora, e não o antigo
 ```
 
 **No navegador,** `localStorage` já troca o valor inteiro ou recusa: não há `save.tmp`, e o que precisa de cuidado é o site que bloqueia, o espaço que acaba e a outra aba aberta. As recusas e a cópia são as mesmas.
@@ -72,6 +76,8 @@ Na Steam, o *Auto-Cloud* leva a pasta dos saves de um computador para o outro se
 ## Verifique
 
 - Mate o processo 20 vezes durante a gravação: sempre abre um save válido.
+- Grave duas vezes, perca a partida, feche e abra: o menu não oferece "Continuar".
+- Compare o que abriu com o que foi salvo: a mesma ordem das chaves e os mesmos números, até a última casa.
 - Um save de cada versão publicada ainda carrega.
 - Jogue na versão nova, instale a anterior, passe por dois autosaves e volte para a nova: o progresso está lá.
 - Instale em outro usuário, com acento no nome da pasta.
@@ -82,6 +88,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 ## Armadilhas
 
 - **Falha ao salvar sem aviso.** O jogador fecha achando que salvou. Mostre toda gravação que falhar.
+- **O autosave que estava em curso** termina depois de `apagar()` e traz o save de volta. As referências com gravação em segundo plano esperam por ele ou o ignoram; no seu código, pare o autosave antes.
 - **Item salvo por índice da lista.** Você insere um item no meio e a espada do jogador vira batata.
 - **Referência a conteúdo removido:** troque por um padrão e avise.
 - **Criptografar para impedir trapaça** em jogo de um jogador só atrapalha você.

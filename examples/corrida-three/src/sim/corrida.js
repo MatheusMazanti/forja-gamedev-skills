@@ -9,7 +9,7 @@ const PARADO = { gas: 0, freio: 0, direcao: 0, mao: false };
 const RIVAIS = [{ nome: 'Tonho', habilidade: 0.8 }, { nome: 'Zefa', habilidade: 0.86 }, { nome: 'Juca', habilidade: 0.92 }];
 
 export function novaCorrida() {
-  const vazio = { luz: 0, solta: 0, turbo: 0, preso: 0, agua: 0, deriva: 0, terra: false, cruzou: null, chegou: null, desvio: 0 };
+  const vazio = { luz: 0, solta: 0, turbo: 0, preso: 0, agua: 0, deriva: 0, terra: false, solto: false, cruzou: null, chegou: null, desvio: 0 };
   const carros = [null, ...RIVAIS].map((quem, i) => { // o jogador larga por último, e o mais rápido na frente
     const vaga = 3 - i, [x, z, ang] = ponto(-9 - vaga * 8, vaga % 2 ? 2.6 : -2.6), p = projetar(x, z, PISTA.n - 5 - vaga * 4);
     return { ...novoCarro(), ...vazio, nome: null, ...quem, x, z, ang, i: p.i, s: p.s, lado: p.lado, andou: p.s - PISTA.total, voltas: [] };
@@ -35,7 +35,7 @@ export function passo(e, comandos) {
   const [eu, ...outros] = e.carros;
   mover(e, eu, eu.chegou === null ? comandos : pilotar(eu, { habilidade: 0.6 }), true); // quem já chegou segue passeando
   outros.forEach((c, i) => {
-    desviar(e, c, i); const ajuda = 1 + limitar((eu.andou - c.andou) / 60, 1) * 0.04; // quem está longe do jogador ganha ou perde até 4%
+    desviar(e, c, i); const ajuda = 1 + limitar((eu.andou - c.andou) / 100, 1) * (eu.andou > c.andou ? 0.08 : 0.14); // com 100 m de diferença: 14% mais lento para quem está na frente do jogador, 8% mais rápido para quem está atrás
     mover(e, c, pilotar(c, { habilidade: c.chegou === null ? c.habilidade * ajuda : 0.6, desvio: c.desvio }), false);
   });
   e.carros.forEach((a, i) => { for (const b of e.carros.slice(i + 1)) encostar(e, a, b); });
@@ -45,8 +45,9 @@ export function passo(e, comandos) {
 function mover(e, c, comando, jogador) {
   const chao = piso(c.s, c.lado), cmd = { ...PARADO, ...comando, turbo: c.turbo > 0 };
   if (cmd.freio > 0.1 && c.vx < 0.6 && !cmd.gas) { cmd.gas = -0.5 * cmd.freio; cmd.freio = 0; } // parado, o freio vira ré
-  // só o freio de mão solta a traseira: no teclado o gás é sempre tudo
+  // só o freio de mão solta a traseira, até a pessoa endireitar: no teclado o gás e o volante são sempre tudo
   if (!cmd.mao && Math.abs(c.deriva) < 12) cmd.gas *= 1 - 0.6 * Math.abs(cmd.direcao) * Math.min(1, Math.abs(c.vx) / 18);
+  c.solto = cmd.mao || (c.solto && Math.abs(c.deriva) > 9); cmd.firme = !c.solto;
   andar(c, cmd, chao.segura, PASSO);
   if (chao.freia) { const perde = Math.max(0, 1 - (chao.freia * PASSO) / Math.max(1, Math.hypot(c.vx, c.vz))); c.vx *= perde; c.vz *= perde; }
   if (chao.agua > 0.5 && c.agua <= 0.5 && Math.abs(c.vx) > 8) dizer(e, 'poca', { eu: jogador, x: c.x, z: c.z });
@@ -71,12 +72,12 @@ function carregar(e, c, jogador) {
 
 function andarNaPista(e, c, jogador) {
   let p = projetar(c.x, c.z, c.i);
-  const limite = MURO - 1, fora = Math.abs(p.lado) - limite;
+  const limite = MURO - 1 - 1.1 * Math.abs(Math.sin(c.ang - p.ang)), fora = Math.abs(p.lado) - limite;
   if (fora > 0) { // proteção: devolve para dentro, tira o que ia contra ela e raspa o resto
     const l = Math.sign(p.lado), nx = -Math.sin(p.ang) * l, nz = Math.cos(p.ang) * l, [mx, mz] = velocidade(c), contra = mx * nx + mz * nz;
     c.x -= nx * fora; c.z -= nz * fora;
     if (contra > 0) {
-      const tx = mx - nx * contra, tz = mz - nz * contra, sobra = Math.max(0, 1 - (contra * 0.35 + 9 * PASSO) / Math.max(1, Math.hypot(tx, tz)));
+      const tx = mx - nx * contra, tz = mz - nz * contra, sobra = Math.max(0, 1 - (contra * 0.7 + 14 * PASSO) / Math.max(1, Math.hypot(tx, tz)));
       empurrar(c, tx * sobra - nx * contra * 0.25, tz * sobra - nz * contra * 0.25);
       c.giro += limitar(giroCurto(p.ang - c.ang), 0.5) * Math.min(1, contra * 0.15) - c.giro * Math.min(1, contra * 0.05); // ajuda a voltar para a pista
       if (contra > 2.5) { dizer(e, 'batida', { eu: jogador, forca: Math.min(1, contra / 14), perdeu: c.luz, x: c.x + nx, z: c.z + nz }); c.luz = c.turbo = 0; }

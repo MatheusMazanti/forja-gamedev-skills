@@ -51,7 +51,10 @@ function quadro(agora) {
   requestAnimationFrame(quadro);
 }
 
-addEventListener('error', (erro) => { telas.ir('carregando'); $('aviso').textContent = `O jogo parou: ${erro.message}`; });
+addEventListener('error', (erro) => {
+  if (!erro.filename.startsWith(new URL('.', document.baseURI).href)) return;                    // anúncio, portal ou extensão: o erro é deles, e o jogo segue
+  telas.ir('carregando'); $('aviso').textContent = `O jogo parou: ${erro.message}`;
+});
 addEventListener('blur', pausar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pausar(); som.dormir(); } });
 addEventListener('keydown', (ev) => { if (!ev.repeat && ['Escape', 'KeyP'].includes(ev.code)) telas.aberta === 'pausa' ? continuar() : pausar(); });

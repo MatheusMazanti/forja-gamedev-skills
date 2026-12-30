@@ -2174,5 +2174,200 @@
         "para": "Vagas[i].bEmUso = false;"
       }
     ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "aparelho do meio tenta subir uma vez, volta e fica",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "this.maximo = this.nivel - 1; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "com 3 quadros atrasados em cada 10, desce",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "em(0.75) >",
+        "para": "em(0.5) >"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "o engasgo de compilar shader depois da troca",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "this.pular = 5;",
+        "para": "this.pular = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "também desce",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "this.tempos.length < 8",
+        "para": "this.tempos.length < 40"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "dez minutos com a aba escondida não contam",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "this.tempos.length < 8",
+        "para": "this.tempos.length < 1"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "com alvo de 30 FPS, 33 ms por quadro está bom",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "lento: 1250 / alvo",
+        "para": "lento: 1250 / 60"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "aparelho do meio tenta subir uma vez, volta e fica",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "\t\t\tmaximo = nivel - 1               #",
+        "para": "\t\t\t#"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com 3 quadros atrasados em cada 10, desce",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "_tempos.size() * 0.75",
+        "para": "_tempos.size() * 0.5"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "jogo pesado de verdade desce em 1,5 s e pouco",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "\t_antes = agora\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o brilho em volta da luz some só no nível leve",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "ambiente.glow_enabled = q.glow",
+        "para": "ambiente.glow_enabled = true"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "no nível leve, a resolução menor aparece na borda",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "viewport.scaling_3d_scale = q.escala ",
+        "para": "viewport.scaling_3d_scale = 1.0 "
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "no nível alto, o MSAA alisa a borda",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "viewport.msaa_3d = q.msaa",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cada nível abaixo usa menos memória de vídeo",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "var q: Dictionary = NIVEIS[qual]",
+        "para": "var q: Dictionary = NIVEIS[2]"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "copa de cartas de folha: o impostor tem a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "material.onBeforeCompile(sh, renderer); ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "copa de cartas de folha: o impostor tem a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  const m = material.clone();\n",
+        "para": "  const m = material.clone(); m.alphaTest = 0;\n"
+      }
+    ]
   }
 ]

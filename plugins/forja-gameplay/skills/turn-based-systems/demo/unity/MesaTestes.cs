@@ -62,8 +62,19 @@ public sealed class MesaTestes
         unidades = new[] { No("h1", "ladina", "heroi"), No("m1", "lobo", "monstro"), No("m2", "ogro", "monstro") },
     };
     static DadosDeTurnos Cheia() { DadosDeTurnos d = Cartas(); d.tipos[0].mao = 10; AcaoDeTurno estudo = Acao(d, "estudo"); estudo.exila = false; estudo.faz[0].n = 4; return d; } // com a mão no limite
+    static PassoDoPlano Passo(params string[] opcoes) => new PassoDoPlano { opcoes = opcoes };
+    static DadosDeTurnos ComIntencao()
+    {
+        DadosDeTurnos d = Cartas(); d.iniciativa = Iniciativa.Lados;
+        d.acoes = d.acoes.Concat(new[] { new AcaoDeTurno { id = "benzer", custo = 1, alvo = Alvo.Aliado, faz = new[] { Faz(TipoDeEfeito.Cura, 6) } }, new AcaoDeTurno { id = "varrer", custo = 1, alvo = Alvo.Todos, faz = new[] { Bate(100, 4, 4) } } }).ToArray();
+        d.tipos[1].plano = new[] { Passo("mordida"), Passo("mordida", "uivo") };
+        d.tipos[2].plano = new[] { Passo("uivo"), Passo("pancada", "varrer"), Passo("pancada") }; d.tipos[2].acoes = new[] { "pancada", "uivo", "varrer" };
+        d.tipos = d.tipos.Append(new TipoDeBoneco { id = "paje", vida = 18, vel = 6, energia = 1, acoes = new[] { "benzer", "mordida" }, plano = new[] { Passo("benzer", "mordida") } }).ToArray();
+        d.unidades = new[] { No("h1", "ladina", "heroi"), No("h2", "ladina", "heroi"), No("m1", "lobo", "monstro"), No("m2", "ogro", "monstro"), No("m3", "paje", "monstro") };
+        return d;
+    }
     static AcaoDeTurno Acao(DadosDeTurnos d, string id) => d.acoes.First(a => a.id == id);
-    static readonly Dictionary<string, Func<DadosDeTurnos>> jogos = new Dictionary<string, Func<DadosDeTurnos>> { { "tatico", Tatico }, { "hex", Hex }, { "cartas", Cartas }, { "cheia", Cheia } };
+    static readonly Dictionary<string, Func<DadosDeTurnos>> jogos = new Dictionary<string, Func<DadosDeTurnos>> { { "tatico", Tatico }, { "hex", Hex }, { "cartas", Cartas }, { "cheia", Cheia }, { "intencao", ComIntencao } };
 
     long s;
     long Acaso() => s = s * 16807 % 2147483647; // o sorteio do teste, separado da sorte do jogo e igual nas três engines
@@ -75,15 +86,15 @@ public sealed class MesaTestes
     }
     static string Foto(Mesa m) => $"{GravacaoDeTurnos.Resumo(m.E)} {string.Join(" ", m.E.agora.pilha.Select(x => $"{x.tipo}{x.de}{x.em}{x.casa}{x.carta}"))} {m.E.agora.espera.contra}";
 
-    [TestCase("tatico", "1 472845831")] [TestCase("hex", "1 934543255")] [TestCase("cartas", "10 3644527312")] [TestCase("cheia", "11 3843402773")]
+    [TestCase("tatico", "1 472845831")] [TestCase("hex", "1 934543255")] [TestCase("cartas", "10 3644527312")] [TestCase("cheia", "11 3843402773")] [TestCase("intencao", "8 2828911943")]
     public void MesmaPartidaDaVersaoWeb(string nome, string ouro)
     {
         s = 7; DadosDeTurnos d = jogos[nome](); Mesa m = Mesa.Nova(d, 7); uint partidas = 1, conta = 0;
-        for (int i = 0; i < 300; i++) { m.Fazer(Qualquer(m)); conta = unchecked((conta ^ GravacaoDeTurnos.Resumo(m.E)) * 16777619); if (m.E.agora.fim != "") m = Mesa.Nova(d, 7 + 1000 * partidas++); }
+        for (int i = 0; i < 300; i++) { m.Fazer(m.Anunciado() ?? Qualquer(m)); conta = unchecked((conta ^ GravacaoDeTurnos.Resumo(m.E)) * 16777619); if (m.E.agora.fim != "") m = Mesa.Nova(d, 7 + 1000 * partidas++); }
         Assert.AreEqual(ouro, $"{partidas} {conta}", "300 comandos sorteados deram uma partida diferente da versão web");
     }
 
-    [TestCase("tatico")] [TestCase("hex")] [TestCase("cartas")] [TestCase("cheia")]
+    [TestCase("tatico")] [TestCase("hex")] [TestCase("cartas")] [TestCase("cheia")] [TestCase("intencao")]
     public void DesfazerRefazerETela(string nome)
     {
         DadosDeTurnos d = jogos[nome]();
@@ -100,7 +111,7 @@ public sealed class MesaTestes
                 m.Prever(c); Assert.AreEqual(antes, Foto(m), "a prévia, ou um comando recusado, mudou a partida");
                 Assert.AreEqual("", m.Fazer(c), "Comandos() ofereceu o que Validar() recusa");
                 tela.Receber(m.Fatos); tela.Quadro(1f);
-                foreach (Boneco b in m.E.bonecos) { CollectionAssert.AreEqual(b.numeros, tela.Visto[b.id].numeros, "a tela, só com os fatos, ficou diferente do estado"); foreach (Zona z in Enum.GetValues(typeof(Zona))) CollectionAssert.AreEqual(b[z], tela.Visto[b.id][z], "a tela, só com os fatos, ficou com outras cartas"); }
+                foreach (Boneco b in m.E.bonecos) { CollectionAssert.AreEqual(b.numeros, tela.Visto[b.id].numeros, "a tela, só com os fatos, ficou diferente do estado"); Assert.AreEqual(b.intencao, tela.Visto[b.id].intencao, "a tela, só com os fatos, não soube da intenção"); foreach (Zona z in Enum.GetValues(typeof(Zona))) CollectionAssert.AreEqual(b[z], tela.Visto[b.id][z], "a tela, só com os fatos, ficou com outras cartas"); }
                 CollectionAssert.AreEqual(m.E.copias, tela.Cartas, "a tela, só com os fatos, não soube da carta que mudou");
                 Assert.IsTrue(m.E.agora.fim != "" || m.Vivo(m.E.agora.espera.Aberta ? m.E.agora.espera.quem : m.E.agora.vez[0]) != null, "a vez ficou com quem morreu");
                 fotos.Add(Foto(m)); feitos.Add(c);
@@ -213,6 +224,47 @@ public sealed class MesaTestes
         Assert.IsNull(MesaNaCena.Lugar(m.Grade, m.E.bonecos[0][Campo.Em], 1f), "em jogo sem mapa, a cena pede o lugar de uma casa que não existe"); Assert.AreEqual(new Vector3(2f, 0f, -2f), MesaNaCena.Lugar(new Grade(Tatico().mapa), 9, 2f));
     }
 
+    [Test] public void QuemAnunciouFazOQueAnunciou()
+    {
+        int feitas = 0;
+        for (uint semente = 1; semente <= 15; semente++)
+        {
+            s = semente; Mesa m = Mesa.Nova(ComIntencao(), semente);
+            for (int i = 0; i < 150 && m.E.agora.fim == ""; i++)
+            {
+                if (!(m.Anunciado() is ComandoDeTurno c)) { m.Fazer(Qualquer(m)); continue; }
+                string antes = Foto(m); Mesa.Mostrada dito = m.Anuncio(c.quem);
+                Assert.AreEqual(antes, Foto(m), "Anuncio() mexeu na partida"); Assert.AreEqual(c, Adversario.Pensar(m), "a máquina não fez o que o inimigo anunciou");
+                var vidas = new[] { "h1", "h2" }.ToDictionary(id => id, id => VidaDe(m, id));
+                m.Fazer(c); if (c.tipo == TipoDeComando.Agir) feitas++;
+                if (dito == null) continue;
+                foreach (string id in vidas.Keys)
+                {
+                    int perdeu = vidas[id] - VidaDe(m, id); dito.previsto.TryGetValue(id, out Mesa.Previsto x);
+                    Assert.IsTrue(perdeu > 0 ? x != null && perdeu >= x.min && perdeu <= x.max : x == null || x.chance < 1, $"a intenção prometeu de {x?.min} a {x?.max} em {id}, e ele perdeu {perdeu}");
+                }
+            }
+        }
+        Assert.Greater(feitas, 60, "quase nenhuma intenção para conferir");
+    }
+
+    [Test] public void ONumeroDaIntencaoMudaComOJogo()
+    {
+        DadosDeTurnos d = ComIntencao(); d.tipos[1].plano = new[] { Passo("mordida") }; Acao(d, "mordida").faz = new[] { Bate(100, 3, 3), Bate(100, 3, 3) }; d.unidades = d.unidades.Take(3).ToArray();
+        Mesa m = Mesa.Nova(d, 1); Boneco lobo = m.Vivo("m1"); string alvo = lobo.intencao.alvo, outro = alvo == "h1" ? "h2" : "h1";
+        (string, int, int) Ve() { Mesa.Mostrada a = m.Anuncio("m1"); return (a.alvo, a.bruto.TryGetValue(a.alvo, out var b) ? b.max : 0, a.previsto.TryGetValue(a.alvo, out var p) ? p.max : 0); }
+        void Por(Boneco b, Campo campo, int n) => b.numeros[(int)campo] = n;
+        Assert.AreEqual((alvo, 6, 6), Ve(), "duas mordidas de 3 deveriam mostrar 6");
+        Por(lobo, Campo.Fraco, 1); Por(m.Vivo(alvo), Campo.Bloqueio, 3); Assert.AreEqual((alvo, 4, 1), Ve(), "com fraco e 3 de bloqueio, o ícone deveria dizer 4, e a perda, 1");
+        Por(lobo, Campo.Fraco, 0); Por(m.Vivo(alvo), Campo.Bloqueio, 0); Por(m.Vivo(alvo), Campo.Vida, 2); Assert.AreEqual((alvo, 6, 2), Ve(), "o golpe que mata deveria mostrar o número inteiro");
+        Por(m.Vivo(alvo), Campo.Veneno, 9); Por(m.Vivo(alvo), Campo.Vida, 1); m.Fazer(ComandoDeTurno.Passar(alvo)); // cai do veneno, no fim da vez dele
+        Assert.IsNull(m.Vivo(alvo)); Assert.AreEqual((outro, 6, 6), Ve(), "o alvo caiu, e a jogada não foi para o outro"); Assert.AreEqual("mordida", lobo.intencao.acao);
+        lobo.intencao.acao = ""; m.Fazer(ComandoDeTurno.Passar(outro)); Assert.IsNull(m.Anuncio("m1")); Assert.AreEqual(TipoDeComando.Passar, m.Anunciado()?.tipo, "atordoado, deveria perder a vez");
+        m.Fazer(m.Anunciado().Value); Assert.AreEqual("mordida", lobo.intencao.acao, "depois de perder a vez, não planejou de novo");
+        d.tipos[1].plano = new[] { Passo("benzer") }; d.tipos[1].acoes = new[] { "benzer" }; d.unidades = d.unidades.Append(No("m2", "ogro", "monstro")).ToArray();
+        m = Mesa.Nova(d, 1); m.Vivo("m2").numeros[(int)Campo.Vida] -= 5; foreach (string h in new[] { "h1", "h2", "m1" }) m.Fazer(ComandoDeTurno.Passar(h)); Assert.AreEqual("m2", m.Vivo("m1").intencao.alvo, "a cura não vai para o aliado mais ferido");
+    }
+
     [Test] public void OrdemPrevistaEDesfazerDoJogador()
     {
         Mesa m = Duelo("bruxa", "cavaleiro", 0, 63, d => { d.iniciativa = Iniciativa.Linha; d.acoes[1].tempo = 100; d.tipos[2].acoes = new[] { "defender" }; });
@@ -273,6 +325,7 @@ public sealed class MesaTestes
         void Acusa(string quer, Action<DadosDeTurnos> estraga) { DadosDeTurnos d = Tatico(); estraga(d); Assert.IsTrue(d.Erros().Any(e => e.Contains(quer)), $"não acusou o preenchimento errado: {quer}"); }
         Acusa("alcance 0", d => d.acoes[2].alcance = 0); Acusa("com chance 0", d => d.acoes[0].faz[0].chance = 0); Acusa("sem efeitos", d => d.acoes[1].faz = null); Acusa("só aceita efeito simples", d => d.acoes[0].faz[0].mais = new EfeitoSimples[] { Bate(50, 1, 1) }); Acusa("'gelo' não existe", d => d.tipos[0].acoes = new[] { "gelo" }); Acusa("vel começam em 1", d => d.tipos[0].vel = 0);
         Acusa("Soma no campo Em", d => d.acoes[1].faz = new[] { Faz(TipoDeEfeito.Soma, 1) }); Acusa("estado no campo Em", d => d.estados = new[] { new EstadoDeBoneco { dano = 1 } }); Acusa("Dano com n 0", d => d.acoes[4].faz[0].n = 0); Acusa("emMim não vale", d => d.acoes[0].faz[0].emMim = true); Acusa("Empurrar precisa de mapa", d => { d.temMapa = false; d.acoes[0].faz = new[] { Faz(TipoDeEfeito.Empurrar, 1) }; }); Acusa("Anular só vale", d => d.tipos[1].reacoes[0].faz = new[] { Faz(TipoDeEfeito.Anular, 0) }); Acusa("Anular só vale", d => d.acoes[0].faz = new[] { Faz(TipoDeEfeito.Anular, 0) }); Acusa("Parar só vale", d => d.tipos[0].reacoes[0].faz = new[] { Faz(TipoDeEfeito.Parar, 0) }); Acusa("Baratear precisa", d => d.acoes[0].faz = new[] { Faz(TipoDeEfeito.Baratear, 1) }); Acusa("reação não escolhe carta", d => d.tipos[0].reacoes[0].alvo = Alvo.Carta); Acusa("linhas completas", d => d.mapa.largura = 0); Acusa("cobertura precisa", d => d.mapa.cobertura = new int[3]); Acusa("reage 0", d => d.tipos[0].reage = 0);
+        Acusa("plano é para jogo sem mapa", d => d.tipos[1].plano = new[] { Passo("arco") }); Acusa("a jogada 'voar' do plano", d => d.tipos[1].plano = new[] { Passo("voar") });
         Acusa("em 0 zera", d => d.estados = new[] { new EstadoDeBoneco { campo = Campo.Fraco, forca = 0 } }); Acusa("é parede", d => d.unidades[0].em = 17); Acusa("dois na mesma casa", d => d.unidades[0].em = 1); Acusa("lado 'verde'", d => d.unidades[0].lado = "verde"); Acusa("reação arqueiro/vigiar", d => d.tipos[1].reacoes[0].alcance = 0);
     }
 

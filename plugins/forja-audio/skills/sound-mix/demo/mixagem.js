@@ -2,10 +2,11 @@
 const dB = (x) => 10 ** (x / 20);
 export const GRUPOS = { voz: 0, efeitos: -6, interface: -9, musica: -14, ambiente: -18 };
 
-/** Grupos de som, voz que abaixa a música e limite de cópias. Serve para AudioContext e OfflineAudioContext. */
-export function criarMixagem(ctx, { abafar = -8, copias = 3 } = {}) {
-  const limitador = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
-  limitador.connect(ctx.destination);
+/** Grupos de som, voz que abaixa a música e limite de cópias. Serve para AudioContext e OfflineAudioContext.
+ *  ganho: o do jogo inteiro, em dB. É a diferença que volume.py --jogo mostra, e entra antes do limitador. */
+export function criarMixagem(ctx, { abafar = -8, copias = 3, ganho = 0 } = {}) {
+  const limitador = new GainNode(ctx, { gain: dB(ganho) }), fim = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
+  limitador.connect(fim).connect(ctx.destination);
   const grupos = {}, tocando = new Map();
   for (const [nome, volume] of Object.entries(GRUPOS)) {
     grupos[nome] = new GainNode(ctx, { gain: dB(volume) });
@@ -22,7 +23,7 @@ export function criarMixagem(ctx, { abafar = -8, copias = 3 } = {}) {
     return { fonte, saida, fim: quando + som.duration };
   }
   return {
-    tocar,
+    tocar, fim, // fim: tudo o que o jogador ouve sai dele
     volumeDoJogador(grupo, valor) { grupos[grupo].gain.value = dB(GRUPOS[grupo]) * valor; }, // de 0 a 1
     falar(fala, quando = ctx.currentTime) {
       fimDaFala = Math.max(fimDaFala, quando + fala.duration); // a música só volta quando a última voz acaba
@@ -45,3 +46,20 @@ export function criarMixagem(ctx, { abafar = -8, copias = 3 } = {}) {
   };
 }
 // fim: mixagem
+
+// trecho: gravador
+/** Ferramenta de desenvolvimento: grava o que o jogador ouve, para medir com volume.py --jogo. fim: a saída da mixagem, mix.fim. */
+export function criarGravador(ctx, fim) {
+  const fita = new MediaStreamAudioDestinationNode(ctx), gravador = new MediaRecorder(fita.stream), partes = [];
+  fim.connect(fita);
+  gravador.ondataavailable = (e) => partes.push(e.data);
+  return {
+    comecar() { partes.length = 0; gravador.start(); },
+    parar: () => new Promise((pronto) => { gravador.onstop = () => pronto(new Blob(partes, { type: gravador.mimeType })); gravador.stop(); }),
+  };
+}
+/** Salva a gravação na pasta de downloads. */
+export function baixar(gravacao, nome = 'partida.webm') {
+  Object.assign(document.createElement('a'), { href: URL.createObjectURL(gravacao), download: nome }).click();
+}
+// fim: gravador

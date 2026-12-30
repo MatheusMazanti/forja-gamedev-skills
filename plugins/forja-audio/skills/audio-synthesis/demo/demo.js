@@ -1,6 +1,8 @@
-// Sons renderizados com OfflineAudioContext, sem e com a receita da skill: quatro pulos, seis moedas por cima da escala da música e a emenda de uma música em laço.
+// Sons renderizados com OfflineAudioContext, sem e com a receita da skill: quatro pulos, seis moedas por cima da escala da música, a emenda de uma música em laço,
+// a corda dedilhada e um carro dirigido por 8 s (o gráfico dele sai em demo/motor.jpg).
 import { pulo } from './pulo.js';
-import { criarEscada, criarLaco, moeda, nota, sortear } from './musical.js';
+import { criarCorda, criarEscada, criarLaco, moeda, nota, sortear } from './musical.js';
+import { conferir, desenharContinuo, dirigir, medir } from './ensaio-continuo.js';
 
 export const meta = { titulo: 'Som por código', legendaAntes: 'liga e desliga, moeda sorteada', legendaDepois: 'envelope, moeda na escala' };
 
@@ -97,7 +99,7 @@ export async function setup(ctx) {
     const f = new AudioBufferSourceNode(audio, { buffer: await off.startRendering(), loop: true, loopStart: 0, loopEnd: VOLTA });
     f.connect(audio.destination); f.start(0);
   });
-  const estado = { tela, textura, direta, musica, emenda: VOLTA, moedas: await renderizarMoedas(() => hz(81) * sortear(sorteio)), ...await renderizar(cru) };
+  const estado = { tela, textura, direta, musica, emenda: VOLTA, moedas: await renderizarMoedas(() => hz(81) * sortear(sorteio)), continuo: medir(await dirigir(false, sorteio)), cordas: [], ...await renderizar(cru) };
   desenhar(estado);
   return estado;
 }
@@ -110,8 +112,19 @@ export async function apply(ctx, estado) {
   }));
   estado.moedas = await renderizarMoedas(criarEscada({ tonica: 81 }));
   estado.musica = await renderizarMusica(async (audio) => (await criarLaco(audio, audio.destination, VOLTA, tema)).start(0));
+  estado.cru = estado.continuo;
+  estado.continuo = medir(await dirigir(true, ctx.criarRng(5)));
+  estado.cordas = [110, 440, 1318.5].map((f) => desvioDaCorda(f, ctx.criarRng(5)));
   estado.emenda = 2 * VOLTA; // a primeira volta toca uma vez, e a segunda se repete: a primeira emenda é no fim dela
   desenhar(estado);
+}
+
+/** Quantos centésimos de semitom a corda está longe da nota: compara o som com ele mesmo quatro ondas depois. */
+function desvioDaCorda(hz, sorteio) {
+  const s = criarCorda(new OfflineAudioContext(1, 1, TAXA), hz, { sorteio }).getChannelData(0), p = 4 * TAXA / hz, ini = Math.floor(p * 0.94), c = [];
+  for (let n = ini; n < p * 1.06 + 1; n++) { let e = 0; for (let i = 6000; i < 8000; i++) e += s[i] * s[i + n]; c.push(e); }
+  const k = c.indexOf(Math.max(...c.slice(1, -1)));
+  return { desvio: 1200 * Math.log2(p / (ini + k + (c[k - 1] - c[k + 1]) / (2 * (c[k - 1] - 2 * c[k] + c[k + 1])))), queda: 20 * Math.log10(pico(s, 0.1, 0.2) / pico(s, 0.7, 0.8)), pontas: Math.max(Math.abs(s[0]), Math.abs(s.at(-1))) };
 }
 
 /** O que acontece ao pedir uma rampa exponencial até zero. */
@@ -119,9 +132,10 @@ function rampaAteZero() {
   try { new OfflineAudioContext(1, 100, TAXA).createGain().gain.exponentialRampToValueAtTime(0, 0.001); return 'aceitou'; } catch (e) { return e.name; }
 }
 
-export function measure(ctx, { som: s, parados, moedas, musica, direta, emenda }) {
+export function measure(ctx, { som: s, parados, moedas, musica, direta, emenda, continuo, cru: semMarchas, cordas }) {
   const fins = DISPAROS.map((t) => altura(s, t + 0.182, t + 0.215));
   return {
+    continuo, cordas, paineis: semMarchas && { motor: desenharContinuo(semMarchas, continuo) },
     comeca: Math.max(...DISPAROS.map((t) => pico(s, t, t + 0.0005))),
     termina: Math.max(...DISPAROS.map((t) => pico(s, t + SOM - 0.002, t + SOM))),
     pico: pico(s, 0, DURA),
@@ -146,6 +160,9 @@ export function check({ antes, depois: d }) {
     { nome: 'a moeda cai sempre em uma nota do tom', ok: antes.fora > 40 && d.fora < 5, detalhe: `a mais longe fica a ${antes.fora.toFixed(0)} -> ${d.fora.toFixed(0)} centésimos de semitom` },
     { nome: 'moedas seguidas sobem a escala, e a pausa recomeça', ok: d.moedas.every((n, i) => Math.abs(n - [...ESCALA, ESCALA[0]][i]) < 0.05), detalhe: `notas MIDI ${notas(antes.moedas)} -> ${notas(d.moedas)}` },
     { nome: 'a música em laço emenda sem estalo e com a cauda', ok: antes.diferenca > 0.05 && antes.quebra > 5 && d.diferenca < 0.001 && d.quebra < 1.1, detalhe: `diferença para a música tocada direto: ${f(antes.diferenca)} -> ${f(d.diferenca)}; quebra da onda na emenda, contra a normal: ${v(antes.quebra)} -> ${v(d.quebra)} vezes` },
+    { nome: 'a corda dedilhada sai afinada', ok: d.cordas.length === 3 && d.cordas.every((c) => Math.abs(c.desvio) < 1), detalhe: `em 110, 440 e 1318 Hz, erra ${d.cordas.map((c) => v(Math.abs(c.desvio))).join(', ')} centésimos de semitom` },
+    { nome: 'a corda some no tempo pedido e não estala nas pontas', ok: d.cordas.length === 3 && d.cordas.every((c) => c.queda > 26 && c.queda < 55 && c.pontas < 0.01), detalhe: `60 dB em 1,2 s dão 30 em 0,6 s, e saíram ${d.cordas.map((c) => v(c.queda)).join(', ')}: a aguda some antes` },
+    ...conferir(antes.continuo, d.continuo),
     { nome: 'a rampa exponencial dá erro com zero', ok: d.zero === 'RangeError', detalhe: d.zero },
   ];
 }

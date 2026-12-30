@@ -19,6 +19,7 @@ const MENUS = `<div class="interface" id="ui">
   <section class="tela" id="titulo" hidden><button data-comeca>Jogar</button><button data-abre="opcoes">Opções</button></section>
   <section class="tela" id="pausa" hidden><button data-fecha>Continuar</button><button data-abre="opcoes">Opções</button></section>
   <section class="tela" id="opcoes" hidden><label for="volume">Volume</label><input type="range" id="volume" min="0" max="100" step="5"><button role="switch" id="tremor">Tremor da tela</button><button data-volta>Voltar</button></section>
+  <section class="tela" id="fim" hidden><button data-comeca>De novo</button></section>
 </div>`;
 document.head.append(Object.assign(document.createElement('style'), { textContent: ESTILO }));
 document.body.insertAdjacentHTML('beforeend', TELA_DE_TOQUE + MENUS);
@@ -45,6 +46,7 @@ function quadro(agora) {
   ui.quadro(dt); entrada.lerControle();                                            // sempre, com o jogo pausado ou não
   if (entrada.consumir('pausar')) ui.abrir(tela('pausa'));                         // Esc, P, Start, o botão da tela, foco perdido e controle desligado
   if (!ui.pilha.pausado) for (sobra += dt; sobra >= DT; sobra -= DT) { passoDoJogo(DT); entrada.fimDoPasso(); }
+  if (jogo.fim && !ui.pilha.topo) ui.abrir(tela('fim'), { fixa: true, espera: 0.7 });   // abriu sozinha: sem a espera, o último pulo aperta "De novo"
   desenhar(); requestAnimationFrame(quadro);
 }
 requestAnimationFrame(quadro);
@@ -93,12 +95,14 @@ const PAGINA = 8;                                                          // it
 const DIRECOES = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0], sobe: [0, -PAGINA], desce: [0, PAGINA] };
 /** Em iframe sem allow="gamepad", ou página sem https, a leitura lança erro ou não existe: o jogo segue sem controle. */
 const daPagina = () => { try { return navigator.getGamepads(); } catch { return []; } };
+/** No quadro de um portal, focar antes do primeiro gesto da pessoa dá aviso no console. Sem foco, Enter e A valem para o primeiro botão. */
+export const podeFocar = () => [self === top, navigator.userActivation?.hasBeenActive].some(Boolean);
 const SETAS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita', PageUp: 'sobe', PageDown: 'desce' };
 
 export class Interface {
   /** raiz: a <div class="interface"> irmã do canvas. O jogo escuta o clique no canvas, e não em window: assim o menu não atira. */
   constructor(raiz, { entrada = window, lerControles = daPagina, opcao = 1, fecham = ['Escape', 'Enter', 'NumpadEnter', 'Space'] } = {}) {
-    Object.assign(this, { raiz, lerControles, opcao, fecham, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
+    Object.assign(this, { raiz, lerControles, opcao, fecham, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), doJogo: new Set(), pilha: new Pilha(() => this.desenhar()) });
     entrada.addEventListener('keydown', (e) => this.tecla(e));
     entrada.addEventListener('keyup', (e) => this.teclas.delete(e.code));
     entrada.addEventListener('blur', () => this.teclas.clear());
@@ -149,8 +153,9 @@ export class Interface {
       el.inert = topo?.tela !== el;                                        // a tela de baixo aparece, mas Tab, clique e leitor de tela não chegam nela
     }
     if (!topo) return void document.activeElement?.blur();                 // senão Espaço, no jogo, aperta o botão escondido
-    const volta = topo.foco;
-    (volta?.isConnected && !volta.disabled ? volta : this.botoes()[0])?.focus();
+    if (topo.espera > 0) return void (topo.tela.inert = true);             // quadro() a acorda
+    const volta = topo.foco, alvo = volta?.isConnected && !volta.disabled ? volta : this.botoes()[0];
+    if (podeFocar()) alvo?.focus();
   }
   botoes() { return [...this.pilha.topo.tela.querySelectorAll('button, input, [tabindex="0"]')].filter((b) => !b.disabled && b.getClientRects().length); }
   andar(nome) {
@@ -166,9 +171,13 @@ export class Interface {
     alvo?.focus();                                                         // focus() também rola até o botão
   }
   tecla(e) {
-    if (this.fecham.includes(e.code)) this.teclas.add(e.code);             // só estas seguram o jogo: quem clica em Continuar com o W apertado já sai andando
+    if (this.pilha.topo && !e.repeat) {                                    // o que já estava preso antes do menu continua do jogo
+      if (this.fecham.includes(e.code)) this.teclas.add(e.code);           // só estas seguram a volta: quem clica em Continuar com o W apertado já sai andando
+    }
     this.usar('teclado');
     if (!this.pilha.topo || e.target.matches?.('input[type="text"], textarea')) return;
+    if (this.pilha.topo.espera > 0) return void e.preventDefault();
+    if ([' ', 'Enter'].includes(e.key) && !e.repeat && !this.ativo) { e.preventDefault(); return void this.botoes()[0]?.click(); }   // clicaram no fundo e o foco sumiu: vale o primeiro botão
     if (e.key in SETAS) { e.preventDefault(); this.andar(SETAS[e.key]); }  // senão a página rola junto
     if (e.key === 'Escape' && !e.repeat && !this.abriu) this.voltar();      // o Esc que abriu a pausa chega aqui também, e não pode fechá-la
     if (e.key === 'Enter' && e.repeat) return void e.preventDefault();     // senão, segurar Enter aperta o botão de novo a cada repetição
@@ -179,18 +188,26 @@ export class Interface {
   quadro(dt) {
     const controles = [...this.lerControles()].filter(Boolean), aperta = (n) => controles.some((c) => c.buttons[n]?.pressed), eixo = (n) => controles.reduce((s, c) => s + (c.axes[n] ?? 0), 0);
     const direcao = aperta(12) || eixo(1) < -0.5 ? 'cima' : aperta(13) || eixo(1) > 0.5 ? 'baixo' : aperta(14) || eixo(0) < -0.5 ? 'esquerda' : aperta(15) || eixo(0) > 0.5 ? 'direita' : aperta(4) ? 'sobe' : aperta(5) ? 'desce' : '';
-    const agora = { a: aperta(0), b: aperta(1) || aperta(9) }, novo = (k) => agora[k] && !this.antes[k];   // B e Start voltam. Quem abre a pausa com Start é o jogo
-    if (direcao || agora.a || agora.b) this.usar('controle');
-    if (this.repetir.passo(direcao, dt) && this.pilha.topo) this.andar(direcao);
-    if (this.pilha.topo && novo('a')) this.ativo?.click();
-    else if (this.pilha.topo && novo('b')) this.voltar();
+    const [a, b, start] = [0, 1, 9].map((n) => {                           // o A do pulo, preso desde antes do menu, é do jogo: não aperta nada aqui, nem segura a volta
+      if (!aperta(n)) this.doJogo.delete(n); else if (this.pilha.livre) this.doJogo.add(n);
+      return aperta(n) && !this.doJogo.has(n);
+    });
+    const agora = { a, b: b || start }, novo = (k) => agora[k] && !this.antes[k], topo = this.pilha.topo;   // B e Start voltam. Quem abre a pausa com Start é o jogo
+    if (direcao || [0, 1, 9].some(aperta)) this.usar('controle');
+    const anda = this.repetir.passo(direcao, dt);
+    if (topo?.espera > 0) { if ((topo.espera -= dt) <= 0) this.desenhar(); }
+    else if (topo) {
+      if (anda) this.andar(direcao);
+      if (novo('a')) (this.ativo ?? this.botoes()[0])?.click(); else if (novo('b')) this.voltar();
+    }
     this.antes = agora; this.abriu = false;
     this.pilha.quadro(agora.a || agora.b || this.teclas.size > 0);
   }
 }
 ```
 
-- `ui.abrir(el, { sobre, fixa, pausa: false })`. `ui.pilha.livre` diz se o jogo pode ler a entrada. Outra tecla sua fecha menu? Acrescente o `code` dela em `fecham`, no construtor: só essas precisam ser soltas antes de o jogo voltar. `ui.fecharTudo()` fecha até a tela fixa: use em "Jogar", em "Continuar" e antes de trocar de fase.
+- `ui.abrir(el, { sobre, fixa, pausa: false, espera, aoPedirPausa })`. `espera: 0.7` é para a tela que abre sozinha, como a de fim: sem ela, o último pulo aperta "De novo". `aoPedirPausa` é o que B, Esc e Start fazem em tela `fixa`: é onde a mesa de cartas abre a pausa ([mao-web.md](mao-web.md)).
+- `ui.pilha.livre` diz se o jogo pode ler a entrada, e `ui.pilha.pausado`, se ele anda. Os dois voltam juntos, quando o botão que fechou o menu é solto. O que já vinha preso quando o menu abriu é do jogo e não segura nada: quem pausa no meio do pulo volta com ele inteiro. Outra tecla sua fecha menu? Acrescente o `code` dela em `fecham`, no construtor: só essas precisam ser soltas antes de o jogo voltar. `ui.fecharTudo()` fecha até a tela fixa: use em "Jogar", em "Continuar" e antes de trocar de fase.
 - `if (await ui.perguntar('Apagar o save 2? Não dá para desfazer.', 'Apagar')) apagar()`.
 - O evento `aparelho`, na raiz, diz quando trocar os ícones de botão.
 - Outro componente que anda por dentro (abas, mapa, grade) escuta `andar`, com a direção em `e.detail`, e chama `preventDefault()` quando usou o movimento. L1, R1, Page Up e Page Down chegam como 8 passos, e fora de quem escuta não fazem nada. A lista longa faz isso.
@@ -253,30 +270,33 @@ export function listaLonga(el, { total, altura, colunas = 1, criar, preencher, e
 ```js scripts/menu.mjs#pilha
 /** Pilha de telas. Pausa, foco e trava do jogo saem daqui, e não de cada tela. aoMudar(camadas) desenha. */
 export class Pilha {
-  constructor(aoMudar = () => {}) { Object.assign(this, { camadas: [], livre: true, aoMudar }); }
+  constructor(aoMudar = () => {}) { Object.assign(this, { camadas: [], livre: true, saindo: false, aoMudar }); }
   get topo() { return this.camadas.at(-1); }
-  get pausado() { return this.camadas.some((c) => c.pausa); }            // nenhuma tela mexe na pausa sozinha
+  /** Nenhuma tela mexe na pausa sozinha. Fechado o menu, ela dura até soltarem o botão que o fechou: senão o pulo que estava no ar perde o botão que a pessoa ainda segura. */
+  get pausado() { if (this.saindo) return true; return this.camadas.some((c) => c.pausa); }
   get visiveis() { return this.camadas.slice(this.camadas.findLastIndex((c) => !c.sobre)); }
-  abrir(tela, { sobre = false, fixa = false, pausa = true, foco = null, aoCancelar } = {}) {
+  abrir(tela, { sobre = false, fixa = false, pausa = true, espera = 0, foco = null, aoCancelar, aoPedirPausa } = {}) {
     if (this.topo) this.topo.foco = foco;                                  // de onde a pessoa saiu
-    this.camadas.push({ tela, sobre, fixa, pausa, foco: null, aoCancelar });
-    this.livre = false;
+    this.camadas.push({ tela, sobre, fixa, pausa, espera, foco: null, aoCancelar, aoPedirPausa });   // espera: segundos sem aceitar botão, para a tela que abre sozinha
+    this.livre = this.saindo = false;
     this.aoMudar(this);
   }
   voltar(confirmou = false) {
-    if (!this.topo || this.topo.fixa) return;
+    if (!this.topo || this.topo.fixa) return void this.topo?.aoPedirPausa?.();   // B e Esc na tela fixa em que se joga, como uma mesa de cartas
     const c = this.camadas.pop();
+    this.saindo = c.pausa && !this.camadas.length;
     this.aoMudar(this);
     if (!confirmou) c.aoCancelar?.();
   }
   /** "Jogar" no título (fecha até a tela fixa), "Continuar" na pausa e troca de fase. Pergunta aberta conta como cancelada. */
   fecharTudo() {
+    this.saindo = this.pausado;
     const fechadas = this.camadas.splice(0);
     if (fechadas.length) this.aoMudar(this);
     for (const c of fechadas) c.aoCancelar?.();
   }
   /** A cada quadro. O jogo só lê a entrada com livre em true: o B que fechou o menu precisa ser solto antes. */
-  quadro(botaoApertado) { if (!this.camadas.length && !botaoApertado) this.livre = true; }
+  quadro(botaoApertado) { if (!this.camadas.length && !botaoApertado) { this.livre = true; this.saindo = false; } }
 }
 ```
 

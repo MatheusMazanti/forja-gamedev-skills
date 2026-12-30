@@ -216,6 +216,9 @@ msgid "RIMOU"
 msgstr "Rimou, dobrou!"
 
 #. o bicho rima com o último verso de Zefa
+msgid "MESMA_PALAVRA"
+msgstr "A mesma palavra não rima"
+
 msgid "ELE_RIMA"
 msgstr "Ele rima com você: dobra!"
 
@@ -316,9 +319,7 @@ msgstr "Não foi possível salvar."
 
 #. contador da tela final
 msgid "RIMAS_FEITAS"
-msgid_plural "RIMAS_FEITAS"
-msgstr[0] "{n} rima em {t} turnos"
-msgstr[1] "{n} rimas em {t} turnos"
+msgstr "Rimas: {n}. Turnos: {t}."
 
 #. sob o verso do bicho que abre o turno; "deixa" é a rima que o cantador entrega ao outro
 msgid "DEIXA"

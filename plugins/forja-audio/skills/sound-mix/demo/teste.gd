@@ -3,6 +3,7 @@ extends SceneTree
 # Grava o que sai do Master e mede o volume de cada grupo pela frequência do tom que ele toca.
 
 const Mixagem := preload("mixagem.gd")
+const Gravador := preload("gravador.gd")
 const PEDIDO := { &"Voz": 0.0, &"Efeitos": -6.0, &"Interface": -9.0, &"Musica": -14.0, &"Ambiente": -18.0 }
 
 var falhas := PackedStringArray()
@@ -15,14 +16,14 @@ func exigir(ok: bool, caso: String, detalhe: String) -> void:
 	if not ok:
 		falhas.append(caso)
 
-func tom(hz: float, segundos: float, laco := false, amplitude := 3000.0) -> AudioStreamWAV:
+static func tom(hz: float, segundos: float, laco := false, amplitude := 3000.0) -> AudioStreamWAV:
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = 44100
 	var n := int(44100 * segundos)
 	var b := PackedByteArray()
-	b.resize(n * 2)
-	for i in n:
+	b.resize((n + 1) * 2) # uma amostra a mais: com loop_end no fim dos dados, o Godot faz tic a cada volta
+	for i in n + 1:
 		b.encode_s16(i * 2, int(sin(TAU * hz * i / 44100.0) * amplitude))
 	w.data = b
 	if laco:
@@ -48,6 +49,65 @@ func nivel(hz: float) -> float:
 		a += x * cos(TAU * hz * i / taxa)
 		b += x * sin(TAU * hz * i / taxa)
 	return linear_to_db(maxf(sqrt(a * a + b * b) * 2.0 / n, 1e-6))
+
+## O ganho do jogo inteiro entra antes do limitador. O pico sai do medidor do Master, que vem depois do volume dele.
+func testar_volume_do_jogo(mix: Mixagem) -> void:
+	var t := AudioStreamPlayer.new()
+	t.stream = tom(400, 1.0, true)
+	t.bus = &"Voz"
+	root.add_child(t)
+	t.play()
+	await gravar(0.2)
+	var antes := nivel(400)
+	mix.volume_do_jogo(8.0)
+	await gravar(0.2)
+	exigir(absf(nivel(400) - antes - 8.0) < 0.3, "volume_do_jogo sobe o jogo inteiro", "pedidos 8 dB, e saiu %+.1f dB" % (nivel(400) - antes))
+	t.stream = tom(400, 1.0, true, 26000.0) # -2 dB: com mais 8, passaria do máximo
+	t.play()
+	await gravar(0.3)
+	var antes_dele := AudioServer.get_bus_peak_volume_left_db(0, 0)
+	mix.volume_do_jogo(0.0)
+	AudioServer.set_bus_volume_db(0, 8.0)
+	await gravar(0.3)
+	var depois_dele := AudioServer.get_bus_peak_volume_left_db(0, 0)
+	AudioServer.set_bus_volume_db(0, 0.0)
+	exigir(antes_dele <= 0.0 and depois_dele > 3.0, "o ganho do jogo não distorce, e o volume do Master distorce", "pico de %+.1f dB com volume_do_jogo(8), e de %+.1f dB com o Master em +8" % [antes_dele, depois_dele])
+	t.free()
+	await gravar(0.2)
+
+func testar_gravador() -> void:
+	var gravador := Gravador.new()
+	root.add_child(gravador)
+	var t := AudioStreamPlayer.new()
+	t.stream = tom(400, 1.0, true)
+	root.add_child(t)
+	t.play()
+	var tecla := InputEventKey.new()
+	tecla.keycode = KEY_F9
+	for i in 2: # começa e termina
+		tecla.pressed = true
+		root.push_input(tecla)
+		tecla = tecla.duplicate()
+		tecla.pressed = false
+		root.push_input(tecla)
+		if i == 0:
+			await gravar(0.5)
+	t.free()
+	var wav := AudioStreamWAV.load_from_file(Gravador.ARQUIVO)
+	var pico := 0
+	for i in range(0, wav.data.size() if wav else 0, 2):
+		pico = maxi(pico, absi(wav.data.decode_s16(i)))
+	exigir(pico > 2900 and pico < 3100 and wav.get_length() > 0.3, "a tecla F9 grava o que sai do Master", "%.1f s, com pico de %d; o tom tem 3000" % [wav.get_length() if wav else 0.0, pico])
+	gravador.free()
+
+## Fecha um jogo com música tocando, em outro processo, com e sem parar o som antes.
+func testar_saida() -> void:
+	var avisos := []
+	for modo: String in ["seco", "parar"]:
+		var linhas := []
+		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://demo/sair.gd", "--", modo], linhas, true)
+		avisos.append("leaked at exit" in linhas[0])
+	exigir(avisos == [true, false], "parar_tudo antes de sair não deixa vazamento", "avisou sem parar: %s; parando antes: %s" % avisos)
 
 func _initialize() -> void:
 	captura.buffer_length = 2.0
@@ -177,6 +237,10 @@ func _initialize() -> void:
 		pico = maxf(pico, absf(x))
 	exigir(pico > 0.5 and pico <= 1.0, "o limitador segura a saída em 0 dB", "pico de %.2f; a soma passa de 2,7" % pico)
 	await gravar(0.2)
+
+	await testar_volume_do_jogo(mix)
+	await testar_gravador()
+	testar_saida()
 
 	# O Compressor em sidechain. Se isto mudar em outra versão, o texto da skill muda junto.
 	var compressor := AudioEffectCompressor.new()

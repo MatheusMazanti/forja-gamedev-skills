@@ -33,9 +33,12 @@ static func nova(uns_dados: Dictionary, semente: int):
 			compra.append(m.e.copias.size())
 			m.e.copias.append({"carta": m.e.copias.size(), "acao": acao, "custo": uns_dados.acoes[acao].custo})
 		u.merge({"compra": m.embaralhar(compra), "mao": [], "descarte": [], "exilio": [], "jogo": []})
+		if t.has("plano"):
+			u.merge({"plano": 0, "intencao": "", "contra": ""})
 		m.e.unidades[b.id] = u
 	m.limpar()
 	m.inicio = {"unidades": m.e.unidades, "copias": m.e.copias}.duplicate(true) # a tela parte daqui e toca m.fatos: a primeira mão chega carta por carta
+	m.empilhar(m.e.unidades.keys().map(func(id): return {"tipo": "planejar", "quem": id}))
 	m.resolver()
 	return m
 
@@ -78,7 +81,7 @@ static func voltar(um_diario: Array) -> void:
 		um_diario[i][0][um_diario[i][1]] = um_diario[i][2]
 
 ## O que a tela vai mostrar. "muda" leva todo campo de boneco que mudou desde o fato anterior, e "cartas", o das cópias de carta: nada muda sem a tela saber.
-func fato(tipo: String, extra := {}) -> void:
+func fato(nome: String, extra := {}) -> void:
 	if explorar:
 		return
 	var muda := {}
@@ -90,7 +93,7 @@ func fato(tipo: String, extra := {}) -> void:
 		elif alvo.has("carta"):
 			cartas.get_or_add(alvo.carta, {})[diario[k][1]] = alvo[diario[k][1]]
 	contados = diario.size()
-	fatos.append({"tipo": tipo, "muda": muda, "cartas": cartas}.merged(extra))
+	fatos.append({"tipo": nome, "muda": muda, "cartas": cartas}.merged(extra))
 
 ## Confere, aplica e devolve os fatos. Um erro no meio devolve o estado de antes.
 func fazer(cmd: Dictionary) -> Dictionary:
@@ -396,6 +399,8 @@ func cmd_agir(c: Dictionary) -> void:
 	var x := uso(u, c)
 	mudar(u, "energia", u.energia - x.custo)
 	mudar(u, "demora", u.demora + x.def.get("tempo", 100))
+	if u.get("intencao", "") != "": # cumpriu o que anunciou: a próxima sai no fim da vez dele
+		mudar(u, "intencao", "")
 	if c.has("carta"): # sai da mão já: "compre 2" com a mão cheia conta esta vaga
 		mudar(u, "mao", u.mao.filter(func(k): return k != c.carta))
 		mudar(u, "jogo", u.jogo + [c.carta])
@@ -474,7 +479,7 @@ func ef_fimDaVez(x: Dictionary) -> void:
 	mudar(u, "quando", u.quando + espera(u, u.demora))
 	mudar(e, "vez", e.vez.filter(func(id): return id != x.quem))
 	fato("terminou", {"quem": x.quem})
-	empilhar(dores)
+	empilhar(dores + [{"tipo": "planejar", "quem": x.quem}])
 
 ## Anda até a próxima casa livre e abre a janela de quem vigia. Por cima de aliado passa direto: assim, quem é parado no caminho sempre tem casa para ficar.
 func ef_passo(x: Dictionary) -> void:
@@ -568,6 +573,10 @@ func ef_dano(x: Dictionary) -> void:
 	fato("caiu", {"quem": x.em})
 	var restam := vivos()
 	if restam.any(func(u): return u.lado != restam[0].lado):
+		for u in restam: # quem mirava nele escolhe outro alvo, e a jogada anunciada continua a mesma
+			if u.get("intencao", "") != "" and u.contra == x.em:
+				mudar(u, "contra", mirar(u))
+				fato("planejou", {"quem": u.id, "acao": u.intencao, "alvo": u.contra})
 		return
 	mudar(e, "pilha", [])
 	mudar(e, "fim", restam[0].lado)
@@ -599,6 +608,55 @@ func ef_comprar(x: Dictionary) -> void:
 		revelou = true
 		fato("comprou", {"quem": x.em, "carta": carta})
 
+# trecho: intencao
+## O inimigo que tem "plano" escolhe a próxima jogada no fim da vez dele e guarda a ação e o alvo. O número nunca é guardado: ele sai de anuncio(), com o jogo de agora.
+func ef_planejar(x: Dictionary) -> void:
+	var u := vivo(x.quem)
+	if not u or not tipo(u).has("plano"):
+		return
+	var plano: Array = tipo(u).plano # roda em ordem; uma lista dentro dele é sorteio
+	var jogada: Variant = plano[u.plano % plano.size()]
+	var opcoes: Array = jogada if jogada is Array else [jogada]
+	mudar(u, "plano", u.plano + 1)
+	mudar(u, "intencao", opcoes[escolha(opcoes.map(func(_o): return 1))])
+	mudar(u, "contra", mirar(u))
+	fato("planejou", {"quem": x.quem, "acao": u.intencao, "alvo": u.contra})
+
+## Contra quem vai a jogada anunciada: um inimigo ao acaso, ou o aliado que perdeu mais vida. Se o alvo cai antes da hora, ef_dano() chama de novo.
+func mirar(u: Dictionary) -> String:
+	var quer: String = dados.acoes[u.intencao].get("alvo", "inimigo")
+	if quer == "aliado":
+		var falta := func(y: Dictionary) -> int: return tipo(y).vida - y.vida
+		return vivos().filter(func(y): return y.lado == u.lado).reduce(func(a, b): return b if falta.call(b) > falta.call(a) else a).id
+	var lista := inimigos(u) if quer == "inimigo" else []
+	return lista[escolha(lista.map(func(_y): return 1))].id if lista else ""
+
+## O comando de quem anunciou e está na vez; {} se ninguém anunciou. Atordoado (mudar(u, "intencao", "")) ou sem poder agir, passa a vez.
+func anunciado(quem: String = e.vez[0] if e.vez else "") -> Dictionary:
+	if e.fim != "" or e.espera or quem == "" or not tipo(e.unidades[quem]).has("plano"):
+		return {}
+	var cmd := {"tipo": "agir", "quem": quem, "acao": e.unidades[quem].intencao, "alvo": e.unidades[quem].contra}
+	return cmd if validar(cmd) == "" else {"tipo": "passar", "quem": quem}
+
+## Para desenhar em cima do inimigo: {"acao", "alvo", "bruto", "previsto"}, os dois no formato de prever(). bruto.h1.max é o número do ícone; previsto.h1, a vida que sai mesmo, com o bloqueio de agora.
+## É a vez dele de verdade, jogada em uma cópia: fraco, bloqueio e veneno mudam o número sozinhos. Chame de novo a cada fato.
+func anuncio(quem: String) -> Dictionary:
+	var u := vivo(quem)
+	if e.fim != "" or u.get("intencao", "") == "":
+		return {}
+	var m = copia()
+	for k in 99: # até a vez dele, com todos passando
+		if m.e.fim != "" or (not m.e.espera and m.e.vez.has(quem)):
+			break
+		m.fazer({"tipo": "responder", "quem": m.e.espera.quem, "reacao": ""} if m.e.espera else {"tipo": "passar", "quem": m.e.vez[0]})
+	var cmd := {"tipo": "agir", "quem": quem, "acao": u.intencao, "alvo": u.contra}
+	var previsto: Dictionary = m.prever(cmd)
+	for y in m.inimigos(u): # a vida que sobra é para o golpe que mata não esconder os seguintes
+		y.bloqueio = 0
+		y.vida += 9999
+	return {"acao": u.intencao, "alvo": u.contra, "bruto": m.prever(cmd), "previsto": previsto}
+# fim: intencao
+
 # trecho: empurrar
 ## Empurra o alvo n casas para longe de quem bateu. Parede, beirada do mapa ou outro boneco no caminho: para ali e leva 2 de dano.
 func ef_empurrar(x: Dictionary) -> void:
@@ -620,6 +678,7 @@ func ef_empurrar(x: Dictionary) -> void:
 # trecho: baratear
 ## Muda outra carta da mão, a que o comando trouxe em "outra". Cada cópia é um registro em e.copias: as outras iguais não mudam. Para melhorar, troque acao em vez de custo.
 func ef_baratear(x: Dictionary) -> void:
+	@warning_ignore("shadowed_variable") # copia() é a da mesa inteira
 	var copia: Dictionary = e.copias[x.outra]
 	mudar(copia, "custo", maxi(0, copia.custo - x.n))
 	fato("barateou", {"quem": x.de, "carta": x.outra})
@@ -666,6 +725,7 @@ class Grade extends RefCounted:
 		largura = mapa.largura
 		custo = mapa.custo
 		cobertura = mapa.get("cobertura", custo.map(func(_c): return 0))
+		@warning_ignore("integer_division")
 		altura = custo.size() / largura
 		for c in custo.size():
 			var p := eixo(c)
@@ -679,12 +739,13 @@ class Grade extends RefCounted:
 			vizinhos.append(lista)
 
 	func eixo(c: int) -> Vector2i:
+		@warning_ignore("integer_division")
 		var y := c / largura
 		var x := c % largura
-		return Vector2i(x - (y - (y & 1)) / 2 if forma == "hex" else x, y)
+		return Vector2i(x - (y >> 1) if forma == "hex" else x, y)
 
 	func casa(q: int, r: int) -> int:
-		var x := q + (r - (r & 1)) / 2 if forma == "hex" else q
+		var x := q + (r >> 1) if forma == "hex" else q
 		return -1 if x < 0 or x >= largura or r < 0 or r >= altura else r * largura + x # sem isto, sair pela direita entra na linha de baixo
 
 	func livre(q: int, r: int) -> bool:
@@ -696,7 +757,7 @@ class Grade extends RefCounted:
 		match forma:
 			"quadrada": return absi(d.x) + absi(d.y)
 			"diagonal": return maxi(absi(d.x), absi(d.y))
-		return (absi(d.x) + absi(d.y) + absi(d.x + d.y)) / 2
+		return (absi(d.x) + absi(d.y) + absi(d.x + d.y)) >> 1 # a soma é sempre par
 
 	## De casa em casa, a direção que mais se afasta de a, para quem está em b.
 	func rumo(a: int, b: int) -> Vector2i:

@@ -1,6 +1,42 @@
 # HDRI sky no three.js
 
-**Prova:** executado no three.js 0.188, na demo (`demo/demo.js`): a direção da luz contra o sol que aparece no céu, com brilho forte na água, com o sol partido na emenda da imagem e com o céu lido de um arquivo `.hdr`.
+**Prova:** executado no three.js 0.188, na demo (`demo/demo.js`): o céu por código, e a direção da luz contra o sol que aparece no céu, com brilho forte na água, com o sol partido na emenda da imagem e com o céu lido de um arquivo `.hdr`.
+
+Sem arquivo de céu, use a primeira seção e pronto. Com um `.hdr`, pule para *Achar o sol*.
+
+## Céu por código (testado na demo)
+
+```js demo/demo.js#ceu
+/** Céu equiretangular HDR sem arquivo nenhum: degradê, halo e disco do sol. direcao aponta da cena para o sol; as cores são lineares e podem passar de 1. */
+export function ceuPorCodigo(THREE, { direcao = [0.55, 0.16, -0.8], topo = [0.16, 0.22, 0.5], horizonte = [1.5, 0.75, 0.4], chao = [0.35, 0.33, 0.4], corSol = [1, 0.62, 0.32], sol = 60, w = 512, h = 256, tipo = THREE.HalfFloatType } = {}) {
+  const paraOSol = new THREE.Vector3(...direcao).normalize(), v = new THREE.Vector3(), px = new Float32Array(w * h * 4).fill(1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const giro = ((x + 0.5) / w - 0.5) * 2 * Math.PI, alto = ((y + 0.5) / h - 0.5) * Math.PI; // o meio da imagem é +X, e a linha de baixo vem primeiro
+    v.set(Math.cos(alto) * Math.cos(giro), Math.sin(alto), Math.cos(alto) * Math.sin(giro));
+    const perto = Math.max(0, v.dot(paraOSol)), subida = Math.sqrt(Math.max(0, v.y)); // a raiz junta o degradê perto do horizonte
+    const brilho = 0.8 * perto ** 24 + sol * THREE.MathUtils.clamp((perto - 0.9965) / 0.0025, 0, 1); // halo largo mais o disco
+    for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = (v.y < 0 ? chao[k] : THREE.MathUtils.lerp(horizonte[k], topo[k], subida)) + corSol[k] * brilho;
+  }
+  const dados = tipo === THREE.HalfFloatType ? Uint16Array.from(px, (x) => THREE.DataUtils.toHalfFloat(x)) : px;
+  const ceu = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, tipo);
+  ceu.magFilter = ceu.minFilter = THREE.LinearFilter;
+  ceu.mapping = THREE.EquirectangularReflectionMapping; ceu.needsUpdate = true;
+  return ceu;
+}
+```
+
+As cores do padrão são de um fim de tarde. Para trocar a hora, mexa em `direcao` e nas três cores do céu. Uso, em que `luz` é a `DirectionalLight`:
+
+```js demo/demo.js#por-codigo
+const direcao = [0.55, 0.16, -0.8];                       // da cena para o sol, 9° acima do horizonte
+scene.background = scene.environment = ceuPorCodigo(THREE, { direcao });
+luz.position.set(...direcao).multiplyScalar(30);          // a luz sai do mesmo lugar: não é preciso procurar o sol na imagem
+```
+
+- **Ele sai em half float**, que todo aparelho com WebGL 2 filtra. Em `FloatType`, muito celular cai no filtro por vizinho, e o céu vira degraus. Por isso, não passe este céu para `direcaoDoSol`: a direção você já tem.
+- **512 × 256 custa 1 MB** e basta para iluminar. Se o disco do sol aparecer serrilhado no fundo, use 1024 × 512 só em `scene.background`.
+- **Não há nuvem.** Para fundo com nuvem, desenhe o mesmo degradê em um shader, some `fbm` de `procedural-noise` e pinte em um `WebGLRenderTarget` equiretangular, uma vez.
+- **A névoa usa as mesmas cores:** `horizonte`, `corSol` e `direcao` entram direto em `nevoaPorAltura`, de `volumetric-light`.
 
 ## Achar o sol (testado na demo)
 
@@ -38,5 +74,5 @@ luz.color.set(0xffb066); luz.intensity = 3;
 ## Só no three.js
 
 - **Proporção entre céu e sol:** a luz do céu se regula em `scene.environmentIntensity`, que vale 1 de fábrica, e a do sol em `luz.intensity`. Mexa nelas até a sombra ficar com 1/10 a 1/5 da luz do sol. `scene.backgroundIntensity` muda só o fundo.
-- **Céu em arquivo:** use `HDRLoader` (`three/addons/loaders/HDRLoader.js`). `RGBELoader` é o nome antigo, já marcado como obsoleto.
+- **Com o céu em arquivo,** use `HDRLoader` (`three/addons/loaders/HDRLoader.js`). `RGBELoader` é o nome antigo, já marcado como obsoleto.
 - **Para ler os pixels com a função acima,** carregue com `.setDataType(THREE.FloatType)`. O padrão é half float, os números saem codificados, e no teste o sol foi parar a 80° do lugar.

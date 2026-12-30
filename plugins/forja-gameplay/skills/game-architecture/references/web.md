@@ -60,10 +60,11 @@ export class Tela {
     this.escala = escala; this.zoom = Math.min(l, a) / LADO;
     this.l = l / this.zoom; this.a = a / this.zoom;    // quanto do mundo cabe na tela
   }
-  /** Daqui em diante, desenhe em unidades do mundo. A vista segue o ponto e para nas bordas; mundo menor que a tela fica no meio. */
+  /** Daqui em diante, desenhe em unidades do mundo. A vista segue o ponto e para nas bordas; mundo menor que a tela fica no meio. O canto dela fica em x e y. */
   olhar(x, y, mundo) {
     const eixo = (ponto, cabe, tamanho) => tamanho <= cabe ? (tamanho - cabe) / 2 : Math.max(0, Math.min(tamanho - cabe, ponto - cabe / 2));
     const ex = Math.round(eixo(x, this.l, mundo.l) * this.zoom), ey = Math.round(eixo(y, this.a, mundo.a) * this.zoom); // pixel inteiro: o cenário não treme quando a vista anda
+    this.x = ex / this.zoom; this.y = ey / this.zoom;
     this.ctx.setTransform(this.zoom, 0, 0, this.zoom, -ex, -ey);
   }
   /** Para o que fica preso à tela, em pixels de CSS. */
@@ -104,18 +105,21 @@ O desenho mistura a posição do passo anterior com a atual, na proporção `alf
 - **A tela de fim ignora botões por 0,4 s,** e a tecla que já vinha presa não vale. Quem martela o espaço pularia o resultado.
 - **`focus()` só depois do primeiro gesto dentro de iframe.** Antes dele, o Chromium recusa e escreve erro no console.
 - **O recorde passa pela classe `Guarda`,** e o jogo segue quando o site bloqueia o armazenamento (`save-system`).
-- **Arquivo que falta aparece pelo nome,** no lugar da tela parada.
+- **Arquivo que falta aparece pelo nome,** e erro no meio do jogo também, no lugar da tela parada. Erro de anúncio, de portal ou de extensão não para o jogo.
+- **Os menus têm `z-index: 1`.** Sem ele, os botões de toque postos depois na página cobrem o menu, e no celular ninguém aperta Jogar.
 
 ## Quando crescer
 
-| Falta | Abra |
-|---|---|
-| fase em blocos, desenhada em letras | `tilemaps`, com `references/web.md` |
-| correr e pular | `character-controller`, com `references/web.md` |
-| controle, toque na tela e teclas | `input-handling`, com `references/web.md` |
-| título, pausa e fim com teclado, controle e toque | `game-ui`, com `references/web.md` |
-| opções com barra, telas empilhadas e lista longa | `game-ui`, com `references/web-completa.md` |
-| câmera que olha para a frente | `camera-systems`, com `references/web.md` |
-| música e efeitos melhores | `audio-synthesis` → `sound-mix` |
+| Falta | Abra | Onde entra |
+|---|---|---|
+| fase em blocos, desenhada em letras | `tilemaps`, com `references/web.md` | `montarFase()` em `novaPartida`; em `desenho.js`, logo depois de `tela.olhar(...)`, `terreno.desenhar(ctx, tela.x, tela.y, tela.zoom)` |
+| correr e pular | `character-controller`, com `references/web.md` | em `jogo.js`, o `passo` de lá no lugar do movimento. `x` e `y` viram o canto do corpo, e `ax` e `ay` continuam sendo seus |
+| controle, botões na tela e teclas | `input-handling`, com `references/web.md` | `new Entrada(7, { livre: () => telas.aberta === 'jogo' })`; `lerControle()` depois de `tela.medir()`, `fimDoPasso()` no fim de cada passo. Tire o `entrada.soltar()` e um dos dois botões de pausa |
+| título, pausa e fim que o controle também aperta | `game-ui`, com `references/web.md` | no lugar de `src/telas.js` e das `<section>` |
+| opções com barra, telas empilhadas e lista longa | `game-ui`, com `references/web-completa.md` | o mesmo |
+| câmera que olha para a frente | `camera-systems`, com `references/web.md` | o ponto que vai para `tela.olhar` |
+| música e efeitos melhores | `audio-synthesis` → `sound-mix` | `src/som.js`. Música que muda com o jogo: `adaptive-music` |
+
+As três primeiras linhas foram conferidas à mão, juntas, em um jogo de plataforma no Chromium 159, com teclado e dois dedos, em 30/12/2026.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs game-architecture` e `node bancada/scripts.mjs game-architecture`.

@@ -24,13 +24,16 @@ using System.Collections.Generic;
 /// Pilha de telas. Pausa, foco e trava do jogo saem daqui, e não de cada tela. T é a tela; o foco é o que você guardar.
 public sealed class Pilha<T> where T : class
 {
-    public sealed class Camada { public T Tela; public object Foco; public bool Sobre, Fixa, SemPausa; public Action AoCancelar; }
+    public sealed class Camada { public T Tela; public object Foco; public bool Sobre, Fixa, SemPausa; public float Espera; public Action AoCancelar; }
 
     readonly List<Camada> camadas = new List<Camada>();
     public event Action Mudou;
     public bool Livre { get; private set; } = true;                          // o jogo só lê a entrada com isto em true
     public Camada Topo => camadas.Count > 0 ? camadas[camadas.Count - 1] : null;
     public bool Pausado => camadas.Exists(c => !c.SemPausa);                  // nenhuma tela mexe na pausa sozinha
+
+    /// A tela que abriu sozinha, como a de fim, ainda não aceita botão: senão o último pulo aperta "De novo".
+    public bool Esperando => Topo != null && Topo.Espera > 0f;
 
     /// A tela aparece se está no topo, ou se tudo o que está em cima dela é janela.
     public bool Visivel(T tela)
@@ -43,10 +46,10 @@ public sealed class Pilha<T> where T : class
         return false;
     }
 
-    public void Abrir(T tela, object focoDeAgora = null, bool sobre = false, bool fixa = false, bool semPausa = false, Action aoCancelar = null)
+    public void Abrir(T tela, object focoDeAgora = null, bool sobre = false, bool fixa = false, bool semPausa = false, Action aoCancelar = null, float espera = 0f)
     {
         if (Topo != null) Topo.Foco = focoDeAgora;                            // de onde a pessoa saiu
-        camadas.Add(new Camada { Tela = tela, Sobre = sobre, Fixa = fixa, SemPausa = semPausa, AoCancelar = aoCancelar });
+        camadas.Add(new Camada { Tela = tela, Sobre = sobre, Fixa = fixa, SemPausa = semPausa, Espera = espera, AoCancelar = aoCancelar });
         Livre = false;
         Mudou?.Invoke();
     }
@@ -69,6 +72,14 @@ public sealed class Pilha<T> where T : class
         foreach (var c in fechadas) c.AoCancelar?.Invoke();
     }
 
+    /// A cada quadro, com o tempo real. Devolve true no quadro em que a espera acaba.
+    public bool Passou(float dt)
+    {
+        if (!Esperando) return false;
+        Topo.Espera -= dt;
+        return !Esperando;
+    }
+
     /// A cada quadro. Devolve true no quadro em que o jogo volta: o B que fechou o menu precisa ser solto antes.
     public bool Quadro(bool botaoApertado)
     {
@@ -77,6 +88,27 @@ public sealed class Pilha<T> where T : class
     }
 }
 ```
+
+## BotaoDoMenu.cs
+
+```csharp demo/unity/BotaoDoMenu.cs#botao
+/// Diz se um botão do menu ainda segura a volta do jogo. O A do pulo, preso desde antes da pausa, é do jogo e não conta.
+public sealed class BotaoDoMenu
+{
+    bool antes, daqui;
+
+    /// A cada quadro. noMenu: do instante em que a pilha abre até o jogo voltar, que é !Pilha.Livre.
+    public bool Preso(bool apertado, bool noMenu)
+    {
+        if (!apertado) daqui = false;
+        else if (!antes && noMenu) daqui = true;
+        antes = apertado;
+        return daqui;
+    }
+}
+```
+
+Sem ela, `confirmar.action.IsPressed()` sozinho segura a volta: quem pausou no meio do pulo, com o A preso, ficaria com o jogo parado até soltá-lo.
 
 ## Telas.cs, a ligação com a UI Toolkit
 
@@ -117,6 +149,7 @@ public sealed class Telas : MonoBehaviour
     public readonly Pilha<VisualElement> Pilha = new Pilha<VisualElement>();
     VisualElement raiz;
     InputActionMap jogo;
+    readonly BotaoDoMenu confirma = new BotaoDoMenu(), cancela = new BotaoDoMenu();
     Vector2 mouse;
     int abriuEm = -1;
     bool aberto;
@@ -134,8 +167,9 @@ public sealed class Telas : MonoBehaviour
 
     void OnDisable() { Pilha.Mudou -= Desenhar; Cursor.visible = !prendeMouse; }
 
-    public void Abrir(string nome, bool sobre = false, bool fixa = false, bool semPausa = false) =>
-        Pilha.Abrir(raiz.Q(nome), raiz.focusController.focusedElement, sobre, fixa, semPausa);
+    /// espera: segundos sem aceitar botão, para a tela que abre sozinha. Na de fim, 0.7f.
+    public void Abrir(string nome, bool sobre = false, bool fixa = false, bool semPausa = false, float espera = 0f) =>
+        Pilha.Abrir(raiz.Q(nome), raiz.focusController.focusedElement, sobre, fixa, semPausa, espera: espera);
     public void Voltar() => Pilha.Voltar();
 
     void Desenhar()
@@ -143,7 +177,7 @@ public sealed class Telas : MonoBehaviour
         foreach (var tela in raiz.Query<VisualElement>(className: "tela").ToList())
         {
             tela.style.display = Pilha.Visivel(tela) ? DisplayStyle.Flex : DisplayStyle.None;
-            tela.SetEnabled(Pilha.Topo?.Tela == tela);                        // a tela de baixo aparece, mas o direcional não chega nela
+            tela.SetEnabled(Pilha.Topo?.Tela == tela && !Pilha.Esperando);    // a tela de baixo aparece, mas o direcional não chega nela
         }
         abriuEm = Time.frameCount;
         if (Pilha.Topo == null) { aberto = false; (raiz.focusController.focusedElement as VisualElement)?.Blur(); return; } // o jogo volta no Update
@@ -162,7 +196,7 @@ public sealed class Telas : MonoBehaviour
     void Focar()
     {
         var topo = Pilha.Topo;
-        if (topo == null || (raiz.focusController.focusedElement is VisualElement atual && topo.Tela.Contains(atual))) return; // alguém já focou, como TelaDeItens
+        if (topo == null || Pilha.Esperando || (raiz.focusController.focusedElement is VisualElement atual && topo.Tela.Contains(atual))) return; // alguém já focou, como TelaDeItens
         if (topo.Foco is VisualElement volta && volta.canGrabFocus && topo.Tela.Contains(volta)) { volta.Focus(); return; }
         (topo.Tela.Q(className: "primeiro") ?? topo.Tela.Q<Button>())?.Focus(); // marque com a classe "primeiro" onde a tela começa
     }
@@ -182,7 +216,9 @@ public sealed class Telas : MonoBehaviour
 
     void Update()
     {
-        if (Pilha.Quadro(confirmar.action.IsPressed() || cancelar.action.IsPressed()))
+        bool a = confirma.Preso(confirmar.action.IsPressed(), !Pilha.Livre), b = cancela.Preso(cancelar.action.IsPressed(), !Pilha.Livre);
+        if (Pilha.Passou(Time.unscaledDeltaTime)) Desenhar();
+        if (Pilha.Quadro(a || b))
         {
             Time.timeScale = 1f;
             jogo.Enable();
@@ -191,7 +227,7 @@ public sealed class Telas : MonoBehaviour
         }
         if (Pilha.Topo == null) return;
         if (cancelar.action.WasPressedThisFrame() && abriuEm != Time.frameCount) Pilha.Voltar(); // o mesmo Esc que abriu a pausa não a fecha
-        if (navegar.action.WasPressedThisFrame())
+        if (navegar.action.WasPressedThisFrame() || confirmar.action.WasPressedThisFrame())
         {
             raiz.EnableInClassList("foco-visivel", true);                     // o USS desenha o anel só com esta classe
             Cursor.visible = false;
@@ -223,6 +259,7 @@ public sealed class Telas : MonoBehaviour
 
 - **Abrir a pausa:** no script do jogo, `if (pausar.action.WasPressedThisFrame()) telas.Abrir("pausa");`, com a ação no mapa `Player`. Acrescente *Start* ao *Cancel* do mapa `UI` para ele também fechar.
 - **Botões:** `raiz.Q<Button>("abrir-opcoes").clicked += () => telas.Abrir("opcoes");`, em `OnEnable`.
+- **Tela que abre sozinha:** `telas.Abrir("fim", fixa: true, espera: 0.7f)`. Sem a espera, o último pulo aperta "De novo", e o resultado some.
 - **Jogo em rede:** `telas.Abrir("menu", semPausa: true)` trava a entrada e deixa o tempo correr.
 - **Usa `PlayerInput`?** Troque `jogo.Disable()` e `jogo.Enable()` por `SwitchCurrentActionMap("UI")` e `SwitchCurrentActionMap("Player")`: cada `PlayerInput` tem a sua cópia das ações.
 - **"Jogar" e "Continuar":** `telas.Pilha.FecharTudo()`, que fecha até a tela fixa.
@@ -494,10 +531,11 @@ public sealed class LigarOpcoes : MonoBehaviour
 - *Device Simulator* com um celular de recorte, em pé e deitado: nenhum botão embaixo do recorte, também na pergunta. Deitado, uma tela com nove botões rola, e o primeiro aparece.
 - Abra a pausa pelo Start: o anel já está no primeiro botão. Desça até a barra de volume: ela também tem anel.
 - Sem mouse, no *Play Mode*: abra a pausa, entre em opções e volte. `Time.timeScale` continua 0.
-- Segure B ao fechar: o personagem só reage depois de soltar.
+- Segure B ao fechar: o personagem só reage depois de soltar. Segure A desde o jogo, pause e feche com B: ele volta sem você soltar o A.
 
 ## Só na Unity
 
+- **O pulo que estava no ar volta solto.** `jogo.Disable()` cancela as ações, e ação do tipo *Button* não olha, ao ligar, se o botão já está preso ([documentação do Input System 1.14](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/RespondingToActions.html), aberta em 30/12/2026). Para o pulo de altura variável, leia o controle, e não a ação: `Gamepad.current.buttonSouth.isPressed`, ou cada item de `pular.action.controls`.
 - **O exemplo de `Screen.safeArea` da documentação** faz `Screen.height - safeArea.y`, que é a borda de baixo. O topo é `Screen.height - safeArea.yMax`, como em `Escala.Margens`. Conferido com um recorte de 177 pixels em cima e 102 embaixo.
 - **Mexer no `PanelSettings` original** durante o *Play Mode* grava no arquivo do projeto. `AjusteDeTela` trabalha em uma cópia.
 - **`EventSystem` na cena muda quem lê a entrada.** Com uGUI e UI Toolkit juntas, os valores do *Input System UI Input Module* valem para as duas. Sem uGUI, a UI Toolkit não precisa de `EventSystem`.

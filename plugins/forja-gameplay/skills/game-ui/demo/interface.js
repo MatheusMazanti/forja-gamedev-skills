@@ -37,12 +37,14 @@ const PAGINA = 8;                                                          // it
 const DIRECOES = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0], sobe: [0, -PAGINA], desce: [0, PAGINA] };
 /** Em iframe sem allow="gamepad", ou página sem https, a leitura lança erro ou não existe: o jogo segue sem controle. */
 const daPagina = () => { try { return navigator.getGamepads(); } catch { return []; } };
+/** No quadro de um portal, focar antes do primeiro gesto da pessoa dá aviso no console. Sem foco, Enter e A valem para o primeiro botão. */
+export const podeFocar = () => [self === top, navigator.userActivation?.hasBeenActive].some(Boolean);
 const SETAS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita', PageUp: 'sobe', PageDown: 'desce' };
 
 export class Interface {
   /** raiz: a <div class="interface"> irmã do canvas. O jogo escuta o clique no canvas, e não em window: assim o menu não atira. */
   constructor(raiz, { entrada = window, lerControles = daPagina, opcao = 1, fecham = ['Escape', 'Enter', 'NumpadEnter', 'Space'] } = {}) {
-    Object.assign(this, { raiz, lerControles, opcao, fecham, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
+    Object.assign(this, { raiz, lerControles, opcao, fecham, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), doJogo: new Set(), pilha: new Pilha(() => this.desenhar()) });
     entrada.addEventListener('keydown', (e) => this.tecla(e));
     entrada.addEventListener('keyup', (e) => this.teclas.delete(e.code));
     entrada.addEventListener('blur', () => this.teclas.clear());
@@ -93,8 +95,9 @@ export class Interface {
       el.inert = topo?.tela !== el;                                        // a tela de baixo aparece, mas Tab, clique e leitor de tela não chegam nela
     }
     if (!topo) return void document.activeElement?.blur();                 // senão Espaço, no jogo, aperta o botão escondido
-    const volta = topo.foco;
-    (volta?.isConnected && !volta.disabled ? volta : this.botoes()[0])?.focus();
+    if (topo.espera > 0) return void (topo.tela.inert = true);             // quadro() a acorda
+    const volta = topo.foco, alvo = volta?.isConnected && !volta.disabled ? volta : this.botoes()[0];
+    if (podeFocar()) alvo?.focus();
   }
   botoes() { return [...this.pilha.topo.tela.querySelectorAll('button, input, [tabindex="0"]')].filter((b) => !b.disabled && b.getClientRects().length); }
   andar(nome) {
@@ -110,9 +113,13 @@ export class Interface {
     alvo?.focus();                                                         // focus() também rola até o botão
   }
   tecla(e) {
-    if (this.fecham.includes(e.code)) this.teclas.add(e.code);             // só estas seguram o jogo: quem clica em Continuar com o W apertado já sai andando
+    if (this.pilha.topo && !e.repeat) {                                    // o que já estava preso antes do menu continua do jogo
+      if (this.fecham.includes(e.code)) this.teclas.add(e.code);           // só estas seguram a volta: quem clica em Continuar com o W apertado já sai andando
+    }
     this.usar('teclado');
     if (!this.pilha.topo || e.target.matches?.('input[type="text"], textarea')) return;
+    if (this.pilha.topo.espera > 0) return void e.preventDefault();
+    if ([' ', 'Enter'].includes(e.key) && !e.repeat && !this.ativo) { e.preventDefault(); return void this.botoes()[0]?.click(); }   // clicaram no fundo e o foco sumiu: vale o primeiro botão
     if (e.key in SETAS) { e.preventDefault(); this.andar(SETAS[e.key]); }  // senão a página rola junto
     if (e.key === 'Escape' && !e.repeat && !this.abriu) this.voltar();      // o Esc que abriu a pausa chega aqui também, e não pode fechá-la
     if (e.key === 'Enter' && e.repeat) return void e.preventDefault();     // senão, segurar Enter aperta o botão de novo a cada repetição
@@ -123,11 +130,18 @@ export class Interface {
   quadro(dt) {
     const controles = [...this.lerControles()].filter(Boolean), aperta = (n) => controles.some((c) => c.buttons[n]?.pressed), eixo = (n) => controles.reduce((s, c) => s + (c.axes[n] ?? 0), 0);
     const direcao = aperta(12) || eixo(1) < -0.5 ? 'cima' : aperta(13) || eixo(1) > 0.5 ? 'baixo' : aperta(14) || eixo(0) < -0.5 ? 'esquerda' : aperta(15) || eixo(0) > 0.5 ? 'direita' : aperta(4) ? 'sobe' : aperta(5) ? 'desce' : '';
-    const agora = { a: aperta(0), b: aperta(1) || aperta(9) }, novo = (k) => agora[k] && !this.antes[k];   // B e Start voltam. Quem abre a pausa com Start é o jogo
-    if (direcao || agora.a || agora.b) this.usar('controle');
-    if (this.repetir.passo(direcao, dt) && this.pilha.topo) this.andar(direcao);
-    if (this.pilha.topo && novo('a')) this.ativo?.click();
-    else if (this.pilha.topo && novo('b')) this.voltar();
+    const [a, b, start] = [0, 1, 9].map((n) => {                           // o A do pulo, preso desde antes do menu, é do jogo: não aperta nada aqui, nem segura a volta
+      if (!aperta(n)) this.doJogo.delete(n); else if (this.pilha.livre) this.doJogo.add(n);
+      return aperta(n) && !this.doJogo.has(n);
+    });
+    const agora = { a, b: b || start }, novo = (k) => agora[k] && !this.antes[k], topo = this.pilha.topo;   // B e Start voltam. Quem abre a pausa com Start é o jogo
+    if (direcao || [0, 1, 9].some(aperta)) this.usar('controle');
+    const anda = this.repetir.passo(direcao, dt);
+    if (topo?.espera > 0) { if ((topo.espera -= dt) <= 0) this.desenhar(); }
+    else if (topo) {
+      if (anda) this.andar(direcao);
+      if (novo('a')) (this.ativo ?? this.botoes()[0])?.click(); else if (novo('b')) this.voltar();
+    }
     this.antes = agora; this.abriu = false;
     this.pilha.quadro(agora.a || agora.b || this.teclas.size > 0);
   }

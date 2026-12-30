@@ -1,4 +1,5 @@
 // Entardecer na floresta: névoa baixa e o facho dos faróis visto no ar, cortado pelo poste que está na frente.
+import { medirBarata } from './barata.js';
 export const meta = { titulo: 'Volumetric light', legendaAntes: 'ar vazio', legendaDepois: 'névoa + facho dos faróis' };
 
 export const NEVOA = /* glsl */`
@@ -59,25 +60,43 @@ export function setup({ THREE, scene, camera, renderer, rng, util }) {
   return { farois, poste };
 }
 
-export function apply(ctx, estado) {
-  const { THREE, scene, camera, renderer, width: w, height: h, util } = ctx, { farois } = estado;
-  const cena = util.alvo(w, h, { profundidade: true });
-  const n = util.passe(renderer, NEVOA, {
+// trecho: passe
+/** Liga o raymarch. farois: dois SpotLight com castShadow, voltados para a mesma direção. Chame desenhar() no lugar de renderer.render(scene, camera). */
+export function criarNevoaDeRaios(THREE, renderer, scene, camera, farois) {
+  const { x: w, y: h } = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const cena = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h) });
+  const uniforms = {
     cor: { value: cena.texture }, prof: { value: cena.depthTexture }, projInv: { value: camera.projectionMatrixInverse }, camMundo: { value: camera.matrixWorld }, camPos: { value: camera.position },
-    corNevoa: { value: new THREE.Color(0x6f83b0) }, corLuz: { value: new THREE.Color(14, 10, 6) },
-    farol: { value: farois.map((s) => s.position) }, dirFarol: { value: new THREE.Vector3(0, -0.03, -1).normalize() },
+    corNevoa: { value: new THREE.Color(0x6f83b0) }, corLuz: { value: new THREE.Color(14, 10, 6) }, // cor do céu no horizonte; cor do farol vezes a força
+    farol: { value: farois.map((s) => s.getWorldPosition(new THREE.Vector3())) }, dirFarol: { value: farois[0].target.getWorldPosition(new THREE.Vector3()).sub(farois[0].getWorldPosition(new THREE.Vector3())).normalize() },
     sombra0: { value: null }, sombra1: { value: null }, matSombra: { value: farois.map((s) => s.shadow.matrix) },
-    densidade: { value: 0.028 }, altura: { value: 2.5 }, cosCone: { value: Math.cos(0.2) } });
-  estado.desenhar = (alvo = null) => {
+    densidade: { value: 0.028 }, altura: { value: 2.5 }, cosCone: { value: Math.cos(0.2) } };
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ fragmentShader: NEVOA, uniforms, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }' }));
+  tela.frustumCulled = false;
+  const desenhar = (alvo = null) => {
     renderer.setRenderTarget(cena); renderer.render(scene, camera);
-    farois.forEach((s, k) => { n.uniforms[`sombra${k}`].value = s.shadow.map.depthTexture; }); // o mapa só existe depois do primeiro render
-    n.desenhar(alvo);
+    farois.forEach((s, k) => { // a cada quadro: o farol anda, e o mapa de sombra só existe depois do primeiro render
+      s.getWorldPosition(uniforms.farol.value[k]); uniforms[`sombra${k}`].value = s.shadow.map.depthTexture;
+    });
+    farois[0].target.getWorldPosition(uniforms.dirFarol.value).sub(uniforms.farol.value[0]).normalize();
+    renderer.setRenderTarget(alvo); renderer.render(tela, camera);
   };
-  estado.uniforms = n.uniforms;
+  return { uniforms, desenhar };
+}
+// fim: passe
+
+export function apply(ctx, estado) {
+  const { THREE, renderer, scene, camera } = ctx;
+  Object.assign(estado, criarNevoaDeRaios(THREE, renderer, scene, camera, estado.farois));
   ctx.render = () => estado.desenhar();
 }
+
 // Quanto os faróis somam no ar, visto de uma câmera: a imagem com os faróis menos a imagem sem eles, em luz linear.
-export function measure({ THREE, scene, camera, renderer, util, width: w, height: h }, { desenhar, uniforms, poste }) {
+export async function measure(ctx, estado) {
+  return estado.desenhar ? { ...medirRaios(ctx, estado), ...await medirBarata(ctx) } : {};
+}
+function medirRaios({ THREE, scene, camera, renderer, util, width: w, height: h }, { desenhar, uniforms, poste }) {
   if (!desenhar) return {};
   const corLuz = uniforms.corLuz.value;
   const alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(7 * 7 * 4), cor = corLuz.clone(), lugar = camera.position.clone(), giro = camera.quaternion.clone();
@@ -119,6 +138,7 @@ export function measure({ THREE, scene, camera, renderer, util, width: w, height
 }
 
 export function check({ antes, depois, dif }) {
+  const { nativa, porAltura } = depois;
   const { facho, foraDoFacho, contraLuz, aFavorDaLuz, atrasDoPoste, semPoste, passa10, passa50, passaNoAlto, passaCeu, faixas } = depois, certo = (metros) => Math.exp(-0.028 * Math.exp(-1 / 2.5) * metros);
   return [
     { nome: 'há névoa no ar', ok: dif.fracMudou > 0.4 && depois.luzMedia > antes.luzMedia, detalhe: `luz média ${antes.luzMedia.toFixed(3)} → ${depois.luzMedia.toFixed(3)}` },
@@ -130,6 +150,13 @@ export function check({ antes, depois, dif }) {
     { nome: 'o céu não some', ok: passaCeu > 0.2, detalhe: `passa ${passaCeu?.toFixed(2)} do céu no horizonte` },
     { nome: 'não há faixas', ok: faixas < 0.022, detalhe: `${(faixas * 100).toFixed(1)}% de erro contra 512 passos` },
     { nome: 'não lavou a imagem', ok: depois.fracEstourada < 0.02 && depois.luzDesvio > antes.luzDesvio * 0.6, detalhe: `${(depois.fracEstourada * 100).toFixed(1)}% estourado` },
+    { nome: 'a névoa no material tem a cor do céu dos dois lados', ok: Math.max(porAltura?.aoSol, porAltura?.contraOSol) < 12 && nativa.aoSol > 30, detalhe: `chão ao longe contra o céu acima dele, em níveis de 0 a 255: ${porAltura?.aoSol} para o lado do sol e ${porAltura?.contraOSol} para o outro; com FogExp2 de cor única, ${nativa?.aoSol} e ${nativa?.contraOSol}` },
+    { nome: 'a névoa no material sai igual com e sem composer', ok: porAltura?.composer < 5 && nativa.composer > 15, detalhe: `pior bloco: ${porAltura?.composer.toFixed(1)} níveis; com a névoa do three.js, ${nativa?.composer.toFixed(0)}` },
+    { nome: 'a névoa no material afina com a altura', ok: Math.max(depois.erroDaConta, depois.erroNoProprio) < 0.01 && depois.passaAlto > depois.passaBaixo + 0.1, detalhe: `a 60 m, passa ${depois.passaBaixo?.toFixed(2)} a 1 m de altura e ${depois.passaAlto?.toFixed(2)} a 25 m; topo de morro a 600 m, ${depois.passaMorro?.toFixed(2)}; erro de ${depois.erroDaConta?.toFixed(3)} contra 4 mil passos` },
+    { nome: 'a cor da névoa muda com o jogo rodando', ok: Math.abs(depois.nevoaDeDia - 0.42) < 0.02 && Math.abs(depois.nevoaDeNoite - 0.05) < 0.01, detalhe: `vermelho da névoa ao longe: ${depois.nevoaDeDia?.toFixed(2)} de dia, ${depois.nevoaDeNoite?.toFixed(2)} depois da troca` },
+    { nome: 'o facho de malha não tem linha no contorno nem no piso', ok: depois.fachoNoMeio > 0.2 && depois.degrau < 0.1 && depois.comPiso < 0.12, detalhe: `maior degrau entre pixels vizinhos: ${(depois.degrau * 100).toFixed(0)}% da luz no contorno e ${(depois.comPiso * 100).toFixed(0)}% no piso; sem o desvanecer do piso, ${(depois.riscado * 100).toFixed(0)}%` },
+    { nome: 'a câmera atravessa o facho de malha sem pulo', ok: depois.pulo < 0.12 && depois.puloSem > 0.5, detalhe: `em passos de 5 cm, a luz muda no máximo ${(depois.pulo * 100).toFixed(0)}%; sem o desvanecer perto da câmera, ${(depois.puloSem * 100).toFixed(0)}%` },
+    { nome: 'os fachos de malha custam duas chamadas', ok: depois.chamadasDoFacho === 2, detalhe: `${depois.chamadasDoFacho} chamadas para 2 faróis e 9 postes; sem composer, eles somam ${depois.forcaSemComposer?.toFixed(1)} vez a luz que somam com ele` },
     { nome: 'um passe de tela a mais', ok: depois.chamadas === antes.chamadas + 1, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
   ];
 }

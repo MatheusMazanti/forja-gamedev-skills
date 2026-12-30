@@ -52,7 +52,7 @@ func _gui_input(evento: InputEvent) -> void:
 		if evento.pressed:
 			_peguei = evento.position
 		else:
-			if _peguei != Vector2.INF and _peguei.y - evento.position.y > 70 * scale.y:
+			if alvo != Vector2.INF and _peguei != Vector2.INF and _peguei.y - evento.position.y > 70 * scale.y:
 				cantada.emit()
 			_peguei = Vector2.INF
 			set_deferred("_nova", false) # depois do sinal pressed deste mesmo aperto
@@ -144,7 +144,7 @@ func _frase(texto: String, n: Variant, centro: Vector2, grande: int) -> void:
 	var numero := str(n) if n != null else ""
 	var folga := 6.0 if dobrou and n != null else 0.0
 	var do_numero := Tema.mede(Tema.cartaz, numero, grande) + folga * 2
-	while Tema.mede(Tema.letra, "".join(partes), tamanho) + do_numero > TAMANHO.x - 14 and tamanho > 8:
+	while Tema.mede(Tema.letra, "".join(partes), tamanho) + do_numero > TAMANHO.x - 26 and tamanho > 8:
 		tamanho -= 1
 	var x := centro.x - (Tema.mede(Tema.letra, "".join(partes), tamanho) + do_numero) / 2
 	for k in partes.size():

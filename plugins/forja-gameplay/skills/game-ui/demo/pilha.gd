@@ -4,11 +4,13 @@ extends CanvasLayer
 
 signal mudou # abriu, fechou ou trocou a tela de cima
 signal aparelho_mudou(qual: StringName) # troque os ícones de botão aqui
+signal pediu_pausa(tela: Control) # B, Esc ou Start na tela FIXA. Na mesa de um jogo de cartas, abra a pausa aqui
 
-enum { SOBRE = 1, FIXA = 2, SEM_PAUSA = 4 } # janela por cima da outra; tela que não fecha com B; menu de jogo em rede
+enum { SOBRE = 1, FIXA = 2, SEM_PAUSA = 4, SOZINHA = 8 } # janela por cima da outra; tela que não fecha com B; menu de jogo em rede; tela que abre sem a pessoa pedir, como a de fim
 const DIRECOES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_page_up", &"ui_page_down"]
 const ATRASO := 0.4 # s segurando o direcional até começar a repetir
 const CADA := 0.1 # s entre repetições
+const ESPERA := 700 # ms em que a tela SOZINHA ignora botão, toque e clique: senão o último pulo aperta "De novo"
 
 var aparelho := &"teclado" # "teclado", "controle", "mouse" ou "toque"
 var livre := true # o jogo só lê a entrada quando for true. Com SEM_PAUSA, é a única trava
@@ -33,17 +35,23 @@ func _ready() -> void:
 # Tela que já está na cena é só escondida ao fechar. Tela criada na hora, ainda sem pai, entra aqui e é apagada ao fechar.
 func abrir(tela: Control, modo := 0) -> void:
 	_lembrar()
+	if _pilha.is_empty():
+		for a in fecham + [&"ui_accept"]:
+			Input.action_release(a) # o Espaço do pulo, preso desde antes da pausa, é do jogo: sem isto, a volta espera a pessoa soltá-lo
 	var criada := tela.get_parent() == null
 	if criada:
 		add_child(tela)
 	tela.move_to_front()
 	_abriu_em = Engine.get_process_frames()
-	_pilha.append({tela = tela, modo = modo, criada = criada, onde = null, nao = Callable(), processo = tela.process_mode})
+	_pilha.append({tela = tela, modo = modo, criada = criada, desde = Time.get_ticks_msec(), onde = null, nao = Callable(), processo = tela.process_mode})
 	tela.process_mode = PROCESS_MODE_ALWAYS # tela da cena para junto com o jogo: o foco andaria, e nenhum botão apertaria
 	_atualizar()
 
 func voltar() -> void:
-	if _pilha.is_empty() or _pilha.back().modo & FIXA:
+	if _pilha.is_empty():
+		return
+	if _pilha.back().modo & FIXA:
+		pediu_pausa.emit(_pilha.back().tela)
 		return
 	var c: Dictionary = _pilha.pop_back()
 	_tirar(c)
@@ -94,11 +102,14 @@ func _input(evento: InputEvent) -> void:
 	_notar_aparelho(evento)
 	if _pilha.is_empty():
 		return
+	if _pilha.back().modo & SOZINHA and Time.get_ticks_msec() - _pilha.back().desde < ESPERA:
+		get_viewport().set_input_as_handled()
+		return
 	var dono := _lembrar()
 	if dono == null and (evento.is_action_pressed(&"ui_accept") or DIRECOES.any(func(a): return evento.is_action_pressed(a))):
 		_focar(_pilha.back()) # o botão com foco sumiu, ou a pessoa clicou no vazio: sem isto o controle fica sem saída
 		get_viewport().set_input_as_handled()
-	if evento is InputEventMouseMotion and not (dono is LineEdit or dono is TextEdit): # um destaque só: o foco acompanha o mouse
+	if evento is InputEventMouseMotion and evento.button_mask == 0 and not (dono is LineEdit or dono is TextEdit): # um destaque só: o foco acompanha o mouse, menos no meio de um arrasto
 		var embaixo := get_viewport().gui_get_hovered_control()
 		if embaixo != dono and _serve(embaixo):
 			embaixo.grab_focus(true)

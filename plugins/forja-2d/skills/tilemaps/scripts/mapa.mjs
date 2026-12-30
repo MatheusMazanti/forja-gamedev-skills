@@ -5,9 +5,10 @@
 
 // trecho: mapa
 /**
- * blocos: letras que ficam na grade ('#' chão, '^' espinho). objetos: { letra: tipo }, que saem da grade e viram uma lista.
+ * blocos: letras que ficam na grade ('#' chão, '^' espinho). solidos: as que seguram o corpo; tijolo novo entra nas duas listas, senão o herói o atravessa.
+ * objetos: { letra: tipo }, que saem da grade e viram uma lista.
  * unicos: tipos que precisam aparecer uma vez só. O vazio é '.', e nunca espaço: editor e agente apagam espaço no fim da linha.
- * O erro diz todos os problemas de uma vez, com linha e coluna contadas a partir de 1, como no editor de texto.
+ * O erro diz todos os problemas de uma vez, com linha e coluna contadas a partir de 1, no canto do mapa.
  */
 export function lerMapa(texto, { blocos = '#', solidos = '#', objetos = {}, unicos = [], bloco = 16 } = {}) {
   const linhas = texto.replace(/^\s*\n|\s+$/g, '').split('\n').map((l) => l.trim()), colunas = linhas[0].length, erros = [];
@@ -85,9 +86,12 @@ async function testar() {
   // Os retângulos cobrem os mesmos blocos, uma vez cada, com o menor número de peças que a varredura acha.
   const coberto = new Map(), dentro = paredes.filter((r) => r.x >= 0 && r.x < mapa.largura); for (const r of dentro) for (let y = r.y; y < r.y + r.a; y += 16) for (let x = r.x; x < r.x + r.l; x += 16) coberto.set(`${x / 16},${y / 16}`, (coberto.get(`${x / 16},${y / 16}`) ?? 0) + 1);
   for (let cy = 0; cy < 6; cy++) for (let cx = 0; cx < 22; cx++) certo.equal(coberto.get(`${cx},${cy}`) ?? 0, mapa.solido(cx, cy) ? 1 : 0, `os retângulos erraram o bloco ${cx},${cy}`);
-  certo.equal(dentro.length, 4, 'os blocos vizinhos não viraram um retângulo só'); certo.deepEqual(paredes.filter((r) => !dentro.includes(r)).map((r) => [r.x, r.l]), [[-16, 16], [352, 16]], 'faltou a parede de um dos lados do mapa');
+  certo.ok(dentro.every((r) => r.x + r.l <= mapa.largura && r.y + r.a <= mapa.altura), 'um retângulo saiu do mapa');
+  certo.equal(dentro.length, 4, 'os blocos vizinhos não viraram um retângulo só'); certo.deepEqual(paredes.filter((r) => !dentro.includes(r)), [-16, 352].map((x) => ({ x, y: -96, l: 16, a: 288 })), 'faltou a parede de um dos lados do mapa, ou quem pula alto passa por cima dela');
 
-  mapa.trocar(9, 5, '.'); certo.ok(!mapa.solido(9, 5) && mapa.solido(10, 5) && mapa.letra(8, 5) === '.', 'trocar um bloco mexeu no vizinho, ou não mexeu nele');
+  const fileira = () => Array.from({ length: 22 }, (_, cx) => mapa.letra(cx, 5)).join(''); certo.equal(fileira(), '#######..##..#########');
+  mapa.trocar(9, 5, '.'); certo.equal(fileira(), '#######...#..#########', 'trocar um bloco mexeu no vizinho, ou não mexeu nele');
+  const tijolo = (solidos) => juntarParedes(lerMapa('..\n#B', { blocos: '#B', solidos })).slice(2).map((r) => r.l); certo.deepEqual([tijolo('#B'), tijolo('#')], [[32], [16]], 'a letra em solidos não virou parede');
 
   const eu = fileURLToPath(import.meta.url), rodar = (texto) => spawnSync(process.execPath, [eu, '-', '--blocos', '#^', '--objetos', 'P=heroi,F=fim,o=moeda'], { input: texto, encoding: 'utf8' });
   certo.equal(rodar(FASE).status, 0); certo.equal(rodar(FASE.replace('^^', '^x')).status, 1, 'o comando saiu com código 0 em um mapa com erro');

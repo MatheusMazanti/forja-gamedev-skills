@@ -58,8 +58,9 @@ const aberta = (nome) => `window.__jogo?.telas.aberta === '${nome}'`;
 
 { // celular: nitidez, dois dedos, pausa com o dedo na tela e rotação
   const { p, erros, ler, ate } = await abrir({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  await ate(aberta('titulo')); await p.tap('#titulo [data-acao="jogar"]'); await ate(aberta('jogo')); await ler(() => { __jogo.estado().morcegos = []; });
-  certo(await ate(() => __jogo.som.ctx?.state === 'running'), 'o primeiro toque solta o som');
+  await ate(aberta('titulo')); await ler(() => document.body.insertAdjacentHTML('beforeend', '<div style="position: fixed; inset: 0" id="faixa"></div>'));   // como a faixa de toque de input-handling
+  await p.tap('#titulo [data-acao="jogar"]').catch(() => {}); const abriu = await ate(aberta('jogo')); await ler(() => document.getElementById('faixa').remove()); await ler(() => { __jogo.estado().morcegos = []; });
+  certo(abriu && await ate(() => __jogo.som.ctx?.state === 'running'), 'o primeiro toque solta o som, e o menu fica por cima da faixa de toque');
   const cdp = await p.context().newCDPSession(p), tocar = (type, ...dedos) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: dedos.map(([id, x, y]) => ({ id, x, y })) });
   await tocar('touchStart', [1, 100, 600]); await tocar('touchMove', [1, 150, 600]);
   certo(await ate(() => __jogo.estado().heroi.x > 300), 'arrastar no lado esquerdo anda');
@@ -82,8 +83,10 @@ const aberta = (nome) => `window.__jogo?.telas.aberta === '${nome}'`;
   if (abriu) await q.click('#titulo button');
   certo(abriu && await ate('jogo') && !erros.length, `abre no quadro de outro site, que nasce com tamanho zero e não deixa guardar ${erros.join(' | ')}`);
 
-  const parou = await abrir({}); await parou.ate(aberta('titulo')); await parou.ler(() => { __jogo.telas.ir('jogo'); __jogo.estado().morcegos = null; });
-  certo(await parou.ate(() => document.getElementById('aviso').textContent.includes('O jogo parou')), 'erro no meio do jogo aparece na tela');
+  const parou = await abrir({}); await parou.ate(aberta('titulo')); await parou.ler(() => { __jogo.telas.ir('jogo'); __jogo.estado().morcegos = []; });
+  await parou.p.addScriptTag({ url: 'data:text/javascript,throw new Error("anúncio")' }); await parou.p.waitForTimeout(100); const seguiu = await parou.ler(aberta('jogo'));
+  await parou.ler(() => { __jogo.estado().morcegos = null; });
+  certo(seguiu && await parou.ate(() => document.getElementById('aviso').textContent.includes('O jogo parou')), 'erro no meio do jogo aparece na tela, e o erro de um anúncio não o para');
   const faltou = await abrir({}, URL_DO_JOGO, (pg) => pg.route('**/estrela.png', (r) => r.fulfill({ status: 404 })));
   certo(await faltou.ate(() => document.getElementById('aviso').textContent.includes('arte/estrela.png')), 'imagem que faltou aparece pelo nome');
   const semCodigo = await abrir({}, URL_DO_JOGO, (pg) => pg.route('**/laco.js', (r) => r.fulfill({ status: 404 })));

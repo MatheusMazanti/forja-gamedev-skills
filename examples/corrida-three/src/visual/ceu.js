@@ -55,8 +55,8 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }`;
 
-/** Pinta o céu e o liga à cena. Devolve a luz do sol, com a sombra pronta para acompanhar o carro. */
-export function criarCeu(renderer, scene) {
+/** Pinta o céu e o liga à cena. Se o navegador perder a placa, chame de novo: o que foi assado nela se perde. */
+export function pintarCeu(renderer, scene) {
   const alvo = new THREE.WebGLRenderTarget(2048, 1024, { type: THREE.HalfFloatType, depthBuffer: false });
   const tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ fragmentShader: CEU,
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', depthTest: false }));
@@ -64,6 +64,10 @@ export function criarCeu(renderer, scene) {
   alvo.texture.mapping = THREE.EquirectangularReflectionMapping; alvo.texture.wrapS = THREE.RepeatWrapping;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.background = alvo.texture; scene.environment = pmrem.fromEquirectangular(alvo.texture).texture; pmrem.dispose();
+}
+/** Céu, névoa e a luz do sol, que é devolvida com a sombra pronta para acompanhar o carro. */
+export function criarCeu(renderer, scene) {
+  pintarCeu(renderer, scene);
   scene.fog = new THREE.FogExp2(0xd08a60, 0.003);
   const sol = new THREE.DirectionalLight(COR_SOL, 4.4);
   sol.castShadow = true; scene.add(sol, sol.target);

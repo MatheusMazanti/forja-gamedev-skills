@@ -4,30 +4,33 @@
 // trecho: pilha
 /** Pilha de telas. Pausa, foco e trava do jogo saem daqui, e não de cada tela. aoMudar(camadas) desenha. */
 export class Pilha {
-  constructor(aoMudar = () => {}) { Object.assign(this, { camadas: [], livre: true, aoMudar }); }
+  constructor(aoMudar = () => {}) { Object.assign(this, { camadas: [], livre: true, saindo: false, aoMudar }); }
   get topo() { return this.camadas.at(-1); }
-  get pausado() { return this.camadas.some((c) => c.pausa); }            // nenhuma tela mexe na pausa sozinha
+  /** Nenhuma tela mexe na pausa sozinha. Fechado o menu, ela dura até soltarem o botão que o fechou: senão o pulo que estava no ar perde o botão que a pessoa ainda segura. */
+  get pausado() { if (this.saindo) return true; return this.camadas.some((c) => c.pausa); }
   get visiveis() { return this.camadas.slice(this.camadas.findLastIndex((c) => !c.sobre)); }
-  abrir(tela, { sobre = false, fixa = false, pausa = true, foco = null, aoCancelar } = {}) {
+  abrir(tela, { sobre = false, fixa = false, pausa = true, espera = 0, foco = null, aoCancelar, aoPedirPausa } = {}) {
     if (this.topo) this.topo.foco = foco;                                  // de onde a pessoa saiu
-    this.camadas.push({ tela, sobre, fixa, pausa, foco: null, aoCancelar });
-    this.livre = false;
+    this.camadas.push({ tela, sobre, fixa, pausa, espera, foco: null, aoCancelar, aoPedirPausa });   // espera: segundos sem aceitar botão, para a tela que abre sozinha
+    this.livre = this.saindo = false;
     this.aoMudar(this);
   }
   voltar(confirmou = false) {
-    if (!this.topo || this.topo.fixa) return;
+    if (!this.topo || this.topo.fixa) return void this.topo?.aoPedirPausa?.();   // B e Esc na tela fixa em que se joga, como uma mesa de cartas
     const c = this.camadas.pop();
+    this.saindo = c.pausa && !this.camadas.length;
     this.aoMudar(this);
     if (!confirmou) c.aoCancelar?.();
   }
   /** "Jogar" no título (fecha até a tela fixa), "Continuar" na pausa e troca de fase. Pergunta aberta conta como cancelada. */
   fecharTudo() {
+    this.saindo = this.pausado;
     const fechadas = this.camadas.splice(0);
     if (fechadas.length) this.aoMudar(this);
     for (const c of fechadas) c.aoCancelar?.();
   }
   /** A cada quadro. O jogo só lê a entrada com livre em true: o B que fechou o menu precisa ser solto antes. */
-  quadro(botaoApertado) { if (!this.camadas.length && !botaoApertado) this.livre = true; }
+  quadro(botaoApertado) { if (!this.camadas.length && !botaoApertado) { this.livre = true; this.saindo = false; } }
 }
 // fim: pilha
 
@@ -116,7 +119,7 @@ async function testar() {
   certo.deepEqual(p.visiveis.map((c) => c.tela), ['jogo-pausado', 'apagar?'], 'a janela escondeu a tela de baixo');
   p.voltar(); certo.equal(cancelou, 1, 'fechar a pergunta com B não cancelou');
   p.abrir('apagar?', { sobre: true, aoCancelar: () => cancelou++ }); p.voltar(true); certo.equal(cancelou, 1, 'confirmar também cancelou');
-  p.voltar(); p.quadro(true); certo.ok(!p.livre, 'o jogo voltou com o botão ainda apertado');
+  p.voltar(); p.quadro(true); certo.ok(!p.livre && p.pausado, 'o jogo voltou com o botão ainda apertado');
   p.quadro(false); certo.ok(p.livre && !p.pausado, 'o jogo não voltou depois de soltar o botão');
   p.abrir('titulo', { fixa: true, pausa: false }); p.voltar(); certo.ok(p.topo && !p.pausado, 'B fechou a tela de título, ou ela pausou o jogo');
   p.abrir('sair?', { sobre: true, aoCancelar: () => cancelou++ }); p.fecharTudo();

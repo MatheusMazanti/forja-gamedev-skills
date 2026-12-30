@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Motor de turnos sem tela: tático em grade, RPG por turnos e cartas com o mesmo código. Sem dependência, no navegador e no Node.
-//   node turnos.mjs --exemplo tatico > dados.json      os dados de um jogo pequeno: tatico, hex ou cartas
+//   node turnos.mjs --exemplo tatico > dados.json      os dados de um jogo pequeno: tatico, hex, cartas ou intencao
 //   node turnos.mjs dados.json [--partidas 200]        confere os dados e joga a máquina contra ela mesma
 //   node turnos.mjs --teste
 
@@ -86,10 +86,11 @@ export class Mesa {
       const t = dados.tipos[tipo], u = { id, tipo, lado, em, vida: t.vida, bloqueio: 0, energia: 0, passos: 0, reacao: reage(t), agiu: 0, demora: 0, quando: Math.floor(10000 / t.vel) };
       for (const nome in dados.estados) u[nome] = 0; // todo campo nasce aqui, com zero. Criar ou apagar campo depois mudaria a ordem deles
       const compra = (t.baralho ?? []).map((acao) => e.copias.push({ carta: e.copias.length, acao, custo: dados.acoes[acao].custo }) - 1); // cada cópia da carta é uma, e a mão guarda o número dela
-      e.unidades[id] = Object.assign(u, { compra: m.embaralhar(compra), mao: [], descarte: [], exilio: [], jogo: [] });
+      e.unidades[id] = Object.assign(u, { compra: m.embaralhar(compra), mao: [], descarte: [], exilio: [], jogo: [] }, t.plano && { plano: 0, intencao: '', contra: '' });
     }
     m.limpar();
     m.inicio = structuredClone({ unidades: e.unidades, copias: e.copias }); // a tela parte daqui e toca m.fatos: a primeira mão chega carta por carta
+    m.empilhar(...Object.keys(e.unidades).map((quem) => ({ tipo: 'planejar', quem })));
     m.resolver();
     return m;
   }
@@ -316,6 +317,7 @@ const COMANDOS = {
     const u = m.e.unidades[quem], { def, custo } = m.uso(u, { acao, carta });
     m.mudar(u, 'energia', u.energia - custo);
     m.mudar(u, 'demora', u.demora + (def.tempo ?? 100));
+    if (u.intencao) m.mudar(u, 'intencao', ''); // cumpriu o que anunciou: a próxima sai no fim da vez dele
     if (carta !== undefined) { // sai da mão já: "compre 2" com a mão cheia conta esta vaga
       m.mudar(u, 'mao', u.mao.filter((c) => c !== carta));
       m.mudar(u, 'jogo', [...u.jogo, carta]);
@@ -376,7 +378,7 @@ export const EFEITOS = {
     m.mudar(u, 'quando', u.quando + m.espera(u, u.demora));
     m.mudar(m.e, 'vez', m.e.vez.filter((id) => id !== quem));
     m.fato('terminou', { quem });
-    m.empilhar(...dores);
+    m.empilhar(...dores, { tipo: 'planejar', quem });
   },
   /** Anda até a próxima casa livre e abre a janela de quem vigia. Por cima de aliado passa direto: assim, quem é parado no caminho sempre tem casa para ficar. */
   passo(m, { quem, sai, casas }) {
@@ -432,7 +434,10 @@ export const EFEITOS = {
     m.mudar(m.e, 'vez', m.e.vez.filter((id) => id !== em)); // sem isto, o jogo espera para sempre a jogada de quem morreu no contra-ataque
     m.fato('caiu', { quem: em });
     const lados = new Set(m.vivos.map((u) => u.lado));
-    if (lados.size > 1) return;
+    if (lados.size > 1) { // quem mirava nele escolhe outro alvo, e a jogada anunciada continua a mesma
+      for (const u of m.vivos) if (u.intencao && u.contra === em) { m.mudar(u, 'contra', m.mirar(u)); m.fato('planejou', { quem: u.id, acao: u.intencao, alvo: u.contra }); }
+      return;
+    }
     m.mudar(m.e, 'pilha', []);
     m.mudar(m.e, 'fim', [...lados][0]);
     m.fato('fim', { lado: m.e.fim });
@@ -452,6 +457,41 @@ export const EFEITOS = {
     }
   },
 };
+// trecho: intencao
+/** O inimigo que tem "plano" escolhe a próxima jogada no fim da vez dele e guarda a ação e o alvo. O número nunca é guardado: ele sai de anuncio(), com o jogo de agora. */
+EFEITOS.planejar = (m, { quem }) => {
+  const u = m.vivo(quem), { plano } = u ? m.tipo(u) : {};
+  if (!plano) return;
+  const opcoes = [plano[u.plano % plano.length]].flat(); // o plano roda em ordem; uma lista dentro dele é sorteio
+  m.mudar(u, 'plano', u.plano + 1);
+  m.mudar(u, 'intencao', opcoes[m.escolha(opcoes.map(() => 1))]);
+  m.mudar(u, 'contra', m.mirar(u));
+  m.fato('planejou', { quem, acao: u.intencao, alvo: u.contra });
+};
+/** Contra quem vai a jogada anunciada: um inimigo ao acaso, ou o aliado que perdeu mais vida. Se o alvo cai antes da hora, o efeito dano chama de novo. */
+Mesa.prototype.mirar = function (u) {
+  const quer = this.dados.acoes[u.intencao].alvo ?? 'inimigo', falta = (x) => this.tipo(x).vida - x.vida;
+  if (quer === 'aliado') return this.vivos.filter((x) => x.lado === u.lado).reduce((a, b) => (falta(b) > falta(a) ? b : a)).id;
+  const lista = quer === 'inimigo' ? this.inimigos(u) : [];
+  return lista.length ? lista[this.escolha(lista.map(() => 1))].id : '';
+};
+/** O comando de quem anunciou e está na vez; null se ninguém anunciou. Atordoado (m.mudar(u, 'intencao', '')) ou sem poder agir, passa a vez. */
+Mesa.prototype.anunciado = function (quem = this.e.vez[0]) {
+  const u = this.e.unidades[quem], cmd = { tipo: 'agir', quem, acao: u?.intencao, alvo: u?.contra };
+  if (this.e.fim || this.e.espera || !u || !this.tipo(u).plano) return null;
+  return this.validar(cmd) ? { tipo: 'passar', quem } : cmd;
+};
+/** Para desenhar em cima do inimigo: { acao, alvo, bruto, previsto }, os dois no formato de prever(). bruto.h1.max é o número do ícone; previsto.h1, a vida que sai mesmo, com o bloqueio de agora.
+ *  É a vez dele de verdade, jogada em uma cópia: fraco, bloqueio e veneno mudam o número sozinhos. Chame de novo a cada fato. */
+Mesa.prototype.anuncio = function (quem) {
+  const u = this.vivo(quem), m = new Mesa(this.dados, structuredClone(this.e));
+  if (this.e.fim || !u?.intencao) return null;
+  for (let n = 0; n < 99 && !m.e.fim && (m.e.espera || !m.e.vez.includes(quem)); n++) m.fazer(m.e.espera ? { tipo: 'responder', quem: m.e.espera.quem, reacao: '' } : { tipo: 'passar', quem: m.e.vez[0] }); // até a vez dele, com todos passando
+  const cmd = { tipo: 'agir', quem, acao: u.intencao, alvo: u.contra }, previsto = m.prever(cmd);
+  for (const x of m.inimigos(u)) { x.bloqueio = 0; x.vida += 9999; } // a vida que sobra é para o golpe que mata não esconder os seguintes
+  return { acao: u.intencao, alvo: u.contra, bruto: m.prever(cmd), previsto };
+};
+// fim: intencao
 // trecho: empurrar
 /** Empurra o alvo n casas para longe de quem bateu. Parede, beirada do mapa ou outro boneco no caminho: para ali e leva 2 de dano. */
 EFEITOS.empurrar = (m, { de, em, n }) => {
@@ -556,6 +596,8 @@ export function avaliar(m, lado) {
 /** O melhor comando de quem tem a vez. Olha 2 jogadas do próprio turno, pela média dos resultados, e supõe que o adversário escolhe a pior reação.
  *  O limite é em jogadas testadas, e não em tempo: com relógio, a mesma partida daria outra em uma máquina lenta. */
 export function pensar(mesa, { fundo = 2, largura = 6, folego = 4000 } = {}) {
+  const dito = mesa.anunciado();
+  if (dito) return dito; // quem mostrou a intenção faz o que mostrou
   const eu = mesa.ladoDaVez(), m = semSegredo(mesa, eu); let feitas = 0;
   const media = (cmd, f) => { const r = m.ramos(cmd, f, 64); feitas += r.length; return r.reduce((s, x) => s + x.peso * x.valor, 0) / r.reduce((s, x) => s + x.peso, 0); };
   const melhor = (resta) => {
@@ -628,13 +670,19 @@ export const EXEMPLOS = {
       mordida: { custo: 1, faz: [{ tipo: 'golpe', chance: 100, dano: [5, 7] }] }, pancada: { custo: 1, faz: [{ tipo: 'golpe', chance: 80, dano: [9, 12] }] }, uivo: { custo: 1, alvo: 'eu', faz: [{ tipo: 'soma', campo: 'bloqueio', n: 6 }] } },
     unidades: [boneco('h1', 'ladina', 'heroi'), boneco('m1', 'lobo', 'monstro'), boneco('m2', 'ogro', 'monstro')] },
 };
+/** As mesmas cartas, dois heróis, e três inimigos que mostram o que vão fazer. */
+EXEMPLOS.intencao = structuredClone({ ...EXEMPLOS.cartas, iniciativa: 'lados', unidades: [boneco('h1', 'ladina', 'heroi'), boneco('h2', 'ladina', 'heroi'), boneco('m1', 'lobo', 'monstro'), boneco('m2', 'ogro', 'monstro'), boneco('m3', 'paje', 'monstro')] });
+Object.assign(EXEMPLOS.intencao.acoes, { benzer: { custo: 1, alvo: 'aliado', faz: [{ tipo: 'cura', n: 6 }] }, varrer: { custo: 1, alvo: 'todos', faz: [{ tipo: 'golpe', chance: 100, dano: [4, 4] }] } });
+Object.assign(EXEMPLOS.intencao.tipos.lobo, { plano: ['mordida', ['mordida', 'uivo']] });
+Object.assign(EXEMPLOS.intencao.tipos.ogro, { plano: ['uivo', ['pancada', 'varrer'], 'pancada'], acoes: ['pancada', 'uivo', 'varrer'] });
+EXEMPLOS.intencao.tipos.paje = { vida: 18, vel: 6, energia: 1, acoes: ['benzer', 'mordida'], plano: [['benzer', 'mordida']] };
 
 /** Erros de digitação nos dados, antes de a partida quebrar na mão de alguém. */
 export function conferirDados(d) {
   const faltam = ['lados', 'estados', 'tipos', 'acoes', 'unidades'].filter((k) => !d?.[k]);
   if (faltam.length) return [`falta no arquivo: ${faltam.join(', ')} (veja --exemplo)`];
   const erros = [], diz = (c, onde, o) => { if (!c) erros.push(`${onde}: ${o}`); }, inteiro = (n, min = 0) => Number.isInteger(n) && n >= min, lista = (l) => (Array.isArray(l) ? l : []), { mapa } = d;
-  const campos = new Set(['bloqueio', 'energia', 'passos', 'reacao', ...Object.keys(d.estados)]), motor = ['passo', 'janela', 'reagir', 'proximaVez', 'comecoDaVez', 'guardar', 'fimDaVez'];
+  const campos = new Set(['bloqueio', 'energia', 'passos', 'reacao', ...Object.keys(d.estados)]), motor = ['passo', 'janela', 'reagir', 'proximaVez', 'comecoDaVez', 'guardar', 'fimDaVez', 'planejar'];
   const faz = (efeitos, onde, dona) => {
     diz(lista(efeitos).length, onde, "falta 'faz'");
     for (const x of lista(efeitos)) {
@@ -658,6 +706,10 @@ export function conferirDados(d) {
     diz(inteiro(t?.energia) && inteiro(t?.passos ?? 0) && inteiro(t?.mao ?? 0) && inteiro(t?.reage ?? 1, 1), `tipo ${nome}`, 'energia, passos, mao e reage precisam ser inteiros, e energia não pode faltar');
     diz(Array.isArray(t?.acoes), `tipo ${nome}`, "falta 'acoes' (vazia, se ele só usa cartas)");
     for (const a of [...lista(t?.acoes), ...lista(t?.baralho)]) diz(Object.hasOwn(d.acoes, a), `tipo ${nome}`, `ação '${a}' não existe`);
+    if (t?.plano) {
+      diz(lista(t.plano).length && !mapa, `tipo ${nome}`, 'plano precisa de pelo menos uma jogada, e de jogo sem mapa');
+      for (const a of lista(t.plano).flat()) diz(lista(t.acoes).includes(a) && d.acoes[a]?.custo <= t.energia && d.acoes[a]?.alvo !== 'carta', `tipo ${nome}`, `a jogada '${a}' do plano não está em 'acoes', custa mais que a energia dele ou pede uma carta`);
+    }
     for (const [r, x] of Object.entries(t?.reacoes ?? {})) { diz(['antes', 'depois', 'passo'].includes(x?.quando), `reação ${nome}/${r}`, `quando '${x?.quando}' não existe`); alvo({ quando: '', ...x }, `reação ${nome}/${r}`); }
   }
   const custo = lista(mapa?.custo);
@@ -692,13 +744,13 @@ export function qualquer(mesa, sorteia) {
   const r = sorteia(), todos = mesa.comandos(), fixos = todos.filter((c) => c.tipo !== 'mover'), lista = r & 1 ? fixos : todos;
   return lista[(r >> 1) % lista.length];
 }
-/** 300 comandos ao acaso, com o resumo de cada um na conta: os mesmos números saem no Godot e na Unity. */
+/** 300 comandos ao acaso, e o de quem anunciou, com o resumo de cada um na conta: os mesmos números saem no Godot e na Unity. */
 export function passeio(dados, semente, comandos = 300) {
   const sorteia = acaso(semente); let mesa = Mesa.nova(dados, semente), partidas = 1, conta = 0;
-  for (let i = 0; i < comandos; i++) { mesa.fazer(qualquer(mesa, sorteia)); conta = Math.imul(conta ^ resumo(mesa.e), 16777619) >>> 0; if (mesa.e.fim) mesa = Mesa.nova(dados, semente + 1000 * partidas++); }
+  for (let i = 0; i < comandos; i++) { mesa.fazer(mesa.anunciado() ?? qualquer(mesa, sorteia)); conta = Math.imul(conta ^ resumo(mesa.e), 16777619) >>> 0; if (mesa.e.fim) mesa = Mesa.nova(dados, semente + 1000 * partidas++); }
   return `${partidas} ${conta}`;
 }
-const OURO = { tatico: '1 472845831', hex: '1 934543255', cartas: '10 3644527312', cheia: '11 3843402773', maquina: '3782198524' };
+const OURO = { tatico: '1 472845831', hex: '1 934543255', cartas: '10 3644527312', cheia: '11 3843402773', maquina: '3782198524', intencao: '8 2828911943' };
 /** Os três exemplos, e o de cartas com a mão no limite. */
 const JOGOS = { ...EXEMPLOS, cheia: structuredClone(EXEMPLOS.cartas) };
 JOGOS.cheia.tipos.ladina.mao = 10; JOGOS.cheia.acoes.estudo.exila = false; JOGOS.cheia.acoes.estudo.faz[0].n = 4;
@@ -707,7 +759,7 @@ function testar() {
   const falhas = [], certo = (c, m) => { if (!c && falhas.length < 10 && !falhas.includes(m)) falhas.push(m); };
   try { conferirTudo(certo); } catch (e) { falhas.push(`quebrou no meio: ${e.stack.split('\n', 3).join('')}`); }
   if (falhas.length) { console.error(falhas.map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; return; }
-  console.log('ok: em 3.600 comandos sorteados, desfazer devolveu cada estado, e a mesma semente deu a mesma partida');
+  console.log('ok: em 4.500 comandos sorteados, desfazer devolveu cada estado, e a mesma semente deu a mesma partida');
 }
 
 function conferirTudo(certo) {
@@ -846,6 +898,32 @@ function conferirTudo(certo) {
   // A carta jogada só vai para o descarte depois do efeito: com o baralho vazio, "compre 1" não a devolve. E a mão cheia não reembaralha.
   m = Mesa.nova(muda(cartas, (d) => { d.tipos.ladina.baralho = ['golpe', 'golpe', 'escudo', 'estudo']; d.acoes.estudo = { custo: 0, alvo: 'eu', faz: [{ tipo: 'comprar', n: 1 }] }; }), 1); const estudo = naMao('estudo'); joga('estudo', ''); certo(naMao('estudo') === undefined && igual(m.e.unidades.h1.descarte, [estudo]) && !m.e.unidades.h1.jogo.length, 'a carta que compra comprou ela mesma');
   { m = Mesa.nova(JOGOS.cheia, 1); const u = m.e.unidades.h1, est = m.e.copias.findIndex((c) => c.acao === 'estudo'), outras = [...m.e.copias.keys()].filter((c) => c !== est), { sorte } = m.e; Object.assign(u, { mao: [...outras.slice(0, 8), est], compra: outras.slice(8, 10), descarte: outras.slice(10) }); joga('estudo', ''); certo(u.mao.length === 10 && !u.compra.length && u.descarte.length === 3 && m.e.sorte === sorte, 'com a mão cheia, comprar reembaralhou o descarte'); }
+  // A intenção: quem anunciou faz o que anunciou, com o número que a tela mostrou. Se o alvo cai, a mesma jogada vai para outro.
+  const { intencao } = EXEMPLOS; let feitas = 0, trocou = 0;
+  for (let s = 1; s <= 25; s++) {
+    const sorteia = acaso(s); m = Mesa.nova(intencao, s); certo(['m1', 'm2', 'm3'].every((id) => m.anuncio(id)?.acao) && !m.anuncio('h1'), 'a luta começou sem a intenção à vista');
+    for (let i = 0; i < 150 && !m.e.fim; i++) {
+      const cmd = m.anunciado(), us = m.e.unidades;
+      if (!cmd) { const visto = ['m1', 'm2', 'm3'].map((id) => us[id].intencao + us[id].contra); m.fazer(qualquer(m, sorteia)); ['m1', 'm2', 'm3'].forEach((id, k) => { if (!m.e.fim && us[id].vida && visto[k]) { const agora = us[id].intencao + us[id].contra; if (m.e.vez[0]?.[0] === 'h') certo(agora === visto[k] || agora.startsWith(us[id].intencao), 'o inimigo trocou de jogada no meio da vez do herói'); trocou += agora !== visto[k]; } }); continue; }
+      certo(igual(pensar(m), cmd), 'a máquina não fez o que o inimigo anunciou');
+      const { quem, acao, alvo } = cmd, foto = JSON.stringify(m.e), dito = m.anuncio(quem), antes = structuredClone(us); certo(JSON.stringify(m.e) === foto, 'anuncio() mexeu na partida');
+      if (cmd.tipo === 'agir') { feitas++; certo(dito.acao === acao && dito.alvo === alvo && us[quem].contra === alvo, `anunciou ${dito.acao} em ${dito.alvo}, e fez ${acao} em ${alvo}`); }
+      m.fazer(cmd); const falta = (u) => m.tipo(u).vida - u.vida;
+      if (!m.e.fim && us.m3.vida && us.m3.intencao === 'benzer' && cmd.tipo === 'passar' && quem === 'm3') certo(['m1', 'm2', 'm3'].every((id) => !us[id].vida || falta(us[id]) <= falta(us[us.m3.contra])), `vai curar ${us.m3.contra}, que não é o aliado mais ferido`);
+      if (dito) for (const id of ['h1', 'h2']) { const perdeu = antes[id].vida - m.e.unidades[id].vida, x = dito.previsto[id], b = dito.bruto[id]; certo(perdeu ? x && perdeu >= x.min && perdeu <= x.max && b.max >= perdeu : !x || x.chance < 1, `a intenção prometeu ${JSON.stringify(x)} em ${id}, e ele perdeu ${perdeu}`); }
+    }
+  }
+  certo(feitas > 150 && trocou > 3, `quase nenhuma intenção para conferir: ${feitas} jogadas e ${trocou} trocas de alvo`);
+  { const so = (f) => muda(intencao, (d) => { Object.assign(d.tipos.lobo, { plano: ['mordida'] }); d.acoes.mordida.faz = [3, 3].map((n) => ({ tipo: 'golpe', chance: 100, dano: [n, n] })); d.unidades = d.unidades.filter((u) => ['h1', 'h2', 'm1'].includes(u.id)); f?.(d); });
+    m = Mesa.nova(so(), 1); const u = m.e.unidades, { contra } = u.m1, outro = contra === 'h1' ? 'h2' : 'h1', ve = () => { const a = m.anuncio('m1'); return [a.alvo, a.bruto[a.alvo]?.max, a.previsto[a.alvo]?.max ?? 0]; };
+    certo(igual(ve(), [contra, 6, 6]), `duas mordidas de 3 deveriam mostrar 6: ${ve()}`); u.m1.fraco = 1; u[contra].bloqueio = 3; certo(igual(ve(), [contra, 4, 1]), `com fraco e 3 de bloqueio, o ícone deveria dizer 4, e a perda, 1: ${ve()}`);
+    u.m1.fraco = 0; u[contra].bloqueio = 0; u[contra].vida = 2; certo(igual(ve(), [contra, 6, 2]), `o golpe que mata deveria mostrar o número inteiro: ${ve()}`);
+    m.limpar(); m.empilhar({ tipo: 'dano', em: contra, n: 99 }); m.resolver(); certo(igual(ve(), [outro, 6, 6]) && u.m1.intencao === 'mordida', `o alvo caiu, e a jogada não foi para o outro: ${ve()}`);
+    const volta = new Mesa(m.dados, JSON.parse(JSON.stringify(m.e))); certo(igual(volta.anuncio('m1'), m.anuncio('m1')), 'a intenção não sobreviveu ao save');
+    m.mudar(u.m1, 'intencao', ''); m.fazer({ tipo: 'passar', quem: outro }); certo(m.e.vez[0] === 'm1' && m.anunciado().tipo === 'passar' && m.anuncio('m1') === null, 'atordoado, deveria perder a vez'); m.fazer(m.anunciado()); certo(u.m1.intencao === 'mordida', 'depois de perder a vez, não planejou de novo'); }
+  for (const [f, diz] of [[(d) => { d.tipos.lobo.plano = ['pancada']; }, "a jogada 'pancada' do plano"], [(d) => { d.acoes.mordida.custo = 2; }, 'custa mais que a energia'], [(d) => { d.tipos.lobo.plano = []; }, 'plano precisa de pelo menos uma jogada']]) certo(conferirDados(muda(intencao, f)).join().includes(diz), `os dados errados passaram: ${diz}`);
+  certo(conferirDados(muda(tatico, (d) => { d.tipos.arqueiro.plano = ['arco']; })).join().includes('jogo sem mapa'), 'plano com mapa passou sem aviso');
+
   // Embaralhar: cada carta cai em cada lugar com a mesma frequência.
   const lugar = Array.from({ length: 5 }, () => Array(5).fill(0)); for (let k = 0; k < 20000; k++) m.embaralhar([0, 1, 2, 3, 4]).forEach((c, i) => lugar[c][i]++); certo(lugar.flat().every((n) => perto(n / 20000, 0.2, 0.015)), `embaralhar vicia: ${lugar.map((l) => l.map((n) => (n / 200).toFixed(0)))}`);
 

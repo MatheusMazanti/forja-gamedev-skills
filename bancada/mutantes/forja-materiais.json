@@ -843,5 +843,44 @@
         "para": "(ler[curto](i) - min[curto]) * escala[curto]"
       }
     ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com bloom e sol baixo, o teto segura a mancha branca",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.customProgramCacheKey = () => `teto ${threshold}`; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com bloom e sol baixo, o teto segura a mancha branca",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(4 * threshold).toFixed(2)",
+        "para": "(400 * threshold).toFixed(2)"
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com o teto, o reflexo não tem furo preto",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "${threshold}`; // sem isto, dois tetos diferentes dividiriam o mesmo shader\n  material.needsUpdate = true;\n",
+        "para": "${threshold}`;\n"
+      }
+    ]
   }
 ]

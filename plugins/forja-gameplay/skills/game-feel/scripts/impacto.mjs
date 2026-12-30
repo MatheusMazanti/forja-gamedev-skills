@@ -28,7 +28,7 @@ export class Mola {
  * Liga as peças, em 2D ou 3D. A unidade é a do seu jogo, metro ou pixel, e quem diz a escala é alturaDaTela.
  * alturaDaTela: quanto do mundo cabe na tela, de cima a baixo: 10 em metros, 540 em um Canvas de 540 px. O tremor vai até 3,5% dela.
  * camera: { position: { x, y }, rotation: { z } }, como a do three.js. No Canvas não existe câmera: deixe de fora e use a que volta daqui.
- * alvos: o que deforma, cada um com scale: { x, y } e mola: new Mola().
+ * alvos: o que deforma, cada um com scale: { x, y } e mola: new Mola(). A escala do primeiro quadro vira o repouso; se o jogo mudar o tamanho depois, mude alvo.repouso.
  * simular(dt): avança o jogo. moverBase(base, dt): leva a base, que é onde a câmera estaria sem tremor. Em câmera fixa, não passe.
  */
 export function criarImpacto({ camera = { position: { x: 0, y: 0 }, rotation: { z: 0 } }, alvos, simular, moverBase = () => {}, alturaDaTela = 10 }) {
@@ -44,7 +44,10 @@ export function criarImpacto({ camera = { position: { x: 0, y: 0 }, rotation: { 
     // Atribui, nunca +=: somado sobre si mesmo, o tremor empurra a câmera a cada golpe.
     camera.position.x = base.x + t.x; camera.position.y = base.y + t.y;
     camera.rotation.z = t.giro;
-    for (const { mola, scale } of alvos) { const m = mola.passo(dtReal); scale.x = scale.z = m.xz; scale.y = m.y; } // conserva o volume
+    for (const alvo of alvos) {
+      const { mola, scale } = alvo, m = mola.passo(dtReal), r = alvo.repouso ??= { x: scale.x, y: scale.y, z: scale.z ?? 1 }; // modelo que o jogo já reduziu a 0,01 continua com 0,01
+      scale.x = r.x * m.xz; scale.y = r.y * m.y; scale.z = r.z * m.xz; // conserva o volume
+    }
   }
   return { impacto, quadro, tremor, camera }; // tremor.forca é a opção do menu: 0 desliga, 1 é o normal
 }
@@ -119,6 +122,10 @@ function testar() {
     certo(sobra < 1e-9, `a câmera ${nome} saiu do lugar depois de 20 golpes: sobra ${sobra.toFixed(3)}, com golpes de nível ${nivel}`);
     certo(longe > 0.01 && longe <= 0.35, `o tremor da câmera ${nome} passou do máximo: ${longe.toFixed(3)}`);
   }
+  // Alvo que o jogo já usa em outra escala: deforma a partir dela e volta para ela. Personagem importado costuma vir com 0,01.
+  const mini = { mola: new Mola(), scale: { x: 0.01, y: 0.02, z: 0.03 } }, peca = criarImpacto({ alvos: [mini], simular() {} }); let menor = 1; peca.impacto(2, mini);
+  for (let i = 0; i < 180; i++) { peca.quadro(1 / 60); menor = Math.min(menor, mini.scale.y); }
+  certo(Math.abs(menor / 0.02 - 0.727) < 0.005 && [0.01, 0.02, 0.03].every((v, i) => Math.abs(mini.scale['xyz'[i]] / v - 1) < 1e-3), `o alvo perdeu a escala que tinha: ${JSON.stringify(mini.scale)}`);
   const torto = new Tremor(); let x = 0; for (let golpe = 0; golpe < 20; golpe++) { torto.bater(0.7); for (let i = 0; i < 60; i++) x += torto.passo(1 / 60).x; } perto(x, 0.305, 0.005, 'com +=, onde a câmera fixa para depois de 20 golpes fortes');
   testarCanvas(certo, perto);
   if (falhas.length) { console.error([...new Set(falhas)].map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; return; }

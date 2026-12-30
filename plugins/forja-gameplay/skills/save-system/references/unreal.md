@@ -82,6 +82,7 @@ struct IDiscoDeSlots
     virtual bool Existe(const FString& Slot) const = 0;
     virtual bool Ler(const FString& Slot, TArray<uint8>& Bytes) const = 0;
     virtual bool Gravar(const FString& Slot, const TArray<uint8>& Bytes) = 0;
+    virtual bool Apagar(const FString& Slot) { return false; } // não é "= 0": o disco escrito antes desta função continua compilando, e quem apaga fica sabendo que não apagou
 };
 
 /** Um save em dois slots. Cada gravação vai para o slot que não tem o save bom, então nada que aconteça no meio dela perde o anterior. */
@@ -117,6 +118,17 @@ public:
         const TArray<uint8> Bytes = FEnvelopeDoSave::Fechar(Dados, Versao, Atual.Ordem + 1);
         TArray<uint8> Volta;
         return Disco.Gravar(Alvo, Bytes) && Disco.Ler(Alvo, Volta) && Volta == Bytes;
+    }
+
+    /** Apaga os dois slots. Só com um apagado, Ler() abre o outro, e a partida perdida volta. Devolve false se sobrou algum. */
+    bool Apagar()
+    {
+        const FSaveLido Atual = Ler();
+        if (Atual.Estado == EEstadoDoSave::VersaoNova) { return false; } // a mesma recusa de Gravar()
+        const bool bNoA = Atual.Slot == SlotA;
+        const FString& Velho = bNoA ? SlotB : SlotA; // sai primeiro: se o jogo morre no meio, sobra o save de agora, e não o antigo
+        const FString& Novo = bNoA ? SlotA : SlotB;
+        return (!Disco.Existe(Velho) || Disco.Apagar(Velho)) && (!Disco.Existe(Novo) || Disco.Apagar(Novo));
     }
 
 private:
@@ -244,6 +256,7 @@ struct FSlotsDaEngine : public IDiscoDeSlots
     virtual bool Existe(const FString& Slot) const override;
     virtual bool Ler(const FString& Slot, TArray<uint8>& Bytes) const override;
     virtual bool Gravar(const FString& Slot, const TArray<uint8>& Bytes) override;
+    virtual bool Apagar(const FString& Slot) override;
 };
 
 /** Nasce com o jogo e atravessa as trocas de fase. Abre o save antes da primeira fase e grava sozinho. */
@@ -263,6 +276,9 @@ public:
     /** Grava já e espera terminar. Use em "Salvar e sair". Devolve false se o progresso não está no disco. */
     UFUNCTION(BlueprintCallable, Category = "Save") bool GravarAgora();
 
+    /** A corrida acabou, ou o jogador pediu para recomeçar. Devolve false se o save continua no disco. */
+    UFUNCTION(BlueprintCallable, Category = "Save") bool Apagar();
+
     /** O último aviso. A tela que nasce depois do save lê aqui o que perdeu. */
     UFUNCTION(BlueprintPure, Category = "Save") FText GetUltimoAviso() const { return UltimoAviso; }
 
@@ -271,6 +287,7 @@ public:
 
 private:
     void Abrir();
+    void Recomecar();
     bool Passo(float Dt);
     void IrParaOFundo();
     void Terminar(bool bGravou);
@@ -299,6 +316,7 @@ namespace { constexpr int32 Intervalo = 30; } // s, no mínimo, entre dois autos
 bool FSlotsDaEngine::Existe(const FString& Slot) const { return UGameplayStatics::DoesSaveGameExist(Slot, Usuario); }
 bool FSlotsDaEngine::Ler(const FString& Slot, TArray<uint8>& Bytes) const { return UGameplayStatics::LoadDataFromSlot(Bytes, Slot, Usuario); }
 bool FSlotsDaEngine::Gravar(const FString& Slot, const TArray<uint8>& Bytes) { return UGameplayStatics::SaveDataToSlot(Bytes, Slot, Usuario); }
+bool FSlotsDaEngine::Apagar(const FString& Slot) { return UGameplayStatics::DeleteGameInSlot(Slot, Usuario); }
 
 void USaveDoJogo::Initialize(FSubsystemCollectionBase& Colecao)
 {
@@ -319,9 +337,11 @@ void USaveDoJogo::Deinitialize()
     Super::Deinitialize();
 }
 
+void USaveDoJogo::Recomecar() { Dados = Cast<UDadosDoSave>(UGameplayStatics::CreateSaveGameObject(UDadosDoSave::StaticClass())); }
+
 void USaveDoJogo::Abrir()
 {
-    Dados = Cast<UDadosDoSave>(UGameplayStatics::CreateSaveGameObject(UDadosDoSave::StaticClass()));
+    Recomecar();
     const FSaveLido Lido = Arquivo->Ler();
     if (Lido.Estado == EEstadoDoSave::Corrompido) { Avisar(NSLOCTEXT("Save", "Danificado", "O save e a cópia estão danificados.")); }
     if (Lido.Estado == EEstadoDoSave::VersaoNova) { bBloqueado = true; Avisar(NSLOCTEXT("Save", "VersaoNova", "Save de uma versão mais nova. Atualize o jogo para continuar.")); }
@@ -363,6 +383,15 @@ bool USaveDoJogo::GravarAgora()
     return !bAlterado;
 }
 
+bool USaveDoJogo::Apagar()
+{
+    if (Tarefa.IsValid()) { Terminar(Tarefa.GetResult()); } // a gravação em curso termina antes: depois, ela traria o save de volta
+    if (bBloqueado || !Arquivo->Apagar()) { Avisar(NSLOCTEXT("Save", "NaoApagou", "Não foi possível apagar o save.")); return false; }
+    Recomecar();
+    bAlterado = false;
+    return true;
+}
+
 // No celular, o sistema pode encerrar o jogo que está no fundo sem avisar. Esta é a última chance, e precisa terminar antes de a função voltar.
 void USaveDoJogo::IrParaOFundo() { GravarAgora(); }
 
@@ -384,8 +413,9 @@ void USaveDoJogo::Avisar(const FText& Mensagem)
 ```
 
 - **No jogo, em C++:** `USaveDoJogo* Save = GetGameInstance()->GetSubsystem<USaveDoJogo>();`, depois `Save->GetDados()->Jogo.Moedas += 10;` e `Save->MarcarAlterado();`.
-- **No Blueprint:** o nó *Get SaveDoJogo* aparece na busca do grafo. Dele saem *Get Dados*, *Marcar Alterado* e *Gravar Agora*. Em *Salvar e sair*, chame *Gravar Agora* e, se devolver falso, pergunte antes de fechar.
+- **No Blueprint:** o nó *Get SaveDoJogo* aparece na busca do grafo. Dele saem *Get Dados*, *Marcar Alterado*, *Gravar Agora* e *Apagar*. Em *Salvar e sair*, chame *Gravar Agora* e, se devolver falso, pergunte antes de fechar.
 - **Na interface:** no *Event Construct* do widget de aviso, ligue-se a *Ao Avisar* e leia *Get Ultimo Aviso*. O save abre antes de existir tela, e quem só escuta o evento perde o aviso de save danificado. *Ao Salvar* liga e desliga o ícone.
+- **Fim da corrida ou *Recomeçar*:** `Save->Apagar();`, que devolve `false` se o save continua no disco. `DeleteGameInSlot` em um slot só traz a partida perdida de volta, pelo outro. O recorde que fica mora em outro save, gravado antes: outro `FArquivoDoSave`, com outro nome.
 - **Nunca ponha nos dados um estado passageiro.** Eles podem ir para o disco a qualquer segundo. Guarde o último ponto seguro, e não a posição no meio de uma queda.
 - **Save que não abriu não é sobrescrito.** Versão mais nova ou classe que a engine não achou: o jogo avisa e para de gravar, em vez de começar do zero por cima.
 - **O que roda em cada thread:** `SaveGameToMemory` lê objetos do jogo e fica na thread dele. A escrita, a leitura de volta e a soma vão para outra. `GravarAgora` espera a que estiver em curso.
@@ -393,6 +423,7 @@ void USaveDoJogo::Avisar(const FText& Mensagem)
 ## Conferir no editor
 
 - Rode, chame `MarcarAlterado` e espere 2 s: em `Saved/SaveGames/` aparece `save_a.sav`. Na segunda gravação, 30 s depois ou com `GravarAgora`, `save_b.sav`. Nunca um terceiro.
+- Grave duas vezes e chame `Apagar`: os dois arquivos somem, e o jogo aberto de novo começa do zero.
 - Estrague o mais novo dos dois em um editor hexadecimal, trocando um byte, e rode de novo: o jogo abre o outro. Estrague os dois: *Ao Avisar* dispara com o aviso de danificado.
 - Acrescente um degrau de corpo vazio, grave uma vez, tire o degrau e rode duas vezes: o aviso é de versão mais nova, e a data dos dois arquivos não muda.
 - `stat unit` durante o autosave: a linha *Game* não pode dar um salto. Se der, o que pesa é o `SaveGameToMemory`: salve menos coisas.

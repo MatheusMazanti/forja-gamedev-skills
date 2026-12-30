@@ -59,12 +59,32 @@ Para jogo 2D no navegador, sem biblioteca, com uma fase ou uma partida curta. Um
 | 2. A regra | `core-loop` → `character-controller`, se há pulo | *Como fazer*, 1 a 4 → `references/web.md` | jogar com formas lisas segura 2 minutos |
 | 3. A fase | `level-design` → `tilemaps` | *Como fazer*, 1 a 3 → `references/web.md` | há começo, meio e fim |
 | 4. A prova | `automated-playtest` → `difficulty-balance` | *Script* → *Como fazer*, 1 a 4 | um robô termina o jogo, e outro, distraído, perde |
-| 5. A sensação | `camera-systems` → `game-feel` → `particles` → `audio-synthesis` | `references/web.md` das duas primeiras → `references/2d.md` → *Efeito com nota* | cada ação responde na tela e no som |
-| 6. A cara | `sprite-animation-2d` → `lighting-2d` → `sound-mix` | `references/desenho-por-codigo.md` → *Como fazer*, 1 a 4 → *Web Audio* | uma captura pequena mostra quem é o herói e o que mata |
-| 7. Quem chega | `onboarding-tutorial` → `game-ui` → `accessibility` | *Como fazer* → `references/web.md` → *Essencial* | alguém joga até o fim sem você falar |
-| 8. No ar | `web-publish` → `human-playtest` | *Como fazer* → *Como fazer* e *Perguntas* | o link abre no celular de outra pessoa |
+| 5. A sensação | `camera-systems` → `game-feel` → `particles` | `references/web.md` das duas primeiras → `references/2d.md` | cada ação responde na tela |
+| 6. A cara | `sprite-animation-2d` → `lighting-2d` | `references/desenho-por-codigo.md` → *Como fazer*, 1 a 4 | uma captura pequena mostra quem é o herói e o que mata |
+| 7. O som | `audio-synthesis` → `sound-mix` | *Efeito com nota* e *Música em laço* → *Web Audio* | de olhos fechados, dá para saber o que aconteceu |
+| 8. Quem chega | `onboarding-tutorial` → `game-ui` → `accessibility` | *Como fazer* → `references/web.md` → *Essencial* | alguém joga até o fim sem você falar |
+| 9. No ar | `web-publish` → `human-playtest` | *Como fazer* → *Como fazer* e *Perguntas* | o link abre no celular de outra pessoa |
 
-Entrada, recorde e pausa já vêm no jogo pronto da etapa 1: só abra `input-handling` para controle e troca de teclas, e `save-system` para guardar mais que recorde e opções. Se engasgar em qualquer etapa, `performance-triage`. Texto em dois idiomas pede `localization` na etapa 7.
+Entrada, recorde e pausa já vêm no jogo pronto da etapa 1: só abra `input-handling` para controle e botões na tela, e `save-system` para guardar mais que recorde e opções. Se engasgar em qualquer etapa, `performance-triage`. Texto em dois idiomas pede `localization` na etapa 8.
+
+## Jogo 3D web pequeno, do zero ao publicado
+
+Para jogo 3D no navegador, em three.js, com uma fase, uma pista ou uma partida curta. Uma etapa por vez, como no caminho de cima. A base da etapa 1 já traz montados céu, sombra, névoa, brilho, três níveis de qualidade, pausa, toque, som e recorde: abra a skill de cada um só para mudar, e veja em que arquivo mexer na tabela de `references/base-3d.md`.
+
+| Etapa | Abra, nesta ordem | Leia só | Passe adiante quando |
+|---|---|---|---|
+| 1. Começo | `genre-recipes` → `threejs-workflow` | a ficha do gênero → `references/base-3d.md`, e copie `assets/base-3d` | `npm run teste` passa, e o exemplo abre no computador e no celular |
+| 2. A regra | `core-loop` → `character-controller`, ou `vehicle-handling` se há veículo | *Como fazer*, 1 a 4 → `references/web.md` | jogar com formas lisas segura 2 minutos |
+| 3. A prova | `camera-systems` → `automated-playtest` → `difficulty-balance` | `references/web.md` → *Script* → *Como fazer*, 1 a 4 | o perigo aparece na tela antes de chegar, um robô termina o jogo, e outro, distraído, perde |
+| 4. Forma e luz | `visual-upgrade-ladder` → `procedural-instancing` → `hdri-sky` | *A ordem* → *Three.js* → `references/web.md` | a captura, ainda sem textura, já parece um lugar |
+| 5. Superfície | `procedural-noise` → `roughness-maps` → `clear-coat` ou `planar-reflections`, se há lataria ou água | *Three.js* de cada uma | cada material se reconhece em uma captura de 200 px de largura |
+| 6. A sensação | `game-feel` → `particles` → `emissive-bloom` | `references/web.md` → *Three.js* das duas | cada ação responde na tela |
+| 7. O som | `audio-synthesis` → `sound-mix` | *Web Audio em tempo real* → *Web Audio* | de olhos fechados, dá para saber o que aconteceu |
+| 8. Aparelho fraco | `performance-triage` → a técnica que ela apontar | *Qualidade automática* e *Qual técnica usar* | no celular mais simples que você tiver, o nível leve não engasga, e trocar de nível não aumenta a memória |
+| 9. Quem chega | `onboarding-tutorial` → `game-ui` → `accessibility` | *Como fazer* → `references/web.md` → *Essencial* | alguém joga até o fim sem você falar |
+| 10. No ar | `web-publish` → `human-playtest` | *Como fazer* → *Como fazer* e *Perguntas* | o link abre no celular de outra pessoa |
+
+A arte vem depois da etapa 3. Modelo pronto em arquivo entra na 4, com `asset-pipeline-3d` e `mesh-quantization`.
 
 ## Caminhos prontos
 

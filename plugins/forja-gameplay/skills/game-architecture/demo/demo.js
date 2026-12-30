@@ -67,7 +67,6 @@ async function abrir(d) {
   for (let i = 0; i < 400 && quadro.contentWindow.__jogo?.telas.aberta !== 'titulo'; i++) await new Promise((r) => setTimeout(r, 20));
   const w = quadro.contentWindow, jogo = w.__jogo; let agora = 0;
   if (!jogo) throw new Error(`o jogo não abriu: ${w.document.body?.innerText}`);
-  w.document.head.append(Object.assign(w.document.createElement('style'), { textContent: await (await fetch(`${JOGO}estilo.css`)).text() }));   // o servidor da bancada manda .css sem o tipo, e o navegador recusa
   Object.defineProperty(w, 'devicePixelRatio', { value: d.dpr, configurable: true });
   w.requestAnimationFrame = () => 0; await new Promise((r) => setTimeout(r, 60));   // daqui em diante, o tempo é do teste
   jogo.quadro(agora);
@@ -95,6 +94,12 @@ export async function apply(ctx, e) {
   cel.w.AudioContext = class extends Original { constructor() { super(); criados++; } resume() { religou++; return super.resume(); } };
   roteiro.somAntes = cel.jogo.som.ctx === null; cel.dedo('pointerup', 300, 700); cel.jogo.som.dormir(); await cel.jogo.som.ctx.suspend(); religou = 0; cel.dedo('pointerup', 300, 700); roteiro.somDepois = `${criados} criado, ${religou} religado`;
   cel.dedo('pointerdown', 100, 700); cel.dedo('pointermove', 60, 700); const x = cel.jogo.estado().heroi.x; cel.andar(0.5); roteiro.dedo = x - cel.jogo.estado().heroi.x;
+
+  // Uma faixa de toque posta por último na página, como a de input-handling, fica por baixo do menu. E o erro de um anúncio não para o jogo.
+  const faixa = Object.assign(cel.w.document.createElement('div'), { style: 'position: fixed; inset: 0' }); cel.w.document.body.append(faixa);
+  const porCima = (botao) => { const lugar = botao.getBoundingClientRect(); return cel.w.document.elementFromPoint(lugar.x + 9, lugar.y + 9) === botao; };
+  roteiro.porCima = [porCima(cel.w.document.querySelector('#placar button'))]; cel.jogo.telas.ir('pausa'); roteiro.porCima.push(porCima(cel.jogo.telas.botao)); faixa.remove(); cel.jogo.telas.ir('jogo');
+  cel.w.dispatchEvent(new cel.w.ErrorEvent('error', { filename: 'https://anuncio.example/sdk.js', message: 'x' })); roteiro.seguiu = cel.jogo.telas.aberta;
 
   // O celular gira com o jogo aberto.
   Object.assign(cel.quadro.style, { width: '844px', height: '390px' }); cel.andar(1 / 60);
@@ -135,6 +140,8 @@ export function check({ antes, depois }) {
     { nome: 'um toque mais curto que um quadro ainda dá o pique', ok: r.toqueCurto },
     { nome: 'o som nasce no primeiro gesto, uma vez só, e o gesto seguinte religa o que dormiu', ok: r.somAntes && r.somDepois === '1 criado, 1 religado', detalhe: r.somDepois },
     { nome: 'o dedo no lado esquerdo anda', ok: r.dedo > 40, detalhe: `${r.dedo?.toFixed(0)} unidades` },
+    { nome: 'a pausa do placar e o menu ficam por cima da faixa de toque', ok: String(r.porCima) === 'true,true', detalhe: String(r.porCima) },
+    { nome: 'o erro de um anúncio não para o jogo', ok: r.seguiu === 'jogo', detalhe: r.seguiu },
     { nome: 'girar o celular refaz a tela com o mesmo mundo no lado menor', ok: String(r.girou) === '1688,780,270', detalhe: String(r.girou) },
     { nome: 'a derrota mostra o resultado e guarda o recorde', ok: String(r.fim) === 'fim,7' && r.recorde === '7', detalhe: `${r.fim}, ${r.recorde}` },
     { nome: 'o carregador diz todos os arquivos que faltaram', ok: /AAAA, data:audio|AAAA, data:image/.test(r.faltou) && r.sons === 441 && String(r.passos) === '1', detalhe: r.faltou },

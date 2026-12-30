@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_principal = current_scene
 	Opcoes.mudar(&"idioma", "pt_BR")
 	await corrida_com_mouse()
+	await sem_querer()
 	await celular_com_toque()
 	await so_com_controle()
 	print("OK, %d capturas" % fotos if falhas == 0 else "%d falha(s)" % falhas)
@@ -31,7 +32,7 @@ func _initialize() -> void:
 	await esperar(0.1)
 	quit(mini(falhas, 1))
 
-# ---- as três provas ----
+# ---- as provas ----
 
 func corrida_com_mouse() -> void:
 	await foto("01-capa")
@@ -91,6 +92,29 @@ func corrida_com_mouse() -> void:
 	await foto("08-fim")
 	await clicar(botao("INICIO"))
 
+## O que a pessoa faz com pressa ou sem querer não pode custar a corrida.
+func sem_querer() -> void:
+	await clicar(botao("NOVA"))
+	await a_tela_contar()
+	var p: Peleja = jornada().peleja
+	await clicar(botao("PASSAR"))
+	await clicar(botao("PASSAR"))
+	certo(p.e.turno == 2, "dois cliques em passar a vez não perdem dois turnos")
+	await a_tela_contar()
+	p.e.zefa.vida = 1
+	await clicar(botao("PASSAR"))
+	await tecla(KEY_ESCAPE)
+	await clicar(botao("OPCOES"))
+	var opcoes: Control = root.get_node("Telas").topo()
+	await esperar(4.0)
+	certo(p.e.fim == "bicho" and root.get_node("Telas").topo() == opcoes, "com a pausa aberta, o golpe final espera")
+	await clicar(botao("VOLTAR"))
+	await clicar(botao("CONTINUAR"))
+	await esperar(4.0)
+	certo(botao("DE_NOVO") != null, "e a derrota aparece depois que ela fecha")
+	await foto("09-derrota")
+	await clicar(botao("INICIO"))
+
 func celular_com_toque() -> void:
 	root.size = Vector2i(844, 390)
 	Opcoes.mudar(&"idioma", "en")
@@ -117,14 +141,28 @@ func celular_com_toque() -> void:
 	await a_tela_contar()
 	await esperar(1.5)
 	await foto("22-celular-turno")
+	p.e.fim = "zefa" # pula para o prêmio
+	_principal.lutar()
+	await esperar(1.0)
+	await tocar(botao("ESQUECER"))
+	await arrastar(cartas()[5], Vector2(0, -170))
+	await arrastar(cartas()[-1], Vector2(0, -170)) # a lista já está no fim, e o dedo continua
+	certo(jornada().e.fase == "premio", "rolar a lista com o dedo não esquece carta nenhuma")
+	await tocar(botao("VOLTAR"))
+	cartas()[0].grab_focus()
+	await controle(JOY_BUTTON_DPAD_RIGHT)
+	certo(cartas()[1].has_focus(), "no prêmio, o direcional vai de uma carta para a outra")
+	await tocar(cartas()[2])
+	await tocar(cartas()[2])
+	certo(jornada().e.luta == 1, "dois toques escolhem a carta e a luta seguinte começa")
+	await a_tela_contar()
 
 func so_com_controle() -> void:
 	root.size = Vector2i(1280, 720)
 	await esperar(0.5)
 	var p: Peleja = jornada().peleja
 	var antes: int = p.e.versos.size()
-	await controle(JOY_BUTTON_DPAD_LEFT) # do botão de passar, onde o dedo parou, para a mão
-	await controle(JOY_BUTTON_DPAD_LEFT)
+	await controle(JOY_BUTTON_DPAD_RIGHT)
 	certo(root.gui_get_focus_owner().has_signal("cantada"), "o direcional anda pelas cartas")
 	await foto("23-controle")
 	await controle(JOY_BUTTON_A)

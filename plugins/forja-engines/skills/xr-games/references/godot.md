@@ -148,7 +148,7 @@ class_name MaoXR
 extends XRController3D
 ## Pega e larga RigidBody3D que esteja no grupo "pegavel". Fica dentro do XROrigin3D, com tracker e pose "grip" escolhidos no Inspector.
 
-const Memoria := preload("arremesso.gd")  # na mesma pasta
+const Arremesso := preload("arremesso.gd")  # na mesma pasta
 
 signal destacou(corpo: RigidBody3D)  ## o que ela pegaria agora, ou null: acenda-o antes do aperto
 signal pegou(corpo: RigidBody3D)
@@ -165,7 +165,7 @@ var destaque: RigidBody3D
 var velocidade_do_corpo := Vector3.ZERO  ## a de quem anda no analógico; o jogo mantém em dia, e o objeto largado a herda
 var _encaixe: Transform3D         # o objeto visto da mão
 var _fechada := false
-var _memoria := Memoria.new()
+var _memoria := Arremesso.new()
 var _esfera := SphereShape3D.new()
 var _t := 0.0
 var _sumida := 0.0                # s sem ver a mão

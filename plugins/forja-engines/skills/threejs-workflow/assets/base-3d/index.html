@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meu jogo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/estilo.css">
+</head>
+<body data-tela="carregando">
+  <canvas id="jogo"></canvas>
+  <div id="placar"><b id="pontos">0</b><button data-acao="pausar" aria-label="Pausar">II</button></div>
+  <i id="dedo"></i>
+
+  <section id="carregando"><p id="aviso" role="status">Carregando…</p></section>
+  <section id="titulo">
+    <h1>Meu jogo</h1>
+    <p>Pegue as luzes e fuja das pedras.</p>
+    <p class="teclas">Setas ou WASD para andar, espaço para pular.</p>
+    <p class="dedos">Arraste no lado esquerdo para andar. Toque no direito para pular.</p>
+    <button data-acao="jogar">Jogar</button>
+    <button data-acao="som" role="switch">Som</button>
+    <button data-acao="imagem" class="opcao">Imagem: <span data-imagem></span></button>
+    <p>Recorde: <b data-recorde></b></p>
+  </section>
+  <section id="pausa">
+    <h2>Pausa</h2>
+    <button data-acao="continuar">Continuar</button>
+    <button data-acao="som" role="switch">Som</button>
+    <button data-acao="imagem" class="opcao">Imagem: <span data-imagem></span></button>
+    <button data-acao="jogar">Recomeçar</button>
+  </section>
+  <section id="fim">
+    <h2><span id="resultado"></span></h2>
+    <p>Recorde: <b data-recorde></b></p>
+    <p id="motivo"></p>
+    <button data-acao="jogar">Jogar de novo</button>
+  </section>
+  <script type="module" src="./src/principal.js"></script>
+</body>
+</html>

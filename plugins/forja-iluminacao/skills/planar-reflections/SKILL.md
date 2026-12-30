@@ -36,8 +36,8 @@ A cena é desenhada uma segunda vez, de uma câmera espelhada pelo plano do chã
 2. **Mascare pela poça.** A pista inteira espelhada parece gelo. O que convence é a borda irregular entre molhado e seco.
 3. **Aplique Fresnel.** Água reflete perto de 2% vista de cima e quase 100% de raspão. Reflexo constante parece adesivo.
 4. **Distorça um pouco**, com um ruído de 1 a 2% da tela. Água parada perfeita só existe em render.
-5. **Corte a segunda passada:** resolução pela metade, sem sombra nova, sem partículas, com LOD mais baixo e distância menor.
-6. **Desligue quando o plano sai da tela.**
+5. **Corte a segunda passada:** resolução pela metade, sem sombra nova, sem partículas, com modelo mais leve e sem o que está longe. O meio, em toda engine, são as camadas: a câmera do reflexo deixa de ver uma delas.
+6. **Cubra só onde há água.** O espelho aceita qualquer malha plana, com a forma das poças ou do lago: gasta menos pixel e, com todas fora da tela, a segunda passada nem acontece.
 
 ## Código
 
@@ -90,6 +90,46 @@ float poca = 1. - smoothstep(.1, .5, texture2D(mascara, vUv2 * vec2(2., 4.)).g);
 
 O `vec2(2., 4.)` é o `repeat` do mapa na pista. Ponha o mesmo da sua, porque este shader ignora o `repeat` da textura. A repetição (`wrapS` e `wrapT`) continua valendo, e o `TextureLoader` entrega a textura sem ela. Dê também à poça o tamanho e a posição da pista.
 
+#### Partículas e modelo pesado fora do reflexo
+
+```js demo/demo.js#camadas
+const NAO_REFLETE = 1, SO_NO_REFLEXO = 2; // camadas do three.js, de 0 a 31. Tudo nasce na 0
+/** Tira objetos da segunda passada e troca modelo pesado por leve só nela. fora: [particulas, ...]; trocas: [[pesado, leve], ...], os dois na cena. */
+export function pouparReflexo(poca, camera, { fora = [], trocas = [] }) {
+  const doReflexo = poca.getReflectionCamera(camera); // nasce cópia da câmera do jogo. Com outra câmera, chame de novo
+  camera.layers.enable(NAO_REFLETE); doReflexo.layers.disable(NAO_REFLETE); doReflexo.layers.enable(SO_NO_REFLEXO);
+  const marcar = (objeto, camada) => objeto.traverse((o) => { if (!o.isLight) o.layers.set(camada); }); // um por um: camada não passa do grupo para os filhos
+  for (const o of fora) marcar(o, NAO_REFLETE);
+  for (const [pesado, leve] of trocas) { marcar(pesado, NAO_REFLETE); marcar(leve, SO_NO_REFLEXO); }
+}
+```
+
+```js demo/demo.js#uso-camadas
+pouparReflexo(poca, camera, { fora: [gotas], trocas: [[grupo, leve]] });
+```
+
+- **Na demo,** com 4 mil partículas e um troféu de 25 mil triângulos, o quadro caiu de 63 para 34 mil, e o reflexo mostra uma caixa no lugar do troféu.
+- **O que está longe entra na mesma lista** `fora`. Encurtar o `far` da câmera do reflexo não adianta: o `Reflector` copia o da câmera do jogo a cada quadro.
+- **Marque cada filho,** como faz `marcar`. `grupo.layers.set(1)` só vale para o próprio grupo, e as peças continuam no reflexo.
+- **O `Raycaster` só vê a camada 0.** Se o clique ou o tiro precisa achar um objeto marcado, chame `raycaster.layers.enable(1)`.
+
+#### Espelho com a forma das poças
+
+O `Reflector` não olha a normal da malha: ele espelha pelo plano que passa pela posição do objeto, com a normal no +Z local. Serve qualquer geometria com `z = 0` em todos os vértices e triângulos em sentido anti-horário vistos de +Z (`ShapeGeometry`, `CircleGeometry`, `BufferGeometry` sua). Gire o objeto, nunca a geometria.
+
+```js demo/demo.js#forma
+/** No lugar de new THREE.PlaneGeometry(largura, comprimento): só as poças. contornos: uma lista de pontos [x, y] por poça, em metros a partir do meio da pista, com y para a frente. */
+export function geometriaDasPocas(THREE, contornos, largura, comprimento) {
+  const g = new THREE.ShapeGeometry(contornos.map((pontos) => new THREE.Shape(pontos.map(([x, y]) => new THREE.Vector2(x, y))))), { position: p, uv } = g.attributes;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / largura + 0.5, p.getY(i) / comprimento + 0.5); // o ShapeGeometry grava metros no uv, e o shader espera de 0 a 1, como no plano
+  return g;
+}
+```
+
+Dentro do contorno, a imagem é a mesma do plano inteiro. Poça em outra altura pede outro `Reflector`, com mais uma passada: junte no mesmo as que têm a mesma altura.
+
+#### Ajustes
+
 A demo usa a resolução cheia; metade costuma bastar, porque a ondulação esconde a perda. O 0,12 somado ao Fresnel é liberdade artística, para o carro logo à frente aparecer refletido; tire-o se quiser o físico. No `WebGPURenderer`, use `reflector()` de `three/tsl`.
 
 ### Godot 4 (testado em `demo/teste_render.gd`)
@@ -114,7 +154,19 @@ mundo.add_child(sonda)
 
 `sala` é um `Vector3` com as medidas internas, e `centro` o meio dela. Os três ajustes falham sem aviso: medida exata, `blend_distance` no padrão ou `box_projection` desligado deixam o piso sem o reflexo no lugar. Caixa folgada também erra: 2 m a mais deslocaram o reflexo em 14 px, contra 2 px na medida certa. A sonda fotografa a sala uma vez, ao entrar na cena. Se algo mudar, mova-a um pouco para atualizar.
 
-Para planar de verdade, posicione uma segunda `Camera3D` espelhada em um `SubViewport` e use a textura dele no shader da pista (não executado aqui).
+Para tirar partículas e efeitos do reflexo da sonda, use as camadas:
+
+```gdscript demo/teste_render.gd#camadas
+## Partículas, folhagem e efeitos continuam na tela, mas a sonda deixa de desenhar.
+func tirar_da_sonda(sonda: ReflectionProbe, fora: Array[VisualInstance3D]) -> void:
+	for objeto in fora:
+		objeto.layers = 1 << 1    # só a camada 2; a Camera3D vê todas de fábrica
+	sonda.cull_mask &= ~(1 << 1)  # e a sonda, todas menos ela
+```
+
+`mesh_lod_threshold`, na sonda, escolhe malha mais simples só para ela (a propriedade existe na 4.8; o efeito não foi medido aqui). No SSR não há segunda passada: ele reflete o que estiver na tela.
+
+Para planar de verdade, posicione uma segunda `Camera3D` espelhada em um `SubViewport` e use a textura dele no shader da pista (não executado aqui). As camadas dela ficam em `cull_mask`.
 
 ### Unreal (não executado aqui; confirme na sua versão)
 
@@ -124,7 +176,8 @@ O ator *Planar Reflection* exige ativar *Support global clip plane for Planar Re
 
 - Tire uma captura com um objeto encostado no chão. Ele e o reflexo se encontram no mesmo ponto. Se há vão, a altura do plano está errada: na demo, 5 cm de erro já deslocam o reflexo em 7 px.
 - Suba a câmera: o reflexo enfraquece. Desça até o chão: ele domina. A demo mede 15% olhando a 70° do chão e 90% a 8°.
-- O número de chamadas quase dobra. Se dobrou e o plano está fora da tela, faltou o passo 6.
+- O número de chamadas quase dobra. Com o espelho fora da tela, ele não pode dobrar. Se dobra, o plano é maior que a água: faça o passo 6.
+- Ligue a chuva ou a poeira e conte de novo: as chamadas sobem uma vez, e não duas.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs planar-reflections` e `node bancada/godot.mjs planar-reflections`.
 

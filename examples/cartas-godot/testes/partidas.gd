@@ -98,6 +98,9 @@ func save() -> void:
 			Robos.passo(b, Robos.bom)
 		iguais = iguais and JSON.stringify(a.guardar()) == JSON.stringify(b.guardar())
 	certo(iguais, "salvar e abrir no meio dá a mesma corrida")
+	var velho := Jornada.nova(1).guardar()
+	velho.baralho[0] = "carta_que_saiu_do_jogo"
+	certo(Jornada.abrir(velho) == null and Jornada.abrir({}) == null, "save de outra montagem do jogo é recusado, sem quebrar")
 
 ## A rima mora na tradução: em todo idioma, a carta e a fala do bicho precisam terminar no som da rima delas.
 func textos() -> void:

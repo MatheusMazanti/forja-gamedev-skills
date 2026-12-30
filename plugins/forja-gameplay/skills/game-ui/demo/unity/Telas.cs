@@ -16,6 +16,7 @@ public sealed class Telas : MonoBehaviour
     public readonly Pilha<VisualElement> Pilha = new Pilha<VisualElement>();
     VisualElement raiz;
     InputActionMap jogo;
+    readonly BotaoDoMenu confirma = new BotaoDoMenu(), cancela = new BotaoDoMenu();
     Vector2 mouse;
     int abriuEm = -1;
     bool aberto;
@@ -33,8 +34,9 @@ public sealed class Telas : MonoBehaviour
 
     void OnDisable() { Pilha.Mudou -= Desenhar; Cursor.visible = !prendeMouse; }
 
-    public void Abrir(string nome, bool sobre = false, bool fixa = false, bool semPausa = false) =>
-        Pilha.Abrir(raiz.Q(nome), raiz.focusController.focusedElement, sobre, fixa, semPausa);
+    /// espera: segundos sem aceitar botão, para a tela que abre sozinha. Na de fim, 0.7f.
+    public void Abrir(string nome, bool sobre = false, bool fixa = false, bool semPausa = false, float espera = 0f) =>
+        Pilha.Abrir(raiz.Q(nome), raiz.focusController.focusedElement, sobre, fixa, semPausa, espera: espera);
     public void Voltar() => Pilha.Voltar();
 
     void Desenhar()
@@ -42,7 +44,7 @@ public sealed class Telas : MonoBehaviour
         foreach (var tela in raiz.Query<VisualElement>(className: "tela").ToList())
         {
             tela.style.display = Pilha.Visivel(tela) ? DisplayStyle.Flex : DisplayStyle.None;
-            tela.SetEnabled(Pilha.Topo?.Tela == tela);                        // a tela de baixo aparece, mas o direcional não chega nela
+            tela.SetEnabled(Pilha.Topo?.Tela == tela && !Pilha.Esperando);    // a tela de baixo aparece, mas o direcional não chega nela
         }
         abriuEm = Time.frameCount;
         if (Pilha.Topo == null) { aberto = false; (raiz.focusController.focusedElement as VisualElement)?.Blur(); return; } // o jogo volta no Update
@@ -61,7 +63,7 @@ public sealed class Telas : MonoBehaviour
     void Focar()
     {
         var topo = Pilha.Topo;
-        if (topo == null || (raiz.focusController.focusedElement is VisualElement atual && topo.Tela.Contains(atual))) return; // alguém já focou, como TelaDeItens
+        if (topo == null || Pilha.Esperando || (raiz.focusController.focusedElement is VisualElement atual && topo.Tela.Contains(atual))) return; // alguém já focou, como TelaDeItens
         if (topo.Foco is VisualElement volta && volta.canGrabFocus && topo.Tela.Contains(volta)) { volta.Focus(); return; }
         (topo.Tela.Q(className: "primeiro") ?? topo.Tela.Q<Button>())?.Focus(); // marque com a classe "primeiro" onde a tela começa
     }
@@ -81,7 +83,9 @@ public sealed class Telas : MonoBehaviour
 
     void Update()
     {
-        if (Pilha.Quadro(confirmar.action.IsPressed() || cancelar.action.IsPressed()))
+        bool a = confirma.Preso(confirmar.action.IsPressed(), !Pilha.Livre), b = cancela.Preso(cancelar.action.IsPressed(), !Pilha.Livre);
+        if (Pilha.Passou(Time.unscaledDeltaTime)) Desenhar();
+        if (Pilha.Quadro(a || b))
         {
             Time.timeScale = 1f;
             jogo.Enable();
@@ -90,7 +94,7 @@ public sealed class Telas : MonoBehaviour
         }
         if (Pilha.Topo == null) return;
         if (cancelar.action.WasPressedThisFrame() && abriuEm != Time.frameCount) Pilha.Voltar(); // o mesmo Esc que abriu a pausa não a fecha
-        if (navegar.action.WasPressedThisFrame())
+        if (navegar.action.WasPressedThisFrame() || confirmar.action.WasPressedThisFrame())
         {
             raiz.EnableInClassList("foco-visivel", true);                     // o USS desenha o anel só com esta classe
             Cursor.visible = false;

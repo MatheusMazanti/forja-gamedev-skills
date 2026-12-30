@@ -55,11 +55,13 @@ async function testar() {
   const mundo = { l: 480, a: 270 }, canto = ([z, , , , ex, ey]) => [Math.round(-ex / z), Math.round(-ey / z)];
   certo.equal(t.l, 270, 'o lado menor não mostra sempre as mesmas 270 unidades');
   t.olhar(0, 0, mundo); certo.deepEqual(canto(matriz.pop()), [0, Math.round((270 - 844 / (390 / 270)) / 2)], 'a vista passou da borda, ou o mundo baixo não ficou no meio da tela alta');
-  t.olhar(240, 0, mundo); certo.equal(canto(matriz.pop())[0], 105, 'a vista não ficou centrada em quem ela segue');
-  t.olhar(480, 0, mundo); certo.equal(canto(matriz.pop())[0], 210, 'a vista passou da borda direita');
+  t.olhar(240, 0, mundo); certo.ok(matriz.at(-1).slice(4).every(Number.isInteger), 'a vista não cai em pixel inteiro, e o cenário treme'); certo.equal(canto(matriz.pop())[0], 105, 'a vista não ficou centrada em quem ela segue');
+  t.olhar(480, 0, mundo); certo.deepEqual([Math.round(t.x), Math.round(t.y)], canto(matriz.at(-1)), 'x e y da tela não dizem onde a vista está: o mapa em pedaços sairia do lugar'); certo.equal(canto(matriz.pop())[0], 210, 'a vista passou da borda direita');
   Object.assign(canvas, { clientWidth: 844, clientHeight: 390 }); t.medir(); certo.deepEqual([canvas.width, canvas.height, t.a], [1688, 780, 270], 'girar o celular não refez a tela');
+  canvas.clientHeight = 340; t.medir(); certo.equal(canvas.height, 680, 'a barra do navegador apareceu, só a altura mudou, e a tela não se refez');
+  globalThis.devicePixelRatio = 1.5; Object.assign(canvas, { clientWidth: 391, clientHeight: 339 }); t.medir(); certo.ok([canvas.width, canvas.height].every(Number.isInteger), 'com 1,5 pixel por ponto, o tamanho sai quebrado, o navegador corta, e o canvas se refaz em todo quadro');
   let apagou = 0; const largura = canvas.width; Object.defineProperty(canvas, 'width', { get: () => largura, set: () => apagou++ }); t.medir(); certo.equal(apagou, 0, 'refazer o canvas sem ele ter mudado apaga o desenho a cada quadro');
-  t.soltar(); certo.deepEqual(matriz.pop(), [2, 0, 0, 2, 0, 0], 'soltar não volta para pixels de CSS');
+  t.soltar(); certo.deepEqual(matriz.pop(), [1.5, 0, 0, 1.5, 0, 0], 'soltar não volta para pixels de CSS');
   const vazio = new Tela({ style: {}, clientWidth: 0, clientHeight: 0, getContext: canvas.getContext }); certo.ok(vazio.zoom > 0 && Number.isFinite(vazio.l), 'com a tela de tamanho zero, a conta quebra');
 
   // guarda.js é cópia: quem conserta a da save-system precisa trazer para cá.

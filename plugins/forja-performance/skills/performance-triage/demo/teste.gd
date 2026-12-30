@@ -30,13 +30,13 @@ func aparelho(trabalho: Array, comeco := 1, segundos := 600.0, compila := 0.0, a
 func _initialize() -> void:
 	var r := aparelho([5, 8, 12])
 	exigir(r.nivel == 2 and r.trocas == 1 and r.ultima > 4.0 and r.ultima < 6.0, "aparelho forte sobe uma vez, depois de três medidas boas: %s" % r)
-	r = aparelho([14, 30, 45], 2)
-	exigir(r.nivel == 0 and r.trocas == 2 and r.ultima < 4.0, "aparelho fraco vai do nível 2 ao 0 em menos de 4 s: %s" % r)
 	r = aparelho([8, 14, 20])
 	exigir(r.nivel == 1 and r.trocas == 2, "aparelho do meio tenta subir uma vez, volta e fica, em 10 minutos: %s" % r)
+	r = aparelho([14, 30, 45], 2)
+	exigir(r.nivel == 0 and r.trocas == 2 and r.ultima < 4.0, "aparelho fraco vai do nível 2 ao 0 em menos de 4 s: %s" % r)
 	r = aparelho([8, 12, 14], 1, 60.0, 0.0, 3)
 	exigir(r.nivel == 0, "com 3 quadros atrasados em cada 10, desce: %s" % r)
-	r = aparelho([14, 16, 30], 2, 600.0, 300.0)
+	r = aparelho([14, 16, 30], 2, 600.0, 600.0)
 	exigir(r.nivel == 1, "o engasgo de compilar shader depois da troca não derruba mais um nível: %s" % r)
 
 	# Agora com o relógio: no nível 1, cada quadro do jogo ocupa 60 ms; no 0, quase nada. E a pausa não conta.

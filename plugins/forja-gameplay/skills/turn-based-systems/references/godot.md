@@ -1,6 +1,8 @@
 # Turn-based systems no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd`: 2.400 comandos sorteados com desfazer e refazer, save em arquivo JSON, a mesma partida da versão web, uma partida inteira na cena, com Tweens e a máquina em outra linha de execução, e um jogo de cartas sem mapa.
+**Prova:** executado no Godot 4.8, em `demo/teste.gd`: 2.400 comandos sorteados com desfazer e refazer, save em arquivo JSON, a mesma partida da versão web, uma partida inteira na cena, com Tweens e a máquina em outra linha de execução, um jogo de cartas sem mapa, e inimigos que cumprem o que anunciaram.
+
+**Cartas contra um inimigo só?** Não precisa deste motor: abra [cartas-contra-um.md](cartas-contra-um.md).
 
 Copie [demo/mesa.gd](../demo/mesa.gd) (as regras e a grade), [demo/maquina.gd](../demo/maquina.gd) (o adversário) e [demo/fila_da_tela.gd](../demo/fila_da_tela.gd). Os três têm `class_name` e não usam nós. Precisam do Godot 4.3 ou mais novo, por causa de `get_or_add`.
 
@@ -76,6 +78,7 @@ func pular() -> void: # o resultado é o mesmo, sem esperar
 		_arrumar()
 
 func _lugar(casa: int) -> Vector2:
+	@warning_ignore("integer_division") # a linha é a parte inteira
 	var c := Vector2i(casa % mesa.grade.largura, casa / mesa.grade.largura)
 	return camada.map_to_local(c) if camada else Vector2(c) * CASA
 
@@ -130,6 +133,7 @@ Sem mapa, em jogo de cartas ou RPG, ele não mexe na posição de ninguém. Com 
 | jogar a carta que muda outra | `{"tipo": "agir", "quem": "h1", "carta": 4, "alvo": "", "outra": 7}` |
 | acelerar e pular | `velocidade = 3.0` e `pular()`, no nó |
 | barra de ordem | `mesa.ordem(8)` |
+| ícone da intenção, com a fila vazia | `mesa.anuncio("m1")` → `{"acao", "alvo", "bruto": {"h1": {"min", "max", ...}}, "previsto"}`. `bruto` é o número do ícone; `previsto`, a vida que sai mesmo. Durante a animação, só o nome: `fila.visto.m1.intencao` |
 | botões da reação | `mesa.e.espera.opcoes`, e responda com `{"tipo": "responder", "quem", "reacao"}` (`""` recusa) |
 
 ## O miolo (testado em `demo/teste.gd`)
@@ -150,7 +154,7 @@ static func voltar(um_diario: Array) -> void:
 		um_diario[i][0][um_diario[i][1]] = um_diario[i][2]
 
 ## O que a tela vai mostrar. "muda" leva todo campo de boneco que mudou desde o fato anterior, e "cartas", o das cópias de carta: nada muda sem a tela saber.
-func fato(tipo: String, extra := {}) -> void:
+func fato(nome: String, extra := {}) -> void:
 	if explorar:
 		return
 	var muda := {}
@@ -162,7 +166,7 @@ func fato(tipo: String, extra := {}) -> void:
 		elif alvo.has("carta"):
 			cartas.get_or_add(alvo.carta, {})[diario[k][1]] = alvo[diario[k][1]]
 	contados = diario.size()
-	fatos.append({"tipo": tipo, "muda": muda, "cartas": cartas}.merged(extra))
+	fatos.append({"tipo": nome, "muda": muda, "cartas": cartas}.merged(extra))
 
 ## Confere, aplica e devolve os fatos. Um erro no meio devolve o estado de antes.
 func fazer(cmd: Dictionary) -> Dictionary:
@@ -216,6 +220,59 @@ func resolver() -> void:
 
 GDScript não tem exceção. Quem acha um defeito nos dados preenche `erro`, e a jogada inteira volta com o motivo `erro: ...`. Mostre-o com `push_error`: não é culpa do jogador.
 
+## A intenção do inimigo (testada em `demo/teste.gd`)
+
+Dê um `plano` ao tipo do inimigo. `Maquina.pensar()` já devolve a jogada anunciada, então a cena não muda:
+
+```gdscript demo/mesa.gd#intencao
+## O inimigo que tem "plano" escolhe a próxima jogada no fim da vez dele e guarda a ação e o alvo. O número nunca é guardado: ele sai de anuncio(), com o jogo de agora.
+func ef_planejar(x: Dictionary) -> void:
+	var u := vivo(x.quem)
+	if not u or not tipo(u).has("plano"):
+		return
+	var plano: Array = tipo(u).plano # roda em ordem; uma lista dentro dele é sorteio
+	var jogada: Variant = plano[u.plano % plano.size()]
+	var opcoes: Array = jogada if jogada is Array else [jogada]
+	mudar(u, "plano", u.plano + 1)
+	mudar(u, "intencao", opcoes[escolha(opcoes.map(func(_o): return 1))])
+	mudar(u, "contra", mirar(u))
+	fato("planejou", {"quem": x.quem, "acao": u.intencao, "alvo": u.contra})
+
+## Contra quem vai a jogada anunciada: um inimigo ao acaso, ou o aliado que perdeu mais vida. Se o alvo cai antes da hora, ef_dano() chama de novo.
+func mirar(u: Dictionary) -> String:
+	var quer: String = dados.acoes[u.intencao].get("alvo", "inimigo")
+	if quer == "aliado":
+		var falta := func(y: Dictionary) -> int: return tipo(y).vida - y.vida
+		return vivos().filter(func(y): return y.lado == u.lado).reduce(func(a, b): return b if falta.call(b) > falta.call(a) else a).id
+	var lista := inimigos(u) if quer == "inimigo" else []
+	return lista[escolha(lista.map(func(_y): return 1))].id if lista else ""
+
+## O comando de quem anunciou e está na vez; {} se ninguém anunciou. Atordoado (mudar(u, "intencao", "")) ou sem poder agir, passa a vez.
+func anunciado(quem: String = e.vez[0] if e.vez else "") -> Dictionary:
+	if e.fim != "" or e.espera or quem == "" or not tipo(e.unidades[quem]).has("plano"):
+		return {}
+	var cmd := {"tipo": "agir", "quem": quem, "acao": e.unidades[quem].intencao, "alvo": e.unidades[quem].contra}
+	return cmd if validar(cmd) == "" else {"tipo": "passar", "quem": quem}
+
+## Para desenhar em cima do inimigo: {"acao", "alvo", "bruto", "previsto"}, os dois no formato de prever(). bruto.h1.max é o número do ícone; previsto.h1, a vida que sai mesmo, com o bloqueio de agora.
+## É a vez dele de verdade, jogada em uma cópia: fraco, bloqueio e veneno mudam o número sozinhos. Chame de novo a cada fato.
+func anuncio(quem: String) -> Dictionary:
+	var u := vivo(quem)
+	if e.fim != "" or u.get("intencao", "") == "":
+		return {}
+	var m = copia()
+	for k in 99: # até a vez dele, com todos passando
+		if m.e.fim != "" or (not m.e.espera and m.e.vez.has(quem)):
+			break
+		m.fazer({"tipo": "responder", "quem": m.e.espera.quem, "reacao": ""} if m.e.espera else {"tipo": "passar", "quem": m.e.vez[0]})
+	var cmd := {"tipo": "agir", "quem": quem, "acao": u.intencao, "alvo": u.contra}
+	var previsto: Dictionary = m.prever(cmd)
+	for y in m.inimigos(u): # a vida que sobra é para o golpe que mata não esconder os seguintes
+		y.bloqueio = 0
+		y.vida += 9999
+	return {"acao": u.intencao, "alvo": u.contra, "bruto": m.prever(cmd), "previsto": previsto}
+```
+
 ## Um efeito novo (testado em `demo/teste.gd`)
 
 Quase tudo cabe nos dados. Quando não couber, acrescente uma função `ef_` com o nome do efeito. A prévia, o desfazer, a máquina e o save já contam com ela:
@@ -243,6 +300,7 @@ Uma carta que muda outra da mão, com `"alvo": "carta"` na ação:
 ```gdscript demo/mesa.gd#baratear
 ## Muda outra carta da mão, a que o comando trouxe em "outra". Cada cópia é um registro em e.copias: as outras iguais não mudam. Para melhorar, troque acao em vez de custo.
 func ef_baratear(x: Dictionary) -> void:
+	@warning_ignore("shadowed_variable") # copia() é a da mesa inteira
 	var copia: Dictionary = e.copias[x.outra]
 	mudar(copia, "custo", maxi(0, copia.custo - x.n))
 	fato("barateou", {"quem": x.de, "carta": x.outra})
@@ -268,7 +326,7 @@ Grave `{"versao", "semente", "comandos", "contas", "estado"}`: a cada comando ac
 
 ## Só no Godot
 
-- **`JSON.stringify` põe as chaves em ordem alfabética** se você não passar `sort_keys` falso. A ordem dos campos e dos bonecos faz parte do estado, e a partida aberta segue outro caminho.
+- **`JSON.stringify` põe as chaves em ordem alfabética** se você não passar `sort_keys` falso. A ordem dos campos e dos bonecos faz parte do estado, e a partida aberta segue outro caminho. O `salvar.gd` da `save-system` já passa.
 - **`sort_custom` não é estável** ([Array.xml do 4.8](https://github.com/godotengine/godot/blob/4.8-stable/doc/classes/Array.xml), aberto em 30/12/2026). Empate sem critério muda de ordem sozinho.
 - **`Array.shuffle()`, `randi()` e `pick_random()`** usam a sorte global. Uma partícula muda o baralho. Use `mesa.embaralhar`.
 - **`lista[-1]` é o último, e não um erro.** Casa fora do mapa vale -1: sempre passe por `grade.livre()`.

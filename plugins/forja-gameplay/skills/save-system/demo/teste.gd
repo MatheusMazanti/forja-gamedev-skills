@@ -19,6 +19,10 @@ func abrir(caminho: String) -> Dictionary:
 func autosave(caminho: String, dados: Dictionary) -> void:
 	if Salvar.gravar(caminho, dados) != OK:
 		avisar("Não foi possível salvar.") # nunca falhe calado: o jogador fecha achando que salvou
+
+func acabou_a_corrida(caminho: String) -> void: # morreu, venceu ou desistiu. O progresso que fica mora em outro arquivo, gravado antes
+	if Salvar.apagar(caminho) != OK: # e não DirAccess.remove_absolute(caminho): a cópia traria a corrida de volta
+		avisar("Não foi possível apagar a corrida.")
 # fim: uso
 
 func moedas(caminho: String) -> int:
@@ -47,6 +51,8 @@ func _initialize() -> void:
 	escrever(c, FileAccess.get_file_as_string(c).replace("30", "99")) # ainda é JSON, mas o valor mudou
 	if moedas(c) != 10: falhas.append("a soma não pegou um número trocado, ou a cópia boa foi trocada pelo arquivo corrompido")
 	if typeof(abrir(c).get("moedas")) != TYPE_FLOAT: falhas.append("o JSON deveria devolver float, como o texto diz")
+	voltar_identico(c, falhas)
+	apagar_a_corrida(c, falhas)
 	limpar(c)
 	escrever(c, pacote(1, {"ouro": 7, "passou_fase_1": true}))
 	var velho := abrir(c)
@@ -98,6 +104,34 @@ func _initialize() -> void:
 	if not roda_codigo_do_save(): falhas.append("o .tres alterado deveria rodar o script dele ao ser carregado")
 	print("OK" if falhas.is_empty() else "FALHOU: %s" % [falhas])
 	quit(0 if falhas.is_empty() else 1)
+
+## O que abre é o que foi salvo: a mesma ordem das chaves, que em jogo de turnos é a ordem em que os bonecos agem, e todas as casas dos números.
+func voltar_identico(c: String, falhas: Array) -> void:
+	var dados := {"zefa": 1.0, "bicho": 0.1 + 0.2, "ana": {"m2": 1.0 / 3.0, "a1": 4294967295.0}}
+	autosave(c, dados)
+	var lido := abrir(c)
+	if lido.keys() != dados.keys() or lido.ana.keys() != dados.ana.keys(): falhas.append("o save trocou a ordem das chaves: %s" % lido)
+	if lido.bicho != dados.bicho or lido.ana != dados.ana: falhas.append("o save cortou casas dos números")
+
+## A corrida acabou: ela não pode voltar pela cópia, nem se o jogo morrer no meio de apagar.
+func apagar_a_corrida(c: String, falhas: Array) -> void:
+	for quantas in Salvar.PARTES.size() + 1:
+		limpar(c)
+		autosave(c, {"moedas": 10, "fases": {}})
+		autosave(c, {"moedas": 20, "fases": {}})
+		escrever(c + ".tmp", "{") # sobra de uma gravação cortada
+		for parte in Salvar.PARTES.slice(0, quantas):
+			DirAccess.remove_absolute(c + parte)
+		if quantas < Salvar.PARTES.size() and moedas(c) != 20: falhas.append("o jogo morreu no meio de apagar, e abriu o save antigo")
+		acabou_a_corrida(c)
+		if Salvar.ler(c).estado != Salvar.Estado.NAO_EXISTE: falhas.append("o save apagado voltou pela cópia")
+		if FileAccess.file_exists(c + ".tmp"): falhas.append("apagar deixou o arquivo temporário")
+	var futuro := pacote(4, {"moedas": 500})
+	escrever(c, futuro)
+	if not avisos.is_empty(): falhas.append("apagar avisou sem motivo: %s" % [avisos])
+	acabou_a_corrida(c)
+	if avisos.size() != 1 or FileAccess.get_file_as_string(c) != futuro: falhas.append("apagou um save de versão mais nova")
+	avisos.clear()
 
 ## Abre três cópias do jogo que gravam sem parar, mata cada uma com o arquivo pela metade e conta quantas ficaram sem save que abre.
 func matar_no_meio(c: String, modo: String) -> int:

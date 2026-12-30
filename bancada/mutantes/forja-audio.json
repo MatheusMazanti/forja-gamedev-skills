@@ -1329,5 +1329,551 @@
         "para": "\tstream = degraus[degrau]\n\tplay()"
       }
     ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "Hz desafinou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "resto = volta - n  #",
+        "para": "resto = 0.0  #"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "dB em 0,5 s, e o pedido são 30",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "perda = 0.001 ** (1 / (hz * dur))",
+        "para": "perda = 0.001 ** (1 / (hz * dur * 1.5))"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "viola: variação fora da escala",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "\"viola\": (0, 3, 5, 7, 10)}",
+        "para": "\"viola\": (0, 3, 6, 7, 10)}"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a corda sai afinada",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "var resto := volta - n",
+        "para": "var resto := 0.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o tom que desliza não desafina",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "fase += de * pow(ate / de, float(i) / s.size()) / TAXA",
+        "para": "fase = de * pow(ate / de, float(i) / s.size()) * i / TAXA"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "todo som começa e termina em zero",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": " * minf(1.0, (n - 1 - i) / 200.0)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a música em laço emenda sem estalo e com a cauda",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "\t\tmix[(inicio + i) % mix.size()] += s[i] * volume",
+        "para": "\t\tif inicio + i < mix.size():\n\t\t\tmix[inicio + i] += s[i] * volume"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "os efeitos saem no mesmo volume",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "minf(0.126 / sqrt(soma / contados + 1e-9), 0.8 / pico)",
+        "para": "0.8 / pico"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o laço do motor emenda sem estalo",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "var n := s.size() + int(laco) #",
+        "para": "var n := s.size() #"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a conta roda em outra linha, e o jogo não para",
+    "desfazer": [
+      {
+        "arquivo": "demo/som.gd",
+        "de": "\ttarefa = WorkerThreadPool.add_task(_compor)",
+        "para": "\t_compor()\n\ttarefa = WorkerThreadPool.add_task(func() -> void: pass)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "toca() sai na altura pedida",
+    "desfazer": [
+      {
+        "arquivo": "demo/som.gd",
+        "de": "0.0, volume_db, altura)",
+        "para": "0.0, volume_db)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "sair no meio da conta espera a tarefa acabar",
+    "desfazer": [
+      {
+        "arquivo": "demo/som.gd",
+        "de": "func _exit_tree() -> void: #",
+        "para": "func _nunca() -> void: #"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "ao trocar de marcha, o som cai",
+    "desfazer": [
+      {
+        "arquivo": "demo/cambio.gd",
+        "de": "if _em(v) > sobe and",
+        "para": "if _em(v) > INF and"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na velocidade da troca, a marcha não fica indo e voltando",
+    "desfazer": [
+      {
+        "arquivo": "demo/cambio.gd",
+        "de": "var desce := 3000.0",
+        "para": "var desce := 6100.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "ao frear, as marchas descem",
+    "desfazer": [
+      {
+        "arquivo": "demo/cambio.gd",
+        "de": "\t\t\tmarcha -= 1\n",
+        "para": "\t\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a altura do motor é o número de explosões por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "var altura := cambio.giro / GIRO_DO_LACO",
+        "para": "var altura := v / 10.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o motor sobe de volume com o gás",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "0.45 + 0.55 * gas)",
+        "para": "1.0)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pneu chia quando derrapa",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "geral * 0.7 * derrapa",
+        "para": "geral * 0.0 * derrapa"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "desligado, o carro cala",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "var geral := volume if ligado else 0.0",
+        "para": "var geral := volume"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a corda dedilhada sai afinada",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "resto = volta - n;",
+        "para": "resto = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a corda some no tempo pedido e não estala nas pontas",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "const perda = 0.001 ** (1 / (hz * dura));",
+        "para": "const perda = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "a altura do motor é o número de explosões por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "giro / 60 * cilindros / 2;",
+        "para": "giro / 60 * cilindros;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "a cada marcha o som cai e volta a subir",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "giroEm(marcha) > sobe && marcha",
+        "para": "giroEm(marcha) > 1e9 && marcha"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "na velocidade da troca, a marcha não fica indo e voltando",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "desce = 3000,",
+        "para": "desce = 6100,"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "ao frear, as marchas descem",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "marcha > 0 ? -1 : 0",
+        "para": "marcha > 0 ? 0 : 0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o motor sobe de volume com o gás",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "0.45 + 0.55 * gas)",
+        "para": "1)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "na troca de marcha a força some por um instante",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "trocando ? 0.3 :",
+        "para": "trocando ? 1 :"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o gás batendo não estala",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "=> parametro.setTargetAtTime(valor, ctx.currentTime, tempo);",
+        "para": "=> { parametro.value = valor; };"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o pneu chia quando derrapa, e a água só no molhado",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "sim * derrapa * Math.min(1, v / 10) * 0.5",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "a aba escondida cala o som, e a volta liga de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "document.hidden ? ctx.suspend() : ctx.resume()",
+        "para": "ctx.resume()"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o motor cala quando desliga",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "ligado ? volume *",
+        "para": "true ? volume *"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "LUFS sem as portas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "if volume(e) > volume(media(blocos)) - 10]",
+        "para": "if volume(e) > -200]"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "LUFS sem o filtro K",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "in (agudos, graves):",
+        "para": "in (agudos,):"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "LUFS errado em estéreo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "partes[i] += sum(map(operator.mul, b, b)) / passo",
+        "para": "partes[i] += sum(map(operator.mul, b, b)) / passo / canais"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "conselho errado para o ganho do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "sobra = pico + falta + 1",
+        "para": "sobra = pico - falta + 1"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "volume_do_jogo sobe o jogo inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\tlimitador.pre_gain_db = db",
+        "para": "\tAudioServer.set_bus_volume_db(0, db)"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "parar_tudo antes de sair não deixa vazamento",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "create_timer(0.2, true",
+        "para": "create_timer(0.001, true"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tecla F9 grava o que sai do Master",
+    "desfazer": [
+      {
+        "arquivo": "demo/gravador.gd",
+        "de": "keycode == KEY_F9",
+        "para": "keycode == KEY_F8"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o ganho do jogo e o gravador valem ao vivo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "gain: dB(ganho)",
+        "para": "gain: 1"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a camada com uma nota por volta não distorce",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "const ganho = Math.min(iguala, 0.7 / (pico || 1));",
+        "para": "const ganho = iguala;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "depois da vitória, o combate não volta sozinho",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "if (perigo && agora >= this.livreEm)",
+        "para": "if (perigo)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "depois da vitória, o combate não volta sozinho",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "this.atual = exploracao; this.perigoEm = -Infinity;",
+        "para": "this.atual = exploracao;"
+      }
+    ]
   }
 ]

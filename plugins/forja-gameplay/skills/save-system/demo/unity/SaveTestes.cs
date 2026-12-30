@@ -147,6 +147,41 @@ public class SaveTestes
         Assert.That(jogo.Ler().Json, Is.EqualTo(Json(2)), "a foto velha apagou a nova");
     }
 
+    /// O jogo morre depois de apagar tantos arquivos.
+    sealed class MorreNoMeio : ArquivoDeSave
+    {
+        int restam;
+        public MorreNoMeio(string caminho, int restam) : base(caminho, 3) { this.restam = restam; }
+        protected override void Remover(string arquivo) { if (restam-- == 0) throw new IOException("o jogo morreu"); base.Remover(arquivo); }
+    }
+
+    [Test]
+    public void OSaveApagadoNaoVolta()
+    {
+        GravarDuasVezes();
+        Abrir().Apagar(3);
+        Assert.That(Abrir().Ler().Estado, Is.EqualTo(EstadoDoSave.NaoExiste), "o save apagado voltou pela cópia");
+        for (int quantos = 0; quantos < 3; quantos++)
+        {
+            GravarDuasVezes();
+            Escrever(caminho + ".tmp", "3F"); // sobra de uma gravação cortada
+            Assert.Throws<IOException>(() => new MorreNoMeio(caminho, quantos).Apagar(1));
+            Assert.That(Abrir().Ler().Json, Is.EqualTo(Json(20)), "o jogo morreu no meio de apagar, e abriu o save antigo");
+        }
+        var jogo = Abrir();
+        jogo.Gravar(Json(30), 5);
+        jogo.Apagar(7);
+        Assert.That(Directory.GetFiles(pasta), Is.Empty, "apagar deixou um arquivo para trás");
+        jogo.Gravar(Json(30), 6); // o autosave que estava em curso quando a corrida acabou
+        Assert.That(jogo.Ler().Estado, Is.EqualTo(EstadoDoSave.NaoExiste), "a foto velha que chegou atrasada trouxe o save apagado");
+        jogo.Gravar(Json(1), 8);
+        Assert.That(jogo.Ler().Json, Is.EqualTo(Json(1)), "depois de apagar, não gravou a partida nova");
+        string futuro = DeOutraVersao(4, Json(500));
+        Escrever(caminho, futuro);
+        Assert.Throws<InvalidOperationException>(() => Abrir().Apagar(1), "apagou um save de versão mais nova");
+        Assert.That(File.Exists(caminho) ? File.ReadAllText(caminho) : "", Is.EqualTo(futuro), "apagou um save de versão mais nova");
+    }
+
     [Test]
     public void DuasThreadsNaoGravamAoMesmoTempo()
     {

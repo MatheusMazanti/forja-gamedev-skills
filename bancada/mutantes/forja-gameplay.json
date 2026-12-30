@@ -12051,8 +12051,8 @@
     "desfazer": [
       {
         "arquivo": "assets/web-2d/src/guarda.js",
-        "de": "if (achado.dados) this.dados",
-        "para": "this.dados"
+        "de": "    this.visto = novo; ",
+        "para": "    "
       }
     ]
   },
@@ -13142,6 +13142,1363 @@
         "arquivo": "demo/unreal/SeguirDeLado.h",
         "de": "        Meta += Velocidade * Tempo; //",
         "para": "        //"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o save trocou a ordem das chaves",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\"dados\": dados}, \"\", false, true)",
+        "para": "\"dados\": dados}, \"\", true, true)"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o save cortou casas dos números",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\"dados\": dados}, \"\", false, true)",
+        "para": "\"dados\": dados}, \"\", false)"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o save apagado voltou pela cópia",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "if Salvar.apagar(caminho) != OK:",
+        "para": "if DirAccess.remove_absolute(caminho) != OK:"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o jogo morreu no meio de apagar, e abriu o save antigo",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "[\".tmp\", \".bak\", \"\"]",
+        "para": "[\"\", \".tmp\", \".bak\"]"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "apagar deixou o arquivo temporário",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "[\".tmp\", \".bak\", \"\"]",
+        "para": "[\".bak\", \"\"]"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "apagou um save de versão mais nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\tif ler(caminho).estado == Estado.VERSAO_NOVA: # a mesma recusa de gravar()\n\t\treturn ERR_FILE_UNRECOGNIZED\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "o save apagado voltou pela cópia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "new[] { temporario, copia, caminho }",
+        "para": "new[] { temporario, caminho }"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "o jogo morreu no meio de apagar, e abriu o save antigo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "new[] { temporario, copia, caminho }",
+        "para": "new[] { caminho, temporario, copia }"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "a foto velha que chegou atrasada trouxe o save apagado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "            ultimaOrdem = ordem;\n            foreach",
+        "para": "            foreach"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "apagou um save de versão mais nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "            if (Ler().Estado == EstadoDoSave.VersaoNova) throw new InvalidOperationException(\"Este save é de uma versão mais nova do jogo, e não foi apagado.\");\n",
+        "para": "            if (Ler().Estado == EstadoDoSave.VersaoNova) { Remover(caminho); throw new InvalidOperationException(\"Este save é de uma versão mais nova do jogo, e não foi apagado.\"); }\n"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "o save apagado voltou pelo outro slot",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "(!Disco.Existe(Velho) || Disco.Apagar(Velho)) && (",
+        "para": "("
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "o jogo morreu no meio de apagar, e abriu o save antigo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "const FString& Velho = bNoA ? SlotB : SlotA;",
+        "para": "const FString& Velho = bNoA ? SlotA : SlotB;"
+      },
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "const FString& Novo = bNoA ? SlotA : SlotB;",
+        "para": "const FString& Novo = bNoA ? SlotB : SlotA;"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "apagou um save de versão mais nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "        if (Atual.Estado == EEstadoDoSave::VersaoNova) { return false; } // a mesma recusa de Gravar()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "script",
+    "arquivo": "scripts/guarda.mjs",
+    "caso": "o save apagado voltou pela cópia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/guarda.mjs",
+        "de": "for (const chave of [`${this.chave}.bak`, this.chave])",
+        "para": "for (const chave of [this.chave])"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "script",
+    "arquivo": "scripts/guarda.mjs",
+    "caso": "a página fechou no meio de apagar, e abriu o save antigo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/guarda.mjs",
+        "de": "for (const chave of [`${this.chave}.bak`, this.chave])",
+        "para": "for (const chave of [this.chave, `${this.chave}.bak`])"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "script",
+    "arquivo": "scripts/guarda.mjs",
+    "caso": "a outra aba trouxe de volta o save apagado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/guarda.mjs",
+        "de": "if (achado.dados || achado.estado === 'novo')",
+        "para": "if (achado.dados)"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "script",
+    "arquivo": "scripts/guarda.mjs",
+    "caso": "apagou um save de versão mais nova",
+    "desfazer": [
+      {
+        "arquivo": "scripts/guarda.mjs",
+        "de": "if (['versao-nova', 'bloqueado'].includes(this.estado)) return",
+        "para": "if (this.estado === 'bloqueado') return"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "derrapando a 90 km/h, g de lado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "  if (c.vx > 0) arquear(c, desvio, p, dt);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "gás e volante no fundo pela tecla soltaram a traseira sem o freio de mão",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "gas *= 1 - p.corte *",
+        "para": "gas *= 1 - 0 *"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "com arco em 3, derrapar deveria render 5%",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "if (!mao && Math.abs(deriva(c, p)) < 12) gas",
+        "para": "if (true) gas"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "segurar o freio não deu ré",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "Math.sign(c.vx) || Math.sign(e.gas) || 1",
+        "para": "Math.sign(c.vx) || 1"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "rodando de costas a 25 m/s, o freio virou ré em vez de frear",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "freio > 0 && Math.hypot(c.vx, c.vz) < 1) c.marcha",
+        "para": "freio > 0 && c.vx < 0.6) c.marcha"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "empurrar() não desfaz noMundo()",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "c.vz = Math.cos(c.ang) * mz - Math.sin(c.ang) * mx;",
+        "para": "c.vz = Math.cos(c.ang) * mz + Math.sin(c.ang) * mx;"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "parte da aderência que o carro entrega na curva",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "direcao < 1.01; direcao += 0.1",
+        "para": "direcao < 0.25; direcao += 0.1"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/batida.mjs",
+    "caso": "o carro deveria se endireitar e seguir",
+    "desfazer": [
+      {
+        "arquivo": "scripts/batida.mjs",
+        "de": " k.c.giro += (f * braco(k, ux, uz)) / k.p.inercia;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/batida.mjs",
+    "caso": "o empurrão não foi dividido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/batida.mjs",
+        "de": "k.vx += (ux * f) / k.p.massa;",
+        "para": "k.vx += (ux * f) / 1200;"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/batida.mjs",
+    "caso": "criou energia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/batida.mjs",
+        "de": "(1 + volta) * contra",
+        "para": "(3 + volta) * contra"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/batida.mjs",
+    "caso": "bater mais de frente deveria custar mais",
+    "desfazer": [
+      {
+        "arquivo": "scripts/batida.mjs",
+        "de": "  bater(nx, nz, j);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "o rival saiu da pista",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "entrega = curvaMaxima(p) / p.aderencia",
+        "para": "entrega = 1"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "mais habilidade deveria dar volta mais rápida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "2 * freia * g[i] * Math.sqrt(1 - usa * usa) * pista.trecho",
+        "para": "1e9"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "a projeção pulou de trecho no cruzamento",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "  for (;;) { const f = (i + 1) % n,",
+        "para": "  i = pista.x.reduce((m, _, j) => (longe(j) < longe(m) ? j : m), 0);\n  for (;;) { const f = (i + 1) % n,"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "derrapar não compensa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "Math.abs(Math.sin(desvio)) - 0.1)",
+        "para": "Math.abs(Math.sin(desvio)) - 0.3)"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "trecho de neve",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "9.81 * aderenciaDe(piso, p)",
+        "para": "9.81 * p.aderencia"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "derrapou sem querer em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "gas *= 1 - p.corte *",
+        "para": "gas *= 1 - 0 *"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "de ré, a distância deveria diminuir",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "c.andou += giroCurto(((p.s - c.s) / pista.total) * 2 * Math.PI)",
+        "para": "c.andou += Math.abs(giroCurto(((p.s - c.s) / pista.total) * 2 * Math.PI))"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "o carro atravessou o muro ou virou NaN",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "+ fora - Math.abs(p.lado) };",
+        "para": "+ fora - p.lado };"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "a linha ideal não ganhou do meio da pista",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "lado[i] = limitar(lado[i] + (quer - lado[i]) * 0.5, cabe);",
+        "para": "lado[i] = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "os pontos não estão a 2 m um do outro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "f = (i * trecho - ate[j]) / (ate[j + 1] - ate[j]);",
+        "para": "f = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "conferir() não achou a curva fechada demais ou o cruzamento",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "if (perto < 0) avisos",
+        "para": "if (false) avisos"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "o relatório da pista saiu errado, ou não leu o arco",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "if (v !== undefined && k in p) p[k] = Number(v);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/volante.mjs",
+    "caso": "um toque de 0,1 s na tecla, a 150 km/h, deveria virar pouco",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volante.mjs",
+        "de": "limitar(quer - this.tecla, (",
+        "para": "limitar(quer - this.tecla, 60 * ("
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/volante.mjs",
+    "caso": "meio analógico deveria virar 38%",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volante.mjs",
+        "de": "curva(e.vetor[0], 1.4)",
+        "para": "e.vetor[0]"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/volante.mjs",
+    "caso": "o centro não acompanhou o dedo que passou do fim",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volante.mjs",
+        "de": "if (Math.abs(x) > 1) alavanca.x",
+        "para": "if (false) alavanca.x"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/volante.mjs",
+    "caso": "o dedo que encostou de novo herdou o volante virado do toque de antes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volante.mjs",
+        "de": "`) this.dedo = 0; });",
+        "para": "`) this.dedo += 0; });"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/volante.mjs",
+    "caso": "o gatilho pela metade virou gás total ou nada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volante.mjs",
+        "de": "g.buttons[n].value",
+        "para": "Number(g.buttons[n].pressed)"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/volante.mjs",
+    "caso": "com o volante preso, o carro não chegou ao muro",
+    "desfazer": [
+      {
+        "arquivo": "assets/laco.mjs",
+        "de": "  faisca(baterNoMuro(c, parede(pista, c)));",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "g de lado sem o arco e",
+    "desfazer": [
+      {
+        "arquivo": "demo/ajuste_de_carro.gd",
+        "de": "\t\t_arquear(c, desvio, dt)",
+        "para": "\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "g na curva; no carro.mjs, 0,97",
+    "desfazer": [
+      {
+        "arquivo": "demo/ajuste_de_carro.gd",
+        "de": "xf, lim_f) * firmeza_frente",
+        "para": "xf, lim_f)"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "direto no modelo e",
+    "desfazer": [
+      {
+        "arquivo": "demo/ajuste_de_carro.gd",
+        "de": "gas *= 1.0 - corte *",
+        "para": "gas *= 1.0 - 0.0 *"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "segurar o freio não deu ré",
+    "desfazer": [
+      {
+        "arquivo": "demo/ajuste_de_carro.gd",
+        "de": "c.marcha = -1 #",
+        "para": "pass #"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "° do muro e a ",
+    "desfazer": [
+      {
+        "arquivo": "demo/carro.gd",
+        "de": "if absf(toque.get_normal(k).y) < 0.5:",
+        "para": "if true:"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "batida na traseira de um carro com o dobro da massa",
+    "desfazer": [
+      {
+        "arquivo": "demo/carro.gd",
+        "de": "outro._empurrar(null, onde, u, -j)",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a força da batida a ",
+    "desfazer": [
+      {
+        "arquivo": "demo/carro.gd",
+        "de": "\tvelocity = antes + Vector3.UP * velocity.y",
+        "para": "\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tecla deveria encher o volante em 0,24 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/carro.gd",
+        "de": "(4.2 if ",
+        "para": "(400.0 if "
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "meio analógico deveria virar 38",
+    "desfazer": [
+      {
+        "arquivo": "demo/carro.gd",
+        "de": "absf(eixo) ** 1.4",
+        "para": "absf(eixo)"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/comecar.mjs",
+    "caso": "x e y da tela não dizem onde a vista está",
+    "desfazer": [
+      {
+        "arquivo": "assets/web-2d/src/tela.js",
+        "de": "this.x = ex / this.zoom;",
+        "para": "this.x = x;"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/comecar.mjs",
+    "caso": "só a altura mudou, e a tela não se refez",
+    "desfazer": [
+      {
+        "arquivo": "assets/web-2d/src/tela.js",
+        "de": "if (canvas.width !== l || canvas.height !== a)",
+        "para": "if (canvas.width !== l)"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/comecar.mjs",
+    "caso": "o tamanho sai quebrado, o navegador corta, e o canvas se refaz em todo quadro",
+    "desfazer": [
+      {
+        "arquivo": "assets/web-2d/src/tela.js",
+        "de": "Math.round(canvas.clientHeight * escala)",
+        "para": "canvas.clientHeight * escala"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/comecar.mjs",
+    "caso": "a vista não cai em pixel inteiro, e o cenário treme",
+    "desfazer": [
+      {
+        "arquivo": "assets/web-2d/src/tela.js",
+        "de": "const ex = Math.round(eixo(x, this.l, mundo.l) * this.zoom)",
+        "para": "const ex = eixo(x, this.l, mundo.l) * this.zoom"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a pausa do placar e o menu ficam por cima da faixa de toque",
+    "desfazer": [
+      {
+        "arquivo": "assets/web-2d/estilo.css",
+        "de": "section { position: fixed; inset: 0; z-index: 1;",
+        "para": "section { position: fixed; inset: 0;"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a pausa do placar e o menu ficam por cima da faixa de toque",
+    "desfazer": [
+      {
+        "arquivo": "assets/web-2d/estilo.css",
+        "de": "#placar { position: fixed; z-index: 1;",
+        "para": "#placar { position: fixed;"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o erro de um anúncio não para o jogo",
+    "desfazer": [
+      {
+        "arquivo": "assets/web-2d/src/principal.js",
+        "de": "if (!erro.filename.startsWith(new URL('.', document.baseURI).href)) return;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "o inimigo não fez o que anunciou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "const { e } = this, acao = e.intencao;",
+        "para": "const { e } = this, acao = [this.dados.inimigos[e.inimigo].plano[e.turno % 3]].flat()[0];"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "fraco não baixou o número do ícone",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "if (de[nome] > 0) por = Math.floor((por * forca) / 100);",
+        "para": "if (de[nome] > 0 && !this.mudo) por = Math.floor((por * forca) / 100);"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "o golpe que mata escondeu os seguintes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "    d.e.heroi.vida += 9999; // senão, o golpe que mata esconderia os seguintes\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "o plano saiu da ordem, ou não sorteou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "opcoes[opcoes.length > 1 ? this.sortear() % opcoes.length : 0]",
+        "para": "opcoes[0]"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "anuncio() ou prever() mexeu na luta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "new Duelo(this.dados, structuredClone(this.e)); d.mudo",
+        "para": "new Duelo(this.dados, { ...this.e, heroi: { ...this.e.heroi }, monstro: { ...this.e.monstro } }); d.mudo"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "atordoado, deveria perder a vez",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "if (acao) this.efeitos(this.dados.acoes[acao]",
+        "para": "this.efeitos(this.dados.acoes[acao || 'mordida']"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "exposto acaba no fim do turno do herói",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "    d.passar();\n    const perde",
+        "para": "    d.vezDoMonstro();\n    const perde"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "a carta que compra comprou ela mesma",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "    this.efeitos(carta, 'heroi', 'monstro');\n    e[carta.exila ? 'exilio' : 'descarte'].push(n);",
+        "para": "    e[carta.exila ? 'exilio' : 'descarte'].push(n);\n    if (carta.custo === 0) e.compra.push(n);\n    this.efeitos(carta, 'heroi', 'monstro');"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "a tela pulou para o fim da jogada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "      this.visto = fato.e;\n",
+        "para": "      this.visto = this.duelo.e;\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "a vida que sobrou da luta anterior não entrou nesta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "heroi: corpo(dados.heroi.vida, vida)",
+        "para": "heroi: corpo(dados.heroi.vida, dados.heroi.vida)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "a mesma luta no motor grande deu outro estado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "if (dano) dores.push(dano);",
+        "para": "if (dano) dores.push(dano + 1);"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "os dados errados passaram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "diz(inteiro(d.acoes[c]?.custo), 'baralho'",
+        "para": "diz(d.acoes[c], 'baralho'"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "o ícone deveria dizer 4, e a perda, 1",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "  for (const x of m.inimigos(u)) { x.bloqueio = 0; x.vida += 9999; }",
+        "para": "  for (const x of m.inimigos(u)) { x.vida += 9999; }"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "o golpe que mata deveria mostrar o número inteiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "  for (const x of m.inimigos(u)) { x.bloqueio = 0; x.vida += 9999; }",
+        "para": "  for (const x of m.inimigos(u)) { x.bloqueio = 0; }"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "o alvo caiu, e a jogada não foi para o outro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "      for (const u of m.vivos) if (u.intencao && u.contra === em)",
+        "para": "      for (const u of []) if (u.intencao && u.contra === em)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a máquina não fez o que o inimigo anunciou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "  if (dito) return dito; // quem mostrou a intenção faz o que mostrou\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "que não é o aliado mais ferido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "reduce((a, b) => (falta(b) > falta(a) ? b : a)).id",
+        "para": "reduce((a) => a).id"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "atordoado, deveria perder a vez",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "  return this.validar(cmd) ? { tipo: 'passar', quem } : cmd;",
+        "para": "  return cmd;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "plano com mapa passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "diz(lista(t.plano).length && !mapa,",
+        "para": "diz(lista(t.plano).length,"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o ícone deveria dizer 4, e a perda, 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\t\ty.bloqueio = 0\n\t\ty.vida += 9999\n",
+        "para": "\t\ty.vida += 9999\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o golpe que mata deveria mostrar o número inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\t\ty.vida += 9999\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o alvo caiu, e a jogada não foi para o outro",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\t\t\t\tmudar(u, \"contra\", mirar(u))\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a máquina não fez o que o inimigo anunciou",
+    "desfazer": [
+      {
+        "arquivo": "demo/maquina.gd",
+        "de": "\tif dito: # quem mostrou",
+        "para": "\tif dito and false: # quem mostrou"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a cura não vai para o aliado mais ferido",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "return b if falta.call(b) > falta.call(a) else a).id",
+        "para": "return a).id"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "atordoado, deveria perder a vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\treturn cmd if validar(cmd) == \"\" else {\"tipo\": \"passar\", \"quem\": quem}",
+        "para": "\treturn cmd"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o inimigo não fez o que anunciou",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo.gd",
+        "de": "\td.e.heroi.vida += 9999 # senão, o golpe que mata esconderia os seguintes\n\td.passar()\n",
+        "para": "\td.e.heroi.vida += 9999\n\td.vez_do_monstro()\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mesma luta de cartas saiu diferente da versão web",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo.gd",
+        "de": "\te.plano += 1\n",
+        "para": "\te.plano += 2\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "fraco não mudou o número do ícone na tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo_na_tela.gd",
+        "de": "\tintencao.text = dizer(agora.anuncio())\n",
+        "para": "\tif intencao.text == \"\":\n\t\tintencao.text = dizer(agora.anuncio())\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela pulou para o fim da jogada",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo_na_tela.gd",
+        "de": "\t\tvisto = fato.e\n",
+        "para": "\t\tvisto = duelo.e\n"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "ou aceitou clique no meio dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo_na_tela.gd",
+        "de": "\tif duelo and not ocupada():\n\t\tduelo.jogar(n)",
+        "para": "\tif duelo:\n\t\tduelo.jogar(n)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela não avisou o fim da luta",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo_na_tela.gd",
+        "de": "\t\tacabou.emit(quem)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "dá aviso no editor",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo.gd",
+        "de": "\t@warning_ignore(\"integer_division\") # o dano é inteiro, arredondado para baixo\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "o ícone deveria dizer 4, e a perda, 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaIntencao.cs",
+        "de": "x.numeros[(int)Campo.Bloqueio] = 0; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "o golpe que mata deveria mostrar o número inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaIntencao.cs",
+        "de": "x.numeros[(int)Campo.Vida] += 9999; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "o alvo caiu, e a jogada não foi para o outro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": " Anunciar(u, u.intencao); // quem mirava",
+        "para": " { } // quem mirava"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a máquina não fez o que o inimigo anunciou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Adversario.cs",
+        "de": "=> mesa.Anunciado() ?? new Adversario",
+        "para": "=> new Adversario"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a cura não vai para o aliado mais ferido",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaIntencao.cs",
+        "de": "Falta(b) > Falta(a) ? b : a).id",
+        "para": "a).id"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "não soube da intenção",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/FilaDaTela.cs",
+        "de": "        foreach (var (id, nova) in f.intencoes) Visto[id].intencao = nova;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "desfazer não devolveu o estado de antes",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "            else if (um[i].intencao is Intencao era) um[i].b.intencao = era;\n",
+        "para": "            else if (um[i].intencao is Intencao) { }\n"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "levou para",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "y = s('baixo') - s('cima')",
+        "para": "y = s('baixo') + s('cima')"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "subir e ir para a direita deu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "return [x / (m || 1), y / (m || 1)];",
+        "para": "return [x, y];"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "não trocou os ícones para os do controle",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "if (this.vetor[0] || this.vetor[1])",
+        "para": "if (this.vetor[0])"
       }
     ]
   }

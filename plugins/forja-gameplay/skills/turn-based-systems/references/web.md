@@ -1,8 +1,10 @@
 # Turn-based systems na web
 
-**Prova:** executado em Node, em `scripts/turnos.mjs --teste`: 3.600 comandos sorteados em quatro jogos, com desfazer, refazer, salvar e repetir; grade comparada com a força bruta em 90 mapas; prévia comparada com 10 mil sorteios.
+**Prova:** executado em Node, em `scripts/turnos.mjs --teste`: 4.500 comandos sorteados em cinco jogos, com desfazer, refazer, salvar e repetir; grade comparada com a força bruta em 90 mapas; prévia comparada com 10 mil sorteios.
 
 Copie [scripts/turnos.mjs](../scripts/turnos.mjs): um arquivo, sem dependência, igual no navegador e no servidor. Ele exporta `Partida`, `Mesa`, `Grade`, `FilaDaTela`, `Gravacao`, `pensar`, `conferirDados` e `EXEMPLOS`, com um jogo de cada tipo para partir dele.
+
+**Cartas contra um inimigo só?** Não precisa deste motor: abra [cartas-contra-um.md](cartas-contra-um.md).
 
 ## Ligar na tela
 
@@ -56,6 +58,7 @@ Desenhe `p.fila.visto`, e nunca `p.mesa.e`: a mesa já está no fim da jogada. D
 | jogar a carta que muda outra | `{ tipo: 'agir', quem, carta: 4, alvo: '', outra: 7 }` |
 | acelerar e pular | `p.fila.velocidade = 3`, e divida a duração da animação por ele; `p.fila.pular()`, e ponha cada boneco no lugar de `visto` |
 | barra de ordem | `mesa.ordem(8)` |
+| ícone da intenção, com a fila vazia | `mesa.anuncio('m1')` → `{ acao, alvo, bruto: { h1: { min, max, ... } }, previsto }`. `bruto` é o número do ícone; `previsto`, a vida que sai mesmo. Durante a animação, só o nome: `p.fila.visto.m1.intencao` |
 | botões da reação | `mesa.e.espera.opcoes`, e responda com `{ tipo: 'responder', quem, reacao }` (`''` recusa) |
 | salvar | `p.gravacao.salvar()`, que devolve um texto em JSON |
 | abrir | `p.gravacao = Gravacao.abrir(dados, texto)`, e depois `p.fila.igualar(p.mesa.e)` |
@@ -179,6 +182,46 @@ acerto(a, t, { chance }) {
   }
   return { chance: Math.max(0, chance - (this.grade?.cobertura[t.em] ?? 0)), por };
 }
+```
+
+## A intenção do inimigo
+
+Dê um `plano` ao tipo do inimigo. `pensar()` já devolve a jogada anunciada, então a `Partida` não muda:
+
+```js scripts/turnos.mjs#intencao
+/** O inimigo que tem "plano" escolhe a próxima jogada no fim da vez dele e guarda a ação e o alvo. O número nunca é guardado: ele sai de anuncio(), com o jogo de agora. */
+EFEITOS.planejar = (m, { quem }) => {
+  const u = m.vivo(quem), { plano } = u ? m.tipo(u) : {};
+  if (!plano) return;
+  const opcoes = [plano[u.plano % plano.length]].flat(); // o plano roda em ordem; uma lista dentro dele é sorteio
+  m.mudar(u, 'plano', u.plano + 1);
+  m.mudar(u, 'intencao', opcoes[m.escolha(opcoes.map(() => 1))]);
+  m.mudar(u, 'contra', m.mirar(u));
+  m.fato('planejou', { quem, acao: u.intencao, alvo: u.contra });
+};
+/** Contra quem vai a jogada anunciada: um inimigo ao acaso, ou o aliado que perdeu mais vida. Se o alvo cai antes da hora, o efeito dano chama de novo. */
+Mesa.prototype.mirar = function (u) {
+  const quer = this.dados.acoes[u.intencao].alvo ?? 'inimigo', falta = (x) => this.tipo(x).vida - x.vida;
+  if (quer === 'aliado') return this.vivos.filter((x) => x.lado === u.lado).reduce((a, b) => (falta(b) > falta(a) ? b : a)).id;
+  const lista = quer === 'inimigo' ? this.inimigos(u) : [];
+  return lista.length ? lista[this.escolha(lista.map(() => 1))].id : '';
+};
+/** O comando de quem anunciou e está na vez; null se ninguém anunciou. Atordoado (m.mudar(u, 'intencao', '')) ou sem poder agir, passa a vez. */
+Mesa.prototype.anunciado = function (quem = this.e.vez[0]) {
+  const u = this.e.unidades[quem], cmd = { tipo: 'agir', quem, acao: u?.intencao, alvo: u?.contra };
+  if (this.e.fim || this.e.espera || !u || !this.tipo(u).plano) return null;
+  return this.validar(cmd) ? { tipo: 'passar', quem } : cmd;
+};
+/** Para desenhar em cima do inimigo: { acao, alvo, bruto, previsto }, os dois no formato de prever(). bruto.h1.max é o número do ícone; previsto.h1, a vida que sai mesmo, com o bloqueio de agora.
+ *  É a vez dele de verdade, jogada em uma cópia: fraco, bloqueio e veneno mudam o número sozinhos. Chame de novo a cada fato. */
+Mesa.prototype.anuncio = function (quem) {
+  const u = this.vivo(quem), m = new Mesa(this.dados, structuredClone(this.e));
+  if (this.e.fim || !u?.intencao) return null;
+  for (let n = 0; n < 99 && !m.e.fim && (m.e.espera || !m.e.vez.includes(quem)); n++) m.fazer(m.e.espera ? { tipo: 'responder', quem: m.e.espera.quem, reacao: '' } : { tipo: 'passar', quem: m.e.vez[0] }); // até a vez dele, com todos passando
+  const cmd = { tipo: 'agir', quem, acao: u.intencao, alvo: u.contra }, previsto = m.prever(cmd);
+  for (const x of m.inimigos(u)) { x.bloqueio = 0; x.vida += 9999; } // a vida que sobra é para o golpe que mata não esconder os seguintes
+  return { acao: u.intencao, alvo: u.contra, bruto: m.prever(cmd), previsto };
+};
 ```
 
 ## Um efeito novo

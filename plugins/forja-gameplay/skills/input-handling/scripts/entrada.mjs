@@ -115,10 +115,16 @@ function testar() {
   certo(entrada.seguradas.size === 0, 'soltar a tecla não a tirou das seguradas');
   tecla('keydown'); tecla('keyup'); certo(passos(20, 7) === 0, 'o aperto de 7 passos antes não pode valer');
   tecla('keydown'); tecla('keydown', 'KeyD'); janela.dispatchEvent(new Event('blur')); certo(entrada.seguradas.size === 0 && passos(5) === 0, 'perder o foco deixou tecla presa');
-  const atalho = Object.assign(new Event('keydown', { cancelable: true }), { code: 'KeyA', ctrlKey: true }); janela.dispatchEvent(atalho); certo(!atalho.defaultPrevented && !entrada.seguradas.size, 'o atalho Ctrl+A do navegador virou ação do jogo');
+  for (const com of ['ctrlKey', 'metaKey', 'altKey']) { const atalho = Object.assign(new Event('keydown', { cancelable: true }), { code: 'KeyA', [com]: true }); janela.dispatchEvent(atalho); certo(!atalho.defaultPrevented && !entrada.seguradas.size, `o atalho Ctrl+A do navegador virou ação do jogo (${com})`); }
   const perto = ([x, y], a, b) => Math.hypot(x - a, y - b) < 1e-9, ler = (...axes) => analogico({ axes });
   certo(perto(ler(0.12, 0), 0, 0) && perto(ler(0.6, 0), 0.5, 0) && perto(ler(0, -1), 0, -1), 'zona morta ou reescala errada');
   certo(Math.abs(Math.hypot(...ler(1, 1)) - 1) < 1e-9, 'a diagonal ficou mais rápida');
+  // Jogo visto de cima: as quatro direções, a diagonal no mesmo tamanho, e o analógico quando não há tecla.
+  const deCima = new Entrada(7, { acoes: { ...ACOES, ArrowUp: 'cima' } }).ligar(janela);
+  for (const [tecla2, x, y] of [['ArrowUp', 0, -1], ['ArrowDown', 0, 1], ['ArrowLeft', -1, 0], ['ArrowRight', 1, 0]]) { tecla('keydown', tecla2); certo(perto(deCima.direcao(), x, y), `${tecla2} levou para ${deCima.direcao()}`); tecla('keyup', tecla2); }
+  tecla('keydown', 'ArrowUp'); tecla('keydown', 'ArrowRight'); certo(perto(deCima.direcao(), Math.SQRT1_2, -Math.SQRT1_2), `subir e ir para a direita deu ${deCima.direcao()}`); tecla('keyup', 'ArrowUp'); tecla('keyup', 'ArrowRight');
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [null, { mapping: 'standard', buttons: [], axes: [0, -1] }] }, configurable: true }); deCima.lerControle();
+  certo(perto(deCima.direcao(), 0, -1) && deCima.aparelho === 'controle', 'o analógico para cima não moveu, ou não trocou os ícones para os do controle');
   console.log('ok: um aperto vale uma ação, toque curto não se perde, foco e diagonal conferidos');
 }
 const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre

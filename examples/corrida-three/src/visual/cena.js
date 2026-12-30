@@ -1,7 +1,7 @@
 // Junta o visual e lê a simulação. Nada aqui muda a corrida.
 import * as THREE from 'three';
 import { velocidade } from '../sim/carro.js';
-import { criarCeu, acompanharSombra, ajustarSombra } from './ceu.js';
+import { criarCeu, pintarCeu, acompanharSombra, ajustarSombra } from './ceu.js';
 import { criarPista, criarEspelho } from './pista.js';
 import { criarMundo } from './mundo.js';
 import { criarCarro, criarFantasma } from './carro.js';
@@ -34,6 +34,7 @@ export class Cena {
     const { x, y } = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.espelho = criarEspelho(this.scene, this.comuns, Math.round(x * q.espelho), Math.round(y * q.espelho)); this.espelho.getReflectionCamera(this.camera).layers.disable(1);
   }
+  repintar() { pintarCeu(this.renderer, this.scene); this.qualidade(this.nivel); }
   /** Avise quando o carro pular de lugar: câmera, borrão e fita recomeçam. */
   cortar() { this.cam = null; if (this.imagem.borrao) this.imagem.borrao.cortou = true; this.risco.zerar(); }
 
@@ -78,7 +79,7 @@ export class Cena {
       const a = eu.ang + Math.PI + orbita, { x, y } = this.renderer.getSize(new THREE.Vector2()), deitado = x > y; this.cam = null; camera.fov = deitado ? 50 : 66;
       camera.position.set(eu.x + Math.cos(a) * 5.4, 1.05, eu.z + Math.sin(a) * 5.4); camera.lookAt(eu.x, 0.95, eu.z); camera.setViewOffset(x, y, deitado ? -x * 0.21 : 0, deitado ? 0 : y * 0.02, x, y);
     } else {
-      const alvo = { x: eu.x, z: eu.z, ang: eu.ang, vx, vz }; if (camera.view?.enabled) camera.clearViewOffset();
+      const alvo = { x: eu.x, z: eu.z, ang: eu.ang, i: eu.i, vx, vz }; if (camera.view?.enabled) camera.clearViewOffset();
       this.cam ??= novaPerseguicao(alvo); perseguir(this.cam, alvo, dt); this.trauma = Math.max(0, this.trauma - 1.6 * dt);
       enquadrar(camera, this.cam, alvo, turbo, dt, this.calmo ? 0 : this.trauma ** 2 + 0.012 * Math.min(1, v / 60), this.tempo);
     }

@@ -8,7 +8,7 @@ public enum Campo { Em, Vida, Bloqueio, Energia, Passos, Reacao, Agiu, Demora, Q
 public enum Zona { Compra, Mao, Descarte, Exilio, Jogo } // Jogo: a carta que está sendo resolvida
 public enum Alvo { Inimigo, Aliado, Eu, Todos, Carta }  // Carta: outra carta da mão
 public enum Momento { Antes, Depois, Passo }
-public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guardar, FimDaVez, Golpe, Dano, Cura, Soma, Comprar, Anular, Empurrar, Parar, Baratear } // os sete primeiros são do motor. Efeito novo entra no fim: o Inspector grava o número
+public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guardar, FimDaVez, Golpe, Dano, Cura, Soma, Comprar, Anular, Empurrar, Parar, Baratear, Planejar } // os sete primeiros e Planejar são do motor. Efeito novo entra no fim: o Inspector grava o número
 
 /// O que o jogo tem, igual para todas as partidas. Ponha em um ScriptableObject e edite no Inspector. Um id não pode se repetir na lista dele.
 [Serializable] public sealed class DadosDeTurnos
@@ -37,7 +37,7 @@ public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guard
             Se(momento != null && a.alvo == Alvo.Carta, $"{onde}: reação não escolhe carta");
             foreach (EfeitoDeTurno x in a.faz ?? new EfeitoDeTurno[0])
             {
-                Se(x.tipo == TipoDeEfeito.Golpe ? x.chance < 1 || x.chance > 100 || x.max < x.min : x.tipo <= TipoDeEfeito.FimDaVez, $"{onde}: efeito {x.tipo} com chance {x.chance} e dano de {x.min} a {x.max}");
+                Se(x.tipo == TipoDeEfeito.Golpe ? x.chance < 1 || x.chance > 100 || x.max < x.min : x.tipo <= TipoDeEfeito.FimDaVez || x.tipo == TipoDeEfeito.Planejar, $"{onde}: efeito {x.tipo} com chance {x.chance} e dano de {x.min} a {x.max}");
                 Se(x.mais.Any(y => y.tipo <= TipoDeEfeito.Golpe), $"{onde}: 'mais' só aceita efeito simples");
                 foreach (EfeitoSimples y in x.mais.Prepend(x))
                 {
@@ -69,6 +69,12 @@ public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guard
             Se(t.reacoes.Length > 0 && t.reage < 1, $"tipo {t.id}: tem reações, e reage 0 não deixa usar nenhuma");
             foreach (string nome in t.acoes.Concat(t.baralho)) Se(acoes.All(a => a.id != nome), $"tipo {t.id}: a ação '{nome}' não existe");
             foreach (ReacaoDeTurno r in t.reacoes) Acao(r, $"reação {t.id}/{r.id}");
+            Se(t.plano.Length > 0 && temMapa, $"tipo {t.id}: plano é para jogo sem mapa");
+            foreach (PassoDoPlano p in t.plano)
+            {
+                Se(p.opcoes.Length == 0, $"tipo {t.id}: passo vazio no plano");
+                foreach (string nome in p.opcoes) Se(!t.acoes.Contains(nome) || acoes.Any(a => a.id == nome && (a.custo > t.energia || a.alvo == Alvo.Carta)), $"tipo {t.id}: a jogada '{nome}' do plano não está nas ações dele, custa mais que a energia ou pede uma carta");
+            }
         }
         foreach (LugarInicial u in unidades)
         {
@@ -80,7 +86,8 @@ public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guard
     }
 }
 [Serializable] public sealed class EstadoDeBoneco { public Campo campo; public int dano; public int forca = 100, sofre = 100; } // porcentagem do dano que o portador causa, e do que ele leva
-[Serializable] public sealed class TipoDeBoneco { public string id; public int vida, vel, energia, passos, mao, reage = 1; public string[] acoes = { }, baralho = { }; public ReacaoDeTurno[] reacoes = { }; } // reage: quantas reações por rodada
+[Serializable] public sealed class TipoDeBoneco { public string id; public int vida, vel, energia, passos, mao, reage = 1; public string[] acoes = { }, baralho = { }; public ReacaoDeTurno[] reacoes = { }; public PassoDoPlano[] plano = { }; } // reage: quantas reações por rodada. plano: o inimigo mostra o que vai fazer, nesta ordem, em roda
+[Serializable] public sealed class PassoDoPlano { public string[] opcoes = { }; } // mais de uma: sorteio. Repetir o nome aumenta a chance
 [Serializable] public class AcaoDeTurno { public string id; public Alvo alvo; public int custo, alcance = 99, tempo = 100; public bool visao, exila, encerra; public EfeitoDeTurno[] faz; } // encerra: quem usa não anda nem age mais nesta vez
 [Serializable] public sealed class ReacaoDeTurno : AcaoDeTurno { public Momento quando; public bool pergunta; }
 [Serializable] public class EfeitoSimples { public TipoDeEfeito tipo; public int n; public Campo campo; public bool emMim; } // emMim: cai em quem usou, e não no alvo

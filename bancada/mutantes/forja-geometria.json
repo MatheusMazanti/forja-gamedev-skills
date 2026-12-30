@@ -1656,5 +1656,148 @@
         "para": "if False:"
       }
     ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "nenhuma folha preta com a normal consertada",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "      normal = nonPerturbedNormal = normalize(vNormal); //",
+        "para": "      //"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "nenhuma folha preta com a normal consertada",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "normal.setXYZ(i, v.x, v.y * 0.8 + 0.4, v.z);",
+        "para": "normal.setXYZ(i, -v.x, -v.y, -v.z);"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "cópia girada cede para o mesmo lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "anda * mat3(copia) /",
+        "para": "anda /"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "a copa cede ao vento e o pé fica no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "vento[i] = cede(position.getY(i));",
+        "para": "vento[i] = 0.1;"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "a copa cede ao vento e o pé fica no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": ".45 * sin(onda)",
+        "para": "0."
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "as plantas são baratas",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "longe ? 4 : 13",
+        "para": "longe ? 13 : 13"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "nenhuma folha preta com a normal consertada",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "'#fff'; g.fillRect(0, 0, 256, 24);",
+        "para": "'#000'; g.fillRect(0, 0, 256, 24);"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "nenhuma folha preta com a normal consertada",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "\tif (!FRONT_FACING) { NORMAL = -NORMAL; } //",
+        "para": "\t//"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cópia girada cede para o mesmo lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "anda * mat3(MODEL_MATRIX) /",
+        "para": "anda /"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a copa cede ao vento e o pé fica no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "return 0.18 * pow(y / 5.0, 2.0)",
+        "para": "return 0.1"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "as plantas são baratas",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "4 if longe else 13",
+        "para": "13"
+      }
+    ]
   }
 ]

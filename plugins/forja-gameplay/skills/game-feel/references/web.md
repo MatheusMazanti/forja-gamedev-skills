@@ -11,7 +11,7 @@
  * Liga as peças, em 2D ou 3D. A unidade é a do seu jogo, metro ou pixel, e quem diz a escala é alturaDaTela.
  * alturaDaTela: quanto do mundo cabe na tela, de cima a baixo: 10 em metros, 540 em um Canvas de 540 px. O tremor vai até 3,5% dela.
  * camera: { position: { x, y }, rotation: { z } }, como a do three.js. No Canvas não existe câmera: deixe de fora e use a que volta daqui.
- * alvos: o que deforma, cada um com scale: { x, y } e mola: new Mola().
+ * alvos: o que deforma, cada um com scale: { x, y } e mola: new Mola(). A escala do primeiro quadro vira o repouso; se o jogo mudar o tamanho depois, mude alvo.repouso.
  * simular(dt): avança o jogo. moverBase(base, dt): leva a base, que é onde a câmera estaria sem tremor. Em câmera fixa, não passe.
  */
 export function criarImpacto({ camera = { position: { x: 0, y: 0 }, rotation: { z: 0 } }, alvos, simular, moverBase = () => {}, alturaDaTela = 10 }) {
@@ -27,7 +27,10 @@ export function criarImpacto({ camera = { position: { x: 0, y: 0 }, rotation: { 
     // Atribui, nunca +=: somado sobre si mesmo, o tremor empurra a câmera a cada golpe.
     camera.position.x = base.x + t.x; camera.position.y = base.y + t.y;
     camera.rotation.z = t.giro;
-    for (const { mola, scale } of alvos) { const m = mola.passo(dtReal); scale.x = scale.z = m.xz; scale.y = m.y; } // conserva o volume
+    for (const alvo of alvos) {
+      const { mola, scale } = alvo, m = mola.passo(dtReal), r = alvo.repouso ??= { x: scale.x, y: scale.y, z: scale.z ?? 1 }; // modelo que o jogo já reduziu a 0,01 continua com 0,01
+      scale.x = r.x * m.xz; scale.y = r.y * m.y; scale.z = r.z * m.xz; // conserva o volume
+    }
   }
   return { impacto, quadro, tremor, camera }; // tremor.forca é a opção do menu: 0 desliga, 1 é o normal
 }
@@ -86,4 +89,4 @@ Medido nessa tela: o golpe médio move o mundo 1 px, e o forte, 6 px. O pé do a
 
 ## three.js
 
-Passe a sua câmera e os seus objetos: `criarImpacto({ camera, alvos, simular, moverBase })`. Todo `Object3D` já tem `scale`; falta dar a cada alvo `mola = new Mola()`. A função move a câmera em x e y, como em jogo visto de lado. Em câmera que gira para seguir, use dois nós: o pai segue e aponta, e a câmera, filha dele, vai para `criarImpacto` sem `moverBase`. No three.js, comece com `camera.rotation.y = Math.PI`: o `lookAt` de um grupo aponta o +Z, e a câmera olha para −Z.
+Passe a sua câmera e os seus objetos: `criarImpacto({ camera, alvos, simular, moverBase })`. Todo `Object3D` já tem `scale`; falta dar a cada alvo `mola = new Mola()`. Ele deforma a partir da escala com que chegou, então modelo em 0,01 serve. A função move a câmera em x e y, como em jogo visto de lado. Em câmera que gira para seguir, use dois nós: o pai segue e aponta, e a câmera, filha dele, vai para `criarImpacto` sem `moverBase`. No three.js, comece com `camera.rotation.y = Math.PI`: o `lookAt` de um grupo aponta o +Z, e a câmera olha para −Z.

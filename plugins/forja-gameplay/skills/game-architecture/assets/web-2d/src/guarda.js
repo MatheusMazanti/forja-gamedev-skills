@@ -17,7 +17,7 @@ export class Guarda {
     const achado = ['versao-nova', 'pronto', 'bloqueado', 'corrompido', 'novo'].map((e) => lidos.find((l) => l.estado === e)).find(Boolean);
     this.visto = lidos[0].texto;
     this.estado = achado.estado;
-    if (achado.dados) this.dados = this.conferir(achado.dados);
+    if (achado.dados || achado.estado === 'novo') this.dados = this.conferir(achado.dados ?? {});   // novo: outra aba apagou o save, e esta não pode trazê-lo de volta
   }
   /** Muda os dados e grava. Devolve gravado, cheio, bloqueado ou versao-nova. Nos três últimos, a mudança só vale até fechar a página: avise. */
   mudar(fn) {
@@ -35,6 +35,15 @@ export class Guarda {
     }
     this.visto = novo; this.estado = 'pronto';
     return 'gravado';
+  }
+  /** Apaga o save e a cópia, e volta aos valores de quem começa. Só com removeItem na chave, a cópia traz o save de volta. Devolve apagado, bloqueado ou versao-nova, que não é apagado. */
+  apagar() {
+    this.ler();
+    if (this.estado !== 'versao-nova') this.dados = this.conferir({});
+    if (['versao-nova', 'bloqueado'].includes(this.estado)) return this.estado;
+    for (const chave of [`${this.chave}.bak`, this.chave]) this.caixa().removeItem(chave);   // a cópia primeiro: se a página fecha no meio, sobra o save de agora
+    this.ler();
+    return 'apagado';
   }
   abrir(chave) {
     let texto;

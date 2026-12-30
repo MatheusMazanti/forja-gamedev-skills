@@ -20,7 +20,7 @@ export function setup({ THREE, scene, camera, util }) {
   }
   camera.position.set(0, 1.5, 6.5);
   camera.lookAt(0, 0.35, -4);
-  return { chao, altura: (u, v) => util.fbm(u, v, 4, 5, 11) };
+  return { chao, luz, altura: (u, v) => util.fbm(u, v, 4, 5, 11) };
 }
 
 // trecho: pocas
@@ -44,6 +44,20 @@ export function mapaDePocas(THREE, altura, grao, n = 512) {
   return mapa;
 }
 // fim: pocas
+
+// trecho: agua-visivel
+/** Faz a água refletir mais do que a de verdade, para a poça ser vista também de perto. forca: a fração refletida de frente; a física é 0,04. */
+export function clarearAgua(material, forca = 0.2) {
+  const anterior = material.onBeforeCompile, chave = `${material.customProgramCacheKey()} água ${forca}`;
+  material.onBeforeCompile = (sh, renderer) => {
+    anterior.call(material, sh, renderer); // mantém o que outra técnica já injetou neste material
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      material.specularColor = material.specularColorBlended = mix(material.specularColor, vec3(${forca.toFixed(3)}), 1. - smoothstep(.1, .5, roughnessFactor)); // só onde o mapa diz água`);
+  };
+  material.customProgramCacheKey = () => chave; // sem isto, dois materiais diferentes dividem o mesmo shader
+  material.needsUpdate = true;
+}
+// fim: agua-visivel
 
 export function apply({ THREE, util }, { chao, altura }) {
   const { material } = chao, mapa = mapaDePocas(THREE, altura, (u, v) => util.ruido(u, v, 96));
@@ -87,7 +101,34 @@ export function measure(ctx, estado) {
   scene.environment = null; const semAmbiente = separa(); scene.environment = environment;
   camera.position.set(0, 12, -4); camera.rotation.set(-Math.PI / 2, 0, 0); const deCima = separa();
   camera.position.copy(onde); camera.quaternion.copy(giro); separa();
-  return { ...rente, semAmbiente, deCima, borda: estado.chao.material.roughnessMap && larguraDaBorda(estado) };
+  return { ...rente, semAmbiente, deCima, ...(estado.chao.material.roughnessMap ? pocaNoEntardecer(ctx, estado) : {}), borda: estado.chao.material.roughnessMap && larguraDaBorda(estado) };
+}
+
+// A mesma pista sob um céu de fim de tarde, claro no horizonte e escuro no alto. Primeiro, água e asfalto na pista inteira, com o olhar a 10°, 20° e 40° do chão, sem o sol na frente; depois, uma foto das poças.
+function pocaNoEntardecer({ THREE, scene, camera, renderer, util, width: w, height: h }, { chao, altura, luz }) {
+  const { material } = chao, sol = [0.55, 0.16, -0.8], guardado = [scene.background, scene.environment, material.map, material.roughnessMap, camera.position.clone(), camera.quaternion.clone(), luz.position.clone(), luz.color.getHex()];
+  const alvo = new THREE.WebGLRenderTarget(8, 8, { type: THREE.FloatType }), px = new Float32Array(256), fixo = [material.onBeforeCompile, material.customProgramCacheKey], voltar = () => { [material.onBeforeCompile, material.customProgramCacheKey] = fixo; material.needsUpdate = true; };
+  scene.background = scene.environment = util.ceuHDR({ direcao: sol, sol: 20, topo: [0.03, 0.055, 0.17], horizonte: [1.1, 0.5, 0.3], corSol: [1, 0.55, 0.27], chao: [0.12, 0.09, 0.09] }); luz.position.set(...sol).multiplyScalar(20); luz.color.set(0xffa860);
+  const cinza = (v) => util.textura(4, () => [v, v, v], { cor: true }), agua = [cinza(0.21), util.textura(4, () => [0, 0.06, 0])], seco = [cinza(0.27), util.textura(4, () => [0, 0.85, 0])]; // 0,21 é 0,6 de 0,27 em linear: o passo 4 da skill
+  const brilho = (mapas, graus) => {
+    [material.map, material.roughnessMap] = mapas; const g = graus * Math.PI / 180; camera.position.set(6.5, 2.2, -4); camera.lookAt(6.5 - Math.cos(g), 2.2 - Math.sin(g), -4 - 0.3 * Math.cos(g));
+    renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 3, 3, 2, 2, px); return 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2];
+  };
+  const r = { angulos: [10, 20, 40] }, curva = () => r.angulos.map((g) => brilho(agua, g) / brilho(seco, g)), secoAntes = brilho(seco, 40);
+  r.fisica = curva(); clarearAgua(material, 0.42); r.forte = curva(); voltar();
+  const altoDoCeu = (graus) => { const g = graus * Math.PI / 180; camera.position.set(6.5, 2.2, -4); camera.lookAt(6.5 - Math.cos(g), 2.2 + Math.sin(g), -4 - 0.3 * Math.cos(g)); renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 3, 3, 2, 2, px); return 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]; };
+  r.ceu = r.angulos.map(altoDoCeu);
+
+  material.roughnessMap = guardado[3]; material.map = util.textura(512, (u, v) => { const g = (0.2 + 0.1 * util.fbm(u, v, 6) + 0.07 * util.ruido(u, v, 128)) * (0.8 + 0.2 * Math.min(1, Math.max(0, (altura(u, v) - LIMITE) / BORDA))); return [g, g, g * 1.03]; }, { cor: true }); material.map.repeat.set(2, 4);
+  camera.position.set(0, 2.2, 6.5); camera.lookAt(-4, -0.4, -4); const p = document.createElement('canvas'), g = p.getContext('2d'); p.width = w * 2 + 4; p.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, p.width, h);
+  renderer.render(scene, camera); g.drawImage(renderer.domElement, 0, 0);
+  // trecho: uso-agua
+  clarearAgua(material, 0.2); // uma vez, depois de pôr o roughnessMap
+  // fim: uso-agua
+  renderer.render(scene, camera); g.drawImage(renderer.domElement, w + 4, 0); r.paineis = { 'poca-de-perto': p.toDataURL('image/jpeg', 0.85) };
+  r.clara = curva(); r.secoIgual = brilho(seco, 40) / secoAntes; voltar();
+  [scene.background, scene.environment, material.map, material.roughnessMap] = guardado; camera.position.copy(guardado[4]); camera.quaternion.copy(guardado[5]); camera.updateMatrixWorld(); luz.position.copy(guardado[6]); luz.color.setHex(guardado[7]); alvo.dispose();
+  return r;
 }
 
 // Contraste entre vizinhos na metade de baixo da imagem, onde está a pista.
@@ -106,6 +147,8 @@ export function check({ antes, depois, dif, pxAntes, pxDepois, width, height }) 
     { nome: 'rente ao chão a poça se destaca; de cima, quase não', ok: rente > 1.4 && Math.abs(depois.deCima - 1) < 0.15, detalhe: `poça ÷ seco: ${rente.toFixed(2)} rente, ${depois.deCima.toFixed(2)} de cima` },
     { nome: 'a borda da poça é curta', ok: depois.borda < 25, detalhe: `${depois.borda.toFixed(0)} cm entre a água e o seco` },
     { nome: 'sem environment map a poça escurece em vez de brilhar', ok: depois.semAmbiente < 0.6, detalhe: `poça ÷ seco: ${depois.semAmbiente.toFixed(2)} sem ele` },
+    { nome: 'ao entardecer, a poça de perto fica mais escura que o asfalto', ok: depois.fisica?.[2] < 0.9 && depois.fisica[0] > 2 && depois.ceu[0] > depois.ceu[2] * 2, detalhe: `poça ÷ seco com o olhar a 10°, 20° e 40° do chão: ${depois.fisica?.map((x) => x.toFixed(2)).join(', ')}; luz do céu nesses mesmos ângulos: ${depois.ceu?.map((x) => x.toFixed(2)).join(', ')}` },
+    { nome: 'com clarearAgua a poça se destaca também de perto, e o seco não muda', ok: depois.clara?.[2] > 1.5 && Math.abs(depois.secoIgual - 1) < 0.01, detalhe: `com 0,2: ${depois.clara?.map((x) => x.toFixed(2)).join(', ')}; com 0,42: ${depois.forte?.map((x) => x.toFixed(2)).join(', ')}` },
     { nome: 'só um mapa a mais', ok: depois.texturas - antes.texturas === 1, detalhe: `+${depois.texturas - antes.texturas} textura` },
     { nome: 'mesma geometria', ok: antes.triangulos === depois.triangulos },
   ];

@@ -4,7 +4,7 @@ const MARCHAS = [0, 13, 23, 34, 46, 80]; // m/s em que cada marcha termina
 export class Som {
   constructor() { Object.assign(this, { volumes: { geral: 1, musica: 1 }, marcha: 1, troca: -9 }); }
   ligar() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
     let ctx; try { ctx = this.ctx = new AudioContext({ latencyHint: 'interactive' }); } catch { return; }
     const ganho = (v, para) => { const g = new GainNode(ctx, { gain: v }); g.connect(para); return g; };
     const limite = new DynamicsCompressorNode(ctx, { threshold: -8, ratio: 12, attack: 0.003, release: 0.15 }); limite.connect(ctx.destination);

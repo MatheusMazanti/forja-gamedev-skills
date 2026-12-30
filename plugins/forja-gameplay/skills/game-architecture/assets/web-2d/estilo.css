@@ -2,8 +2,8 @@
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #0f1a2b; user-select: none; -webkit-user-select: none; }
 body { font: 600 clamp(16px, 3.2vmin, 28px) / 1.35 system-ui, sans-serif; color: #f2f5fa; }
 
-/* Uma tela por vez: quem manda é body[data-tela]. As margens respeitam o recorte do celular. */
-section { position: fixed; inset: 0; display: none; justify-items: center; align-content: safe center; gap: 0.7em; overflow-y: auto; text-align: center; background: #0f1a2bcc;
+/* Uma tela por vez: quem manda é body[data-tela]. As margens respeitam o recorte do celular. z-index: os botões de toque que você acrescentar ficam por baixo. */
+section { position: fixed; inset: 0; z-index: 1; display: none; justify-items: center; align-content: safe center; gap: 0.7em; overflow-y: auto; text-align: center; background: #0f1a2bcc;
   padding: max(1em, env(safe-area-inset-top)) max(1em, env(safe-area-inset-right)) max(1em, env(safe-area-inset-bottom)) max(1em, env(safe-area-inset-left)); }
 [data-tela="carregando"] #carregando, [data-tela="titulo"] #titulo, [data-tela="pausa"] #pausa, [data-tela="fim"] #fim { display: grid; }
 
@@ -12,7 +12,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 [role="switch"] { background: #35425c; color: #f2f5fa; }
 [role="switch"]::after { content: ": não"; } [role="switch"][aria-checked="true"]::after { content: ": sim"; }
 
-#placar { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right));
+#placar { position: fixed; z-index: 1; top: max(12px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right));
   display: flex; justify-content: space-between; align-items: center; font-size: 1.4em; pointer-events: none; }
 #placar button { min-width: 48px; background: #35425ccc; color: #f2f5fa; pointer-events: auto; }
 body:not([data-tela="jogo"]) #placar { display: none; }

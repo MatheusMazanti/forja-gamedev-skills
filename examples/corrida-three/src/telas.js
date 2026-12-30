@@ -40,7 +40,8 @@ export class Telas {
   }
   modo(m) {
     document.body.dataset.modo = m; for (const id of ['titulo', 'pausa', 'fim']) $(id).hidden = id !== m;
-    const f = document.querySelector('.folha:not([hidden])'); if (f) f.querySelector('.forte').focus({ preventScroll: true }); else document.activeElement?.blur();
+    document.activeElement?.blur(); clearTimeout(this.foco); // na chegada o foco demora: a pessoa ainda está apertando o botão de derrapar
+    this.foco = setTimeout(() => document.querySelector('.folha:not([hidden]) .forte')?.focus({ preventScroll: true }), m === 'fim' ? 900 : 0);
   }
   /** Direcional do controle ou setas: anda entre os botões da tela aberta. */
   focar(passo) {
@@ -73,6 +74,6 @@ export class Telas {
     const eu = e.carros[0], linha = (c) => [colocacao(e, c) + this.t('ord'), c.nome ?? this.t('voce'), c.chegou === null ? '–' : this.hora(c.chegou)].map((v) => `<td>${v}</td>`).join('');
     $('resultado').textContent = this.t(`fim${colocacao(e)}`);
     $('placar').innerHTML = [...e.carros].sort((a, b) => colocacao(e, a) - colocacao(e, b)).map((c) => `<tr class="${c === eu ? 'eu' : ''}">${linha(c)}</tr>`).join('');
-    $('suas').innerHTML = eu.voltas.map((v, i) => `${this.t('volta')} ${i + 1}: ${this.hora(v)}`).join(' · ') + (recorde ? `<br>${this.t('melhor')}: ${this.hora(recorde.tempo)}` : '');
+    $('suas').innerHTML = eu.voltas.map((v, i) => `<span>${this.t('volta')} ${i + 1}: ${this.hora(v)}</span>`).join(' · ') + (recorde ? `<br>${this.t('melhor')}: ${this.hora(recorde.tempo)}` : '');
   }
 }

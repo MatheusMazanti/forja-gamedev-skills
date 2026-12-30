@@ -28,9 +28,10 @@ Uma tela não emite mais que branco. O bloom simula o excesso espalhando luz em 
 2. **Meça o branco mais iluminado antes de escolher o threshold.** Renderize a cena inteira pintada de branco fosco e leia a maior luminância. O threshold fica uns 20% acima dela, e nunca abaixo de 1,0. Na demo, o sol leva o branco a 1,88, e o threshold fica em 2,26. Com 1,0, a parede branca ganharia um halo de até 230 níveis de 255. Não meça com os materiais originais: o reflexo do sol em uma esfera de metal polido levaria o threshold a 41, e o brilho dos letreiros cobriria a rua de névoa branca. Meça de novo quando a força do sol mudar.
 3. **Suba só o que emite, contando a cor.** O three.js compara luminância, e azul, roxo e vermelho puros têm pouca. Com a mesma intensidade 4 para todos, o letreiro roxo da demo fica em 0,89 e nunca brilha. Divida pela luminância da cor e fique perto de 1,2 vez o threshold: força a mais não acende melhor, só engorda o halo.
 4. **Clareie a cor quase pura antes de subir.** Azul puro pediria intensidade 38 na demo, e o halo leva a cor toda, não só a luminância: a rua inteira fica azul. Misture branco até a luminância da cor chegar a 0,35. São 30% de branco no azul puro e 17% no vermelho, e a intensidade cai para 7,8. O halo continua colorido.
-5. **Comece com pouca força e raio curto.** Raio alto soma as versões mais borradas e cobre a tela com névoa colorida.
-6. **Respeite a ordem:** cena HDR, bloom, tone mapping, conversão para sRGB, LUT. Bloom depois do tone mapping perde o que era mais forte.
-7. **Dê contexto.** Um letreiro convence mais quando pinta a parede ao lado. Uma luz pontual fraca ou uma mancha assada resolve.
+5. **Limite o valor máximo de cada material, antes de gravar no buffer.** O sol baixo refletido em verniz, metal ou água molhada passa de 10 mil, e o bloom de um ponto desses vira uma mancha branca: na demo, clareia 62% da tela, e 16% com o teto. Ponha o teto em 4 vezes o threshold. Fica acima de qualquer letreiro do passo 3, e o reflexo continua brilhando.
+6. **Comece com pouca força e raio curto.** Raio alto soma as versões mais borradas e cobre a tela com névoa colorida.
+7. **Respeite a ordem:** cena HDR, bloom, tone mapping, conversão para sRGB, LUT. Bloom depois do tone mapping perde o que era mais forte.
+8. **Dê contexto.** Um letreiro convence mais quando pinta a parede ao lado. Uma luz pontual fraca ou uma mancha assada resolve.
 
 ## Código
 
@@ -50,6 +51,7 @@ export function brancoMaisClaro({ THREE, renderer, scene, camera }) {
     if (!o.material) return;
     const { lightMap = null, lightMapIntensity = 1 } = [o.material].flat()[0];
     pintados.push([o, o.material]); o.material = new THREE.MeshStandardMaterial({ roughness: 1, lightMap, lightMapIntensity });
+    o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, 1.);'); }; // mede sem o teto de limitarBrilho
   });
   renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null);
   renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); alvo.dispose();
@@ -70,11 +72,29 @@ export function acender(m, limite) {
 }
 ```
 
-`brancoMaisClaro` só vê o que a câmera vê: aponte-a para a superfície mais ensolarada. A função troca todos os materiais por branco fosco e os devolve no fim; deles, só a luz assada em `lightMap` entra na conta. Como ela lê pixels da GPU e trava o quadro, chame ao carregar a fase e quando a luz mudar, nunca a cada quadro. Em `acender`, parta de uma cor com um canal em 255: quem dá a força é a intensidade, e cor escura receberia branco demais. Depois, o bloom, em que `letreiros` é a lista dos materiais emissivos:
+`brancoMaisClaro` só vê o que a câmera vê: aponte-a para a superfície mais ensolarada. A função troca todos os materiais por branco fosco e os devolve no fim; deles, só a luz assada em `lightMap` entra na conta. Como ela lê pixels da GPU e trava o quadro, chame ao carregar a fase e quando a luz mudar, nunca a cada quadro. Em `acender`, parta de uma cor com um canal em 255: quem dá a força é a intensidade, e cor escura receberia branco demais.
+
+O teto do passo 5, que vale para todos os materiais do three.js de uma vez:
+
+```js demo/demo.js#teto
+/** Teto de brilho em todo material do three.js, 4 vezes o threshold: acima de qualquer letreiro de acender(), abaixo do sol refletido em verniz, metal ou água, que passa de 10 mil. */
+export function limitarBrilho({ THREE, scene }, limite) {
+  const { ShaderChunk } = THREE, linha = `gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(${(4 * limite).toFixed(2)}));`;
+  ShaderChunk.opaque_fragment = `${ShaderChunk.opaque_fragment.split('// teto')[0]}// teto\n${linha}\n`; // entra antes de gravar no buffer; chamar de novo só troca o número
+  scene.traverse((o) => { for (const m of [o.material].flat()) m?.dispose(); }); // quem já foi desenhado guarda o shader antigo: assim ele compila de novo
+}
+```
+
+![O sol baixo refletido em um capô envernizado, sem e com o teto](demo/sol-no-verniz.jpg)
+
+Um teto só no passe do bloom não basta: valor acima de 65.504 já entra no buffer half float como infinito e sai na tela como um furo preto no meio do reflexo. O `ShaderMaterial` seu não passa por aqui; ponha a mesma linha no fim dele.
+
+Depois, o bloom, em que `letreiros` é a lista dos materiais emissivos:
 
 ```js demo/demo.js#uso
 const limite = limiteDoBloom(ctx);
 for (const m of letreiros) acender(m, limite);
+limitarBrilho(ctx, limite); // depois de medir, e outra vez se a força do sol mudar
 
 const composer = new EffectComposer(renderer); // alvos internos já são half float e guardam valores acima de 1
 composer.addPass(new RenderPass(scene, camera));
@@ -106,6 +126,7 @@ env.glow_intensity = 0.4
 - **O limite importa.** No teste, com sol de energia 2, o limite de 1,0 somou 0,53 de brilho em volta da parede branca. Com o cálculo acima, somou zero.
 - **Deixe `glow_bloom` em 0**, o padrão. Ele faz a tela inteira brilhar, e não só o que passou do limite: em 0,2, a parede ganhou 0,35.
 - **Azul puro não precisa de compensação.** O Godot compara o canal mais forte, e não a luminância. O glow cresce aos poucos, do limite até limite + `glow_hdr_scale` (2,0).
+- **O teto já vem ligado:** `glow_hdr_luminance_cap`, em 12. No teste, sem ele o sol refletido em um capô envernizado clareia 3,0% da tela no Forward+ e 2,4% no Mobile; com ele, 0,0% e 0,4%. Não o suba.
 - **No Mobile, ligue o HDR 2D** (`rendering/viewport/hdr_2d`). Sem ele, a imagem 3D é cortada em 2,0: o limite de 2,64 do teste fica fora de alcance, e nada brilha.
 
 Em jogo 2D, as quatro linhas são necessárias. Faltando uma, não há brilho nenhum, e nada avisa:
@@ -119,12 +140,13 @@ letreiro.modulate = Color(4, 4, 4)          # só o que passa de 1 brilha
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
-- **Unity URP:** HDR ligado no *URP Asset*, *Post Processing* ligado na câmera, *Bloom* no *Volume* com *Threshold* acima do branco mais iluminado. A cor de emissão precisa ser do tipo HDR.
+- **Unity URP:** HDR ligado no *URP Asset*, *Post Processing* ligado na câmera, *Bloom* no *Volume* com *Threshold* acima do branco mais iluminado. A cor de emissão precisa ser do tipo HDR. O teto é o campo *Clamp* do próprio *Bloom*.
 - **Unreal:** multiplique a cor em *Emissive Color* por 5 a 20. O bloom padrão tem *Threshold* −1, que inclui tudo. Para brilhar só o emissivo, suba até passar do branco mais iluminado.
 
 ## Verifique
 
-- Ponha uma parede branca sob o sol mais forte do jogo e apague os letreiros. Ligar e desligar o bloom não pode mudar nenhum pixel. A demo confere isso. Metal polido é a exceção: o reflexo do sol nele passa do limite e brilha, como deve.
+- Ponha uma parede branca sob o sol mais forte do jogo e apague os letreiros. Ligar e desligar o bloom não pode mudar nenhum pixel. A demo confere isso. Metal polido e verniz são a exceção: o reflexo do sol neles passa do limite e brilha, como deve, mas só até o teto do passo 5.
+- Ponha o carro ou a peça mais lustrosa contra o sol baixo e olhe o reflexo. Ele é um ponto claro com halo, e não uma mancha que esconde a peça.
 - Meça o chão longe dos letreiros. Na demo ele ganhou 0,02 de luz, contra 0,20 na faixa dos letreiros.
 - Repita com todos os letreiros em azul puro e olhe canal por canal: o azul pesa só 7% na luminância, e a média esconde a névoa. Na demo, o azul do alto da imagem sobe 39 de 255; sem o passo 4, subiria 98.
 - Desligue o bloom. O letreiro ainda deve parecer aceso. Se morrer, falta emissivo.
@@ -136,9 +158,10 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Parede, neve ou camisa branca com halo de dia:** o threshold ficou abaixo do branco iluminado. Volte ao passo 2. Baixar a força só esconde.
 - **Letreiros viram manchas brancas quando entra uma peça de metal:** o threshold foi medido com o reflexo do sol nela. Volte ao passo 2 e meça com tudo em branco fosco.
 - **Tela inteira esverdeada ou amarelada:** raio alto com um letreiro grande perto da câmera. Foi o que reprovou a primeira versão desta demo, com raio 0,6.
-- **Pixels piscando:** ponto especular minúsculo passa do limite em um quadro e não no outro. Suba a roughness mínima ou limite o valor máximo.
+- **Mancha branca no carro, no metal ou na poça com sol baixo:** faltou o teto do passo 5.
+- **Pixels piscando:** ponto especular minúsculo passa do limite em um quadro e não no outro. O teto do passo 5 tira a força do ponto; se ainda piscar, suba a roughness mínima.
 - **Flash forte repetido** é gatilho de epilepsia fotossensível. Veja `accessibility`.
 
 ## Skills vizinhas
 
-`tone-mapping` vem logo depois na cadeia. `planar-reflections` duplica o efeito no chão molhado. `particles` usa o mesmo princípio em faíscas.
+`tone-mapping` vem logo depois na cadeia. `clear-coat` é quem mais precisa do teto. `planar-reflections` duplica o efeito no chão molhado. `particles` usa o mesmo princípio em faíscas.

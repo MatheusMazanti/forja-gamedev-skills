@@ -32,6 +32,27 @@ float poca = 1. - smoothstep(.1, .5, texture2D(mascara, vUv2 * vec2(2., 4.)).g);
 // fim: mascara
 `;
 
+// trecho: camadas
+const NAO_REFLETE = 1, SO_NO_REFLEXO = 2; // camadas do three.js, de 0 a 31. Tudo nasce na 0
+/** Tira objetos da segunda passada e troca modelo pesado por leve só nela. fora: [particulas, ...]; trocas: [[pesado, leve], ...], os dois na cena. */
+export function pouparReflexo(poca, camera, { fora = [], trocas = [] }) {
+  const doReflexo = poca.getReflectionCamera(camera); // nasce cópia da câmera do jogo. Com outra câmera, chame de novo
+  camera.layers.enable(NAO_REFLETE); doReflexo.layers.disable(NAO_REFLETE); doReflexo.layers.enable(SO_NO_REFLEXO);
+  const marcar = (objeto, camada) => objeto.traverse((o) => { if (!o.isLight) o.layers.set(camada); }); // um por um: camada não passa do grupo para os filhos
+  for (const o of fora) marcar(o, NAO_REFLETE);
+  for (const [pesado, leve] of trocas) { marcar(pesado, NAO_REFLETE); marcar(leve, SO_NO_REFLEXO); }
+}
+// fim: camadas
+
+// trecho: forma
+/** No lugar de new THREE.PlaneGeometry(largura, comprimento): só as poças. contornos: uma lista de pontos [x, y] por poça, em metros a partir do meio da pista, com y para a frente. */
+export function geometriaDasPocas(THREE, contornos, largura, comprimento) {
+  const g = new THREE.ShapeGeometry(contornos.map((pontos) => new THREE.Shape(pontos.map(([x, y]) => new THREE.Vector2(x, y))))), { position: p, uv } = g.attributes;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / largura + 0.5, p.getY(i) / comprimento + 0.5); // o ShapeGeometry grava metros no uv, e o shader espera de 0 a 1, como no plano
+  return g;
+}
+// fim: forma
+
 /** 0 na poça e 1 no asfalto seco. */
 const seco = (util, u, v) => Math.min(1, Math.max(0, (util.fbm(u, v, 4, 5, 11) - 0.5) / 0.05));
 
@@ -114,9 +135,45 @@ export function measure({ THREE, scene, camera, renderer, width: w, height: h, u
   const media = desvios.reduce((a, b) => a + b) / desvios.length;
   r.ondulacao = 2 * Math.sqrt(desvios.reduce((a, d) => a + (d - media) ** 2, 0) / desvios.length); r.maiorOnda = Math.max(...desvios.map(Math.abs));
   pista.visible = true; posicao.dispose(); branca.dispose();
-  outros.forEach((o) => { o.visible = true; }); alvo.dispose();
+  outros.forEach((o) => { o.visible = true; });
+  camera.position.copy(guardado[3]); camera.quaternion.copy(guardado[4]); camera.updateMatrixWorld(); scene.background = guardado[2]; u.mascara.value = util.textura(4, () => 1);
+  Object.assign(r, medirForma({ THREE, scene, camera, renderer }, poca, ler), medirCamadas({ THREE, scene, camera, renderer }, poca, ler)); alvo.dispose();
   [u.mascara.value, u.ondas.value, scene.background] = guardado; camera.position.copy(guardado[3]); camera.quaternion.copy(guardado[4]); camera.updateMatrixWorld();
   return r;
+}
+
+const contar = (renderer, ler) => { renderer.info.reset(); const px = ler(); return [px, renderer.info.render.calls, renderer.info.render.triangles + renderer.info.render.points]; };
+
+/** Troca o plano por duas poças de contorno livre: dentro delas a imagem é a mesma do plano inteiro, fora não há reflexo, e com as duas fora da tela não há segunda passada. */
+function medirForma({ THREE, scene, camera, renderer }, poca, ler) {
+  const roda = (cx, cy, rx, ry) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 2 * Math.PI, k = 1 + 0.2 * Math.sin(a * 3); return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]; });
+  const contornos = [roda(-1.6, -8, 1.3, 1.8), roda(2, -5, 1.4, 1.2)], plano = poca.geometry, nasPocas = geometriaDasPocas(THREE, contornos, 12, 24);
+  const inteiro = ler(); poca.visible = false; const seca = ler(); poca.visible = true;
+  poca.geometry = nasPocas; const formas = ler(); let dentro = 0, igual = 0;
+  for (let i = 0; i < formas.length; i += 4) if (Math.abs(formas[i] - seca[i]) > 0.02) { dentro++; if (Math.abs(formas[i] - inteiro[i]) < 0.02) igual++; }
+  const lugar = camera.quaternion.clone(); camera.rotateY(Math.PI / 2); camera.updateMatrixWorld();
+  const [, semPocaNaTela] = contar(renderer, ler); poca.visible = false; const [, semReflexo] = contar(renderer, ler); poca.visible = true;
+  camera.quaternion.copy(lugar); camera.updateMatrixWorld(); poca.geometry = plano; nasPocas.dispose();
+  return { areaDasPocas: dentro / (formas.length / 4), igualAoPlano: igual / Math.max(1, dentro), passadasAMais: semPocaNaTela - semReflexo };
+}
+
+/** Uma nuvem de partículas e um troféu de 25 mil triângulos ao lado da pista. No reflexo, a nuvem some e o troféu vira uma caixa. */
+function medirCamadas({ THREE, scene, camera, renderer }, poca, ler) {
+  const M = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c) }), grupo = new THREE.Group(), pesado = new THREE.Mesh(new THREE.TorusKnotGeometry(0.4, 0.15, 400, 32), M([8, 0, 0])), leve = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M([0, 8, 0]));
+  grupo.add(pesado); grupo.position.set(2.4, 1.5, 1); leve.position.copy(grupo.position);
+  const gotas = new THREE.Points(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 4000 }, (_, i) => new THREE.Vector3(-2.6 + (i % 20) * 0.05, 0.8 + (i / 20 % 20 | 0) * 0.05, 1 + (i / 400 | 0) * 0.05))), new THREE.PointsMaterial({ color: new THREE.Color(0, 0, 8), size: 0.05 }));
+  const { layers } = camera, antes = layers.mask, vazio = ler(); leve.layers.set(2); scene.add(grupo, gotas, leve);
+  // Quanto de cada cor pura há acima e abaixo da linha em que o chão encontra os objetos.
+  const linha = Math.floor((new THREE.Vector3(0, 0, 1).project(camera).y + 1) / 2 * poca.getRenderTarget().height), cores = (px) => { const s = { cima: [0, 0, 0], baixo: [0, 0, 0] }, w = px.length / 4 / poca.getRenderTarget().height; for (let i = 0; i < px.length; i += 4) { const onde = i / 4 / w < linha ? s.baixo : s.cima; for (let k = 0; k < 3; k++) if (px[i + k] - vazio[i + k] > 0.3 && px[i + (k + 1) % 3] - vazio[i + (k + 1) % 3] < 0.3) onde[k]++; } return s; };
+  const [pxCaro, , caro] = contar(renderer, ler);
+  // trecho: uso-camadas
+  pouparReflexo(poca, camera, { fora: [gotas], trocas: [[grupo, leve]] });
+  // fim: uso-camadas
+  const [pxBarato, , barato] = contar(renderer, ler), cheio = cores(pxCaro), poupado = cores(pxBarato);
+  // Encurtar o far da câmera do reflexo parece a saída óbvia, e não faz nada: o Reflector o copia da câmera do jogo a cada quadro.
+  poca.getReflectionCamera(camera).far = 1; const [, , comFar] = contar(renderer, ler);
+  scene.remove(grupo, gotas, leve); layers.mask = antes; poca.getReflectionCamera(camera).layers.mask = antes; for (const o of [pesado, leve, gotas]) { o.geometry.dispose(); o.material.dispose(); }
+  return { custoCheio: caro, custoPoupado: barato, farNaoCorta: comFar === barato, corCheio: cheio, corPoupado: poupado };
 }
 
 export function check({ antes, depois, dif }) {
@@ -129,6 +186,11 @@ export function check({ antes, depois, dif }) {
     { nome: 'reflete pouco de cima e muito de raspão', ok: cima < 0.25 && raspao > 0.7, detalhe: `${(cima * 100).toFixed(0)}% a 70° do chão, ${(raspao * 100).toFixed(0)}% a 8°` },
     { nome: 'o reflexo sai com o brilho do resto da cena', ok: brilho > 0.85 && brilho < 1.1, detalhe: `na tela, de raspão, ${(brilho * 100).toFixed(0)}% do brilho do céu refletido` },
     { nome: 'a água distorce um pouco o reflexo, na pista toda', ok: depois.ondulacao > 0.005 && depois.maiorOnda < 0.02, detalhe: `desvio típico de ${(depois.ondulacao * 100).toFixed(1)}% da tela, no máximo ${(depois.maiorOnda * 100).toFixed(1)}%` },
+    { nome: 'poça de contorno livre reflete igual ao plano inteiro', ok: depois.igualAoPlano > 0.97 && depois.areaDasPocas > 0.01, detalhe: `${(depois.igualAoPlano * 100).toFixed(0)}% dos pixels iguais, em ${(depois.areaDasPocas * 100).toFixed(0)}% da tela` },
+    { nome: 'sem poça na tela, a cena não é desenhada de novo', ok: depois.passadasAMais === 0, detalhe: `${depois.passadasAMais} chamadas a mais` },
+    { nome: 'partículas e modelo pesado ficam fora da segunda passada', ok: depois.corPoupado?.baixo[0] === 0 && depois.corPoupado.baixo[2] === 0 && depois.corPoupado.cima[0] > 50 && depois.corPoupado.cima[2] > 50 && depois.corCheio.baixo[2] > 20, detalhe: `pixels refletidos do modelo, da caixa e das partículas: ${depois.corCheio?.baixo} → ${depois.corPoupado?.baixo}; na vista direta, ${depois.corPoupado?.cima}` },
+    { nome: 'o modelo leve aparece só no reflexo', ok: depois.corPoupado?.baixo[1] > 50 && depois.corPoupado.cima[1] === 0 && depois.custoPoupado < depois.custoCheio * 0.6, detalhe: `triângulos e pontos: ${depois.custoCheio} → ${depois.custoPoupado}` },
+    { nome: 'encurtar o far da câmera do reflexo não corta nada', ok: depois.farNaoCorta === true, detalhe: 'o Reflector copia o da câmera do jogo a cada quadro' },
     { nome: 'custo: a cena é desenhada duas vezes', ok: depois.chamadas >= antes.chamadas * 1.8, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
   ];
 }

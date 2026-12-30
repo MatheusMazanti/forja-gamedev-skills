@@ -1,6 +1,6 @@
 ---
 name: procedural-instancing
-description: Povoa ruas, florestas e fachadas com milhares de peças variadas em poucas chamadas de desenho, usando InstancedMesh ou MultiMesh e regras de distribuição. Use quando o cenário está vazio, há centenas de objetos iguais travando o jogo, ou quando pedirem "instancing", "MultiMesh", "espalhar árvores", "cidade cheia" ou "clonar".
+description: Povoa rua, floresta e campo com milhares de peças em poucas chamadas, com InstancedMesh ou MultiMesh, e faz árvore, arbusto e capim por código. Use quando o cenário está vazio, peças iguais travam o jogo, ou quando pedirem "instancing", "MultiMesh", "vegetação", "grama", "cidade cheia" ou "clonar".
 metadata:
   forja-origem: reel
   forja-fontes: hover
@@ -15,6 +15,7 @@ A GPU recebe a malha uma vez e uma lista de posições, e desenha todas as cópi
 
 - Repetição com variação: janelas, postes, árvores, pedras, letreiros, plateia.
 - O cenário parece vazio e detalhar à mão não cabe no prazo.
+- Falta árvore, arbusto ou capim, e não há modelo: [references/vegetacao.md](references/vegetacao.md) faz os três por código, com vento.
 
 **Não é esta skill:** poucas unidades de muitos formatos (`draw-call-batching`); decidir onde ficam ruas e salas (`procedural-generation`); árvores muito distantes (`billboard-impostors`).
 
@@ -68,6 +69,12 @@ export function moverPeca(lote, i, matriz) {
 
 A rua completa está em [demo/demo.js](demo/demo.js).
 
+### Vegetação por código, three.js e Godot (testado na demo)
+
+![Campo com árvores, arbustos e capim feitos por código](demo/vegetacao.jpg)
+
+Abra [references/vegetacao.md](references/vegetacao.md) para árvore de 204 triângulos, arbusto de 36 e tufo de capim de 9, com um material só, vento e a textura desenhada na hora.
+
 ### Godot 4 (testado em `demo/teste_render.gd`)
 
 ```gdscript demo/povoar.gd#povoar
@@ -109,6 +116,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Armadilhas
 
+- **Metade das folhas sai preta:** com `side: DoubleSide`, o three.js vira a normal no verso da carta, e o Godot faz o mesmo com `cull_disabled`. Em copa com normal para fora, a folha vista pelas costas fica no escuro. No three.js, ponha `normal = nonPerturbedNormal = normalize(vNormal);` depois de `#include <normal_fragment_begin>`, por `onBeforeCompile`; no Godot, `if (!FRONT_FACING) { NORMAL = -NORMAL; }`. O código completo está em [references/vegetacao.md](references/vegetacao.md).
 - **Peças somem ao virar a câmera:** elas mudaram de lugar depois do primeiro desenho, e a `boundingSphere` do lote ficou no lugar antigo. `moverPeca` refaz a conta.
 - **Peça espelhada sai do avesso:** escala negativa em uma instância mostra as faces de dentro, no Godot e no three.js. Instancie uma malha já espelhada.
 - **Colisão:** instância é só imagem. Crie corpos físicos apenas perto do jogador.

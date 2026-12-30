@@ -20,7 +20,7 @@ export class Guarda {
     const achado = ['versao-nova', 'pronto', 'bloqueado', 'corrompido', 'novo'].map((e) => lidos.find((l) => l.estado === e)).find(Boolean);
     this.visto = lidos[0].texto;
     this.estado = achado.estado;
-    if (achado.dados) this.dados = this.conferir(achado.dados);
+    if (achado.dados || achado.estado === 'novo') this.dados = this.conferir(achado.dados ?? {});   // novo: outra aba apagou o save, e esta não pode trazê-lo de volta
   }
   /** Muda os dados e grava. Devolve gravado, cheio, bloqueado ou versao-nova. Nos três últimos, a mudança só vale até fechar a página: avise. */
   mudar(fn) {
@@ -38,6 +38,15 @@ export class Guarda {
     }
     this.visto = novo; this.estado = 'pronto';
     return 'gravado';
+  }
+  /** Apaga o save e a cópia, e volta aos valores de quem começa. Só com removeItem na chave, a cópia traz o save de volta. Devolve apagado, bloqueado ou versao-nova, que não é apagado. */
+  apagar() {
+    this.ler();
+    if (this.estado !== 'versao-nova') this.dados = this.conferir({});
+    if (['versao-nova', 'bloqueado'].includes(this.estado)) return this.estado;
+    for (const chave of [`${this.chave}.bak`, this.chave]) this.caixa().removeItem(chave);   // a cópia primeiro: se a página fecha no meio, sobra o save de agora
+    this.ler();
+    return 'apagado';
   }
   abrir(chave) {
     let texto;
@@ -122,6 +131,13 @@ async function testar() {
   guardarRecorde(b, 900, avisar); a.mudar((d) => { d.musica = false; });
   certo.deepEqual(abrir(dividida).dados, { recorde: 900, musica: false, idioma: 'pt' }, 'uma aba apagou o recorde da outra');
 
+  // Apagar: nem a cópia, nem a outra aba, nem a página fechada no meio trazem o save antigo de volta.
+  certo.equal(a.apagar(), 'apagado'); certo.deepEqual([dividida.itens, a.dados.recorde, abrir(dividida).estado], [{}, 0, 'novo'], 'o save apagado voltou pela cópia');
+  b.mudar((d) => { d.idioma = 'en'; }); certo.equal(abrir(dividida).dados.recorde, 0, 'a outra aba trouxe de volta o save apagado');
+  const meio = caixaFalsa(), m = abrir(meio), tirar = meio.removeItem; for (const n of [10, 20]) guardarRecorde(m, n, avisar);
+  meio.removeItem = (k) => { tirar(k); throw new Error('a página fechou'); }; certo.throws(() => m.apagar()); certo.equal(abrir(meio).dados.recorde, 20, 'a página fechou no meio de apagar, e abriu o save antigo');
+  const doFuturo = caixaFalsa(Infinity, { jogo: texto(2, { recorde: 900 }) }); certo.deepEqual([abrir(doFuturo).apagar(), 'jogo' in doFuturo.itens], ['versao-nova', true], 'apagou um save de versão mais nova');
+
   // Sem dizer a caixa, ela é o localStorage da página.
   Object.defineProperty(globalThis, 'localStorage', { value: caixaFalsa(), configurable: true });
   new Guarda('jogo', 1, CAMPOS).mudar((d) => { d.recorde = 33; }); certo.equal(new Guarda('jogo', 1, CAMPOS).dados.recorde, 33, 'sem outra caixa, não usou o localStorage');
@@ -131,6 +147,7 @@ async function testar() {
     const preso = new Guarda('jogo', 1, CAMPOS, {}, semCaixa);
     certo.deepEqual([preso.estado, guardarRecorde(preso, 50, avisar), guardarRecorde(preso, 20, avisar)], ['bloqueado', 50, 50], 'com o armazenamento bloqueado, o recorde não valeu durante a visita');
     certo.deepEqual(avisos.splice(0), [MOTIVOS.bloqueado, MOTIVOS.bloqueado], 'não avisou que o armazenamento está bloqueado');
+    certo.deepEqual([preso.apagar(), preso.dados.recorde], ['bloqueado', 0], 'com o armazenamento bloqueado, apagar não voltou ao começo');
   }
 
   // Sem espaço: primeiro a cópia cede o lugar; se nem assim couber, o save anterior fica inteiro e o recorde vale na memória.

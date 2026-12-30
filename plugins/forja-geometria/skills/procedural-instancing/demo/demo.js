@@ -1,4 +1,6 @@
 // Uma rua. Antes: 24 prédios lisos, um mesh cada. Depois: a mesma rua com milhares de peças variadas em poucas chamadas.
+import * as vegetacao from './vegetacao.js'; // a parte de references/vegetacao.md
+
 export const meta = { titulo: 'Procedural instancing', legendaAntes: '24 caixas', legendaDepois: '3.000 peças, 4 chamadas' };
 
 // trecho: lote
@@ -90,7 +92,13 @@ function tamanhoDasPecas({ THREE, renderer }) {
   return r;
 }
 
-export const measure = (ctx, { pecas }) => ({ pecas, brilhoDepoisDeMover: brilhoDepoisDeMover(ctx), tamanhoDasPecas: tamanhoDasPecas(ctx) });
+/** As plantas não dependem do antes e do depois: medem uma vez. */
+function plantas(ctx, pecas) {
+  if (pecas <= 24) return {};
+  const { foto, ...v } = vegetacao.medir(ctx, criarLote); return { vegetacao: v, paineis: { vegetacao: foto } };
+}
+
+export const measure = (ctx, { pecas }) => ({ pecas, ...plantas(ctx, pecas), brilhoDepoisDeMover: brilhoDepoisDeMover(ctx), tamanhoDasPecas: tamanhoDasPecas(ctx) });
 export function check({ antes, depois, dif }) {
   return [
     { nome: 'milhares de peças a mais', ok: depois.pecas > 2500, detalhe: `${antes.pecas} → ${depois.pecas} peças` },
@@ -99,5 +107,6 @@ export function check({ antes, depois, dif }) {
     { nome: 'cada peça tem a sua cor', ok: depois.saturacao > 0.16, detalhe: `saturação ${antes.saturacao.toFixed(3)} → ${depois.saturacao.toFixed(3)}` },
     { nome: 'cada peça tem a sua escala e o seu giro', ok: Math.abs(depois.tamanhoDasPecas[0] - 200) < 15 && Math.abs(depois.tamanhoDasPecas[1] - 100) < 15, detalhe: `de lado ${depois.tamanhoDasPecas[0]} pixels, girada 90° ${depois.tamanhoDasPecas[1]}` },
     { nome: 'uma peça movida depois aparece no lugar novo', ok: depois.brilhoDepoisDeMover > 200, detalhe: `brilho ${depois.brilhoDepoisDeMover} de 255` },
+    ...vegetacao.conferir(depois),
   ];
 }

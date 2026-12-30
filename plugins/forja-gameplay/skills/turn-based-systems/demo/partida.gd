@@ -68,6 +68,7 @@ func pular() -> void: # o resultado é o mesmo, sem esperar
 		_arrumar()
 
 func _lugar(casa: int) -> Vector2:
+	@warning_ignore("integer_division") # a linha é a parte inteira
 	var c := Vector2i(casa % mesa.grade.largura, casa / mesa.grade.largura)
 	return camada.map_to_local(c) if camada else Vector2(c) * CASA
 

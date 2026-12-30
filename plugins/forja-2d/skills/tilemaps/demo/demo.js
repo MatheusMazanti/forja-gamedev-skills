@@ -75,14 +75,17 @@ export function measure(ctx, e) {
   for (let cx = 0; cx < 120; cx++) for (let cy = 7; cy < 30; cy++) if (e.mapa.solido(cx, cy)) { const topo = !e.mapa.solido(cx, cy - 1); m.topos += topo; m.capim += (cor(cx, cy) > 140) !== topo; }
   // Bloco quebrado, dentro de um pedaço e na divisa: aparece depois de mudou(), e só repinta quem precisa.
   const { mapa } = e;
+  // Chamado no meio do desenho do jogo, com outra transformação ligada: sai igual, e a transformação volta.
+  { const c = Object.assign(document.createElement('canvas'), { width: 320, height: 180 }), g = c.getContext('2d', { willReadFrequently: true }), certo = foto(novo(), 300, 200, 2); g.setTransform(3, 0, 0, 3, -50, -70); novo().desenhar(g, 300, 200, 2); const t = g.getTransform(); m.transforma = [dif(certo, g.getImageData(0, 0, 320, 180).data), t.a, t.e, t.f]; }
   m.quebrou = [[40, 20], [47, 16], [48, 15]].map(([x, y]) => {
     const p = novo(), cam = [x * 16 - 160, y * 16 - 90]; foto(p, ...cam, 1); mapa.trocar(x, y, '.');
     const velho = foto(p, ...cam, 1); p.mudou(x, y); const certo = foto(novo(), ...cam, 1), agora = foto(p, ...cam, 1); mapa.trocar(x, y, '#');
     return dif(velho, certo) > 0 && dif(agora, certo) === 0;
   });
   // A memória não cresce com o mapa, e outro zoom repinta na resolução dele.
-  const p = novo({ guardar: 6 }); for (let x = 0; x < 1600; x += 40) foto(p, x, 200, 1); m.guardados = p.prontos.size;
-  let pintou = 0; const apertado = new Pedacos(mapa, (...a) => { pintou++; e.pintar(...a); }, { lado: 4, guardar: 2 }); foto(apertado, 300, 200, 1); const primeira = pintou; foto(apertado, 300, 200, 1); m.repintou = [primeira > 0, pintou - primeira];
+  const p = novo({ memoria: 1.6 }), mb = (q) => [...q.prontos.values()].filter(Boolean).reduce((n, c) => n + c.width * c.height * 4 / 1e6, 0); for (let x = 0; x < 1600; x += 40) foto(p, x, 200, 1); m.guardados = [mb(p)];
+  const q = novo({ memoria: 20 }); for (let x = 0; x < 1600; x += 40) foto(q, x, 200, 4); m.guardados.push(mb(q));       // no zoom de um monitor 4K, cada pedaço pesa 16 vezes mais
+  let pintou = 0; const apertado = new Pedacos(mapa, (...a) => { pintou++; e.pintar(...a); }, { lado: 4, memoria: 0.02 }); foto(apertado, 300, 200, 1); const primeira = pintou; foto(apertado, 300, 200, 1); m.repintou = [primeira > 0, pintou - primeira];
   foto(p, 0, 200, 1); foto(p, 0, 200, 3); m.resolucao = Math.min(...[...p.prontos.values()].filter(Boolean).map((c) => c.width));
   const cores = (px) => { const c = new Set(); for (let i = 0; i < px.length; i += 4) c.add(px.slice(i, i + 4).join()); return c; }, pixel = novo({ liso: false });
   const originais = cores(foto(pixel, 0, 130, 1, 1920, 380)); m.cores = [originais.size, [...cores(foto(pixel, 0, 130, 2.37, 1920, 380))].filter((c) => !originais.has(c)).length];
@@ -96,7 +99,8 @@ export function check({ antes, depois: d }) {
     { nome: 'o desenho que passa da borda não é cortado na divisa', ok: d.divisa === 0, detalhe: `${d.divisa} pixels` },
     { nome: 'o capim nasce só onde há céu em cima', ok: d.topos === 120 && d.capim === 0, detalhe: `${d.topos} topos, ${d.capim} errados` },
     { nome: 'bloco que muda aparece depois de mudou()', ok: String(d.quebrou) === 'true,true,true', detalhe: String(d.quebrou) },
-    { nome: 'a memória para no limite de pedaços', ok: d.guardados === 6, detalhe: String(d.guardados) },
+    { nome: 'a memória para no limite pedido, em qualquer zoom', ok: d.guardados?.[0] > 1 && d.guardados[0] <= 1.6 && d.guardados[1] > 10 && d.guardados[1] <= 20, detalhe: `${d.guardados?.map((x) => x.toFixed(1)).join(' de 1,6 MB, e ')} de 20 MB` },
+    { nome: 'a transformação que o jogo estava usando não muda o desenho, e volta', ok: String(d.transforma) === '0,3,-50,-70', detalhe: String(d.transforma) },
     { nome: 'tela com mais pedaços que o limite não repinta a cada quadro', ok: String(d.repintou) === 'true,0', detalhe: `${d.repintou?.[1]} blocos` },
     { nome: 'outro zoom pinta de novo na resolução certa', ok: d.resolucao === 16 * 16 * 3, detalhe: `${d.resolucao} pixels de lado` },
     { nome: 'com liso: false, a pixel art não ganha cor nova', ok: d.cores?.[0] > 3 && d.cores[1] === 0, detalhe: `${d.cores?.[0]} cores, ${d.cores?.[1]} novas` },

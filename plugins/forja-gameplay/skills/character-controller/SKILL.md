@@ -46,6 +46,8 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 | Unity, 2D e 3D | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
 | Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 
+Os passos 9 e 10 têm código testado no Godot e na web. Nas outras engines, porte de [scripts/plataforma.mjs](scripts/plataforma.mjs).
+
 Em qualquer uma, a conta é a mesma, e o passo que mais falta é o 3:
 
 ```text

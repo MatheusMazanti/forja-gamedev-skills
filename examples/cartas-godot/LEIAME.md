@@ -18,7 +18,7 @@ godot --path .
 
 ## Jogar
 
-A cada turno você tem 3 de fôlego e 5 cartas. À esquerda do cordão está a deixa do bicho; na ponta direita, o verso que ele vai cantar, com o golpe. Carta com raios em volta está rimando agora. A mesma palavra não rima com ela mesma: facão com facão não vale.
+A cada turno você tem 3 de fôlego e 5 cartas. À esquerda do cordão está a deixa do bicho; na ponta direita, o verso que ele vai cantar, com o golpe. Carta com raios em volta está rimando agora. A mesma palavra não rima com ela mesma: facão com facão não vale. Quando o fôlego acaba, o botão de passar a vez fica amarelo.
 
 | | Ver a carta | Cantar | Passar a vez | Pausar |
 |---|---|---|---|---|
@@ -74,8 +74,8 @@ O primeiro joga 500 corridas com cada robô, com sementes de 1 a 500. Medido em 
 
 As faixas aceitas vêm de `difficulty-balance`. O médio segue a curva da skill: quase tudo no começo, 60 a 80% no meio, 40 a 60% no chefe, sem salto acima de 35 pontos. Com cinco lutas em sequência, isso dá de 20 a 50% da corrida. O simples precisa chegar à terceira luta em metade das vezes, e vencer de 5 a 25%: rimar sem olhar o bicho leva longe, e não até o fim. O bom vence de 90 a 100%: quem planeja o turno perde pela jogada, e não pela sorte.
 
-O teste confere também que nenhuma corrida trava ou passa de 40 turnos em uma luta, que toda cópia de carta está em uma pilha só, que o número da carta é o dano que ela faz, que salvar e abrir no meio dá a mesma corrida e que toda carta rima nos dois idiomas.
+O teste confere também que nenhuma corrida trava ou passa de 40 turnos em uma luta, que toda cópia de carta está em uma pilha só, que o número da carta é o dano que ela faz, que salvar e abrir no meio dá a mesma corrida, que um save com carta que saiu do jogo é recusado sem quebrar e que toda carta rima nos dois idiomas.
 
-O segundo joga uma corrida inteira com cliques, uma parte com o dedo em 844x390 e outra só com o controle, e grava as telas em `capturas/`.
+O segundo joga uma corrida inteira com cliques, uma parte com o dedo em 844x390 e outra só com o controle. Faz também o que se faz sem querer, e que não pode custar a corrida: dois cliques em passar a vez, abrir a pausa no golpe final, rolar com o dedo a lista de cartas para esquecer. As telas ficam em `capturas/`.
 
 O que nenhum teste diz: se é gostoso, se a música agrada e se quem nunca jogou cartas entende. Isso só gente jogando.

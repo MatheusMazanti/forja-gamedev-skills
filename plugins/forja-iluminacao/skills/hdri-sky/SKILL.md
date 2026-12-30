@@ -29,7 +29,7 @@ Um céu HDR guarda valores de luz acima de 1,0, então o sol da imagem é de fat
 3. **Alinhe a luz direcional.** O céu não projeta sombra nítida; a luz direcional projeta. Se as duas discordam, a sombra cai para o lado errado e o olho percebe. Ache o pixel mais claro e tire a média só da mancha em volta dele: na demo, usar só o pixel errou 2°, e a média errou 0,1°. Somar o céu inteiro também erra, porque um brilho na água ou uma nuvem clara puxa a média para longe do sol.
 4. **Ajuste a proporção** entre a luz do céu e a luz direcional. Uma sombra externa em dia claro tem de 1/5 a 1/10 da luz do sol.
 5. **Use tone mapping.** Sem ele, o céu HDR estoura.
-6. **Cuide do peso.** Um HDRI 2K em `.hdr` tem por volta de 6 MB. Para iluminar, 256 a 512 px bastam; a resolução alta só importa no fundo. Outra saída é gerar o céu por código, como na demo.
+6. **Cuide do peso.** Um HDRI 2K em `.hdr` tem por volta de 6 MB. Para iluminar, 256 a 512 px bastam; a resolução alta só importa no fundo. Outra saída é o céu por código, sem arquivo nenhum: a referência de cada engine traz a função pronta.
 
 ## Código
 
@@ -37,7 +37,7 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 
 | Sua engine | Abra | Prova |
 |---|---|---|
-| Navegador (three.js) | [references/web.md](references/web.md) | executado |
+| Navegador (three.js): céu por código e céu em arquivo | [references/web.md](references/web.md) | executado |
 | Godot | [references/godot.md](references/godot.md) | executado |
 | Unity, em URP: sol, céu, ambiente, sombra e tone mapping em um script só | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
 

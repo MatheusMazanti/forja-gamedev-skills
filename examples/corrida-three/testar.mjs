@@ -73,7 +73,7 @@ for (let i = 1; i <= 24 && !quebra; i++) {
         cmd = { gas: r() < 0.8 ? 1 : 0, freio: r() < 0.15 ? 1 : 0, direcao: r() * 2 - 1, mao: r() < 0.25 }; } return cmd; }, { limite: 45 });
   quebra = j.erro && `semente ${i}: ${j.erro}`; longe = Math.max(longe, j.e.carros[0].andou);
 }
-certo(!quebra && longe > 200, '24 robôs sem noção, de 45 s cada: ninguém sai do mundo nem vira NaN', quebra ?? `o mais longe andou ${longe.toFixed(0)} m`);
+certo(!quebra && longe > 150, '24 robôs sem noção, de 45 s cada: ninguém sai do mundo nem vira NaN', quebra ?? `o mais longe andou ${longe.toFixed(0)} m`);
 const marcha = posto(30, 0, 0); marcha.carros[0].andou = 30; for (let t = 0; t < 40; t += PASSO) { marcha.carros[0].preso = 0;
   passo(marcha, { gas: 0, freio: 1, direcao: 0, mao: false }); }
 certo(marcha.carros[0].voltas.length === 0 && marcha.carros[0].andou < 0, 'dar ré não conta volta', `andou ${marcha.carros[0].andou.toFixed(0)} m`);

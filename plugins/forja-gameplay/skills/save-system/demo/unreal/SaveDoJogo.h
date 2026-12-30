@@ -19,6 +19,7 @@ struct FSlotsDaEngine : public IDiscoDeSlots
     virtual bool Existe(const FString& Slot) const override;
     virtual bool Ler(const FString& Slot, TArray<uint8>& Bytes) const override;
     virtual bool Gravar(const FString& Slot, const TArray<uint8>& Bytes) override;
+    virtual bool Apagar(const FString& Slot) override;
 };
 
 /** Nasce com o jogo e atravessa as trocas de fase. Abre o save antes da primeira fase e grava sozinho. */
@@ -38,6 +39,9 @@ public:
     /** Grava já e espera terminar. Use em "Salvar e sair". Devolve false se o progresso não está no disco. */
     UFUNCTION(BlueprintCallable, Category = "Save") bool GravarAgora();
 
+    /** A corrida acabou, ou o jogador pediu para recomeçar. Devolve false se o save continua no disco. */
+    UFUNCTION(BlueprintCallable, Category = "Save") bool Apagar();
+
     /** O último aviso. A tela que nasce depois do save lê aqui o que perdeu. */
     UFUNCTION(BlueprintPure, Category = "Save") FText GetUltimoAviso() const { return UltimoAviso; }
 
@@ -46,6 +50,7 @@ public:
 
 private:
     void Abrir();
+    void Recomecar();
     bool Passo(float Dt);
     void IrParaOFundo();
     void Terminar(bool bGravou);

@@ -2,23 +2,35 @@
 export const meta = { titulo: 'Billboard impostors', legendaAntes: 'árvores 3D', legendaDepois: 'impostors a mais de 30 m' };
 const ANG = 8, PX = 128;
 
+// trecho: normal
+/** Cópia do material que grava a normal no lugar da cor. Parte dele mesmo, e não de um MeshNormalMaterial, para manter o recorte da folha e o que o onBeforeCompile dele faz com a normal. */
+function gravarNormal(THREE, material) {
+  if (material.isMeshBasicMaterial) return new THREE.MeshNormalMaterial({ side: material.side }); // este não calcula normal
+  const m = material.clone();
+  m.onBeforeCompile = (sh, renderer) => { material.onBeforeCompile(sh, renderer); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4(normalize(normal) * .5 + .5, 1.);'); };
+  m.customProgramCacheKey = () => `normal ${material.customProgramCacheKey()}`;
+  return m;
+}
+// fim: normal
+
 /** Fotografa o objeto em ANG ângulos e devolve um atlas com alfa: em cima a cor, sem luz; embaixo a normal, vista por cada câmera. */
 export function capturarAtlas(THREE, renderer, objeto, raio, altura) {
   const alvo = new THREE.WebGLRenderTarget(PX * ANG, PX * 2, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-raio, raio, altura, 0, 0.1, raio * 4);
-  cena.add(objeto.clone(), new THREE.AmbientLight(0xffffff, Math.PI)); // luz ambiente de intensidade PI devolve a cor pura do material
-  const cor = renderer.getClearColor(new THREE.Color()), alfa = renderer.getClearAlpha(), { autoClear, toneMapping } = renderer, normais = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+  const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-raio, raio, altura, 0, 0.1, raio * 4), copia = objeto.clone(), malhas = [];
+  copia.traverse((o) => { if (o.material) malhas.push([o, Array.isArray(o.material) ? o.material.map((m) => gravarNormal(THREE, m)) : gravarNormal(THREE, o.material)]); });
+  cena.add(copia, new THREE.AmbientLight(0xffffff, Math.PI)); // luz ambiente de intensidade PI devolve a cor pura do material
+  const cor = renderer.getClearColor(new THREE.Color()), alfa = renderer.getClearAlpha(), { autoClear, toneMapping } = renderer;
   renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor(0x000000, 0); // com alfa 0, o fundo é preto qualquer que seja a cor: quem limpa a borda é a divisão no shader
   renderer.setRenderTarget(alvo); renderer.clear();
   for (let i = 0; i < ANG * 2; i++) {
     const a = (i / ANG) * Math.PI * 2, x = (i % ANG) * PX, y = i < ANG ? PX : 0;
     cam.position.set(Math.sin(a) * raio * 2, 0, Math.cos(a) * raio * 2); cam.lookAt(0, 0, 0);
-    cena.overrideMaterial = i < ANG ? null : normais;
+    if (i === ANG) for (const [o, normais] of malhas) o.material = normais; // da nona foto em diante, a normal
     alvo.viewport.set(x, y, PX, PX); alvo.scissor.set(x, y, PX, PX); alvo.scissorTest = true;
     renderer.setRenderTarget(alvo); renderer.render(cena, cam);
   }
-  renderer.setRenderTarget(null); renderer.setClearColor(cor, alfa); Object.assign(renderer, { autoClear, toneMapping }); normais.dispose();
+  renderer.setRenderTarget(null); renderer.setClearColor(cor, alfa); Object.assign(renderer, { autoClear, toneMapping }); for (const [, normais] of malhas) for (const m of [normais].flat()) m.dispose();
   return alvo.texture;
 }
 
@@ -137,8 +149,27 @@ function tamanhoNaTela(THREE, renderer) {
   return r;
 }
 
-export function measure({ THREE, renderer, width, height }) {
-  return { ...bordaDaBola(THREE, renderer), ...corDoModelo(THREE, renderer, width, height), tamanhos: tamanhoNaTela(THREE, renderer) };
+/** Copa de cartas de folha com recorte, normal apontando para fora e DoubleSide, com o sol de lado. Brilho médio de cada metade da copa, no modelo e no impostor, em 4 lados. */
+function copaDeFolhas(THREE, renderer, criarRng) {
+  const rng = criarRng(5), n = 128, copa = new THREE.Group(), px8 = new Uint8Array(64 * 4).fill(255), girado = new THREE.Group(); // folha: o miolo de 4 × 4 de uma textura de 8 × 8
+  for (let i = 0; i < 64; i++) if (Math.abs((i % 8) - 3.5) > 2 || Math.abs((i >> 3) - 3.5) > 2) px8[i * 4 + 3] = 0;
+  const map = new THREE.DataTexture(px8, 8, 8); map.needsUpdate = true;
+  const material = new THREE.MeshLambertMaterial({ color: 0x6f9a3a, map, alphaTest: 0.5, side: THREE.DoubleSide });
+  material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
+  for (let i = 0; i < 160; i++) {
+    const v = new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5).normalize(), g = new THREE.PlaneGeometry(0.8, 0.8).rotateZ(rng() * 6).lookAt(new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5)).translate(v.x, 1.4 + v.y, v.z);
+    for (let k = 0; k < 4; k++) g.attributes.normal.setXYZ(k, v.x, v.y, v.z); copa.add(new THREE.Mesh(g, material));
+  }
+  const cena = new THREE.Scene(), sol = new THREE.DirectionalLight(0xffffff, 3), ceu = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.4), cam = new THREE.PerspectiveCamera(5, 1, 0.1, 100), alvo = new THREE.WebGLRenderTarget(n, n), px = new Uint8Array(n * n * 4);
+  sol.position.set(5, 1, 0); cena.add(sol, ceu); cena.background = new THREE.Color(1, 0, 1);
+  const impostor = criarImpostores(THREE, capturarAtlas(THREE, renderer, copa, 1.6, 3), [girado], 1.6, 3, sol, ceu);
+  const metades = (o) => { cena.add(o); renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.readRenderTargetPixels(alvo, 0, 0, n, n, px); renderer.setRenderTarget(null); cena.remove(o); const s = [0, 0], q = [0, 0]; for (let i = 0; i < n * n; i++) if (px[i * 4 + 2] < 200) { const k = i % n < n / 2 ? 0 : 1; s[k] += px[i * 4 + 1]; q[k]++; } return s.map((x, k) => Math.round(x / q[k])); };
+  const r = [0, 90, 180, 270].map((graus) => { const a = (graus * Math.PI) / 180; cam.position.set(Math.sin(a) * 40, 1.4, Math.cos(a) * 40); cam.lookAt(0, 1.4, 0); return [metades(copa), metades(impostor)]; });
+  alvo.dispose(); return r;
+}
+
+export function measure({ THREE, renderer, criarRng, width, height }) {
+  return { copa: copaDeFolhas(THREE, renderer, criarRng), ...bordaDaBola(THREE, renderer), ...corDoModelo(THREE, renderer, width, height), tamanhos: tamanhoNaTela(THREE, renderer) };
 }
 
 export function check({ antes, depois, dif }) {
@@ -148,6 +179,7 @@ export function check({ antes, depois, dif }) {
     { nome: 'a floresta continua parecida', ok: dif.media < 0.01, detalhe: `diferença média ${(dif.media * 100).toFixed(1)}%` },
     { nome: 'girada, a cópia tem a cor e a luz do modelo', ok: depois.difDeCor <= 3 && depois.difDosLados > 60, detalhe: `pior de 8 giros, ${depois.giro}°, lado esquerdo e direito: modelo ${depois.corReal.join(' ')}, impostor ${depois.corImpostor.join(' ')}` },
     { nome: 'de frente, de quina e de lado, o impostor tem o tamanho do modelo', ok: depois.tamanhos.every(([, real, foto]) => real > 500 && Math.abs(foto / real - 1) < 0.05), detalhe: depois.tamanhos.map(([g, real, foto]) => `${g}°: ${real} e ${foto} pixels`).join('; ') },
+    { nome: 'copa de cartas de folha: o impostor tem a luz do modelo', ok: depois.copa.flat(2).length === 16 && depois.copa.every(([real, foto]) => real.every((x, k) => Math.abs(x - foto[k]) < 12)), detalhe: `brilho médio da metade esquerda e da direita, em 4 lados: modelo ${depois.copa.map(([m]) => m.join('/')).join(', ')}; impostor ${depois.copa.map(([, f]) => f.join('/')).join(', ')}` },
     { nome: 'a borda do recorte não escurece', ok: depois.contorno < 0.02 && depois.pixelsDaBola > 800, detalhe: `pixel mais escuro da borda: ${(depois.contorno * 100).toFixed(1)}% abaixo da cor do objeto, em uma bola de ${depois.pixelsDaBola} pixels` },
   ];
 }

@@ -38,31 +38,36 @@ export function lerFase({ bloco, salas }) {
 const DT = 1 / 60, encosta = (p, corpo, r) => p.x < r.x + r.l && p.x + corpo.l > r.x && p.y < r.y + r.a && p.y + corpo.a > r.y;
 
 /** Tudo o que se tenta fazer de pé. faz(n) é a entrada do passo n; com beira, ele corre (n = -1) e só pula no último passo de chão. */
-const JOGADAS = [{ minimo: 2, faz: (n) => ({ direcao: 0, apertou: n === 0, segura: true }) }];
-for (const direcao of [1, -1]) {
-  for (const noAr of [direcao, 0]) JOGADAS.push({ minimo: 8, faz: (n, p) => ({ direcao: p.noChao ? direcao : noAr }) }); // anda, e cai para a frente ou reto
-  for (const beira of [false, true]) for (const segura of [999, 1]) for (const solta of [999, 22, 12]) {
-    JOGADAS.push({ minimo: 2, beira, faz: (n) => ({ direcao: n < solta ? direcao : 0, apertou: n === 0, segura: n >= 0 && n < segura }) });
+const jogadas = ({ andar, soltas, seguras, depois }) => {
+  const lista = [{ minimo: 2, faz: (n) => ({ direcao: 0, apertou: n === 0, segura: true }) }];
+  for (const direcao of [1, -1]) {
+    for (const minimo of andar) for (const noAr of [direcao, 0]) lista.push({ minimo, faz: (n, p) => ({ direcao: p.noChao ? direcao : noAr }) }); // anda, e cai para a frente ou reto
+    for (const beira of [false, true]) for (const segura of seguras) for (const solta of soltas) for (const volta of solta === 999 ? [0] : depois) {
+      lista.push({ minimo: 2, beira, faz: (n) => ({ direcao: n < solta ? direcao : volta * direcao, apertou: n === 0, segura: n >= 0 && n < segura }) });
+    }
   }
-}
-for (const direcao of [0, 1, -1]) JOGADAS.push({ minimo: 2, vazada: true, faz: (n) => ({ direcao: n ? direcao : 0, apertou: n === 0, segura: true, baixo: n === 0 }) });
+  for (const direcao of [0, 1, -1]) lista.push({ minimo: 2, vazada: true, faz: (n) => ({ direcao: n ? direcao : 0, apertou: n === 0, segura: true, baixo: n === 0 }) });
+  return lista;
+};
+const COMUNS = jogadas({ andar: [8], soltas: [999, 22, 12], seguras: [999, 1], depois: [0] });
+const TODAS = jogadas({ andar: [2, 8], soltas: [999, 28, 22, 17, 12, 8, 4], seguras: [999, 10, 1], depois: [0, -1] }); // com passinho, meio pulo e freio no ar. São 5 vezes mais
 
 /** Visita todo lugar em que dá para ficar de pé, a partir do começo. Não conhece inimigo nem plataforma que anda. */
-function explorar(fase, bloco, corpo, { passo, novoPersonagem, moverEmBlocos }, ajustes) {
-  const nos = new Map(), fila = [], moedas = new Set(), alvo = { x: fase.fim.x - bloco / 2, y: fase.fim.y - bloco, l: bloco, a: bloco };
+function explorar(fase, bloco, corpo, { passo, novoPersonagem, moverEmBlocos }, ajustes, lista) {
+  const nos = new Map(), fila = [], moedas = new Set(), voltas = new Map(), letra = (lugar) => ({ x: lugar.x - bloco / 2, y: lugar.y - bloco, l: bloco, a: bloco }), alvo = letra(fase.fim), postes = fase.voltas.map(letra);
   const guardar = (p) => {
     const chave = [Math.round(p.x / (bloco / 2)), Math.round(p.y / (bloco / 8)), Math.round(p.vx / ajustes.velocidade)].join();
-    if (!nos.has(chave)) { nos.set(chave, { p, vai: [], sai: false }); fila.push(nos.get(chave)); }
+    if (!nos.has(chave)) { nos.set(chave, { p, vai: [], sai: false, vence: false }); fila.push(nos.get(chave)); }
     return nos.get(chave);
   };
-  const cai = novoPersonagem(fase.inicio.x - corpo.l / 2, fase.inicio.y - corpo.a);
+  const nascer = (lugar) => guardar(novoPersonagem(lugar.x - corpo.l / 2, lugar.y - corpo.a));
   let chegou = false;
-  guardar(cai);
+  nascer(fase.inicio);
   for (let k = 0; k < fila.length; k++) {
     const no = fila[k], perto = fase.blocos.filter((b) => b.x < no.p.x + 40 * bloco && b.x + b.l > no.p.x - 40 * bloco), mover = moverEmBlocos(perto, corpo.l, corpo.a);
-    for (const { minimo, beira, vazada, faz } of JOGADAS) {
+    for (const { minimo, beira, vazada, faz } of lista) {
       if (vazada && !no.p.naVazada) continue;
-      const p = { ...no.p };
+      const p = { ...no.p }, pegou = [];
       let n = beira ? -1 : 0, morreu = false, venceu = false, andou = true;
       for (let i = 0; i < 600 && !morreu && !venceu && andou; i++) {
         if (n < 0) { // acabou o chão no próximo passo? Então é agora que se pula
@@ -71,17 +76,22 @@ function explorar(fase, bloco, corpo, { passo, novoPersonagem, moverEmBlocos }, 
         }
         passo(p, faz(n, p), DT, mover, ajustes);
         if (n >= 0) n++;
-        fase.moedas.forEach((m, j) => { if (encosta(p, corpo, m)) moedas.add(j); });
+        fase.moedas.forEach((m, j) => { if (encosta(p, corpo, m)) pegou.push(j); });
+        postes.forEach((r, j) => { if (!voltas.has(j) && encosta(p, corpo, r)) voltas.set(j, nascer(fase.voltas[j])); }); // morreu depois daqui? É deste lugar que se continua
         morreu = p.y > fase.a + bloco || fase.espinhos.some((e) => encosta(p, corpo, e));
         venceu = encosta(p, corpo, alvo);
         if (n >= minimo && p.noChao) break;
       }
-      if (morreu || venceu) { no.sai = true; chegou ||= venceu; } else if (p.noChao) no.vai.push(guardar(p));
+      if (!morreu) for (const j of pegou) moedas.add(j); // a que só se pega morrendo não conta
+      if (morreu || venceu) { no.sai = true; no.vence ||= venceu; chegou ||= venceu; } else if (p.noChao) no.vai.push(guardar(p));
     }
   }
-  // Beco: lugar em que se fica de pé, sem caminho até o fim nem um jeito de morrer e voltar.
-  for (let mudou = true; mudou;) { mudou = false; for (const no of fila) if (!no.sai && no.vai.some((v) => v.sai)) mudou = no.sai = true; }
-  return { chegou, moedas, longe: fila.reduce((m, no) => Math.max(m, no.p.x + corpo.l), 0), becos: fila.filter((no) => !no.sai).map((no) => no.p.x) };
+  // Beco: lugar em que se fica de pé, sem caminho até o fim nem um jeito de morrer e voltar. Do ponto de volta, morrer não ajuda: só serve chegar ao fim.
+  for (let mudou = true; mudou;) {
+    mudou = false;
+    for (const no of fila) { if (!no.sai && no.vai.some((v) => v.sai)) mudou = no.sai = true; if (!no.vence && no.vai.some((v) => v.vence)) mudou = no.vence = true; }
+  }
+  return { chegou, moedas, longe: fila.reduce((m, no) => Math.max(m, no.p.x + corpo.l), 0), becos: fila.filter((no) => !no.sai).map((no) => no.p.x), presas: [...voltas].filter(([, no]) => !no.vence).map(([j]) => fase.voltas[j].x) };
 }
 
 /** dados: o fase.json. controle: o módulo do personagem, com passo, novoPersonagem, moverEmBlocos e AJUSTES. */
@@ -90,14 +100,16 @@ export function conferir(dados, controle, folga = 0.75) {
   if (!(corpo?.l > 0 && corpo?.a > 0)) throw new Error('falta corpo: { "l": largura, "a": altura }, na unidade de bloco');
   const fase = lerFase(dados), ajustes = { ...controle.AJUSTES, ...dados.ajustes }, erros = [], texto = [];
   const onde = (x) => { const s = fase.salas.findLast((t) => t.x <= x) ?? fase.salas[0]; return `"${s.nome}", coluna ${Math.floor((x - s.x) / bloco) + 1}`; };
-  const inteiro = explorar(fase, bloco, corpo, controle, ajustes);
-  const menor = inteiro.chegou && explorar(fase, bloco, corpo, controle, { ...ajustes, altura: ajustes.altura * folga, velocidade: ajustes.velocidade * folga });
+  const procurar = (a, bom) => { const r = explorar(fase, bloco, corpo, controle, a, COMUNS); return bom(r) ? r : explorar(fase, bloco, corpo, controle, a, TODAS); }; // antes de se queixar, tenta tudo
+  const inteiro = procurar(ajustes, (r) => r.chegou && !r.becos.length && !r.presas.length && r.moedas.size === fase.moedas.length);
+  const menor = inteiro.chegou && procurar({ ...ajustes, altura: ajustes.altura * folga, velocidade: ajustes.velocidade * folga }, (r) => r.chegou);
   const conta = (n, um, muitos) => `${n} ${n === 1 ? um : muitos}`;
   texto.push(`${conta(fase.salas.length, 'sala', 'salas')}, ${fase.l / bloco} × ${fase.a / bloco} blocos, ${conta(fase.voltas.length, 'ponto', 'pontos')} de volta, ${conta(fase.moedas.length, 'moeda', 'moedas')}`);
   if (!inteiro.chegou) erros.push(`não dá para terminar: quem joga para em ${onde(inteiro.longe)}`);
   else if (!menor.chegou) erros.push(`há um pulo obrigatório acima de ${Math.round(folga * 100)}% do alcance: com o pulo menor, quem joga para em ${onde(menor.longe)}`);
   else texto.push(`dá para terminar, até com ${Math.round(folga * 100)}% do pulo`);
   if (inteiro.chegou && inteiro.becos.length) erros.push(`dá para ficar preso em ${onde(Math.min(...inteiro.becos))}: sem saída e sem perigo que devolva`);
+  if (inteiro.chegou) for (const x of inteiro.presas) erros.push(`quem volta ao ponto em ${onde(x)} não chega mais ao fim`);
   if (inteiro.chegou) fase.moedas.forEach((m, j) => { if (!inteiro.moedas.has(j)) erros.push(`ninguém alcança a moeda em ${onde(m.x)}`); });
   return { erros, texto: [...texto, ...erros.map((e) => `ERRO  ${e}`)].join('\n') };
 }

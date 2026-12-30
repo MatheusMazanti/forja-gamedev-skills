@@ -8,6 +8,7 @@ const Tema := preload("res://demo/tema.gd")
 const Escala := preload("res://demo/escala.gd")
 const Lista := preload("res://demo/lista.gd")
 const Opcoes := preload("res://demo/opcoes.gd")
+const Mao := preload("res://demo/mao.gd")
 var falhas: Array[String] = []
 var telas: CanvasLayer
 
@@ -24,6 +25,8 @@ func _initialize() -> void:
 	await testar_tema()
 	await testar_pilha()
 	await testar_vazamento()
+	await testar_no_ar()
+	await testar_sozinha()
 	await testar_perguntar()
 	await testar_foco()
 	await testar_aparelho()
@@ -32,6 +35,8 @@ func _initialize() -> void:
 	await testar_lista()
 	await testar_grade()
 	await testar_dedo()
+	testar_leque()
+	await testar_mao()
 	testar_opcoes()
 	for f in falhas:
 		print("FALHOU: ", f)
@@ -227,6 +232,74 @@ func testar_vazamento() -> void:
 	confere(telas._pilha.size() == 1, "o botão que abriu a pausa fechou a pausa no mesmo quadro")
 	telas.set_process(false)
 	jogador.free()
+	await limpar()
+
+func tecla(qual: Key, apertada: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = qual
+	e.keycode = qual
+	e.pressed = apertada
+	mandar(e)
+
+# Pausar no meio do pulo e voltar, com o Espaço preso o tempo todo: o Espaço também é "ui_accept".
+class NoAr extends Node:
+	var passos := 0
+	var soltos := 0
+	func _physics_process(_dt: float) -> void:
+		passos += 1
+		soltos += int(not Input.is_action_pressed("segurar_pulo"))
+
+func testar_no_ar() -> void:
+	InputMap.add_action("segurar_pulo")
+	for e: InputEvent in [InputEventKey.new(), InputEventJoypadButton.new()]:
+		if e is InputEventKey:
+			e.physical_keycode = KEY_SPACE
+		InputMap.action_add_event("segurar_pulo", e) # o botão 0 do controle é o A
+	var jogador := NoAr.new()
+	root.add_child(jogador)
+	telas.set_process(true)
+	for preso: Callable in [func(sim): tecla(KEY_SPACE, sim), func(sim): botao(JOY_BUTTON_A, sim)]:
+		preso.call(true)
+		await physics_frame
+		await physics_frame
+		jogador.soltos = 0
+		telas.abrir(menu(["Continuar"]))
+		await physics_frame
+		await process_frame
+		tecla(KEY_ESCAPE, true) # fecha, e o dedo demora 6 quadros para sair
+		for i in 6:
+			await physics_frame
+		confere(paused and telas._pilha.is_empty(), "o jogo voltou com o botão ainda apertado")
+		tecla(KEY_ESCAPE, false)
+		var antes := jogador.passos
+		for i in 4:
+			await physics_frame
+		confere(telas.livre and jogador.passos > antes and jogador.soltos == 0, "quem pausou no meio do pulo ficou sem o jogo até soltar o botão, ou voltou com o pulo solto", "livre %s, %d passos, %d soltos" % [telas.livre, jogador.passos - antes, jogador.soltos])
+		preso.call(false)
+		await physics_frame
+	telas.set_process(false)
+	jogador.free()
+	await limpar()
+
+# A partida acaba com a pessoa ainda martelando o pulo, que é o mesmo botão que aperta "De novo".
+func testar_sozinha() -> void:
+	var recomecou := [0]
+	var fim := Tela.new()
+	fim.botao("De novo", func(): recomecou[0] += 1)
+	telas.abrir(fim, Pilha.FIXA | Pilha.SOZINHA)
+	await process_frame
+	await process_frame
+	var onde: Vector2 = fim.coluna.get_child(0).get_global_rect().get_center()
+	await toque(JOY_BUTTON_A)
+	await clique(onde)
+	confere(recomecou[0] == 0, "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado", str(recomecou[0]))
+	await create_timer(0.75, true, false, true).timeout
+	confere(focado() == "De novo", "a tela de fim ficou sem foco depois da espera", focado())
+	await clique(Vector2(5, 5)) # o fundo da tela
+	confere(focado() == "De novo", "o Godot passou a tirar o foco no clique do fundo: confira o texto", focado())
+	await toque(JOY_BUTTON_A)
+	await clique(onde)
+	confere(recomecou[0] == 2, "depois da espera, a tela de fim não aceita botão", str(recomecou[0]))
 	await limpar()
 
 func testar_perguntar() -> void:
@@ -540,6 +613,140 @@ func testar_dedo() -> void:
 	confere(escolhas == [2], "o toque não escolheu o item que está embaixo do dedo", str(escolhas))
 	root.size = Vector2i(1280, 720)
 	await limpar()
+
+func testar_leque() -> void:
+	for tela: Vector2 in [Vector2(844, 390), Vector2(390, 844), Vector2(1280, 720)]:
+		for quantas in range(1, 11):
+			var l := Mao.leque(quantas, tela.x - 48.0, tela.y)
+			var fim: float = l.de + l.passo * (quantas - 1) + Mao.CARTA.x * l.k
+			confere(Mao.CARTA.y * l.k <= tela.y * 0.4 + 0.01 and l.de >= -0.01 and fim <= tela.x - 47.9, "a mão saiu da tela, ou tomou mais de 40% da altura", "%d cartas em %s: %s" % [quantas, tela, l])
+	confere(Mao.leque(5, 1232.0, 720.0).k == 1.0, "no monitor, a carta encolheu sem precisar")
+
+# Uma mesa de cartas em um celular deitado: dedo, mouse e controle.
+func testar_mao() -> void:
+	root.size = Vector2i(844, 390)
+	var mesa := Control.new()
+	mesa.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var passar := Button.new()
+	passar.text = "Passar a vez"
+	passar.position = Vector2(640, 20)
+	var lobo := Button.new()
+	lobo.text = "Lobo"
+	lobo.position = Vector2(380, 20)
+	var mao := Mao.new()
+	mao.vazia = passar
+	mao.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	mao.offset_left = 24.0
+	mao.offset_right = -24.0
+	mao.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	for no: Control in [mao, passar, lobo]:
+		mesa.add_child(no)
+	telas.abrir(mesa, Pilha.FIXA | Pilha.SEM_PAUSA)
+	var usadas := []
+	var vistas := []
+	var recusa := [""]
+	mao.mostrou.connect(func(f: Label): vistas.append(f.text))
+	mao.usou.connect(func(f: Label, onde: Vector2):
+		if f.text != recusa[0]:
+			usadas.append(f.text + ("" if onde == Vector2.INF else ">lobo" if lobo.get_global_rect().has_point(onde) else ">chao"))
+			mao.tirar(f)
+			f.queue_free())
+	for i in 9:
+		var folha := Label.new()
+		folha.text = str(i)
+		mao.por(folha)
+	var casa := func(i: int) -> Control: return mao.get_children().filter(func(c): return c.get_child(0).text == str(i))[0]
+	var meio := func(i: int) -> Vector2: return casa.call(i).get_global_rect().get_center()
+	var marcada := func() -> String:
+		var no := root.gui_get_focus_owner()
+		return no.text if no is Button else no.get_child(0).text if no != null and no.get_child_count() > 0 else "nada"
+	await process_frame
+	await process_frame
+	confere(mao.size.y <= 157.0 and root.get_visible_rect().grow(0.5).encloses(mao.get_global_rect()), "a mão saiu da tela, ou tomou mais de 40% da altura", str(mao.get_global_rect()))
+	telas.aparelho = &"toque"
+	casa.call(0).grab_focus(true)
+	await dedo(meio.call(0), 0, Vector2.ZERO)
+	confere(usadas.is_empty() and marcada.call() == "0", "a carta que já nasceu com foco foi usada no primeiro toque", str(usadas))
+	await dedo(meio.call(1), 0, Vector2.ZERO)
+	confere(usadas.is_empty() and vistas[-1] == "1", "o primeiro toque deveria só mostrar a carta", "%s %s" % [usadas, vistas])
+	await dedo(meio.call(1), 1, Vector2(2, -6)) # o segundo, com o dedo tremendo
+	confere(usadas == ["1"], "o segundo toque não usou a carta", str(usadas))
+	confere(marcada.call() == "2", "a carta usada levou o foco com ela: ele deveria passar para a vizinha", marcada.call())
+	await dedo(meio.call(2), 0, Vector2.ZERO)
+	confere(usadas == ["1"], "a vizinha recebeu o foco sozinha, e um toque só já a usou", str(usadas))
+	await dedo(lobo.get_global_rect().get_center(), 0, Vector2.ZERO)
+	await dedo(meio.call(2), 0, Vector2.ZERO)
+	confere(usadas == ["1"], "tocar em outra coisa e voltar à carta deveria mostrar de novo", str(usadas))
+	var ate: Vector2 = (lobo.get_global_rect().get_center() - meio.call(2)) / 10.0
+	await dedo(meio.call(2), 10, ate)
+	confere(usadas == ["1", "2>lobo"] and marcada.call() == "3", "arrastar até o alvo não usou a carta nele, ou o foco ficou para trás", "%s, %s" % [usadas, marcada.call()])
+	var folha3: Control = casa.call(3).get_child(0)
+	var pe: float = casa.call(3).get_global_rect().end.y
+	for de_novo in 2: # sobe 60 e desce 40: soltar em cima da mão é desistir
+		await dedo(meio.call(3), 6, Vector2(0, -10) if de_novo else Vector2(0, -8))
+	confere(usadas.size() == 2, "soltar em cima da mão deveria desistir", str(usadas))
+	recusa[0] = "3"
+	await dedo(meio.call(3), 6, Vector2(0, -30))
+	for i in 90:
+		await process_frame
+	confere(usadas.size() == 2 and absf(folha3.get_global_rect().end.y - pe) < 1.0, "a carta recusada pelo jogo não voltou para a mão", "%s, %.0f" % [usadas, folha3.get_global_rect().end.y - pe])
+	recusa[0] = ""
+	await dedo(meio.call(4), 10, (meio.call(6) - meio.call(4)) / 10.0)
+	confere(usadas.size() == 2 and marcada.call() == "6", "escorregar de lado deveria passar de carta em carta, sem usar nenhuma", "%s, %s" % [usadas, marcada.call()])
+	var encosta := InputEventScreenTouch.new()
+	encosta.pressed = true
+	encosta.position = meio.call(6)
+	mandar(encosta)
+	var sobe := InputEventScreenDrag.new()
+	sobe.position = encosta.position - Vector2(0, 200)
+	sobe.relative = Vector2(0, -200)
+	mandar(sobe)
+	await process_frame
+	await process_frame
+	confere(absf(casa.call(6).get_child(0).get_global_rect().end.y - (pe - 200.0)) < 3.0, "a carta não seguiu o dedo", str(casa.call(6).get_child(0).get_global_rect().end.y - pe))
+	var tomou := InputEventScreenTouch.new()
+	tomou.position = sobe.position
+	tomou.canceled = true
+	mandar(tomou)
+	await process_frame
+	confere(usadas.size() == 2, "o sistema tomou o toque, e a carta foi usada", str(usadas))
+	# Mouse: passar por cima mostra, um clique usa. Em faixas finas, nenhuma carta pula nem pisca.
+	root.size = Vector2i(390, 844)
+	await process_frame
+	await process_frame
+	vistas.clear()
+	await rato(Vector2(195, 300), Vector2(20, 0))
+	for x in range(26, 366, 4):
+		await rato(Vector2(x, meio.call(0).y), Vector2(4, 0))
+	confere("".join(vistas) == "0345678", "com o mouse, passar por cima pulou uma carta, ou a marcada piscou", str(vistas))
+	await clique(Vector2(360, meio.call(8).y))
+	confere(usadas.size() == 3 and usadas[-1] == "8" and marcada.call() == "7", "com o mouse, um clique deveria usar a carta marcada", "%s, %s" % [usadas, marcada.call()])
+	# Controle.
+	root.size = Vector2i(844, 390)
+	await process_frame
+	await toque(JOY_BUTTON_DPAD_LEFT)
+	await toque(JOY_BUTTON_DPAD_LEFT)
+	confere(marcada.call() == "5" and mao._anel.visible, "o direcional não anda de carta em carta, ou o anel sumiu", marcada.call())
+	await toque(JOY_BUTTON_A)
+	confere(usadas[-1] == "5" and marcada.call() == "6" and root.gui_get_focus_owner().has_focus(true), "o botão A não usou a carta, ou o foco e o anel não passaram para a vizinha", "%s, %s" % [usadas, marcada.call()])
+	var casas := []
+	Mao.em_dois(lobo, func(): casas.append("mostra"), func(): casas.append("usa"))
+	for i in 2:
+		await dedo(lobo.get_global_rect().get_center(), 0, Vector2.ZERO)
+	await clique(lobo.get_global_rect().get_center())
+	await toque(JOY_BUTTON_A)
+	confere(casas == ["mostra", "usa", "usa", "usa"], "na casa do tabuleiro, o primeiro toque deveria mostrar; o segundo, o clique e o A, usar", str(casas))
+	mao.get_child(0).grab_focus()
+	var pediu := [null]
+	telas.pediu_pausa.connect(func(qual): pediu[0] = qual)
+	await toque(JOY_BUTTON_B)
+	confere(pediu[0] == mesa and mesa.visible, "na mesa, que é FIXA, o B deveria pedir a pausa sem fechar nada")
+	while mao.get_child_count() > 0:
+		await toque(JOY_BUTTON_A)
+	confere(marcada.call() == "Passar a vez", "a mão acabou, e o controle ficou sem foco", marcada.call())
+	root.size = Vector2i(1280, 720)
+	telas.fechar_tudo()
+	telas._process(0.0)
 
 func testar_opcoes() -> void:
 	var ouvido := []

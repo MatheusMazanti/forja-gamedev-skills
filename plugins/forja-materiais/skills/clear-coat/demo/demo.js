@@ -37,10 +37,42 @@ export function apply(ctx, { tinta }) {
   // fim: verniz
 }
 
+// trecho: teto
+/** Para jogo com bloom: corta o brilho da peça em 4 vezes o threshold dele, antes de gravar no buffer. */
+export function limitarBrilho(material, threshold) {
+  material.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(${(4 * threshold).toFixed(2)}));`);
+  };
+  material.customProgramCacheKey = () => `teto ${threshold}`; // sem isto, dois tetos diferentes dividiriam o mesmo shader
+  material.needsUpdate = true;
+}
+// fim: teto
+
+/** O carro contra o sol baixo, com bloom de threshold 2,6, sem e com o teto. branco: % da tela estourada; furos: pixels pretos no meio do reflexo. */
+async function solBaixo({ THREE, renderer, scene, camera, addon, width: w, height: h }, { tinta }) {
+  const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map((n) => addon(`postprocessing/${n}.js`)));
+  const sol = new THREE.DirectionalLight(0xffd9a8, 6), antes = [camera.position.clone(), camera.quaternion.clone(), renderer.toneMapping, scene.environmentIntensity], painel = document.createElement('canvas'), g = painel.getContext('2d', { willReadFrequently: true }), r = {};
+  painel.width = w * 2 + 4; painel.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, painel.width, h); g.font = '600 18px sans-serif';
+  sol.position.set(2.6, 1.1, -4.4); scene.add(sol); camera.position.set(-2.6, 2.4, 4.4); camera.lookAt(0, 0.8, 0); renderer.toneMapping = THREE.AgXToneMapping; scene.environmentIntensity = 0.5;
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }));
+  for (const p of [new RenderPass(scene, camera), new UnrealBloomPass(new THREE.Vector2(w, h), 0.35, 0.15, 2.6), new OutputPass()]) composer.addPass(p);
+  for (const [nome, threshold, x, texto] of [['sem', 1e6, 0, 'sol baixo e bloom, sem teto'], ['com', 2.6, w + 4, 'com limitarBrilho']]) {
+    limitarBrilho(tinta, threshold); composer.render(0); g.drawImage(renderer.domElement, x, 0);
+    const px = g.getImageData(x, 0, w, h).data, claro = (i) => Math.min(px[i], px[i + 1], px[i + 2]) > 235; let branco = 0, furos = 0;
+    for (let i = 16; i < px.length; i += 4) { if (claro(i)) branco++; else if (px[i + 1] < 40 && claro(i - 16)) furos++; }
+    r[nome] = { branco: branco / (w * h), furos };
+    g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x + 10, 10, g.measureText(texto).width + 20, 30); g.fillStyle = '#fff'; g.fillText(texto, x + 20, 31);
+  }
+  for (const p of composer.passes) p.dispose?.(); composer.dispose(); scene.remove(sol); delete tinta.onBeforeCompile; delete tinta.customProgramCacheKey; tinta.needsUpdate = true;
+  camera.position.copy(antes[0]); camera.quaternion.copy(antes[1]); renderer.toneMapping = antes[2]; scene.environmentIntensity = antes[3];
+  return { ...r, foto: painel.toDataURL('image/jpeg', 0.82) };
+}
+
 export const ROUGHNESS_DO_VERNIZ = [0.05, 0.1, 0.2]; // os valores da tabela da skill
 
 // Mede só os pixels da lataria: o ponto mais branco, a borda mais dura do brilho e o azul da tinta por baixo.
-export function measure({ THREE, renderer, scene, camera, width, height, render }, { tinta, corpo }) {
+export async function measure(ctx, { tinta, corpo }) {
+  const { THREE, renderer, scene, camera, width, height, render } = ctx;
   const gl = renderer.getContext(), ler = () => { const p = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
   const silhueta = new THREE.Scene(), pintar = (c) => new THREE.MeshBasicMaterial({ color: c });
   scene.traverse((o) => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, pintar(o === corpo ? 0xffffff : 0)); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); silhueta.add(m); });
@@ -81,7 +113,8 @@ export function measure({ THREE, renderer, scene, camera, width, height, render 
   m.flocosNaTinta = mudou(ver(), semFlocos(ver));
   tinta.color.set(0); Object.assign(tinta, { metalness: 0, specularIntensity: 0 }); m.flocosNoVerniz = mudou(ver(), semFlocos(ver)); m.soVerniz = brilho().branco;
   tinta.color.copy(cor); Object.assign(tinta, { metalness, specularIntensity }); render();
-  return m;
+  const { foto: painel, ...sol } = await solBaixo(ctx, { tinta }); render();
+  return { ...m, sol, paineis: { 'sol-no-verniz': painel } };
 }
 
 export function check({ antes, depois, dif }) {
@@ -96,6 +129,8 @@ export function check({ antes, depois, dif }) {
     { nome: 'cada roughness de verniz da tabela muda a imagem', ok: passosDaTabela.every((x) => x > 0.01) && abaixoDoMinimo === 0,
       detalhe: `${ROUGHNESS_DO_VERNIZ.join(' → ')} muda ${passosDaTabela.map(pct).join(' e ')} da lataria; de 0 a 0.045, ${pct(abaixoDoMinimo)}` },
     { nome: 'os flocos mexem na tinta e não no verniz', ok: depois.flocosNaTinta > 0.05 && depois.flocosNoVerniz < 0.01 && depois.soVerniz > 100, detalhe: `mudam ${pct(depois.flocosNaTinta)} da lataria; só com o verniz, ${pct(depois.flocosNoVerniz)}` },
+    { nome: 'com bloom e sol baixo, o teto segura a mancha branca', ok: depois.sol?.sem.branco > 3 * depois.sol?.com.branco && depois.sol.com.branco > 0.0005 && depois.sol.com.branco < 0.0025, detalhe: `${(100 * depois.sol?.sem.branco).toFixed(2)}% da tela estourada sem teto, ${(100 * depois.sol?.com.branco).toFixed(2)}% com ele` },
+    { nome: 'com o teto, o reflexo não tem furo preto', ok: depois.sol?.sem.furos > 0 && depois.sol?.com.furos === 0, detalhe: `${depois.sol?.sem.furos} pixels pretos sem teto, ${depois.sol?.com.furos} com ele` },
     { nome: 'nenhuma textura ou malha nova', ok: antes.texturas === depois.texturas && antes.triangulos === depois.triangulos },
   ];
 }

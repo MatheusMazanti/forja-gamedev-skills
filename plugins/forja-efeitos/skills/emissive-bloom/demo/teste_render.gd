@@ -61,6 +61,17 @@ func halo() -> float: # o quanto o glow soma no canal que mais sobe, de 0 a 1. N
 			maior = maxf(maior, maxf(b.r - a.r, maxf(b.g - a.g, b.b - a.b)))
 	return maior
 
+func area_do_halo() -> float: # % da tela que o glow clareia mais de 0,15
+	var com := await fotografar()
+	env.glow_enabled = false
+	var sem := await fotografar()
+	env.glow_enabled = true
+	var n := 0
+	for y in range(0, sem.get_height(), 2):
+		for x in range(0, sem.get_width(), 2):
+			n += int(com.get_pixel(x, y).get_luminance() - sem.get_pixel(x, y).get_luminance() > 0.15)
+	return 400.0 * n / (sem.get_width() * sem.get_height())
+
 func _initialize() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.02, 0.02, 0.04)
@@ -107,6 +118,29 @@ func _initialize() -> void:
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility": # nele, a parede já quase não brilhava com o limite em 1,0
 		conferir("o limite em 1,0 acenderia a parede", parede_baixo > 0.1)
 	conferir("glow_bloom acima de zero acende a parede", parede_bloom > 0.006)
+
+	# O sol baixo refletido em um capô envernizado, com o teto de fábrica do glow e sem teto.
+	var capo := MeshInstance3D.new()
+	capo.mesh = SphereMesh.new()
+	capo.scale = Vector3(3, 1, 4)
+	capo.position.y = 50.0 # longe da parede e do letreiro
+	var verniz := StandardMaterial3D.new()
+	verniz.albedo_color = Color(0.04, 0.25, 0.77)
+	verniz.clearcoat_enabled = true
+	verniz.clearcoat_roughness = 0.015
+	capo.material_override = verniz
+	root.add_child(capo)
+	camera.look_at_from_position(Vector3(0, 51.2, 5), Vector3(0, 50.2, 0))
+	sol.look_at_from_position(Vector3(0, 1.6, -8), Vector3.ZERO)
+	sol.light_energy = 10.0
+	env.glow_hdr_threshold = 1.2 * (sol.light_energy + env.ambient_light_energy)
+	var com_teto := await area_do_halo()
+	env.glow_hdr_luminance_cap = 65504.0
+	var sem_teto := await area_do_halo()
+	env.glow_hdr_luminance_cap = Environment.new().glow_hdr_luminance_cap
+	print("sol no verniz: o glow clareia %.1f%% da tela com o teto de fábrica (%.0f) e %.1f%% sem teto" % [com_teto, env.glow_hdr_luminance_cap, sem_teto])
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility": # nele, o reflexo já quase não espalha
+		conferir("o teto do glow segura o sol no verniz", sem_teto > 1.0 and com_teto < 0.5 * sem_teto)
 
 	for no in root.get_children():
 		if no is Node3D:

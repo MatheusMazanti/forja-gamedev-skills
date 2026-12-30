@@ -197,13 +197,22 @@ async function percorrer() {
 
   tecla('Escape');
   ui.quadro(0.016);
-  anotar('o jogo espera soltar a tecla que fechou o menu', !ui.pilha.livre && !ui.pilha.pausado && document.activeElement === document.body);
+  anotar('o jogo espera soltar a tecla que fechou o menu', !ui.pilha.livre && ui.pilha.pausado && document.activeElement === document.body);
   soltaTecla('Escape'); entrada.dispatchEvent(new Event('blur')); soltaTecla('q');
   pad.axes = [0, -0.9]; ui.quadro(0.016); pad.axes = [-0.9, 0]; ui.quadro(0.016); pad.axes = [0.9, 0]; ui.quadro(0.016); pad.axes = [0, 0.9]; ui.quadro(0.016); pad.axes = []; ui.quadro(0.016); // controle sem analógico
-  anotar('solta a tecla, o jogo volta', ui.pilha.livre);
-  tecla('w', 'KeyW'); ui.abrir(pausa); pausa.children[0].onclick = () => ui.voltar(); pausa.children[0].click(); ui.quadro(0.016);
+  anotar('solta a tecla, o jogo volta', ui.pilha.livre && !ui.pilha.pausado);
+  ui.abrir(pausa); tecla('w', 'KeyW'); pausa.children[0].onclick = () => ui.voltar(); pausa.children[0].click(); ui.quadro(0.016);
   anotar('quem clica em Continuar com o W apertado já sai andando', ui.pilha.livre);
   await conferirAjustes(ui, raiz, menu, toque, anotar);
+  // A partida acabou no meio de um pulo: o A já vinha apertado, e a pessoa ainda martela o Enter.
+  let denovo = 0; const fim = menu('De novo'); fim.firstChild.onclick = () => { denovo++; ui.fecharTudo(); };
+  aperta(0); ui.abrir(fim, { fixa: true, espera: 0.1 }); tecla('Enter'); soltaTecla('Enter'); solta(0); aperta(0); solta(0); const surda = denovo === 0 && fim.inert;
+  for (let i = 0; i < 5; i++) ui.quadro(0.016);
+  anotar('a tela que abre sozinha espera antes de aceitar botão', surda && !fim.inert && foco() === 'De novo');
+  document.activeElement.blur(); tecla('Enter'); soltaTecla('Enter'); ui.quadro(0.016); ui.abrir(fim, { fixa: true }); document.activeElement.blur(); toque(0); ui.quadro(0.016);
+  anotar('clicaram no fundo e o foco sumiu: Enter e A valem para o primeiro botão', denovo === 2 && ui.pilha.livre, denovo);
+  aperta(0); ui.abrir(pausa); ui.quadro(0.016); const abriu = ui.pilha.pausado && !pausa.hidden; ui.voltar(); ui.quadro(0.016);
+  anotar('o A do pulo, preso desde antes da pausa, não aperta Continuar nem segura a volta', abriu && ui.pilha.livre && !ui.pilha.pausado); solta(0);
   const titulo = menu('Jogar'); titulo.firstChild.onclick = () => ui.fecharTudo(); ui.abrir(titulo, { fixa: true, pausa: false }); toque(1);
   const ficou = !titulo.hidden; toque(0); ui.quadro(0.016);
   anotar('B não fecha o título, e o botão Jogar fecha', ficou && titulo.hidden && ui.pilha.livre);

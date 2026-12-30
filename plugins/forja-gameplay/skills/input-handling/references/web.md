@@ -110,6 +110,7 @@ export const TELA_DE_TOQUE = `<style>
 
 - **Botão pequeno no lugar da meia tela:** mude só o CSS, com 48 px ou mais por botão. Cada elemento com `data-acao` é um botão, em qualquer lugar e de qualquer tamanho.
 - **Jogo visto de cima:** troque as duas setas por um `<b data-acao="mover">` do tamanho das duas, e `lado()` por `direcao()`. O analógico nasce onde o dedo encosta, com 56 px até o máximo (ponto de partida).
+- **Menu seu, em HTML, precisa de `z-index: 1`.** A área de toque entra por último na página: sem isso, ela cobre o menu, e no celular ninguém aperta Jogar. Os menus de `game-ui` e de `game-architecture` já têm.
 - **Página:** ponha `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` no `<head>`, senão o celular encolhe tudo.
 
 ## No laço do jogo (testado em `scripts/navegador.mjs`)
@@ -146,7 +147,7 @@ requestAnimationFrame(quadro);
 | Menu aberto, até soltar o botão que o fechou | o menu | Espaço, Enter, setas e Esc são dele. A `Entrada` anota o que está apertado e não cria ação |
 | Campo de texto | o campo | a letra vai para ele |
 
-Quem decide é `livre()`. Sem dizer nada, a `Entrada` olha se o foco está em um botão ou campo. Com `game-ui`, passe `{ livre: () => ui.pilha.livre }`, ou `telas.livre` na versão mínima. O teste das duas juntas é o `scripts/juntas.mjs` de lá.
+Quem decide é `livre()`. Sem dizer nada, a `Entrada` olha se o foco está em um botão ou campo. Com `game-ui`, passe `{ livre: () => ui.pilha.livre }`, ou `telas.livre` na versão mínima. No jogo pronto de `game-architecture`, é `() => telas.aberta === 'jogo'`. O teste das duas juntas é o `scripts/juntas.mjs` de lá.
 
 ## Testar o seu jogo com dois dedos
 

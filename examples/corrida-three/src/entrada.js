@@ -2,20 +2,22 @@
 const TECLAS = { // pela posição física: WASD continua no lugar em teclado francês
   ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'freio', KeyS: 'freio', ArrowLeft: 'esquerda', KeyA: 'esquerda', ArrowRight: 'direita', KeyD: 'direita', Space: 'mao', ShiftLeft: 'mao', ShiftRight: 'mao',
 };
-const PEDIDOS = { Escape: 'pausa', KeyP: 'pausa', KeyR: 'guincho', ArrowUp: 'cima', ArrowDown: 'baixo' };
+const PEDIDOS = { Escape: 'pausa', KeyP: 'pausa', KeyR: 'guincho', ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'cima', ArrowRight: 'baixo' };
 const MORTA = 0.15, CURSO = 58; // zona morta do analógico, e pixels do centro ao fim do volante de toque
 const prender = (v) => Math.max(-1, Math.min(1, v)), curva = (v, expoente) => Math.sign(v) * Math.abs(v) ** expoente;
 
 export class Entrada {
-  /** pedir(ação) recebe o que não é dirigir: pausa, guincho, saiu, cima, baixo, confirma e aparelho. */
+  /** pedir(ação) recebe o que não é dirigir: pausa, guincho, saiu, voltou, parou, cima, baixo, confirma e aparelho. */
   constructor(pedir) {
     Object.assign(this, { pedir, seguradas: new Set(), dedos: new Map(), volante: 0, aparelho: 'teclado', antes: {}, tinhaControle: false });
     addEventListener('keydown', (e) => {
       if (TECLAS[e.code]) { this.seguradas.add(e.code); this.usar('teclado'); if (e.target === document.body) e.preventDefault(); } // espaço rolaria a página
-      if (!e.repeat && PEDIDOS[e.code]) pedir(PEDIDOS[e.code]);
+      if (e.repeat) { if (e.code === 'Space' || e.code === 'Enter') e.preventDefault(); } // quem chega derrapando não aperta sem querer o botão que aparece
+      else if (PEDIDOS[e.code]) pedir(PEDIDOS[e.code]);
     });
     addEventListener('keyup', (e) => this.seguradas.delete(e.code));
     addEventListener('blur', () => { this.seguradas.clear(); this.dedos.clear(); pedir('saiu'); }); // senão o carro segue acelerando sozinho
+    addEventListener('focus', () => pedir('voltou'));
     document.addEventListener('visibilitychange', () => document.hidden && pedir('saiu'));
   }
   usar(qual) { if (qual !== this.aparelho) { this.aparelho = document.body.dataset.aparelho = qual; this.pedir('aparelho'); } }
@@ -53,11 +55,11 @@ export class Entrada {
   }
   lerControle(c) {
     let g; try { g = [...navigator.getGamepads()].find((x) => x?.connected); } catch { /* iframe sem permissão */ }
-    if (!g && this.tinhaControle) this.pedir('saiu');
+    if (!g && this.tinhaControle) this.pedir('parou');
     this.tinhaControle = !!g; if (!g) return c;
     const b = (i) => g.buttons[i]?.value ?? 0, [x = 0, y = 0] = g.axes, vira = b(15) - b(14) || curva(Math.sign(x) * Math.max(0, Math.abs(x) - MORTA) / (1 - MORTA), 1.4);
     if (vira || Math.abs(y) > 0.6 || g.buttons.some((q) => q.pressed)) this.usar('controle');
-    const agora = { pausa: b(9) > 0.5, guincho: b(8) > 0.5, confirma: b(0) > 0.5, cima: b(12) > 0.5 || y < -0.6, baixo: b(13) > 0.5 || y > 0.6 };
+    const agora = { pausa: b(9) > 0.5, guincho: b(8) > 0.5, confirma: b(0) > 0.5, cima: b(12) + b(14) > 0.5 || Math.min(x, y) < -0.6, baixo: b(13) + b(15) > 0.5 || Math.max(x, y) > 0.6 };
     for (const [k, v] of Object.entries(agora)) if (v && !this.antes[k]) this.pedir(k); // só na passagem de solto para apertado
     this.antes = agora; if (this.aparelho !== 'controle') return c;
     return { gas: Math.max(b(7), b(3)), freio: Math.max(b(6), b(1)), direcao: vira, mao: Math.max(b(0), b(5), b(2)) > 0.5 };
