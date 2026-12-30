@@ -1,0 +1,25 @@
+// trecho: itens
+using System;
+using System.Collections.Generic;
+using UnityEngine.UIElements;
+
+/// Lista longa: o ListView já recicla as linhas. O que falta nele é a altura fixa, a seleção ligada e o foco inicial.
+public sealed class TelaDeItens
+{
+    readonly ListView lista;
+    public event Action<int> Escolhido;                                       // A, Enter ou clique duplo
+
+    public TelaDeItens(ListView lista, List<string> itens)
+    {
+        this.lista = lista;
+        lista.itemsSource = itens;
+        lista.fixedItemHeight = 48f;
+        lista.selectionType = SelectionType.Single;                           // com None, a lista ignora o controle e o teclado
+        lista.makeItem = () => { var l = new Label(); l.AddToClassList("item"); return l; };
+        lista.bindItem = (linha, i) => ((Label)linha).text = itens[i];        // roda ao rolar: nada de += em evento aqui, a linha é reaproveitada
+        lista.itemsChosen += _ => Escolhido?.Invoke(lista.selectedIndex);
+    }
+
+    public void Mostrar(int i) { lista.SetSelection(i); lista.ScrollToItem(i); lista.Focus(); }
+}
+// fim: itens

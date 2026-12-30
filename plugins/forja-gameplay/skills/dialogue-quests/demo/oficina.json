@@ -1,0 +1,24 @@
+{ "id": "oficina", "inicio": "chegada", "ultimaOpcao": 6, "nos": {
+  "chegada": { "desvio": true, "texto": "", "opcoes": [
+    { "texto": "", "se": "peca.entregue", "vai": "amiga" },
+    { "texto": "", "se": "peca.pronta", "vai": "trouxe" },
+    { "texto": "", "se": "peca.ativa", "vai": "cobra" },
+    { "texto": "", "se": "matou:lobo>=3 e !elogiou", "vai": "fama" },
+    { "texto": "", "vai": "pedido" } ] },
+  "fama": { "quem": "Lia", "texto": "Foi você que limpou a estrada dos lobos.", "marca": "elogiou", "soma": { "amizade": 1 }, "vai": "pedido" },
+  "pedido": { "quem": "Lia", "texto": "Preciso de três engrenagens do ferro-velho.", "opcoes": [
+    { "id": "o1", "texto": "Eu busco.", "evento": "aceitar:peca", "vai": "aceitou" },
+    { "id": "o2", "texto": "Agora não.", "vai": "fim" } ] },
+  "aceitou": { "quem": "Lia", "texto": "Cuidado com o cachorro.", "vai": "fim" },
+  "cobra": { "quem": "Lia", "texto": "Você tem {engrenagem} de 3.", "vai": "fim" },
+  "trouxe": { "quem": "Lia", "texto": "São essas mesmo.", "opcoes": [
+    { "id": "o3", "texto": "São suas.", "evento": "entregar:peca", "vai": "pago" },
+    { "id": "o4", "texto": "Ainda não.", "vai": "fim" } ] },
+  "pago": { "desvio": true, "texto": "", "opcoes": [
+    { "texto": "", "se": "peca.entregue", "vai": "obrigada" },
+    { "texto": "", "vai": "cheia" } ] },
+  "cheia": { "quem": "Lia", "texto": "Você não tem onde guardar o pagamento. Abra espaço e volte.", "vai": "fim" },
+  "obrigada": { "quem": "Lia", "texto": "Ficou melhor que a original.", "soma": { "amizade": 1 }, "vai": "amiga" },
+  "amiga": { "quem": "Lia", "texto": "A oficina é sua quando quiser.", "opcoes": [
+    { "id": "o5", "texto": "Posso dormir aqui?", "se": "amizade>=2", "evento": "dormir", "vai": "fim" },
+    { "id": "o6", "texto": "Até amanhã.", "vai": "fim" } ] } } }

@@ -1,0 +1,156 @@
+// Liga a pilha de telas ao HTML que fica por cima do canvas: foco, controle, teclado, mouse, toque, escala e lista longa.
+// A lógica pura está em ../scripts/menu.mjs, testada sem navegador. Aqui só entra o que precisa da página.
+import { Pilha, Repetir, vizinho, janela, rolarAte, unidade } from '../scripts/menu.mjs';
+
+// trecho: estilo
+export const ESTILO = `
+.interface { position: fixed; inset: 0; pointer-events: none; font: calc(22px * var(--u)) / 1.35 system-ui, sans-serif; color: var(--texto);
+  --painel: #1b2230; --botao: #2a3448; --sobre: #35425c; --texto: #f2f5fa; --foco: #ffc53d; --perigo: #a8323a;
+  --topo: env(safe-area-inset-top, 0px); --base: env(safe-area-inset-bottom, 0px); --esq: env(safe-area-inset-left, 0px); --dir: env(safe-area-inset-right, 0px); }
+.tela { --m: calc(24px * var(--u)); position: absolute; inset: 0; box-sizing: border-box; overflow-y: auto; pointer-events: auto;
+  display: grid; justify-items: center; align-content: safe center; gap: calc(12px * var(--u)); /* sem o "safe", menu alto perde o topo e não rola até ele */
+  padding: max(var(--m), var(--topo)) max(var(--m), var(--dir)) max(var(--m), var(--base)) max(var(--m), var(--esq)); }
+.tela[hidden] { display: none; } /* o display: grid de cima venceria o atributo hidden */
+.tela > *, .painel > * { box-sizing: border-box; width: 100%; max-width: calc(560px * var(--u)); margin: 0; }
+.interface button { min-height: calc(48px * var(--u)); padding: calc(10px * var(--u)) calc(16px * var(--u)); border: 0; border-radius: calc(8px * var(--u));
+  background: var(--botao); color: inherit; font: inherit; overflow-wrap: anywhere; touch-action: manipulation; user-select: none; }
+.interface button.perigo { background: var(--perigo); }
+.interface[data-aparelho="mouse"] button:hover { background: var(--sobre); }
+.interface button:active { transform: scale(0.98); }
+.interface button:disabled { opacity: 0.45; }
+.interface :focus { outline: none; }
+.interface:is([data-aparelho="controle"], [data-aparelho="teclado"]) :focus { /* :focus-visible não aparece no controle depois de um clique */
+  outline: calc(3px * var(--u)) solid var(--foco); outline-offset: calc(2px * var(--u)); box-shadow: 0 0 0 calc(7px * var(--u)) rgb(0 0 0 / 0.85); }
+.veu { background: rgb(0 0 0 / 0.6); }
+.painel { display: grid; gap: calc(12px * var(--u)); padding: var(--m); border-radius: calc(12px * var(--u)); background: var(--painel); }
+.lista { overflow-y: auto; }
+.lista > div > * { position: absolute; left: 0; right: 0; box-sizing: border-box; }
+`;
+// fim: estilo
+
+// trecho: interface
+const DIRECOES = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] };
+const SETAS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' };
+
+export class Interface {
+  /** raiz: a <div class="interface"> irmã do canvas. O jogo escuta o clique no canvas, e não em window: assim o menu não atira. */
+  constructor(raiz, { entrada = window, lerControles = () => navigator.getGamepads(), opcao = 1 } = {}) {
+    Object.assign(this, { raiz, lerControles, opcao, aparelho: '', repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
+    entrada.addEventListener('keydown', (e) => this.tecla(e));
+    entrada.addEventListener('keyup', (e) => this.teclas.delete(e.code));
+    entrada.addEventListener('blur', () => this.teclas.clear());
+    raiz.addEventListener('pointermove', (e) => {
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) < 3) return;       // a mesa tremeu, ou a tela mudou embaixo do mouse parado
+      this.usar(e.pointerType === 'touch' ? 'toque' : 'mouse');
+      e.target.closest('button')?.focus({ preventScroll: true });          // um destaque só: o foco acompanha o mouse
+    });
+    raiz.addEventListener('pointerdown', (e) => this.usar(e.pointerType === 'touch' ? 'toque' : 'mouse'));
+    new ResizeObserver(() => this.medir()).observe(raiz);
+    this.medir();
+    this.usar('teclado');
+  }
+  medir() { this.raiz.style.setProperty('--u', unidade(this.raiz.clientWidth, this.raiz.clientHeight, this.opcao)); }
+  usar(qual) {
+    if (qual === this.aparelho) return;
+    this.aparelho = this.raiz.dataset.aparelho = qual;                     // o CSS decide o anel; o jogo troca os ícones de botão
+    this.raiz.style.cursor = qual === 'controle' ? 'none' : '';
+    this.raiz.dispatchEvent(new CustomEvent('aparelho', { detail: qual }));
+  }
+  get ativo() { const a = document.activeElement; return this.pilha.topo?.tela.contains(a) ? a : null; }
+
+  abrir(tela, modo = {}) {
+    if (!tela.isConnected) this.raiz.append(tela);
+    this.pilha.abrir(tela, { ...modo, foco: this.ativo });
+  }
+  voltar() { this.pilha.voltar(); }
+  /** Pergunta do que não tem volta. O foco nasce em Cancelar, B cancela, e o botão diz o verbo. Uso: if (await ui.perguntar('Apagar o save 2?', 'Apagar')) ... */
+  perguntar(frase, verbo, cancelar = 'Cancelar') {
+    return new Promise((responder) => {
+      const tela = Object.assign(document.createElement('div'), { className: 'tela veu', innerHTML: '<div class="painel"><p></p><button></button><button class="perigo"></button></div>' });
+      const [p, nao, sim] = tela.firstChild.children, fim = (resposta) => { tela.remove(); responder(resposta); };
+      p.textContent = frase; nao.textContent = cancelar; sim.textContent = verbo;
+      tela.setAttribute('role', 'alertdialog'); tela.setAttribute('aria-label', frase);
+      nao.onclick = () => this.voltar();
+      sim.onclick = () => { this.pilha.voltar(true); fim(true); };
+      this.abrir(tela, { sobre: true, aoCancelar: () => fim(false) });
+    });
+  }
+  desenhar() {
+    const { visiveis, topo } = this.pilha;
+    for (const el of this.raiz.children) {
+      el.hidden = !visiveis.some((c) => c.tela === el);
+      el.inert = topo?.tela !== el;                                        // a tela de baixo aparece, mas Tab, clique e leitor de tela não chegam nela
+    }
+    if (!topo) return void document.activeElement?.blur();                 // senão Espaço, no jogo, aperta o botão escondido
+    const volta = topo.foco;
+    (volta?.isConnected && !volta.disabled ? volta : this.botoes()[0])?.focus();
+  }
+  botoes() { return [...this.pilha.topo.tela.querySelectorAll('button, input, [tabindex="0"]')].filter((b) => !b.disabled && b.getClientRects().length); }
+  andar(nome) {
+    const direcao = DIRECOES[nome], a = this.ativo;
+    if (a && !a.dispatchEvent(new CustomEvent('andar', { detail: direcao, cancelable: true }))) return;   // a lista longa anda por dentro
+    if (a?.type === 'range' && direcao[0]) {
+      if (direcao[0] > 0) a.stepUp(); else a.stepDown();
+      return void a.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const bs = this.botoes(), alvo = bs[vizinho(bs.map((b) => b.getBoundingClientRect()), bs.indexOf(a), direcao)];
+    alvo?.focus();                                                         // focus() também rola até o botão
+  }
+  tecla(e) {
+    this.teclas.add(e.code);
+    this.usar('teclado');
+    if (!this.pilha.topo || e.target.matches?.('input[type="text"], textarea')) return;
+    if (e.key in SETAS) { e.preventDefault(); this.andar(SETAS[e.key]); }  // senão a página rola junto
+    if (e.key === 'Escape' && !e.repeat) this.voltar();
+    if (e.key === 'Enter' && this.ativo?.matches(':not(button, input)')) this.ativo.click();
+  }
+  /** Chame em todo requestAnimationFrame, com o jogo pausado ou não: o navegador não avisa quando um botão do controle é apertado. */
+  quadro(dt) {
+    const controles = [...this.lerControles()].filter(Boolean), aperta = (n) => controles.some((c) => c.buttons[n]?.pressed), eixo = (n) => controles.reduce((s, c) => s + (c.axes[n] ?? 0), 0);
+    const direcao = aperta(12) || eixo(1) < -0.5 ? 'cima' : aperta(13) || eixo(1) > 0.5 ? 'baixo' : aperta(14) || eixo(0) < -0.5 ? 'esquerda' : aperta(15) || eixo(0) > 0.5 ? 'direita' : '';
+    const agora = { a: aperta(0), b: aperta(1) }, novo = (k) => agora[k] && !this.antes[k];
+    if (direcao || agora.a || agora.b) this.usar('controle');
+    if (this.repetir.passo(direcao, dt) && this.pilha.topo) this.andar(direcao);
+    if (this.pilha.topo && novo('a')) this.ativo?.click();
+    else if (this.pilha.topo && novo('b')) this.voltar();
+    this.antes = agora;
+    this.pilha.quadro(agora.a || agora.b || this.teclas.size > 0);
+  }
+}
+// fim: interface
+
+// trecho: lista
+/** Mil itens com uma dúzia de elementos. el: <div class="lista" tabindex="0">, com altura definida. O foco é da lista; "marcado" é o item. */
+export function listaLonga(el, { total, altura, criar, preencher, escolher }) {
+  const miolo = el.appendChild(document.createElement('div')), linhas = [];
+  let marcado = 0;
+  el.setAttribute('role', 'listbox');
+  miolo.style.cssText = `position: relative; height: ${janela(total, altura, 0, 0).inteira}px`;   // a barra de rolagem sabe o tamanho inteiro
+  const desenhar = () => {
+    const { de, ate } = janela(total, altura, el.scrollTop, el.clientHeight);
+    while (linhas.length < ate - de) linhas.push(miolo.appendChild(criar()));
+    linhas.forEach((l, n) => {
+      const i = de + (((n - de) % linhas.length) + linhas.length) % linhas.length;                // o item i mora sempre na linha i % linhas
+      l.hidden = i >= ate;
+      if (l.hidden) return;
+      l.style.height = `${altura}px`; l.style.transform = `translateY(${i * altura}px)`;
+      l.id = `${el.id}-${i}`; l.setAttribute('role', 'option'); l.setAttribute('aria-selected', i === marcado);
+      preencher(l, i, i === marcado);
+    });
+    el.setAttribute('aria-activedescendant', `${el.id}-${marcado}`);
+  };
+  const marcar = (i) => { marcado = Math.min(total - 1, Math.max(0, i)); el.scrollTop = rolarAte(marcado, altura, el.scrollTop, el.clientHeight); desenhar(); };
+  el.addEventListener('scroll', desenhar);
+  el.addEventListener('andar', (e) => {
+    const i = marcado + e.detail[1];
+    if (e.detail[1] && i >= 0 && i < total) { e.preventDefault(); marcar(i); }                    // na ponta, o foco segue para o botão vizinho
+  });
+  el.addEventListener('click', (e) => {
+    if (e.detail) marcar(Math.floor((e.clientY - miolo.getBoundingClientRect().top) / altura));   // clique de verdade; o do controle vem com detail 0
+    escolher(marcado);
+  });
+  new ResizeObserver(desenhar).observe(el);
+  desenhar();
+  return { marcar, desenhar, get marcado() { return marcado; } };
+}
+// fim: lista

@@ -1,0 +1,457 @@
+[
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "a queda sem volta passou sem aviso",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "for (const k of salvos) for (const v of nos.get(k).volta) salvos.add(v);",
+    "para": "for (const k of nos.keys()) salvos.add(k);"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "a chave gasta na porta errada passou sem aviso",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "<= e.abertas.filter((k) => m.portas[k].chave === p.chave).length) return;",
+    "para": "< 1) return;"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "o atalho abriu pelo lado de fora",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "(p.atalho && !aberta)",
+    "para": "false"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "o atalho não ficou aberto depois de usado",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "const abre = (p.chave || p.atalho) && !aberta;",
+    "para": "const abre = p.chave && !aberta;"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "item perdível passou sem aviso",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "if (perdido) avisos.push",
+    "para": "if (false) avisos.push"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "contou mal as portas da garra",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "todos.filter((n) => !n.estado.tem.includes(nome)).map",
+    "para": "todos.map"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "a meta cobrou a bancada e a picareta mais de uma vez",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "if (!feitas.has(n)) { feitas.add(n); gastar(n, 1); }",
+    "para": "gastar(n, 1);"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "a picareta que precisa de pedra que precisa de picareta passou por possível",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "precisaDe(i).every((x) => tem.has(x))",
+    "para": "Object.keys(i.gasta ?? {}).every((x) => tem.has(x) || x === 'pedra')"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "a fornada de 4 tábuas não foi contada: 6 tábuas pedem 2 toras",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "Math.ceil(falta / (i.da ?? 1))",
+    "para": "falta"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "resolveu sem a mecânica uma fase que depende dela",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "if (!regras.empurra || parede(b)",
+    "para": "if (parede(b)"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/progresso.mjs",
+  "caso": "não contou os becos",
+  "desfazer": [
+   {
+    "arquivo": "scripts/progresso.mjs",
+    "de": "becos: becos(nos, fim).length }",
+    "para": "becos: 0 }"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "a posição no caminho está errada depois da curva",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "    s -= trecho;\n",
+    "para": ""
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "caminho coberto ao lado da reta",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "if (Math.hypot(u - x, v - y) <= alcance) metros += passo;",
+    "para": "if (Math.abs(u - x) <= alcance) metros += passo;"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "a armadura não desconta de cada tiro, até sobrar 1",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "Math.max(1, o.dano - (i.armadura ?? 0))",
+    "para": "o.dano"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "a torre de gelo não dobrou o tempo no alcance",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "(i.lento > 0 ? i.freio : 1)",
+    "para": "1"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "o dano em área não pegou o grupo",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "of d.raio ? vivos.filter((x) => Math.hypot(x.x - alvo.x, x.y - alvo.y) <= d.raio) : [alvo])",
+    "para": "of [alvo])"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "o prêmio não virou torre na onda seguinte",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "dinheiro += i.premio; return false;",
+    "para": "return false;"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "nascimentos em 10 s com passo de",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "for (; estado.resto[i] >= 1; estado.resto[i]--)",
+    "para": "for (estado.resto[i] = Math.ceil(estado.resto[i]); estado.resto[i] >= 1; estado.resto[i]--)"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "quem ficou para trás não voltou para a borda com a mesma vida",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "> raio * 1.5) Object.assign(i, naBorda());",
+    "para": "> raio * 150) Object.assign(i, naBorda());"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "a torre que vence sozinha passou sem aviso",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "if (basta && r.length > 1) erros.push",
+    "para": "if (false) erros.push"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/ondas.mjs",
+  "caso": "partida que se vence parado passou sem aviso",
+  "desfazer": [
+   {
+    "arquivo": "scripts/ondas.mjs",
+    "de": "if (parado.venceu) erros.push",
+    "para": "if (false) erros.push"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/idle.mjs",
+  "caso": "\"comprar máximo\" errou na borda de",
+  "desfazer": [
+   {
+    "arquivo": "scripts/idle.mjs",
+    "de": "  while (n > 0 && custoDe(g, tem, n) > saldo) n--;\n",
+    "para": ""
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/idle.mjs",
+  "caso": "unidades difere da soma uma a uma",
+  "desfazer": [
+   {
+    "arquivo": "scripts/idle.mjs",
+    "de": "g.custo * g.cresce ** tem * (g.cresce === 1 ? n : (g.cresce ** n - 1) / (g.cresce - 1))",
+    "para": "g.custo * g.cresce ** tem * n"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/idle.mjs",
+  "caso": "o teto de 8 h não cortou, ou não disse quanto",
+  "desfazer": [
+   {
+    "arquivo": "scripts/idle.mjs",
+    "de": "const conta = Math.min(passou, teto),",
+    "para": "const conta = passou,"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/idle.mjs",
+  "caso": "relógio que voltou para trás mexeu no dinheiro ou travou o jogo",
+  "desfazer": [
+   {
+    "arquivo": "scripts/idle.mjs",
+    "de": "Math.max(0, (agora - estado.visto) / 1000);",
+    "para": "(agora - estado.visto) / 1000;"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/idle.mjs",
+  "caso": "abrir duas vezes pagou a mesma hora duas vezes",
+  "desfazer": [
+   {
+    "arquivo": "scripts/idle.mjs",
+    "de": "total: estado.total + ganho, visto: agora }",
+    "para": "total: estado.total + ganho, visto: Math.min(agora, estado.visto) }"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/idle.mjs",
+  "caso": "prestígio que nunca compensa passou sem erro",
+  "desfazer": [
+   {
+    "arquivo": "scripts/idle.mjs",
+    "de": "if (melhor.m === momentos.at(-1).m) erros.push",
+    "para": "if (false) erros.push"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/idle.mjs",
+  "caso": "o marco de 25 não dobrou, ou o de 50 não somou com ele",
+  "desfazer": [
+   {
+    "arquivo": "scripts/idle.mjs",
+    "de": "(n >= Number(quando) ? m * x : m)",
+    "para": "(n === Number(quando) ? m * x : m)"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/cartas.mjs",
+  "caso": "uma carta cai mais em uma posição do que em outra",
+  "desfazer": [
+   {
+    "arquivo": "scripts/cartas.mjs",
+    "de": "Math.floor(rng.proximo() * (i + 1))",
+    "para": "Math.floor(rng.proximo() * c.length)"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/cartas.mjs",
+  "caso": "embaralhar perdeu carta ou mexeu no baralho original",
+  "desfazer": [
+   {
+    "arquivo": "scripts/cartas.mjs",
+    "de": "const c = [...cartas];",
+    "para": "const c = cartas;"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/cartas.mjs",
+  "caso": "chance de pelo menos uma",
+  "desfazer": [
+   {
+    "arquivo": "scripts/cartas.mjs",
+    "de": "for (let k = 0; k < minimo; k++) falha",
+    "para": "for (let k = 0; k <= minimo; k++) falha"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/cartas.mjs",
+  "caso": "a troca de mão não ajudou",
+  "desfazer": [
+   {
+    "arquivo": "scripts/cartas.mjs",
+    "de": "if (b.troca && ruim(mao)) {",
+    "para": "if (false) {"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/cartas.mjs",
+  "caso": "não achou a combinação 3 + 2 que gasta toda a energia",
+  "desfazer": [
+   {
+    "arquivo": "scripts/cartas.mjs",
+    "de": " busca(i + 1, resta, usados); };",
+    "para": " if (mao[i].recurso || mao[i].custo > resta) busca(i + 1, resta, usados); };"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/cartas.mjs",
+  "caso": "o peso não aumentou a chance do par",
+  "desfazer": [
+   {
+    "arquivo": "scripts/cartas.mjs",
+    "de": "x -= i < 2 ? peso : 1; }",
+    "para": "x -= 1; }"
+   }
+  ]
+ },
+ {
+  "skill": "genre-recipes",
+  "tipo": "script",
+  "arquivo": "scripts/cartas.mjs",
+  "caso": "carta de custo 2 não esperou o turno 2",
+  "desfazer": [
+   {
+    "arquivo": "scripts/cartas.mjs",
+    "de": "b.energia === 'turno' ? k + 1 : b.energia, usa",
+    "para": "b.energia === 'turno' ? k + 2 : b.energia, usa"
+   }
+  ]
+ }
+]

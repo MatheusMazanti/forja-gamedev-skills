@@ -193,5 +193,330 @@
         "para": "    if True:\n"
       }
     ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "página de 4 KB passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "            if menor < PAGINA:\n",
+        "para": "            if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "biblioteca só de 32 bits passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if par and (modulo, par, nome) not in libs:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "arquivo de 32 bits na pasta de 64 passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if classe != BITS[abi]:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "RELRO no meio da página passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "any(a <= fim < b for a, b in cargas)",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "biblioteca fora do limite no zip passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "            if (info.header_offset + 30 + n + e) % PAGINA:\n",
+        "para": "            if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "BundleConfig que gera APK de 4 KB passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "nativas.get(2) == 1:",
+        "para": "nativas.get(2) == 9:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "build de depuração passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if app.get(marca, \"false\") == \"true\":\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "targetSdk baixo passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " or int(r[\"alvo\"]) < alvo:",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote certo reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "textos[chave] or ATRIBUTOS.get(recursos[chave] if chave < len(recursos) else 0, \"?\")",
+        "para": "textos[chave]"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote sem assinatura passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    if not certificados and not blocos:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "com\\.(example|",
+        "para": "com\\.("
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "somou no download a arquitetura que o aparelho não baixa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " and not i.filename.startswith(outras or \"\\0\")",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "IPA passou calado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    if rastreia and not info.get(\"NSUserTrackingUsageDescription\"):\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote reprovado saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    return 1 if r[\"erros\"] else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "o SKILL.md não traz o número que o script usa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "IOS_MINIMO = 36, 200, 26, 13",
+        "para": "IOS_MINIMO = 37, 200, 26, 13"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "sorteio pago no Brasil não virou risco alto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and not protegido:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "idade declarada foi aceita para liberar sorteio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if brasil and \"pergunta_idade\" in sim and \"verifica_idade\" not in sim and",
+        "para": "    if False and"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "chat de menores sem proteção passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if menor and faltam:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "jogo adulto que atrai menores passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"atrai_menor\" in sim and publico == [\"adulto\"]:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "anúncio por perfil para menores passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if menor and \"anuncio_personalizado\" in sim:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "disse que mostra anúncio e não coleta dado, e passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"publicidade\", \"coleta_dados\"), ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "modelo em branco passou sem pendência",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "for k, (v, _) in r.items() if v == \"?\"]",
+        "para": "for k, (v, _) in r.items() if v == \"!\"]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "mudança entre versões passou calada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "for k in CHAVES if antes[k][0] != agora[k][0]]",
+        "para": "for k in CHAVES if False]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "o aviso de que não substitui advogado precisa abrir e fechar o relatório",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    t += [\"\", f\"> {AVISO}\", \"\"]\n",
+        "para": "    t += [\"\"]\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "o exemplo do SKILL.md dá",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "  \"chat\": \"sim: texto livre entre adversários\",\n",
+        "para": ""
+      }
+    ]
   }
 ]

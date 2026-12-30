@@ -453,5 +453,343 @@
         "para": "any(n in depois for _, m, depois in gravadas)"
       }
     ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem lê chinês tradicional recebeu o simplificado",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "\t\tif _escrita(idioma) == _escrita(do_sistema):",
+        "para": "\t\tif true:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o idioma inicial saiu errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "\tif tem.has(salvo):\n\t\treturn salvo\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "plural errado em português",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "\tif n == 0 and zero != chave + \"_ZERO\":",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "número errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "for i in range(inteiro.length() - 3, 0, -3):",
+        "para": "for i in range(inteiro.length() - 3, -1, -3):"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "não achou a letra sem desenho",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "\t\t\tif letra.unicode_at(0) > 32 and not fonte.has_char(letra.unicode_at(0)):",
+        "para": "\t\t\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o texto montado em código não seguiu a troca de idioma",
+    "desfazer": [
+      {
+        "arquivo": "demo/placar.gd",
+        "de": "\tif o_que == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():\n\t\t_escrever()",
+        "para": "\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "chinês tradicional recebeu o texto simplificado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": " && c.script === p.script",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "plural ou milhar errado em português",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "texto[`=${v.n}`] ?? ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "plural errado em russo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "texto[this.de('PluralRules', i).select(v.n)]",
+        "para": "texto[v.n === 1 ? 'one' : 'other']"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "dois cliques seguidos ficaram no primeiro idioma",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "    if (this.pedido !== idioma) return;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "chave sem tradução não caiu na reserva",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "[this.idioma, this.reserva].find",
+        "para": "[this.idioma].find"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "o nome em outra escrita ficou solto no meio do árabe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "this.direcao === 'rtl' ? `\\u2068",
+        "para": "this.direcao === 'x' ? `\\u2068"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a chave que falta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "        for chave in principal.keys() - textos.keys():\n            nota(\"ERRO\", chave, \"falta a chave\")\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a variável trocada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "                if falta or tem - pedidas:",
+        "para": "                if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o plural incompleto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "falta = [f for f in esperadas if f not in valor]",
+        "para": "falta = [f for f in ('one', 'other') if f not in valor]"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "deixou passar 'uma moeda' em russo, onde 21 também é one",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "(forma == \"one\" and base(idioma) not in (\"ru\", \"uk\", \"be\", \"hr\", \"sr\", \"bs\", \"lt\", \"lv\", \"sl\"))",
+        "para": "forma == \"one\""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o texto que passou do limite",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "                if limite and comprimento(x) > limite:",
+        "para": "                if limite and len(x) > 99:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a largura contou letra em vez de espaço na tela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": " else 2 if unicodedata.east_asian_width(c) in \"WF\" else 1",
+        "para": " else 1"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o caractere fora da fonte",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "            if fora:\n",
+        "para": "            if len(fora) > 50:\n"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "lido errado: ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "tem.update(range(a + (glifo == 0), b + 1))",
+        "para": "tem.update(range(a, b))"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "Smart String aninhada contada errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "            for x, y in reversed(blocos(dentro)):\n                dentro = dentro[:x] + dentro[y:]\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a pseudolocalização estragou uma variável",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "    fixos = sorted(blocos(texto) + [m.span()",
+        "para": "    fixos = sorted([m.span()"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "o texto falso não cresceu 40%",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "round(comprimento(texto) * mais / 100) - 2)",
+        "para": "round(comprimento(texto) * mais / 200) - 2)"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "não viu a variável trocada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "foreach (var v in pedidas.Except(tem)) saida.Add($\"falta a variável {{{v}}}\");",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "russo passou com duas formas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "[\"ru\"] = 3",
+        "para": "[\"ru\"] = 2"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "contou a barra de dentro de outra escolha",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "else if (c == '|' && fundo == 0) n++;",
+        "para": "else if (c == '|') n++;"
+      }
+    ]
   }
 ]
