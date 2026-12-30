@@ -261,8 +261,8 @@
         "desfazer": [
           {
             "arquivo": "demo/pes_no_chao.gd",
-            "de": "desvios[i] = desvios[i].move_toward(Vector3(0, chao.y - esqueleto.global_position.y, 0), 2.0 * delta)",
-            "para": "desvios[i] = desvios[i].lerp(Vector3(0, chao.y - esqueleto.global_position.y, 0), 1.0 - pow(2.0, -delta / 0.05))"
+            "de": "desvios[i] = desvios[i].move_toward(Vector3(0, terreno, 0), 2.0 * delta)",
+            "para": "desvios[i] = desvios[i].lerp(Vector3(0, terreno, 0), 1.0 - pow(2.0, -delta / 0.05))"
           },
           {
             "arquivo": "demo/pes_no_chao.gd",
@@ -278,8 +278,8 @@
         "desfazer": [
           {
             "arquivo": "demo/pes_no_chao.gd",
-            "de": "desvios[i] = desvios[i].move_toward(Vector3(0, chao.y - esqueleto.global_position.y, 0), 2.0 * delta)",
-            "para": "desvios[i] = desvios[i].lerp(Vector3(0, chao.y - esqueleto.global_position.y, 0), 1.0 - pow(2.0, -delta / 0.05))"
+            "de": "desvios[i] = desvios[i].move_toward(Vector3(0, terreno, 0), 2.0 * delta)",
+            "para": "desvios[i] = desvios[i].lerp(Vector3(0, terreno, 0), 1.0 - pow(2.0, -delta / 0.05))"
           },
           {
             "arquivo": "demo/pes_no_chao.gd",

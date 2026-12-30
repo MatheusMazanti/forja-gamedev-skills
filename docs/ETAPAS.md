@@ -17,7 +17,7 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** três levas de agentes ao mesmo tempo, com o que falta de cada etapa. Etapa 2: consertos da revisão nas skills (`forja-etapa2-consertar`); as ferramentas já foram consertadas. Etapa 4: `unity-workflow` nova e o plugin `forja-unity` (`forja-etapa4-plugin-unity`). Depois delas: `references/unity.md` nas 11 skills restantes (modelo: `character-controller`), bateria completa, revisão independente da Etapa 4, commit. Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
+**Agora:** Etapa 2: faltam duas das quatro frentes de conserto (`forja-etapa2-consertar`: gameplay e desempenho). Etapa 4: prontas `unity-workflow`, `unity-tests-ci`, `character-controller`, `character-animation`, `game-feel` e `adaptive-music`; rodando `unity-addressables-build-size` e `unity-netcode` (`forja-etapa4-plugin-unity`) e `hdri-sky` e `soft-shadows` (`forja-etapa4-luz-unity`). Depois dos consertos: `references/unity.md` em `camera-systems`, `input-handling`, `save-system`, `enemy-ai`, `recast-navigation` e `object-pooling`; passar os pedidos de `bancada/ativacao/proximos.json` que já valem; bateria completa, CI na branch, revisão independente, resumo. A LTS atual da Unity é a 6.7, e não a 6.3. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 
