@@ -133,9 +133,13 @@ jobs:
           for z in luau rojo lsp; do unzip -oq $z.zip; done && chmod +x luau rojo luau-lsp
       - run: node bancada/luau.mjs --todas --exigir-tipos
       - run: node bancada/luau.mjs --todas --mutante
-  blender: # os scripts que usam o Blender rodam no pacote bpy
+  blender: # os scripts que usam o Blender rodam no pacote bpy, e os mutantes de todos os scripts
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        prova: [--exigir-bpy, --mutante --parte 1/4, --mutante --parte 2/4, --mutante --parte 3/4, --mutante --parte 4/4]
     env:
       BPY: python
     steps:
@@ -147,8 +151,7 @@ jobs:
         with:
           node-version: 22
       - run: pip install bpy==5.3.1
-      - run: node bancada/scripts.mjs --todas --exigir-bpy
-      - run: node bancada/scripts.mjs --todas --mutante
+      - run: node bancada/scripts.mjs --todas ${{ matrix.prova }}
   mutantes: # o teste do teste: cada trecho estragado precisa reprovar
     runs-on: ubuntu-latest
     timeout-minutes: 25
