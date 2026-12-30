@@ -38,5 +38,48 @@
    "unreal-workflow-1",
    "visual-upgrade-ladder-3"
   ]
+ },
+ {
+  "quando": "30/12/2026, claude-sonnet-5-6, reserva, todas as skills juntas, com espaço para todas as descrições",
+  "claude": "2.1.358",
+  "skills": 111,
+  "acertos": {
+   "todos": [
+    196,
+    209
+   ],
+   "reserva": [
+    196,
+    209
+   ],
+   "direto": [
+    132,
+    143
+   ],
+   "vizinho": [
+    50,
+    52
+   ],
+   "nenhum": [
+    14,
+    14
+   ]
+  },
+  "custoUsd": 20.36,
+  "erraram": [
+   "blender-automation-7",
+   "character-controller-3",
+   "engine-choice-4",
+   "nenhum-33",
+   "normal-maps-1",
+   "phaser-workflow-7",
+   "physics-fundamentals-5",
+   "save-system-1",
+   "sculta-3",
+   "texture-compression-1",
+   "unity-tests-ci-5",
+   "unity-workflow-3",
+   "visual-upgrade-ladder-3"
+  ]
  }
 ]

@@ -85,7 +85,7 @@ async function conferir(pasta, espera = 5, limite = 20) {
   });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   const perfil = mkdtempSync(join(tmpdir(), 'forja-quadro-'));
-  const chrome = spawn(acharNavegador(), ['--headless', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--disable-background-networking', '--disable-component-update', '--site-per-process', '--window-size=800,600', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `http://127.0.0.1:${servidor.address().port}/`], { stdio: 'ignore' });
+  const chrome = spawn(acharNavegador(), ['--headless', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--disable-background-networking', '--disable-component-update', '--site-per-process', '--window-size=800,600', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `http://127.0.0.1:${servidor.address().port}/`], { stdio: 'ignore' });
   const matar = () => chrome.kill('SIGKILL'); process.on('exit', matar);                             // o teste caiu no meio: não deixa um Chrome para trás
   const saiu = new Promise((ok) => chrome.on('exit', ok).on('error', ok)), prazo = setTimeout(entregar, 240000, null);
   const lido = await Promise.race([resultado, saiu.then(() => { throw new Error(`o navegador fechou, ou não abriu: ${chrome.spawnfile}`); })]).finally(() => { clearTimeout(prazo); servidor.closeAllConnections(); servidor.close(); chrome.kill(); });
