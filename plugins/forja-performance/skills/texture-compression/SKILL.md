@@ -75,8 +75,8 @@ ktx create --format R8G8B8_SRGB --assign-tf srgb --generate-mipmap --encode basi
 ktx create --format R8G8B8_UNORM --assign-tf linear --generate-mipmap --encode uastc --uastc-rdo --uastc-rdo-l 0.5 --zstd 18 normal.png normal.ktx2
 
 # um GLB inteiro: primeiro o normal map e a ORM, depois o resto
-npx @gltf-transform/cli uastc entrada.glb meio.glb --slots "{normal,occlusion,metallicRoughness}Texture" --rdo --zstd 18
-npx @gltf-transform/cli etc1s meio.glb saida.glb
+npx @gltf-transform/cli@4.5.1 uastc entrada.glb meio.glb --slots "{normal,occlusion,metallicRoughness}Texture" --rdo --zstd 18
+npx @gltf-transform/cli@4.5.1 etc1s meio.glb saida.glb
 ```
 
 Os dois últimos foram executados com a versão 4.5.1 e chamam o programa `ktx`, que precisa estar instalado e no `PATH`. Sem `--slots`, o `uastc` converte todas as texturas e o arquivo cresce.

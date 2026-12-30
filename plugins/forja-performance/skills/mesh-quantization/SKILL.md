@@ -35,8 +35,8 @@ Um vértice comum gasta 48 bytes em números de 32 bits, com precisão de fraç�
 ```bash
 node scripts/quantizar.mjs carro.glb --bits 14   # peso por atributo e erro em mm, malha por malha
 node scripts/quantizar.mjs --tamanho 4           # só a conta, para um objeto de 4 m
-npx @gltf-transform/cli optimize carro.glb carro.opt.glb --compress meshopt --simplify false --join false --texture-compress false
-npx gltfpack -i carro.glb -o carro.opt.glb -cc -vp 14 -kn
+npx @gltf-transform/cli@4.5.1 optimize carro.glb carro.opt.glb --compress meshopt --simplify false --join false --texture-compress false
+npx gltfpack@1.3.0 -i carro.glb -o carro.opt.glb -cc -vp 14 -kn
 ```
 
 O `optimize` faz mais que comprimir: por padrão também junta e simplifica malhas e mexe nas texturas. As três opções com `false` desligam isso. No `gltfpack`, `-vp` define os bits de posição, `-cc` a compressão mais forte e `-kn` guarda os nomes dos nós, de que o código pode depender.

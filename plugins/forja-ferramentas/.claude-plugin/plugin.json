@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "ferramentas"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-ferramentas",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

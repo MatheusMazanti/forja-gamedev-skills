@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "audio"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-audio",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

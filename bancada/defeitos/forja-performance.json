@@ -812,5 +812,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N07",
+    "skill": "tree-shaking",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "medir_bundle.mjs --mapa em projeto sem o Vite baixava o pacote mais novo da rede ou despejava o erro inteiro do Node.",
+    "correcao": "O script confere o projeto antes, diz em uma frase o que falta e só usa o Vite já instalado nele (npx --no-install).",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/medir_bundle.mjs",
+        "caso": "diz em uma frase o que falta no projeto: sem o Vite",
+        "desfazer": [
+          {
+            "arquivo": "scripts/medir_bundle.mjs",
+            "de": "    if (d === dirname(d)) return `O projeto ${projeto} não tem o Vite instalado. Rode npm install nele; este script só mede projeto feito com Vite.`;",
+            "para": "    if (d === dirname(d)) return '';"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -28,5 +28,8 @@
     "forja-audio",
     "forja-qualidade",
     "forja-lancamento"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-completa",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

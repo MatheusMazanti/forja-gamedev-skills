@@ -3,7 +3,7 @@
 // Uso: node medir_bundle.mjs --mapa <pasta do projeto>      os 10 maiores módulos do seu build, em KB
 //      node medir_bundle.mjs --casos [--three 0.188.0] [--vite 8.4.6]   refaz a tabela da skill em uma pasta temporária (baixa os dois pacotes)
 //      node medir_bundle.mjs --teste                        autoteste, sem rede
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, extname, basename, resolve, relative, dirname, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
@@ -80,7 +80,7 @@ export function mapear(dir, projeto) {
   return [...soma].map(([nome, bytes]) => ({ nome, bytes })).sort((a, b) => b.bytes - a.bytes);
 }
 
-const ARGS_BUILD = ['vite', 'build', '--sourcemap', 'hidden', '--logLevel', 'error'];
+const ARGS_BUILD = ['--no-install', 'vite', 'build', '--sourcemap', 'hidden', '--logLevel', 'error'];
 const npm = (cmd, args, cwd) => execFileSync(process.platform === 'win32' ? `${cmd}.cmd` : cmd, args, { cwd, stdio: ['ignore', 'ignore', 'inherit'], shell: process.platform === 'win32' });
 const kb = (n) => `${Math.round(n / 1000)} KB`; // a mesma conta do Vite: 1 KB = 1.000 bytes
 
@@ -99,14 +99,25 @@ function refazerCasos(three, vite) {
     CASOS.forEach((caso, i) => {
       const dir = join(raiz, `caso${i}`); // dentro da raiz, para achar o node_modules dela
       montarCaso(dir, caso);
-      npm('npx', ['vite', 'build', '--logLevel', 'error'], dir);
+      npm('npx', ['--no-install', 'vite', 'build', '--logLevel', 'error'], dir);
       const m = medirDist(join(dir, 'dist'));
       console.log(`| ${caso.nome} | ${kb(m.min)} | ${kb(m.gzip)} | ${kb(m.total)} |`);
     });
   } finally { rmSync(raiz, { recursive: true, force: true }); }
 }
 
+// Por que o projeto não dá para medir, em uma frase; vazio se dá.
+function problemaDoProjeto(projeto) {
+  if (!existsSync(join(projeto, 'package.json'))) return `Não achei package.json em ${projeto}. Aponte para a pasta do projeto.`;
+  for (let d = resolve(projeto); ; d = dirname(d)) {
+    if (existsSync(join(d, 'node_modules', 'vite'))) return '';
+    if (d === dirname(d)) return `O projeto ${projeto} não tem o Vite instalado. Rode npm install nele; este script só mede projeto feito com Vite.`;
+  }
+}
+
 function mapearProjeto(projeto) {
+  const problema = problemaDoProjeto(projeto);
+  if (problema) { console.error(problema); process.exit(1); }
   const saida = mkdtempSync(join(tmpdir(), 'medir-bundle-')); // fora do projeto: não mexe no dist publicado
   try {
     npm('npx', [...ARGS_BUILD, '--outDir', saida, '--emptyOutDir'], resolve(projeto));
@@ -138,6 +149,11 @@ function testar() {
     writeFileSync(join(dist, 'assets', 'editor.js'), Buffer.alloc(1000)); // carregado depois, sob demanda
     const d = medirDist(dist);
     exigir(d.min === 36 && d.gzip === gzipSync(js).length && d.total === 1036 + html.length, `mede o JavaScript inicial e a pasta inteira, sem contar o mapa: ${JSON.stringify(d)}`);
+
+    const proj = join(dir, 'proj');
+    mkdirSync(proj); exigir(problemaDoProjeto(proj).includes('package.json'), 'diz em uma frase o que falta no projeto');
+    writeFileSync(join(proj, 'package.json'), '{}'); exigir(problemaDoProjeto(proj).includes('não tem o Vite'), 'diz em uma frase o que falta no projeto: sem o Vite');
+    mkdirSync(join(dir, 'node_modules', 'vite'), { recursive: true }); exigir(problemaDoProjeto(proj) === '', 'acha o Vite de uma pasta acima, como em um monorepo');
 
     exigir(CASOS.length === 7 && new Set(CASOS.map((c) => c.nome)).size === 7, 'refaz os 7 casos da tabela');
     for (const caso of CASOS) { montarCaso(join(dir, 'caso'), caso); exigir(readFileSync(join(dir, 'caso', 'src', 'main.js'), 'utf8').includes('import '), `refaz os 7 casos da tabela: ${caso.nome}`); }

@@ -56,7 +56,7 @@ Use assim: `scene.add(criarLOD(THREE, camera, innerHeight, 1.1, niveis, material
 
 Na demo, 80 estátuas: 1.126.402 triângulos viraram 31.346, com 0,23% de diferença média na imagem. Com a câmera balançando 3% em torno da fronteira, houve 1 troca em 40 passagens; sem histerese, 40. Em um passeio de 20 m com 71 trocas, a pior mudou 0,46% da imagem, contra 6,25% de cada passo de 0,5 m da câmera.
 
-Para gerar os níveis de um arquivo: `npx @gltf-transform/cli simplify entrada.glb saida.glb --ratio 0.25 --error 0.01`. Confira as opções com `--help` na sua versão.
+Para gerar os níveis de um arquivo: `npx @gltf-transform/cli@4.5.1 simplify entrada.glb saida.glb --ratio 0.25 --error 0.01`. Confira as opções com `--help` na sua versão.
 
 ### Godot 4 (testado em `demo/teste_render.gd`)
 

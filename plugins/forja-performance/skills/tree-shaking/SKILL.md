@@ -51,7 +51,7 @@ Cinco conclusões:
 
    ```bash
    npx vite build --sourcemap hidden
-   npx source-map-explorer 'dist/assets/*.js' --no-border-checks
+   npx source-map-explorer@2.5.3 'dist/assets/*.js' --no-border-checks
    ```
 
    O build comum do Vite não grava source map, e sem ele a ferramenta para com "Unable to find a source map". As aspas e o `--no-border-checks` também são necessários com o Vite 8 (testado com source-map-explorer 2.5.3). `hidden` grava o mapa sem anunciá-lo no JavaScript: apague os `.map` antes de publicar.

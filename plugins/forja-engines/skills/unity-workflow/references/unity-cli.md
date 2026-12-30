@@ -7,14 +7,18 @@ Esta página não foi executada aqui; confirme na sua versão. Tudo foi lido nas
 macOS 14 ou mais novo, e Linux com glibc 2.31 (Ubuntu 20.04, Debian 11):
 
 ```bash
-curl -fsSL https://unity.com/install.sh | bash
+curl -fsSLo instalar-unity.sh https://unity.com/install.sh
+bash instalar-unity.sh      # leia o arquivo antes
 ```
 
 Windows 10 21H1 ou mais novo:
 
 ```powershell
-irm https://unity.com/install.ps1 | iex
+irm https://unity.com/install.ps1 -OutFile instalar-unity.ps1
+.\instalar-unity.ps1        # leia o arquivo antes
 ```
+
+A página da Unity junta as duas linhas em uma só, que executa o que vier da rede sem ninguém ver. Separadas, dá para ler.
 
 Quem usa gerenciador de pacotes tem `brew install --cask unity-cli` e `winget install Unity.CLI`.
 

@@ -54,7 +54,8 @@ Em 30/12/2026, a [documentação](https://docs.unity.com/en-us/engine) marca a *
 | Máquina onde a CLI não pode ser instalada, ou script antigo que já funciona | o executável, com `-batchmode` |
 
 ```bash
-curl -fsSL https://unity.com/install.sh | UNITY_CLI_SKIP_SETUP=1 bash   # macOS e Linux; no Windows, veja a referência
+curl -fsSLo instalar-unity.sh https://unity.com/install.sh    # macOS e Linux; no Windows, veja a referência
+UNITY_CLI_SKIP_SETUP=1 bash instalar-unity.sh                 # leia o arquivo antes: ele roda com o poder da sua conta
 unity install lts                  # instala a LTS mais nova; "unity projects require ." instala a do projeto
 unity open .                       # abre na versão que o projeto pede
 unity pipeline install             # uma vez por projeto; libera o "unity command"

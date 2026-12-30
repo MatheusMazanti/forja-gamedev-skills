@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Gera docs/CATALOGO.md a partir das skills.
+"""Gera, a partir das skills, docs/CATALOGO.md e o README.md de cada plugin (o texto que o diretório de plugins mostra).
 
 Uso:
-  python3 scripts/gerar_catalogo.py              grava o arquivo
-  python3 scripts/gerar_catalogo.py --conferir   falha se o arquivo estiver desatualizado (usado no CI)
+  python3 scripts/gerar_catalogo.py              grava os arquivos
+  python3 scripts/gerar_catalogo.py --conferir   falha se algum estiver desatualizado (usado no CI)
 """
 import argparse
 import json
@@ -75,8 +75,31 @@ def gerar():
     return "\n".join(topo + corpo + engines)
 
 
+def gerar_leiames():
+    """{caminho: texto} do README de cada plugin. O resumo em inglês e os pedidos de exemplo vêm de docs/vitrine.json."""
+    mercado = json.loads((RAIZ / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+    vitrine = json.loads((RAIZ / "docs/vitrine.json").read_text(encoding="utf-8"))
+    saida = {}
+    for p in mercado["plugins"]:
+        base, v = RAIZ / p["source"], vitrine[p["name"]]
+        linhas = [f"# {p['name']}", "", p["description"], "", f"*In English:* {v['en']} The skills are written in Brazilian Portuguese; Claude reads them and answers in your language.", "",
+                  "## Peça assim", "", *(f"- \"{x}\"" for x in v["pedidos"]), "", "O agente escolhe a skill pela descrição. Não precisa decorar nome nenhum.", ""]
+        skills = sorted((base / "skills").iterdir()) if (base / "skills").is_dir() else []
+        if skills:
+            linhas += ["## Skills", "", "| Skill | O que faz |", "|---|---|"]
+            linhas += [f"| [`{d.name}`](skills/{d.name}/SKILL.md) | {ler_frontmatter((d / 'SKILL.md').read_text(encoding='utf-8'))[0]['description'].split('. ')[0]}. |" for d in skills] + [""]
+        else:
+            linhas += ["Este plugin não tem skills próprias: ele instala os outros plugins da Forja.", ""]
+        linhas += ["## O que este plugin roda", "",
+                   "São textos, exemplos de código e scripts que funcionam no seu computador, chamados pelo agente ou por você. Não há hook, servidor MCP nem telemetria, e nenhum script envia dados para fora.", "",
+                   "## Instalar", "", "```text", "/plugin marketplace add MatheusMazanti/forja-gamedev-skills", f"/plugin install {p['name']}@forja", "```", "",
+                   "Parte da [Forja](https://github.com/MatheusMazanti/forja-gamedev-skills), biblioteca de criação de jogos. Licença MIT. Achou um erro? [Abra uma issue](https://github.com/MatheusMazanti/forja-gamedev-skills/issues).", ""]
+        saida[base / "README.md"] = "\n".join(linhas)
+    return saida
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Gera docs/CATALOGO.md a partir das skills.")
+    ap = argparse.ArgumentParser(description="Gera docs/CATALOGO.md e o README.md de cada plugin.")
     ap.add_argument("--conferir", action="store_true", help="falha se o arquivo estiver desatualizado, sem gravar")
     op = ap.parse_args()
     destino, novo = RAIZ / "docs/CATALOGO.md", gerar()
@@ -89,10 +112,17 @@ def main():
         if not re.search(rf"\*\*{numeros[0]} skills em \d+ plugins\*\*\. {numeros[1]} têm código executado", leiame):
             print(f"README.md desatualizado: são {numeros[0]} skills, e {numeros[1]} têm código executado")
             return 1
-        print("catálogo em dia")
+        velhos = [a.relative_to(RAIZ).as_posix() for a, texto in gerar_leiames().items() if not a.exists() or a.read_text(encoding="utf-8") != texto]
+        if velhos:
+            print(f"desatualizado: {', '.join(velhos)}. Rode python3 scripts/gerar_catalogo.py")
+            return 1
+        print("catálogo e README dos plugins em dia")
         return 0
     destino.write_text(novo, encoding="utf-8")
-    print(f"gravado {destino.relative_to(RAIZ)}")
+    leiames = gerar_leiames()
+    for arq, texto in leiames.items():
+        arq.write_text(texto, encoding="utf-8")
+    print(f"gravados {destino.relative_to(RAIZ)} e o README de {len(leiames)} plugins")
     return 0
 
 
