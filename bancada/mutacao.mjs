@@ -30,7 +30,7 @@ export function conferirMutante(m) {
   const teste = caminho(m, m.arquivo), problemas = [];
   if (m.skill && !skills.has(m.skill)) return [`skill inexistente: ${m.skill}`];
   if (!(m.tipo in EXECUTAVEIS)) return [`tipo de teste desconhecido: ${m.tipo}`];
-  if (m.skill && !/^forja-gameplay-|^bancada$/.test(m.plugin ?? 'bancada') && skills.get(m.skill).plugin !== m.plugin && m.plugin !== 'forja-unity') return [`${m.skill} é de ${skills.get(m.skill).plugin}, e está registrada em ${m.plugin}.json`];
+  if (m.skill && !/^forja-gameplay-|^bancada$/.test(m.plugin ?? 'bancada') && skills.get(m.skill).plugin !== m.plugin && !['forja-unity', 'forja-unreal'].includes(m.plugin)) return [`${m.skill} é de ${skills.get(m.skill).plugin}, e está registrada em ${m.plugin}.json`];
   if (!existsSync(teste)) return [`arquivo inexistente: ${m.arquivo}`];
   if (!m.caso || !readFileSync(teste, 'utf8').includes(m.caso)) problemas.push(`${m.arquivo} não tem o caso "${m.caso}"`);
   if (!m.desfazer?.length) problemas.push(`o caso "${m.caso}" não diz como estragar o código`);

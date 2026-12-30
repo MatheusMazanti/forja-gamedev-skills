@@ -12,12 +12,12 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 2. Fazer os testes provarem o que o texto ensina | **pronta** em 30/12/2026: revisão independente feita, com os 87 achados tratados; CI verde (commit `db6ad9c`) |
 | 3. Abrir espaço para todas as engines | feita, falta a bateria final e a revisão |
 | 4. Unity | **em andamento**: tudo escrito; revisão independente e consertos rodando |
-| 5. O que falta para todo mundo | **primeira leva em andamento** |
-| 6. Unreal | a fazer |
+| 5. O que falta para todo mundo | nove das onze skills escritas e revisadas; consertos em andamento, em uma cópia separada |
+| 6. Unreal | **em andamento**: bancada de C++ e modelo prontos |
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** Etapa 4: revisão independente feita e 65 achados consertados; falta `references/unity.md` em `performance-triage` (`forja-etapa4-celular-travando`, para o pedido "celular travando"), o CI da branch e o resumo. Etapa 5, em uma cópia separada (git worktree do ramo local `etapa5-local`, no rascunho da sessão): nove skills escritas e em revisão; `turn-based-systems` e `physics-fundamentals` sendo escritas (`forja-etapa5-terminar`). Quando acabar: juntar aqui com `git merge etapa5-local`, aplicar os pedidos de integração (`JUNTAR5.md`, no rascunho: índice da `forja`, descrição dos plugins, apontadores), passar os pedidos de `bancada/ativacao/proximos.json` com `aplicar_pedidos.py`, catálogo, README, versões, bateria, CI, ativação, resumo. A LTS atual da Unity é a 6.7. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
+**Agora:** três etapas se sobrepõem. **Etapa 4:** revisada e consertada; falta `references/unity.md` em `performance-triage` (`forja-etapa4-celular-travando`), o CI verde e o resumo. **Etapa 5**, em uma cópia separada (git worktree do ramo local `etapa5-local`, no rascunho da sessão): nove skills em conserto depois da revisão; `turn-based-systems` e `physics-fundamentals` sendo escritas (`forja-etapa5-terminar`). Quando acabar: juntar aqui com `git merge etapa5-local`, aplicar `JUNTAR5.md` (no rascunho), passar os pedidos de `bancada/ativacao/proximos.json` com `aplicar_pedidos.py`, catálogo, README, versões, bateria, CI, ativação, resumo. **Etapa 6**, nesta pasta: a bancada de C++ (`bancada/cpp.mjs`, com mini-UHT) e o modelo em `character-controller` estão prontos; `forja-etapa6-unreal` escreve `unreal-workflow`, o plugin `forja-unreal` (4 skills) e `references/unreal.md` nas skills de gameplay; depois, revisão independente e consertos. O índice da `forja` já lista as skills de Unreal, então o validador reclama até elas entrarem. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 
