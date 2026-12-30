@@ -17,6 +17,7 @@ namespace UnityEngine
     public static class SystemInfo
     {
         public static string deviceModel => throw So.Assinatura;
+        public static DeviceType deviceType => throw So.Assinatura;
         public static float batteryLevel => throw So.Assinatura;
         public static GraphicsDeviceType graphicsDeviceType => throw So.Assinatura;
     }

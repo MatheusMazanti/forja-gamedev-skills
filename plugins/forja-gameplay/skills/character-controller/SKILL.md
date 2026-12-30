@@ -82,4 +82,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`input-handling` entrega a intenção. `level-design` usa as distâncias. `camera-systems` acompanha. `game-feel` dá peso ao pouso.
+`input-handling` entrega a intenção. `level-design` usa as distâncias. `camera-systems` acompanha. `game-feel` dá peso ao pouso. `physics-fundamentals` traz as camadas, a plataforma que leva o personagem e o código para empurrar caixas.

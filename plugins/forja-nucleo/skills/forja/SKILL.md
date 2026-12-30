@@ -54,15 +54,17 @@ Por momento do projeto:
 | Situação | Sequência |
 |---|---|
 | Só tenho uma ideia | `game-brief` → `engine-choice` → `core-loop` |
+| Quero um jogo tipo X, ou de um gênero conhecido | `genre-recipes`, com uma ficha só → a primeira skill da ordem dela |
 | Protótipo que não diverte | `core-loop` → `game-feel` → `human-playtest` |
 | Funciona e é feio (3D) | `visual-upgrade-ladder` → a skill de cada degrau |
-| Funciona e é feio (2D) | `pixel-art` → `lighting-2d` → `particles` |
+| Funciona e é feio (2D) | `pixel-art` → `sprite-animation-2d` → `lighting-2d` → `particles` |
 | Tá travando | `performance-triage` → a técnica que ela apontar |
 | O agente vive quebrando o jogo | `agent-build-loop` → `game-architecture` → `automated-playtest` |
 | Pronto para publicar na web | `web-publish` → `ci-builds` → `game-telemetry` |
 | Pronto para a Steam | `asset-licensing` → `store-page-trailer` → `steam-release` |
+| Pronto para o celular | `age-rating-compliance` → `store-page-trailer` → `mobile-release` |
 
-Por gênero:
+Por gênero. A receita completa de cada um (primeira versão jogável, ordem dos sistemas, dados e como testar) está em `genre-recipes`; esta tabela é só o atalho:
 
 | Gênero | Sequência |
 |---|---|
@@ -70,8 +72,9 @@ Por gênero:
 | Ação, luta, soulslike | `combat-system` → `enemy-ai` → `difficulty-balance` |
 | Tiro e terror em primeira pessoa | `camera-systems` → `enemy-ai` → `volumetric-light` → `sound-mix` |
 | Corrida | `vehicle-handling` → `camera-systems` → `visual-upgrade-ladder` |
-| RPG, aventura | `save-system` → `narrative-design` → `economy-progression` |
-| Roguelike | `procedural-generation` → `combat-system` → `difficulty-balance` |
+| RPG por turnos, tático, cartas | `turn-based-systems` → `automated-playtest` → `game-ui` → `save-system` |
+| Aventura, visual novel | `dialogue-quests` → `save-system` → `game-ui` |
+| Roguelike | `combat-system` → `enemy-ai` → `game-architecture` → `procedural-generation` |
 | Puzzle | `core-loop` → `onboarding-tutorial` → `level-design` |
 | Idle, tycoon, gestão | `economy-progression` → `save-system` → `hud-ux` |
 | Bullet hell, survivors-like | `object-pooling` → `game-feel` → `difficulty-balance` |
@@ -83,7 +86,7 @@ Por plataforma:
 |---|---|
 | Unity | `unity-workflow` → a skill do sistema, com `references/unity.md` |
 | Unreal | `unreal-workflow` → a skill do sistema, com `references/unreal.md` |
-| Celular | `input-handling` (toque) → `hud-ux` (área segura) → `performance-triage` → `texture-compression` |
+| Celular | `input-handling` (toque) → `game-ui` (escala e área segura) → `performance-triage` → `mobile-release` |
 | Online com outras pessoas | `multiplayer-netcode` → `fixed-timestep` → `game-architecture` |
 | Navegador | `threejs-workflow` ou `game-architecture` → `web-publish` → `tree-shaking` |
 
@@ -91,22 +94,22 @@ Por plataforma:
 
 | Plugin | Skills |
 |---|---|
-| **forja-nucleo** · método | `forja`, `name-the-technique`, `visual-upgrade-ladder`, `game-brief`, `vertical-slice`, `agent-build-loop`, `project-memory` |
-| **forja-design** · decidir o jogo | `core-loop`, `level-design`, `difficulty-balance`, `economy-progression`, `onboarding-tutorial`, `hud-ux`, `narrative-design`, `accessibility` |
-| **forja-gameplay** · sistemas | `game-architecture`, `fixed-timestep`, `input-handling`, `character-controller`, `camera-systems`, `vehicle-handling`, `enemy-ai`, `combat-system`, `game-feel`, `save-system`, `multiplayer-netcode` |
+| **forja-nucleo** · método | `forja`, `name-the-technique`, `visual-upgrade-ladder`, `game-brief`, `genre-recipes`, `vertical-slice`, `agent-build-loop`, `project-memory` |
+| **forja-design** · decidir o jogo | `core-loop`, `level-design`, `difficulty-balance`, `economy-progression`, `onboarding-tutorial`, `hud-ux`, `narrative-design`, `accessibility`, `localization` |
+| **forja-gameplay** · sistemas | `game-architecture`, `fixed-timestep`, `physics-fundamentals`, `input-handling`, `game-ui`, `character-controller`, `camera-systems`, `vehicle-handling`, `enemy-ai`, `combat-system`, `turn-based-systems`, `inventory-items`, `dialogue-quests`, `game-feel`, `save-system`, `multiplayer-netcode` |
 | **forja-engines** · onde construir | `engine-choice`, `godot-workflow`, `threejs-workflow`, `unity-workflow`, `unreal-workflow` |
 | **forja-unity** · só para Unity | `unity-tests-ci`, `unity-addressables-build-size`, `unity-netcode` |
 | **forja-unreal** · só para Unreal | `unreal-character-input`, `unreal-ai`, `unreal-replication`, `unreal-savegame` |
 | **forja-ferramentas** · bibliotecas | `jolt-physics`, `terrain3d`, `effekseer`, `voxel-tools`, `recast-navigation`, `sculta`, `engine-mcp` |
-| **forja-geometria** · forma e mundo | `high-poly-hero`, `procedural-instancing`, `procedural-generation`, `asset-pipeline-3d`, `character-animation` |
+| **forja-geometria** · forma e mundo | `high-poly-hero`, `procedural-instancing`, `procedural-generation`, `asset-pipeline-3d`, `blender-automation`, `character-animation` |
 | **forja-materiais** · superfície | `procedural-noise`, `normal-maps`, `roughness-maps`, `pbr-textures`, `clear-coat`, `subsurface-scattering`, `trim-sheets` |
 | **forja-iluminacao** · luz | `hdri-sky`, `soft-shadows`, `ambient-occlusion`, `planar-reflections`, `volumetric-light` |
 | **forja-efeitos** · VFX e pós | `emissive-bloom`, `motion-blur`, `tone-mapping`, `color-grading`, `particles`, `custom-shaders` |
-| **forja-2d** · jogo 2D | `pixel-art`, `tilemaps`, `lighting-2d` |
+| **forja-2d** · jogo 2D | `pixel-art`, `sprite-animation-2d`, `tilemaps`, `lighting-2d` |
 | **forja-audio** · som | `audio-synthesis`, `adaptive-music`, `sound-mix` |
 | **forja-performance** · FPS e peso | `performance-triage`, `frustum-culling`, `occlusion-culling`, `draw-call-batching`, `level-of-detail`, `billboard-impostors`, `light-baking`, `object-pooling`, `mesh-quantization`, `texture-compression`, `tree-shaking` |
 | **forja-qualidade** · provar | `automated-playtest`, `visual-regression`, `human-playtest`, `bug-hunting` |
-| **forja-lancamento** · publicar | `web-publish`, `ci-builds`, `steam-release`, `store-page-trailer`, `asset-licensing`, `game-telemetry` |
+| **forja-lancamento** · publicar | `web-publish`, `ci-builds`, `steam-release`, `mobile-release`, `age-rating-compliance`, `store-page-trailer`, `asset-licensing`, `game-telemetry` |
 
 ## Verifique
 

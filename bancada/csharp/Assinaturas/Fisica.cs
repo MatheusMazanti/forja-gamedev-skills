@@ -70,6 +70,7 @@ namespace UnityEngine
     {
         public const int DefaultRaycastLayers = -5, AllLayers = -1;
         public static void SyncTransforms() => throw So.Assinatura;
+        public static void IgnoreLayerCollision(int layer1, int layer2, bool ignore = true) => throw So.Assinatura;
         public static Vector3 gravity { get => throw So.Assinatura; set => throw So.Assinatura; }
         public static SimulationMode simulationMode { get => throw So.Assinatura; set => throw So.Assinatura; }
         public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo, float maxDistance = Mathf.Infinity, int layerMask = DefaultRaycastLayers, QueryTriggerInteraction queryTriggerInteraction = QueryTriggerInteraction.UseGlobal) => throw So.Assinatura;

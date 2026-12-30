@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Language: ar\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+#. Botão do menu principal.
+#. max: 12
+msgid "JOGAR"
+msgstr "العب"
+
+#. {quem} é o nome do jogador; {item}, o do objeto, em minúscula.
+msgid "ACHOU"
+msgstr "{quem} وجد {item}"
+
+#. Contador da loja. {n} já vem com o separador de milhar.
+msgid "MOEDAS"
+msgid_plural "MOEDAS"
+msgstr[0] "لا عملات"
+msgstr[1] "عملة واحدة"
+msgstr[2] "عملتان"
+msgstr[3] "{n} عملات"
+msgstr[4] "{n} عملة"
+msgstr[5] "{n} عملة"
+
+#. Quando não há nenhuma.
+msgid "MOEDAS_ZERO"
+msgstr "لا عملات"
+
+#. Separador de milhar.
+msgid "MILHAR"
+msgstr ","
+
+#. Separador decimal.
+msgid "DECIMAL"
+msgstr "."
+
+#. Data curta.
+msgid "DATA"
+msgstr "{dia}/{mes}/{ano}"

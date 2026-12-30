@@ -14,7 +14,7 @@ Bom inimigo não é o que vence, é o que o jogador entende. Ele precisa ser lid
 
 - Inimigos, guardas, animais, chefes, rivais.
 
-**Não é esta skill:** achar o caminho (`recast-navigation`); números de dano (`combat-system`); quantos inimigos por sala (`difficulty-balance`).
+**Não é esta skill:** achar o caminho (`recast-navigation`); números de dano (`combat-system`); quantos inimigos por sala (`difficulty-balance`); adversário de jogo por turnos ou de cartas (`turn-based-systems`).
 
 ## Peça assim
 

@@ -16,7 +16,7 @@ Jolt é um motor de corpos rígidos em C++, livre (licença MIT). O vídeo diz q
 - Jogo 3D no Godot com corpos rígidos, empilhamento, veículos ou ragdoll.
 - Projeto web que precisa de física 3D sólida (pacote `jolt-physics` no npm).
 
-**Não é esta skill:** jogo 2D (o Jolt é só 3D); personagem controlado por código (`character-controller`); dirigibilidade de carro (`vehicle-handling`).
+**Não é esta skill:** jogo 2D (o Jolt é só 3D); personagem controlado por código (`character-controller`); dirigibilidade de carro (`vehicle-handling`); tipo de corpo, camadas, força, gatilho e conta do objeto rápido (`physics-fundamentals`).
 
 ## Peça assim
 

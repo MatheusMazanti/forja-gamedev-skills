@@ -15,7 +15,7 @@ Todo modelo chega com um dos mesmos seis defeitos: escala, eixo, pivô, excesso 
 - Primeiro modelo do projeto: é a hora de definir a regra.
 - Modelos vindos de loja, freelancer ou gerador de IA.
 
-**Não é esta skill:** criar a forma (`high-poly-hero`, `sculta`); reduzir bytes (`mesh-quantization`, `texture-compression`); direitos de uso (`asset-licensing`).
+**Não é esta skill:** criar a forma (`high-poly-hero`, `sculta`); reduzir bytes (`mesh-quantization`, `texture-compression`); direitos de uso (`asset-licensing`); exportar uma pasta inteira por script, com LOD e relatório (`blender-automation`).
 
 ## Peça assim
 
@@ -37,7 +37,7 @@ Todo modelo chega com um dos mesmos seis defeitos: escala, eixo, pivô, excesso 
 ## Como fazer
 
 1. **Aplique as transformações** antes de exportar (no Blender, *Ctrl+A → All Transforms*).
-2. **Exporte por script,** sempre com as mesmas opções. Conferido à mão em 30/12/2026 com o Blender 5.3.1, pacote `bpy` (não executado na bancada, que não traz o Blender):
+2. **Exporte por script,** sempre com as mesmas opções. Para uma pasta inteira, com LOD e relatório, use `blender-automation`. O mínimo, conferido à mão em 30/12/2026 com o Blender 5.3.1, pacote `bpy` (este bloco não foi executado na bancada):
 
 ```python
 # blender --background arte/lobo.blend --python exportar.py

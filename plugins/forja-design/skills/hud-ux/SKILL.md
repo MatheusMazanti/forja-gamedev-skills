@@ -1,6 +1,6 @@
 ---
 name: hud-ux
-description: Projeta HUD, menus e fluxo de telas que se leem de relance e funcionam com controle, toque e teclado em qualquer resolução. Use quando a interface está poluída, ninguém vê a vida baixa, o menu não funciona no controle, o texto corta em outro idioma, ou quando pedirem "HUD", "menu", "UI", "interface" ou "inventário".
+description: Projeta o HUD e o fluxo de telas que se leem de relance, com informação por urgência, âncoras e área segura em qualquer resolução. Use quando a interface está poluída, ninguém vê a vida baixa, a munição some em outra tela, ou quando pedirem "HUD", "UI", "barra de vida" ou "fluxo de telas".
 metadata:
   forja-origem: complementar
   forja-verificacao: godot, conhecimento
@@ -12,9 +12,9 @@ O jogador olha para o centro da tela e percebe o resto de canto de olho. Uma boa
 
 ## Quando usar
 
-- Vai criar ou reformar HUD, menu, inventário, loja ou pausa.
+- Vai criar ou reformar o HUD, ou decidir que telas o jogo tem e como se passa de uma para outra.
 
-**Não é esta skill:** contraste, tamanho e daltonismo em detalhe (`accessibility`); ensinar a jogar (`onboarding-tutorial`).
+**Não é esta skill:** construir menu, pausa, opções, loja e inventário na engine (`game-ui`); texto em outros idiomas (`localization`); contraste, tamanho e daltonismo em detalhe (`accessibility`); ensinar a jogar (`onboarding-tutorial`).
 
 ## Peça assim
 
@@ -95,6 +95,8 @@ func afastar_das_bordas(janela: Rect2, segura: Rect2) -> void:
 
 Uso: `hud.texto(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END)` cria um texto no canto de baixo, à direita. A opção de tamanho da letra chama `hud.aumentar_letra(1.4)`.
 
+Esta pilha é a versão mínima, para protótipo: abre, volta e cuida do foco, e não pausa nem trava o jogo. Em menu de verdade, use a de `game-ui`.
+
 Pilha de telas, em `demo/telas.gd`. Cada tela é um `Control` filho deste nó, e começa escondida:
 
 ```gdscript demo/telas.gd#telas
@@ -147,7 +149,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 Uso: `telas.abrir(titulo)` mostra a primeira tela, `botao.pressed.connect(func(): telas.abrir(ajustes))` leva à próxima, e o botão B volta. Tela sem botão, como os créditos, abre sem foco e também volta com B.
 
-No projeto, use *Stretch Mode* `canvas_items` e *Aspect* `expand`, com 1280×720 de base. Com `keep`, a tela de 3440×1440 ganha uma faixa preta de 440 pixels de cada lado.
+Em jogo só de monitor e console, use *Stretch Mode* `canvas_items` e *Aspect* `expand`, com 1280×720 de base. Se o jogo também sai em celular em pé, essa base deixa a letra de 22 com 6,7 pontos: use `Escala`, de `game-ui`. Com `keep`, a tela de 3440×1440 ganha uma faixa preta de 440 pixels de cada lado.
 
 ### Outras engines (não executado aqui; confirme na sua versão)
 
@@ -178,4 +180,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`accessibility` completa. `input-handling` cuida do foco e dos ícones. `game-feel` dá resposta aos botões.
+`accessibility` completa. `input-handling` cuida do foco e dos ícones. `game-feel` dá resposta aos botões. `game-ui` constrói os menus.

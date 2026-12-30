@@ -193,5 +193,1097 @@
         "para": "    if True:\n"
       }
     ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "página de 4 KB passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "            if menor < PAGINA:\n",
+        "para": "            if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "biblioteca só de 32 bits passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if par and (modulo, par, nome) not in libs:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "arquivo de 32 bits na pasta de 64 passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if classe != BITS[abi]:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "RELRO no meio da página passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "any(a <= fim < b for a, b in cargas)",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "biblioteca fora do limite no zip passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "            if (info.header_offset + 30 + n + e) % PAGINA:\n",
+        "para": "            if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "BundleConfig que gera APK de 4 KB passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "nativas.get(2) == 1:",
+        "para": "nativas.get(2) == 9:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "build de depuração passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if app.get(marca, \"false\") == \"true\":\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "targetSdk baixo passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " or int(r[\"alvo\"]) < alvo:",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote certo reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "textos[chave] or ATRIBUTOS.get(recursos[chave] if chave < len(recursos) else 0, \"?\")",
+        "para": "textos[chave]"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote sem assinatura passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    if not certificados and not blocos:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "com\\.(example|",
+        "para": "com\\.("
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "somou no download a arquitetura que o aparelho não baixa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " and not i.filename.startswith(outras or \"\\0\")",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "IPA passou calado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "any(p.get(\"NSPrivacyTracking\") for p in privacidade)",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote reprovado saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    return 1 if r[\"erros\"] else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "o SKILL.md não traz o número que o script usa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "IOS_MINIMO = 36, 200, 26, 13",
+        "para": "IOS_MINIMO = 37, 200, 26, 13"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "sorteio pago no Brasil não virou risco alto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and not protegido:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "idade declarada foi aceita para liberar sorteio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        elif \"pergunta_idade\" in sim:\n",
+        "para": "        elif False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "chat de menores sem proteção passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if menor and faltam:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "jogo adulto que atrai menores passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"atrai_menor\" in sim and publico == [\"adulto\"]:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "anúncio por perfil para menores passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if menor and \"anuncio_personalizado\" in sim:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "disse que mostra anúncio e não coleta dado, e passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"publicidade\", \"coleta_dados\"), ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "modelo em branco passou sem pendência",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "for k, (v, _) in r.items() if v == \"?\"]",
+        "para": "for k, (v, _) in r.items() if v == \"!\"]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "mudança entre versões passou calada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "for k in CHAVES if antes[k][0] != agora[k][0]]",
+        "para": "for k in CHAVES if False]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "o aviso de que não substitui advogado precisa abrir e fechar o relatório",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    t += [\"\", f\"> {AVISO}\", \"\"]\n",
+        "para": "    t += [\"\"]\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "o exemplo do SKILL.md dá",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "  \"chat\": \"sim: texto livre entre adversários\",\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "IPA certo da Unity reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": ", \"Frameworks/UnityFramework.framework/PrivacyInfo.xcprivacy\")",
+        "para": ",)"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "IPA passou calado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    conferir_nome(r)\n\n",
+        "para": "\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "|defaultcompany",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "|unitytechnologies",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "|godot)",
+        "para": ")"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "|.*com\\.unity\\.template",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "nome de verdade foi tratado como exemplo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "godot)\\b",
+        "para": "godot)"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "arquivo estragado não virou mensagem",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    except Exception as erro:  # arquivo",
+        "para": "    except (OSError, ValueError, IndexError, struct.error, zipfile.BadZipFile) as erro:  # arquivo"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "RELRO certa foi acusada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "if tipo == 0x6474E552 and fim % PAGINA and any(",
+        "para": "if tipo == 0x6474E552 or any("
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "chave de depuração do Godot passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " or b\"Stichting Godot\" in certificados + blocos",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "um APK de outra loja",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "r[\"download_mb\"] > limite and aab:",
+        "para": "r[\"download_mb\"] > limite:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "um APK de outra loja",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "r[\"download_mb\"] = tamanho / 1048576",
+        "para": "r[\"download_mb\"] = 0"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote só de emulador passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "if achadas and not r.get(\"pedaco\") and not {\"arm64-v8a\", \"armeabi-v7a\", \"armeabi\"} & set(r[\"abis\"]):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "biblioteca só em armeabi passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "\"armeabi\": \"arm64-v8a\", ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "o pedaço de APK foi cobrado como jogo inteiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " and not r.get(\"pedaco\")",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não reconheceu o Brasil em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"brasil\": (\"br\",)",
+        "para": "\"brasil\": (\"brasil\",)"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não reconheceu o Brasil em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "MUNDO = (\"br\", ",
+        "para": "MUNDO = ("
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "aceitou arquivo com erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": " and re.fullmatch(\"[a-z]{2}\", x))]",
+        "para": ")]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "a pergunta aceita a idade declarada à loja como conferida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": " O sinal da loja pode ser só a idade que ela declarou: se for, responda nao.",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "cena mais forte passou como se nada tivesse mudado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "and antes[k][1] != agora[k][1]]",
+        "para": "and False]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "público, país ou loja mudou calado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "return listas + respostas + cenas",
+        "para": "return respostas + cenas"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "null em lista não virou pergunta em aberto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "dados.get(nome) or []",
+        "para": "dados.get(nome, [])"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não leu o UTF-16 que o PowerShell grava",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"utf-16\" if cru[:2] in (b\"\\xff\\xfe\", b\"\\xfe\\xff\") else \"utf-8-sig\"",
+        "para": "\"utf-8-sig\""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não gravou o relatório em pasta nova",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "            caminho.parent.mkdir(parents=True, exist_ok=True)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não combina com o conteúdo (sexo_nudez, aposta_simulada, relacionamento, drogas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "NAO_CRIANCA if crianca else ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não combina com o conteúdo (relacionamento)",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "SO_ADULTO if menor and \"verifica_idade\" not in sim else ()",
+        "para": "()"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "chat de menores sem autorização do responsável passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": " + [(\"autorização do responsável\", \"autorizacao_responsavel\")] * brasil",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "cobrou a autorização da lei do Brasil fora do Brasil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"autorizacao_responsavel\")] * brasil",
+        "para": "\"autorizacao_responsavel\")]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "compra de criança no Brasil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if brasil and crianca and \"compra\" in sim and \"autorizacao_responsavel\" not in sim:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "Como provamos a autorização",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if brasil and menor and (sim & {\"chat\", \"conteudo_usuario\"} or crianca and \"compra\" in sim):",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "com a origem que o sinal traz",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "            advogado.append(\"O nosso método",
+        "para": "            str(\"O nosso método"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "prática manipulativa, que o decreto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": ", e no Brasil podem ser prática manipulativa, que o decreto manda coibir\" * brasil",
+        "para": "\" * brasil"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "art. 10 do Decreto 12.880/2026",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"oferta_com_prazo\" in sim and menor:",
+        "para": "    if \"oferta_com_prazo\" in sim:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "disse que regra de menor não se aplica a jogo de criança",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if menor and not advogado:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "idade de consentimento digital",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if menor and set(paises) - {\"br\"}:",
+        "para": "    if menor and not brasil:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "item_aleatorio_pago é sim e compra é nao",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "JUNTAS = [(\"item_aleatorio_pago\", \"compra\"), ",
+        "para": "JUNTAS = ["
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "anuncio_personalizado é sim e publicidade é nao",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"anuncio_personalizado\", \"publicidade\"), ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "conta é sim e coleta_dados é nao",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": ", (\"conta\", \"coleta_dados\")]",
+        "para": "]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "aposta com dinheiro tem lei",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"aposta_dinheiro\" in sim:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "cassino com moeda do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"aposta_simulada\" in sim:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "chat de adultos foi tratado como de menores",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        elif \"moderacao\" not in sim:",
+        "para": "        elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "anúncio para menores",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    elif menor and \"publicidade\" in sim:",
+        "para": "    elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "menor compra sem controle",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    elif menor and \"compra\" in sim and \"supervisao\" not in sim:",
+        "para": "    elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "localização real mostrada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "((\"localizacao\", \"localização",
+        "para": "((\"localizacao_\", \"localização"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "relacionamento tem pergunta própria",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"relacionamento\", \"relacionamento tem",
+        "para": "(\"relacionamento_\", \"relacionamento tem"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "IA que conversa ou cria",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"ia_generativa\", \"IA",
+        "para": "(\"ia_generativa_\", \"IA"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "NFT ou blockchain muda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"nft\", \"NFT",
+        "para": "(\"nft_\", \"NFT"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "link para fora sem barreira",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(chave != \"link_externo\" or crianca)",
+        "para": "chave != \"link_externo\""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "trocou o motivo dos 64 bits",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "if par in r[\"abis\"] else",
+        "para": "if False else"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "RELRO no meio da página passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "                r[\"erros\"].append(f\"{info.filename}: a área RELRO",
+        "para": "                r[\"avisos\"].append(f\"{info.filename}: a área RELRO"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "BundleConfig sem alinhamento passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif nativas.get(1) and not nativas.get(2):",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "módulo base entre os dois limites passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif aab and r[\"download_mb\"] > LIMITE_ANTIGO_MB:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "o SKILL.md não traz o número que o script usa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "LIMITE_MB = 500 ",
+        "para": "LIMITE_MB = 550 "
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "SDK que vence logo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif usado < PROXIMO_SDK_IOS:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "versão mínima que vence logo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif menor < PROXIMO_IOS:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "SDK da lista da Apple sem manifesto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": ".lower() in LISTA_DA_APPLE:",
+        "para": ".lower() in ():"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "leva à nota máxima no Brasil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and \"apple\" in lojas:",
+        "para": "        if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "regra saiu fora de hora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and \"apple\" in lojas:",
+        "para": "        if brasil:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "a App Store exige a chance",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"sorteio pago: a App Store exige a chance",
+        "para": "\"sorteio pago: a loja pede a chance"
+      }
+    ]
   }
 ]

@@ -15,7 +15,7 @@ O jogador perdoa modelo simples com movimento bom, e não o contrário. Três co
 - Qualquer personagem com corpo articulado.
 - As animações existem, mas o conjunto parece robótico.
 
-**Não é esta skill:** a física do movimento (`character-controller`); o momento do dano no golpe (`combat-system`); squash, stretch e tremor (`game-feel`).
+**Não é esta skill:** a física do movimento (`character-controller`); o momento do dano no golpe (`combat-system`); squash, stretch e tremor (`game-feel`); personagem 2D quadro a quadro (`sprite-animation-2d`).
 
 ## Peça assim
 

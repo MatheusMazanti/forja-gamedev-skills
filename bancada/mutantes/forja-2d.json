@@ -359,5 +359,1045 @@
         "para": "px[o + k:o + w * 4:4] = bytes(l[(c - 1 - k if c == 3 else k)::c])"
       }
     ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "a grade ignora a margem ou o espaço",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "x: margem + (i % colunas) * (w + espaco)",
+        "para": "x: (i % colunas) * w"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "folha que não fecha passou calada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "if (n < 1 || (sobra && sobra !== espaco))",
+        "para": "if (n < 1)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o vaivém repete as pontas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "...volta.slice(1, -1)",
+        "para": "...volta"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "a âncora ou o recorte se perderam",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "ox: s.x, oy: s.y, ms: duration",
+        "para": "ox: 0, oy: 0, ms: duration"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o evento do cel saiu do quadro dele",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "ordem.map((_, k) => [k, novos(k)])",
+        "para": "ordem.map((i, k) => [i, novos(k)])"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "a velocidade da animação muda com o FPS",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "      this.tempo = sobra; // guardar",
+        "para": "      this.tempo = 0; // guardar"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "um quadro lento pulou o evento",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "      this.#avisar(this.animacoes[this.nome].eventos?.[this.i]);\n    }",
+        "para": "      if (!this.acao || this.tempo < this.quadro.ms) this.#avisar(this.animacoes[this.nome].eventos?.[this.i]);\n    }"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o evento caiu no quadro errado da tela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "this.quadro.ms - 1e-6",
+        "para": "this.quadro.ms + 1e-6"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "a aba que dormiu volta com uma rajada de passos",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "    if (!this.acao && this.tempo > 2 * total) this.tempo",
+        "para": "    if (total < 0) this.tempo"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "quadro de 0 ms passou, e travaria o jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "a.quadros.some((q) => !(q.ms > 0))",
+        "para": "false"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "pedir a mesma animação de novo recomeçou do zero",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "if (!this.acao && this.nome !== nome) this.#tocar(nome);",
+        "para": "if (!this.acao) this.#tocar(nome);"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "apertar de novo recomeçou o golpe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "p(nome) <= p(this.acao)",
+        "para": "p(nome) < p(this.acao)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o dano cortou o golpe sem avisar o fim",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "    if (this.cortavel) this.#avisar(`fim:${this.nome}`); // também",
+        "para": "    if (this.cortavel && !this.acao) this.#avisar(`fim:${this.nome}`); // também"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "a pose do pulo não segurou o último quadro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "else if (!this.acao && repete !== false) this.i = 0;",
+        "para": "else if (!this.acao) this.i = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o ritmo não acelera a passada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "(this.acao ? 1 : this.ritmo)",
+        "para": "1"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "um degrau piscou a queda, ou a base foi mal escolhida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "noAr > folga",
+        "para": "noAr > 0"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "espelhar deslocou o pé",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "(espelhado ? -1 : 1) * (px - ancora.x) * escalaX",
+        "para": "(px - ancora.x) * escalaX"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "com largura ímpar, virar anda um pixel",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "Math.round(x + (espelhado ? -1 : 1) * (px - ancora.x) * escalaX)",
+        "para": "Math.round(x) + (espelhado ? -1 : 1) * Math.round((px - ancora.x) * escalaX)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "achatar tirou o pé do chão ou partiu o pixel",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "Math.round(y + (px - ancora.y) * escalaY)",
+        "para": "y + (px - ancora.y * escalaX) * escalaY"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o desenho espelhado caiu fora do lugar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "g.translate(2 * r.x + r.w, 0)",
+        "para": "g.translate(r.x + r.w, 0)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "PNG com paleta ou filtro lido errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "pa <= pc && pa <= pd ? a : pc <= pd ? c : d][filtro];",
+        "para": "a][filtro];"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "corte errado passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "    soltos += !vizinho;\n",
+        "para": "    soltos += 0 * !vizinho;\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "quadros encostados passaram sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "encostam += cheio(",
+        "para": "encostam += 0 * cheio("
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "quadro vazio no meio passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": ") < vistos.length) avisos.push(",
+        "para": ") < 0) avisos.push("
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "a borda extrudada não repete a cor do próprio quadro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "q.x + preso(x - 1, w)",
+        "para": "q.x + x - 1"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "JSON de outra exportação passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "q.x + q.w > img.w ||",
+        "para": "q.x > img.w ||"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "grade que não fecha saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "  return r.erros.length ? 1 : 0;\n",
+        "para": "  return 0;\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a grade perdeu a margem ou o espaço",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "* (tamanho + Vector2(espaco, espaco))",
+        "para": "* tamanho"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a duração por quadro não foi respeitada",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "linhas[y].ms[x] / 100.0",
+        "para": "1.0"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o vaivém repetiu as pontas ou perdeu a ordem",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "ordem += volta.slice(1, -1)",
+        "para": "ordem += volta"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o evento do cel saiu do quadro dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "da_tag[k] = nome\n",
+        "para": "da_tag[ordem[k]] = nome\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o recorte não devolveu o tamanho do quadro inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "\tt.margin = margem  ",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o golpe não avisou uma vez ou não voltou para a base",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\tif foi not in fica:\n\t\t_acao = &\"\"\n",
+        "para": "\tif foi in fica:\n\t\t_acao = &\"\"\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o golpe não avisou uma vez ou não voltou para a base",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE)",
+        "para": "set_animation_loop_mode(nome, SpriteFrames.LOOP_LINEAR)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o evento do quadro 0 saiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\t_trocando = false\n\t_entrou_no_quadro()\n",
+        "para": "\t_trocando = false\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o evento do quadro 0 saiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\t_trocando = true #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o golpe cortou o dano",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "if antes != &\"\" and prioridade.get(nome, 0) <=",
+        "para": "if false and prioridade.get(nome, 0) <="
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o dano não cortou o golpe, ou cortou sem avisar",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\t\tacabou.emit(antes) #",
+        "para": "\t\tpass #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o golpe emendado foi apagado pela volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\tif _acao == &\"\": # quem ouviu",
+        "para": "\tif true: # quem ouviu"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pulo ficou em laço",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\t\tif animation != nome: #",
+        "para": "\t\tif animation != nome or not is_playing(): #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a morte não segurou o último quadro",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "var fica := [&\"morte\"]",
+        "para": "var fica := [&\"\"]"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "renascer não devolveu o controle à base",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "func renascer() -> void:\n\t_acao = &\"\"\n",
+        "para": "func renascer() -> void:\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "virar o personagem não virou o alcance, ou o golpe se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\talcance.force_shapecast_update() #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o evento caiu em passos diferentes da física",
+    "desfazer": [
+      {
+        "arquivo": "demo/golpe_player.gd",
+        "de": "\tplayer.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o AnimationPlayer não mexeu no quadro",
+    "desfazer": [
+      {
+        "arquivo": "demo/golpe_player.gd",
+        "de": "\t\ta.track_insert_key(quadro, t, i)\n",
+        "para": "\t\ta.track_insert_key(quadro, t, 0)\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o pé saiu do lugar ao virar ou ao golpear",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\toffset = -ancora\n",
+        "para": "\toffset = Vector2(-20, -24)\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o pé saiu do lugar ao virar ou ao golpear",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "\tt.margin = margem  ",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "achatar tirou o pé do chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "Vector2(-achatar.x if esquerda else achatar.x, achatar.y)",
+        "para": "Vector2(-1.0 if esquerda else 1.0, 1.0)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor do quadro vizinho vazou",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "\tt.filter_clip = true ",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o pé cai na marca nos dois lados e em todos os quadros",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "ox: s.x, oy: s.y, ms: duration",
+        "para": "ox: 0, oy: 0, ms: duration"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o pé cai na marca nos dois lados e em todos os quadros",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "g.translate(2 * r.x + r.w, 0)",
+        "para": "g.translate(r.x + r.w, 0)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "passos em 48 s de corrida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "            tempo = sobra; // guardar",
+        "para": "            tempo = emAcao ? sobra : 0f; // guardar"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "eventos de um quadro lento",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "        while (tempo >= Atual.ms[Quadro] - 1e-3f) //",
+        "para": "        for (int uma = 0; uma < 1 && tempo >= Atual.ms[Quadro] - 1e-3f; uma++) //"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "passo de cada evento",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "Atual.ms[Quadro] - 1e-3f",
+        "para": "Atual.ms[Quadro] + 1f"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "passos de uma vez só",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "if (!emAcao && tempo > 2 * volta)",
+        "para": "if (volta < 0)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "quadro de 0 ms passou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "Array.Exists(c.ms, m => m <= 0)",
+        "para": "c.nome == null"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "pedir a mesma animação de novo recomeçou do zero",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "if (!emAcao && Atual.nome != nome) Tocar(nome);",
+        "para": "if (!emAcao) Tocar(nome);"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "o dano cortou o golpe sem avisar o fim",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "        if (emAcao && !semAviso) avisos.Add(\"fim:\" + Atual.nome); //",
+        "para": "        //"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "a ação não voltou para a base atual",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "        fundo = nome;\n",
+        "para": "        fundo = \"correr\";\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "a pose que segura avisou o fim duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "                semAviso = true;\n",
+        "para": "                semAviso = false;\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "a primeira linha não é a de cima",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CorteDeFolha.cs",
+        "de": "altura - margem - quadro.y - i / colunas",
+        "para": "margem + i / colunas"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "a aba que dormiu no golpe volta com uma rajada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "this.tempo = sobra; this.#semRajada(); continue;",
+        "para": "this.tempo = sobra; continue;"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o golpe herdou o ritmo da corrida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "(this.acao ? 1 : this.ritmo)",
+        "para": "this.ritmo"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o Repeat do vaivém não conta as idas e as voltas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "if (vaivem && !t.repeat)",
+        "para": "if (vaivem)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "Repeat 2 tocou uma vez só",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "k < t.repeat;",
+        "para": "vaivem && k < t.repeat;"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o cel ligado repetiu o golpe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": ".filter((n) => !nomes[ordem[k - 1]]?.includes(n))",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "JSON velho de folha que cresceu passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "if (w !== img.w || h !== img.h)",
+        "para": "if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "quadro vazio do Aseprite passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "if (vazios.length && !fora)",
+        "para": "if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o herói bateu em si mesmo",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\tif get_parent() is CollisionObject2D:",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o chão entrou na conta do golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "return quem.has_method(metodo)",
+        "para": "return true"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a ação fora da tabela de prioridade travou o personagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\tsprite_frames.set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE) #",
+        "para": "\tif nome in prioridade: sprite_frames.set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE) #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a ação sem prioridade não cedeu ao golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "prioridade.get(antes, 0): #",
+        "para": "prioridade.get(antes, 9): #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a duração por quadro não foi respeitada",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\tspeed_scale = 1.0 #",
+        "para": "\tpass #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o ritmo 2 não dobrou a passada",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\t\tspeed_scale = ritmo\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o Repeat da tag não conta as idas e as voltas",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "\tif vaivem and not tag.has(\"repeat\"):",
+        "para": "\tif vaivem:"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o cel ligado repetiu o golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": " and (k == 0 or nomes.get(ordem[k - 1], &\"\") != nome):",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "passos depois do golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "                SemRajada();\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "o golpe herdou o ritmo da corrida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "(emAcao ? 1f : ritmo)",
+        "para": "ritmo"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "o ritmo não acelera a passada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "(emAcao ? 1f : ritmo)",
+        "para": "1f"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "o pivô não caiu no pé",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CorteDeFolha.cs",
+        "de": "1f - ancora.y / quadro.y",
+        "para": "ancora.y / quadro.y"
+      }
+    ]
   }
 ]

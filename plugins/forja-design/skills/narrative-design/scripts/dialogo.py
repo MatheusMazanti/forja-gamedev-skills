@@ -20,6 +20,16 @@ import tempfile
 from pathlib import Path
 
 
+def nomes(se):
+    """Os nomes que uma condição lê. "amizade>=3 e !mentiu", da skill dialogue-quests, lê amizade e mentiu."""
+    return [re.split(r"[<>=]", t.strip().lstrip("!"))[0].strip() for t in (se or "").split(" e ") if t.strip()]
+
+
+def efeito(o):
+    """Duas opções dão no mesmo quando levam ao mesmo lugar e mudam as mesmas coisas."""
+    return o.get("vai"), o.get("marca"), o.get("soma"), o.get("evento")
+
+
 def sempre_sobra(opcoes):
     """Uma opção sem condição, ou um par oposto ('x' e '!x'), garante que o jogador tenha o que escolher."""
     se = {o.get("se") for o in opcoes}
@@ -44,7 +54,7 @@ def conferir(d, maximo=140, marcas_externas=(), lidas_fora=()):
                 avisos.append(f"{n}: opção longa demais para ler de relance")
         for x, y in itertools.combinations(nos[n].get("opcoes", []), 2):
             juntas = None in (x.get("se"), y.get("se")) or not sempre_sobra([x, y])  # com condições opostas, só uma aparece
-            if juntas and (x.get("vai"), x.get("marca")) == (y.get("vai"), y.get("marca")):
+            if juntas and efeito(x) == efeito(y):
                 avisos.append(f"{n}: escolha falsa, '{x['texto']}' e '{y['texto']}' dão no mesmo")
 
     def alcance(n):
@@ -67,9 +77,11 @@ def conferir(d, maximo=140, marcas_externas=(), lidas_fora=()):
         chega |= novos
     erros += [f"{n}: não há caminho até o fim" for n in vistos - chega if saidas[n]]
     # A ordem conta: marca gravada depois da fala que a lê não muda nada nesta conversa.
-    lidas = [(n, s["se"].lstrip("!")) for n, ss in saidas.items() for s in ss if "se" in s]
-    gravadas = [(n, s["marca"], alcance(s.get("vai"))) for n, ss in saidas.items() for s in ss if "marca" in s]
-    erros += [f"{n}: condição '{c}' nunca é ativada antes desta fala" for n, c in lidas if c not in marcas_externas and not any(c == m and n in depois for _, m, depois in gravadas)]
+    lidas = [(n, c) for n, ss in saidas.items() for s in ss for c in nomes(s.get("se"))]
+    passos = [(n, s, alcance(s.get("vai"))) for n, ss in saidas.items() for s in ss] + [(n, x, alcance(n)) for n, x in nos.items() if x.get("opcoes")]
+    gravadas = [(n, m, depois) for n, s, depois in passos for m in [*([s["marca"]] if "marca" in s else []), *s.get("soma", {})]]
+    # Nome com ponto ou dois-pontos (peca.pronta, matou:lobo) é da missão ou do jogo, e não da conversa.
+    erros += [f"{n}: condição '{c}' nunca é ativada antes desta fala" for n, c in lidas if c not in marcas_externas and not re.search(r"[.:]", c) and not any(c == m and n in depois for _, m, depois in gravadas)]
     avisos += [f"{n}: marca '{m}' é gravada e ninguém lê depois: a escolha não volta a aparecer" for n, m, depois in gravadas if m not in (*marcas_externas, *lidas_fora) and not any(c == m and x in depois for x, c in lidas)]
     return erros, avisos
 
@@ -115,6 +127,12 @@ def testar():
     duas["nos"]["b"] = {"quem": "L", "texto": "E aí?", "opcoes": [{"texto": "Tenho o mapa.", "vai": "fim", "se": "mapa"}, {"texto": "Nada.", "vai": "a"}]}
     e, a = conferir(duas)
     assert any("condição 'mapa' nunca é ativada" in x for x in e) and any("'foi' é gravada e ninguém lê" in x for x in a), f"confundiu uma marca com a outra: {e} {a}"
+    # O formato ampliado da dialogue-quests: desvio, conta, evento e condição composta.
+    rica = {"inicio": "a", "nos": {"a": {"desvio": True, "texto": "", "opcoes": [{"texto": "", "se": "peca.pronta e !brigou", "vai": "b"}, {"texto": "", "vai": "c"}]},
+                                   "b": {"quem": "L", "texto": "Trouxe?", "soma": {"amizade": 1}, "opcoes": [{"texto": "Sim.", "vai": "c", "evento": "entregar:peca"}, {"texto": "Não.", "vai": "c", "marca": "brigou"}]},
+                                   "c": {"quem": "L", "texto": "Até.", "opcoes": [{"texto": "Fico?", "se": "amizade>=2", "vai": "fim", "evento": "dormir"}, {"texto": "Tchau.", "vai": "fim"}]}}}
+    e, a = conferir(rica)
+    assert e == ["a: condição 'brigou' nunca é ativada antes desta fala"] and not any("escolha falsa" in x for x in a), f"formato ampliado: {e} {a}"
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as saida:
         arq = Path(d) / "cena.json"
         arq.write_text(json.dumps(ok), encoding="utf-8")

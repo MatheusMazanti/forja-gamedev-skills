@@ -15,7 +15,7 @@ O jogo não deveria saber que tecla foi apertada, só o que o jogador quis fazer
 - Antes de escrever o personagem.
 - Reclamação de "apertei e não foi".
 
-**Não é esta skill:** o que o pulo faz (`character-controller`); menus e foco por controle (`hud-ux`).
+**Não é esta skill:** o que o pulo faz (`character-controller`); menus e foco por controle (`game-ui`).
 
 ## Peça assim
 

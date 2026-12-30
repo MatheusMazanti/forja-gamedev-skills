@@ -15,7 +15,7 @@ Perder o save é o único defeito que o jogador não perdoa. Os culpados são se
 - Antes do primeiro teste com pessoas de fora.
 - Toda vez que mudar o que é salvo.
 
-**Não é esta skill:** ajustes de vídeo e teclas (arquivo separado, mesmo cuidado); decidir o que persiste entre partidas (`economy-progression`).
+**Não é esta skill:** opções de som e vídeo (`game-ui`) e teclas (`input-handling`), em arquivo separado; decidir o que persiste entre partidas (`economy-progression`).
 
 ## Peça assim
 
@@ -86,4 +86,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`unreal-savegame` cobre os atores de cada fase, os slots e o World Partition. `game-architecture` deixa o estado fácil de gravar. `procedural-generation` pede semente e versão do gerador. `ci-builds` roda os saves antigos.
+`unreal-savegame` cobre os atores de cada fase, os slots e o World Partition. `game-architecture` deixa o estado fácil de gravar. `procedural-generation` pede semente e versão do gerador. `ci-builds` roda os saves antigos. `inventory-items` e `dialogue-quests` dizem o que gravar, e os dois vão no mesmo arquivo.

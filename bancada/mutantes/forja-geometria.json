@@ -871,5 +871,790 @@
         "para": "p.ponto += levou * 0f;"
       }
     ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "argumentos do blender -b lidos errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "argv.index(\"--\") + 1:",
+        "para": "argv.index(\"--\"):"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "sem o --, o script leria as opções do próprio Blender",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    return [] if Path(argv[0]).stem.lower().startswith(\"blender\") else argv[1:]",
+        "para": "    return argv[1:]"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a cena em centímetros saiu em metros",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    metros = bpy.context.scene.unit_settings.scale_length  #",
+        "para": "    metros = 1.0  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "um vértice solto tirou a base do chão",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "for i in {i for p in malha.polygons for i in p.vertices}]",
+        "para": "for i in range(len(malha.vertices))]"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "nomes ou objeto escondido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "{o for o in colecao.objects if not o.hide_render}",
+        "para": "{*colecao.objects}"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o chanfro mudou com a escala, ou o modificador sumiu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        malha = ob.data.copy()\n",
+        "para": "        malha = original.data.copy()\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a escala negativa deixou a peça do avesso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if matriz.determinant() < 0:\n        malha.flip_normals()  #",
+        "para": "    if False:\n        malha.flip_normals()  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a normal personalizada não acompanhou a escala",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if normais:  #",
+        "para": "    if False:  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "normal map sem tangente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    triangular()\n    pecas",
+        "para": "    pecas"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "malha do avesso passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "bm.calc_volume(signed=True) < 0",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "peça de coleção, Geometry Nodes ou texto sumiu ou veio em dobro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        if ob.type == \"MESH\" and ob.data.polygons",
+        "para": "        if not copia.is_instance and ob.type == \"MESH\" and ob.data.polygons"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "juntar não juntou, ou levou a colisão junto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    soltas = [o for o in objetos if not COLISAO.search(o.name)]",
+        "para": "    soltas = [o for o in objetos if o.name]"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "LOD com contagem errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "m.ratio, m.use_collapse_triangulate = fracao, True",
+        "para": "m.ratio, m.use_collapse_triangulate = 0.5, True"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o personagem saiu pela metade, ou sem o esqueleto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if ob.type == \"ARMATURE\" or (a and",
+        "para": "    if (a and"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "escala, eixo ou base errados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "export_yup=True",
+        "para": "export_yup=False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "arquivo quebrado saiu com código",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    return 1 if falhas else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "caixa do avesso passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "bm.calc_volume(signed=True) < 0",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "uma face virada passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "faces == 2 and not a.is_contiguous",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "caixa sem fundo ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "c[\"arestas abertas\"] += faces == 1",
+        "para": "c[\"arestas abertas\"] += faces == 9"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "os triângulos não contam o modificador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "        malha, onde = copia.object.data, ob.name",
+        "para": "        malha, onde = ob.data, ob.name"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "textura perdida ou sem UV passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "not im.packed_file and not Path(",
+        "para": "not im.packed_file and Path("
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "avisos que faltaram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "            avisos.append(f\"{ob.name}: está escondido;",
+        "para": "            erros.append(f\"{ob.name}: está escondido;"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "voltou diferente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "    if soldar:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "chamadas ou limite de triângulos errados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "    if limite and total > limite:",
+        "para": "    if limite and total > 9 * limite:"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "código de saída",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "    return 1 if any(r[\"erros\"] for r in tudo) else 0\n",
+        "para": "    return 1 if tudo[-1][\"erros\"] else 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "ícones certos foram reprovados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "    r.film_transparent = True  #",
+        "para": "    r.film_transparent = False  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "o objeto longe da origem não encheu o quadro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "lado / (1 - 2 * margem)",
+        "para": "lado * 2"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "a cor desbotou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "view_transform = \"Standard\"",
+        "para": "view_transform = \"AgX\""
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "a luz do arquivo mudou o ícone",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "            o.hide_render = True\n",
+        "para": "            o.hide_render = False\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "com a mesma escala, o anel saiu do tamanho do baú",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "montar_estudio(giro, centro, maior or lado,",
+        "para": "montar_estudio(giro, centro, lado,"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "inclinar não pôs a peça na diagonal",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "math.radians(op.inclinar)",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "ícone cortado passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "if borda > 0.05 else None",
+        "para": "if borda > 9 else None"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "arquivo vazio passou, ou parou o lote",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "    return 1 if falhas else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o personagem saiu pela metade, ou sem o esqueleto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    exportar(destino, True, not com_chave)",
+        "para": "    exportar(destino, True, False)"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o personagem saiu pela metade, ou sem o esqueleto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        o.hide_render = o.type in FORMAS and o not in visiveis\n",
+        "para": "        o.hide_render = o.hide_render or o not in visiveis\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a câmera animada mudou o export da peça",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "any(map(se_mexe, visiveis))",
+        "para": "any(map(se_mexe, cena.objects))"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a action não foi para o GLB",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "export_animations=animado",
+        "para": "export_animations=False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a action não foi para o GLB",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "(a and (a.action or a.nla_tracks))",
+        "para": "(a and a.nla_tracks)"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a animação guardada na NLA sumiu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "(a and (a.action or a.nla_tracks))",
+        "para": "(a and a.action)"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o modificador sumiu calado por causa da shape key",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": " or (ob.type == \"MESH\" and ob.data.shape_keys):",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o modificador sumiu calado por causa da shape key",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if presos:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a hierarquia foi desfeita sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if presas:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "--hierarquia não manteve os pais",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if op.hierarquia or any(",
+        "para": "    if any("
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "material perdido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "vaga.material.original if vaga.material else None",
+        "para": "None"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o molde da coleção escondida foi para o jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    return set() if colecao.hide_render else {",
+        "para": "    return {"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o molde da coleção escondida foi para o jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "(original.hide_render or all(c.hide_render for c in original.users_collection))",
+        "para": "original.hide_render"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "as cópias da pedra escondida sumiram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "oculta = dono.instance_type == \"COLLECTION\" and (",
+        "para": "oculta = ("
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a segunda colisão foi fundida na malha visível",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "([._]\\d+)?$\", re.I)  # sufixo",
+        "para": "$\", re.I)  # sufixo"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "LOD igual ao original sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        if r[\"tris\"] >= sum(triangulos(m) for _, m, _ in base):",
+        "para": "        if False:"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "--lod 50,15 passou como fração",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "all(0 < x < 1 for x in lista)",
+        "para": "all(0 < x for x in lista)"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "escala zero passou, ou parou o lote",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if matriz.determinant() == 0:\n",
+        "para": "    if False:\n"
+      },
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        except Exception as e:  # um",
+        "para": "        except (RuntimeError, OSError) as e:  # um"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "dois arquivos com o mesmo nome",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if repetidos:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "as cópias ficaram fora da conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "    for copia, ob, _ in na_tela():",
+        "para": "    for copia, ob, _ in (x for x in na_tela() if x[1].type != \"MESH\" or not x[0].is_instance):"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "as cópias ficaram fora da conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "        objetos[onde] += len(",
+        "para": "        objetos[onde] = len("
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "o molde da coleção escondida entrou na conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    return set() if colecao.hide_render else {",
+        "para": "    return {"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "escala zero em um eixo passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "if copia.matrix_world.determinant() == 0 and",
+        "para": "if ob.scale.length_squared == 0 and"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "a caixa de colisão cobriu a espada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "        if COLISAO.search(o.name):\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "a região de render do artista cortou o ícone",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "    r.use_border = False  #",
+        "para": "    r.use_border = r.use_border  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "o LOD ganhou ícone",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "not (LOD.search(a.stem) and",
+        "para": "not (False and"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "um ícone apagou o outro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "if str(png).lower() in prontos:",
+        "para": "if False:"
+      }
+    ]
   }
 ]

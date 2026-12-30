@@ -23,7 +23,6 @@ namespace UnityEngine
     public enum ParticleSystemStopAction { None, Disable, Destroy, Callback }
     public enum ParticleSystemStopBehavior { StopEmittingAndClear, StopEmitting }
 
-    public class Renderer : Component { public bool enabled { get => throw So.Assinatura; set => throw So.Assinatura; } public bool isVisible => throw So.Assinatura; }
 
     public sealed class TrailRenderer : Renderer
     {

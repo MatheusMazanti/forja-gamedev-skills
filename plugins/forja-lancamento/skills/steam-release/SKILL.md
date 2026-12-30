@@ -14,7 +14,7 @@ Publicar na Steam é simples e tem prazos que não se negociam. Quem descobre is
 
 - O jogo tem fatia vertical pronta e destino comercial.
 
-**Não é esta skill:** o conteúdo da página e do trailer (`store-page-trailer`); o que declarar sobre IA e licenças (`asset-licensing`); teste gratuito no navegador (`web-publish`).
+**Não é esta skill:** o conteúdo da página e do trailer (`store-page-trailer`); o que declarar sobre IA e licenças (`asset-licensing`); teste gratuito no navegador (`web-publish`); celular (`mobile-release`); faixa etária, menores e loot box (`age-rating-compliance`).
 
 ## Peça assim
 

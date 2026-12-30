@@ -1,0 +1,35 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. Botão do menu principal.
+#. max: 12
+msgid "JOGAR"
+msgstr "はじめる"
+
+#. {quem} é o nome do jogador; {item}, o do objeto, em minúscula.
+msgid "ACHOU"
+msgstr "{quem}が{item}を見つけた"
+
+#. Contador da loja. {n} já vem com o separador de milhar.
+msgid "MOEDAS"
+msgid_plural "MOEDAS"
+msgstr[0] "コイン{n}枚"
+
+#. Quando não há nenhuma.
+msgid "MOEDAS_ZERO"
+msgstr "コインなし"
+
+#. Separador de milhar.
+msgid "MILHAR"
+msgstr ","
+
+#. Separador decimal.
+msgid "DECIMAL"
+msgstr "."
+
+#. Data curta.
+msgid "DATA"
+msgstr "{ano}/{mes}/{dia}"

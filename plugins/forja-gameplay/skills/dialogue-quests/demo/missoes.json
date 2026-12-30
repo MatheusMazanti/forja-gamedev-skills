@@ -1,0 +1,12 @@
+[ { "id": "peca", "titulo": "Engrenagens para Lia", "se": "!morreu:lia", "falha": "morreu:lia",
+    "premio": { "leva": { "engrenagem": 3 }, "da": { "lanterna": 1 }, "moedas": 50 },
+    "etapas": [
+      { "id": "achar", "texto": "Procure no ferro-velho", "objetivos": [
+        { "id": "engrenagens", "texto": "Engrenagens", "conta": "engrenagem", "n": 3, "antes": true } ] } ] },
+  { "id": "estrada", "titulo": "Estrada segura", "se": "peca.entregue", "premio": { "moedas": 80 },
+    "etapas": [
+      { "id": "limpar", "texto": "Limpe a estrada", "objetivos": [
+        { "id": "lobos", "texto": "Lobos", "conta": "matou:lobo", "n": 5 },
+        { "id": "fogueiras", "texto": "Fogueiras acesas", "conta": "acendeu:fogueira", "n": 2, "antes": true } ] },
+      { "id": "avisar", "texto": "Conte para Lia", "objetivos": [
+        { "id": "lia", "texto": "Fale com Lia", "conta": "falou:oficina", "n": 1 } ] } ] } ]

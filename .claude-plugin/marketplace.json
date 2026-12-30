@@ -14,7 +14,7 @@
     {
       "name": "forja-nucleo",
       "source": "./plugins/forja-nucleo",
-      "description": "Comece aqui: roteador que escolhe a skill certa, tradução de pedido vago em técnica, planejamento e ciclo de trabalho do agente.",
+      "description": "Comece aqui: roteador que escolhe a skill certa, tradução de pedido vago em técnica, receitas por gênero, planejamento e ciclo de trabalho do agente.",
       "category": "metodo"
     },
     {
@@ -26,13 +26,13 @@
     {
       "name": "forja-geometria",
       "source": "./plugins/forja-geometria",
-      "description": "Modelos e mundo: malha de destaque, instancing, geração procedural, animação e pipeline de assets 3D.",
+      "description": "Modelos e mundo: malha de destaque, instancing, geração procedural, animação, Blender por script e pipeline de assets 3D.",
       "category": "arte"
     },
     {
       "name": "forja-2d",
       "source": "./plugins/forja-2d",
-      "description": "Jogos 2D: pixel art, fases em blocos e luz com clima.",
+      "description": "Jogos 2D: pixel art, animação de sprites, fases em blocos e luz com clima.",
       "category": "arte"
     },
     {
@@ -80,13 +80,13 @@
     {
       "name": "forja-design",
       "source": "./plugins/forja-design",
-      "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa e acessibilidade.",
+      "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa, acessibilidade e idiomas.",
       "category": "design"
     },
     {
       "name": "forja-gameplay",
       "source": "./plugins/forja-gameplay",
-      "description": "Sistemas de jogo: arquitetura, tempo fixo, input, personagem, câmera, veículo, IA, combate, save e rede.",
+      "description": "Sistemas de jogo: arquitetura, tempo fixo, física, input, menus, personagem, câmera, veículo, IA, combate, turnos, inventário, conversas e missões, save e rede.",
       "category": "tecnica"
     },
     {
@@ -104,7 +104,7 @@
     {
       "name": "forja-lancamento",
       "source": "./plugins/forja-lancamento",
-      "description": "Do projeto à loja: build automático, web, Steam, página de loja, licenças e telemetria.",
+      "description": "Do projeto à loja: build automático, web, Steam, Google Play, App Store, classificação indicativa, página de loja, licenças e telemetria.",
       "category": "processo"
     }
   ]

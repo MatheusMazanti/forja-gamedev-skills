@@ -1,7 +1,7 @@
 {
   "name": "forja-2d",
   "version": "1.3.0",
-  "description": "Jogos 2D: pixel art, fases em blocos e luz com clima.",
+  "description": "Jogos 2D: pixel art, animação de sprites, fases em blocos e luz com clima.",
   "author": {
     "name": "Matheus Mazanti"
   },

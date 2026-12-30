@@ -15,7 +15,7 @@ Boa parte do que se chama acessibilidade ajuda qualquer pessoa: legenda no ônib
 - Ao definir a paleta, o HUD e os controles.
 - Como lista de conferência antes de publicar.
 
-**Não é esta skill:** ajustar a curva de dificuldade (`difficulty-balance`); desenhar as telas (`hud-ux`).
+**Não é esta skill:** ajustar a curva de dificuldade (`difficulty-balance`); decidir o HUD (`hud-ux`) e construir menus e opções (`game-ui`).
 
 ## Peça assim
 
@@ -67,4 +67,4 @@ O mínimo de 20 é uma distância no espaço de cor Lab escolhida como ponto de 
 
 ## Skills vizinhas
 
-`input-handling` implementa o remapeamento. `game-feel`, `motion-blur` e `emissive-bloom` precisam das opções de redução. `hud-ux` usa os tamanhos.
+`input-handling` implementa o remapeamento. `game-feel`, `motion-blur` e `emissive-bloom` precisam das opções de redução. `hud-ux` e `game-ui` usam os tamanhos.

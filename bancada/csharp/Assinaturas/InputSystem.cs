@@ -9,7 +9,7 @@ namespace UnityEngine
 {
     public enum CursorLockMode { None, Locked, Confined }
     public class Cursor { public static CursorLockMode lockState { get => throw So.Assinatura; set => throw So.Assinatura; } public static bool visible { get => throw So.Assinatura; set => throw So.Assinatura; } }
-    public sealed class Screen { public static int width => throw So.Assinatura; public static int height => throw So.Assinatura; public static float dpi => throw So.Assinatura; }
+    public sealed class Screen { public static int width => throw So.Assinatura; public static int height => throw So.Assinatura; public static float dpi => throw So.Assinatura; public static Rect safeArea => throw So.Assinatura; public static bool fullScreen { get => throw So.Assinatura; set => throw So.Assinatura; } }
 }
 
 namespace UnityEngine.InputSystem
