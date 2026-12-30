@@ -24,10 +24,10 @@ vec3 comNevoa(vec3 cor) {
   vec3 d = (vec4(vVista, 0.) * viewMatrix).xyz; float longe = length(d); d /= longe;
   float olho = abs(cameraPosition.y), sobe = d.y * longe, baixo = max(0., min(olho, olho + sobe)), k = abs(sobe) / 13.;
   float ar = fogDensity * longe * (.16 + exp(-baixo / 13.) * (k > .001 ? (1. - exp(-k)) / k : 1.)); // integral da densidade no caminho do olhar
-  return mix(cor, horizonte(d) * .82, 1. - exp(-ar));
+  return mix(cor, horizonte(d) * .78, 1. - exp(-ar));
 }
 #endif`,
-  opaque_fragment: THREE.ShaderChunk.opaque_fragment + '\n#ifdef USE_FOG\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\n#endif\n',
+  opaque_fragment: THREE.ShaderChunk.opaque_fragment + '\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(9.)); // o sol no verniz passaria de mil, e o brilho cobriria a tela\n#ifdef USE_FOG\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\n#endif\n',
 });
 
 export const RUIDO = /* glsl */`
@@ -62,8 +62,8 @@ export function criarCeu(renderer, scene) {
   alvo.texture.mapping = THREE.EquirectangularReflectionMapping; alvo.texture.wrapS = THREE.RepeatWrapping;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.background = alvo.texture; scene.environment = pmrem.fromEquirectangular(alvo.texture).texture; pmrem.dispose();
-  scene.fog = new THREE.FogExp2(0xd08a60, 0.0042);
-  const sol = new THREE.DirectionalLight(COR_SOL, 5.2);
+  scene.fog = new THREE.FogExp2(0xd08a60, 0.003);
+  const sol = new THREE.DirectionalLight(COR_SOL, 4.4);
   sol.castShadow = true; scene.add(sol, sol.target);
   return sol;
 }

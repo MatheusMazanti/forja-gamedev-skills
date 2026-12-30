@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 const DIA = 864e5;
 const traduzir = (tabela, valor, loja) => { if (!(valor in tabela)) throw new Error(`${loja}: situação que este código não conhece: ${valor}`); return tabela[valor]; };
-const nenhuma = async function* () {};
+/** contaDe recebe a conta que a loja guardou e devolve a do seu jogo, ou null se não achar: a compra fica com quem a trouxer, ou espera em 'sem_dono'. */
+const comConta = async (vista, contaDe) => ({ ...vista, conta: vista.conta === null ? null : (await contaDe(vista.conta)) ?? null });
 
 /** Junta as lojas em uma só. A chave da compra vira "google:TOKEN", e um token nunca se confunde com o de outra loja. */
 export function variasLojas(lojas) {
@@ -36,36 +37,46 @@ export function daGoogle(r, anulada = false) {
   };
 }
 
+async function* devolvidasDaGoogle(api, filtro) {
+  let pagina;
+  do {
+    const { data } = await api.purchases.voidedpurchases.list({ ...filtro, token: pagina });
+    yield* data.voidedPurchases ?? [];
+    pagina = data.tokenPagination?.nextPageToken;
+  } while (pagina);
+}
+
 /** api: androidpublisher({ version: 'v3', auth }). anuladas: { has, add } em tabela, e não na memória: a lista da Google só guarda 30 dias. */
-export const lojaGoogle = ({ api, packageName, anuladas }) => ({
-  async consultar(token) { return daGoogle((await api.purchases.productsv2.getproductpurchasev2({ packageName, token })).data, await anuladas.has(token)); },
+export const lojaGoogle = ({ api, packageName, anuladas, contaDe = String }) => ({
+  async consultar(token) { return comConta(daGoogle((await api.purchases.productsv2.getproductpurchasev2({ packageName, token })).data, await anuladas.has(token)), contaDe); },
   async confirmar(token, { consumir, produtos: [productId] }) { await api.purchases.products[consumir ? 'consume' : 'acknowledge']({ packageName, productId, token }); }, // consumir já confirma
   async *mudancas() {
-    let pagina;
-    do {
-      const { data } = await api.purchases.voidedpurchases.list({ packageName, includeQuantityBasedPartialRefund: true, token: pagina });
-      for (const v of data.voidedPurchases ?? []) { if (!v.voidedQuantity) await anuladas.add(v.purchaseToken); yield v.purchaseToken; } // com voidedQuantity, é parcial
-      pagina = data.tokenPagination?.nextPageToken;
-    } while (pagina);
+    for await (const v of devolvidasDaGoogle(api, { packageName, includeQuantityBasedPartialRefund: true })) { if (!v.voidedQuantity) await anuladas.add(v.purchaseToken); yield v.purchaseToken; } // com voidedQuantity, é parcial
   },
 });
 
 /** Resposta de purchases.subscriptionsv2.get. CANCELED ainda vale: a pessoa só desligou a renovação. */
 export function daGoogleAssinatura(r, agora = Date.now()) {
-  const vale = traduzir({ PENDING: null, PENDING_PURCHASE_CANCELED: null, ACTIVE: true, IN_GRACE_PERIOD: true, CANCELED: true, ON_HOLD: false, PAUSED: false, EXPIRED: false }, r.subscriptionState?.replace('SUBSCRIPTION_STATE_', ''), 'Google');
+  const vale = traduzir({ PENDING: null, PENDING_PURCHASE_CANCELED: null, PENDING_PURCHASE_EXPIRED: null, ACTIVE: true, IN_GRACE_PERIOD: true, CANCELED: true, ON_HOLD: false, PAUSED: false, EXPIRED: false }, r.subscriptionState?.replace('SUBSCRIPTION_STATE_', ''), 'Google');
   const linhas = r.lineItems ?? [], fim = Math.max(0, ...linhas.map((l) => Date.parse(l.expiryTime ?? '') || 0)), inicio = Date.parse(r.startTime ?? '');
+  const volta = r.outOfAppPurchaseContext; // reassinou pela Play Store depois de vencer: quem é a pessoa vem daqui
   return {
     situacao: vale !== null ? 'paga' : r.subscriptionState.endsWith('PENDING') ? 'pendente' : 'desfeita',
     itens: linhas.map((l) => ({ produto: l.productId, quantidade: 1 })), ate: vale ? fim : Math.min(fim, agora - 1),
-    conta: r.externalAccountIdentifiers?.obfuscatedExternalAccountId ?? null, substitui: r.linkedPurchaseToken ?? null, teste: Boolean(r.testPurchase),
+    conta: (r.externalAccountIdentifiers ?? volta?.expiredExternalAccountIdentifiers)?.obfuscatedExternalAccountId ?? null, substitui: r.linkedPurchaseToken ?? volta?.expiredPurchaseToken ?? null, teste: Boolean(r.testPurchase),
     reconhecida: r.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED', confirmarAte: Number.isNaN(inicio) ? null : inicio + 3 * DIA,
   };
 }
 
-export const lojaGoogleAssinatura = ({ api, packageName }) => ({
-  async consultar(token) { return daGoogleAssinatura((await api.purchases.subscriptionsv2.get({ packageName, token })).data); },
+export const lojaGoogleAssinatura = ({ api, packageName, contaDe = String }) => ({
+  async consultar(token) { return comConta(daGoogleAssinatura((await api.purchases.subscriptionsv2.get({ packageName, token })).data), contaDe); },
   async confirmar(token, { produtos: [subscriptionId] }) { await api.purchases.subscriptions.acknowledge({ packageName, subscriptionId, token }); }, // renovação não precisa
-  mudancas: nenhuma, // revisar() já pergunta de novo pelas vencidas
+  async *mudancas() { // só as devolvidas: pelas vencidas, revisar() já pergunta de novo
+    const tokens = new Set();
+    for await (const v of devolvidasDaGoogle(api, { packageName, type: 1 })) tokens.add(v.purchaseToken); // 1 traz avulsas e assinaturas, sem dizer qual é qual
+    for await (const v of devolvidasDaGoogle(api, { packageName, type: 0 })) tokens.delete(v.purchaseToken); // 0 traz só as avulsas
+    yield* tokens;
+  },
 });
 
 /** Mensagem do Pub/Sub → { id, token } para livro.aviso(), ou null quando não é compra. Cheque antes a autenticação do push. */
@@ -83,36 +94,46 @@ export async function avisoDaGoogle(message, { anuladas }) {
 const daAssinatura = (t) => t.type === 'Auto-Renewable Subscription';
 /** Transação já verificada (JWSTransactionDecodedPayload). fimDaCarencia vem da renovação, quando o cartão falhou e a loja está tentando de novo. */
 export function daApple(t, fimDaCarencia = 0) {
+  // Reembolso de 40% do preço tira 40% das gemas. O permanente fica: não existe meio item. A assinatura acaba, porque a Apple devolve o tempo que faltava.
+  const parcial = t.revocationType === 'REFUND_PRORATED' && !daAssinatura(t), sobra = !t.revocationDate ? 1 : parcial ? 1 - (t.revocationPercentage ?? 1e5) / 1e5 : 0;
   return {
-    situacao: t.revocationDate || t.isUpgraded ? 'desfeita' : 'paga', // pendente não existe aqui: a Apple só cria a transação depois de aprovada
-    itens: [{ produto: t.productId, quantidade: t.quantity ?? 1 }], ate: t.expiresDate ? Math.max(t.expiresDate, fimDaCarencia) : null,
-    token: daAssinatura(t) ? t.originalTransactionId : t.transactionId, conta: t.appAccountToken?.toLowerCase() ?? null, teste: t.environment !== 'Production', confirmarAte: null,
+    situacao: sobra > 0 && !t.isUpgraded ? 'paga' : 'desfeita', // pendente não existe aqui: a Apple só cria a transação depois de aprovada
+    itens: [{ produto: t.productId, quantidade: (t.quantity ?? 1) * sobra }], ate: t.expiresDate ? Math.max(t.expiresDate, fimDaCarencia) : null,
+    token: t.originalTransactionId ?? t.transactionId, conta: t.appAccountToken?.toLowerCase() ?? null, teste: t.environment !== 'Production', confirmarAte: null,
   };
 }
 
 /** ambientes: [{ cliente, verificador }], produção primeiro e sandbox depois: a compra de quem revisa e a do TestFlight nascem no sandbox. */
-export function lojaApple({ ambientes, agora = Date.now }) {
+export function lojaApple({ ambientes, contaDe = String, agora = Date.now }) {
+  const texto = (e) => e.message || `App Store respondeu ${e.httpStatusCode}, erro ${e.apiError}`; // o erro da biblioteca da Apple vem sem mensagem
   const em = async (pedir) => {
-    for (const [i, a] of ambientes.entries()) try { return await pedir(a); } catch (e) { if (![4040005, 4040010].includes(e.apiError) || i === ambientes.length - 1) throw e; } // não achou aqui: tenta o próximo
+    const erros = [];
+    for (const a of ambientes) try { return await pedir(a); } catch (e) { erros.push(texto(e)); } // não achou aqui, ou o app ainda não foi publicado e a produção responde 401: tenta o próximo
+    throw new Error(erros.join('; '));
   };
+  const abrir = async ({ cliente, verificador }, id) => verificador.verifyAndDecodeTransaction((await cliente.getTransactionInfo(id)).signedTransactionInfo);
+  const olhar = (id) => em(async (a) => {
+    const t = await abrir(a, id), { token } = daApple(t), { cliente, verificador } = a;
+    if (!daAssinatura(t)) return daApple(token === id ? t : await abrir(a, token)); // a compra restaurada tem id novo, e quem é devolvida é a original
+    const grupos = (await cliente.getAllSubscriptionStatuses(id)).data ?? [], ultima = grupos.flatMap((g) => g.lastTransactions ?? []).find((x) => x.originalTransactionId === token);
+    const nova = await verificador.verifyAndDecodeTransaction(ultima.signedTransactionInfo), renova = await verificador.verifyAndDecodeRenewalInfo(ultima.signedRenewalInfo);
+    return daApple(nova, renova.gracePeriodExpiresDate);
+  });
   return {
-    consultar: (id) => em(async ({ cliente, verificador }) => {
-      const t = await verificador.verifyAndDecodeTransaction((await cliente.getTransactionInfo(id)).signedTransactionInfo);
-      if (!daAssinatura(t)) return daApple(t);
-      const grupos = (await cliente.getAllSubscriptionStatuses(id)).data ?? [], ultima = grupos.flatMap((g) => g.lastTransactions ?? []).find((x) => x.originalTransactionId === t.originalTransactionId);
-      const nova = await verificador.verifyAndDecodeTransaction(ultima.signedTransactionInfo), renova = await verificador.verifyAndDecodeRenewalInfo(ultima.signedRenewalInfo);
-      return daApple(nova, renova.gracePeriodExpiresDate);
-    }),
+    consultar: async (id) => comConta(await olhar(id), contaDe),
     confirmar: (id) => em(({ cliente }) => cliente.finishTransaction(id)), // dispensável se o jogo chama finish() depois da resposta do servidor
     async *mudancas() {
-      for (const { cliente, verificador } of ambientes) {
+      const erros = [];
+      for (const { cliente, verificador } of ambientes) try {
         let pagina = null, mais;
         do {
           const r = await cliente.getNotificationHistory(pagina, { startDate: agora() - 7 * DIA, endDate: agora() });
           for (const n of r.notificationHistory ?? []) { const a = await avisoDaApple(n.signedPayload, verificador); if (a) yield a.token.slice('apple:'.length); }
           pagina = r.paginationToken ?? null; mais = r.hasMore;
         } while (mais);
-      }
+      } catch (e) { erros.push(e); }
+      const contam = erros.length < ambientes.length ? erros.filter((e) => e.httpStatusCode !== 401) : erros; // 401 em um ambiente só é o app que ainda não foi publicado; em todos, é a chave
+      if (contam.length) throw new Error(contam.map(texto).join('; '));
     },
   };
 }
@@ -126,10 +147,10 @@ export async function avisoDaApple(signedPayload, verificador) {
 }
 
 /** params de ISteamMicroTxn/QueryTxn. Na Steam o token é o orderid que o seu servidor criou. */
-export function daSteam(p, contaDe = String) {
+export function daSteam(p) {
   const situacao = traduzir({ Init: 'pendente', Approved: 'pendente', Succeeded: 'paga', PartialRefund: 'paga', Failed: 'desfeita', Refunded: 'desfeita', Chargedback: 'desfeita', RefundedSuspectedFraud: 'desfeita', RefundedFriendlyFraud: 'desfeita' }, p.status, 'Steam');
   const vale = (i) => p.status !== 'PartialRefund' || i.itemstatus === 'Succeeded';
-  return { situacao, itens: p.items.map((i) => ({ produto: String(i.itemid), quantidade: vale(i) ? Number(i.qty) : 0 })), conta: contaDe(p.steamid), confirmarAte: null, reconhecida: true, consumida: true };
+  return { situacao, itens: p.items.map((i) => ({ produto: String(i.itemid), quantidade: vale(i) ? Number(i.qty) : 0 })), conta: String(p.steamid), confirmarAte: null, reconhecida: true, consumida: true };
 }
 
 /** pedir(verbo, 'QueryTxn/v3', campos) chama https://partner.steam-api.com/ISteamMicroTxn/ (ou ISteamMicroTxnSandbox/) com a chave de publisher e devolve o objeto response.
@@ -139,7 +160,7 @@ export function lojaSteam({ pedir, appid, contaDe = String, desde = () => new Da
   return {
     /** Quem cobra é você. Chame quando o jogo avisar que a pessoa aprovou no overlay, e depois processar(). Sem resposta daqui, processar() descobre se cobrou. */
     async cobrar(orderid) { params(await pedir('POST', 'FinalizeTxn/v2', { appid, orderid })); },
-    async consultar(orderid) { return daSteam(params(await pedir('GET', 'QueryTxn/v3', { appid, orderid })), contaDe); },
+    async consultar(orderid) { return comConta(daSteam(params(await pedir('GET', 'QueryTxn/v3', { appid, orderid }))), contaDe); },
     async confirmar() {}, // entregou, acabou: a Steam não espera confirmação
     async *mudancas() { for (const o of params(await pedir('GET', 'GetReport/v5', { appid, type: 'CHARGEBACK', time: desde() })).orders ?? []) yield String(o.orderid); },
   };
@@ -230,6 +251,43 @@ async function teste() {
   igual(await avisoDaGoogle(pubsub({ voidedPurchaseNotification: { purchaseToken: 'y', productType: 2, refundType: 1 } }), { anuladas }), { id: 'google:m1', token: 'google:y' }, 'aviso de reembolso'); ver(anuladas.has('y'), 'o reembolso total precisa ficar anotado');
   await avisoDaGoogle(pubsub({ voidedPurchaseNotification: { purchaseToken: 'z', productType: 2, refundType: 2 } }), { anuladas }); ver(!anuladas.has('z') && (await avisoDaGoogle(pubsub({ testNotification: {} }), { anuladas })) === null, 'reembolso parcial não anula a compra, e aviso de teste não é compra');
   igual(await avisoDaApple(historico[0].signedPayload, abrirJws), { id: 'apple:u1', token: 'apple:5' }, 'assinatura da Apple usa o id original');
+
+  // Cada situação de cada loja, uma por uma
+  const tabela = (loja, f, casos) => { for (const [estado, certo] of Object.entries(casos)) { let s; try { s = f(estado); } catch (e) { s = e.message; } ver(s === certo, `tabela de estados, ${loja} ${estado}: deveria ser ${certo}, e veio ${s}`); } };
+  tabela('Google', (e) => daGoogle(g({ purchaseStateContext: { purchaseState: e } })).situacao, { PENDING: 'pendente', PURCHASED: 'paga', CANCELLED: 'desfeita' });
+  tabela('Google, assinatura', (e) => daGoogleAssinatura(a(e), t0).situacao, { PENDING: 'pendente', PENDING_PURCHASE_CANCELED: 'desfeita', PENDING_PURCHASE_EXPIRED: 'desfeita', ACTIVE: 'paga', EXPIRED: 'paga' });
+  tabela('Steam', (e) => daSteam({ ...naSteam, status: e }).situacao, { Init: 'pendente', Approved: 'pendente', Succeeded: 'paga', PartialRefund: 'paga', Failed: 'desfeita', Refunded: 'desfeita', Chargedback: 'desfeita', RefundedSuspectedFraud: 'desfeita', RefundedFriendlyFraud: 'desfeita' });
+  const st = (extra, pi = {}) => daStripe({ ...sessao, status: 'complete', payment_status: 'unpaid', payment_intent: { status: 'processing', latest_charge: null, ...pi }, ...extra }).situacao;
+  tabela('Stripe', (e) => ({ aberta: () => st({ status: 'open', payment_intent: null }), boleto: () => st({}), boletoVencido: () => st({}, { status: 'requires_payment_method' }), cancelada: () => st({}, { status: 'canceled' }), vencida: () => st({ status: 'expired', payment_intent: null }), paga: () => st({ payment_status: 'paid' }), cupom: () => st({ payment_status: 'no_payment_required', payment_intent: null }), devolvida: () => st({ payment_status: 'paid' }, { latest_charge: { refunded: true } }) })[e](),
+    { aberta: 'pendente', boleto: 'pendente', boletoVencido: 'desfeita', cancelada: 'desfeita', vencida: 'desfeita', paga: 'paga', cupom: 'paga', devolvida: 'desfeita' });
+  const ap = (extra) => daApple({ transactionId: '20', type: 'Consumable', productId: 'gemas_100', environment: 'Production', ...extra });
+  tabela('Apple', (e) => ap({ comum: {}, devolvida: { revocationDate: 1, revocationType: 'REFUND_FULL' }, antiga: { revocationDate: 1 }, familia: { revocationDate: 1, revocationType: 'FAMILY_REVOKE' }, parcial: { revocationDate: 1, revocationType: 'REFUND_PRORATED', revocationPercentage: 40000 }, trocada: { isUpgraded: true }, assinaturaParcial: { type: 'Auto-Renewable Subscription', revocationDate: 1, revocationType: 'REFUND_PRORATED', revocationPercentage: 40000 } }[e]).situacao,
+    { comum: 'paga', devolvida: 'desfeita', antiga: 'desfeita', familia: 'desfeita', parcial: 'paga', trocada: 'desfeita', assinaturaParcial: 'desfeita' });
+  ver(daGoogle(g({ testPurchaseContext: {} })).teste && !daGoogle(g()).teste && daGoogleAssinatura(a('ACTIVE', { testPurchase: {} })).teste && ap({ environment: 'Sandbox' }).teste && !ap({}).teste && daStripe({ ...sessao, livemode: false }).teste, 'compra de teste passou por compra de verdade');
+
+  // Assinatura da Google: troca de plano, volta pela Play Store e reembolso sem aviso
+  const daqui = Date.now(), sub = (produto, conta, extra = {}) => a('ACTIVE', { startTime: iso(daqui), lineItems: [{ productId: produto, expiryTime: iso(daqui + 300 * DIA) }], externalAccountIdentifiers: conta ? { obfuscatedExternalAccountId: conta } : undefined, ...extra });
+  const subs = { mes: sub('vip', 'ana'), ano: sub('vip_ano', null, { linkedPurchaseToken: 'mes', subscriptionState: 'SUBSCRIPTION_STATE_PENDING' }), volta: sub('vip', null, { outOfAppPurchaseContext: { expiredExternalAccountIdentifiers: { obfuscatedExternalAccountId: 'bia' }, expiredPurchaseToken: 'x' } }), volta2: sub('vip', null, { outOfAppPurchaseContext: { expiredPurchaseToken: 'dela' } }), dela: sub('vip', 'caio') };
+  const apiSubs = { purchases: { subscriptionsv2: { get: async ({ token }) => { if (!subs[token]) throw new Error(`${token} não é assinatura`); return { data: subs[token] }; } }, subscriptions: { acknowledge: async () => {} }, voidedpurchases: { list: async ({ type = 0 }) => ({ data: { voidedPurchases: [{ purchaseToken: 'gemas' }, ...(type === 1 ? [{ purchaseToken: 'ano' }] : [])] } }) } } };
+  const planos = new LivroDeCompras({ loja: variasLojas({ google_assinatura: lojaGoogleAssinatura({ api: apiSubs, packageName: 'x' }) }), banco: new BancoNaMemoria(), catalogo: { vip: { tipo: 'assinatura' }, vip_ano: { tipo: 'assinatura' } } });
+  await planos.processar('google_assinatura:mes'); await planos.processar('google_assinatura:ano'); const antes = await planos.tem('ana', 'vip'); subs.ano = { ...subs.ano, subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE' }; await planos.processar('google_assinatura:ano');
+  ver(antes && (await planos.tem('ana', 'vip_ano')) && !(await planos.tem('ana', 'vip')), 'a troca de plano da Google não achou o dono, somou os dois ou cortou o velho antes de pagar');
+  const donos = []; for (const x of ['volta', 'dela', 'volta2']) donos.push((await planos.processar(`google_assinatura:${x}`)).conta); igual(donos, ['bia', 'caio', 'caio'], 'quem voltou a assinar pela Play Store ficou sem dono');
+  subs.ano = { ...subs.ano, subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED' }; igual((await planos.revisar()).falhas, [], 'a lista da Google mistura avulsa e assinatura'); ver(!(await planos.tem('ana', 'vip_ano')), 'a assinatura devolvida sem aviso continuou valendo');
+
+  // App Store: app ainda não publicado, compra restaurada, reembolso parcial e conta com outro nome
+  const semLoja = (codigo) => async () => { throw Object.assign(new Error(''), { httpStatusCode: codigo, apiError: null }); }, fora = (codigo) => ({ cliente: { getTransactionInfo: semLoja(codigo), finishTransaction: semLoja(codigo), getNotificationHistory: semLoja(codigo) }, verificador: abrirJws });
+  Object.assign(naApple, { 20: { transactionId: '20', originalTransactionId: '20', type: 'Non-Consumable', productId: 'sem_anuncio' }, 21: { transactionId: '21', originalTransactionId: '20', type: 'Non-Consumable', productId: 'sem_anuncio' }, 30: { transactionId: '30', originalTransactionId: '30', type: 'Consumable', productId: 'gemas_100', appAccountToken: '7E3FB20B-0000-4000-8000-000000000001' } });
+  const sandbox = { cliente: cliente(['5', '6', '20', '21', '30']), verificador: abrirJws }, livroApple = (ambientes, contaDe) => new LivroDeCompras({ loja: variasLojas({ apple: lojaApple({ ambientes, contaDe }) }), banco: new BancoNaMemoria(), catalogo: { gemas_100: { tipo: 'consumivel', da: { gemas: 100 } }, sem_anuncio: { tipo: 'permanente' }, vip: { tipo: 'assinatura' } } });
+  const tentar = (p) => p.catch((e) => ({ erro: e.message })), novo = livroApple([fora(401), sandbox]), entrou = await tentar(novo.processar('apple:20', 'ana')); naApple[6].expiresDate = Date.now() + DIA; const visto = await novo.revisar();
+  ver(entrou.estado === 'confirmada' && !visto.falhas.length && (await novo.tem('bia', 'vip')), `app que ainda não foi publicado: a produção responde 401, e a compra do sandbox se perdeu: ${JSON.stringify([entrou, visto])}`);
+  const caida = livroApple([fora(500), sandbox]), chaveRuim = livroApple([fora(401), fora(401)]), queixas = [(await caida.revisar()).falhas[0], (await chaveRuim.revisar()).falhas[0], (await tentar(chaveRuim.processar('apple:20'))).erro];
+  ver(/500/.test(queixas[0]) && /401/.test(queixas[1]) && /401/.test(queixas[2]) && (await caida.tem('bia', 'vip')), `produção fora do ar ou chave recusada precisa aparecer na revisão, sem esconder o sandbox: ${queixas}`);
+  ver((await tentar(novo.processar('apple:21', 'ana'))).minha && !(await tentar(novo.processar('apple:21', 'caio'))).minha && !(await novo.tem('caio', 'sem_anuncio')), 'a compra restaurada valeu para duas contas');
+  naApple[20].revocationDate = 1; await tentar(novo.processar('apple:21')); ver(!(await novo.tem('ana', 'sem_anuncio')), 'a compra restaurada sobreviveu ao reembolso da original');
+  const conta = async (contaDe) => { const l = livroApple([sandbox], contaDe); return [await l.processar('apple:30', 'k3f9'), l]; }, [semTraduzir] = await conta(), [traduzida, lt] = await conta((uuid) => (uuid === '7e3fb20b-0000-4000-8000-000000000001' ? 'k3f9' : null)), [sumida] = await conta(async () => null);
+  ver(semTraduzir.conta === '7e3fb20b-0000-4000-8000-000000000001' && !semTraduzir.minha && traduzida.minha && sumida.minha, 'o UUID da loja não virou a conta do jogo');
+  Object.assign(naApple[30], { revocationDate: 1, revocationType: 'REFUND_PRORATED', revocationPercentage: 40000 }); await lt.processar('apple:30'); await lt.processar('apple:30'); ver((await lt.saldo('k3f9', 'gemas')) === 60, `a Apple devolveu 40% do dinheiro, e deveriam sobrar 60 gemas: ${await lt.saldo('k3f9', 'gemas')}`);
 
   if (erros.length) { console.error(erros.map((e) => `FALHOU ${e}`).join('\n')); process.exit(1); }
   console.log('OK: Google, Apple, Steam e Stripe chegam ao livro no mesmo formato, com reembolso, carência e resposta perdida');

@@ -1,6 +1,6 @@
 # VR e AR no Godot, com OpenXR
 
-**Prova:** executado no Godot 4.8 (`demo/teste.gd`), com cabeça e controles de mentira, sem headset. O `inicio_xr.gd` rodou à parte, em 30/12/2026, em uma sessão de verdade do OpenXR: a do Monado, um runtime livre com aparelho simulado. As armadilhas do Godot XR Tools foram reproduzidas com a versão 4.6.0.
+**Prova:** executado no Godot 4.8 (`demo/teste.gd`), com o Jolt e com cabeça e controles de mentira, sem headset. O `inicio_xr.gd` rodou à parte, em 30/12/2026, em uma sessão de verdade do OpenXR: a do Monado, um runtime livre com aparelho simulado. As armadilhas do Godot XR Tools foram reproduzidas com a versão 4.6.0.
 
 ## Ligue no projeto
 
@@ -13,6 +13,7 @@ openxr/startup_alert=false      ; o jogo trata a falta de headset, sem janela de
 openxr/reference_space=1        ; 1 é Stage, para andar pela sala; 0 é Local, para cockpit; 2 é Local Floor
 openxr/foveation_level=3        ; 0 a 3; comece no máximo e desça se a borda incomodar
 openxr/foveation_dynamic=true
+openxr/extensions/hand_interaction_profile=true  ; só se o jogo aceita dedos; veja "Só com as mãos"
 shaders/enabled=true            ; sem isto, a imagem sai errada nos dois olhos
 ```
 
@@ -46,6 +47,7 @@ signal recentrar  ## a pessoa segurou o botão de recentrar: reponha a altura e 
 
 @export var taxa_alvo := 90.0  ## a maior taxa que o SEU jogo sustenta
 var xr: OpenXRInterface
+var _pausei := false
 
 
 func _ready() -> void:
@@ -60,9 +62,22 @@ func _ready() -> void:
 	if RenderingServer.get_rendering_device():
 		tela.vrs_mode = Viewport.VRS_XR  # sem isto, o foveation do projeto não vale no Mobile nem no Forward+
 	xr.session_begun.connect(_ao_comecar)
-	xr.session_visible.connect(func() -> void: get_tree().paused = true)     # menu do sistema aberto, ou aparelho fora da cabeça
-	xr.session_focussed.connect(func() -> void: get_tree().paused = false)
+	xr.session_visible.connect(perder_foco)
+	xr.session_focussed.connect(voltar_foco)
 	xr.pose_recentered.connect(func() -> void: recentrar.emit())
+
+
+## Menu do sistema aberto, ou aparelho fora da cabeça.
+func perder_foco() -> void:
+	_pausei = _pausei or not get_tree().paused
+	get_tree().paused = true
+
+
+## Só desfaz a pausa que é daqui: quem abriu o menu do sistema com o jogo pausado volta para o jogo pausado.
+func voltar_foco() -> void:
+	if _pausei:
+		get_tree().paused = false
+	_pausei = false
 
 
 func _ao_comecar() -> void:
@@ -92,6 +107,7 @@ extends XROrigin3D
 @export var altura_do_jogo := 1.65  ## m dos olhos para os quais o jogo foi desenhado; usada só no modo sentado
 
 var _armado := true
+var _subida := 0.0  # m que quem joga sentado está acima do chão do jogo
 
 
 ## Um passo por empurrão do analógico. Chame a cada quadro com o Vector2 de "primary".
@@ -111,18 +127,21 @@ func girar(graus: float) -> void:
 	global_transform = Transform3D(giro * global_basis, eixo + giro * (global_position - eixo))
 
 
-## Põe a cabeça em cima do destino, que é um ponto do chão.
+## Põe a cabeça em cima do destino, que é um ponto do chão. Quem joga sentado continua na altura do jogo.
 func teleportar(destino: Vector3) -> void:
 	var desvio := cabeca.global_position - global_position
-	global_position = destino - Vector3(desvio.x, 0.0, desvio.z)
+	global_position = destino + Vector3(-desvio.x, _subida, -desvio.z)
 
 
 ## Quem joga sentado vê da altura do jogo. Chame com a pessoa olhando para a frente, e de novo no pose_recentered.
 func ajustar_altura(sentado: bool, chao: float) -> void:
-	global_position.y = chao + (maxf(0.0, altura_do_jogo - cabeca.position.y) if sentado else 0.0)
+	_subida = maxf(0.0, altura_do_jogo - cabeca.position.y) if sentado else 0.0
+	global_position.y = chao + _subida
 ```
 
 ## Pegar e arremessar (testado)
+
+Ligue `destacou` ao contorno ou ao brilho do objeto: sem isso, a pessoa não sabe o que vai pegar. Falta aqui pegar de longe, por raio. O `FunctionPickup` do Godot XR Tools já vem com isso (`ranged_enable`, 5 m).
 
 ```gdscript demo/mao_xr.gd#mao
 class_name MaoXR
@@ -131,6 +150,7 @@ extends XRController3D
 
 const Memoria := preload("arremesso.gd")  # na mesma pasta
 
+signal destacou(corpo: RigidBody3D)  ## o que ela pegaria agora, ou null: acenda-o antes do aperto
 signal pegou(corpo: RigidBody3D)
 signal largou(corpo: RigidBody3D, velocidade: Vector3)
 
@@ -138,49 +158,88 @@ signal largou(corpo: RigidBody3D, velocidade: Vector3)
 @export_flags_3d_physics var camada := 1
 @export var aperta := 0.6         ## o gatilho treme: fecha acima deste
 @export var larga := 0.4          ## e abre abaixo deste
+@export var guarda := 2.0         ## s que o objeto espera a mão que as câmeras perderam
 
 var presa: RigidBody3D
+var destaque: RigidBody3D
 var velocidade_do_corpo := Vector3.ZERO  ## a de quem anda no analógico; o jogo mantém em dia, e o objeto largado a herda
 var _encaixe: Transform3D         # o objeto visto da mão
 var _fechada := false
 var _memoria := Memoria.new()
+var _esfera := SphereShape3D.new()
 var _t := 0.0
+var _sumida := 0.0                # s sem ver a mão
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	var valor := get_float(&"grip")
-	if not _fechada and valor >= aperta:
-		_fechada = true
-		_pegar()
 	if presa:
 		presa.global_transform = global_transform * _encaixe  # aqui, e não no passo da física: a mão que se vê anda por quadro
 		if get_has_tracking_data():
 			var no_corpo := transform * _encaixe
 			_memoria.guardar(_t, no_corpo * _centro(), no_corpo.basis)
+	# Com o menu do sistema aberto, ou sem ver os dedos, o OpenXR manda o grip em 0. Não é a mão que abriu.
+	if get_tree().paused:
+		return
+	_sumida = 0.0 if get_has_tracking_data() else _sumida + delta
+	if _sumida > 0.0 and _sumida < guarda:
+		return
+	var valor := get_float(&"grip")
 	if _fechada and valor <= larga:
 		_fechada = false
 		soltar()
+	if not presa:
+		_destacar(_procurar())
+	if not _fechada and valor >= aperta:
+		_fechada = true
+		_pegar()
+
+
+func _destacar(corpo: RigidBody3D) -> void:
+	if corpo == destaque:
+		return
+	destaque = corpo
+	destacou.emit(corpo)
+	if corpo:
+		trigger_haptic_pulse("haptic", 0.0, 0.2, 0.015, 0.0)
+
+
+## O mais perto da palma, pela superfície. O destaque atual só perde para quem ganha com folga: sem ela, ele pisca entre dois vizinhos.
+func _procurar() -> RigidBody3D:
+	var busca := PhysicsShapeQueryParameters3D.new()
+	_esfera.radius = alcance
+	busca.shape = _esfera
+	busca.transform = Transform3D(Basis.IDENTITY, global_position)
+	busca.collision_mask = camada
+	var melhor: RigidBody3D = null
+	var menor := INF
+	while true:
+		var perto := get_world_3d().direct_space_state.get_rest_info(busca)  # um corpo por vez; intersect_shape devolve todos, sem ordem
+		if perto.is_empty():
+			break
+		busca.exclude += [perto.rid]
+		var corpo := instance_from_id(perto.collider_id) as RigidBody3D
+		if not corpo or not corpo.is_in_group(&"pegavel") or corpo.has_meta(&"mao"):
+			continue
+		var d := global_position.distance_to(perto.point) * (0.7 if corpo == destaque else 1.0)
+		if d < menor:
+			menor = d
+			melhor = corpo
+	return melhor
 
 
 func _pegar() -> void:
-	var busca := PhysicsShapeQueryParameters3D.new()
-	var esfera := SphereShape3D.new()
-	esfera.radius = alcance
-	busca.shape = esfera
-	busca.transform = Transform3D(Basis.IDENTITY, global_position)
-	busca.collision_mask = camada
-	for achado in get_world_3d().direct_space_state.intersect_shape(busca):
-		var corpo := achado.collider as RigidBody3D
-		if corpo and corpo.is_in_group(&"pegavel") and not corpo.has_meta(&"mao"):
-			presa = corpo
-			corpo.set_meta(&"mao", self)
-			corpo.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-			corpo.freeze = true
-			_encaixe = global_transform.affine_inverse() * corpo.global_transform
-			_memoria.esquecer()
-			pegou.emit(corpo)
-			return
+	if not destaque:
+		return
+	presa = destaque
+	_destacar(null)
+	presa.set_meta(&"mao", self)
+	presa.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	presa.freeze = true
+	_encaixe = global_transform.affine_inverse() * presa.global_transform
+	_memoria.esquecer()
+	trigger_haptic_pulse("haptic", 0.0, 0.5, 0.03, 0.0)
+	pegou.emit(presa)
 
 
 ## Chame também quando o jogo tirar o objeto da mão.
@@ -188,7 +247,7 @@ func soltar() -> void:
 	if not presa:
 		return
 	var corpo := presa
-	var saida := _memoria.soltar()
+	var saida := _memoria.soltar(_t)
 	var espaco := (get_parent() as Node3D).global_basis.orthonormalized()
 	presa = null
 	corpo.remove_meta(&"mao")
@@ -199,8 +258,9 @@ func soltar() -> void:
 
 
 ## linear_velocity é a do centro de massa. Em uma espada, ele anda bem mais do que o cabo.
+## RigidBody3D.center_of_mass e body_get_param respondem zero no Jolt, o motor de física dos projetos novos.
 func _centro() -> Vector3:
-	return PhysicsServer3D.body_get_param(presa.get_rid(), PhysicsServer3D.BODY_PARAM_CENTER_OF_MASS)
+	return PhysicsServer3D.body_get_direct_state(presa.get_rid()).center_of_mass_local
 ```
 
 ```gdscript demo/arremesso.gd#arremesso
@@ -210,6 +270,7 @@ extends RefCounted
 
 var memoria := 0.12  ## s de amostras guardadas
 var janela := 0.04   ## s do trecho em que a velocidade é medida
+var cego := 0.2      ## s que a memória ainda vale depois de perder a mão de vista
 var _t: Array[float] = []
 var _p: Array[Vector3] = []
 var _q: Array[Quaternion] = []
@@ -226,9 +287,11 @@ func guardar(t: float, p: Vector3, base: Basis) -> void:
 		_t.pop_front(); _p.pop_front(); _q.pop_front()
 
 
-## O trecho mais rápido da memória: quando o dedo abre, a mão já está freando. Devolve [m/s, rad/s].
-func soltar() -> Array[Vector3]:
+## O trecho mais rápido da memória: quando o dedo abre, a mão já está freando. t é o instante de agora: sem ver a mão, a memória para no tempo e vence. Devolve [m/s, rad/s].
+func soltar(t: float) -> Array[Vector3]:
 	var melhor: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	if _t.is_empty() or t - _t[-1] > cego:
+		return melhor
 	for i in _t.size():
 		var j := i + 1
 		while j < _t.size() and _t[j] - _t[i] < janela - 1e-6:
@@ -244,6 +307,14 @@ func soltar() -> Array[Vector3]:
 			melhor = [v, d.get_axis() * d.get_angle() / dt if d.get_angle() > 1e-5 else Vector3.ZERO]
 	return melhor
 ```
+
+## Só com as mãos
+
+Não executado aqui em um headset; as ações foram lidas no [código do action map](https://github.com/godotengine/godot/blob/4.8-stable/modules/openxr/action_map/openxr_action_map.cpp) e na [documentação](https://github.com/godotengine/godot-docs/blob/4.8/tutorials/xr/openxr_hand_tracking.rst), em 30/12/2026.
+
+- Com `hand_interaction_profile` ligado, os dedos chegam pelos mesmos `left_hand` e `right_hand`. No action map padrão, **fechar o punho é `grip`** e **a pinça é `trigger`**: a `MaoXR` pega sem mudar nada. Action map antigo, salvo no projeto, precisa ganhar o perfil *Hand Interaction*. O preset do headset também precisa pedir rastreamento de mãos.
+- **`primary` não existe.** Dê outro gesto ao teleporte, como mirar com a pinça fechada e soltar, e ponha o giro em um botão no mundo.
+- **Mão fora da vista manda `grip` em 0,** como a mão que abriu. A `MaoXR` espera `guarda` segundos antes de largar.
 
 ## Testar sem o aparelho (testado)
 
@@ -284,6 +355,12 @@ func por_mao(nome: StringName, xf: Transform3D) -> void:
 ## valor: float para "grip" e "trigger", Vector2 para "primary", bool para os botões. São os nomes do action map.
 func apertar(nome: StringName, acao: StringName, valor: Variant) -> void:
 	maos[nome].set_input(acao, valor)
+
+
+## As câmeras perderam a mão: o nó fica na última pose, e get_has_tracking_data() passa a falso. Com dedos, mande junto o "grip" em 0.
+func sumir(nome: StringName) -> void:
+	for pose: StringName in [&"default", &"aim", &"grip"]:
+		maos[nome].invalidate_pose(pose)
 
 
 ## Tire no fim do teste: enquanto existem, o aparelho de verdade disputa a mesma câmera.

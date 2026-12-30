@@ -3,8 +3,6 @@ const ESQUERDA = ['ArrowLeft', 'KeyA'], DIREITA = ['ArrowRight', 'KeyD'], PULO =
 const PAUSA = ['Escape', 'KeyP'];
 const BOTOES_DE_PULO = [0, 1, 2, 3];      // qualquer um dos quatro da direita: ninguém precisa procurar o certo
 
-export const ANDAR = [...ESQUERDA, ...DIREITA];
-
 export class Entrada {
   /** andar e pular: as áreas de toque. aoPausar e aoTrocarAparelho são avisos para as telas. */
   constructor({ andar, pular, aoPausar, aoTrocarAparelho }) {
@@ -19,6 +17,7 @@ export class Entrada {
     });
     addEventListener('keyup', (e) => this.teclas.delete(e.code));
     addEventListener('blur', () => this.soltarTudo());
+    addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') this.usar('toque'); });   // notebook com tela de toque: os botões aparecem no primeiro toque
     addEventListener('gamepaddisconnected', () => this.aoPausar(true));
     const [esquerda, direita] = andar.children;                       // o que decide o lado é o meio entre as setas, e não o meio da área
     this.ligarToque(andar, (e) => (e.clientX < (esquerda.getBoundingClientRect().right + direita.getBoundingClientRect().left) / 2 ? -1 : 1));
@@ -28,7 +27,7 @@ export class Entrada {
   ligarToque(el, ler) {
     const guardar = (e) => { this.dedos.set(e.pointerId, ler(e)); el.dataset.lado = this.dedos.get(e.pointerId); };
     el.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); el.setPointerCapture(e.pointerId); this.usar('toque'); guardar(e);
+      e.preventDefault(); el.setPointerCapture(e.pointerId); guardar(e);
       if (this.dedos.get(e.pointerId) === 'pulo') this.apertou = true;
     });
     el.addEventListener('pointermove', (e) => { if (this.dedos.has(e.pointerId)) guardar(e); });
@@ -48,11 +47,11 @@ export class Entrada {
       agora.pulo ||= BOTOES_DE_PULO.some(aperta); agora.pausa ||= aperta(9); agora.volta ||= aperta(1);
     }
     this.controle = agora;
-    const novo = (k) => agora[k] && !antes[k];
+    const novo = (k) => agora[k] && !antes[k], rumo = (c) => c.vertical || c.direcao || 0;
     if (agora.direcao || agora.vertical || agora.pulo || agora.pausa) this.usar('controle');
     if (novo('pulo')) this.apertou = true;
     if (novo('pausa')) this.aoPausar();
-    return { vertical: agora.vertical !== antes.vertical ? agora.vertical : 0, confirma: novo('pulo') && !agora.volta, volta: novo('volta') };
+    return { anda: rumo(agora) !== rumo(antes) ? rumo(agora) : 0, inicio: novo('pausa'), confirma: novo('pulo') && !agora.volta, volta: novo('volta') };
   }
   get pulando() { return PULO.some((t) => this.teclas.has(t)) || [...this.dedos.values()].includes('pulo') || !!this.controle.pulo; }
 

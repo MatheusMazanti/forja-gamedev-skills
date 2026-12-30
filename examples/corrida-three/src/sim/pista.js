@@ -47,7 +47,7 @@ export function ponto(s, lado = 0) {
 // --- Poças: s, lado, meio comprimento e meia largura. É a regra do jogo, então moram aqui, e o desenho lê a mesma função.
 export const POCAS = [
   [150, 2.6, 16, 2.6], [262, -3.6, 9, 1.8], [352, -1.5, 13, 2.4], [436, -2.6, 24, 3.2], [520, 1.6, 10, 2.2], [622, 3.4, 10, 2], [722, 2.6, 15, 3], [806, -3, 9, 2],
-  [902, -2.2, 17, 3], [990, -0.6, 13, 2.6], [1072, 3.8, 9, 1.8], [1196, 1.4, 15, 2.8], [1330, -2.4, 24, 3.2], [1462, 2.2, 10, 2.2], [1566, -2, 19, 3], [1652, 3.2, 10, 2],
+  [902, -2.2, 17, 3], [990, -0.6, 13, 2.6], [1072, 3.8, 9, 1.8], [1196, 1.4, 15, 2.8], [1330, -2.4, 24, 3.2], [1462, 2.2, 10, 2.2], [1566, -2, 19, 3], [1650, 3.4, 9, 2], [1688, -2.9, 13, 2.7],
 ];
 const sorte = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 export function ruido(x, y) { const i = Math.floor(x), j = Math.floor(y), s = (t) => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), m = (a, b, t) => a + (b - a) * t; return m(m(sorte(i, j), sorte(i + 1, j), u), m(sorte(i, j + 1), sorte(i + 1, j + 1), u), v); }

@@ -25,7 +25,7 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const servidor = createServer((q, r) => {                              // em uma subpasta, como em um portal: caminho absoluto quebra aqui
   const caminho = join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace('/jogos/vira-lua/', '/').replace(/\/$/, '/index.html'));
   if (!q.url.startsWith('/jogos/vira-lua/') || !existsSync(caminho)) { sumiu.push(q.url); return void r.writeHead(404).end(); }
-  r.writeHead(200, { 'content-type': TIPOS[extname(caminho)] ?? 'application/octet-stream' }).end(readFileSync(caminho));
+  r.writeHead(200, { 'content-type': TIPOS[extname(caminho)] ?? 'application/octet-stream', 'access-control-allow-origin': '*' }).end(readFileSync(caminho));
 });
 await new Promise((ok) => servidor.listen(0, ok));
 const ENDERECO = `http://localhost:${servidor.address().port}/jogos/vira-lua/`;
@@ -51,11 +51,11 @@ async function abrir(nome, opcoes) {
 }
 const esperar = (p, condicao, oque) => p.waitForFunction(condicao, null, { timeout: 15000 }).catch(() => assert.fail(`não aconteceu: ${oque}`));
 
-// 1. Computador: Enter começa, seta anda, espaço pula e vira a noite, Esc pausa.
+// 1. Computador: Enter começa, mesmo depois de um clique no cenário; seta anda, espaço pula e vira a noite, Esc pausa.
 {
   const p = await abrir('computador', { viewport: { width: 1280, height: 720 } });
   await p.waitForTimeout(600); await p.foto('titulo');
-  await p.keyboard.press('Enter'); await esperar(p, () => window.__jogo.modo() === 'jogando', 'o jogo começar com Enter');
+  await p.mouse.click(200, 300); await p.keyboard.press('Enter'); await esperar(p, () => window.__jogo.modo() === 'jogando', 'o jogo começar com Enter');
   await p.keyboard.down('ArrowRight'); await esperar(p, () => window.__jogo.estado().cao.x > 260, 'o cão andar com a seta');
   await p.keyboard.press('Space'); await esperar(p, () => window.__jogo.estado().noite, 'o pulo virar a noite');
   await p.waitForTimeout(250); await p.foto('primeiro-pulo');
@@ -69,6 +69,13 @@ const esperar = (p, condicao, oque) => p.waitForFunction(condicao, null, { timeo
   for (const [coluna, nome] of [[62, 'plataformas'], [150, 'lua'], [184, 'caracois'], [372, 'besouro'], [420, 'subida'], [470, 'tudo-junto']]) {
     await p.ir(coluna); await p.waitForTimeout(60); await p.foto(nome);
   }
+
+  // Pausar no meio do pulo, com o botão preso, não pode encurtar o pulo.
+  await p.evaluate(() => { window.__jogo.adiantar([]); window.topo = 0; });
+  await p.keyboard.down('Space'); await esperar(p, () => window.__jogo.estado().cao.vy < -100 && window.__jogo.estado().cao.vy > -400, 'o pulo subir');
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await esperar(p, () => { const { cao, volta } = window.__jogo.estado(); window.topo = Math.max(window.topo, volta.y - cao.y); return cao.noChao; }, 'o cão pousar');
+  await p.keyboard.up('Space'); assert(await p.evaluate(() => window.topo) > 70, 'a pausa cortou o pulo');
 
   // Controle de mentira: o analógico anda, A pula, Start pausa, e o A que fecha a pausa não vira pulo.
   await p.evaluate(() => {
@@ -120,12 +127,24 @@ for (const [nome, width, height] of [['celular', 390, 844], ['celular-deitado', 
   await tocar('touchStart', dedo(direita, 1)); await esperar(p, () => window.__jogo.estado().cao.x > 260, 'o cão andar com o dedo');
   await tocar('touchStart', dedo(direita, 1), dedo(pulo, 2)); await esperar(p, () => window.__jogo.estado().noite, 'o segundo dedo pular');
   await p.waitForTimeout(300); await p.foto('jogando');
-  await tocar('touchEnd');
+  const pausa = dedo(await p.locator('#hud button').boundingBox(), 3); await tocar('touchEnd', dedo(direita, 1));
+  await tocar('touchStart', dedo(direita, 1), pausa); await esperar(p, () => window.__jogo.modo() === 'pausa', 'pausar com o outro dedo ainda na seta');
+  await tocar('touchEnd'); await p.tap('#pausa .grande'); await esperar(p, () => window.__jogo.modo() === 'jogando' && !window.__jogo.estado().cao.vx, 'voltar parado, depois de soltar a seta na pausa');
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${nome}: a página ficou mais larga que a tela`);
   for (const coluna of [100, 150]) { await p.ir(coluna); await p.waitForTimeout(60); await p.foto(`coluna-${coluna}`); }
   await p.tap('#hud button'); await p.waitForTimeout(200); await p.foto('pausa');
 }
 
+// 3. Em um quadro de outro site, que nasce sem tamanho, sem armazenamento e em inglês: abre, joga e não reclama no console.
+{
+  const p = await abrir('quadro', { locale: 'en-US' });
+  await p.setContent(`<iframe sandbox="allow-scripts" width="0" height="0" src="${ENDERECO}?teste"></iframe>`);
+  const q = p.frames()[1]; await q.waitForFunction(() => window.__jogo); await p.waitForTimeout(200);
+  await p.evaluate(() => Object.assign(document.querySelector('iframe'), { width: 900, height: 520 }));
+  await q.click('#titulo .grande'); await p.keyboard.down('ArrowRight');
+  await q.waitForFunction(() => window.__jogo.estado().cao.x > 200, null, { timeout: 15000 }); assert.equal(await q.textContent('#titulo .grande'), 'Play');
+}
+
 await navegador.close(); servidor.close();
 assert.deepEqual([...erros, ...sumiu.filter((u) => !u.endsWith('favicon.ico')).map((u) => `404: ${u}`)], [], 'o console tem erro');
-console.log(`ok: teclado, toque, pausa, idioma, final e recorde; capturas em ${SAIDA}`);
+console.log(`ok: teclado, controle, toque, pausa, idioma, final, recorde e quadro de outro site; capturas em ${SAIDA}`);

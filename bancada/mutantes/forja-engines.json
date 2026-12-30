@@ -776,8 +776,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/conferir_csharp.py",
-        "de": "if len(citam) != 1:",
-        "para": "if len(citam) > 1:"
+        "de": "elif not citam:",
+        "para": "elif False:"
       }
     ]
   },
@@ -789,8 +789,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/conferir_csharp.py",
-        "de": "[x for x in solucoes if csproj.name in x.read_text(encoding=\"utf-8-sig\")]",
-        "para": "solucoes"
+        "de": "[x for x in solucoes if csproj.name in ler(x)]",
+        "para": "solucoes[:1]"
       }
     ]
   },
@@ -867,7 +867,7 @@
     "desfazer": [
       {
         "arquivo": "scripts/conferir_csharp.py",
-        "de": "a, b = corpo(limpo, m.start(1))",
+        "de": "a, b = corpo(limpo, inicio)",
         "para": "a, b = 0, len(limpo)"
       }
     ]
@@ -902,7 +902,7 @@
     "skill": "phaser-workflow",
     "tipo": "script",
     "arquivo": "scripts/conferir_phaser.mjs",
-    "caso": "depois de 10 trocas de cena, um evento chama um ouvinte só",
+    "caso": "depois de 10 trocas de cena, um evento chama um ouvinte só, com o this da cena",
     "desfazer": [
       {
         "arquivo": "assets/modelo/src/ponte.mjs",
@@ -1036,8 +1036,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/conferir_phaser.mjs",
-        "de": "if ((VIVE_MAIS.test(emissor) || proprios.has(emissor)) && ",
-        "para": "if (emissor === 'this.scale' && "
+        "de": "(VIVE_MAIS.test(emissor) || proprios.has(emissor))",
+        "para": "emissor === 'this.scale'"
       }
     ]
   },
@@ -1049,8 +1049,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/conferir_phaser.mjs",
-        "de": "if ((VIVE_MAIS.test(emissor) || proprios.has(emissor)) && ",
-        "para": "if ("
+        "de": " && (VIVE_MAIS.test(emissor) || proprios.has(emissor))",
+        "para": ""
       }
     ]
   },
@@ -2541,8 +2541,8 @@
     "desfazer": [
       {
         "arquivo": "demo/corpo_xr.gd",
-        "de": "destino - Vector3(desvio.x, 0.0, desvio.z)",
-        "para": "destino"
+        "de": "Vector3(-desvio.x, _subida, -desvio.z)",
+        "para": "Vector3(0.0, _subida, 0.0)"
       }
     ]
   },
@@ -2697,8 +2697,8 @@
     "desfazer": [
       {
         "arquivo": "demo/vr.js",
-        "de": "premultiply(this.punho.matrix)",
-        "para": "premultiply(this.punho.matrixWorld)"
+        "de": "premultiply(suporte.matrix)",
+        "para": "premultiply(suporte.matrixWorld)"
       }
     ]
   },
@@ -2710,8 +2710,8 @@
     "desfazer": [
       {
         "arquivo": "demo/vr.js",
-        "de": "this.presa.centro ?? [0, 0, 0]",
-        "para": "[0, 0, 0]"
+        "de": "const { suporte, presa: { malha, centro = [0, 0, 0] } } = this;",
+        "para": "const { suporte, presa: { malha } } = this, centro = [0, 0, 0];"
       }
     ]
   },
@@ -2723,7 +2723,7 @@
     "desfazer": [
       {
         "arquivo": "demo/vr.js",
-        "de": "return this.fonte?.hand ? 'select' : 'squeeze';",
+        "de": "return !this.fonte?.hand && this.fonte?.gamepad?.buttons?.length > 1 ? 'squeeze' : 'select';",
         "para": "return 'squeeze';"
       }
     ]
@@ -2834,6 +2834,1345 @@
         "arquivo": "assets/projeto/src/ServerScriptService/Vendas.luau",
         "de": "if not (quantidade >= 1 and quantidade % 1 == 0) then",
         "para": "if false then"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "script",
+    "arquivo": "scripts/xr.mjs",
+    "caso": "sem ver a mão por 5 s, jogou com a velocidade antiga",
+    "desfazer": [
+      {
+        "arquivo": "scripts/xr.mjs",
+        "de": "    if (t - this.amostras.at(-1)?.t > this.a.cego) return melhor;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "script",
+    "arquivo": "scripts/xr.mjs",
+    "caso": "a mão que passou atrás da cabeça perdeu o arremesso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/xr.mjs",
+        "de": "cego: 0.2,",
+        "para": "cego: 0.05,"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "script",
+    "arquivo": "scripts/xr.mjs",
+    "caso": "o teleporte desfez a altura de quem joga sentado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/xr.mjs",
+        "de": "destino[1] + subida",
+        "para": "destino[1]"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "script",
+    "arquivo": "scripts/xr.mjs",
+    "caso": "o caixote ganhou do copo que está na palma",
+    "desfazer": [
+      {
+        "arquivo": "scripts/xr.mjs",
+        "de": "k * (folga + d / 10)",
+        "para": "k * folga"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "script",
+    "arquivo": "scripts/xr.mjs",
+    "caso": "o raio pegou o que está atrás",
+    "desfazer": [
+      {
+        "arquivo": "scripts/xr.mjs",
+        "de": "k * (Math.max(0, fora) + d / 10)",
+        "para": "k * Math.max(0, fora)"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "script",
+    "arquivo": "scripts/xr.mjs",
+    "caso": "o destaque trocou sozinho entre dois que empatam",
+    "desfazer": [
+      {
+        "arquivo": "scripts/xr.mjs",
+        "de": "k * (Math.max(0, fora) + d / 10)",
+        "para": "k * Math.max(0, fora) + d / 10"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o teleporte manteve a altura de quem joga sentado",
+    "desfazer": [
+      {
+        "arquivo": "demo/corpo_xr.gd",
+        "de": "Vector3(-desvio.x, _subida, -desvio.z)",
+        "para": "Vector3(-desvio.x, 0.0, -desvio.z)"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "empurrar para a esquerda gira para a esquerda",
+    "desfazer": [
+      {
+        "arquivo": "demo/corpo_xr.gd",
+        "de": "-signf(analogico.x) * graus_por_passo",
+        "para": "-graus_por_passo"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "voltar do menu do sistema devolve a pausa que o jogo tinha",
+    "desfazer": [
+      {
+        "arquivo": "demo/inicio_xr.gd",
+        "de": "\tif _pausei:\n\t\tget_tree().paused = false\n",
+        "para": "\tget_tree().paused = false\n"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "pegou de novo o que já tinha largado",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": "\tcorpo.remove_meta(&\"mao\")\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem larga andando larga com a velocidade do passo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": " + velocidade_do_corpo",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com dois ao alcance, a mão escolhe o mais perto",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": "if d < menor:",
+        "para": "if d >= 0.0:"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mão pula o que não é de pegar e o que está em outra mão",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": " or not corpo.is_in_group(&\"pegavel\")",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mão pula o que não é de pegar e o que está em outra mão",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": " or corpo.has_meta(&\"mao\")",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o destaque não pisca entre dois vizinhos",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": "(0.7 if corpo == destaque else 1.0)",
+        "para": "1.0"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o menu do sistema não tira o objeto da mão",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": "\tif get_tree().paused:\n\t\treturn\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mão que as câmeras perderam continua com o objeto",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": "\tif _sumida > 0.0 and _sumida < guarda:\n\t\treturn\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mão que não volta larga o objeto parado",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": " and _sumida < guarda",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o salto de quem some e volta não vira velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": "\t\tif get_has_tracking_data():\n",
+        "para": "\t\tif true:\n"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a espada saiu com a velocidade do centro de massa dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao_xr.gd",
+        "de": "PhysicsServer3D.body_get_direct_state(presa.get_rid()).center_of_mass_local",
+        "para": "PhysicsServer3D.body_get_param(presa.get_rid(), PhysicsServer3D.BODY_PARAM_CENTER_OF_MASS)"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "sem ver a mão por 5 s, a memória venceu",
+    "desfazer": [
+      {
+        "arquivo": "demo/arremesso.gd",
+        "de": " or t - _t[-1] > cego",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mão que passou atrás da cabeça ainda arremessa",
+    "desfazer": [
+      {
+        "arquivo": "demo/arremesso.gd",
+        "de": "var cego := 0.2 ",
+        "para": "var cego := 0.05 "
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "pega de novo depois de girar e teleportar, e sai para o lado certo",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "coisa.mao = null; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a mão que as câmeras perderam continua com o objeto, e quem volta aberta larga",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "if (this.presa && this.fonte.targetRayMode === 'tracked-pointer') corpo.guardar(this); else this.soltar();",
+        "para": "this.soltar();"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a mão que as câmeras perderam continua com o objeto, e quem volta aberta larga",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "if (this.pegaCom === tipo) this.fechada = false;",
+        "para": "if (this.pegaCom === tipo) this.soltar();"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a mão que as câmeras perderam continua com o objeto, e quem volta aberta larga",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "confere: 0.1 }",
+        "para": "confere: 0 }"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a mão que não volta em 2 s larga o objeto parado",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "(g.resta -= dt) > 0 || this.largar(g.coisa)",
+        "para": "g"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "sem ver a mão, o arremesso vale por 0,2 s e depois vence",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "if (suporte.visible) this.memoria",
+        "para": "this.memoria"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "dedos, toque na tela e Vision Pro pegam com select, e o controle não",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "return !this.fonte?.hand && this.fonte?.gamepad?.buttons?.length > 1 ? 'squeeze' : 'select';",
+        "para": "return this.fonte?.hand ? 'select' : 'squeeze';"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o toque arrasta à distância, e o fim do gesto larga na hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "if (suporte === this.punho && ",
+        "para": "if ("
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o toque arrasta à distância, e o fim do gesto larga na hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "this.presa && this.fonte.targetRayMode === 'tracked-pointer'",
+        "para": "this.presa"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "sentado, vê da altura do jogo, depois do teleporte e de recentrar também",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "p.toArray(), this.subida)",
+        "para": "p.toArray())"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "sentado, vê da altura do jogo, depois do teleporte e de recentrar também",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "this.sentar(this.sentado); ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o gatilho aperta o botão que o raio acerta, e só com o painel aberto",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "if (botao) botao.aoClicar(); else if",
+        "para": "if"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o gatilho aperta o botão que o raio acerta, e só com o painel aberto",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "Object.assign(this, { painel: null, botoes: [] });",
+        "para": "this.painel = null;"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o giro contínuo vai a 60 graus por segundo, em volta da cabeça e com vinheta",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "(move || girando)",
+        "para": "move"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "um empurrão para a esquerda gira para a esquerda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/xr.mjs",
+        "de": "-Math.sign(x) * this.a.giro",
+        "para": "-this.a.giro"
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "anda de lado para a direita de quem olha, e o que larga andando herda o passo",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": ".add(this.velocidade)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "anda de lado para a direita de quem olha, e o que larga andando herda o passo",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "-f.z * x - f.x * y, 0, f.x * x - f.z * y",
+        "para": "f.z * x - f.x * y, 0, -f.x * x - f.z * y"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "cada pixel do jogo ocupa um número inteiro de pixels do aparelho",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": "* densidade + 0.001",
+        "para": "+ 0.001"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "cada pixel do jogo ocupa um número inteiro de pixels do aparelho",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": " + 0.001)",
+        "para": ")"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "cada pixel do jogo ocupa um número inteiro de pixels do aparelho",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": "Math.max(vezes, 1)",
+        "para": "vezes"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "depois de 10 trocas de cena, um evento chama um ouvinte só, com o this da cena",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": "emissor.on(evento, funcao, cena);",
+        "para": "emissor.on(evento, funcao);"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "desligar o ouvinte de uma cena não desliga o da outra",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": "emissor.off(evento, funcao, cena)",
+        "para": "emissor.removeAllListeners(evento)"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "contarSobras soma os ouvintes de cada emissor",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": ", textures: game.textures }",
+        "para": " }"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "explica o que mudar no Tiled",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "if (!Array.isArray(camada('Terreno').data))",
+        "para": "if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "a parede segura o herói",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "andar(e, 'x', e.vx * DT);",
+        "para": "e.x += e.vx * DT;"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "a borda do mapa segura o herói",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "c < 0 || c >= largura || ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "antesX e antesY guardam o passo anterior",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "  e.antesX = e.x; e.antesY = e.y;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "bater a cabeça no teto acaba com a subida",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "if (bateu) e.vy = 0;",
+        "para": "if (bateu && desce) e.vy = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "pulo apertado pouco antes de pousar ainda sai",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "lembraPulo: 0.12",
+        "para": "lembraPulo: 0.001"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "a terceira queda acaba o jogo",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "else e.fim = 'derrota';",
+        "para": "else nascer(e);"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não acusou o que o Phaser 4 tirou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "['Reveal', 'addWipe(largura, direcao, eixo, 1)']",
+        "para": "['Mostra', 'addWipe(largura, direcao, eixo, 1)']"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não acusou o que o Phaser 4 tirou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "(?!\\.add(?:Bloom|Shine|Circle|Gradient|Reveal)\\b)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não acusou o que o Phaser 4 tirou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "batchDrawFrame|drawFrame|endDraw",
+        "para": "batchDrawFrame|endDraw"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não acusou o que o Phaser 4 tirou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "|(?<!\\b(?:this|scene|cena)\\.)\\bchildren\\.each\\s*\\(",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "reclamou da própria troca que sugere",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "(?<!\\b(?:this|scene|cena)\\.)\\bchildren\\.each",
+        "para": "\\bchildren\\.each"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "reclamou da própria troca que sugere",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "\\.(?!colorMatrix\\b|set)",
+        "para": "\\.(?:colorMatrix\\.)?(?!set)"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "o que mudou de sentido só é erro para quem vem do 3",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "(?:[^,()]+,){3}",
+        "para": "(?:[^,()]+,){9}"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "o que mudou de sentido só é erro para quem vem do 3",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "\\badd\\.shader\\s*\\(",
+        "para": "\\badd\\.sombra\\s*\\("
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "textura desenhada sem render()",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "|\\.setRenderMode\\s*\\(",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "acusou ouvinte que não vaza",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "!/\\bonce\\s*:\\s*true|\\bsignal\\b/.test(chamada) && ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "acusou ouvinte ligado uma vez só, fora da cena",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "(dentro(daCena, m.index) || emissor.startsWith('this.')) && ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "acusou ouvinte ligado uma vez só, fora da cena",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "const codigo = semTextos(a.t)",
+        "para": "const codigo = a.t"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não viu o ouvinte que vaza em função chamada pela cena",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": " || emissor.startsWith('this.'))",
+        "para": ")"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não viu o inimigo que escuta a cena e nunca desliga",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "const vaza = DA_CENA.test(emissor) || ",
+        "para": "const vaza = "
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "acusou o inimigo que desliga",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "curto = emissor.replace(/^this\\.(?=scene|cena)/, '')",
+        "para": "curto = `this.${emissor}`"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "relógio do navegador dentro do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": " && !codigo.includes(`clear${m[1]}(`)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "lista que atravessa o restart",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": ".test(resto))\n",
+        "para": ".test(corpo) && nasce.de)\n"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "som só em .ogg",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "/\\.(?:ogg|opus)\\b/i.test(chamada)",
+        "para": "/\\.flac\\b/i.test(chamada)"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "pixelArt com FIT",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "!/\\bdevicePixelRatio\\b/.test(a.t)",
+        "para": "!/\\bsnap\\b/.test(a.t)"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "package.json com BOM",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": ".replace(/^\\uFEFF/, '')",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "jogo sem bundler, com o código em public/ e um atalho quebrado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "dist.*|build|coverage",
+        "para": "dist.*|build|public|coverage"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "pasta vazia ou arquivo solto não pode sair com 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "if (lidos) sair(",
+        "para": "if (true) sair("
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "a propriedade velocidade não existe em Heroi.cs (existe Velocidade)",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if nome not in existem and (par or so_da_classe):",
+        "para": "if nome not in existem and so_da_classe:"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "a propriedade Massa não existe em Heroi.cs",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "nome[0].isupper() and not re.search(rf\"\\b{nome}\\b\", t)",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "fase.tscn: a propriedade velocidade não existe em Heroi.cs",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "nos(outra).items() if outra else []",
+        "para": "[]"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "o método _no_tempo não existe em Heroi.cs",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": " or metodo[0] == \"_\"",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "o projeto certo foi reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "texto(base, (*vistas, classe))",
+        "para": "\"\""
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "o projeto certo foi reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if p.is_file() and not re.search",
+        "para": "if not re.search"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "não leu .cs em Windows-1252",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "b.decode(\"cp1252\", errors=\"replace\")",
+        "para": "b.decode(\"utf-8\")"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "não leu .cs em UTF-16",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if b[:2] in (b\"\\xff\\xfe\", b\"\\xfe\\xff\"):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "não entendeu o Remove de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "\"**/\": \"(?:.*/)?\"",
+        "para": "\"**/\": \".*/\""
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "não entendeu o DefaultItemExcludes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "|<DefaultItemExcludes>([^<]+)",
+        "para": "|<Nada>([^<]+)"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "mudou depois da última compilação: Jogo.csproj",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "[*fontes, csproj.name]",
+        "para": "fontes"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "A.slnx e B.slnx citam Jogo.csproj: a exportação procura Jogo.sln",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "pasta / f\"{nome}.sln\" in citam",
+        "para": "True"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "não tem uma classe chamada Som",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "uids.get(x) or x.removeprefix",
+        "para": "x.removeprefix"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "Nave.cs:3 lixo por quadro: texto vira StringName",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "por_quadro.append(destino)",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "Nave.cs:3 lixo por quadro: texto vira StringName",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "(not talvez or ",
+        "para": "(True or "
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "Nave.cs:3 lixo por quadro: texto vira StringName",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "override\\s+(?:async\\s+)?void\\s+_",
+        "para": "override\\s+void\\s+_"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "Nave.cs:3 lixo por quadro: texto vira NodePath",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "(not talvez or re.search(r\"\\b(?:delta|dt)\\b\", x.group(2)))",
+        "para": "not talvez"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "-= com lambda não desliga nada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "finditer(r\"-=",
+        "para": "finditer(r\"=-"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "lê \"1.5\" como 15",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "in fontes.get(x, \"\") for x in dos_autoloads)",
+        "para": "in x for x in fontes.values())"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "godot-csharp",
+    "arquivo": "demo/godot-csharp/Testes.cs",
+    "caso": "1 s acelerando levou a nave a",
+    "desfazer": [
+      {
+        "arquivo": "demo/godot-csharp/Nave.cs",
+        "de": "        MoveAndSlide();\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "godot-csharp",
+    "arquivo": "demo/godot-csharp/Testes.cs",
+    "caso": "1 s acelerando levou a nave a",
+    "desfazer": [
+      {
+        "arquivo": "demo/godot-csharp/Nave.cs",
+        "de": "Velocity with { X = 0f }",
+        "para": "Velocity with { Y = Velocity.Y }"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "godot-csharp",
+    "arquivo": "demo/godot-csharp/Testes.cs",
+    "caso": "o relógio do .NET deu",
+    "desfazer": [
+      {
+        "arquivo": "demo/godot-csharp/Bomba.cs",
+        "de": "if (!IsInstanceValid(this)) return;",
+        "para": "if (IsInstanceValid(this)) return;"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "godot-csharp",
+    "arquivo": "demo/godot-csharp/Testes.cs",
+    "caso": "ficou abaixo da média",
+    "desfazer": [
+      {
+        "arquivo": "demo/godot-csharp/MedidorDeLixo.cs",
+        "de": "            Pior = Math.Max(Pior, agora - _antes);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "godot-csharp",
+    "arquivo": "demo/godot-csharp/Testes.cs",
+    "caso": "Zerar não zerou o medidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/godot-csharp/MedidorDeLixo.cs",
+        "de": "        (Pior, _soma, _quadros, _antes) = (0, 0, 0, -1);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "godot-csharp",
+    "arquivo": "demo/godot-csharp/Testes.cs",
+    "caso": "Zerar não zerou o medidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/godot-csharp/MedidorDeLixo.cs",
+        "de": "        (_coletas, _pausa) = (GC.CollectionCount(0), GC.GetTotalPauseDuration());\n",
+        "para": "        (_coletas, _pausa) = (0, TimeSpan.Zero);\n"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "godot-csharp",
+    "arquivo": "demo/godot-csharp/Testes.cs",
+    "caso": "o medidor não viu a coleta",
+    "desfazer": [
+      {
+        "arquivo": "demo/godot-csharp/MedidorDeLixo.cs",
+        "de": "GC.CollectionCount(0) - _coletas;",
+        "para": "_coletas - _coletas * 1;"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "godot-csharp",
+    "arquivo": "demo/godot-csharp/Testes.cs",
+    "caso": "o medidor não viu a coleta",
+    "desfazer": [
+      {
+        "arquivo": "demo/godot-csharp/MedidorDeLixo.cs",
+        "de": "GC.GetTotalPauseDuration() - _pausa;",
+        "para": "_pausa - _pausa.Duration();"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "o método _ao_tempo não existe em Heroi.cs (existe AoTempo): o sinal timeout não chega",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if para in fontes and da_classe(para)[0]:",
+        "para": "if para in fontes and not da_classe(para)[0]:"
+      }
+    ]
+  },
+  {
+    "skill": "godot-csharp",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_csharp.py",
+    "caso": "o sinal morreu não existe em Heroi.cs (existe Morreu)",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_csharp.py",
+        "de": "if de in fontes and da_classe(de)[0]:",
+        "para": "if de in fontes and not da_classe(de)[0]:"
       }
     ]
   }

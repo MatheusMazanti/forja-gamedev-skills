@@ -1,6 +1,5 @@
 // O que está no plano do jogo: chão, plantas, plataformas, moedas, espinhos, postes e a casa. Tudo em unidades do mundo.
 import { BLOCO } from './ajustes.js';
-import { chaoDaqui } from './mapa.js';
 import { SOL, LUA, acaso, brilhar, caixa, circulo, crescente, estrela, recorte } from './arte.js';
 
 /** Trechos de chão com o topo livre que aparecem na tela: { c0, c1, y }, em colunas. */
@@ -28,12 +27,13 @@ export function pintarCenario(ctx, cam, p, noite, t, virouHa) {
   for (const f of mapa.plataformas) if (f.x + f.l > cam.x - 20 && f.x < x1 + 20) pintarPlataforma(ctx, f, p, noite, t, virouHa);
 }
 
-/** Onde não há chão, a tela escurece para baixo: buraco tem de parecer buraco, e não paisagem. */
+/** Onde não há chão, a tela escurece para baixo, a partir da beirada mais baixa: buraco tem de parecer buraco, e não um campo lá embaixo. */
 function pintarBuracos(ctx, mapa, p, cx0, cx1, y1) {
   for (let cx = Math.max(0, cx0); cx <= cx1; cx++) {
     if (mapa.solido(cx, mapa.linhas - 1)) continue;
-    let fim = cx; while (fim < cx1 && !mapa.solido(fim + 1, mapa.linhas - 1)) fim++;
-    const topo = chaoDaqui(mapa, cx * BLOCO + 1) + BLOCO * 0.8, g = ctx.createLinearGradient(0, topo, 0, topo + BLOCO * 4);
+    let c0 = cx, fim = cx; while (!mapa.solido(c0 - 1, mapa.linhas - 1)) c0--; while (!mapa.solido(fim + 1, mapa.linhas - 1)) fim++;
+    const beira = (c) => { let cy = 0; while (!mapa.solido(c, cy)) cy++; return cy * BLOCO; };
+    const topo = Math.max(beira(c0 - 1), beira(fim + 1)) + BLOCO, g = ctx.createLinearGradient(0, topo, 0, topo + BLOCO * 2.6);
     g.addColorStop(0, `${p.abismo}00`); g.addColorStop(1, `${p.abismo}e6`);
     ctx.fillStyle = g; ctx.fillRect(cx * BLOCO, topo, (fim - cx + 1) * BLOCO, Math.max(0, y1 + 8 - topo));
     cx = fim;
@@ -85,7 +85,7 @@ function pintarCapim(ctx, { c0, c1, y }, p, t) {
 function pintarPlanta(ctx, mapa, cx, y, p, t) {
   const s = acaso(cx * 3.1 + y), x = cx * BLOCO + 12, cy = y / BLOCO;
   const naBorda = [cx - 1, cx + 1].some((c) => !mapa.solido(c, cy) || mapa.solido(c, cy - 1));
-  if (naBorda || mapa.postes.some((q) => Math.abs(q.x - x) < 40) || Math.abs(mapa.fim.x + 62 - x) < 90) return;
+  if (naBorda || mapa.postes.some((q) => Math.abs(q.x - x) < 40) || mapa.espinhos.some((q) => Math.abs(q.x + 8 - x) < 20) || Math.abs(mapa.fim.x + 62 - x) < 90) return;
   ctx.fillStyle = p.arvore;
   if (s < 0.13) pintarArvore(ctx, x, y, 0.8 + acaso(cx) * 0.5, Math.sin(t * 0.8 + cx) * 1.2, p);
   else if (s < 0.3) for (const [dx, r] of [[-8, 7], [0, 10], [8, 6.5]]) circulo(ctx, x + dx, y - 1, r); // moita

@@ -18,10 +18,12 @@ export function margem(sim, total) {
   return [Math.max(0, (c - r) / d), Math.min(1, (c + r) / d)];
 }
 
+const maximo = (lista, f) => lista.reduce((m, x) => Math.max(m, f(x)), -Infinity); // Math.max(...lista) estoura a pilha com uns 130 mil eventos
+
 export function calcular(eventos, { comissao = 0, ate = null } = {}) {
   if (!(comissao >= 0 && comissao < 1)) throw new Error('comissão entre 0 e 1: 15% é 0.15');
   if (!eventos.length) throw new Error('nenhum evento no arquivo');
-  const gente = new Map(), avisos = [], fim = ate ? numero(ate) : Math.max(...eventos.map((e) => numero(e.dia))), ativos = new Map();
+  const gente = new Map(), avisos = [], fim = ate ? numero(ate) : maximo(eventos, (e) => numero(e.dia)), ativos = new Map();
   for (const e of eventos) {
     const dia = numero(e.dia); if (!EVENTOS.includes(e.evento)) throw new Error(`evento desconhecido: ${e.evento}`);
     if (['compra', 'reembolso', 'anuncio'].includes(e.evento) && !(e.valor >= 0)) throw new Error(`${e.evento} sem valor, em ${e.dia}`);
@@ -33,6 +35,7 @@ export function calcular(eventos, { comissao = 0, ate = null } = {}) {
     if (e.evento === 'compra' && e.valor > 0) p.pagou = true;
     gente.set(e.pessoa, p);
   }
+  if (!ativos.size) throw new Error(`nenhum dia com jogador até ${new Date(fim * DIA).toISOString().slice(0, 10)}`);
   const marcou = [...gente.values()].some((p) => p.instalou !== null), novas = [...gente.values()].filter((p) => !marcou || p.instalou !== null).map((p) => ({ ...p, inicio: marcou ? p.instalou : p.primeiro }));
   if (!marcou) avisos.push('sem evento "instalou": quem já jogava antes do primeiro dia entrou na conta como pessoa nova, e a retenção sai alta demais');
   const soma = (p, limite = Infinity) => p.rendas.reduce((s, [d, v]) => s + (d <= limite ? v : 0), 0), total = [...gente.values()].reduce((s, p) => s + soma(p), 0);
@@ -43,10 +46,10 @@ export function calcular(eventos, { comissao = 0, ate = null } = {}) {
     retencao[`D${n}`] = { voltou, base: base.length, taxa: base.length ? voltou / base.length : null, margem: margem(voltou, base.length) };
     porPessoa[`D${n}`] = base.length ? base.reduce((s, p) => s + soma(p, p.inicio + n), 0) / base.length : null;
   }
-  const pagantes = novas.filter((p) => p.pagou).length, diasAtivos = [...ativos.values()].reduce((s, d) => s + d.size, 0), maior = Math.max(0, ...[...gente.values()].map((p) => soma(p)));
+  const pagantes = novas.filter((p) => p.pagou).length, diasAtivos = [...ativos.values()].reduce((s, d) => s + d.size, 0), maior = maximo([...gente.values()], (p) => soma(p));
   if (total > 0 && gente.size > 1 && maior / total > 0.3) avisos.push(`uma pessoa só responde por ${Math.round((100 * maior) / total)}% da receita: a média por jogador não descreve ninguém`);
   if (retencao.D1.base < 100) avisos.push(`${retencao.D1.base} pessoa(s) na conta do D1: olhe a margem, e não a taxa`);
-  const dias = fim - Math.min(...ativos.keys()) + 1; // dia sem ninguém também entra na média
+  const dias = fim + maximo([...ativos.keys()], (dia) => -dia) + 1; // dia sem ninguém também entra na média
   return { novas: novas.length, dias, dau: diasAtivos / dias, retencao, conversao: { pagantes, base: novas.length, taxa: novas.length ? pagantes / novas.length : null, margem: margem(pagantes, novas.length) },
     receita: total, arpdau: total / diasAtivos, arppu: pagantes ? novas.filter((p) => p.pagou).reduce((s, p) => s + soma(p), 0) / pagantes : null, porPessoa, avisos };
 }
@@ -58,6 +61,11 @@ export function relatorio(r) {
     `conversão            ${taxa(r.conversao, r.conversao.pagantes, r.conversao.base)}`,
     `receita líquida      ${din(r.receita)}`, `ARPDAU               ${din(r.arpdau)}   receita líquida ÷ jogadores-dia`, `ARPPU                ${din(r.arppu)}   receita líquida ÷ quem pagou`,
     ...Object.entries(r.porPessoa).map(([d, v]) => `por pessoa até ${d.padEnd(6)}${din(v)}`), ...r.avisos.map((a) => `aviso: ${a}`)].join('\n');
+}
+
+function opcoes(args) {
+  try { return parseArgs({ args, allowPositionals: true, options: { teste: { type: 'boolean' }, help: { type: 'boolean' }, comissao: { type: 'string' }, ate: { type: 'string' } } }); }
+  catch (e) { throw new Error(`opção errada: ${args.join(' ')}. Veja --help (${e.message})`); }
 }
 
 function teste() {
@@ -77,17 +85,21 @@ function teste() {
   ver(calcular(ev, { ate: d(6) }).retencao.D7.base === 0, '--ate deveria cortar os dias seguintes');
   ver(calcular(ev.filter((e) => e.evento !== 'instalou')).avisos.some((x) => x.includes('instalou')), 'sem o evento instalou, o jogador antigo vira novo e ninguém avisa');
   for (const ruim of [{ dia: d(0), pessoa: 'x', evento: 'compra' }, { dia: '10/01/2027', pessoa: 'x', evento: 'entrou' }, { dia: d(0), pessoa: 'x', evento: 'pagou' }]) { let caiu = false; try { calcular([ruim]); } catch { caiu = true; } ver(caiu, `evento torto passou calado: ${JSON.stringify(ruim)}`); }
+  const cai = (fn) => { try { fn(); return ''; } catch (e) { return e.message; } }, muita = Array.from({ length: 200000 }, (_, i) => ({ dia: d(i % 3), pessoa: `p${i}`, evento: 'entrou' }));
+  ver(!cai(() => calcular(muita)), `arquivo grande derruba o programa: ${cai(() => calcular(muita))}`);
+  ver(cai(() => calcular(ev, { ate: '2026-01-01' })).includes('nenhum dia com jogador') && cai(() => calcular([{ dia: d(0), pessoa: 'x', evento: 'reembolso', valor: 1 }])).includes('nenhum dia com jogador'), 'sem nenhum dia de jogo, a conta sai com NaN');
+  ver([['--desde', '2027-01-01'], ['a.jsonl', '--comissao']].every((x) => cai(() => opcoes(x)).includes('--help')), 'opção errada precisa dizer onde está a ajuda');
   ver(relatorio(r).includes('40,0%  (4 de 10; margem 16,8% a 68,7%)'), 'o relatório deveria trazer a margem ao lado da taxa');
   if (erros.length) { console.error(erros.map((e) => `FALHOU ${e}`).join('\n')); process.exit(1); }
   console.log('OK: retenção, conversão, ARPDAU e margens conferem com a conta feita à mão');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { values: op, positionals: [arquivo] } = parseArgs({ allowPositionals: true, options: { teste: { type: 'boolean' }, help: { type: 'boolean' }, comissao: { type: 'string' }, ate: { type: 'string' } } });
-  if (op.teste) teste();
-  else if (op.help || !arquivo) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 6).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); if (!op.help) process.exit(2); }
-  else {
-    const ler = (l, i) => { if (!l.trim()) return null; try { return JSON.parse(l); } catch { throw new Error(`a linha ${i + 1} não é JSON`); } };
-    try { const linhas = readFileSync(arquivo, 'utf8').split('\n').map(ler).filter(Boolean); console.log(relatorio(calcular(linhas, { comissao: Number(op.comissao ?? 0), ate: op.ate ?? null }))); } catch (e) { console.error(`erro: ${e.message}`); process.exit(1); }
-  }
+  const ler = (l, i) => { if (!l.trim()) return null; try { return JSON.parse(l); } catch { throw new Error(`a linha ${i + 1} não é JSON`); } };
+  try {
+    const { values: op, positionals: [arquivo] } = opcoes(process.argv.slice(2));
+    if (op.teste) teste();
+    else if (op.help || !arquivo) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 6).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); if (!op.help) process.exitCode = 2; }
+    else console.log(relatorio(calcular(readFileSync(arquivo, 'utf8').split('\n').map(ler).filter(Boolean), { comissao: Number(op.comissao ?? 0), ate: op.ate ?? null })));
+  } catch (e) { console.error(`erro: ${e.message}`); process.exit(1); }
 }

@@ -10,7 +10,7 @@
 ## A ordem
 
 1. Suba primeiro para o 3.90.0, confira o jogo e faça commit. Guarde capturas das telas principais.
-2. Rode `node scripts/conferir_phaser.mjs pasta/do/projeto --migrar`, ainda no 3. Ele lista as linhas a mudar.
+2. Rode `node scripts/conferir_phaser.mjs pasta/do/projeto --migrar`, ainda no 3. Ele lista as linhas a mudar que reconhece. Para o que não está nas tabelas abaixo, abra `node_modules/phaser/skills/v3-to-v4-migration/SKILL.md`, que vem no pacote do 4.
 3. Instale o 4.3.0. Evite o 4.0.0: nele, `import Phaser from 'phaser'` não compila no Vite, porque falta a exportação padrão. Do 4.1 em diante, funciona.
 4. Conserte o que dá erro. Em TypeScript, `npx tsc --noEmit` acha quase tudo que sumiu; não acha `TAU`, `children.entries.length`, `setMask` nem a falta de `render()`.
 5. Procure uma por uma as linhas da segunda tabela: nenhuma dá erro.
@@ -22,12 +22,17 @@
 |---|---|
 | `obj.preFX.addGlow()`, `obj.postFX.addGlow()` | `obj.enableFilters()`, e depois `obj.filters.internal.addGlow()` (era `preFX`) ou `obj.filters.external.addGlow()` (era `postFX`) |
 | `camera.postFX.addVignette()` | `camera.filters.external.addVignette()`, sem `enableFilters()` |
+| `addBloom()`, `addShine()` | `Phaser.Actions.AddEffectBloom(alvo)`, `Phaser.Actions.AddEffectShine(alvo)`. O alvo pode ser a câmera |
+| `addCircle()` | `Phaser.Actions.AddMaskShape(obj, { useInternal: true })`, sem a borda colorida do 3. Sem `useInternal`, o círculo sai do tamanho da tela, e o objeto aparece inteiro |
+| `addGradient()` | `this.add.gradient()`: virou um objeto da cena |
+| `addReveal(largura, direcao, eixo)` | `addWipe(largura, direcao, eixo, 1)` |
+| `addColorMatrix().sepia()`, e as outras cores prontas | `addColorMatrix().colorMatrix.sepia()` |
 | `obj.setPipeline('Light2D')` | `obj.setLighting(true)`; `this.lights.enable()` continua |
-| `new BitmapMask()`, `obj.createBitmapMask()` | `obj.enableFilters()`, e depois `obj.filters.internal.addMask(chave)` |
+| `new BitmapMask()`, `obj.createBitmapMask()` | `obj.enableFilters()`, e depois `obj.filters.external.addMask(objetoDaMascara)`, que corta no mesmo lugar. `filters.internal.addMask(chave)` ignora a posição e estica a máscara no objeto inteiro |
 | `obj.setTintFill(cor).setScale(2)` | `obj.setTint(cor).setTintMode(Phaser.TintModes.FILL)`. Sozinho, sem nada encadeado, o `setTintFill` só escreve no console |
 | `new Phaser.Geom.Point(x, y)` | `new Phaser.Math.Vector2(x, y)` |
 | `new Phaser.Structs.Set()` | `new Set()` |
-| `group.children.iterate(f)`, `.contains(x)` | `group.getChildren().forEach(f)`, `group.contains(x)` |
+| `group.children.iterate(f)`, `.each(f)`, `.contains(x)` | `group.getChildren().forEach(f)`, `group.contains(x)` |
 | `this.add.mesh()`, `this.add.plane()`, `this.load.obj()` | `this.add.mesh2d()`, do 4.2 em diante, e só em 2D. Os índices vêm de quatro em quatro: `a, b, c, 0` |
 | `this.textures.generate()` | `graphics.generateTexture()` |
 | `rt.beginDraw()`, `batchDraw()`, `endDraw()`, `drawFrame()` | `rt.draw()` ou `rt.stamp()`, e `rt.render()` no fim |
@@ -41,6 +46,7 @@
 | `for (i = 0; i < group.children.entries.length; i++)` | `length` é 0, e o laço não roda. Vale para `physics.world.bodies.entries` | `group.getChildren()` |
 | `Phaser.Math.TAU` | valia 90°, e passou a valer 360° | `Phaser.Math.PI_OVER_2` |
 | `Phaser.Math.PI2` | `undefined`: a posição vira `NaN`, e o objeto some | `Phaser.Math.TAU` |
+| `addGlow(cor, fora, dentro, true)` | `escala` entrou antes de `knockout`: o `true` vira escala, e o objeto aparece | `addGlow(cor, fora, dentro, 1, true)`. E `quality` passou de 0.1 para 10 |
 | `obj.tintFill = true` | nada: a cor volta a multiplicar | `obj.setTintMode(Phaser.TintModes.FILL)` |
 | `obj.setMask(g.createGeometryMask())` | aviso no console, e o objeto aparece inteiro | `obj.enableFilters()`, e depois `obj.filters.external.addMask(g)` |
 | `rt.draw(obj)` | a textura fica vazia | acrescente `rt.render()` |

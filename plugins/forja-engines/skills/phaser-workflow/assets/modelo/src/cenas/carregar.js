@@ -19,6 +19,7 @@ export class Carregar extends Phaser.Scene {
   create() {
     clearTimeout(this.prazo);
     if (this.faltam.size) return this.avisar(); // sem isto, o jogo abre com um quadrado preto de risco verde no lugar de cada imagem
+    document.querySelector('#erro').hidden = true; // chegou tudo, mesmo depois do aviso
     // Desenho e som de exemplo, feitos no código. No seu jogo, saem de arquivos carregados acima.
     this.make.graphics().fillStyle(0xffd84a).fillCircle(4, 4, 4).generateTexture('moeda', 8, 8);
     const { context } = this.sound;

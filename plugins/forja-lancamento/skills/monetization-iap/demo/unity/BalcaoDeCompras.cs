@@ -1,12 +1,16 @@
 // trecho: balcao
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 public enum SituacaoDaCompra { Livre, Abrindo, EsperandoPagamento, Entregando, Comprado }
 
-/// Onde o crédito é gravado. Creditar devolve true só depois de estar no disco ou no servidor. A mesma transação pode chegar duas vezes.
-public interface ICarteira { Task<bool> Creditar(string transacao, string produto, int quantidade); }
+/// Falhou: não confirme, e tente de novo com a mesma ordem. DeOutraConta: o servidor diz que a compra é de outra conta do jogo; não confirme nem insista.
+public enum Entrega { Falhou, Entregue, DeOutraConta }
+
+/// Onde o crédito é gravado. Entregue só depois de estar no disco ou no servidor. A mesma transação pode chegar duas vezes.
+public interface ICarteira { Task<Entrega> Creditar(string transacao, string produto, int quantidade); }
 
 /// O estado de cada produto na tela, e a regra de quando a compra pode ser confirmada na loja. Sem nada da Unity.
 public sealed class BalcaoDeCompras
@@ -40,21 +44,30 @@ public sealed class BalcaoDeCompras
 
     public void Falhou(string produto) { if (Situacao(produto) == SituacaoDaCompra.Abrindo) Mudar(produto, SituacaoDaCompra.Livre); }
     public void EsperarPagamento(string produto) => Mudar(produto, SituacaoDaCompra.EsperandoPagamento);
-    public void JaTem(string produto) { if (linhas.TryGetValue(produto, out var l) && !l.consumivel) Mudar(produto, SituacaoDaCompra.Comprado); }
     public void Devolvida(string produto) { if (Situacao(produto) == SituacaoDaCompra.Comprado) Mudar(produto, SituacaoDaCompra.Livre); }
 
-    /// true: gravado, pode confirmar na loja. false: não confirme, e tente de novo com a mesma ordem.
-    public async Task<bool> Entregar(string transacao, string produto, int quantidade)
+    /// Permanente que a loja lista como confirmado: aparelho novo ou "Restaurar compras". Passa pela carteira, senão some na próxima abertura sem internet.
+    public Task<Entrega> JaTem(string transacao, string produto) => linhas.TryGetValue(produto, out var l) && !l.consumivel ? Entregar(transacao, produto, 1) : Task.FromResult(Entrega.Entregue);
+
+    /// Depois de listar as compras: a que esperava pagamento e saiu da lista foi recusada, ou venceu.
+    public void SoltarPendentes(ICollection<string> aindaNaLoja)
     {
-        if (string.IsNullOrEmpty(transacao) || !linhas.TryGetValue(produto, out var linha)) return false; // produto que esta versão não conhece
-        if (!emAndamento.Add(transacao)) return false; // a mesma compra chegou outra vez enquanto o servidor responde
-        Mudar(produto, SituacaoDaCompra.Entregando);
-        var gravou = false;
-        try { gravou = await carteira.Creditar(transacao, produto, quantidade); }
+        foreach (var p in linhas.Where(l => l.Value.situacao == SituacaoDaCompra.EsperandoPagamento && !aindaNaLoja.Contains(l.Key)).Select(l => l.Key).ToList()) Mudar(p, SituacaoDaCompra.Livre);
+    }
+
+    /// Confirme na loja só com Entregue.
+    public async Task<Entrega> Entregar(string transacao, string produto, int quantidade)
+    {
+        if (string.IsNullOrEmpty(transacao) || !linhas.TryGetValue(produto, out var linha)) return Entrega.Falhou; // produto que esta versão não conhece
+        if (!emAndamento.Add(transacao)) return Entrega.Falhou; // a mesma compra chegou outra vez enquanto o servidor responde
+        if (linha.situacao != SituacaoDaCompra.Comprado) Mudar(produto, SituacaoDaCompra.Entregando); // conferir o que a pessoa já tem não pode ligar o anúncio dela
+        var saida = Entrega.Falhou;
+        try { saida = await carteira.Creditar(transacao, produto, quantidade); }
         catch (Exception) { /* sem rede: igual a não gravou */ }
         finally { emAndamento.Remove(transacao); }
-        if (gravou) Mudar(produto, linha.consumivel ? SituacaoDaCompra.Livre : SituacaoDaCompra.Comprado);
-        return gravou;
+        if (saida == Entrega.Entregue) Mudar(produto, linha.consumivel ? SituacaoDaCompra.Livre : SituacaoDaCompra.Comprado);
+        if (saida == Entrega.DeOutraConta) Mudar(produto, SituacaoDaCompra.Livre);
+        return saida;
     }
 
     void Mudar(string produto, SituacaoDaCompra nova)

@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS compras (
   conta         TEXT,
   estado        TEXT NOT NULL,
   vez           INTEGER NOT NULL,           -- ordem da consulta à loja; resposta com vez menor é velha
-  itens         TEXT NOT NULL,              -- JSON: { produto: { entregue, da } }
+  itens         TEXT NOT NULL,              -- JSON: { produto: { tipo, entregue, da } }
   consumir      INTEGER NOT NULL,
   confirmada    INTEGER NOT NULL,
   confirmarAte  INTEGER,                    -- ms; na Google, 3 dias depois do pagamento
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS linhas (         -- só se acrescenta: a soma é o sa
   moeda   TEXT NOT NULL,
   quanto  INTEGER NOT NULL,                 -- negativo no gasto e no reembolso
   token   TEXT REFERENCES compras (token) DEFERRABLE INITIALLY DEFERRED,
-  pedido  TEXT UNIQUE,                      -- gasto: o id do toque no botão
+  pedido  TEXT UNIQUE,                      -- gasto:conta:id do toque no botão, ou premio:id que veio de fora
   em      INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS linhas_conta ON linhas (conta, moeda);

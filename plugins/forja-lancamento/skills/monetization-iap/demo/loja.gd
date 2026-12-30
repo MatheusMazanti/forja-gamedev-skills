@@ -6,11 +6,13 @@ signal mudou(produto: String, estado: int) # para os botões. De COMPRADO para L
 signal avisar(texto: String)
 
 enum Estado { LIVRE, ABRINDO, ESPERANDO_PAGAMENTO, ENTREGANDO, COMPRADO }
+enum Entrega { FALHOU, ENTREGUE, DE_OUTRA_CONTA } # entregar() também pode devolver false e true, que valem como os dois primeiros
 enum Tipo { CONSUMIVEL, PERMANENTE, ASSINATURA }
 # Os números do BillingClient do plugin, repetidos para a loja rodar em teste, sem o Android.
 const OK_LOJA := 0
 const CANCELOU := 1
 const JA_TEM := 7
+const NAO_TEM := 8
 const PAGA := 1 # PurchaseState.PURCHASED. PENDING é 2
 const AVULSO := 0 # ProductType.INAPP
 const RECORRENTE := 1 # ProductType.SUBS
@@ -19,11 +21,15 @@ var produtos := {} # {"gemas_100": Tipo.CONSUMIVEL, "sem_anuncio": Tipo.PERMANEN
 var planos := {} # {"vip": "mensal"}, o plano básico criado no Play Console
 var estados := {}
 var precos := {} # o texto que a loja manda, já na moeda da pessoa
-var espera := 2.0 # s até tentar de novo; dobra a cada falha, até 60
+var espera := 2.0 # s até tentar de novo; dobra a cada falha
+var teto := 60.0 # s, a espera mais longa
 
 var _cliente: Node
 var _entregar: Callable
 var _tratando := {}
+var _confirmando := {}
+var _marcadas := {} # o que já tem hora para tentar de novo
+var _alheias := {} # compras de outra conta, já explicadas na tela
 var _fila: Array[int] = []
 var _vistos := {}
 var _abrindo := ""
@@ -95,6 +101,7 @@ func _ao_comprar(r: Dictionary) -> void:
 				_tratar(compra)
 		JA_TEM:
 			_soltar_botao("")
+			_alheias.clear()
 			buscar_compras() # comprada em outro aparelho, ou consumível que ficou sem consumir
 		CANCELOU:
 			_soltar_botao("")
@@ -107,8 +114,6 @@ func _ao_receber_compras(r: Dictionary) -> void:
 		_de_novo(buscar_compras)
 		return
 	for compra: Dictionary in r.purchases:
-		for p: String in compra.product_ids:
-			_vistos[p] = true
 		_tratar(compra)
 	_fila.pop_front()
 	if not _fila.is_empty():
@@ -117,10 +122,13 @@ func _ao_receber_compras(r: Dictionary) -> void:
 	for p: String in produtos: # a loja respondeu as duas consultas, e não listou: foi reembolso ou assinatura vencida
 		if estados[p] in [Estado.COMPRADO, Estado.ESPERANDO_PAGAMENTO] and not _vistos.has(p):
 			_mudar(p, Estado.LIVRE)
+	_ver_se_acabou()
 
 func _tratar(compra: Dictionary) -> void:
 	var token: String = compra.purchase_token
 	var produto: String = compra.product_ids[0]
+	for p: String in compra.product_ids:
+		_vistos[p] = true # vale também para a que chegou pelo sinal: a resposta de uma consulta mais antiga ainda não a conhece
 	if not produtos.has(produto):
 		push_warning("a loja tem um produto que o jogo não conhece: %s" % produto) # não confirme: em 3 dias a Google devolve o dinheiro
 		return
@@ -130,23 +138,39 @@ func _tratar(compra: Dictionary) -> void:
 	if _tratando.has(token): # a mesma compra chega pelo sinal e pela consulta
 		return
 	_tratando[token] = true
-	_mudar(produto, Estado.ENTREGANDO)
-	var entregue: bool = await _entregar.call(compra)
+	if estados[produto] != Estado.COMPRADO: # conferir de novo o que a pessoa já tem não pode ligar o anúncio dela
+		_mudar(produto, Estado.ENTREGANDO)
+	var saida := int(await _entregar.call(compra))
 	_tratando.erase(token)
-	if not entregue: # disco cheio ou servidor fora: a compra continua na loja, e a próxima consulta traz de novo
+	if saida == Entrega.FALHOU: # disco cheio ou servidor fora: a compra continua na loja, e a próxima consulta traz de novo
 		_de_novo(buscar_compras)
 		return
-	if produtos[produto] == Tipo.CONSUMIVEL:
-		_cliente.consume_purchase(token) # já confirma, e libera comprar de novo
+	if saida == Entrega.DE_OUTRA_CONTA: # a mesma conta da Google, com outra conta do jogo: não confirme nem insista
 		_mudar(produto, Estado.LIVRE)
+		if not _alheias.has(token):
+			_alheias[token] = true
+			avisar.emit("Esta compra é de outra conta do jogo. Entre com ela para usar.")
 		return
-	if not compra.is_acknowledged:
+	var consumivel: bool = produtos[produto] == Tipo.CONSUMIVEL
+	if consumivel or not compra.is_acknowledged:
+		_confirmando[token] = true
+	if consumivel:
+		_cliente.consume_purchase(token) # já confirma, e libera comprar de novo
+	elif not compra.is_acknowledged:
 		_cliente.acknowledge_purchase(token)
-	_mudar(produto, Estado.COMPRADO)
+	_mudar(produto, Estado.LIVRE if consumivel else Estado.COMPRADO)
+	_ver_se_acabou()
 
 func _ao_confirmar(r: Dictionary) -> void:
-	if r.response_code != OK_LOJA:
+	_confirmando.erase(r.token)
+	if r.response_code in [OK_LOJA, NAO_TEM]: # 8: o servidor já consumiu
+		_ver_se_acabou()
+	else:
 		_de_novo(buscar_compras) # a entrega já foi feita; a compra volta na consulta, e entregar() reconhece o token
+
+func _ver_se_acabou() -> void: # tudo entregue e confirmado: a próxima falha volta a esperar pouco
+	if _fila.is_empty() and _tratando.is_empty() and _confirmando.is_empty() and _marcadas.is_empty():
+		_falhas = 0
 
 func _soltar_botao(texto: String) -> void:
 	var produto := _abrindo
@@ -162,7 +186,11 @@ func _mudar(produto: String, estado: Estado) -> void:
 		mudou.emit(produto, estado)
 
 func _de_novo(o_que: Callable) -> void:
+	if _marcadas.has(o_que): # três compras presas pedem uma busca só: senão cada aparelho multiplica a carga do servidor que caiu
+		return
+	_marcadas[o_que] = true
 	_falhas += 1
-	await get_tree().create_timer(minf(espera * pow(2.0, _falhas - 1), 60.0), true, false, true).timeout # anda com o jogo em pausa
+	await get_tree().create_timer(minf(espera * pow(2.0, _falhas - 1), teto), true, false, true).timeout # anda com o jogo em pausa
+	_marcadas.erase(o_que)
 	o_que.call()
 # fim: loja

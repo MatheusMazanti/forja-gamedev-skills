@@ -5,7 +5,7 @@ import { lerFase } from './mapa.js';
 import { novaPartida, passo } from './sim.js';
 import { Cena } from './cena.js';
 import { Dicas } from './dicas.js';
-import { Entrada, ANDAR } from './entrada.js';
+import { Entrada } from './entrada.js';
 import { Som } from './som.js';
 import { Telas } from './telas.js';
 import { IDIOMAS, escolherIdioma } from './textos.js';
@@ -31,7 +31,7 @@ function pausar(soPausar = false) {
 }
 function escolher(acao) {
   som.ligar(); som.sentir({ tipo: 'botao' });
-  if (acao === 'pausar') return pausar();
+  if (acao === 'pausar') return pausar(true);
   if (acao === 'recomecar') comecar();
   jogar();
 }
@@ -49,7 +49,6 @@ const entrada = new Entrada({
   aoTrocarAparelho(qual) { document.body.dataset.aparelho = qual; },
 });
 for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, () => som.ligar());
-addEventListener('keydown', (ev) => { if (modo === 'titulo' && ANDAR.includes(ev.code)) jogar(); });   // apertou a seta no título: já quer jogar
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(true); som.calar(document.hidden); });
 addEventListener('blur', () => pausar(true));
 new ResizeObserver(() => { cena.medir(); if (e) cena.camera.cortar(e.cao); }).observe(cena.tela);
@@ -57,7 +56,7 @@ new ResizeObserver(() => { cena.medir(); if (e) cena.camera.cortar(e.cao); }).ob
 /** Um passo da simulação. Só o jogo aberto recebe os botões, e só depois que a pessoa soltar o que fechou o menu. */
 function simular() {
   const lida = entrada.intencao();
-  if (!solto) lida.apertou = lida.segura = false;
+  if (!solto) lida.apertou = false;                                    // segura passa: quem pausou no meio do pulo volta com o pulo inteiro
   if (!entrada.pulando) solto = true;
   antes = guardar();
   passo(e, mapa, modo === 'jogando' ? lida : PARADO, PASSO);
@@ -72,7 +71,8 @@ function avisar(eventos) {
 function quadro(agora) {
   const dt = Math.min(0.25, (agora - relogioAntes) / 1000); relogioAntes = agora;
   const menu = entrada.lerControle();
-  if (telas.aberta) { if (menu.vertical) telas.andar(menu.vertical); if (menu.confirma) telas.confirmar(); if (menu.volta) pausar(); }
+  if (telas.aberta) { if (menu.anda) telas.andar(menu.anda); if (menu.confirma) telas.confirmar(); if (menu.volta) pausar(); }
+  if (menu.inicio && modo === 'titulo') escolher('jogar');
   if (modo !== 'pausa') {
     cena.pausa -= dt;
     sobra += cena.pausa > 0 ? dt * 0.05 : dt;                          // o tempo segura um instante no pisão e no susto

@@ -90,7 +90,7 @@ export class Som {
 
   /** O navegador só libera o som depois de um toque ou tecla. Chame em todo gesto: da segunda vez em diante não faz nada. */
   async ligar() {
-    if (this.ctx) return void (this.ctx.state === 'suspended' && this.ctx.resume());
+    if (this.ctx) return void (this.ctx.state !== 'running' && this.ctx.resume());
     const ctx = this.ctx = new AudioContext();
     const limite = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
     limite.connect(ctx.destination);

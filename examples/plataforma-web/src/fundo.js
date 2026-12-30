@@ -53,7 +53,8 @@ function pintarNuvens(ctx, v, p, camX, horizonte, t) {
     const x = ((acaso(i) * volta + t * (2 + i % 3) - camX * (0.02 + 0.015 * (i % 3))) % volta + volta) % volta - 80;
     const y = 26 + acaso(i + 0.5) * horizonte * 0.42, k = 0.6 + acaso(i + 0.2) * 0.8;
     ctx.beginPath(); ctx.roundRect(x - 34 * k, y, 68 * k, 11 * k, 5.5 * k);
-    ctx.arc(x - 12 * k, y + 2 * k, 11 * k, 0, 7); ctx.arc(x + 8 * k, y, 15 * k, 0, 7); ctx.fill();
+    for (const [dx, dy, r] of [[-12, 2, 11], [8, 0, 15]]) { ctx.moveTo(x + (dx + r) * k, y + dy * k); ctx.arc(x + dx * k, y + dy * k, r * k, 0, 7); } // sem o moveTo, sobra uma farpa entre as peças
+    ctx.fill();
   }
   ctx.globalAlpha = 1;
 }

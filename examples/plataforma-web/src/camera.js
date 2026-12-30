@@ -19,7 +19,7 @@ export class Camera {
 
   /** O lado menor da tela mostra sempre a mesma quantidade de mundo: ninguém enxerga menos por estar no celular. */
   medir(largura, altura) {
-    const zoom = Math.min(largura, altura) / 300;
+    const zoom = Math.max(1, Math.min(largura, altura)) / 300;          // o quadro de um portal pode nascer com tamanho zero
     const chao = altura > largura ? 0.6 : altura < 500 ? 0.66 : 0.72;  // a que altura da tela fica o chão: no celular, os botões cobrem a base
     this.vista = { zoom, l: largura / zoom, a: altura / zoom, chao };
   }

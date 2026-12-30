@@ -15,7 +15,7 @@ static func simples(p: Peleja) -> int:
 
 ## O bom: experimenta as ordens do turno em uma cópia, conta a resposta do bicho e canta a primeira carta da melhor ordem.
 static func bom(p: Peleja) -> int:
-	return _pensar(p, 9)
+	return _pensar(p, 2)
 
 ## O médio: olha a intenção do bicho, mas pensa em uma carta por vez.
 static func medio(p: Peleja) -> int:

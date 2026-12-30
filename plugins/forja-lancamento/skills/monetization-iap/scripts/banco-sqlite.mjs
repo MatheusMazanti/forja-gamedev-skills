@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS compras (
   conta         TEXT,
   estado        TEXT NOT NULL,
   vez           INTEGER NOT NULL,           -- ordem da consulta à loja; resposta com vez menor é velha
-  itens         TEXT NOT NULL,              -- JSON: { produto: { entregue, da } }
+  itens         TEXT NOT NULL,              -- JSON: { produto: { tipo, entregue, da } }
   consumir      INTEGER NOT NULL,
   confirmada    INTEGER NOT NULL,
   confirmarAte  INTEGER,                    -- ms; na Google, 3 dias depois do pagamento
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS linhas (         -- só se acrescenta: a soma é o sa
   moeda   TEXT NOT NULL,
   quanto  INTEGER NOT NULL,                 -- negativo no gasto e no reembolso
   token   TEXT REFERENCES compras (token) DEFERRABLE INITIALLY DEFERRED,
-  pedido  TEXT UNIQUE,                      -- gasto: o id do toque no botão
+  pedido  TEXT UNIQUE,                      -- gasto:conta:id do toque no botão, ou premio:id que veio de fora
   em      INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS linhas_conta ON linhas (conta, moeda);
@@ -58,13 +58,13 @@ export class BancoSqlite {
       lancar: usar('INSERT INTO linhas (conta, moeda, quanto, token, pedido, em) VALUES (?, ?, ?, ?, ?, ?)'), saldo: usar('SELECT COALESCE(SUM(quanto), 0) AS s FROM linhas WHERE conta = ? AND moeda = ?'),
       abertas: usar(`SELECT token FROM compras WHERE (estado IN ('pendente', 'entregue', 'sem_dono', 'desconhecida') AND desde > ?1 - ${60 * 864e5}) OR (ate > 0 AND ate < ?1 AND ate > ?1 - ${60 * 864e5})`),
       semConfirmar: usar("SELECT token FROM compras WHERE estado IN ('entregue', 'sem_dono', 'desconhecida') AND confirmarAte < ?"), daConta: usar('SELECT * FROM compras WHERE conta = ?'),
-      pedido: usar('SELECT 1 FROM linhas WHERE pedido = ?'), aviso: usar('SELECT 1 FROM avisos WHERE id = ?'), marcar: usar('INSERT OR IGNORE INTO avisos (id, em) VALUES (?, ?)'),
+      pedido: usar('SELECT conta, moeda, quanto FROM linhas WHERE pedido = ?'), aviso: usar('SELECT 1 FROM avisos WHERE id = ?'), marcar: usar('INSERT OR IGNORE INTO avisos (id, em) VALUES (?, ?)'),
       anulada: usar('SELECT 1 FROM anuladas WHERE token = ?'), anular: usar('INSERT OR IGNORE INTO anuladas (token) VALUES (?)'),
     };
     this.t = {
       ler: (token) => abrir(q.ler.get(token) ?? null), gravar: (c) => { q.gravar.run(...fechar(c)); }, lancar: (l) => { q.lancar.run(l.conta, l.moeda, l.quanto, l.token ?? null, l.pedido ?? null, l.em); },
       abertas: (agora) => q.abertas.all(agora).map((l) => l.token), semConfirmar: (ate) => q.semConfirmar.all(ate).map((l) => l.token), daConta: (conta) => q.daConta.all(conta).map(abrir),
-      saldo: (conta, moeda) => q.saldo.get(conta, moeda).s, pedidoFeito: (id) => Boolean(q.pedido.get(id)), avisoVisto: (id) => Boolean(q.aviso.get(id)), marcarAviso: (id, em) => { q.marcar.run(id, em); },
+      saldo: (conta, moeda) => q.saldo.get(conta, moeda).s, pedido: (id) => q.pedido.get(id) ?? null, avisoVisto: (id) => Boolean(q.aviso.get(id)), marcarAviso: (id, em) => { q.marcar.run(id, em); },
     };
     this.anuladas = { has: (token) => Boolean(q.anulada.get(token)), add: (token) => { q.anular.run(token); } }; // para lojaGoogle e avisoDaGoogle
   }

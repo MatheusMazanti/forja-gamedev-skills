@@ -54,7 +54,7 @@ export function criarPista(scene, { ruidos, relevo }) {
       // Poça de luz embaixo de cada poste, e a dos faróis de quem joga: contas no chão, em vez de dezenas de luzes de verdade.
       float poste = mod(s, 48.) - 24., bordo = l - (mod(floor(s / 48.), 2.) * 2. - 1.) * 5.4; luzNoChao = vec3(1., .55, .22) * .9 * exp(-(poste * poste * .030 + bordo * bordo * .075));
       vec2 q = vMundo.xz - farol.xy, r = vec2(dot(q, farol.zw), dot(q, vec2(-farol.w, farol.z))); r.y = abs(r.y) - .5; luzNoChao += vec3(1., .82, .55) * 1.1 * smoothstep(1., 5., r.x) * exp(-max(0., r.x) * .075) * exp(-r.y * r.y / (.35 + r.x * r.x * .035)) * step(0., r.x);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.96, mix(.80, .46, umido) + .12 * (perto.a - .5), asfalto), .045, molhado);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.96, mix(.84, .54, umido) + .12 * (perto.a - .5), asfalto), .045, molhado);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, max(molhado, .55 * umido * asfalto)));')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * luzNoChao * 5.;');
   };
@@ -77,13 +77,13 @@ export function criarEspelho(scene, comuns, largura, altura) {
   const pos = [], pista = [], idx = [], folga = 1.4, vertice = (x, z, l, s) => { pos.push(x, -z, 0); pista.push(l, s); return pos.length / 3 - 1; }; // no plano do Reflector, a normal é +Z
   for (const [s0, l0, c, meia] of POCAS) for (let i = 0; i < 12; i++) {
     const q = [0, 1].flatMap((d) => [-1, 1].map((k) => { const s = s0 + ((i + d) / 6 - 1) * c * folga, l = Math.max(-MEIA, Math.min(MEIA, l0 + k * meia * folga)), [x, z] = ponto(s, l); return vertice(x, z, l, s); }));
-    idx.push(q[0], q[2], q[1], q[1], q[2], q[3]);
+    idx.push(q[0], q[1], q[2], q[1], q[3], q[2]);
   }
   const meio = vertice(LAGO.x, LAGO.z, 99, 0), roda = Array.from({ length: 49 }, (_, i) => vertice(LAGO.x + Math.cos((i / 48) * 2 * Math.PI) * LAGO.rx, LAGO.z + Math.sin((i / 48) * 2 * Math.PI) * LAGO.rz, 99, 0));
   for (let i = 0; i < 48; i++) idx.push(meio, roda[i + 1], roda[i]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('pista', new THREE.Float32BufferAttribute(pista, 2)); g.setIndex(idx); g.computeBoundingSphere();
   const espelho = new Reflector(g, { textureWidth: largura, textureHeight: altura, multisample: 0, shader: {
-    name: 'EspelhoDagua', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tempo: { value: 0 }, fogColor: { value: null }, fogDensity: { value: 0 } },
+    name: 'EspelhoDagua', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tempo: { value: 0 }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 } },
     vertexShader: /* glsl */`uniform mat4 textureMatrix; attribute vec2 pista; varying vec2 vPista; varying vec4 vProj; varying vec3 vMundo;
       #include <fog_pars_vertex>
       void main() { vPista = pista; vProj = textureMatrix * vec4(position, 1.); vMundo = (modelMatrix * vec4(position, 1.)).xyz; vec4 mvPosition = viewMatrix * vec4(vMundo, 1.); gl_Position = projectionMatrix * mvPosition;

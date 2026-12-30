@@ -62,8 +62,8 @@ function medirMaos() {
   // As câmeras perdem a mão fechada: antes de desligar a fonte, o navegador manda squeezeend. Ela volta em outro índice, e a bola, no mesmo lugar da palma.
   const a = comBola(), antes = local(a), f = a.fontes[1]; a.avisar(1, 'squeezeend'); a.avisar(1, 'disconnected'); a.avisar(0, 'disconnected'); a.passar(0.5); const esperou = tem(a) < 0 && a.saidas.length === 0 && a.bola.malha.parent === a.corpo.grupo;
   a.por(0, [0.5, 1.3, -0.2]); f.gamepad.buttons[1].pressed = true; a.avisar(0, 'connected', f); a.passar(0.3); const voltou = esperou && tem(a) === 0 && local(a) === antes;
-  a.avisar(0, 'squeezestart'); a.avisar(0, 'disconnected'); f.gamepad.buttons[1].pressed = false; a.avisar(0, 'connected', f); a.passar(0.3); let aberta = tem(a) < 0 && a.saidas.length === 1;
-  const s = comBola(), pinca = { ...dedos('right'), gamepad: { buttons: [{ pressed: false }] } }; s.avisar(1, 'disconnected'); s.avisar(1, 'connected', pinca); s.passar(0.05); const espera = tem(s) === 1; s.passar(0.1); aberta &&= espera && tem(s) < 0; // largou o controle e voltou com os dedos abertos
+  a.avisar(0, 'squeezestart'); a.avisar(0, 'disconnected'); f.gamepad.buttons[1].pressed = false; a.avisar(0, 'connected', f); a.passar(0.3); let largouAberta = tem(a) < 0 && a.saidas.length === 1;
+  const s = comBola(), pinca = { ...dedos('right'), gamepad: { buttons: [{ pressed: false }] } }; s.avisar(1, 'disconnected'); s.avisar(1, 'connected', pinca); s.passar(0.05); const espera = tem(s) === 1; s.passar(0.1); largouAberta &&= espera && tem(s) < 0; // largou o controle e voltou com os dedos abertos
   const b = comBola(); b.avisar(1, 'disconnected'); b.passar(1.9); const cedo = b.saidas.length; b.passar(0.2); const caiu = cedo === 0 && b.saidas.length === 1 && b.saidas[0].v.length() === 0 && b.bola.malha.parent === b.cena;
   // A mão a 3 m/s some das câmeras. Solta 0,15 s depois, é o lance que passa atrás da cabeça; 5 s depois, a mão está parada.
   const soltar = (espera) => { const c = comBola(); c.passar(0.3, (t) => c.por(1, [0.3, 1.2, -0.4 - 3 * t])); c.corpo.maos[1].punho.visible = false; c.passar(espera); c.avisar(1, 'squeezeend'); c.passar(0.02); return c.saidas[0].v.length(); };
@@ -74,14 +74,14 @@ function medirMaos() {
   }));
   // Pega de novo depois de girar e teleportar, com o corpo virado para a direita: para a frente da sala é +x no mundo.
   const d = comBola(); d.avisar(1, 'squeezeend'); d.passar(0.02); d.corpo.girar(-90); d.corpo.teleportar(new Vector3(4, 0, -2)); d.bola.malha.position.copy(d.corpo.maos[1].punho.getWorldPosition(new Vector3())); d.avisar(1, 'squeezestart'); d.passar(0.3, (t) => d.por(1, [0.3, 1.2, -0.4 - 3 * t])); let usou = 0; d.corpo.aoUsar = () => { usou++; }; d.avisar(1, 'selectstart'); d.avisar(1, 'squeezeend'); d.passar(0.02);
-  return { voltou, aberta, caiu, atras: soltar(0.15), velho: soltar(5), fontes: pegou, segunda: d.saidas[1]?.v.toArray() ?? [], usou };
+  return { voltou, largouAberta, caiu, atras: soltar(0.15), velho: soltar(5), fontes: pegou, segunda: d.saidas[1]?.v.toArray() ?? [], usou };
 }
 /** Sentar, recentrar, menu, giro contínuo, andar de lado. */
 function medirConforto() {
   const a = aparelho({ sala: new Vector3(0.6, 1.2, -0.4) }), altura = () => a.corpo.cabeca().p.y, alturas = []; a.passar(0.02); a.corpo.sentar(true); alturas.push(altura()); a.corpo.teleportar(new Vector3(3, 0.5, 3)); alturas.push(altura());
   // Um menu aberto, a pessoa afunda na cadeira e recentra: a altura e o painel se refazem.
   const cliques = [], { painel, botoes } = menu([['Jogar sentado', () => cliques.push('a')], ['Continuar', () => cliques.push('b')]]); a.corpo.mostrar(painel, botoes); a.sala.set(0, 1, 0); a.recentrar(); a.passar(0.02); alturas.push(altura());
-  const olho = a.corpo.cabeca().p, refeito = Math.abs(painel.position.distanceTo(olho) - 1.5) < 1e-6; a.corpo.sentar(false); alturas.push(altura()); a.corpo.sentar(true);
+  const olho = a.corpo.cabeca().p, refeito = Math.abs(painel.position.distanceTo(olho) - 1.5) < 1e-6; const desce = painel.position.y - olho.y; a.corpo.sentar(false); alturas.push(altura()); const junto = Math.abs(painel.position.y - altura() - desce) < 1e-6; a.corpo.sentar(true);
   // Mira o segundo botão com a mão direita e puxa o gatilho. A bola na frente do raio não é pega, e o painel fechado não recebe clique.
   const alvo = a.corpo.grupo.worldToLocal(botoes[1].malha.getWorldPosition(new Vector3())), de = new Vector3(0.2, 1.1, -0.2), q = new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), alvo.clone().sub(de).normalize()).toArray();
   a.avisar(1, 'disconnected'); a.avisar(1, 'connected', dedos('right')); a.por(1, de.toArray(), q); a.bola.malha.position.copy(a.corpo.maos[1].punho.getWorldPosition(new Vector3())); a.passar(0.02); const cresceu = botoes[1].malha.scale.x > 1 && botoes[0].malha.scale.x === 1; a.avisar(1, 'selectstart'); a.passar(0.02);
@@ -91,7 +91,7 @@ function medirConforto() {
   const c = aparelho(); c.fontes[1].gamepad.axes[2] = -1; c.passar(0.5); const esquerda = graus(c.corpo.grupo.rotation.y);
   // De lado, com a cabeça virada para -x: a direita dela é -z. Quem larga andando larga com a velocidade do passo.
   const d = comBola({ continuo: true, vira: new Quaternion().setFromEuler(new Euler(0, Math.PI / 2, 0)) }), z = d.corpo.grupo.position.z; d.fontes[0].gamepad.axes[2] = 1; d.passar(1); const lado = d.corpo.grupo.position.z - z; d.avisar(1, 'squeezeend'); d.passar(0.02);
-  return { alturas, refeito, clicou, cresceu, fechouPainel: fechou, semPassos, esquerda, lado, andando: d.saidas[0].v.toArray() };
+  return { alturas, refeito: refeito && junto, clicou, cresceu, fechouPainel: fechou, semPassos, esquerda, lado, andando: d.saidas[0].v.toArray() };
 }
 
 export function measure() {
@@ -139,7 +139,7 @@ export function check({ antes, depois, pxAntes, pxDepois, width, height }) {
     { nome: 'pega o que estava destacado e devolve para a cena', ok: d.pegou && d.soPinca && d.veio < 0.01, detalhe: `pelo raio, parou a ${n(d.veio * 100, 1)} cm da mão` },
     { nome: 'o objeto sai com a velocidade do centro de massa, para o lado certo, com o teleporte no meio do gesto', ok: Math.abs(Math.hypot(...d.saiu) - 6.9) < 0.35 && Math.abs(d.saiu[2]) < 0.05 && d.rolou > 12, detalhe: d.saiu.map((x) => n(x)).join(', ') },
     { nome: 'pega de novo depois de girar e teleportar, e sai para o lado certo', ok: Math.abs(d.segunda[0] - 3) < 0.01 && Math.abs(d.segunda[2]) < 0.01 && d.usou === 1, detalhe: d.segunda.map((x) => n(x)).join(', ') },
-    { nome: 'a mão que as câmeras perderam continua com o objeto, e quem volta aberta larga', ok: d.voltou && d.aberta, detalhe: '' },
+    { nome: 'a mão que as câmeras perderam continua com o objeto, e quem volta aberta larga', ok: d.voltou && d.largouAberta, detalhe: '' },
     { nome: 'a mão que não volta em 2 s larga o objeto parado', ok: d.caiu, detalhe: '' },
     { nome: 'sem ver a mão, o arremesso vale por 0,2 s e depois vence', ok: Math.abs(d.atras - 3) < 0.05 && d.velho === 0, detalhe: `${n(d.atras)} e ${n(d.velho)} m/s` },
     { nome: 'dedos, toque na tela e Vision Pro pegam com select, e o controle não', ok: !d.fontes.controle[0] && ['dedos', 'toque', 'olhar'].every((x) => d.fontes[x][0]) && d.fontes.dedos[1] < 0.01 && d.fontes.olhar[1] < 0.01, detalhe: '' },

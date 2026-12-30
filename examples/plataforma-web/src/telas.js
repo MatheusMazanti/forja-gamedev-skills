@@ -7,16 +7,19 @@ export class Telas {
   /** aoEscolher(acao): 'jogar', 'continuar', 'recomecar' ou 'pausar'. aoMudar(opcoes): alguém mexeu em uma opção. */
   constructor(opcoes, { aoEscolher, aoMudar }) {
     Object.assign(this, { opcoes, aoMudar, aberta: null, mostrado: {} });
+    document.querySelector('#hud button').addEventListener('pointerdown', () => aoEscolher('pausar')); // com um dedo já na tela, o navegador não manda o clique do segundo
     document.addEventListener('click', ({ target }) => {
       const { acao, opcao } = target.closest('button')?.dataset ?? {};
       if (acao) aoEscolher(acao);
       if (opcao) this.trocar(opcao);
     });
     addEventListener('keydown', (e) => {
-      if (!this.aberta || e.repeat) return;
-      if (e.code === 'Space') this.confirmar();                        // entrada.js segura o Espaço, para a página não rolar
-      if (!['ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) return;
-      e.preventDefault(); this.andar(e.code === 'ArrowUp' || e.shiftKey ? -1 : 1);
+      if (!this.aberta) return;
+      if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); if (!e.repeat) this.confirmar(); } // o clique é nosso: o do navegador repete com a tecla presa e some quando o foco sai
+      const lado = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code], anda = lado ?? { ArrowUp: -1, ArrowDown: 1, Tab: e.shiftKey ? -1 : 1 }[e.code];
+      if (!anda || e.repeat) return;
+      e.preventDefault();
+      if (lado && this.aberta.id === 'titulo' && !document.activeElement.dataset.opcao) aoEscolher('jogar'); else this.andar(anda);  // apertou para o lado no título: já quer jogar
     });
     this.escrever();
   }
@@ -36,7 +39,7 @@ export class Telas {
     this.fechar();
     this.aberta = $(nome); this.aberta.hidden = false;
     if (nome !== 'fim') this.aberta.querySelector('.painel').append($('opcoes'));   // as opções moram no título ou na pausa
-    this.botoes[0].focus({ preventScroll: true });
+    if (self === top || navigator.userActivation?.hasBeenActive) this.botoes[0].focus({ preventScroll: true }); // no quadro de outro site, focar antes do primeiro gesto dá erro no console
     document.body.dataset.tela = nome;
   }
   fechar() {
@@ -46,7 +49,8 @@ export class Telas {
   }
   get botoes() { return [...this.aberta.querySelectorAll('button')].filter((b) => b.offsetParent); }
   andar(quanto) { const bs = this.botoes, i = bs.indexOf(document.activeElement); bs[(i + quanto + bs.length) % bs.length].focus(); }
-  confirmar() { document.activeElement?.click?.(); }
+  /** Clicar no cenário tira o foco do botão. Aí vale o primeiro, que é o de seguir adiante. */
+  confirmar() { const bs = this.botoes; (bs.find((b) => b === document.activeElement) ?? bs[0]).click(); }
 
   /** Durante o jogo: só moedas e tempo. Escreve na página apenas quando o texto muda. */
   placar(moedas, tempo) {

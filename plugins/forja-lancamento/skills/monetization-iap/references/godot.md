@@ -23,11 +23,13 @@ signal mudou(produto: String, estado: int) # para os botões. De COMPRADO para L
 signal avisar(texto: String)
 
 enum Estado { LIVRE, ABRINDO, ESPERANDO_PAGAMENTO, ENTREGANDO, COMPRADO }
+enum Entrega { FALHOU, ENTREGUE, DE_OUTRA_CONTA } # entregar() também pode devolver false e true, que valem como os dois primeiros
 enum Tipo { CONSUMIVEL, PERMANENTE, ASSINATURA }
 # Os números do BillingClient do plugin, repetidos para a loja rodar em teste, sem o Android.
 const OK_LOJA := 0
 const CANCELOU := 1
 const JA_TEM := 7
+const NAO_TEM := 8
 const PAGA := 1 # PurchaseState.PURCHASED. PENDING é 2
 const AVULSO := 0 # ProductType.INAPP
 const RECORRENTE := 1 # ProductType.SUBS
@@ -36,11 +38,15 @@ var produtos := {} # {"gemas_100": Tipo.CONSUMIVEL, "sem_anuncio": Tipo.PERMANEN
 var planos := {} # {"vip": "mensal"}, o plano básico criado no Play Console
 var estados := {}
 var precos := {} # o texto que a loja manda, já na moeda da pessoa
-var espera := 2.0 # s até tentar de novo; dobra a cada falha, até 60
+var espera := 2.0 # s até tentar de novo; dobra a cada falha
+var teto := 60.0 # s, a espera mais longa
 
 var _cliente: Node
 var _entregar: Callable
 var _tratando := {}
+var _confirmando := {}
+var _marcadas := {} # o que já tem hora para tentar de novo
+var _alheias := {} # compras de outra conta, já explicadas na tela
 var _fila: Array[int] = []
 var _vistos := {}
 var _abrindo := ""
@@ -112,6 +118,7 @@ func _ao_comprar(r: Dictionary) -> void:
 				_tratar(compra)
 		JA_TEM:
 			_soltar_botao("")
+			_alheias.clear()
 			buscar_compras() # comprada em outro aparelho, ou consumível que ficou sem consumir
 		CANCELOU:
 			_soltar_botao("")
@@ -124,8 +131,6 @@ func _ao_receber_compras(r: Dictionary) -> void:
 		_de_novo(buscar_compras)
 		return
 	for compra: Dictionary in r.purchases:
-		for p: String in compra.product_ids:
-			_vistos[p] = true
 		_tratar(compra)
 	_fila.pop_front()
 	if not _fila.is_empty():
@@ -134,10 +139,13 @@ func _ao_receber_compras(r: Dictionary) -> void:
 	for p: String in produtos: # a loja respondeu as duas consultas, e não listou: foi reembolso ou assinatura vencida
 		if estados[p] in [Estado.COMPRADO, Estado.ESPERANDO_PAGAMENTO] and not _vistos.has(p):
 			_mudar(p, Estado.LIVRE)
+	_ver_se_acabou()
 
 func _tratar(compra: Dictionary) -> void:
 	var token: String = compra.purchase_token
 	var produto: String = compra.product_ids[0]
+	for p: String in compra.product_ids:
+		_vistos[p] = true # vale também para a que chegou pelo sinal: a resposta de uma consulta mais antiga ainda não a conhece
 	if not produtos.has(produto):
 		push_warning("a loja tem um produto que o jogo não conhece: %s" % produto) # não confirme: em 3 dias a Google devolve o dinheiro
 		return
@@ -147,23 +155,39 @@ func _tratar(compra: Dictionary) -> void:
 	if _tratando.has(token): # a mesma compra chega pelo sinal e pela consulta
 		return
 	_tratando[token] = true
-	_mudar(produto, Estado.ENTREGANDO)
-	var entregue: bool = await _entregar.call(compra)
+	if estados[produto] != Estado.COMPRADO: # conferir de novo o que a pessoa já tem não pode ligar o anúncio dela
+		_mudar(produto, Estado.ENTREGANDO)
+	var saida := int(await _entregar.call(compra))
 	_tratando.erase(token)
-	if not entregue: # disco cheio ou servidor fora: a compra continua na loja, e a próxima consulta traz de novo
+	if saida == Entrega.FALHOU: # disco cheio ou servidor fora: a compra continua na loja, e a próxima consulta traz de novo
 		_de_novo(buscar_compras)
 		return
-	if produtos[produto] == Tipo.CONSUMIVEL:
-		_cliente.consume_purchase(token) # já confirma, e libera comprar de novo
+	if saida == Entrega.DE_OUTRA_CONTA: # a mesma conta da Google, com outra conta do jogo: não confirme nem insista
 		_mudar(produto, Estado.LIVRE)
+		if not _alheias.has(token):
+			_alheias[token] = true
+			avisar.emit("Esta compra é de outra conta do jogo. Entre com ela para usar.")
 		return
-	if not compra.is_acknowledged:
+	var consumivel: bool = produtos[produto] == Tipo.CONSUMIVEL
+	if consumivel or not compra.is_acknowledged:
+		_confirmando[token] = true
+	if consumivel:
+		_cliente.consume_purchase(token) # já confirma, e libera comprar de novo
+	elif not compra.is_acknowledged:
 		_cliente.acknowledge_purchase(token)
-	_mudar(produto, Estado.COMPRADO)
+	_mudar(produto, Estado.LIVRE if consumivel else Estado.COMPRADO)
+	_ver_se_acabou()
 
 func _ao_confirmar(r: Dictionary) -> void:
-	if r.response_code != OK_LOJA:
+	_confirmando.erase(r.token)
+	if r.response_code in [OK_LOJA, NAO_TEM]: # 8: o servidor já consumiu
+		_ver_se_acabou()
+	else:
 		_de_novo(buscar_compras) # a entrega já foi feita; a compra volta na consulta, e entregar() reconhece o token
+
+func _ver_se_acabou() -> void: # tudo entregue e confirmado: a próxima falha volta a esperar pouco
+	if _fila.is_empty() and _tratando.is_empty() and _confirmando.is_empty() and _marcadas.is_empty():
+		_falhas = 0
 
 func _soltar_botao(texto: String) -> void:
 	var produto := _abrindo
@@ -179,12 +203,18 @@ func _mudar(produto: String, estado: Estado) -> void:
 		mudou.emit(produto, estado)
 
 func _de_novo(o_que: Callable) -> void:
+	if _marcadas.has(o_que): # três compras presas pedem uma busca só: senão cada aparelho multiplica a carga do servidor que caiu
+		return
+	_marcadas[o_que] = true
 	_falhas += 1
-	await get_tree().create_timer(minf(espera * pow(2.0, _falhas - 1), 60.0), true, false, true).timeout # anda com o jogo em pausa
+	await get_tree().create_timer(minf(espera * pow(2.0, _falhas - 1), teto), true, false, true).timeout # anda com o jogo em pausa
+	_marcadas.erase(o_que)
 	o_que.call()
 ```
 
 `entregar` é a função que grava o crédito. Com ela separada, a mesma loja serve ao jogo com servidor e ao jogo sem.
+
+**Para esconder anúncio, leia `loja.estados["sem_anuncio"] == Loja.Estado.COMPRADO`.** Quem já comprou fica em `COMPRADO` mesmo com a loja ou o servidor fora do ar, e só sai no reembolso ou quando a assinatura vence.
 
 ## Sem servidor: a carteira no aparelho (testada em `demo/teste.gd`)
 
@@ -257,23 +287,39 @@ func _ao_mudar(produto: String, estado: int) -> void:
 		carteira.devolvida(produto) # reembolso: tira o item também do save
 ```
 
-Com servidor, troque `carteira.entregar` por uma função que manda o token e só devolve `true` quando a resposta é `entregue` ou `confirmada`:
+## Com servidor (testado em `demo/teste.gd`, contra um servidor HTTP de mentira)
 
-```gdscript
-# não executado aqui; confirme na sua versão
-func entregar_no_servidor(compra: Dictionary) -> bool:
-	var assinatura: bool = loja.produtos[compra.product_ids[0]] == Loja.Tipo.ASSINATURA
+Troque `carteira.entregar` pelo `entregar` de [demo/servidor.gd](../demo/servidor.gd), com o nó na árvore. As rotas estão em [servidor.md](servidor.md):
+
+```gdscript demo/servidor.gd#servidor
+extends Node
+## entregar() do jogo com servidor: manda a chave da compra, e só aceita quando ele diz que gravou.
+
+const Loja := preload("loja.gd")
+
+var endereco := "" # "https://jogo.exemplo"
+var sessao := ""
+var assinaturas: Array[String] = [] # os ids que são assinatura: a chave deles é outra
+
+func entregar(compra: Dictionary) -> int:
 	var http := HTTPRequest.new()
 	http.timeout = 15.0
 	add_child(http)
-	http.request(SERVIDOR + "/compras", ["Content-Type: application/json", "Authorization: Bearer " + sessao],
-		HTTPClient.METHOD_POST, JSON.stringify({"chave": ("google_assinatura:" if assinatura else "google:") + compra.purchase_token}))
-	var r: Array = await http.request_completed
+	var chave: String = ("google_assinatura:" if compra.product_ids[0] in assinaturas else "google:") + compra.purchase_token
+	var json := JSON.new()
+	if http.request(endereco + "/compras", ["Content-Type: application/json", "Authorization: Bearer " + sessao], HTTPClient.METHOD_POST, JSON.stringify({"chave": chave})) == OK:
+		var r: Array = await http.request_completed
+		if r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 200:
+			json.parse(r[3].get_string_from_utf8()) # página de erro do provedor não é JSON: data fica null
 	http.queue_free()
-	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200:
-		return false # a compra continua na loja, e volta na próxima consulta
-	return JSON.parse_string(r[3].get_string_from_utf8()).estado in ["entregue", "confirmada"]
+	if not json.data is Dictionary:
+		return Loja.Entrega.FALHOU # a compra continua na loja, e volta na próxima consulta
+	if json.data.get("minha") == false:
+		return Loja.Entrega.DE_OUTRA_CONTA
+	return Loja.Entrega.ENTREGUE if json.data.get("estado") in ["entregue", "confirmada"] else Loja.Entrega.FALHOU
 ```
+
+A conta que vai no terceiro argumento de `iniciar` é o UUID do jogo, o mesmo que o servidor tem na sessão. Compra de outra conta (`minha: false`) não vira item aqui: a loja explica na tela e não insiste.
 
 ## No iPhone
 
@@ -286,6 +332,7 @@ A regra é a mesma, e só mudam os nomes (lidos no código do plugin, não execu
 | `purchase_token` | `str(transaction.transaction_id)`; no servidor, `"apple:" + id` |
 | `consume_purchase()` e `acknowledge_purchase()` | `transaction.finish()`, só depois de `entregar()` devolver `true` |
 | compra pendente | `purchase_completed` com `PURCHASE_PENDING`; a transação chega depois |
+| compra que sumiu da consulta, por reembolso | `transaction_updated` com `transaction.revocation_date > 0`. **Olhe isso antes de tudo:** não chame `entregar()`, tire o permanente e termine com `finish()`. Sem essa linha, a compra devolvida é entregue outra vez |
 | `set_obfuscated_account_id()` | a opção `StoreProductPurchaseOption.app_account_token(uuid)` na compra: precisa ser um UUID |
 | nada | botão **Restaurar compras**, com `restore_purchases()`: pede a senha, então só no toque |
 
@@ -297,7 +344,8 @@ A regra é a mesma, e só mudam os nomes (lidos no código do plugin, não execu
 2. Compre com o cartão lento que aprova. Feche o jogo, espere uns minutos e abra.
 3. Compre com o cartão lento que recusa: o botão volta, e nada foi creditado.
 4. Modo avião, com "sem anúncios" já comprado: o jogo abre sem anúncio.
-5. Compre o mesmo consumível duas vezes seguidas. Se a segunda diz "você já tem este item", o consumo não está acontecendo.
+5. No iPhone, com o arquivo `.storekit`, devolva o permanente pelo gerenciador de transações do Xcode: o item sai, e não volta ao abrir o jogo de novo.
+6. Compre o mesmo consumível duas vezes seguidas. Se a segunda diz "você já tem este item", o consumo não está acontecendo.
 
 ## Só no Godot
 

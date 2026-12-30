@@ -33,7 +33,8 @@ export class LivroDeCompras {
     c.conta ??= vista.conta ?? velha?.conta ?? sessao; // a conta gravada na compra manda; a sessão só serve quando a loja não sabe
 
     const quantos = {}; for (const i of vista.itens) quantos[i.produto] = (quantos[i.produto] ?? 0) + i.quantidade; // o mesmo produto pode vir em duas linhas
-    const regras = Object.keys(quantos).map((p) => this.catalogo[p]), paga = vista.situacao === 'paga';
+    const regra = (p) => c.itens[p] ?? this.catalogo[p]; // o que esta compra já anotou vale, mesmo que o produto tenha saído do catálogo
+    const regras = Object.keys(quantos).map(regra), paga = vista.situacao === 'paga';
     c.consumir = regras.some((r) => r?.tipo === 'consumivel');
     c.confirmada ||= (c.consumir ? vista.consumida : vista.reconhecida) === true;
     if (paga && regras.includes(undefined)) c.estado = 'desconhecida'; // produto novo na loja e velho no servidor: não entregue nem confirme
@@ -41,13 +42,16 @@ export class LivroDeCompras {
     else if (paga && c.teste && !this.aceitaTeste(c.conta)) c.estado = 'recusada';
     else {
       for (const [produto, quantidade] of Object.entries(quantos)) {
-        const regra = this.catalogo[produto]; if (!regra) continue;
-        const item = (c.itens[produto] ??= { entregue: 0, da: regra.da ?? {} }); // guarda o que valia no dia: o reembolso tira o mesmo tanto
-        const devido = paga && regra.tipo !== 'assinatura' ? quantidade : 0, falta = devido - item.entregue;
-        if (falta) for (const [moeda, n] of Object.entries(item.da)) await t.lancar({ conta: c.conta, moeda, quanto: n * falta, token, em: this.agora() });
+        const r = regra(produto); if (!r) continue;
+        const item = (c.itens[produto] ??= { tipo: r.tipo, entregue: 0, da: r.da ?? {} }); // guarda o que valia no dia: o reembolso tira o mesmo tanto
+        const devido = paga && item.tipo !== 'assinatura' ? quantidade : 0; // com fração quando a Apple devolve só uma parte do dinheiro
+        for (const [moeda, n] of Object.entries(item.da)) {
+          const quanto = Math.round(n * devido) - Math.round(n * item.entregue);
+          if (quanto) await t.lancar({ conta: c.conta, moeda, quanto, token, em: this.agora() });
+        }
         item.entregue = devido;
       }
-      if (velha) await t.gravar({ ...velha, substituida: true, ate: 0 });
+      if (velha && paga) await t.gravar({ ...velha, substituida: true, ate: 0 }); // troca de plano ainda não paga deixa a velha valendo
       c.ate = paga && !c.substituida ? vista.ate ?? 0 : 0;
       c.estado = vista.situacao === 'pendente' ? 'pendente' : !paga ? 'desfeita' : c.confirmada ? 'confirmada' : 'entregue';
     }
@@ -66,7 +70,9 @@ export class LivroDeCompras {
   }
 
   /** Aviso da loja: só diz qual compra consultar. Responda 200 depois que isto terminar; com erro, responda 500 e a loja repete. */
-  async aviso({ id, token }) {
+  async aviso(aviso) {
+    if (!aviso) return 'ignorado';                  // avisoDaGoogle e avisoDaApple devolvem null no aviso que não é de compra
+    const { id, token } = aviso;
     if (await this.banco.transacao((t) => t.avisoVisto(id))) return 'repetido';
     await this.processar(token);
     await this.banco.transacao((t) => t.marcarAviso(id, this.agora())); // marcar antes perderia a compra se o servidor caísse no meio
@@ -84,12 +90,14 @@ export class LivroDeCompras {
 
   async saldo(conta, moeda) { return this.banco.transacao((t) => t.saldo(conta, moeda)); }
 
-  /** pedido é um id criado no toque do botão: repetir o mesmo pedido não gasta duas vezes. */
-  async gastar(conta, moeda, quanto, pedido) {
+  /** pedido é um id criado no toque do botão: repetir o mesmo pedido não gasta nem entrega duas vezes. ganha: { espada: 1 }, gravado junto e lido com saldo(conta, 'espada'). */
+  async gastar(conta, moeda, quanto, pedido, ganha = {}) {
+    const id = `gasto:${conta}:${pedido}`;           // o pedido vem do aparelho: não pode esbarrar no de outra conta nem no de um prêmio
     return this.banco.transacao(async (t) => {
-      if (await t.pedidoFeito(pedido)) return true;
+      const feito = await t.pedido(id); if (feito) return feito.conta === conta && feito.moeda === moeda && feito.quanto === -quanto; // o id de uma compra barata não paga a cara
       if (!(quanto > 0) || (await t.saldo(conta, moeda)) < quanto) return false; // saldo negativo de reembolso também cai aqui
-      await t.lancar({ conta, moeda, quanto: -quanto, pedido, em: this.agora() });
+      await t.lancar({ conta, moeda, quanto: -quanto, pedido: id, em: this.agora() });
+      for (const [item, n] of Object.entries(ganha)) await t.lancar({ conta, moeda: item, quanto: n, em: this.agora() });
       return true;
     });
   }
@@ -97,7 +105,7 @@ export class LivroDeCompras {
   /** Prêmio de anúncio ou código de brinde. pedido é o id que veio de fora (o transaction_id do anúncio, o código): vale uma vez. */
   async premiar(conta, moeda, quanto, pedido) {
     return this.banco.transacao(async (t) => {
-      if (!(await t.pedidoFeito(pedido))) await t.lancar({ conta, moeda, quanto, pedido, em: this.agora() });
+      const id = `premio:${pedido}`; if (!(await t.pedido(id))) await t.lancar({ conta, moeda, quanto, pedido: id, em: this.agora() });
     });
   }
 
@@ -122,7 +130,7 @@ export class BancoNaMemoria {
         abertas: (agora) => todas().filter((c) => (POR_FAZER.includes(c.estado) && c.desde > agora - 60 * DIA) || (c.ate > 0 && c.ate < agora && c.ate > agora - 60 * DIA)).map((c) => c.token), // depois de 60 dias, desiste de perguntar
         semConfirmar: (ate) => todas().filter((c) => SEM_CONFIRMAR.includes(c.estado) && c.confirmarAte && c.confirmarAte < ate).map((c) => c.token),
         daConta: (conta) => todas().filter((c) => c.conta === conta), saldo: (conta, moeda) => d.linhas.reduce((s, l) => s + (l.conta === conta && l.moeda === moeda ? l.quanto : 0), 0),
-        pedidoFeito: (id) => d.linhas.some((l) => l.pedido === id), avisoVisto: (id) => d.avisos.has(id), marcarAviso: (id) => { d.avisos.add(id); },
+        pedido: (id) => d.linhas.find((l) => l.pedido === id) ?? null, avisoVisto: (id) => d.avisos.has(id), marcarAviso: (id) => { d.avisos.add(id); },
       });
       this.dados = d;                               // erro no meio não chega aqui, e a cópia é jogada fora
       return saida;
@@ -132,9 +140,11 @@ export class BancoNaMemoria {
   }
 }
 
-/** Todas as provas, contra o banco que criar() devolver. Devolve { compras, erros }. banco-sqlite.mjs roda as mesmas. */
+/** Todas as provas, contra os bancos que criar() devolver: um vazio a cada chamada. Devolve { compras, erros }. banco-sqlite.mjs roda as mesmas. */
 export async function provar(criar, rodadas = 60) {
   const { LojaFalsa, sorteio } = await import('./loja-falsa.mjs');
+  await criar().transacao((t) => t.marcarAviso('de outra prova', 0));
+  if (await criar().transacao((t) => t.avisoVisto('de outra prova'))) return { compras: 0, erros: ['criar() precisa devolver um banco vazio a cada chamada: os dados de uma prova apareceram na outra'] };
   const catalogo = { gemas_100: { tipo: 'consumivel', da: { gemas: 100 } }, sem_anuncio: { tipo: 'permanente' }, vip: { tipo: 'assinatura' }, vip_ano: { tipo: 'assinatura' } };
   const montar = (op) => {
     const loja = new LojaFalsa(op), banco = criar(), gravar = banco.transacao.bind(banco), queda = { em: 0 }; // queda.em = 2: o servidor morre no fim da segunda transação a partir de agora
@@ -187,6 +197,26 @@ export async function provar(criar, rodadas = 60) {
     loja.devolver(token); await livro.revisar(); await livro.revisar(); ver((await gemas()) === -250, `reembolso total sem aviso: ${await gemas()}`);
     loja.desfazerDevolucao(token); await livro.processar(token); ver((await gemas()) === 50, 'reembolso desfeito pela loja não devolveu as gemas');
   }
+  { // o pedido de gasto nasce no aparelho: quem altera o jogo repete o id que quiser
+    const { livro } = montar(); await livro.premiar('ana', 'gemas', 100, 'brinde:1'); await livro.gastar('ana', 'gemas', 1, 'p1');
+    ver(!(await livro.gastar('ana', 'gemas', 900, 'p1')) && !(await livro.gastar('bia', 'gemas', 1, 'p1')) && (await livro.saldo('ana', 'gemas')) === 99, 'o pedido de uma compra barata pagou a cara, ou a de outra conta');
+    await livro.gastar('ana', 'gemas', 1, 'admob:1'); await livro.premiar('ana', 'gemas', 5, 'admob:1'); ver((await livro.saldo('ana', 'gemas')) === 103, 'um gasto com o id do anúncio travou o prêmio');
+    for (let i = 0; i < 2; i++) await livro.gastar('ana', 'gemas', 3, 'p2', { espada: 1 }); await livro.gastar('ana', 'gemas', 900, 'p4', { espada: 1 });
+    ver((await livro.saldo('ana', 'espada')) === 1 && (await livro.saldo('ana', 'gemas')) === 100, 'o pedido repetido, ou sem saldo, entregou outro item');
+  }
+  { // o produto saiu do catálogo depois de vendido
+    const { loja, livro } = montar(), dela = ['gemas_100', 'sem_anuncio', 'vip'].map((produto) => loja.comprar({ produto, conta: 'ana', ate: produto === 'vip' ? 30 * DIA : null }));
+    for (const x of dela) await livro.processar(x); livro.catalogo = {}; loja.passar(DIA); const estados = []; for (const x of dela) estados.push((await livro.processar(x)).estado); loja.passar(DIA * 2.5);
+    ver(estados.every((e) => e === 'confirmada') && !(await livro.revisar()).emRisco.length && (await livro.tem('ana', 'vip')), `a compra já entregue de um produto que saiu do catálogo virou problema: ${estados}`);
+    loja.devolver(dela[0]); loja.devolver(dela[1]); await livro.revisar(); loja.passar(30 * DIA); await livro.revisar();
+    ver((await livro.saldo('ana', 'gemas')) === 0 && !(await livro.tem('ana', 'sem_anuncio')) && !(await livro.tem('ana', 'vip')), 'o reembolso de um produto que saiu do catálogo não tirou nada');
+  }
+  { // o reembolso chega enquanto a loja recebe a confirmação, e a revisão conta o que falhou
+    const { loja, livro } = montar(), token = loja.comprar({ produto: 'gemas_100', conta: 'ana' }), confirmar = loja.confirmar.bind(loja);
+    loja.confirmar = async (...a) => { await confirmar(...a); loja.devolver(token); await livro.processar(token); }; ver((await livro.processar(token)).estado === 'desfeita', 'a confirmação atrasada escondeu o reembolso');
+    loja.falhar('consultar'); ver((await livro.revisar()).falhas.some((f) => f.startsWith(token)), 'a revisão escondeu a compra que não conseguiu consultar');
+    ver((await livro.aviso(null)) === 'ignorado', 'aviso que não é de compra derrubou o servidor');
+  }
   { // resposta velha que chega depois da nova
     const { loja, livro } = montar(), token = loja.comprar({ produto: 'gemas_100', conta: 'ana' }), consultar = loja.consultar.bind(loja); let soltar, chegou; const naLoja = new Promise((s) => { chegou = s; });
     loja.consultar = async (x) => { const r = await consultar(x); chegou(); await new Promise((s) => { soltar = s; }); return r; };
@@ -213,6 +243,9 @@ export async function provar(criar, rodadas = 60) {
     const ano = loja.comprar({ produto: 'vip_ano', conta: null, ate: 400 * DIA, substitui: mes }); await livro.processar(ano); await livro.processar(mes);
     ver((await livro.tem('ana', 'vip_ano')) && !(await livro.tem('ana', 'vip')), 'trocou de plano e ficou com os dois, ou perdeu o dono');
     loja.devolver(ano); await livro.processar(ano); ver(!(await livro.tem('ana', 'vip_ano')), 'assinatura devolvida continuou valendo');
+    const velha = loja.comprar({ produto: 'vip', conta: 'bia', ate: 90 * DIA }), nova = loja.comprar({ produto: 'vip_ano', conta: 'bia', ate: 400 * DIA, substitui: velha, pendente: true }); await livro.processar(velha); await livro.processar(nova);
+    ver((await livro.tem('bia', 'vip')) && !(await livro.tem('bia', 'vip_ano')), 'a troca de plano que ainda não foi paga cortou a assinatura velha');
+    loja.cancelar(nova); await livro.processar(nova); await livro.processar(velha); ver(await livro.tem('bia', 'vip'), 'a troca de plano que venceu sem pagar cortou a assinatura velha');
   }
 
   // Caos: a loja perde respostas, repete, embaralha e some com avisos, e o servidor cai. No fim, o livro bate com a loja, conta por conta.
@@ -245,7 +278,8 @@ export async function provar(criar, rodadas = 60) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.includes('--teste')) {
-    const { compras, erros } = await provar(() => new BancoNaMemoria());
+    const { compras, erros } = await provar(() => new BancoNaMemoria()), unico = new BancoNaMemoria();
+    if (!(await provar(() => unico, 0)).erros[0]?.startsWith('criar()')) erros.push('banco que não volta vazio precisa de um aviso claro');
     if (erros.length) { console.error(erros.map((e) => `FALHOU ${e}`).join('\n')); process.exit(1); }
     console.log(`OK: entrega única, reembolso, resposta perdida, prazo e assinatura; ${compras} compras em 60 rodadas de caos batem com a loja`);
   } else console.log('Módulo do servidor: import { LivroDeCompras } from "./compras.mjs". Com --teste, enfrenta a loja de mentira de loja-falsa.mjs.');

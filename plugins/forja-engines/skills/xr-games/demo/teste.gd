@@ -77,6 +77,7 @@ func rodar() -> void:
 	var mao: XRController3D = Mao.new()
 	mao.tracker = &"right_hand"
 	mao.pose = &"grip"
+	mao.process_mode = Node.PROCESS_MODE_ALWAYS  # como o texto manda: no jogo pausado, a mão continua
 	corpo.add_child(mao)
 	root.add_child(corpo)
 	aparelho.por_cabeca(Transform3D(Basis.IDENTITY, Vector3(0.6, 1.6, -0.4)))
@@ -251,6 +252,26 @@ func rodar() -> void:
 			aparelho.apertar(&"right_hand", &"grip", 0.9)
 	await create_timer(1.0).timeout
 	conferir(mao.presa == null and b.linear_velocity.length() < 1e-3, "a mão que não volta larga o objeto parado", "%s, %s" % [mao.presa, b.linear_velocity])
+
+	# Some por 0,07 s no meio do lance e volta adiante, já aberta: o salto da pose não vira velocidade.
+	aparelho.por_mao(&"right_hand", Transform3D(Basis.IDENTITY, Vector3(0, 1.2, -0.3)))
+	b.global_position = mao.global_position
+	for i in 3:
+		await physics_frame
+	aparelho.apertar(&"right_hand", &"grip", 0.9)
+	await quadros(2)
+	var passou := 0.0
+	while passou < 0.26:
+		passou += root.get_process_delta_time()
+		if passou < 0.2:
+			aparelho.por_mao(&"right_hand", Transform3D(Basis.IDENTITY, Vector3(0, 1.2, -0.3 - 3.0 * passou)))
+		else:
+			aparelho.sumir(&"right_hand")
+		await process_frame
+	aparelho.apertar(&"right_hand", &"grip", 0.0)
+	aparelho.por_mao(&"right_hand", Transform3D(Basis.IDENTITY, Vector3(0, 1.2, -0.3 - 3.0 * passou)))
+	await quadros(2)
+	conferir(absf(b.linear_velocity.length() - 3.0) < 0.6, "o salto de quem some e volta não vira velocidade", str(b.linear_velocity))
 
 	# O dedo abre 70 ms depois do pico, e a memória ainda acha o pico.
 	var m := Memoria.new()

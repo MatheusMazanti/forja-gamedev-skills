@@ -15,6 +15,9 @@ var perder: Array[String] = []
 var chamadas: Array[String] = []
 var pendente := false
 var resposta := 0
+var quantidade := 1
+var atraso := 0.0 # s que a resposta da consulta leva para voltar
+var consultas := 0
 var consultados := {}
 
 func _init(conta_da_google: Dictionary) -> void:
@@ -38,10 +41,14 @@ func query_product_details(lista: PackedStringArray, tipo: int) -> void:
 	query_product_details_response.emit.call_deferred({"response_code": 0, "product_details": saida})
 
 func query_purchases(tipo: int, _suspensas := false) -> void:
+	consultas += 1
 	if _perde("consultar"):
 		query_purchases_response.emit.call_deferred({"response_code": 12, "debug_message": "sem rede"})
 		return
-	query_purchases_response.emit.call_deferred({"response_code": 0, "purchases": nuvem.values().filter(func(c: Dictionary) -> bool: return c.tipo == tipo).map(func(c: Dictionary) -> Dictionary: return c.duplicate())})
+	var lista := {"response_code": 0, "purchases": nuvem.values().filter(func(c: Dictionary) -> bool: return c.tipo == tipo).map(func(c: Dictionary) -> Dictionary: return c.duplicate())}
+	if atraso > 0.0:
+		await get_tree().create_timer(atraso).timeout # a lista é a de quando a loja recebeu o pedido
+	query_purchases_response.emit.call_deferred(lista)
 
 func purchase(produto: String, _opcao := "", _oferta := "", _personalizada := false) -> Dictionary:
 	return _abrir(produto, 0)
@@ -58,7 +65,7 @@ func _abrir(produto: String, tipo: int) -> Dictionary:
 		on_purchase_updated.emit.call_deferred({"response_code": resposta})
 	else:
 		var token := "tk%d" % randi()
-		nuvem[token] = {"purchase_token": token, "product_ids": [produto], "purchase_state": 2 if pendente else 1, "is_acknowledged": false, "quantity": 1, "tipo": tipo}
+		nuvem[token] = {"purchase_token": token, "product_ids": [produto], "purchase_state": 2 if pendente else 1, "is_acknowledged": false, "quantity": quantidade, "tipo": tipo}
 		on_purchase_updated.emit.call_deferred({"response_code": 0, "purchases": [nuvem[token].duplicate()]})
 	return {"response_code": 0}
 
@@ -67,8 +74,8 @@ func consume_purchase(token: String) -> void:
 	if _perde("consumir"):
 		consume_purchase_response.emit.call_deferred({"response_code": 12, "token": token})
 		return
-	nuvem.erase(token)
-	consume_purchase_response.emit.call_deferred({"response_code": 0, "token": token})
+	var tinha := nuvem.erase(token)
+	consume_purchase_response.emit.call_deferred({"response_code": 0 if tinha else 8, "token": token}) # 8: o servidor já consumiu
 
 func acknowledge_purchase(token: String) -> void:
 	chamadas.append("reconhecer")

@@ -113,6 +113,7 @@ func soltar() -> void:
 
 
 ## linear_velocity é a do centro de massa. Em uma espada, ele anda bem mais do que o cabo.
+## RigidBody3D.center_of_mass e body_get_param respondem zero no Jolt, o motor de física dos projetos novos.
 func _centro() -> Vector3:
-	return PhysicsServer3D.body_get_param(presa.get_rid(), PhysicsServer3D.BODY_PARAM_CENTER_OF_MASS)
+	return PhysicsServer3D.body_get_direct_state(presa.get_rid()).center_of_mass_local
 # fim: mao

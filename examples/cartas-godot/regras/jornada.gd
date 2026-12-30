@@ -35,6 +35,7 @@ func acabou_a_luta() -> void:
 		e.fase = "vitoria"
 	else:
 		e.fase = "premio"
+		e.vida = mini(Peleja.dados.zefa.vida, e.vida + Peleja.dados.zefa.aplauso) # a plateia anima quem ganhou
 		e.ofertas = Peleja.RIMAS.map(func(r): return Peleja.dados.premios[r][Peleja.sortear(e) % Peleja.dados.premios[r].size()])
 
 func pegar(carta: String) -> void:

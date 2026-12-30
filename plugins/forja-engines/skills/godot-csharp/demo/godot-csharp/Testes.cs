@@ -51,8 +51,10 @@ public partial class Testes : SceneTree
         var placar = new Placar { Nave = nave };
         Root.AddChild(placar);
 
+        nave.Velocity = new Vector2(50f, 0f); // empurrão de lado, que a nave tem de ignorar
         Input.ActionPress("acelerar");
         await Quadros(60);
+        Confere($"1 s acelerando levou a nave a {nave.Position}", nave.Position.DistanceTo(new Vector2(0f, -203f)) < 10f); // soma de 60 passos de velocidade crescente
         Confere($"1 s acelerando deu velocidade {nave.Velocity.Y}", Mathf.IsEqualApprox(nave.Velocity.Y, -400f, 10f));
         Confere($"o placar mostra {placar.Mostrado}", Mathf.IsEqualApprox(placar.Mostrado, 1f, 0.05f));
         Confere("a chama não acendeu", chama.Visible);
@@ -73,6 +75,12 @@ public partial class Testes : SceneTree
         medidor.Zerar();
         await ToSignal(CreateTimer(1.0), SceneTreeTimer.SignalName.Timeout); // um await só, para o teste não sujar a conta
         Confere($"a nave aloca {medidor.Media:F0} bytes por quadro, com pior quadro de {medidor.Pior}", medidor.Media is > 30 and <= 80);
+        Confere($"o pior quadro ({medidor.Pior}) ficou abaixo da média", medidor.Pior >= medidor.Media);
+        GC.Collect();
+        Confere($"o medidor não viu a coleta: {medidor.Coletas} em {medidor.Pausa}", medidor.Coletas > 0 && medidor.Pausa > TimeSpan.Zero);
+        medidor.Zerar();
+        Confere("Zerar não zerou o medidor", medidor.Pior == 0 && medidor.Media == 0 && medidor.Coletas == 0 && medidor.Pausa == TimeSpan.Zero);
+        medidor.Free();
         Input.ActionRelease("acelerar");
 
         // As duas linguagens juntas.
@@ -97,6 +105,9 @@ public partial class Testes : SceneTree
         _ = bomba.PelaEngine();
         await ToSignal(CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
         Confere("a bomba explodiu com o jogo pausado", Bomba.Explosoes == 0);
+        await bomba.PeloDotNet();
+        Confere($"o relógio do .NET deu {Bomba.Explosoes} explosão(ões) na pausa, em vez de 1", Bomba.Explosoes == 1);
+        Bomba.Explosoes = 0;
         Paused = false;
         await ToSignal(CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
         Confere("a bomba não explodiu depois da pausa", Bomba.Explosoes == 1);

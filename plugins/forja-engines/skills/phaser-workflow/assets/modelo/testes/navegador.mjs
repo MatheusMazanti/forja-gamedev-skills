@@ -24,7 +24,7 @@ const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 
   await pronto(p); await parar(p);
   certo(await ler(() => __jogo.game.renderer.type) === 2, 'o jogo usa WebGL, e não o Canvas');
   certo(await ler(() => __jogo.game.sound.locked), 'antes do primeiro toque, o som está preso');
-  const antes = await ler(() => __jogo.estado());
+  const antes = await ler(() => __jogo.estado()), sobras = await ler(() => __jogo.sobras());
   await p.keyboard.down('KeyD'); await andar(1000);
   const depois = await ler(() => __jogo.estado());
   certo(Math.abs(depois.x - antes.x - 90) < 4, `em 1 s com D, o herói anda 90 px (andou ${(depois.x - antes.x).toFixed(1)})`);
@@ -47,10 +47,9 @@ const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 
   await andar(1000);
 
   // A troca de cena não pode deixar nada para trás, nem desligar o ouvinte dos outros.
-  for (let i = 0; i < 100 && await ler(() => __jogo.game.sound.sounds.length); i++) await andar(50); // o som da moeda acaba no tempo real, que não é o do teste
-  const antes10 = await ler(() => __jogo.sobras());
   for (let i = 0; i < 10; i++) { await ler(() => { __jogo.cena('Jogo').scene.restart(); }); await andar(100); } // com chaves: sem elas, o evaluate devolve o jogo inteiro, e copiar isso leva segundos
-  const mudou = Object.entries(await ler(() => __jogo.sobras())).filter(([nome, n]) => n !== antes10[nome]).map(([nome, n]) => `${nome} foi de ${antes10[nome]} para ${n}`);
+  for (let i = 0; i < 100 && await ler(() => __jogo.game.sound.sounds.length); i++) await andar(50); // o som da moeda acaba no tempo real, que não é o do teste
+  const mudou = Object.entries(await ler(() => __jogo.sobras())).filter(([nome, n]) => n !== sobras[nome]).map(([nome, n]) => `${nome} foi de ${sobras[nome]} para ${n}`);
   certo(!mudou.length, `reiniciar a cena 10 vezes não deixa ouvinte, imagem nem som, e não tira o de ninguém ${mudou.join(', ')}`);
   certo(await ler(() => __jogo.game.scene.isActive('Hud')), 'o HUD volta depois do restart');
 

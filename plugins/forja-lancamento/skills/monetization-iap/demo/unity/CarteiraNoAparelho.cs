@@ -24,15 +24,15 @@ public sealed class CarteiraNoAparelho : ICarteira
         Dados = dados; this.gemasPorProduto = gemasPorProduto; this.gravar = gravar;
     }
 
-    public Task<bool> Creditar(string transacao, string produto, int quantidade)
+    public Task<Entrega> Creditar(string transacao, string produto, int quantidade)
     {
-        if (Dados.transacoes.Contains(transacao)) return Task.FromResult(true); // já creditada: faltou só confirmar na loja
+        if (Dados.transacoes.Contains(transacao)) return Task.FromResult(Entrega.Entregue); // já creditada: faltou só confirmar na loja
         var novo = new DadosDaCarteira { gemas = Dados.gemas, transacoes = new List<string>(Dados.transacoes) { transacao }, permanentes = new List<string>(Dados.permanentes) };
         if (gemasPorProduto.TryGetValue(produto, out var gemas)) novo.gemas += gemas * quantidade;
         else if (!novo.permanentes.Contains(produto)) novo.permanentes.Add(produto);
-        if (!gravar(novo) || !gravar(novo)) return Task.FromResult(false); // duas vezes: a cópia de segurança também precisa conhecer a compra
+        if (!gravar(novo) || !gravar(novo)) return Task.FromResult(Entrega.Falhou); // duas vezes: a cópia de segurança também precisa conhecer a compra
         Dados = novo;
-        return Task.FromResult(true);
+        return Task.FromResult(Entrega.Entregue);
     }
 
     /// Reembolso de um permanente. O id da compra fica: se ela aparecer de novo, não credita.

@@ -11,7 +11,8 @@ O XRI já faz locomoção, pegar, raio e vinheta. O seu trabalho é ligar, troca
 3. No XRI, importe os *Samples*: **Starter Assets** (o prefab **XR Origin (XR Rig)** e as ações) e **XR Interaction Simulator**.
 4. Troque a câmera da cena pelo **XR Origin (XR Rig)**. *Tracking Origin Mode* em **Floor**: o prefab vem em *Not Specified*, e em *Device* a altura é um número fixo (1,36 m), e não a da pessoa.
 5. O prefab não traz a vinheta: ponha o **TunnelingVignette**, dos Starter Assets, como filho da *Main Camera*, e acrescente à lista dele cada *provider* que move ou gira.
-6. *Render Mode* em **Single Pass Instanced / Multi-view**, ou a cena inteira é desenhada duas vezes. Shader seu precisa das macros `UNITY_VERTEX_INPUT_INSTANCE_ID` e `UNITY_VERTEX_OUTPUT_STEREO`: sem elas, aparece em um olho só.
+6. **O teleporte do rig só pousa onde você deixar.** Ponha **Teleportation Area** no chão, um objeto com `Collider` (*GameObject > XR > Teleportation Area* cria um), ou **Teleportation Anchor** em um ponto fixo. Nos dois, *Interaction Layer Mask* em **Teleport**, a camada 31, que o *Project Validation* cria: é a única que o *Teleport Interactor* do rig enxerga, e o componente nasce em *Default*. Sem isso, o arco aparece e soltar não faz nada.
+7. *Render Mode* em **Single Pass Instanced / Multi-view**, ou a cena inteira é desenhada duas vezes. Shader seu precisa das macros `UNITY_VERTEX_INPUT_INSTANCE_ID` e `UNITY_VERTEX_OUTPUT_STEREO`: sem elas, aparece em um olho só.
 
 ## Troque os valores de fábrica
 
@@ -189,6 +190,8 @@ No Canvas: *Render Mode* em **World Space** e **Tracked Device Graphic Raycaster
 
 ## Conforto
 
+No rig, cada mão tem um **Controller Input Action Manager**, e é ele que liga e desliga as ações do analógico. De fábrica, a mão esquerda vem com *Smooth Motion Enabled*: anda contínuo e não teleporta. A direita teleporta e gira em passos. Ligar o `ContinuousTurnProvider` sem mudar *Smooth Turn Enabled* deixa a pessoa sem giro nenhum. O `ConfortoXR` mexe nesse componente. Se o seu código tem `.asmdef`, acrescente a referência a `Unity.XR.Interaction.Toolkit.Samples.StarterAssets`.
+
 ```csharp demo/unity/ConfortoXR.cs#conforto
 using System.Collections;
 using System.Collections.Generic;
@@ -196,18 +199,19 @@ using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
-using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
+using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
-/// As opções de conforto do menu, com o mais confortável como padrão. Fica no XR Origin.
+/// As opções de conforto do menu, com o mais confortável como padrão. Fica no XR Origin (XR Rig).
 public sealed class ConfortoXR : MonoBehaviour
 {
     [SerializeField] XROrigin origem;
+    [SerializeField] ControllerInputActionManager maoEsquerda, maoDireita; // no Left Controller e no Right Controller
     [SerializeField] SnapTurnProvider giroEmPassos;
-    [SerializeField] ContinuousTurnProvider giroContinuo;
-    [SerializeField] ContinuousMoveProvider andar;       // o teleporte fica sempre ligado
     [SerializeField] TunnelingVignetteController vinheta;
     [SerializeField] float alturaDoJogo = 1.65f;         // m dos olhos
+
+    void Awake() => Aplicar(false, false, true, 30f); // de fábrica, o analógico esquerdo do rig já anda contínuo
 
     /// O passo da física segue o aparelho. A 50 Hz, que é o padrão, o que a mão empurra treme em um aparelho de 72 ou 90.
     IEnumerator Start()
@@ -224,12 +228,14 @@ public sealed class ConfortoXR : MonoBehaviour
         else Debug.LogWarning("Nenhum headset em 5 s: o jogo segue na tela comum.");
     }
 
+    /// Quem escolhe as ações de cada analógico é o ControllerInputActionManager. Desligar o provider de um giro não liga a ação do outro.
+    /// Com o andar contínuo, o analógico esquerdo só anda: o direito gira e teleporta.
     public void Aplicar(bool girarContinuo, bool andarContinuo, bool comVinheta, float grausPorPasso)
     {
-        giroEmPassos.enabled = !girarContinuo;
-        giroContinuo.enabled = girarContinuo;
+        maoEsquerda.smoothMotionEnabled = andarContinuo;
+        maoDireita.smoothMotionEnabled = false;
+        maoEsquerda.smoothTurnEnabled = maoDireita.smoothTurnEnabled = girarContinuo;
         giroEmPassos.turnAmount = grausPorPasso;
-        andar.enabled = andarContinuo;
         vinheta.gameObject.SetActive(comVinheta);
     }
 
@@ -257,6 +263,7 @@ Com o AR Foundation, o **XR Origin** ganha `ARPlaneManager`, `ARRaycastManager` 
 ## Conferir no editor
 
 - *Project Settings > XR Plug-in Management > XR Interaction Toolkit*: ligue **Use XR Interaction Simulator in scenes**. No Play, Tab troca entre andar e mexer nos aparelhos, `[` e `]` escolhem o controle, e a mesma tecla duas vezes troca controle por mão.
+- No simulador, teleporte com as duas mãos. Depois ligue as opções do menu, uma por vez: com giro contínuo, o analógico direito gira sem passos; com andar contínuo, o esquerdo anda, e o direito ainda teleporta.
 - Largue com a mão parada: o objeto cai reto. Teleporte segurando e solte na hora: ele não sai voando.
 - `Time.fixedDeltaTime` mostra 0,0139 em um aparelho de 72 Hz, e 0,0111 em um de 90.
 - Abra o painel olhando para o chão: ele aparece na altura dos olhos, 26 cm abaixo, a 1,5 m.

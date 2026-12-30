@@ -29,10 +29,10 @@ Em um headset, a câmera é a cabeça da pessoa. Quem a move por código dá enj
 3. **Monte o corpo:** um nó com a câmera e as duas mãos dentro. Teleporte, giro e elevador mexem nesse nó. A câmera é escrita pelo aparelho a cada quadro.
 4. **Troque o que mexia na câmera** (a tabela abaixo). É aqui que um jogo de tela portado enjoa.
 5. **Locomoção com o mais confortável como padrão,** e opções no menu, que ficam salvas. Gire o corpo em volta da **cabeça**: em volta da origem, quem andou pela sala é arrastado para o lado. Andar contínuo tem velocidade cheia ou zero, sem rampa.
-6. **Mãos.** O botão lateral pega, o gatilho usa. Destaque o que seria pego antes do aperto, com um toque de vibração. De longe, um raio, e o objeto vem até a mão. O aperto fecha em um valor e abre em outro, ou a mola do gatilho larga o objeto. Se as câmeras perdem a mão, guarde o que ela segurava.
-7. **Arremesso: o trecho mais rápido dos últimos 0,12 s.** Quando o dedo abre, a mão já está freando, e o último quadro sai fraco. Meça o centro de massa do objeto, no espaço do corpo: assim o teleporte não vira velocidade. Some a de quem está andando.
+6. **Mãos.** O botão lateral pega, o gatilho usa. Destaque o que seria pego antes do aperto, com um toque de vibração. De longe, um raio, e o objeto vem até a mão. O aperto fecha em um valor e abre em outro, ou a mola do gatilho larga o objeto. Quando as câmeras perdem a mão ou o menu do sistema abre, o botão chega em 0, e não é a mão que abriu: guarde o que ela segurava por 2 s de jogo, e só então largue.
+7. **Arremesso: o trecho mais rápido dos últimos 0,12 s.** Quando o dedo abre, a mão já está freando, e o último quadro sai fraco. Meça o centro de massa do objeto, no espaço do corpo: assim o teleporte não vira velocidade. Some a de quem está andando. Sem ver a mão, a memória vence em 0,2 s.
 8. **Interface no mundo, em graus.** O menu abre na frente de quem olha e fica parado lá. Preso à cabeça, incomoda e tapa a vista.
-9. **Altura.** O chão vem do aparelho. Para quem senta, suba o corpo até a altura do jogo, com um botão, e refaça quando a pessoa recentrar.
+9. **Altura.** O chão vem do aparelho. Para quem senta, suba o corpo até a altura do jogo, com um botão, e refaça quando a pessoa recentrar. Some essa subida ao destino do teleporte, ou o primeiro devolve a pessoa à altura da cadeira.
 10. **Desempenho desde o primeiro dia:** são duas vistas por quadro, e o prazo é menor. Desenhe as duas em uma passada, ligue o foveated rendering, use MSAA e deixe o pós-processo para o fim, se sobrar.
 11. **Prove sem o aparelho, depois com ele.** O simulador acha o que está quebrado. Enjoo, peso e legibilidade, só dez minutos de pé, com alguém que nunca viu o jogo.
 
@@ -55,6 +55,7 @@ Em um headset, a câmera é a cabeça da pessoa. Quem a move por código dá enj
 | taxa | 72 quadros por segundo no mínimo (13,9 ms), 90 de alvo (11,1 ms) | [Android XR](https://developer.android.com/develop/xr/unity/performance/gpu-frame-budget) |
 | estável vale mais | 72 constante é melhor que 90 com quedas | [Meta](https://github.com/meta-quest/agentic-tools/blob/main/skills/hz-immersive-designer/references/comfort-guidelines.md) |
 | giro em passos | 30° (a Meta cita de 30 a 45) | Meta |
+| giro contínuo, só como opção | 60° por segundo, com vinheta | o de fábrica do XRI 3.7 da Unity |
 | vinheta | sobram 30° para cada lado; fecha em 0,2 s, abre em 0,4 | ponto de partida |
 | andar contínuo | 1,5 m/s, sem aceleração | velocidade: ponto de partida; sem rampa: Meta |
 | distância do menu | 1,2 a 1,5 m; nada que exija foco a menos de 0,5 | [Meta](https://github.com/meta-quest/agentic-tools/blob/main/skills/hz-immersive-designer/references/spatial-layout.md) (Android XR usa 1,75, e a [Apple](https://developer.apple.com/design/human-interface-guidelines/eyes), pelo menos 1) |
@@ -64,6 +65,7 @@ Em um headset, a câmera é a cabeça da pessoa. Quem a move por código dá enj
 | alvo do raio | 2,4° no mínimo, 2,8° recomendado (6,3 e 7,3 cm a 1,5 m) | [Android XR](https://developer.android.com/docs/quality-guidelines/android-xr/immersive) |
 | pegar | 10 cm da superfície; raio de 5 m e 7° | ponto de partida |
 | aperto | fecha em 0,6, abre em 0,4 | ponto de partida |
+| mão fora da vista | guarda o objeto por 2 s; o arremesso ainda vale por 0,2 | ponto de partida |
 | arremesso | memória de 0,12 s, medida em trechos de 0,04 s | medido, abaixo |
 | olhos de quem o jogo espera | 1,65 m | ponto de partida |
 | chamadas de desenho | menos de 100 no Quest, em WebXR | [Meta](https://github.com/meta-quest/agentic-tools/blob/main/skills/hz-iwsdk-webxr/references/performance-tips.md) |
@@ -108,12 +110,17 @@ As três dizem como testar sem o aparelho.
 
 ## Verifique
 
-- **Quem escreve na câmera?** Procure no projeto, e cada resultado fora do modo de tela é um defeito: `grep -rnE "camera\w*\.(position|rotation|quaternion|lookAt|transform|fov|fieldOfView|global_transform)" src Assets scripts 2>/dev/null`
+- **Quem escreve na câmera?** Rode no bash, na raiz do projeto. Linha que só lê não conta; a que escreve, fora do modo de tela, é um defeito:
+
+```bash
+grep -rniE "cam(era\w*)?(>\(\))?\.(main\.)?(position|rotat|quaternion|look_?at|transform|translat|basis|global_|fov|fieldOfView|[hv]_offset)" . --include=*.{js,mjs,ts,jsx,tsx,gd,cs} --exclude-dir={node_modules,addons,Library,dist}
+```
+
 - Com o aparelho simulado da sua engine: entrar, pegar, arremessar a 3 m/s, girar. Pegar depois de girar e teleportar três vezes é o teste que acha o espaço errado.
 - Ande 1 m pela sala, para o lado, e gire doze passos de 30°: a cabeça termina no mesmo lugar do mundo.
-- Teleporte com algo na mão e solte na hora: ele não sai voando.
+- Teleporte com algo na mão e solte na hora: ele não sai voando. Ligue o modo sentado e teleporte: os olhos continuam na altura do jogo.
 - Abra o menu olhando para o chão, e olhe para trás e de volta: ele está na altura dos olhos, no mesmo lugar.
-- Abra o menu do sistema no meio da ação: o jogo para, e volta de onde estava.
+- Abra o menu do sistema com algo na mão, sem abrir a mão: o jogo para, e volta de onde estava, com o objeto. Com o jogo já pausado, ele volta pausado.
 - No aparelho, com o medidor dele ligado: a taxa fica no alvo por 5 minutos, na cena mais cheia.
 - Dez minutos com alguém que nunca viu o jogo, em pé. Pergunte pela barriga antes de perguntar pela diversão.
 

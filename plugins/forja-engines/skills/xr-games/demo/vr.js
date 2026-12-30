@@ -106,7 +106,8 @@ export class Corpo {
   /** Sentado, a pessoa vê da altura do jogo. Chame com ela olhando para a frente. */
   sentar(sim) {
     const subida = sim ? subirSentado(this.olhos.p.y, this.alturaDoJogo) : 0;
-    this.por(this.grupo.position.clone().setY(this.grupo.position.y + subida - this.subida).toArray()); Object.assign(this, { sentado: sim, subida });
+    for (const o of [this.grupo, this.painel]) if (o) o.position.y += subida - this.subida;    // o menu em que a pessoa escolheu isto sobe junto
+    this.grupo.updateMatrixWorld(true); Object.assign(this, { sentado: sim, subida });
   }
   /** A fonte sumiu com algo na mão: a coisa fica parada onde estava, à espera da mesma mão. */
   guardar({ presa: coisa, fonte }) {
@@ -181,7 +182,7 @@ export function menu(opcoes, distancia = 1.5) {
   const alto = emMetros(4, distancia), painel = new Group();
   const botoes = opcoes.map(([texto, aoClicar], i) => {
     const tela = Object.assign(document.createElement('canvas'), { width: 768, height: 128 }), g = tela.getContext('2d');
-    g.fillStyle = '#1c2733'; g.fillRect(0, 0, 768, 128); g.fillStyle = '#ffffff'; g.font = '48px sans-serif'; g.textBaseline = 'middle'; g.fillText(texto, 32, 64);
+    g.fillStyle = '#1c2733'; g.fillRect(0, 0, 768, 128); g.fillStyle = '#ffffff'; g.font = '48px sans-serif'; g.textBaseline = 'middle'; g.fillText(texto, 32, 64, 704);
     const malha = new Mesh(new PlaneGeometry(alto * 6, alto), new MeshBasicMaterial({ map: Object.assign(new CanvasTexture(tela), { colorSpace: SRGBColorSpace }) }));
     malha.position.y = ((opcoes.length - 1) / 2 - i) * alto * 1.25; painel.add(malha);
     return { malha, aoClicar };

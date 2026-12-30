@@ -6,6 +6,7 @@ extends SceneTree
 const Loja := preload("res://demo/loja.gd")
 const Carteira := preload("res://demo/carteira.gd")
 const Falso := preload("res://demo/cliente_falso.gd")
+const Servidor := preload("res://demo/servidor.gd")
 const SAVE := "user://carteira.json"
 
 var falhas: Array[String] = []
@@ -49,6 +50,125 @@ func quadros(n := 12) -> void:
 func ver(certo: bool, texto: String) -> void:
 	if not certo:
 		falhas.append(texto)
+
+func so_na_revisao() -> void:
+	var E: Dictionary = Loja.Estado
+	nuvem.clear()
+	await abrir_jogo()
+	var antes: float = carteira.dados.gemas
+	cliente.quantidade = 3
+	loja.comprar("gemas_100")
+	await quadros()
+	ver(carteira.dados.gemas == antes + 300, "comprou 3 pacotes de uma vez e recebeu %s gemas" % (carteira.dados.gemas - antes))
+	cliente.pendente = true
+	loja.comprar("gemas_100")
+	await quadros()
+	nuvem.clear() # o boleto venceu
+	loja.buscar_compras()
+	await quadros()
+	ver(loja.estados.gemas_100 == E.LIVRE, "o boleto venceu, e o botão ficou esperando para sempre")
+	cliente.pendente = false
+	nuvem["deoutro"] = {"purchase_token": "deoutro", "product_ids": ["sem_anuncio"], "purchase_state": 1, "is_acknowledged": true, "quantity": 1, "tipo": 0}
+	nuvem["novo"] = {"purchase_token": "novo", "product_ids": ["produto_novo"], "purchase_state": 1, "is_acknowledged": false, "quantity": 1, "tipo": 0}
+	cliente.chamadas.clear()
+	loja.comprar("sem_anuncio") # a loja responde 7: comprado em outro aparelho
+	await quadros()
+	ver(loja.estados.sem_anuncio == E.COMPRADO and avisos.size() == 1, "a loja disse que a pessoa já tem, e o jogo não foi buscar")
+	ver(cliente.chamadas.is_empty() and not loja.estados.has("produto_novo"), "confirmou um produto que o jogo não conhece")
+	nuvem.clear()
+
+	# A consulta saiu antes da compra, e a resposta dela chega depois.
+	await abrir_jogo()
+	cliente.atraso = 0.15
+	loja.buscar_compras()
+	loja.comprar("sem_anuncio")
+	await create_timer(0.6).timeout
+	ver(loja.estados.sem_anuncio == E.COMPRADO and carteira.tem("sem_anuncio"), "a lista pedida antes da compra tirou o item recém-comprado")
+
+func com_servidor() -> void:
+	var E: Dictionary = Loja.Estado
+	var pedidos := [0]
+	var resposta := [false]
+	var entregar := func(c: Dictionary) -> int:
+		pedidos[0] += 1
+		if resposta[0] and c.product_ids[0] == "gemas_100":
+			nuvem.erase(c.purchase_token) # o servidor consome antes do jogo
+		return resposta[0]
+	# Servidor fora do ar, com três compras à espera.
+	nuvem.clear()
+	for p: String in ["gemas_100", "sem_anuncio", "vip"]:
+		nuvem[p] = {"purchase_token": p, "product_ids": [p], "purchase_state": 1, "is_acknowledged": p == "sem_anuncio", "quantity": 1, "tipo": 1 if p == "vip" else 0}
+	carteira.dados.compras = {"sem_anuncio": "sem_anuncio"}
+	gravar(SAVE, carteira.dados)
+	await abrir_jogo(SAVE, entregar)
+	var passou: Array[int] = []
+	loja.mudou.connect(func(p: String, e: int) -> void: if p == "sem_anuncio": passou.append(e))
+	loja.teto = 0.1
+	await create_timer(1.0).timeout # com 0,1 s de espera cabem umas 11 buscas, de 3 pedidos cada
+	ver(pedidos[0] >= 12 and pedidos[0] <= 45, "com o servidor fora, 3 compras fizeram %d pedidos em 10 esperas: as tentativas se multiplicam" % pedidos[0])
+	ver(passou.is_empty() and loja.estados.sem_anuncio == E.COMPRADO, "o servidor caiu, e quem já tinha comprado voltou a ver anúncio: %s" % [passou])
+	# O servidor volta. A espera precisa voltar ao começo, e o consumo que ele já fez não é falha.
+	resposta[0] = true
+	await create_timer(0.8).timeout
+	ver(loja.estados.vip == E.COMPRADO and loja.estados.gemas_100 == E.LIVRE and nuvem.vip.is_acknowledged, "o servidor voltou, e a compra não foi entregue")
+	var consultas: int = cliente.consultas
+	for i in 8:
+		loja.comprar("gemas_100")
+		await quadros(6)
+	ver(cliente.consultas == consultas, "o servidor já tinha consumido, e o jogo tratou como falha")
+	resposta[0] = false
+	loja.comprar("gemas_100")
+	await quadros(2)
+	resposta[0] = true
+	await create_timer(0.25).timeout
+	ver(nuvem.size() == 2 and loja.estados.gemas_100 == E.LIVRE, "depois de dar certo, uma falha nova esperou como se fosse a décima")
+
+	# A resposta de verdade, por HTTP.
+	var tcp := TCPServer.new()
+	tcp.listen(0, "127.0.0.1")
+	var saidas := ["200 OK|{\"estado\":\"confirmada\",\"minha\":true}", "200 OK|{\"estado\":\"confirmada\",\"minha\":false}", "200 OK|{\"estado\":\"sem_dono\",\"minha\":true}", "200 OK|<html>", "500 Erro|{\"estado\":\"confirmada\"}"]
+	var recebidos: Array[String] = []
+	var conversas: Array[StreamPeerTCP] = []
+	var atender := func() -> void:
+		if tcp.is_connection_available():
+			conversas.append(tcp.take_connection())
+		for c: StreamPeerTCP in conversas.duplicate():
+			c.poll()
+			var n := c.get_available_bytes()
+			if n > 0:
+				recebidos.append(c.get_utf8_string(n))
+				if recebidos[-1].ends_with("}"):
+					var partes: PackedStringArray = saidas.pop_front().split("|")
+					c.put_data(("HTTP/1.1 %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % [partes[0], partes[1].length(), partes[1]]).to_utf8_buffer())
+					conversas.erase(c)
+	process_frame.connect(atender)
+	var servidor := Servidor.new()
+	servidor.endereco = "http://127.0.0.1:%d" % tcp.get_local_port()
+	servidor.sessao = "s3ss40"
+	servidor.assinaturas = ["vip"]
+	root.add_child(servidor)
+	var vieram := []
+	for i in saidas.size():
+		vieram.append(await servidor.entregar({"purchase_token": "tk%d" % i, "product_ids": ["vip" if i == 0 else "gemas_100"]}))
+	var F: Dictionary = Loja.Entrega
+	ver(vieram == [F.ENTREGUE, F.DE_OUTRA_CONTA, F.FALHOU, F.FALHOU, F.FALHOU], "o jogo leu errado a resposta do servidor: %s" % [vieram])
+	var tudo := "".join(recebidos)
+	ver("google_assinatura:tk0" in tudo and "\"google:tk1\"" in tudo and "Bearer s3ss40" in tudo, "o pedido ao servidor foi sem a chave ou sem a sessão: %s" % tudo)
+	process_frame.disconnect(atender)
+	servidor.queue_free()
+
+	# Compra de outra conta do jogo: não vale aqui, não confirma e não repete.
+	nuvem.clear()
+	nuvem["dela"] = {"purchase_token": "dela", "product_ids": ["sem_anuncio"], "purchase_state": 1, "is_acknowledged": false, "quantity": 1, "tipo": 0}
+	avisos.clear()
+	DirAccess.remove_absolute(SAVE)
+	await abrir_jogo(SAVE, func(_c: Dictionary) -> int: return F.DE_OUTRA_CONTA)
+	loja.buscar_compras()
+	await create_timer(0.2).timeout
+	ver(loja.estados.sem_anuncio == E.LIVRE and not nuvem.dela.is_acknowledged and avisos.size() == 1 and cliente.consultas == 4, "a compra de outra conta apareceu como comprada, ou o jogo ficou insistindo: %s, %d consultas" % [avisos, cliente.consultas])
+	loja.comprar("sem_anuncio")
+	await quadros()
+	ver(avisos.size() == 2, "tocou em comprar o que é de outra conta, e ninguém explicou")
 
 func _initialize() -> void:
 	for f in [SAVE, SAVE + ".bak"]:
@@ -143,6 +263,9 @@ func _initialize() -> void:
 	loja.buscar_compras()
 	await create_timer(0.4).timeout
 	ver(pedidos.filter(func(t: String) -> bool: return pedidos.count(t) > 1).is_empty(), "a mesma compra foi mandada duas vezes ao servidor: %s" % [pedidos])
+
+	await so_na_revisao()
+	await com_servidor()
 
 	loja.free()
 	for f in falhas:
