@@ -9,15 +9,15 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | Etapa | Situação |
 |---|---|
 | 1. Corrigir o que está errado | **pronta** em 30/12/2026 (commits `6cc50d5`, `4486df8`, `34db6da`; CI passou) |
-| 2. Fazer os testes provarem o que o texto ensina | feita (commit `383cd5f`); **revisão independente em andamento** |
+| 2. Fazer os testes provarem o que o texto ensina | **pronta** em 30/12/2026: revisão independente feita, com os 89 achados tratados; falta só o CI da branch confirmar |
 | 3. Abrir espaço para todas as engines | feita, falta a bateria final e a revisão |
-| 4. Unity | **em andamento**: bancada de C# pronta |
-| 5. O que falta para todo mundo | a fazer |
+| 4. Unity | **em andamento**: plugin `forja-unity` e 4 das 12 skills com C# prontos; 8 rodando |
+| 5. O que falta para todo mundo | **primeira leva em andamento** |
 | 6. Unreal | a fazer |
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** Etapa 2: faltam duas das quatro frentes de conserto (`forja-etapa2-consertar`: gameplay e desempenho). Etapa 4: prontas `unity-workflow`, `unity-tests-ci`, `character-controller`, `character-animation`, `game-feel` e `adaptive-music`; rodando `unity-addressables-build-size` e `unity-netcode` (`forja-etapa4-plugin-unity`) e `hdri-sky` e `soft-shadows` (`forja-etapa4-luz-unity`). Depois dos consertos: `references/unity.md` em `camera-systems`, `input-handling`, `save-system`, `enemy-ai`, `recast-navigation` e `object-pooling`; passar os pedidos de `bancada/ativacao/proximos.json` que já valem; bateria completa, CI na branch, revisão independente, resumo. A LTS atual da Unity é a 6.7, e não a 6.3. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
+**Agora:** Etapa 2 com todos os consertos da revisão feitos. Etapa 4, rodando nesta pasta: `forja-etapa4-luz-unity` (hdri-sky, soft-shadows), `forja-etapa4-navegacao-piscina-unity` (recast-navigation, object-pooling) e `forja-etapa4-gameplay-unity` (camera-systems, input-handling, save-system, enemy-ai). Quando acabarem: `conferir_api.py`, bateria completa, versões dos plugins, catálogo e números do README, CI na branch, revisão independente da Etapa 4 (e da 3), consertos, resumo. Etapa 5, primeira leva (`forja-etapa5-primeira-leva`: sprite-animation-2d, blender-automation, mobile-release, age-rating-compliance, genre-recipes) roda em uma cópia separada, o git worktree do ramo local `etapa5-local`, no rascunho da sessão; juntar aqui só depois de fechar a 4. Segunda leva da 5: game-ui, localization, inventory-items, dialogue-quests, turn-based-systems, physics-fundamentals. Os pedidos de ativação das skills que faltam estão em `bancada/ativacao/proximos.json`: passe os de cada skill quando ela entrar. A LTS atual da Unity é a 6.7. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 
