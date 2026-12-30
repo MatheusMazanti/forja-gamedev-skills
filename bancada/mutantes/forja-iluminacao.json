@@ -965,7 +965,7 @@
     "skill": "soft-shadows",
     "tipo": "unity",
     "arquivo": "demo/unity/CascatasTestes.cs",
-    "caso": "tamanho do texel em cm",
+    "caso": "texel na primeira cascata",
     "desfazer": [
       {
         "arquivo": "demo/unity/Cascatas.cs",

@@ -310,7 +310,7 @@
       },
       {
         "tipo": "texto",
-        "arquivo": "SKILL.md",
+        "arquivo": "references/web.md",
         "tem": [
           "nos eixos da câmera de sombra"
         ],

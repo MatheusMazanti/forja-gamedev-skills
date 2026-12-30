@@ -7,9 +7,9 @@ namespace UnityEngine
     public enum LightType { Spot = 0, Directional = 1, Point = 2, Rectangle = 3, Disc = 4 }
     public enum LightShadows { None = 0, Hard = 1, Soft = 2 }
     public enum ColorSpace { Uninitialized = -1, Gamma = 0, Linear = 1 }
-    public enum TextureWrapMode { Repeat = 0, Clamp = 1, Mirror = 2, MirrorOnce = 3 }
-    public enum TextureFormat { RGBA32 = 4, RGBAHalf = 17, RGBAFloat = 20, BC6H = 24 }
-    public enum RenderTextureFormat { ARGB32 = 0, ARGBHalf = 2, Default = 7, DefaultHDR = 9, ARGBFloat = 11 }
+    public enum TextureWrapMode { Repeat = 0, Clamp = 1 }
+    public enum TextureFormat { RGBA32 = 4, RGBAHalf = 17 }
+    public enum RenderTextureFormat { ARGB32 = 0, ARGBHalf = 2 }
     public enum RenderTextureReadWrite { Default = 0, Linear = 1, sRGB = 2 }
 
     public sealed class Light : Behaviour
@@ -35,27 +35,14 @@ namespace UnityEngine
         public bool orthographic { get => throw So.Assinatura; set => throw So.Assinatura; }
     }
 
-    public class Texture : Object
-    {
-        public virtual int width { get => throw So.Assinatura; set => throw So.Assinatura; }
-        public virtual int height { get => throw So.Assinatura; set => throw So.Assinatura; }
-        public int mipmapCount => throw So.Assinatura;
-        public virtual bool isReadable => throw So.Assinatura;
-        public TextureWrapMode wrapModeU { get => throw So.Assinatura; set => throw So.Assinatura; }
-        public TextureWrapMode wrapModeV { get => throw So.Assinatura; set => throw So.Assinatura; }
-    }
+    public class Texture : Object { public virtual int width => throw So.Assinatura; public virtual int height => throw So.Assinatura; }
 
     public sealed class Texture2D : Texture
     {
-        public Texture2D(int width, int height) { }
-        public Texture2D(int width, int height, TextureFormat textureFormat, bool mipChain) { }
         public Texture2D(int width, int height, TextureFormat textureFormat, bool mipChain, bool linear) { }
         public Color[] GetPixels() => throw So.Assinatura;
-        public Color[] GetPixels(int miplevel) => throw So.Assinatura;
         public void SetPixels(Color[] colors) => throw So.Assinatura;
-        public void SetPixels(Color[] colors, int miplevel) => throw So.Assinatura;
         public void ReadPixels(Rect source, int destX, int destY) => throw So.Assinatura;
-        public void Apply() => throw So.Assinatura;
     }
 
     public class RenderTexture : Texture
@@ -72,9 +59,7 @@ namespace UnityEngine
     public class Material : Object
     {
         public Material(Shader shader) { }
-        public Shader shader { get => throw So.Assinatura; set => throw So.Assinatura; }
         public Texture mainTexture { get => throw So.Assinatura; set => throw So.Assinatura; }
-        public bool HasProperty(string name) => throw So.Assinatura;
         public float GetFloat(string name) => throw So.Assinatura;
         public void SetFloat(string name, float value) => throw So.Assinatura;
     }
@@ -86,7 +71,6 @@ namespace UnityEngine
         public static AmbientMode ambientMode { get => throw So.Assinatura; set => throw So.Assinatura; }
         public static float ambientIntensity { get => throw So.Assinatura; set => throw So.Assinatura; }
         public static float reflectionIntensity { get => throw So.Assinatura; set => throw So.Assinatura; }
-        public static DefaultReflectionMode defaultReflectionMode { get => throw So.Assinatura; set => throw So.Assinatura; }
     }
 
     public sealed class DynamicGI { public static void UpdateEnvironment() => throw So.Assinatura; }
@@ -107,8 +91,6 @@ namespace UnityEngine
         public int resolution { get => throw So.Assinatura; set => throw So.Assinatura; }
         public int importance { get => throw So.Assinatura; set => throw So.Assinatura; }
         public bool hdr { get => throw So.Assinatura; set => throw So.Assinatura; }
-        public bool boxProjection { get => throw So.Assinatura; set => throw So.Assinatura; }
-        public float blendDistance { get => throw So.Assinatura; set => throw So.Assinatura; }
         public Vector3 size { get => throw So.Assinatura; set => throw So.Assinatura; }
         public int RenderProbe() => throw So.Assinatura;
     }
@@ -117,7 +99,6 @@ namespace UnityEngine
 namespace UnityEngine.Rendering
 {
     public enum AmbientMode { Skybox = 0, Trilight = 1, Flat = 3, Custom = 4 }
-    public enum DefaultReflectionMode { Skybox = 0, Custom = 1 }
     public enum ReflectionProbeMode { Baked = 0, Realtime = 1, Custom = 2 }
     public enum ReflectionProbeRefreshMode { OnAwake = 0, EveryFrame = 1, ViaScripting = 2 }
     public enum ReflectionProbeTimeSlicingMode { AllFacesAtOnce = 0, IndividualFaces = 1, NoTimeSlicing = 2 }

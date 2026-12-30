@@ -29,12 +29,14 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 REGISTRO = AQUI / "api_conferida.json"
 MOTOR = "6000.3"  # a LTS mais antiga para a qual o código é escrito; a mais nova é conferida com --motor
-PACOTES = {  # espaço de nomes: pacote@versão em que a página foi procurada
+PACOTES = {  # espaço de nomes, ou tipo inteiro: pacote@versão em que a página foi procurada
     "UnityEngine.InputSystem": "com.unity.inputsystem@1.14", "UnityEngine.TestTools": "com.unity.test-framework@1.6", "Unity.Cinemachine": "com.unity.cinemachine@3.1", "Unity.AI.Navigation": "com.unity.ai.navigation@2.0",
     "UnityEngine.AddressableAssets": "com.unity.addressables@2.10", "UnityEngine.ResourceManagement": "com.unity.addressables@2.10", "UnityEditor.AddressableAssets": "com.unity.addressables@2.10",
     "Unity.Netcode": "com.unity.netcode.gameobjects@2.14", "Unity.Services": "com.unity.services.multiplayer@2.6",
     "Unity.Services.Core": "com.unity.services.core@1.16", "Unity.Services.Authentication": "com.unity.services.authentication@3.6", "Unity.Networking": "com.unity.transport@2.6",
     "UnityEngine.Rendering.Universal": "com.unity.render-pipelines.universal@17.0", "UnityEngine.Animations.Rigging": "com.unity.animation.rigging@1.4",
+    # UnityEngine.Rendering também tem tipos da engine, como AmbientMode: estes são do pacote.
+    **{f"UnityEngine.Rendering.{t}": "com.unity.render-pipelines.core@17.0" for t in ("Volume", "VolumeProfile", "VolumeComponent", "VolumeParameter`1", "FloatParameter")},
 }
 # Existem, mas a página do tipo não as lista. O valor é onde foram lidas.
 OUTRA_FONTE = {"UnityEngine.Object.GetEntityId": "UnityCsReference 6000.3, Runtime/Export/Scripting/UnityEngineObject.bindings.cs, 29/12/2026"}
@@ -68,17 +70,25 @@ def assinaturas():
     return tipos
 
 
-def pagina(tipo):
+def pagina(tipo, sem_numero=False):
+    # Tipo genérico, na documentação da engine, ora é objectpool1 (de ObjectPool<T>), ora só o nome.
     nome = re.sub(r"`(\d)", r"-\1", tipo)
-    pacote = next((v for k, v in sorted(PACOTES.items(), key=lambda x: -len(x[0])) if tipo.startswith(k + ".")), None)
+    pacote = next((v for k, v in sorted(PACOTES.items(), key=lambda x: -len(x[0])) if f"{tipo}.".startswith(k + ".")), None)
     if pacote:
         return f"https://docs.unity3d.com/Packages/{pacote}/api/{nome}.html", pacote
-    return f"https://docs.unity.com/en-us/engine/{MOTOR}/script-reference/{re.sub(r'-[0-9]', '', nome).replace('.', '/').lower()}", MOTOR
+    return f"https://docs.unity.com/en-us/engine/{MOTOR}/script-reference/{re.sub(r'-([0-9])', '' if sem_numero else lambda m: m.group(1), nome).replace('.', '/').lower()}", MOTOR
 
 
 def abrir(tipo):
     """Texto da página do tipo, ou None se ela não existe."""
-    url, versao = pagina(tipo)
+    achado = abrir_pagina(*pagina(tipo))
+    if "`" not in tipo or pagina(tipo, sem_numero=True) == achado[:2]:
+        return achado
+    outra = abrir_pagina(*pagina(tipo, sem_numero=True))  # o que UnityEvent<T> herda de UnityEvent está na página da outra
+    return (*(achado if achado[2] else outra)[:2], (achado[2] or "") + (outra[2] or "") or achado[2])
+
+
+def abrir_pagina(url, versao):
     for tentativa in range(4):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
