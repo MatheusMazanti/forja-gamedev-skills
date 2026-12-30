@@ -15,9 +15,9 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 5. O que falta para todo mundo | **pronta**: onze skills novas, revisadas e consertadas |
 | 6. Unreal | **pronta**: `forja-unreal`, 14 skills com C++ que compila, três revisões consertadas |
 | 7. Outras engines e plataformas | **pronta**: `phaser-workflow`, `godot-csharp`, `roblox-workflow`, `xr-games` e `monetization-iap`, revisadas e consertadas |
-| 8. Vitrine | **em andamento**: READMEs, CHANGELOG, ícones, roteiro de inscrição e três jogos prontos; faltam fechar as faltas que os jogos mostraram, a bateria final e a medida de ativação |
+| 8. Vitrine | **pronta** em 30/12/2026: READMEs, CHANGELOG, ícones, roteiro de inscrição e três jogos, com 67 faltas anotadas pelos autores e tratadas nas skills; CI verde (commit `bf59877`) |
 
-**Agora:** tudo escrito, revisado e consertado (245 defeitos no registro, 0 erro no validador). Rodam o CI do commit `5af38cf` e a medida de ativação com o `claude plugin eval` (grupo `reserva`, 209 pedidos, teto de US$ 20; saída em `eval/r.json`, no scratchpad; depois `node bancada/ativacao.mjs --ler ... --anotar`). Falta: consertar o que o CI apontar, anotar a medida, fechar a tabela acima, apagar o lembrete `trig_01MEan3ru67NJHEwCrUWM3oG` e mandar a mensagem final, com o que está em "Depende da pessoa". Defeito achado daqui em diante usa o próximo código N livre.
+**Agora:** as oito etapas estão prontas (30/12/2026). CI com as 35 partes em verde no commit `bf59877`; 111 skills, 0 erro no validador; 245 defeitos registrados, cada um com o seu teste; ativação de 196 em 209 pedidos no grupo `reserva` (93,8%, US$ 20,36). O que falta está em "Depende da pessoa". Defeito novo usa o próximo código N livre.
 
 ## Decisões da pessoa
 
