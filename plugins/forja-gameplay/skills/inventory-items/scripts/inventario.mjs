@@ -50,6 +50,7 @@ export class Bolsa {
   por(p, vaga) {
     if (!p) return; // veio de um tirar recusado
     if (!inteiro(p.n)) return this.negar('quantidade');
+    if (!this.catalogo[p.id]) return this.negar('item'); // receita, sobra ou prêmio com o id errado: recusa tudo, em vez de levar os ingredientes e não dar nada
     let falta = p.n;
     const todas = vaga === undefined ? [...this.vagas.keys()] : [vaga];
     for (const v of [...todas.filter((x) => this.vagas[x]), ...todas.filter((x) => !this.vagas[x])]) {
@@ -144,11 +145,11 @@ export function usar(bolsa, v, alvo, efeitos) {
   if (r.ok) for (const [nome, x] of uso) efeitos[nome].faz(alvo, x);
   return r;
 }
-/** Item novo no mundo. Só aqui nasce uid: o contador (mundo.uid) fica no save e nunca volta. */
-export function criar(mundo, catalogo, id, n = 1) {
+/** Item novo no mundo. Só aqui nasce uid: o contador (mundo.uid) fica no save e nunca volta. No baú, passe a sorte dele: senão recarregar troca os atributos da espada. */
+export function criar(mundo, catalogo, id, n = 1, sorte = mundo.sorte) {
   const def = catalogo[id];
-  if (!def.unico) return [{ id, n }];
-  const rolar = ([min, max]) => min + Math.floor(mundo.sorte.proximo() * (max - min + 1));
+  if (!def?.unico) return [{ id, n }]; // id que não existe segue adiante, e o por() recusa a transação
+  const rolar = ([min, max]) => min + Math.floor(sorte.proximo() * (max - min + 1));
   return Array.from({ length: n }, () => {
     const sorteio = Object.fromEntries(Object.entries(def.sorteio ?? {}).map(([nome, faixa]) => [nome, rolar(faixa)]));
     return { id, n: 1, uid: mundo.uid++, dados: { dur: def.dur ?? 1, sorteio } };
@@ -174,6 +175,7 @@ export const comprar = (cliente, loja, v, n = 1) => transacao([cliente, loja], (
   const p = l.tirarDa(v, n);
   if (!p) return;
   const total = l.catalogo[p.id].preco * n;
+  if (!total) return c.negar('sem-preco'); // esqueceram o preço: não sai de graça
   c.moedas -= total;
   l.moedas += total;
   c.por(p);
@@ -254,6 +256,8 @@ export function carregar(salvo, bolsa, apelidos = {}, uids = new Set()) {
   }
   return sobra;
 }
+/** A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora. */
+export const devolver = (bolsa, sobra, apelidos) => carregar({ moedas: bolsa.moedas, vagas: sobra }, bolsa, apelidos);
 // fim: salvar
 
 // trecho: servidor
@@ -303,16 +307,19 @@ export function conferirDados({ itens, receitas = {}, tabelas = {} }) {
     for (const k of ['peso', 'preco']) if (!Number.isSafeInteger(d[k]) || d[k] < 0) erros.push(`${id}: ${k} precisa ser inteiro, em gramas ou centavos se for o caso (0,1 + 0,2 não dá 0,3)`);
     if (d.sobra) falta(id, [d.sobra]);
   }
-  for (const [nome, r] of Object.entries(receitas)) {
-    falta(`receita ${nome}`, [...Object.keys(r.gasta), ...Object.keys(r.da)]);
-    const somar = (lista, preco) => Object.entries(lista).reduce((s, [id, n]) => s + n * (itens[id] ? preco(itens[id]) : NaN), 0);
-    const custa = somar(r.gasta, (d) => d.preco), rende = somar(r.da, (d) => precoDeVenda(d));
-    if (rende > custa) erros.push(`receita ${nome}: comprar os ingredientes custa ${custa} e vender o resultado rende ${rende}, dinheiro infinito`);
-  }
+  for (const [nome, r] of Object.entries(receitas)) falta(`receita ${nome}`, [...Object.keys(r.gasta), ...Object.keys(r.da)]);
+  // O jeito mais barato de ter cada item, comprando ou fabricando. Uma receita sozinha parece certa, e duas em seguida imprimem dinheiro. Usar também transforma: a poção vira garrafa.
+  const venda = (id) => precoDeVenda(itens[id]), somar = (lista, valor) => Object.entries(lista).reduce((s, [id, n]) => s + n * valor(id), 0);
+  const trocas = [...Object.entries(receitas).map(([nome, r]) => [`receita ${nome}`, r]), ...Object.entries(itens).filter(([, d]) => d.sobra).map(([id, d]) => [`usar ${id}`, { gasta: { [id]: 1 }, da: { [d.sobra]: 1 } }])].filter(([, r]) => [...Object.keys(r.gasta), ...Object.keys(r.da)].every((id) => itens[id]));
+  const custo = Object.fromEntries(Object.entries(itens).map(([id, d]) => [id, d.preco || Infinity])), gasto = (r) => somar(r.gasta, (id) => custo[id]); // preço 0 não se compra
+  for (const _ of Object.keys(itens)) for (const [, r] of trocas) for (const [id, n] of Object.entries(r.da)) custo[id] = Math.min(custo[id], (gasto(r) - somar(r.da, venda) + n * venda(id)) / n);
+  for (const [nome, r] of trocas) if (somar(r.da, venda) > gasto(r)) erros.push(`${nome}: gasta o que sai por ${Math.round(100 * gasto(r)) / 100}, comprando ou fabricando, e o resultado vende por ${somar(r.da, venda)}: dinheiro infinito`);
   for (const [nome, t] of Object.entries(tabelas)) {
     falta(`tabela ${nome}`, t.itens.filter((x) => x.id).map((x) => x.id));
     const total = t.itens.reduce((s, x) => s + x.peso, 0), g = t.garantia, raro = g && t.itens.find((x) => x.id === g.id);
     if (g && !raro) erros.push(`tabela ${nome}: a garantia '${g.id}' não está na tabela`);
+    if (g && !inteiro(g.em)) erros.push(`tabela ${nome}: garantia precisa de 'em' a partir de 1`);
+    for (const { id = 'nada', peso, n: [min, max] = [1, 1] } of t.itens) if (!inteiro(peso) || !inteiro(min) || !inteiro(max) || min > max) erros.push(`tabela ${nome}, linha ${id}: peso e quantidade precisam ser inteiros a partir de 1 (0,5% é peso 5 em 1000)`);
     if (raro) notas.push(`tabela ${nome}: ${g.id} tem ${(100 * raro.peso / total).toFixed(1)}% pelo peso e ${(100 * chanceReal(raro.peso / total, g.em)).toFixed(1)}% com a garantia em ${g.em}`);
   }
   return { erros, notas };
@@ -385,6 +392,9 @@ function conferir(certo) {
   certo(vender(a, b, 0, 2).ok && a.moedas === 40 && b.moedas === 40, 'a venda não pagou metade'); a.vagas[0] = p('carta'); certo(vender(a, b, 0).motivo === 'sem-preco', 'vendeu item de missão');
   a = nova(2, undefined, p('corda', 3)); b.moedas = 100; for (let k = 0; k < 3; k++) vender(a, b, 0); certo(a.moedas === 6, `vender três cordas de um em um rendeu ${a.moedas}, e não 6`);
 
+  a = nova(2, undefined, p('madeira', 9), p('pocao', 2)); b = nova(1, undefined, p('carta', 1)); b.moedas = 0;
+  certo(fabricar(a, { gasta: { madeira: 5 }, da: { arcoo: 1 } }, mundo).motivo === 'item' && !premiar(a, mundo)({ leva: { madeira: 5 }, da: { lantena: 1 } }) && a.quantos('madeira') === 9, 'receita ou prêmio com o id errado levou a madeira e não deu nada'); certo(comprar(a, b, 0).motivo === 'sem-preco' && b.vagas[0], 'item sem preço saiu de graça');
+
   // Loot: frequência igual ao peso, garantia, chance real e o mesmo baú ao recarregar.
   const conta = { nada: 0 }, semGarantia = { ...tabelas.bau, vezes: 1, garantia: null }, sorte = new Sorte(1), N = 200000;
   for (let k = 0; k < N; k++) { const [x] = sortear(semGarantia, sorte); conta[x?.id ?? 'nada'] = (conta[x?.id ?? 'nada'] ?? 0) + 1; }
@@ -394,6 +404,7 @@ function conferir(certo) {
   certo(pior === 49, `a garantia em 50 deixou passar ${pior} tentativas secas`); certo(Math.abs(espadas / N - chanceReal(0.02, 50)) < 0.0015 && Math.abs(chanceReal(0.02, 50) - 0.0315) < 0.0001, `chance real de ${(100 * espadas / N).toFixed(2)}%, a conta diz ${(100 * chanceReal(0.02, 50)).toFixed(2)}%`);
   certo(igual([...nos].sort(), [3, 4, 5, 6, 7, 8]), `quantidades de madeira fora de 3 a 8: ${[...nos]}`);
   const bau = (k, s = 42) => JSON.stringify(sortear(tabelas.bau, sorteDe(s, `bau:${k}`))), cem = Array.from({ length: 100 }, (_, k) => bau(k)); certo(cem.every((x, k) => x === bau(k)) && new Set(cem).size > 20 && cem.some((x, k) => x !== bau(k, 43)), 'o baú muda ao recarregar, ou todos os baús são iguais');
+  const espada = (craftouAntes) => { const m = { uid: 5, sorte: new Sorte(3) }; if (craftouAntes) criar(m, itens, 'arco'); return criar(m, itens, 'espada', 1, sorteDe(42, 'bau:7'))[0].dados.sorteio.dano; }; certo(espada(false) === espada(true), 'fabricar algo antes de abrir o baú trocou os atributos da espada dele');
   const s1 = new Sorte(9); s1.proximo(); const s2 = new Sorte(s1.s); certo(s1.proximo() === s2.proximo(), 'o sorteio salvo não continua de onde parou');
 
   // Save em um jogo que mudou: item removido, renomeado, pilha menor, mochila menor, exemplar copiado.
@@ -403,6 +414,8 @@ function conferir(certo) {
   certo(b.quantos('madeira') + sobra.reduce((s, x) => s + (x.id === 'madeira' ? x.n : 0), 0) === 90 && b.vagas.every((x) => !x || x.n <= novo[x.id].pilha), 'mudar o tamanho da pilha perdeu madeira');
   certo(sobra.some((x) => x.id === 'pocao' && x.n === 7), 'item que não existe mais sumiu do save'); certo(b.quantos('cordel') === 20 && b.vagas[2].id === 'cordel', 'item renomeado se perdeu'); certo(b.quantos('espada') === 1 && b.vagas[3].dados.dur === 33, 'o exemplar copiado entrou duas vezes, ou perdeu a durabilidade');
   certo(b.quantos('carta') + sobra.filter((x) => x.id === 'carta').length === 1 && b.moedas === 12, 'a mochila menor engoliu a carta, ou as moedas');
+  const cheia = nova(1, undefined, p('corda', 1)); sobra = [p('cura', 7), p('anel', 1, { uid: 8, dados: { dur: 5 } }), p('sumido', 3)]; sobra = devolver(cheia, sobra, { cura: 'pocao' }); certo(sobra.length === 3, 'devolveu para uma mochila sem espaço'); const vazia = nova(3, undefined, p('corda', 1)); vazia.moedas = 9; sobra = devolver(vazia, sobra, { cura: 'pocao' });
+  certo(vazia.quantos('pocao') === 7 && vazia.vagas.some((x) => x?.uid === 8 && x.dados.dur === 5) && vazia.quantos('corda') === 1 && vazia.moedas === 9 && igual(sobra, [p('sumido', 3)]), `o que estava fora não voltou quando o espaço abriu e o item ganhou apelido: ${JSON.stringify([vazia.vagas, sobra])}`);
   const vistos = new Set(), um = nova(1), dois = nova(1), copia = salvar(nova(1, undefined, feita('anel', 8))); carregar(copia, um, {}, vistos); carregar(copia, dois, {}, vistos); certo(um.quantos('anel') === 1 && !dois.quantos('anel'), 'o anel copiado da mochila para o baú entrou duas vezes');
   a = nova(2, undefined, p('madeira', 60)); b = nova(2, 10); certo(!carregar(salvar(a), b).length && b.quantos('madeira') === 60, 'o limite de peso novo tirou itens de um save antigo');
 
@@ -452,8 +465,10 @@ function conferir(certo) {
   certo(Object.keys(feitas).length === 12 && Object.values(feitas).every((n) => n > 20), `alguma operação quase não aconteceu: ${JSON.stringify(feitas)}`); certo(['cheia', 'pesada', 'ocupada', 'quantidade', 'moedas', 'falta', 'encaixe', 'sem-efeito', 'sem-preco'].every((x) => motivos[x] > 20), `alguma recusa quase não aconteceu: ${JSON.stringify(motivos)}`);
 
   // Os dados.
+  const doChefe = structuredClone(EXEMPLO); doChefe.receitas.trofeu = { gasta: { carta: 1 }, da: { anel: 1 } }; certo(!conferirDados(doChefe).erros.length, `ingrediente que não se compra não imprime dinheiro: ${conferirDados(doChefe).erros}`);
   certo(!conferirDados(EXEMPLO).erros.length && conferirDados(EXEMPLO).notas[0].includes('2.0% pelo peso e 3.1% com a garantia'), `o exemplo não passa na conferência: ${JSON.stringify(conferirDados(EXEMPLO))}`);
-  for (const [estraga, quer] of [[(d) => { d.itens.arco.preco = 60; }, 'dinheiro infinito'], [(d) => { d.receitas.arco.gasta.pedra = 1; }, "'pedra' não existe"], [(d) => { d.itens.pocao.sobra = 'vidro'; }, "'vidro' não existe"], [(d) => { d.tabelas.bau.itens.pop(); }, 'não está na tabela'], [(d) => { d.tabelas.bau.itens[0].id = 'tora'; }, "'tora' não existe"],
+  for (const [estraga, quer] of [[(d) => { d.itens.arco.preco = 60; }, 'receita arco: gasta o que sai por 20'], [(d) => { d.itens.balista = { ...d.itens.arco, preco: 48 }; d.receitas.balista = { gasta: { arco: 1 }, da: { balista: 1 } }; }, 'receita balista: gasta o que sai por 20'], [(d) => { d.receitas.dobro = { gasta: { madeira: 2 }, da: { madeira: 3 } }; }, 'receita dobro'], [(d) => { d.itens.garrafa.preco = 80; }, 'usar pocao'],
+    [(d) => { d.tabelas.bau.itens[0].peso = 0.5; }, 'linha madeira'], [(d) => { d.tabelas.bau.itens[1].n = [2, 1]; }, 'linha pocao'], [(d) => { d.tabelas.bau.garantia.em = 0; }, "de 'em'"], [(d) => { d.receitas.arco.gasta.pedra = 1; }, "'pedra' não existe"], [(d) => { d.itens.pocao.sobra = 'vidro'; }, "'vidro' não existe"], [(d) => { d.tabelas.bau.itens.pop(); }, 'não está na tabela'], [(d) => { d.tabelas.bau.itens[0].id = 'tora'; }, "'tora' não existe"],
     [(d) => { d.itens.espada.pilha = 5; }, 'precisa de pilha 1'], [(d) => { d.itens.corda.peso = 0.1; }, 'peso precisa ser inteiro'], [(d) => { d.itens.corda.pilha = 0; }, 'a partir de 1']]) { const d = structuredClone(EXEMPLO); estraga(d); certo(conferirDados(d).erros.some((e) => e.includes(quer)), `a conferência dos dados não acusou: ${quer}`); }
 }
 

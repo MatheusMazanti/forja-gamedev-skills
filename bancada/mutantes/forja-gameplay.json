@@ -2653,8 +2653,8 @@
     "desfazer": [
       {
         "arquivo": "demo/pilha.gd",
-        "de": "in [texto, cancelar, fazer]:",
-        "para": "in [texto, fazer, cancelar]:"
+        "de": "in [texto, seguro, fazer]:",
+        "para": "in [texto, fazer, seguro]:"
       }
     ]
   },
@@ -2796,8 +2796,8 @@
     "desfazer": [
       {
         "arquivo": "demo/tema.gd",
-        "de": "var base: Color = c.botao if",
-        "para": "var base: Color = CORES.botao if"
+        "de": "if tipo == &\"BotaoPerigo\" else c.botao",
+        "para": "if tipo == &\"BotaoPerigo\" else CORES.botao"
       }
     ]
   },
@@ -2900,8 +2900,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/menu.mjs",
-        "de": "try { this.guarda.setItem(this.chave, JSON.stringify(this.valores)); return true; } catch { return false; }",
-        "para": "try { this.guarda.setItem(this.chave, JSON.stringify(this.valores)); return true; } catch { return true; }"
+        "de": "try { this.guarda().setItem(this.chave, JSON.stringify(this.valores)); return true; } catch { return false; }",
+        "para": "try { this.guarda().setItem(this.chave, JSON.stringify(this.valores)); return true; } catch { return true; }"
       }
     ]
   },
@@ -3089,6 +3089,201 @@
         "arquivo": "demo/unity/Opcoes.cs",
         "de": "foreach (var chave in mudadas) gravar",
         "para": "foreach (var chave in regras.Keys) gravar"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "fechar tudo com uma pergunta aberta deixou a resposta no ar",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "\tfor c in fechadas:\n\t\tif c.nao.is_valid():\n\t\t\tc.nao.call()",
+        "para": "\tfor c in []:\n\t\tif c.nao.is_valid():\n\t\t\tc.nao.call()"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a pilha repetiu por cima da barra, que já repete sozinha",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "\tif (dono is HSlider or dono is TabBar) and",
+        "para": "\tif false and"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a lista vazia escolheu um item que não existe, ou prendeu o foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "\tif total == 0:",
+        "para": "\tif total < 0:"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o mouse voltou à lista e ela pulou de lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "if _miolo.has_focus(true): marcar(indice)",
+        "para": "marcar(indice)"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a lista abriu no topo, e não no item marcado",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "get_v_scroll_bar().changed.connect(func(): marcar(indice))",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a barra ou a caixa de marcar ficou sem anel de foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela.gd",
+        "de": "\t\tif b.has_focus(true):",
+        "para": "\t\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a barra ou a caixa de marcar ficou sem anel de foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/tema.gd",
+        "de": "\t\tif ThemeDB.get_default_theme().has_stylebox(\"focus\", tipo):",
+        "para": "\t\tif tipo == \"Button\":"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/menu.mjs",
+    "caso": "o botão Jogar não fechou a tela de título, ou deixou uma pergunta sem resposta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/menu.mjs",
+        "de": "    for (const c of fechadas) c.aoCancelar?.();\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o Esc que abre a pausa não a fecha",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": " && !this.abriu) this.voltar();",
+        "para": ") this.voltar();"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "segurar Enter não aperta de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "if (e.key === 'Enter' && e.repeat) return void e.preventDefault();",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o clique abaixo do último item não escolhe nada",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "if (i >= 0 && i < total) { marcar(i); escolher(i); }",
+        "para": "marcar(i); escolher(marcado);"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "iframe que proíbe o controle não derruba o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "const daPagina = () => { try { return navigator.getGamepads(); } catch { return []; } };",
+        "para": "const daPagina = () => navigator.getGamepads();"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a mesa treme e os ícones não mudam",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "(this.andou += quanto) < 8",
+        "para": "(this.andou += quanto) < 3"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o foco acompanha o mouse",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "(this.andou += quanto) < 8",
+        "para": "quanto < 8"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InterfaceTestes.cs",
+    "caso": "o botão Jogar não fechou a tela de título, ou deixou uma pergunta sem resposta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pilha.cs",
+        "de": "        foreach (var c in fechadas) c.AoCancelar?.Invoke();\n",
+        "para": ""
       }
     ]
   },
@@ -3438,8 +3633,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/inventario.mjs",
-        "de": "if (rende > custa)",
-        "para": "if (rende > custa * 9)"
+        "de": "if (somar(r.da, venda) > gasto(r))",
+        "para": "if (somar(r.da, venda) > 9 * gasto(r))"
       }
     ]
   },
@@ -3919,8 +4114,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Bolsa.cs",
-        "de": "fora.RemoveAll(p => Caber(p, null));",
-        "para": "fora.ForEach(p => Caber(p, null));"
+        "de": "vagas = fora.ToArray() }, apelidos);",
+        "para": "vagas = fora.ToArray() }, apelidos) is null ? null : fora;"
       }
     ]
   },
@@ -4400,8 +4595,8 @@
     "desfazer": [
       {
         "arquivo": "demo/conversa.gd",
-        "de": "\t\t\t_efeitos(o)\n\t\t\t_ir(o.vai)\n",
-        "para": "\t\t\t_ir(o.vai)\n\t\t\t_efeitos(o)\n"
+        "de": "\t\t\t_efeitos(o)\n\t\t\t_ir(o.get(\"vai\", \"\"))\n",
+        "para": "\t\t\t_ir(o.get(\"vai\", \"\"))\n\t\t\t_efeitos(o)\n"
       }
     ]
   },
@@ -4831,6 +5026,292 @@
         "arquivo": "demo/unity/Saque.cs",
         "de": "uid = ++UltimoUid, durabilidade",
         "para": "uid = UltimoUid, durabilidade"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "duas missões que se excluem não abriram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "    if (['bloqueada', 'disponivel'].includes(campo)) return this.estado(id) === campo;",
+        "para": "    if (campo !== 'e') return this.estado(id) === campo;"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "a conversa da missão que repete acha que a mochila estava cheia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": ": campo === f.estado);",
+        "para": ": campo === this.estado(id));"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "a lista do que o jogo precisa registrar e atender",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": ".filter((x) => !oferece.has(x) && !gravam.has(x) && !deFora.includes(x))",
+        "para": ".filter((x) => !oferece.has(x) && !gravam.has(x))"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a conversa da missão que repete acha que a mochila estava cheia",
+    "desfazer": [
+      {
+        "arquivo": "demo/missoes.gd",
+        "de": "\treturn int(f.get(\"estado\") == partes[1])\n",
+        "para": "\treturn int(f != {} and estado(partes[0]) == partes[1])\n"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "duas missões que se excluem: entregar uma deveria fechar a outra",
+    "desfazer": [
+      {
+        "arquivo": "demo/missoes.gd",
+        "de": "if def.has(\"falha\") and",
+        "para": "if def.has(\"falha\") and \".\" not in def.falha and"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "opção sem 'vai' prendeu o jogador na mesma fala",
+    "desfazer": [
+      {
+        "arquivo": "demo/conversa.gd",
+        "de": "_ir(o.get(\"vai\", \"\"))",
+        "para": "_ir(o.get(\"vai\", no))"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MissoesTestes.cs",
+    "caso": "a conversa da missão que repete acha que a mochila estava cheia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Missoes.cs",
+        "de": ": campo == f?.estado;",
+        "para": ": f != null && campo == Estado(id);"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MissoesTestes.cs",
+    "caso": "duas missões que se excluem: entregar uma deveria fechar a outra",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Missoes.cs",
+        "de": "if (def.falha != null &&",
+        "para": "if (def.falha != null && !def.falha.Contains(\".\") &&"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "receita ou prêmio com o id errado levou a madeira e não deu nada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "    if (!this.catalogo[p.id]) return this.negar('item');",
+        "para": "    if (!this.catalogo[p.id]) return;"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "item sem preço saiu de graça",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "  if (!total) return c.negar('sem-preco'); // esqueceram",
+        "para": "  // esqueceram"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "fabricar algo antes de abrir o baú trocou os atributos da espada dele",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "Math.floor(sorte.proximo() * (max - min + 1));\n  return Array",
+        "para": "Math.floor(mundo.sorte.proximo() * (max - min + 1));\n  return Array"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "o que estava fora não voltou quando o espaço abriu e o item ganhou apelido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "vagas: sobra }, bolsa, apelidos);",
+        "para": "vagas: sobra }, bolsa);"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "ingrediente que não se compra não imprime dinheiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "[id, d.preco || Infinity]",
+        "para": "[id, d.preco]"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "receita com o id errado levou a madeira e não deu nada",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "\t\tnegar(\"item\")\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "fabricar algo antes de abrir o baú trocou os atributos da espada dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "dados.sorteio[nome] = sorte.randi_range(",
+        "para": "dados.sorteio[nome] = mundo.sorte.randi_range("
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o que estava fora não voltou quando o espaço abriu e o item ganhou apelido",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "\"vagas\": fora}, apelidos)",
+        "para": "\"vagas\": fora})"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem está com o mesmo baú aberto não viu a madeira sair",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": "for outro in todos if motivo == \"\" else PackedInt32Array([quem]):",
+        "para": "for outro in PackedInt32Array([quem]):"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a resposta de quem hospeda chegou antes do número do pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": "(func() -> void: _pedido.rpc_id(1, seq, de, v, para, w, n, item)).call_deferred()",
+        "para": "_pedido.rpc_id(1, seq, de, v, para, w, n, item)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "receita com o id errado levou a madeira e não deu nada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "{ Negar(\"item\"); return; }",
+        "para": "return;"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "o item voltou ao jogo, ou ganhou apelido, e não voltou para o jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "vagas = fora.ToArray() }, apelidos);",
+        "para": "vagas = fora.ToArray() });"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaqueTestes.cs",
+    "caso": "linha sem min e max sorteou zero itens",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Saque.cs",
+        "de": "Math.Max(1, sorte.Entre(x.min, x.max))",
+        "para": "sorte.Entre(x.min, x.max)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "a conferência dos dados não acusou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "custo[id] = Math.min(custo[id], (gasto(r) - somar(r.da, venda) + n * venda(id)) / n);",
+        "para": "custo[id] = Math.min(custo[id], Infinity);"
       }
     ]
   }

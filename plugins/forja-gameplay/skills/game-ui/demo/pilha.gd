@@ -13,6 +13,7 @@ const CADA := 0.1 # s entre repetições
 var aparelho := &"teclado" # "teclado", "controle", "mouse" ou "toque"
 var livre := true # o jogo só lê a entrada quando for true. Com SEM_PAUSA, é a única trava
 var fecham: Array[StringName] = [&"ui_cancel"] # acrescente a ação de pausa do seu jogo: Start abre e Start fecha
+var cancelar := "Cancelar" # o botão seguro das perguntas. Com traduções, a chave do arquivo de textos
 var prende_mouse := false # true em jogo de tiro: o cursor volta a ficar preso quando os menus fecham
 var _pilha: Array[Dictionary] = []
 var _segurando := &""
@@ -49,10 +50,14 @@ func voltar() -> void:
 	if c.nao.is_valid():
 		c.nao.call()
 
-func fechar_tudo() -> void: # "Continuar" dentro do menu de pausa, ou o jogo começando
-	while not _pilha.is_empty():
-		_tirar(_pilha.pop_back())
+func fechar_tudo() -> void: # "Continuar" na pausa, "Jogar" no título (fecha até a tela FIXA) e antes de trocar de cena
+	var fechadas := _pilha.duplicate()
+	_pilha.clear()
+	fechadas.map(_tirar)
 	_atualizar()
+	for c in fechadas:
+		if c.nao.is_valid():
+			c.nao.call() # pergunta aberta conta como cancelada
 
 func _tirar(c: Dictionary) -> void:
 	c.tela.hide()
@@ -134,6 +139,9 @@ func _repetir(dt: float) -> void:
 	if aparelho == &"controle" and not _pilha.is_empty():
 		for d in DIRECOES:
 			direcao = d if Input.is_action_pressed(d) else direcao
+	var dono := get_viewport().gui_get_focus_owner()
+	if (dono is HSlider or dono is TabBar) and direcao in [&"ui_left", &"ui_right"]:
+		direcao = &"" # estes dois já repetem de lado por conta própria
 	if direcao != _segurando:
 		_segurando = direcao
 		_espera = ATRASO
@@ -186,16 +194,16 @@ func perguntar(frase: String, verbo: String, sim: Callable, nao := Callable(), p
 	texto.text = frase
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto.custom_minimum_size.x = 320.0
-	var cancelar := Button.new()
-	cancelar.text = "Cancelar"
-	cancelar.pressed.connect(voltar)
+	var seguro := Button.new()
+	seguro.text = cancelar
+	seguro.pressed.connect(voltar)
 	var fazer := Button.new()
 	fazer.text = verbo
 	fazer.theme_type_variation = &"BotaoPerigo"
 	veu.add_child(meio)
 	meio.add_child(painel)
 	painel.add_child(coluna)
-	for no: Control in [texto, cancelar, fazer]:
+	for no: Control in [texto, seguro, fazer]:
 		coluna.add_child(no)
 	abrir(veu, SOBRE)
 	_pilha.back().nao = nao
@@ -204,7 +212,7 @@ func perguntar(frase: String, verbo: String, sim: Callable, nao := Callable(), p
 		voltar()
 		sim.call())
 	for resta in range(prazo, 0, -1):
-		cancelar.text = "Cancelar (%d)" % resta
+		seguro.text = "%s (%d)" % [tr(cancelar), resta]
 		await get_tree().create_timer(1.0).timeout
 		if not is_instance_valid(veu) or not veu.visible:
 			return

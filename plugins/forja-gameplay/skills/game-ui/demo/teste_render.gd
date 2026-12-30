@@ -4,6 +4,7 @@ extends SceneTree
 # O anel de foco aparece sobre fundo claro, médio e escuro? E uma cor trocada em um lugar só muda todos os botões?
 
 const Tema := preload("res://demo/tema.gd")
+const Tela := preload("res://demo/tela.gd")
 var falhas: Array[String] = []
 
 func confere(ok: bool, caso: String, detalhe := "") -> void:
@@ -47,6 +48,26 @@ func _initialize() -> void:
 			confere(maior >= 3.0, "o anel de foco some no fundo", "fundo %s, contraste %.1f" % [cor.to_html(false), maior])
 			var outro := img.get_pixel(57, int(botoes[1].get_global_rect().get_center().y))
 			confere(contraste(outro, cor) < 1.2, "botão sem foco também tem anel", outro.to_html(false))
+	var tela := Tela.new() # os outros controles de uma tela de opções
+	root.add_child(tela)
+	tela.barra("Volume", [0, 100, 5], 0.0, func(_v): pass)
+	var caixa := CheckButton.new()
+	caixa.text = "Tela cheia"
+	var escolha := OptionButton.new()
+	escolha.add_item("Português")
+	tela.coluna.add_child(caixa)
+	tela.coluna.add_child(escolha)
+	fundo.color = Color.WHITE
+	for no: Control in tela.coluna.get_children().slice(1):
+		no.grab_focus()
+		var img: Image = await foto()
+		var r: Rect2 = no.get_global_rect()
+		var maior := 0.0
+		for x in range(int(r.position.x) - 10, int(r.position.x)): # só o lado de fora
+			maior = maxf(maior, contraste(img.get_pixel(x, int(r.get_center().y)), Color.WHITE))
+		confere(r.size.y >= 48.0, "controle baixo demais para o dedo", "%s, %.0f" % [no.get_class(), r.size.y])
+		confere(maior >= 3.0, "a barra ou a caixa de marcar ficou sem anel de foco", "%s, contraste %.1f" % [no.get_class(), maior])
+	tela.free()
 	var cores := Tema.CORES.duplicate()
 	cores.botao = Color("00a000")
 	Tema.usar(cores)

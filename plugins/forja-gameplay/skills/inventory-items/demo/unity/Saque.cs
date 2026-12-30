@@ -56,7 +56,7 @@ public sealed class TabelaDeSaque
                 if (++seca >= garantiaEm) x = itens.First(i => i.id == garantia);
                 secas[id] = x.id == garantia ? 0 : seca; // saiu, por sorte ou por garantia: recomeça a conta
             }
-            if (!string.IsNullOrEmpty(x.id)) saida.Add(new PilhaDeItem(x.id, sorte.Entre(x.min, x.max)));
+            if (!string.IsNullOrEmpty(x.id)) saida.Add(new PilhaDeItem(x.id, Math.Max(1, sorte.Entre(x.min, x.max)))); // linha nova no Inspector vem com min e max 0
         }
         return saida;
     }
@@ -70,10 +70,11 @@ public sealed class Fabrica
     public int UltimoUid { get; private set; }
     public Fabrica(IReadOnlyDictionary<string, IItem> catalogo, Sorte sorte, int ultimoUid) { this.catalogo = catalogo; this.sorte = sorte; UltimoUid = ultimoUid; }
 
-    public IEnumerable<PilhaDeItem> Criar(string id, int n)
+    public IEnumerable<PilhaDeItem> Criar(string id, int n) => Criar(id, n, sorte);
+    /// No baú, passe a sorte dele: senão recarregar troca os atributos da espada.
+    public IEnumerable<PilhaDeItem> Criar(string id, int n, Sorte sorte)
     {
-        IItem item = catalogo[id];
-        if (!item.Unico) return new[] { new PilhaDeItem(id, n) };
+        if (!catalogo.TryGetValue(id, out IItem item) || !item.Unico) return new[] { new PilhaDeItem(id, n) }; // id que não existe segue adiante, e o Por() recusa a transação
         return Enumerable.Range(0, n).Select(_ => new PilhaDeItem(id, 1)
         {
             uid = ++UltimoUid, durabilidade = item.Durabilidade,

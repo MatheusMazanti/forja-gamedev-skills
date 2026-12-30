@@ -125,10 +125,14 @@ async function percorrer() {
   const raiz = novo('div', { className: 'interface' }), entrada = novo('div'), pad = { buttons: [], axes: [0, 0] }, passos = [];
   raiz.style.cssText = 'position:absolute;inset:auto;left:0;top:0;width:854px;height:480px'; document.body.append(raiz);
   const ui = new Interface(raiz, { entrada, lerControles: () => [null, pad] }), foco = () => document.activeElement.textContent || document.activeElement.type || document.activeElement.className;
-  new Interface(novo('div')).quadro(0.016);                                       // a leitura padrão do navegador, sem controle ligado
+  const sozinha = new Interface(novo('div')); let caiu = false;
+  sozinha.quadro(0.016);                                                          // a leitura padrão do navegador, sem controle ligado
+  navigator.getGamepads = () => { throw new DOMException('negado', 'SecurityError'); };
+  try { sozinha.quadro(0.016); } catch { caiu = true; }
+  delete navigator.getGamepads;
   const anotar = (nome, ok) => passos.push({ nome, ok, detalhe: foco() });
   const aperta = (n) => { pad.buttons[n] = { pressed: true }; ui.quadro(0.016); }, solta = (n) => { pad.buttons[n] = { pressed: false }; ui.quadro(0.016); }, toque = (n) => { aperta(n); solta(n); };
-  const tecla = (key, code = key, alvo = entrada) => { const ev = new Event('keydown', { cancelable: true, bubbles: true }); Object.assign(ev, { key, code }); alvo.dispatchEvent(ev); };
+  const tecla = (key, code = key, alvo = entrada, repeat = false) => { const ev = new Event('keydown', { cancelable: true, bubbles: true }); Object.assign(ev, { key, code, repeat }); alvo.dispatchEvent(ev); return ev; };
   const soltaTecla = (code) => entrada.dispatchEvent(Object.assign(new Event('keyup'), { code }));
   const menu = (...textos) => novo('div', { className: 'tela' }, ...textos.map((x) => novo('button', { textContent: x })));
   let volume = 50, apagou = 0;
@@ -138,7 +142,9 @@ async function percorrer() {
   pausa.children[1].onclick = () => ui.abrir(opcoes);
   pausa.children[2].onclick = async () => { if (await ui.perguntar('Apagar o save 2? Não dá para desfazer.', 'Apagar')) apagou++; };
 
-  ui.abrir(pausa);
+  anotar('iframe que proíbe o controle não derruba o jogo', !caiu);
+  ui.abrir(pausa); tecla('Escape'); soltaTecla('Escape');                         // o jogo ouviu o Esc primeiro e abriu a pausa; o mesmo evento chega à interface
+  anotar('o Esc que abre a pausa não a fecha', ui.pilha.topo?.tela === pausa);
   anotar('o menu abre com foco e pausa', foco() === 'Continuar' && ui.pilha.pausado);
   toque(13); toque(0);
   anotar('o botão A abre as opções e a tela de baixo fica inerte', !opcoes.hidden && pausa.hidden && pausa.inert && foco() === 'range');
@@ -151,8 +157,12 @@ async function percorrer() {
   anotar('segurar o direcional por 1 s anda 8 itens na lista', escolhido === 8);
   lista.marcar(999); toque(13);
   anotar('no último item, o foco sai da lista', foco() === 'Fechar');
-  toque(1);
-  anotar('B devolve o foco ao botão de origem e o jogo segue pausado', foco() === 'Opções' && ui.pilha.pausado);
+  lista.mudar(3); caixa.dispatchEvent(new MouseEvent('click', { detail: 1, clientY: caixa.getBoundingClientRect().top + 48 * 3.5 }));
+  anotar('o clique abaixo do último item não escolhe nada', escolhido === 8 && lista.marcado === 2);
+  lista.mudar(0); caixa.focus(); toque(0); toque(13);
+  anotar('a lista vazia não escolhe e solta o foco', escolhido === 8 && foco() === 'Fechar'); lista.mudar(1000);
+  toque(9);
+  anotar('B ou Start devolve o foco ao botão de origem e o jogo segue pausado', foco() === 'Opções' && ui.pilha.pausado);
   toque(13); toque(0);
   anotar('a pergunta perigosa abre em Cancelar', foco() === 'Cancelar' && !pausa.hidden && pausa.inert);
   toque(0); await quadros(1);
@@ -167,17 +177,18 @@ async function percorrer() {
   tecla('ArrowDown'); tecla('q');
   anotar('a seta do teclado anda no menu', foco() === 'Opções' && ui.aparelho === 'teclado');
   const ponteiro = (alvo, tipo, pointerType, movementX = 0) => alvo.dispatchEvent(new PointerEvent(tipo, { bubbles: true, pointerType, movementX }));
-  ponteiro(pausa.children[0], 'pointermove', 'mouse', 1);
+  for (let i = 0; i < 5; i++) ponteiro(pausa.children[0], 'pointermove', 'mouse', 1);
   anotar('a mesa treme e os ícones não mudam', ui.aparelho === 'teclado');
-  ponteiro(pausa.children[0], 'pointermove', 'mouse', 12);
+  for (let i = 0; i < 5; i++) ponteiro(pausa.children[0], 'pointermove', 'mouse', 1); // devagar, de 1 em 1 pixel
   anotar('o foco acompanha o mouse', ui.aparelho === 'mouse' && foco() === 'Continuar');
   ponteiro(pausa, 'pointermove', 'touch', 12); ponteiro(pausa, 'pointerdown', 'mouse'); ponteiro(pausa, 'pointerdown', 'touch');
   anotar('o toque é notado', ui.aparelho === 'toque');
   ui.abrir(opcoes); lista.marcar(0); caixa.focus(); tecla('ArrowDown'); tecla('Enter');
   anotar('Enter escolhe na lista', escolhido === 1 && lista.marcado === 1);
+  anotar('segurar Enter não aperta de novo', tecla('Enter', 'Enter', entrada, true).defaultPrevented);
   caixa.dispatchEvent(new MouseEvent('click', { detail: 1, clientY: caixa.getBoundingClientRect().top + 48 * 2.5 }));
   anotar('o clique marca o item certo', escolhido === 2);
-  barra.disabled = true; ui.voltar();
+  barra.disabled = true; ui.voltar(); ui.quadro(0.016);
 
   tecla('Escape');
   ui.quadro(0.016);
@@ -185,6 +196,9 @@ async function percorrer() {
   soltaTecla('Escape'); entrada.dispatchEvent(new Event('blur')); soltaTecla('q');
   pad.axes = [0, -0.9]; ui.quadro(0.016); pad.axes = [-0.9, 0]; ui.quadro(0.016); pad.axes = [0.9, 0]; ui.quadro(0.016); pad.axes = [0, 0.9]; ui.quadro(0.016); pad.axes = []; ui.quadro(0.016); // controle sem analógico
   anotar('solta a tecla, o jogo volta', ui.pilha.livre);
+  const titulo = menu('Jogar'); titulo.firstChild.onclick = () => ui.fecharTudo(); ui.abrir(titulo, { fixa: true, pausa: false }); toque(1);
+  const ficou = !titulo.hidden; toque(0); ui.quadro(0.016);
+  anotar('B não fecha o título, e o botão Jogar fecha', ficou && titulo.hidden && ui.pilha.livre);
   raiz.remove();
   return passos;
 }

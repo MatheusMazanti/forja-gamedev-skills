@@ -791,5 +791,88 @@
         "para": "else if (c == '|') n++;"
       }
     ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a chave repetida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "        if chave in textos:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "o JSON com chave repetida passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "    if len(grupo) < len(pares):",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o grupo que o módulo da web lê como plural",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "x in (*CATEGORIAS, \"por\") or x.startswith(\"=\")]",
+        "para": "x == \"por\"]"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "idioma de --fonte escrito errado passou sem conferir",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "fonte_de = {achar_idioma(t, i, \"--fonte\"): ",
+        "para": "fonte_de = {i: "
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "o botão de uma palavra não dobrou de tamanho",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "    if comprimento(texto) <= 10:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a mesma chave em duas tabelas da Unity foi reprovada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "= tabela + x[0] + (",
+        "para": "= x[0] + ("
+      },
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "\"ERRO ru Loja/moedas: plural",
+        "para": "\"ERRO ru moedas: plural"
+      }
+    ]
   }
 ]

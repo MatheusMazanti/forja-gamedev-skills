@@ -41,7 +41,14 @@ public sealed class Pilha<T> where T : class
         if (!confirmou) saiu.AoCancelar?.Invoke();
     }
 
-    public void FecharTudo() { camadas.Clear(); Mudou?.Invoke(); }
+    /// "Jogar" no título (fecha até a tela fixa), "Continuar" na pausa e troca de cena. Pergunta aberta conta como cancelada.
+    public void FecharTudo()
+    {
+        var fechadas = camadas.ToArray();
+        camadas.Clear();
+        Mudou?.Invoke();
+        foreach (var c in fechadas) c.AoCancelar?.Invoke();
+    }
 
     /// A cada quadro. Devolve true no quadro em que o jogo volta: o B que fechou o menu precisa ser solto antes.
     public bool Quadro(bool botaoApertado)

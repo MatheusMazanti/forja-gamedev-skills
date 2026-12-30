@@ -66,6 +66,9 @@ func espaco(v: int, p: Dictionary) -> int:
 func por(p: Dictionary, vaga: Variant = null) -> void:
 	if not p: # veio de um tirar recusado
 		return
+	if not catalogo.has(p.id): # receita, sobra ou prêmio com o id errado: recusa tudo, em vez de levar os ingredientes e não dar nada
+		negar("item")
+		return
 	var falta: int = p.n
 	var todas: Array = [vaga] if vaga != null else range(vagas.size())
 	for v in todas.filter(func(x): return not ver(x).is_empty()) + todas.filter(func(x): return ver(x).is_empty()):
@@ -195,15 +198,16 @@ func usar(v: int, alvo: Variant, efeitos: Dictionary) -> String:
 	return motivo
 
 ## Item novo no mundo. Só aqui nasce uid. mundo: { "uid": 0, "sorte": RandomNumberGenerator }; o contador fica no save e nunca volta.
-static func criar(mundo: Dictionary, itens: Dictionary, id: StringName, n := 1) -> Array[Dictionary]:
-	if not itens[id].unico:
+## No baú, passe a sorte dele: senão recarregar troca os atributos da espada.
+static func criar(mundo: Dictionary, itens: Dictionary, id: StringName, n := 1, sorte: RandomNumberGenerator = mundo.sorte) -> Array[Dictionary]:
+	if not itens.has(id) or not itens[id].unico: # id que não existe segue adiante, e o por() recusa a transação
 		return [{"id": id, "n": n}]
 	var saida: Array[Dictionary] = []
 	for k in n:
 		mundo.uid += 1
 		var dados := {"dur": itens[id].durabilidade, "sorteio": {}}
 		for nome in itens[id].sorteio:
-			dados.sorteio[nome] = mundo.sorte.randi_range(itens[id].sorteio[nome].x, itens[id].sorteio[nome].y)
+			dados.sorteio[nome] = sorte.randi_range(itens[id].sorteio[nome].x, itens[id].sorteio[nome].y)
 		saida.append({"id": id, "n": 1, "uid": mundo.uid, "dados": dados})
 	return saida
 
@@ -278,6 +282,10 @@ func carregar(salvo: Dictionary, apelidos := {}, uids := {}) -> Array[Dictionary
 		if p.n > 0:
 			fora.append(p)
 	return fora
+
+## A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora.
+func devolver(fora: Array, apelidos := {}) -> Array[Dictionary]:
+	return carregar({"moedas": moedas, "vagas": fora}, apelidos)
 
 ## Sem conferir o peso: baixar o limite em uma atualização não tira nada de ninguém.
 func _caber(p: Dictionary, v: Variant = null) -> bool:

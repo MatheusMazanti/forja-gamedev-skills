@@ -9,7 +9,7 @@ Lê JSON (um arquivo por idioma: pt-BR.json), CSV do Godot (uma coluna por idiom
   python3 traducao.py letras textos/ --idioma ja --saida letras-ja.txt      quais caracteres a fonte precisa ter
   python3 traducao.py --teste
 
-ERRO sai com código 1: chave que falta, variável ou marcação trocada, plural incompleto para o idioma, texto acima do limite, caractere fora da fonte.
+ERRO sai com código 1: chave que falta ou repetida, variável ou marcação trocada, plural incompleto para o idioma, texto acima do limite, caractere fora da fonte.
 AVISO não muda o código de saída: chave sobrando, texto igual ao da origem, espaço nas pontas, forma de plural que o idioma não usa.
 
 Limite e recado para quem traduz: notas.json ({"menu.jogar": {"max": 12, "nota": "botão"}}), colunas _max e _nota no CSV, ou "#. max: 12" no PO.
@@ -61,7 +61,10 @@ class Textos:
         self.idiomas, self.notas, self.formas_pedidas, self.problemas = {}, {}, {}, []
 
     def por(self, idioma, chave, valor):
-        self.idiomas.setdefault(idioma.replace("_", "-"), {})[chave] = valor
+        textos = self.idiomas.setdefault(idioma.replace("_", "-"), {})
+        if chave in textos:
+            self.problemas.append(("ERRO", idioma, chave, "aparece duas vezes: só a última vale"))
+        textos[chave] = valor
 
 
 def e_mensagem(v):
@@ -69,14 +72,26 @@ def e_mensagem(v):
     return isinstance(v, dict) and all(isinstance(x, str) for x in v.values()) and ("por" in v or bool(v) and all(k in CATEGORIAS or k.startswith("=") for k in v))
 
 
+def sem_repetir(pares):
+    """O json do Python fica com a última chave repetida, sem avisar."""
+    grupo = dict(pares)
+    if len(grupo) < len(pares):
+        raise ValueError(f"chave repetida no mesmo grupo: {Counter(k for k, _ in pares).most_common(1)[0][0]}")
+    return grupo
+
+
 def ler_json(t, arq, dados=None, idioma=None, prefixo=""):
     if dados is None:
-        dados = json.loads(arq.read_text(encoding="utf-8-sig"))
+        dados = json.loads(arq.read_text(encoding="utf-8-sig"), object_pairs_hook=sem_repetir)
         if arq.stem == "notas":
             t.notas.update(dados)
             return
     for k, v in dados.items():
+        if not isinstance(v, (str, dict)):
+            raise ValueError(f"{prefixo}{k} não é texto: {v}")
         if isinstance(v, dict) and not e_mensagem(v):
+            if reservados := [x for x in v if x in (*CATEGORIAS, "por") or x.startswith("=")]:  # idiomas.mjs leria o grupo inteiro como um plural
+                t.problemas.append(("ERRO", idioma or arq.stem, f"{prefixo}{k}", f"grupo com nome reservado: {', '.join(reservados)}"))
             ler_json(t, arq, v, idioma or arq.stem, f"{prefixo}{k}.")
         else:
             t.por(idioma or arq.stem, prefixo + k, v)
@@ -86,13 +101,13 @@ def ler_csv(t, arq):
     texto = arq.read_text(encoding="utf-8-sig")
     cabeca = texto.split("\n", 1)[0]
     linhas = [x for x in csv.reader(io.StringIO(texto), delimiter=max(",;\t", key=cabeca.count)) if any(x)]
-    colunas, extras = {}, {}
+    colunas, extras, tabela = {}, {}, ""
     for i, nome in enumerate(linhas[0]):
         unity = re.search(r"\(([A-Za-z]{2,3}(?:-\w+)*)\)$", nome)
         if nome.startswith(("_", "?")):
             extras[nome.lower()] = i
         elif unity:
-            colunas[i] = unity.group(1)
+            colunas[i], tabela = unity.group(1), f"{arq.stem}/"  # na Unity, cada arquivo é uma tabela, e a mesma chave pode existir em duas
         elif i and nome != "Id" and not nome.endswith("Comments"):
             colunas[i] = nome
     chave, plural = None, extras.get("?plural")
@@ -103,7 +118,7 @@ def ler_csv(t, arq):
             continue
         if x[0]:
             contexto = x[extras["?context"]] if "?context" in extras else ""
-            chave, com_plural = x[0] + (f"|{contexto}" if contexto else ""), plural is not None and bool(x[plural])
+            chave, com_plural = tabela + x[0] + (f"|{contexto}" if contexto else ""), plural is not None and bool(x[plural])
             if x[extras["_max"]] if "_max" in extras else "":
                 t.notas.setdefault(chave, {})["max"] = int(x[extras["_max"]])
         for i, idioma in colunas.items():
@@ -143,9 +158,17 @@ def ler_po(t, arq):
 
 def ler(caminhos):
     t = Textos()
+    leitores = {".json": ler_json, ".csv": ler_csv, ".po": ler_po}
     for c in map(Path, caminhos):
-        for arq in sorted(x for x in c.rglob("*") if x.suffix in (".json", ".csv", ".po")) if c.is_dir() else [c]:
-            {".json": ler_json, ".csv": ler_csv, ".po": ler_po}[arq.suffix](t, arq)
+        for arq in sorted(x for x in c.rglob("*") if x.suffix in leitores) if c.is_dir() else [c]:
+            if arq.suffix not in leitores or not arq.exists():
+                raise SystemExit(f"{arq}: não existe, ou não é .json, .csv nem .po")
+            try:
+                leitores[arq.suffix](t, arq)
+            except UnicodeDecodeError:
+                raise SystemExit(f"{arq}: não está em UTF-8. O Excel grava em ANSI: escolha 'CSV UTF-8' ao salvar")
+            except ValueError as e:
+                raise SystemExit(f"{arq}: {e}")
     return t
 
 
@@ -202,11 +225,11 @@ def comprimento(texto):
 
 def letras_da_fonte(caminho):
     """Lê a tabela cmap de um TTF, OTF ou TTC. Diz que caracteres existem, e não se estão bonitos."""
-    d = Path(caminho).read_bytes()
+    d = Path(caminho).read_bytes() if Path(caminho).exists() else b""
+    if d[:4] not in (b"\0\1\0\0", b"OTTO", b"true", b"ttcf"):
+        raise SystemExit(f"{caminho}: não existe, ou não é TTF, OTF nem TTC. WOFF precisa ser convertido antes")
     inicio = struct.unpack(">I", d[12:16])[0] if d[:4] == b"ttcf" else 0
     tabelas = {d[p:p + 4]: struct.unpack(">I", d[p + 8:p + 12])[0] for p in range(inicio + 12, inicio + 12 + 16 * struct.unpack(">H", d[inicio + 4:inicio + 6])[0], 16)}
-    if b"cmap" not in tabelas:
-        raise ValueError(f"{caminho}: não é uma fonte com tabela cmap (WOFF precisa ser convertido antes)")
     c, tem = tabelas[b"cmap"], set()
     for i in range(struct.unpack(">H", d[c + 2:c + 4])[0]):
         plataforma, codigo, onde = struct.unpack(">HHI", d[c + 4 + i * 8:c + 12 + i * 8])
@@ -251,12 +274,18 @@ def formas(valor, idioma=""):
     return [(nomes[i] if len(nomes) == len(valor) else f"[{i}]", v) for i, v in enumerate(valor)]
 
 
+def achar_idioma(t, idioma, opcao):
+    """Idioma escrito errado na linha de comando não pode virar conferência que passa sem conferir."""
+    if idioma.replace("_", "-") not in t.idiomas:
+        raise SystemExit(f"{opcao} {idioma}: não há esse idioma. Há: {', '.join(sorted(t.idiomas)) or 'nenhum'}.")
+    return idioma.replace("_", "-")
+
+
 def conferir(t, origem="pt-BR", fontes=None):
     """Devolve [(gravidade, idioma, chave, recado)]."""
     achados = list(t.problemas)
-    if origem not in t.idiomas:
-        raise SystemExit(f"não achei o idioma de origem '{origem}'. Há: {', '.join(sorted(t.idiomas)) or 'nenhum'}. Use --origem.")
-    fonte_de = {i: set().union(*(letras_da_fonte(f) for f in fs)) for i, fs in (fontes or {}).items()}
+    origem = achar_idioma(t, origem, "--origem")
+    fonte_de = {achar_idioma(t, i, "--fonte"): set().union(*(letras_da_fonte(f) for f in fs)) for i, fs in (fontes or {}).items()}
     principal = t.idiomas[origem]
     for idioma, textos in sorted(t.idiomas.items()):
         nota = lambda g, chave, recado: achados.append((g, idioma, chave, recado))
@@ -334,6 +363,8 @@ def pseudo(texto, mais=40, rtl=False):
             saida += [vira(texto[fim:a].translate(ACENTOS)), texto[a:b]]
             fim = b
     saida.append(vira(texto[fim:].translate(ACENTOS)))
+    if comprimento(texto) <= 10:
+        mais = max(mais, 100)  # texto curto é o que mais cresce na tradução
     extra = max(0, round(comprimento(texto) * mais / 100) - 2)  # os colchetes já valem 2
     enchimento = "".join(" " if i % 6 == 0 else "~" for i in range(extra))  # em grupos, para poder quebrar a linha como texto de verdade
     return f"[{''.join(saida)}{enchimento}]"
@@ -413,7 +444,8 @@ def testar():
         pega({"t.csv": godot}, "ERRO ru MOEDAS: plural com 2 forma(s): ru usa 3", "CSV do Godot: não contou as formas")
         assert achar({"t.csv": godot + ",,,,%d монет\n"}) == [], f"CSV do Godot certo foi reprovado: {achar({'t.csv': godot + ',,,,%d монет' + chr(10)})}"
         unity = 'Key,Id,Portuguese (Brazil)(pt-BR),Russian(ru),Russian(ru) Comments\nmoedas,1,"{n:plural:{} moeda|{} moedas}","{n:plural:{} монета|{} монеты}",oi\n'
-        pega({"u.csv": unity}, "ERRO ru moedas: plural com 2 forma(s): ru usa 3", "CSV da Unity: não contou as formas da Smart String")
+        pega({"Loja.csv": unity}, "ERRO ru Loja/moedas: plural com 2 forma(s): ru usa 3", "CSV da Unity: não contou as formas da Smart String")
+        assert not any("duas vezes" in x for x in achar({"Loja.csv": unity, "Menu.csv": unity})), "a mesma chave em duas tabelas da Unity foi reprovada"
         arabe = "keys,?plural,pt_BR,ar\nMILHAR,,.,\u00a0\nMOEDAS,MOEDAS,{n} moeda,لا عملات\n,,{n} moedas,عملة واحدة\n,,,عملتان\n,,,{n} عملات\n,,,{n} عملة\n,,,%s\n"
         assert achar({"t.csv": arabe % "{n} عملة"}) == [], f"árabe com 'uma moeda' e 'duas moedas' por extenso foi reprovado: {achar({'t.csv': arabe % '{n} عملة'})}"
         pega({"t.csv": arabe % "عملة"}, "ERRO ar MOEDAS other: variável trocada", "não viu o número que falta na sexta forma do árabe")
@@ -421,6 +453,25 @@ def testar():
         po = 'msgid ""\nmsgstr "Language: ru\\n"\n"Plural-Forms: nplurals=3; plural=0;\\n"\n\n#. max: 4\n#, fuzzy\nmsgid "JOGAR"\nmsgstr "Играть"\n\nmsgid "N"\nmsgid_plural "N"\nmsgstr[0] "%d a"\nmsgstr[1] "%d b"\nmsgstr[2] "%d c"\n'
         pega({"pt_BR.po": po.replace("ru", "pt_BR").replace("=3", "=2").replace("Играть", "Ir").replace('\nmsgstr[2] "%d c"', "").replace("#, fuzzy\n", ""), "ru.po": po}, "ERRO ru JOGAR: marcada como fuzzy", "PO: não viu a tradução fuzzy")
         pega({"ru.po": po}, "6 de largura, e o limite é 4", "PO: não leu o limite", origem="ru")
+
+        def recusa(caso, trecho, faz):
+            try:
+                faz()
+            except SystemExit as e:
+                assert trecho in str(e), f"{caso}: {e}"
+                return
+            raise AssertionError(caso)
+
+        pega({"t.csv": "keys,pt_BR,en\nA,Um,One\nA,Dois,Two\n"}, "ERRO en A: aparece duas vezes", "não viu a chave repetida")
+        pega({"pt-BR.json": {"menu": {"one": "Um jogador", "sair": "Sair"}}}, "ERRO pt-BR menu: grupo com nome reservado: one", "não viu o grupo que o módulo da web lê como plural")
+        recusa("o JSON com chave repetida passou", "chave repetida no mesmo grupo: a", lambda: achar({"pt-BR.json": '{"a": "x", "a": "y"}'}))
+        recusa("número no lugar de texto passou", "a não é texto", lambda: achar({"pt-BR.json": {"a": 3}}))
+        recusa("idioma de --fonte escrito errado passou sem conferir", "--fonte jp: não há esse idioma. Há: pt-BR", lambda: achar({"pt-BR.json": pt}, fontes={"jp": []}))
+        recusa("a pasta que não existe passou", "não existe", lambda: ler([p / "nada"]))
+        (p / "ansi.csv").write_bytes("keys,pt_BR\nA,Ação\n".encode("cp1252"))
+        recusa("o CSV em ANSI passou", "não está em UTF-8", lambda: ler([p / "ansi.csv"]))
+        (p / "f.woff2").write_bytes(b"wOF2" + bytes(64))
+        recusa("a fonte WOFF passou", "WOFF precisa ser convertido", lambda: letras_da_fonte(p / "f.woff2"))
 
         for formato in (4, 12):
             (p / "f.ttf").write_bytes(_fonte_de_teste([(0x20, 0x7E), (0x410, 0x44F)], formato))
@@ -433,6 +484,7 @@ def testar():
         assert pseudo("{dia}/{mes}") == "{dia}/{mes}", "o molde de data ganhou colchetes"
         cresceu = comprimento(x) / comprimento("Olá, {nome}! [b]%d[/b] moedas de ouro")
         assert 1.35 < cresceu < 1.45, f"o texto falso não cresceu 40%: {cresceu:.2f}"
+        assert comprimento(pseudo("Jogar")) == 10, f"o botão de uma palavra não dobrou de tamanho: {pseudo('Jogar')}"
         (p / "pt-BR.json").write_text(json.dumps(pt), encoding="utf-8")
         gerar_pseudo(p / "pt-BR.json", p / "qps.json", 40, False, "qps")
         falso = json.loads((p / "qps.json").read_text(encoding="utf-8"))
@@ -454,7 +506,7 @@ def main():
     s = sub.add_parser("pseudo")
     s.add_argument("origem")
     s.add_argument("--saida", required=True)
-    s.add_argument("--mais", type=int, default=40, help="quanto o texto cresce, em %% (padrão 40)")
+    s.add_argument("--mais", type=int, default=40, help="quanto o texto cresce, em %% (padrão 40; até 10 letras, 100)")
     s.add_argument("--rtl", action="store_true", help="vira cada trecho da direita para a esquerda")
     s.add_argument("--idioma", default="eo", help="código da coluna, no CSV do Godot")
     q = sub.add_parser("letras")
@@ -468,7 +520,7 @@ def main():
         return gerar_pseudo(op.origem, op.saida, op.mais, op.rtl, op.idioma)
     if op.acao == "letras":
         t = ler(op.caminhos)
-        tudo = "".join(sorted(map(chr, letras(x for v in t.idiomas[op.idioma].values() for _, x in formas(v)) | set(range(0x20, 0x7F)))))
+        tudo = "".join(sorted(map(chr, letras(x for v in t.idiomas[achar_idioma(t, op.idioma, "--idioma")].values() for _, x in formas(v)) | set(range(0x20, 0x7F)))))
         if op.saida:
             Path(op.saida).write_text(tudo, encoding="utf-8")
         else:

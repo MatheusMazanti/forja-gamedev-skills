@@ -134,6 +134,8 @@ func testar_pilha() -> void:
 	telas.abrir(titulo, Pilha.FIXA | Pilha.SEM_PAUSA)
 	await toque(JOY_BUTTON_B)
 	confere(titulo.visible and not paused, "B fechou a tela de título, ou o menu de jogo em rede pausou a árvore", str(paused))
+	telas.fechar_tudo() # o botão "Jogar"
+	confere(telas._pilha.is_empty(), "a tela de título não fecha nem com fechar_tudo()")
 	await limpar()
 
 # O mesmo botão B fecha o menu e faz o personagem rolar.
@@ -201,6 +203,9 @@ func testar_perguntar() -> void:
 	await create_timer(3.0).timeout
 	confere(conta == {sim = 1, nao = 2} and telas._pilha.size() == 1, "a pergunta com prazo não voltou atrás sozinha", str(conta))
 	Engine.time_scale = 1.0
+	abrir.call()
+	telas.fechar_tudo()
+	confere(conta == {sim = 1, nao = 3}, "fechar tudo com uma pergunta aberta deixou a resposta no ar", str(conta))
 	await limpar()
 
 func testar_foco() -> void:
@@ -263,6 +268,16 @@ func testar_repetir() -> void:
 		telas._process(1.0 / 60.0)
 	confere(focado() == "Item 8", "soltou o direcional e o foco continuou andando", focado())
 	await limpar()
+	var som := Tela.new()
+	var volume: HSlider = som.barra("Volume", [0, 100, 5], 50.0, func(_v): pass)
+	telas.abrir(som)
+	await process_frame
+	botao(JOY_BUTTON_DPAD_RIGHT, true)
+	for i in 65:
+		telas._process(1.0 / 60.0)
+	confere(volume.value == 55.0, "a pilha repetiu por cima da barra, que já repete sozinha, e o volume anda rápido demais", str(volume.value))
+	botao(JOY_BUTTON_DPAD_RIGHT, false)
+	await limpar()
 
 # Cinco telas: 16:9, ultrawide, celular em pé e deitado (3 pixels por ponto) e portátil. O texto cresce 40%.
 func testar_tamanhos() -> void:
@@ -316,8 +331,10 @@ func testar_lista() -> void:
 	lista.montar(1000, func(): return Label.new(), func(linha: Label, i: int, sim: bool):
 		linha.text = nomes[i]
 		if sim: marcada.linha = linha)
+	lista.marcar(900) # o item em que a pessoa estava, na mesma linha em que a tela abre
 	await process_frame
 	await process_frame
+	confere(lista.scroll_vertical >= 901 * lista.altura - lista.size.y, "a lista abriu no topo, e não no item marcado", str(lista.scroll_vertical))
 	var nos := Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - antes
 	print("mil itens: %d nós" % nos)
 	confere(nos <= 20, "a lista criou nó demais", "%d nós para 1000 itens" % nos)
@@ -334,6 +351,10 @@ func testar_lista() -> void:
 	lista.scroll_vertical = 0
 	await process_frame
 	confere(lista.indice == 600, "rolar com o mouse trocou o item marcado", str(lista.indice))
+	lista._miolo.release_focus()
+	lista.scroll_vertical = 5000
+	await rato(Vector2(200, 200), Vector2(20, 0))
+	confere(root.gui_get_focus_owner() == lista._miolo and lista.scroll_vertical == 5000, "o mouse voltou à lista e ela pulou de lugar", str(lista.scroll_vertical))
 	await toque(JOY_BUTTON_DPAD_DOWN)
 	confere(lista.indice == 601 and lista.get_global_rect().grow(0.5).encloses(marcada.linha.get_global_rect()), "o direcional não voltou ao item marcado depois da rolagem", str(lista.indice))
 	var a_vista := lista._linhas.filter(func(l): return l.visible and lista.get_global_rect().intersects(l.get_global_rect()))
@@ -344,6 +365,16 @@ func testar_lista() -> void:
 	confere(a_vista.size() >= 12, "a janela cresceu e a lista ficou com um buraco embaixo", "%d linhas à vista" % a_vista.size())
 	lista.montar(3, Callable(), lista._preencher)
 	confere(lista.indice == 2, "a lista encolheu e o item marcado não existe mais", str(lista.indice))
+	lista.montar(0, Callable(), lista._preencher) # vendeu tudo
+	var sair := Button.new()
+	sair.text = "Sair da loja"
+	sair.position.y = 710.0
+	caixa.add_child(sair)
+	lista._miolo.grab_focus()
+	escolhas.clear()
+	await toque(JOY_BUTTON_A)
+	await toque(JOY_BUTTON_DPAD_DOWN)
+	confere(escolhas.is_empty() and focado() == "Sair da loja", "a lista vazia escolheu um item que não existe, ou prendeu o foco", "%s, %s" % [escolhas, focado()])
 	await limpar()
 
 func testar_opcoes() -> void:

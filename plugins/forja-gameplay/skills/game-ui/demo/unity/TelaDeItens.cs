@@ -17,9 +17,16 @@ public sealed class TelaDeItens
         lista.selectionType = SelectionType.Single;                           // com None, a lista ignora o controle e o teclado
         lista.makeItem = () => { var l = new Label(); l.AddToClassList("item"); return l; };
         lista.bindItem = (linha, i) => ((Label)linha).text = itens[i];        // roda ao rolar: nada de += em evento aqui, a linha é reaproveitada
-        lista.itemsChosen += _ => Escolhido?.Invoke(lista.selectedIndex);
+        lista.itemsChosen += _ => { if (lista.selectedIndex >= 0) Escolhido?.Invoke(lista.selectedIndex); };
     }
 
-    public void Mostrar(int i) { lista.SetSelection(i); lista.ScrollToItem(i); lista.Focus(); }
+    /// Ao abrir a tela, e depois de comprar, vender ou filtrar: a lista não percebe sozinha que os dados mudaram.
+    public void Mostrar(int i)
+    {
+        lista.RefreshItems();
+        i = Math.Min(i, lista.itemsSource.Count - 1);
+        if (i < 0) return;                                                    // vazia: deixe o foco no botão de voltar
+        lista.SetSelection(i); lista.ScrollToItem(i); lista.Focus();
+    }
 }
 // fim: itens

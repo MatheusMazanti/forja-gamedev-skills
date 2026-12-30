@@ -44,6 +44,10 @@ public class InterfaceTestes
         p.Abrir("titulo", fixa: true, semPausa: true);
         p.Voltar();
         Assert.IsTrue(p.Topo != null && !p.Pausado, "B fechou a tela de título, ou ela pausou o jogo");
+        int cancelou = 0;
+        p.Abrir("sair?", null, sobre: true, aoCancelar: () => cancelou++);
+        p.FecharTudo();
+        Assert.IsTrue(p.Topo == null && cancelou == 1, "o botão Jogar não fechou a tela de título, ou deixou uma pergunta sem resposta");
     }
 
     [TestCase(1280, 720, 1f, 1f, 1f)]

@@ -20,7 +20,8 @@ func _init() -> void:
 	_miolo.size_flags_horizontal = SIZE_EXPAND_FILL
 	add_child(_miolo)
 	_miolo.gui_input.connect(_ao_apertar)
-	_miolo.focus_entered.connect(func(): marcar(indice))
+	_miolo.focus_entered.connect(func(): if _miolo.has_focus(true): marcar(indice)) # só com controle e teclado: o mouse que volta à lista não pode levá-la ao topo
+	get_v_scroll_bar().changed.connect(func(): marcar(indice)) # a barra só sabe o tamanho depois do layout: sem isto, marcar(900) ao abrir a tela não rola
 	get_v_scroll_bar().value_changed.connect(func(_v): _arrumar())
 	resized.connect(_arrumar)
 
@@ -54,6 +55,8 @@ func _arrumar() -> void:
 			_preencher.call(_linhas[n], i, i == indice)
 
 func _ao_apertar(e: InputEvent) -> void:
+	if total == 0:
+		return # inventário vazio: o direcional segue para o próximo botão, e A não escolhe o item 0
 	var por_tela := maxi(floori(size.y / altura) - 1, 1)
 	for par in [[&"ui_down", 1], [&"ui_up", -1], [&"ui_page_down", por_tela], [&"ui_page_up", -por_tela], [&"ui_end", total], [&"ui_home", -total]]:
 		if e.is_action_pressed(par[0], true):

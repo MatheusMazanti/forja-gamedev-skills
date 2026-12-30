@@ -194,9 +194,12 @@ public sealed class Missoes
     {
         int ponto = nome.IndexOf('.');
         if (ponto < 0 || !defs.ContainsKey(nome.Substring(0, ponto))) return null;
-        string id = nome.Substring(0, ponto), campo = nome.Substring(ponto + 1), estado = Estado(id);
-        if (campo == "vezes") return Feitas.TryGetValue(id, out Feita f) ? f.vezes : 0;
-        return campo == estado || ((estado == "ativa" || estado == "pronta") && campo == EtapaDe(id).id) ? 1 : 0;
+        string id = nome.Substring(0, ponto), campo = nome.Substring(ponto + 1);
+        Feitas.TryGetValue(id, out Feita f);
+        if (campo == "vezes") return f?.vezes ?? 0;
+        bool sim = campo == "bloqueada" || campo == "disponivel" ? Estado(id) == campo // só aqui o "se" da outra missão é lido: duas que se excluem não ficam perguntando uma para a outra sem fim
+            : f?.estado == "ativa" ? campo == Estado(id) || campo == EtapaDe(id).id : campo == f?.estado;
+        return sim ? 1 : 0;
     }
 
     /// bloqueada, disponivel, ativa, pronta, entregue ou falhou.
@@ -294,8 +297,12 @@ public sealed class DialogoNaCena : MonoBehaviour
     public Missoes Missoes { get; private set; }
     public Conversa Atual { get; private set; }
     public event Action Mudou;
-    /// O inventário troca: tira o que a missão leva e dá o prêmio em uma transação só, ou não mexe em nada e devolve false.
+    /// O inventário troca as duas. Fato("engrenagem") devolve quantas há, ou null se o nome não é dele.
+    /// Pagar tira o que a missão leva e dá o prêmio em uma transação só, ou não mexe em nada e devolve false.
     public Func<Premio, bool> Pagar = _ => { Debug.LogError("DialogoNaCena.Pagar não foi ligado ao inventário"); return false; };
+    public Func<string, int?> Fato = _ => null;
+    /// Recebe a chave e o original. Vazio mostra o texto do JSON.
+    public Func<string, string, string> Traduzir;
     /// Abrir loja, tocar animação. Devolve false para evento que não conhece.
     public Func<string, bool> OutroEvento = _ => false;
     string cenaAtual;
@@ -306,6 +313,7 @@ public sealed class DialogoNaCena : MonoBehaviour
     void Montar(Dictionary<string, int> valores, Dictionary<string, Feita> feitas)
     {
         Memoria = new Memoria(valores);
+        Memoria.Fontes.Add(nome => Fato(nome)); // antes das missões, e de novo a cada carga
         Missoes = new Missoes(JsonConvert.DeserializeObject<DefMissao[]>(missoes.text), Memoria, feitas);
     }
 
@@ -314,7 +322,7 @@ public sealed class DialogoNaCena : MonoBehaviour
     public void Falar(TextAsset cena, string retomar = null)
     {
         cenaAtual = cena.name;
-        Atual = new Conversa(JsonConvert.DeserializeObject<Cena>(cena.text), Memoria, Fazer, x => Debug.LogError($"{cena.name}: {x}", cena), null, retomar);
+        Atual = new Conversa(JsonConvert.DeserializeObject<Cena>(cena.text), Memoria, Fazer, x => Debug.LogError($"{cena.name}: {x}", cena), Traduzir, retomar);
         Mudou?.Invoke();
     }
     public void Avancar() { if (Atual != null && Atual.Avancar()) Mudou?.Invoke(); }
@@ -330,7 +338,7 @@ public sealed class DialogoNaCena : MonoBehaviour
 
     public string ParaJson() => JsonConvert.SerializeObject(new Dados { valores = Memoria.Valores, feitas = Missoes.Feitas, cena = cenaAtual, no = Atual?.No });
 
-    /// acharCena devolve o TextAsset pelo nome. Quem liga itens e moedas em Memoria.Fontes faz isso de novo depois daqui: a memória é outra.
+    /// acharCena devolve o TextAsset pelo nome. Carregue o inventário antes: a conversa retomada já lê o que há na mochila.
     public void DeJson(string json, Func<string, TextAsset> acharCena)
     {
         var d = JsonConvert.DeserializeObject<Dados>(json);
@@ -341,9 +349,9 @@ public sealed class DialogoNaCena : MonoBehaviour
 }
 ```
 
-Com a `Bolsa` da `inventory-items`, ligue o inventário no `Start` e depois de cada `DeJson`: `dialogo.Memoria.Fontes.Insert(0, nome => nome == "ouro" ? (int)mochila.Itens.Moedas : catalogo.PorId.ContainsKey(nome) ? mochila.Itens.Quantos(nome) : (int?)null)`. E, uma vez, `dialogo.Pagar = p => mochila.Itens.Premiar(p.leva, p.da, p.moedas, fabrica.Criar) == null`.
+Com a `Bolsa` da `inventory-items`, ligue o inventário uma vez, no `Start`: `dialogo.Fato = nome => nome == "ouro" ? (int)mochila.Itens.Moedas : catalogo.PorId.ContainsKey(nome) ? mochila.Itens.Quantos(nome) : (int?)null` e `dialogo.Pagar = p => mochila.Itens.Premiar(p.leva, p.da, p.moedas, fabrica.Criar) == null`.
 
-Para traduzir, passe à `Conversa` uma função que procura a chave na sua tabela e devolve o original quando não acha. O CSV sai de `node scripts/missoes.mjs missoes.json oficina.json --textos`, e as chaves do diário estão no comentário de `Diario`.
+Para traduzir, dê a `dialogo.Traduzir` uma função que procura a chave na sua tabela e devolve o original quando não acha. O CSV sai de `node scripts/missoes.mjs missoes.json oficina.json --textos`, e as chaves do diário estão no comentário de `Diario`.
 
 ## Conferir no editor
 

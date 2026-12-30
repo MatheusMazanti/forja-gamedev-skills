@@ -16,14 +16,19 @@ static func usar(c := CORES, sons := {}) -> void:
 static func criar(c := CORES, sons := {}) -> Theme:
 	var t := Theme.new()
 	t.default_font_size = LETRA
-	for tipo: StringName in [&"Button", &"BotaoPerigo"]:
-		var base: Color = c.botao if tipo == &"Button" else c.perigo
+	for tipo in ThemeDB.get_default_theme().get_stylebox_type_list():
+		if ThemeDB.get_default_theme().has_stylebox("focus", tipo): # um anel só no jogo inteiro, por cima dos outros estados
+			t.set_stylebox("focus", tipo, _anel(c.foco))
+	for tipo: StringName in [&"Button", &"BotaoPerigo", &"OptionButton", &"CheckButton", &"CheckBox"]:
+		var base: Color = c.perigo if tipo == &"BotaoPerigo" else c.botao
+		var sobre: Color = base.lightened(0.12) if tipo == &"BotaoPerigo" else c.sobre
+		var marca := tipo.begins_with("Check") # nestes dois, "pressed" quer dizer ligado, e não apertado
 		t.set_stylebox("normal", tipo, _caixa(base))
-		t.set_stylebox("hover", tipo, _caixa(c.sobre if tipo == &"Button" else base.lightened(0.12)))
-		t.set_stylebox("pressed", tipo, _caixa(c.apertado))
+		t.set_stylebox("hover", tipo, _caixa(sobre))
+		t.set_stylebox("pressed", tipo, _caixa(base if marca else c.apertado))
+		t.set_stylebox("hover_pressed", tipo, _caixa(sobre if marca else c.apertado))
 		t.set_stylebox("disabled", tipo, _caixa(Color(base, 0.4)))
-		t.set_stylebox("focus", tipo, _anel(c.foco)) # desenhado por cima dos outros estados: mouse e controle podem estar juntos
-		for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			t.set_color(estado, tipo, c.texto)
 		t.set_color("font_disabled_color", tipo, c.apagado)
 	t.set_type_variation(&"BotaoPerigo", &"Button")

@@ -80,7 +80,7 @@ export class Conversa {
     this.memoria.somar(`falou:${this.cena.id}`); // defeito ou não, toda conversa termina e devolve o controle
   }
   /** Traduz e só depois troca {engrenagem} pelo número: cada idioma põe o número onde precisa. */
-  texto(chave, original) {
+  texto(chave, original = '') {
     return this.traduzir(`${this.cena.id}.${chave}`, original).replace(/\{([^{}]+)\}/g, (_, nome) => this.memoria.ler(nome));
   }
 }
@@ -121,6 +121,7 @@ export function nomes(cena) {
 export function explorar(cena, { deFora = [], maximo = 1000 } = {}) {
   const erros = new Map(), avisos = new Set(), { lidos, grava } = nomes(cena), casos = {}, vistos = new Map(), falas = new Set(), abertas = new Set(), fila = [];
   const erro = (texto, quando = '') => erros.has(texto) || erros.set(texto, quando);
+  for (const [nome, no] of Object.entries(cena.nos)) if (!no.desvio && [no, ...(no.opcoes ?? [])].some((x) => !x.texto)) erro(`${nome}: fala ou opção sem texto`);
   for (const x of partes(cena)) if (!termos(x.se)) erro(`condição que não dá para entender: "${x.se}"`);
   for (const t of lidos) { // os números que mudam a resposta: um de cada lado do limite
     for (const n of { '>=': [t.n - 1, t.n], '<': [t.n - 1, t.n], '>': [t.n, t.n + 1], '<=': [t.n, t.n + 1], '=': [t.n - 1, t.n, t.n + 1] }[t.sinal]) (casos[t.nome] ??= new Set([0])).add(n);
@@ -217,6 +218,7 @@ function conferir(certo, ler, existe) {
     'ninguém grava \'chve\'': { a: no({ opcoes: [op('b', { marca: 'chave' }), op('fim', { se: 'chve' })] }), b: no({ vai: 'fim' }) },
     'não dá para entender': { a: no({ opcoes: [op('b', { se: 'ouro=>3' }), op('fim')] }), b: no({ vai: 'fim' }) },
     'está em dois lugares': { a: no({ opcoes: [op('b'), op('fim'), { ...op('fim'), texto: 'cópia' }] }), b: no({ vai: 'fim' }) },
+    'sem texto': { a: { quem: 'L', opcoes: [op('fim')] } },
     'que aparece em um texto': { a: no({ texto: 'Tenho {oro}.', vai: 'fim' }) },
   };
   for (const [quer, nos] of Object.entries(ruins)) {

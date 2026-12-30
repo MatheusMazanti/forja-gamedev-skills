@@ -59,7 +59,7 @@ namespace UnityEngine.UIElements
         public virtual void Blur() => throw So.Assinatura;
     }
 
-    public interface IVisualElementScheduledItem { }
+    public interface IVisualElementScheduledItem { IVisualElementScheduledItem Every(long intervalMs); IVisualElementScheduledItem StartingIn(long delayMs); }
     public interface IVisualElementScheduler { IVisualElementScheduledItem Execute(Action updateEvent); }
 
     public class VisualElement : Focusable
@@ -102,6 +102,7 @@ namespace UnityEngine.UIElements
         public event Action<IEnumerable<object>> itemsChosen;
         public void SetSelection(int index) => throw So.Assinatura;
         public void ScrollToItem(int index) => throw So.Assinatura;
+        public void RefreshItems() => throw So.Assinatura;
     }
     public abstract class BaseListView : BaseVerticalCollectionView { }
     public class ListView : BaseListView { public Func<VisualElement> makeItem { get => throw So.Assinatura; set => throw So.Assinatura; } public Action<VisualElement, int> bindItem { get => throw So.Assinatura; set => throw So.Assinatura; } }

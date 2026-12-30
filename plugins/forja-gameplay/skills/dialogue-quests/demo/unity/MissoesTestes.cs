@@ -69,6 +69,13 @@ public class MissoesTestes
             q.Registrar("matou:lobo", 2); q.Entregar("caca", Pagar);
             Assert.That(m.Ler("caca.vezes"), Is.EqualTo(volta), "voltas pagas");
         }
+        Assert.That(m.Ler("caca.entregue") + m.Ler("caca.disponivel"), Is.EqualTo(2), "depois de pagar, a conversa da missão que repete acha que a mochila estava cheia");
+        q.Aceitar("caca");
+        Assert.That(m.Ler("caca.entregue") * 10 + m.Ler("caca.ativa"), Is.EqualTo(1), "aceitou de novo, e continuou entregue");
+        DefMissao Facao(string id, string outra) => new DefMissao { id = id, se = $"!{outra}.entregue", falha = $"{outra}.entregue", etapas = new[] { new Etapa { id = "e", objetivos = new[] { new Objetivo { id = "l", conta = "matou:lobo" } } } } };
+        Montar(null, null, Facao("reis", "rebeldes"), Facao("rebeldes", "reis"));
+        q.Aceitar("reis"); q.Aceitar("rebeldes"); q.Registrar("matou:lobo"); q.Entregar("reis", Pagar); q.Atualizar();
+        Assert.That(q.Estado("reis") + q.Estado("rebeldes"), Is.EqualTo("entreguefalhou"), "duas missões que se excluem: entregar uma deveria fechar a outra");
         var defs = Exemplos.Ler<DefMissao[]>("missoes.json");
         defs[1].etapas = new[] { new Etapa { id = "mapa", objetivos = new[] { new Objetivo { id = "m", conta = "pegou:mapa" } } } }.Concat(defs[1].etapas).ToArray();
         Montar(null, new Dictionary<string, Feita> { ["estrada"] = new Feita { estado = "ativa", etapa = "limpar" }, ["sumiu"] = new Feita { estado = "ativa", etapa = "x" } }, defs);

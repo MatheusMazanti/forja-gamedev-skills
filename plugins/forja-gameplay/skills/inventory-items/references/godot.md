@@ -111,6 +111,9 @@ func espaco(v: int, p: Dictionary) -> int:
 func por(p: Dictionary, vaga: Variant = null) -> void:
 	if not p: # veio de um tirar recusado
 		return
+	if not catalogo.has(p.id): # receita, sobra ou prêmio com o id errado: recusa tudo, em vez de levar os ingredientes e não dar nada
+		negar("item")
+		return
 	var falta: int = p.n
 	var todas: Array = [vaga] if vaga != null else range(vagas.size())
 	for v in todas.filter(func(x): return not ver(x).is_empty()) + todas.filter(func(x): return ver(x).is_empty()):
@@ -250,15 +253,16 @@ func usar(v: int, alvo: Variant, efeitos: Dictionary) -> String:
 	return motivo
 
 ## Item novo no mundo. Só aqui nasce uid. mundo: { "uid": 0, "sorte": RandomNumberGenerator }; o contador fica no save e nunca volta.
-static func criar(mundo: Dictionary, itens: Dictionary, id: StringName, n := 1) -> Array[Dictionary]:
-	if not itens[id].unico:
+## No baú, passe a sorte dele: senão recarregar troca os atributos da espada.
+static func criar(mundo: Dictionary, itens: Dictionary, id: StringName, n := 1, sorte: RandomNumberGenerator = mundo.sorte) -> Array[Dictionary]:
+	if not itens.has(id) or not itens[id].unico: # id que não existe segue adiante, e o por() recusa a transação
 		return [{"id": id, "n": n}]
 	var saida: Array[Dictionary] = []
 	for k in n:
 		mundo.uid += 1
 		var dados := {"dur": itens[id].durabilidade, "sorteio": {}}
 		for nome in itens[id].sorteio:
-			dados.sorteio[nome] = mundo.sorte.randi_range(itens[id].sorteio[nome].x, itens[id].sorteio[nome].y)
+			dados.sorteio[nome] = sorte.randi_range(itens[id].sorteio[nome].x, itens[id].sorteio[nome].y)
 		saida.append({"id": id, "n": 1, "uid": mundo.uid, "dados": dados})
 	return saida
 
@@ -329,6 +333,8 @@ static func sortear(tabela: Dictionary, sorte: RandomNumberGenerator, secas := {
 	return saida
 ```
 
+Para encher um baú, use a mesma sorte nos dois passos: `sorte = Saque.sorte_de(semente, "bau:12")`, sorteie com ela e passe cada linha por `Bolsa.criar(mundo, catalogo, x.id, x.n, sorte)`, que dá `uid` e atributos à espada. Faça isso uma vez, em uma bolsa com vagas de sobra, e guarde a bolsa do baú no save.
+
 ## Salvar e carregar (testado em `demo/teste.gd`)
 
 ```gdscript demo/bolsa.gd#salvar
@@ -367,6 +373,10 @@ func carregar(salvo: Dictionary, apelidos := {}, uids := {}) -> Array[Dictionary
 			fora.append(p)
 	return fora
 
+## A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora.
+func devolver(fora: Array, apelidos := {}) -> Array[Dictionary]:
+	return carregar({"moedas": moedas, "vagas": fora}, apelidos)
+
 ## Sem conferir o peso: baixar o limite em uma atualização não tira nada de ninguém.
 func _caber(p: Dictionary, v: Variant = null) -> bool:
 	var r = copia()
@@ -376,7 +386,7 @@ func _caber(p: Dictionary, v: Variant = null) -> bool:
 	return r.recusa == ""
 ```
 
-Carregue o corpo e a mochila com o mesmo `uids`, tente pôr na mochila a sobra do corpo e guarde no save o que ficou de fora. No mesmo save vão `mundo.uid`, `str(mundo.sorte.state)` e a conta `secas` do loot. Quem grava o arquivo é a `save-system`.
+Carregue o corpo e a mochila com o mesmo `uids`. Junte o que sobrou dos dois com a lista que já estava no save, passe tudo por `mochila.devolver(lista, apelidos)`, grave o que continuar fora e avise a pessoa. No mesmo save vão `mundo.uid`, `str(mundo.sorte.state)` e a conta `secas` do loot. Quem grava o arquivo é a `save-system`.
 
 ## Servidor (testado em `demo/teste.gd`)
 
@@ -386,7 +396,7 @@ Ponha o nó no mesmo caminho no servidor e nos clientes, por exemplo como autolo
 extends Node
 ## O mesmo nó, no mesmo caminho, no servidor e em cada cliente. O cliente manda a intenção; só o servidor mexe nas bolsas.
 
-signal respondeu(seq: int, motivo: String, mudou: Dictionary)
+signal respondeu(seq: int, motivo: String, mudou: Dictionary) # seq 0: outra pessoa mexeu em uma bolsa que esta também vê
 
 var bolsas := {} # só no servidor: { "mochila:12": Bolsa, "bau:1": Bolsa }
 var alcanca: Callable # func(quem: int, nome: String) -> bool: é dele, ou o baú está aberto e perto?
@@ -396,24 +406,28 @@ var _seq := 0
 func _ready() -> void:
 	multiplayer.peer_disconnected.connect(func(quem: int) -> void: _vistos.erase(quem))
 
-## No cliente. item é o uid, ou o id, que a tela mostra naquela vaga.
+## Na tela, de quem entrou e de quem hospeda. item é o uid, ou o id, que ela mostra naquela vaga.
 func pedir(de: String, v: int, para: String, w: int, n: int, item: Variant) -> int:
 	_seq += 1
-	_pedido.rpc_id(1, _seq, de, v, para, w, n, item)
-	return _seq
+	var seq := _seq
+	(func() -> void: _pedido.rpc_id(1, seq, de, v, para, w, n, item)).call_deferred() # quem hospeda teria a resposta antes de saber o número do pedido
+	return seq
 
-@rpc("any_peer", "call_remote", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _pedido(seq: int, de: String, v: int, para: String, w: int, n: int, item: Variant) -> void:
 	var quem := multiplayer.get_remote_sender_id() # vem da conexão: nunca aceite o id de dentro do pedido
 	if not multiplayer.is_server() or seq <= _vistos.get(quem, 0): # reenvio não faz de novo
 		return
 	_vistos[quem] = seq
 	var motivo := _fazer(quem, de, v, para, w, n, item)
-	var mudou := {}
-	for nome in [de, para]:
-		if bolsas.has(nome) and alcanca.call(quem, nome):
-			mudou[nome] = bolsas[nome].vagas # recusado também recebe: a tela dele estava velha
-	_resposta.rpc_id(quem, seq, motivo, mudou)
+	var todos := multiplayer.get_peers() + PackedInt32Array([1]) # quem hospeda não está em get_peers()
+	for outro in todos if motivo == "" else PackedInt32Array([quem]): # recusado também recebe: a tela dele estava velha
+		var mudou := {}
+		for nome in [de, para]:
+			if bolsas.has(nome) and alcanca.call(outro, nome):
+				mudou[nome] = bolsas[nome].vagas
+		if outro == quem or mudou:
+			_resposta.rpc_id(outro, seq if outro == quem else 0, motivo, mudou)
 
 func _fazer(quem: int, de: String, v: int, para: String, w: int, n: int, item: Variant) -> String:
 	for nome in [de, para]:
@@ -424,12 +438,12 @@ func _fazer(quem: int, de: String, v: int, para: String, w: int, n: int, item: V
 		return "mudou"
 	return bolsas[de].mover(bolsas[de], v, bolsas[para], w, n)
 
-@rpc("authority", "call_remote", "reliable")
+@rpc("authority", "call_local", "reliable")
 func _resposta(seq: int, motivo: String, mudou: Dictionary) -> void:
 	respondeu.emit(seq, motivo, mudou)
 ```
 
-A tela chama `pedir(...)`, deixa o ícone apagado e espera `respondeu`. Quem hospeda e joga chama `_fazer` direto, com o próprio id.
+A tela chama `pedir(...)`, deixa o ícone apagado e espera `respondeu` com aquele número. Com `seq` 0, foi outra pessoa que mexeu em uma bolsa que esta tela também mostra: só redesenhe. Quem hospeda e joga usa a mesma chamada, e a mochila dela é `mochila:1`. Em `alcanca`, responda pelos dois casos: posso mexer, e devo ver. Baú fechado não é mandado a ninguém.
 
 ## Só no Godot
 

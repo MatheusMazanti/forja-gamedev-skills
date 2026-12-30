@@ -116,6 +116,9 @@ public class BolsaTestes
         Assert.That(a.Fabricar(Gasta, Da, 1, fabrica.Criar), Is.Null, "a vaga aberta pelo ingrediente não serviu para o resultado");
         Assert.That(a.Vagas[1].id == "arco" && a.Vagas[1].uid > 99 && a.Vagas[1].durabilidade == 60, Is.True, "o arco novo veio sem uid ou sem durabilidade");
 
+        a = Nova(1, 0, P("madeira", 9));
+        Assert.That(a.Fabricar(new[] { P("madeira", 5) }, new[] { P("arcoo") }, 1, fabrica.Criar) + a.Quantos("madeira"), Is.EqualTo("item9"), "receita com o id errado levou a madeira e não deu nada");
+
         a = Nova(1, 0, P("corda", 5));
         Dictionary<string, int> leva = new Dictionary<string, int> { ["corda"] = 3 }, da = new Dictionary<string, int> { ["espada"] = 1 };
         a.Premiar(leva, da, 50, fabrica.Criar);
@@ -148,9 +151,11 @@ public class BolsaTestes
         Assert.That(new[] { b.Quantos("cordel"), b.Quantos("espada"), b.Vagas[3].durabilidade, (int)b.Moedas }, Is.EqualTo(new[] { 20, 1, 33, 12 }), "item renomeado, durabilidade ou moedas se perderam, ou o exemplar copiado entrou duas vezes");
         Assert.That(b.Quantos("carta") + fora.Count(p => p.id == "carta"), Is.EqualTo(1), "a mochila menor engoliu a carta");
         var c = new Bolsa(Itens(), 3);
-        c.Devolver(fora);
-        Assert.That(c.Quantos("pocao"), Is.EqualTo(7), "o item voltou ao jogo e não voltou para o jogador");
-        Assert.That(fora.Any(p => p.id == "pocao"), Is.False, "o item devolvido continuou na lista, e dobraria na próxima carga");
+        c.Moedas = 9;
+        fora.Add(P("cura", 2));
+        List<PilhaDeItem> ficou = c.Devolver(fora, new Dictionary<string, string> { ["cura"] = "pocao" });
+        Assert.That(c.Quantos("pocao") + ":" + c.Moedas, Is.EqualTo("9:9"), "o item voltou ao jogo, ou ganhou apelido, e não voltou para o jogador");
+        Assert.That(ficou.Any(p => p.id == "pocao" || p.id == "cura"), Is.False, "o item devolvido continuou na lista, e dobraria na próxima carga");
     }
 
     [Test] public void NoveMilOperacoesSorteadas()

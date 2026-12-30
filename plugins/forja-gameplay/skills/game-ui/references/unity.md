@@ -60,7 +60,14 @@ public sealed class Pilha<T> where T : class
         if (!confirmou) saiu.AoCancelar?.Invoke();
     }
 
-    public void FecharTudo() { camadas.Clear(); Mudou?.Invoke(); }
+    /// "Jogar" no título (fecha até a tela fixa), "Continuar" na pausa e troca de cena. Pergunta aberta conta como cancelada.
+    public void FecharTudo()
+    {
+        var fechadas = camadas.ToArray();
+        camadas.Clear();
+        Mudou?.Invoke();
+        foreach (var c in fechadas) c.AoCancelar?.Invoke();
+    }
 
     /// A cada quadro. Devolve true no quadro em que o jogo volta: o B que fechou o menu precisa ser solto antes.
     public bool Quadro(bool botaoApertado)
@@ -158,16 +165,18 @@ public sealed class Telas : MonoBehaviour
     }
 
     /// Pergunta do que não tem volta. O foco nasce em Cancelar, B cancela, e o botão diz o verbo ("Apagar"), nunca "Sim".
-    public void Perguntar(string frase, string verbo, string textoCancelar, Action sim)
+    /// Com prazo, em segundos, cancela sozinha: é o "Manter esta resolução?", que volta atrás se a tela ficou preta.
+    public void Perguntar(string frase, string verbo, string textoCancelar, Action sim, Action nao = null, int prazo = 0)
     {
         var veu = new VisualElement(); veu.AddToClassList("tela"); veu.AddToClassList("veu");
         var painel = new VisualElement(); painel.AddToClassList("painel"); veu.Add(painel);
         painel.Add(new Label(frase));
-        painel.Add(new Button(Voltar) { text = textoCancelar });
+        var seguro = new Button(Voltar) { text = textoCancelar }; painel.Add(seguro);
         var fazer = new Button(() => { Pilha.Voltar(true); veu.RemoveFromHierarchy(); sim(); }) { text = verbo };
         fazer.AddToClassList("perigo"); painel.Add(fazer);
         raiz.Add(veu);
-        Pilha.Abrir(veu, raiz.focusController.focusedElement, sobre: true, aoCancelar: veu.RemoveFromHierarchy);
+        Pilha.Abrir(veu, raiz.focusController.focusedElement, sobre: true, aoCancelar: () => { veu.RemoveFromHierarchy(); nao?.Invoke(); });
+        if (prazo > 0) veu.schedule.Execute(() => { seguro.text = $"{textoCancelar} ({--prazo})"; if (prazo == 0) Pilha.Voltar(); }).Every(1000).StartingIn(1000);
     }
 }
 ```
@@ -176,6 +185,8 @@ public sealed class Telas : MonoBehaviour
 - **Botões:** `raiz.Q<Button>("opcoes").clicked += () => telas.Abrir("opcoes");`, em `OnEnable`.
 - **Jogo em rede:** `telas.Abrir("menu", semPausa: true)` trava a entrada e deixa o tempo correr.
 - **Usa `PlayerInput`?** Troque `jogo.Disable()` e `jogo.Enable()` por `SwitchCurrentActionMap("UI")` e `SwitchCurrentActionMap("Player")`: cada `PlayerInput` tem a sua cópia das ações.
+- **"Jogar" e "Continuar":** `telas.Pilha.FecharTudo()`, que fecha até a tela fixa.
+- **Resolução nova:** guarde a atual, aplique a nova e chame `telas.Perguntar("Manter esta resolução?", "Manter", "Cancelar", Gravar, VoltarAnterior, 10)`. O relógio de `schedule` é o real, e corre com `timeScale` em 0 (lido no [código da Unity 6.3](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.3/Modules/UIElements/Core/Panel.cs), aberto em 30/12/2026).
 - **Fechar as opções:** o botão de voltar chama `telas.Voltar()` e `ligarOpcoes.Salvar()`. O B do controle não passa por ele: chame `Salvar()` também em `telas.Pilha.Mudou`. Sem mudança, ele não grava nada.
 - **Trocar de cena com a pausa aberta:** `telas.Pilha.FecharTudo()` e `Time.timeScale = 1f` antes de carregar. O tempo parado atravessa a troca.
 
@@ -283,14 +294,21 @@ public sealed class TelaDeItens
         lista.selectionType = SelectionType.Single;                           // com None, a lista ignora o controle e o teclado
         lista.makeItem = () => { var l = new Label(); l.AddToClassList("item"); return l; };
         lista.bindItem = (linha, i) => ((Label)linha).text = itens[i];        // roda ao rolar: nada de += em evento aqui, a linha é reaproveitada
-        lista.itemsChosen += _ => Escolhido?.Invoke(lista.selectedIndex);
+        lista.itemsChosen += _ => { if (lista.selectedIndex >= 0) Escolhido?.Invoke(lista.selectedIndex); };
     }
 
-    public void Mostrar(int i) { lista.SetSelection(i); lista.ScrollToItem(i); lista.Focus(); }
+    /// Ao abrir a tela, e depois de comprar, vender ou filtrar: a lista não percebe sozinha que os dados mudaram.
+    public void Mostrar(int i)
+    {
+        lista.RefreshItems();
+        i = Math.Min(i, lista.itemsSource.Count - 1);
+        if (i < 0) return;                                                    // vazia: deixe o foco no botão de voltar
+        lista.SetSelection(i); lista.ScrollToItem(i); lista.Focus();
+    }
 }
 ```
 
-Uso: `new TelaDeItens(raiz.Q<ListView>("itens"), nomes).Escolhido += UsarItem;`. A lista precisa de altura no USS (`flex-grow: 1` em uma tela que ocupa tudo). Em grade, cada linha da lista é uma fileira de 4 a 6 itens: a `ListView` não faz grade nem rola de lado.
+Uso: `new TelaDeItens(raiz.Q<ListView>("itens"), nomes).Escolhido += UsarItem;`. Comprou ou vendeu? Mude a mesma `List` e chame `Mostrar(i)`. A lista precisa de altura no USS (`flex-grow: 1` em uma tela que ocupa tudo). Em grade, cada linha da lista é uma fileira de 4 a 6 itens: a `ListView` não faz grade nem rola de lado.
 
 ## Barra no mundo, em uGUI
 
@@ -417,6 +435,7 @@ public sealed class LigarOpcoes : MonoBehaviour
 - **O exemplo de `Screen.safeArea` da documentação** faz `Screen.height - safeArea.y`, que é a borda de baixo. O topo é `Screen.height - safeArea.yMax`, como em `Escala.Margens`. Conferido com um recorte de 177 pixels em cima e 102 embaixo.
 - **Mexer no `PanelSettings` original** durante o *Play Mode* grava no arquivo do projeto. `AjusteDeTela` trabalha em uma cópia.
 - **`EventSystem` na cena muda quem lê a entrada.** Com uGUI e UI Toolkit juntas, os valores do *Input System UI Input Module* valem para as duas. Sem uGUI, a UI Toolkit não precisa de `EventSystem`.
+- **`SetEnabled(false)` tira o botão do foco,** e a pessoa não descobre o motivo. Para explicar ("Faltam 30 moedas"), use uma classe do USS com o mesmo visual e ignore o clique.
 - **`:focus` acende também com o mouse.** O USS não tem `:focus-visible`: é o papel da classe `foco-visivel`.
 - **`ListView` com *Selection Type* em *None*** ignora controle e teclado, e ela não pega o foco sozinha ao abrir.
 - **`bindItem` com `clicked +=`** soma uma ligação a cada rolagem, e um clique vira dez. Ligue em `makeItem` e guarde o índice em `userData`.

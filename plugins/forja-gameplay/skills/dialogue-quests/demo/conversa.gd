@@ -24,8 +24,8 @@ func fala() -> Dictionary:
 	if no == "":
 		return {}
 	var atual: Dictionary = cena.nos[no]
-	return {"quem": atual.quem, "texto": _texto(no, atual.texto),
-		"opcoes": _abertas(atual).map(func(o): return {"id": o.id, "texto": _texto(o.id, o.texto)})}
+	return {"quem": atual.get("quem", ""), "texto": _texto(no, atual.get("texto", "")),
+		"opcoes": _abertas(atual).map(func(o): return {"id": o.id, "texto": _texto(o.id, o.get("texto", ""))})}
 
 func avancar() -> bool:
 	if no == "" or not _abertas(cena.nos[no]).is_empty(): # toque duplo não pula uma escolha
@@ -39,7 +39,7 @@ func escolher(id: String) -> bool:
 	for o in _abertas(cena.nos[no]) if no else []: # confere de novo: o ouro pode ter acabado com a escolha na tela
 		if o.id == id:
 			_efeitos(o)
-			_ir(o.vai)
+			_ir(o.get("vai", ""))
 			return true
 	return false
 
@@ -79,7 +79,7 @@ func _ir(destino: String) -> void:
 			_avisar("%s: %s" % [destino, "desvios em círculo" if abertas else "nenhum desvio serve"])
 			break
 		_efeitos(abertas[0])
-		destino = abertas[0].vai
+		destino = abertas[0].get("vai", "")
 	no = ""
 	memoria.somar("falou:%s" % cena.get("id", "")) # defeito ou não, toda conversa termina
 

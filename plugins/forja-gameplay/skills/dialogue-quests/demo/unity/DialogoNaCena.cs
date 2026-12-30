@@ -12,8 +12,12 @@ public sealed class DialogoNaCena : MonoBehaviour
     public Missoes Missoes { get; private set; }
     public Conversa Atual { get; private set; }
     public event Action Mudou;
-    /// O inventário troca: tira o que a missão leva e dá o prêmio em uma transação só, ou não mexe em nada e devolve false.
+    /// O inventário troca as duas. Fato("engrenagem") devolve quantas há, ou null se o nome não é dele.
+    /// Pagar tira o que a missão leva e dá o prêmio em uma transação só, ou não mexe em nada e devolve false.
     public Func<Premio, bool> Pagar = _ => { Debug.LogError("DialogoNaCena.Pagar não foi ligado ao inventário"); return false; };
+    public Func<string, int?> Fato = _ => null;
+    /// Recebe a chave e o original. Vazio mostra o texto do JSON.
+    public Func<string, string, string> Traduzir;
     /// Abrir loja, tocar animação. Devolve false para evento que não conhece.
     public Func<string, bool> OutroEvento = _ => false;
     string cenaAtual;
@@ -24,6 +28,7 @@ public sealed class DialogoNaCena : MonoBehaviour
     void Montar(Dictionary<string, int> valores, Dictionary<string, Feita> feitas)
     {
         Memoria = new Memoria(valores);
+        Memoria.Fontes.Add(nome => Fato(nome)); // antes das missões, e de novo a cada carga
         Missoes = new Missoes(JsonConvert.DeserializeObject<DefMissao[]>(missoes.text), Memoria, feitas);
     }
 
@@ -32,7 +37,7 @@ public sealed class DialogoNaCena : MonoBehaviour
     public void Falar(TextAsset cena, string retomar = null)
     {
         cenaAtual = cena.name;
-        Atual = new Conversa(JsonConvert.DeserializeObject<Cena>(cena.text), Memoria, Fazer, x => Debug.LogError($"{cena.name}: {x}", cena), null, retomar);
+        Atual = new Conversa(JsonConvert.DeserializeObject<Cena>(cena.text), Memoria, Fazer, x => Debug.LogError($"{cena.name}: {x}", cena), Traduzir, retomar);
         Mudou?.Invoke();
     }
     public void Avancar() { if (Atual != null && Atual.Avancar()) Mudou?.Invoke(); }
@@ -48,7 +53,7 @@ public sealed class DialogoNaCena : MonoBehaviour
 
     public string ParaJson() => JsonConvert.SerializeObject(new Dados { valores = Memoria.Valores, feitas = Missoes.Feitas, cena = cenaAtual, no = Atual?.No });
 
-    /// acharCena devolve o TextAsset pelo nome. Quem liga itens e moedas em Memoria.Fontes faz isso de novo depois daqui: a memória é outra.
+    /// acharCena devolve o TextAsset pelo nome. Carregue o inventário antes: a conversa retomada já lê o que há na mochila.
     public void DeJson(string json, Func<string, TextAsset> acharCena)
     {
         var d = JsonConvert.DeserializeObject<Dados>(json);

@@ -37,6 +37,8 @@ public class SaqueTestes
         Assert.That(Enumerable.Range(0, 100).Select(Abrir), Is.EqualTo(baus), "o baú muda ao recarregar");
         Assert.That(baus.Distinct().Count(), Is.GreaterThan(20), "os baús são todos iguais");
         Assert.That(string.Join("|", baus.Take(6)), Is.EqualTo("madeira6|pocao2 madeira4|pocao2 pocao2|madeira8 madeira6|madeira4|pocao1 pocao1"), "o baú da Unity não é o mesmo da versão web");
+        var semFaixa = new TabelaDeSaque { id = "x", itens = new[] { new Linha { id = "carta", peso = 1 } } };
+        Assert.That(semFaixa.Sortear(new Sorte(1), new Dictionary<string, int>())[0].n, Is.EqualTo(1), "linha sem min e max sorteou zero itens");
         var um = new Sorte(9); um.Proximo(); var dois = new Sorte(um.Estado);
         Assert.That(dois.Proximo(), Is.EqualTo(um.Proximo()), "o sorteio salvo não continua de onde parou");
     }

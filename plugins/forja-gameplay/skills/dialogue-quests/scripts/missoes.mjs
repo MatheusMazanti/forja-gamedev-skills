@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Missões com etapas, objetivos contados por evento, falha, prêmio uma vez só e diário. Usa a memória e as condições de conversa.mjs.
 // Uso: node missoes.mjs --teste
-//      node missoes.mjs missoes.json [cena1.json cena2.json ...] [--de-fora engrenagem,ouro]   confere as missões e joga as cenas que falam delas
+//      node missoes.mjs missoes.json [cena1.json cena2.json ...] [--itens itens.json] [--de-fora ouro]   confere as missões e joga as cenas que falam delas
 //      node missoes.mjs missoes.json [cena1.json cena2.json ...] --textos                      mostra um CSV só, com tudo o que há para traduzir
 import { Memoria, vale, termos, nomes, explorar, textos, csv } from './conversa.mjs';
 
@@ -17,9 +17,10 @@ export class Missoes {
   ler(nome) {
     const [id, campo] = nome.split('.');
     if (campo === undefined || !this.defs.has(id)) return undefined;
-    if (campo === 'vezes') return this.feitas[id]?.vezes ?? 0;
-    const estado = this.estado(id);
-    return campo === estado || (['ativa', 'pronta'].includes(estado) && campo === this.etapa(id).id);
+    const f = this.feitas[id];
+    if (campo === 'vezes') return f?.vezes ?? 0;
+    if (['bloqueada', 'disponivel'].includes(campo)) return this.estado(id) === campo; // só aqui o "se" da outra missão é lido: duas que se excluem não ficam perguntando uma para a outra sem fim
+    return !!f && (f.estado === 'ativa' ? [this.estado(id), this.etapa(id).id].includes(campo) : campo === f.estado);
   }
   /** bloqueada, disponivel, ativa, pronta, entregue ou falhou. */
   estado(id) {
@@ -102,8 +103,9 @@ export const textosDasMissoes = (defs) => defs.flatMap((d) => [[`missao.${d.id}`
 const ESTADOS = ['bloqueada', 'disponivel', 'ativa', 'pronta', 'entregue', 'falhou', 'vezes'];
 /** Os nomes que as missões oferecem às condições. */
 export const nomesDe = (defs) => defs.flatMap((d) => [...ESTADOS, ...d.etapas.map((e) => e.id)].map((x) => `${d.id}.${x}`));
-export function conferirMissoes(defs, cenas = [], { deFora = [] } = {}) {
-  const erros = [], avisos = [], oferece = new Set(nomesDe(defs)), ids = defs.map((d) => d.id), gravam = new Set(cenas.flatMap((c) => [...nomes(c).grava]));
+export function conferirMissoes(defs, cenas = [], { deFora = [], itens } = {}) { // itens: os ids do catálogo da inventory-items, que também são nomes lidos de fora
+  if (itens) deFora = [...deFora, ...itens];
+  const erros = [], avisos = [], notas = [], oferece = new Set(nomesDe(defs)), ids = defs.map((d) => d.id), gravam = new Set(cenas.flatMap((c) => [...nomes(c).grava]));
   const contados = defs.flatMap((d) => [d.falha ?? [], ...(d.etapas ?? []).flatMap((e) => (e.objetivos ?? []).map((o) => o.conta))]).flat();
   const repetidos = (lista) => lista.filter((x, i) => lista.indexOf(x) !== i);
   for (const id of repetidos(ids)) erros.push(`duas missões com o id '${id}'`);
@@ -122,10 +124,13 @@ export function conferirMissoes(defs, cenas = [], { deFora = [] } = {}) {
         if (deFora.includes(o.conta) && !o.antes) avisos.push(`${onde}, etapa ${e.id}: '${o.conta}' é o que a pessoa tem agora; sem "antes": true, o que ela já carrega não vale`);
       }
     }
+    const { leva = {}, da = {} } = d.premio ?? {}, pede = d.etapas.at(-1).objetivos ?? [];
+    for (const id of [...Object.keys(leva), ...Object.keys(da)]) if (itens && !itens.includes(id)) erros.push(`${onde}: o prêmio fala do item '${id}', que não existe`);
+    for (const [id, n] of Object.entries(leva)) if (!pede.some((o) => o.conta === id && o.antes && o.n >= n)) avisos.push(`${onde}: a entrega leva ${n} de '${id}', e a última etapa não exige isso: ela fica pronta e a entrega é recusada`);
     if (d.falha && !lidos?.some((t) => t.nome === d.falha)) avisos.push(`${onde}: se '${d.falha}' acontecer antes do aceite, ela fica impossível; ponha !${d.falha} em "se"`);
   }
   // Pré-requisito em círculo: A pede B, que pede A.
-  const pede = new Map(defs.map((d) => [d.id, (termos(d.se) ?? []).filter((t) => !t.nao && /\.(ativa|pronta|entregue)$/.test(t.nome)).map((t) => t.nome.split('.')[0])]));
+  const pede = new Map(defs.map((d) => [d.id, (termos(d.se) ?? []).filter((t) => /\.(bloqueada|disponivel)$/.test(t.nome) || (!t.nao && t.n > 0 && t.sinal !== '<' && t.sinal !== '<=')).map((t) => t.nome.split('.')[0])]));
   const libera = new Set(); for (let antes = -1; antes < libera.size;) { antes = libera.size; for (const [id, ps] of pede) if (ps.every((p) => libera.has(p) || !pede.has(p))) libera.add(id); }
   for (const id of ids) if (!libera.has(id)) erros.push(`missão ${id}: nunca abre, o pré-requisito dela depende dela mesma`);
   const eventos = cenas.flatMap((c) => nomes(c).eventos);
@@ -134,7 +139,10 @@ export function conferirMissoes(defs, cenas = [], { deFora = [] } = {}) {
     const r = explorar(c, { deFora: [...oferece, ...deFora, ...gravam, ...contados] });
     erros.push(...r.erros.map((e) => `${c.id}: ${e}`)); avisos.push(...r.avisos.map((e) => `${c.id}: ${e}`));
   }
-  return { erros, avisos };
+  const doJogo = [...new Set([...contados, ...defs.flatMap((d) => (termos(d.se) ?? []).map((t) => t.nome))])].filter((x) => !oferece.has(x) && !gravam.has(x) && !deFora.includes(x)), pedidos = [...new Set(eventos)].filter((e) => !/^(aceitar|entregar):/.test(e));
+  if (doJogo.length) notas.push(`procure no código do jogo quem registra: ${doJogo.join(', ')}`); // o script não vê o código: "matou:lobos" lá e "matou:lobo" aqui nunca se encontram
+  if (pedidos.length) notas.push(`procure no código do jogo quem atende: ${pedidos.join(', ')}`);
+  return { erros, avisos, notas };
 }
 
 function testar(ler) {
@@ -171,24 +179,27 @@ function conferir(certo, ler) {
   const caca = [{ id: 'caca', repete: true, falha: 'morreu:eu', etapas: [{ id: 'e', objetivos: [{ id: 'l', conta: 'matou:lobo', n: 2 }] }] }]; j = mundo({ 'morreu:eu': 5, 'matou:lobo': 9 }, {}, caca);
   for (let k = 1; k <= 3; k++) { certo(j.q.aceitar('caca') && j.q.estado('caca') === 'ativa', `volta ${k}: a missão que repete começou pronta, ou falhada`); j.q.registrar('matou:lobo', 2); certo(j.q.entregar('caca', j.pagar) && j.m.ler('caca.vezes') === k, `volta ${k} não pagou`); } j.q.aceitar('caca'); j.q.registrar('morreu:eu'); certo(j.q.diario()[0].estado === 'falhou' && j.q.aceitar('caca'), 'não deu para tentar de novo');
 
+  const facao = (id, outra) => ({ id, titulo: id, se: `!${outra}.entregue`, falha: `${outra}.entregue`, etapas: [{ id: 'e', texto: '', objetivos: [{ id: 'l', texto: '', conta: 'matou:lobo', n: 1 }] }] }); j = mundo({}, {}, [facao('reis', 'rebeldes'), facao('rebeldes', 'reis')]); let abriu = false; try { abriu = j.q.aceitar('reis') && j.m.ler('reis.e') === 1 && j.q.aceitar('rebeldes'); } catch { /* uma perguntou pela outra até estourar a pilha */ } certo(abriu, 'duas missões que se excluem não abriram'); j.q.registrar('matou:lobo'); j.q.entregar('reis', j.pagar); j.q.atualizar(); certo(j.q.estado('rebeldes') === 'falhou' && !j.q.entregar('rebeldes', j.pagar) && j.pagos === 1, 'entregar para os reis não fechou a missão dos rebeldes'); certo(!conferirMissoes([facao('reis', 'rebeldes'), facao('rebeldes', 'reis')]).erros.length, 'a conferência recusou duas missões que se excluem');
+  j = mundo({}, {}, caca); j.q.aceitar('caca'); j.q.registrar('matou:lobo', 2); j.q.entregar('caca', j.pagar); certo(j.m.ler('caca.entregue') === 1 && j.m.ler('caca.disponivel') === 1, 'depois de pagar, a conversa da missão que repete acha que a mochila estava cheia'); j.q.aceitar('caca'); certo(!j.m.ler('caca.entregue') && j.m.ler('caca.ativa') === 1, 'aceitou de novo, e continuou entregue');
+
   // Os dados, e a conversa que fala das missões.
-  const bons = conferirMissoes(defs, [oficina], { deFora: ['engrenagem'] }); certo(!bons.erros.length && !bons.avisos.length, `o exemplo não passa: ${JSON.stringify(bons)}`);
-  for (const [estraga, quer] of [[(d) => { d[0].se = 'estrada.entregue'; }, 'nunca abre'], [(d) => { d[1].se = 'peca.entrege'; }, "'peca.entrege' não existe"], [(d) => { d[1].etapas[0].objetivos = []; }, 'passaria sozinha'], [(d) => { d[0].etapas[0].objetivos[0].n = 0; }, 'n a partir de 1'], [(d) => { delete d[0].se; }, 'fica impossível'], [(d) => { delete d[0].etapas[0].objetivos[0].antes; }, 'já carrega não vale'], [(d) => { d[0].id = 'pecas'; }, "manda 'aceitar:peca'"], [(d) => { d[1].id = 'peca'; }, 'duas missões'], [(d) => { d[0].etapas[0].id = 'pronta'; }, 'não pode se chamar'], [(d) => { d[0].etapas = []; }, 'sem etapas'], [(d) => { d[1].etapas[1].id = 'limpar'; }, 'duas etapas'], [(d) => { d[0].se = 'x=>1'; }, 'não dá para entender'], [(d) => { d[1].etapas[0].objetivos[0].conta = 'matou:urso'; }, "ninguém grava 'matou:lobo'"]]) { const d = structuredClone(defs); estraga(d); const r = conferirMissoes(d, [oficina], { deFora: ['engrenagem'] }); certo([...r.erros, ...r.avisos].some((x) => x.includes(quer)), `a conferência não acusou "${quer}": ${JSON.stringify(r)}`); }
+  const bons = conferirMissoes(defs, [oficina], { itens: ['engrenagem', 'lanterna'] }); certo(!bons.erros.length && !bons.avisos.length, `o exemplo não passa: ${JSON.stringify(bons)}`); certo(igual(bons.notas.map((x) => x.split(': ')[1]), ['morreu:lia, matou:lobo, acendeu:fogueira', 'dormir']), `a lista do que o jogo precisa registrar e atender: ${bons.notas}`);
+  for (const [estraga, quer] of [[(d) => { d[0].se = 'estrada.entregue'; }, 'nunca abre'], [(d) => { d[0].se = 'estrada.vezes>=1'; }, 'nunca abre'], [(d) => { d[0].se = '!peca.disponivel'; }, 'nunca abre'], [(d) => { d[1].se = 'peca.entrege'; }, "'peca.entrege' não existe"], [(d) => { d[1].etapas[0].objetivos = []; }, 'passaria sozinha'], [(d) => { d[0].etapas[0].objetivos[0].n = 0; }, 'n a partir de 1'], [(d) => { delete d[0].se; }, 'fica impossível'], [(d) => { d[0].premio.da = { lantena: 1 }; }, "item 'lantena'"], [(d) => { d[0].premio.leva.engrenagem = 4; }, 'a entrega é recusada'], [(d) => { delete d[0].etapas[0].objetivos[0].antes; }, 'já carrega não vale'], [(d) => { d[0].id = 'pecas'; }, "manda 'aceitar:peca'"], [(d) => { d[1].id = 'peca'; }, 'duas missões'], [(d) => { d[0].etapas[0].id = 'pronta'; }, 'não pode se chamar'], [(d) => { d[0].etapas = []; }, 'sem etapas'], [(d) => { d[1].etapas[1].id = 'limpar'; }, 'duas etapas'], [(d) => { d[0].se = 'x=>1'; }, 'não dá para entender'], [(d) => { d[1].etapas[0].objetivos[0].conta = 'matou:urso'; }, "ninguém grava 'matou:lobo'"]]) { const d = structuredClone(defs); estraga(d); const r = conferirMissoes(d, [oficina], { itens: ['engrenagem', 'lanterna'] }); certo([...r.erros, ...r.avisos].some((x) => x.includes(quer)), `a conferência não acusou "${quer}": ${JSON.stringify(r)}`); }
   const linhas = textosDasMissoes(defs); j = mundo(); j.q.aceitar('peca'); const usadas = []; j.q.diario((k, o) => { usadas.push([k, o]); return o; }); certo(linhas.length === 9 && usadas.length === 3 && usadas.every(([k, o]) => linhas.some((l) => l[0] === k && l[1] === o)), `o diário usa chave que não vai para a tradução: ${JSON.stringify(usadas)}`);
   j = mundo(); const outros = [], avisos = [], fazer = ligar(j.q, { pagar: j.pagar, outro: (e) => (e === 'dormir' ? outros.push(e) : false), avisar: (x) => avisos.push(x) }); fazer('aceitar:peca'); j.mochila.engrenagem = 3; j.q.atualizar(); fazer('entregar:peca'); fazer('dormir'); fazer('dormri'); certo(j.pagos === 1 && igual(outros, ['dormir']) && avisos.length === 1 && avisos[0].includes('dormri'), 'os eventos da conversa não chegaram às missões, ou um evento desconhecido passou calado'); ligar(j.q, { avisar: (x) => avisos.push(x) })('abrir:loja'); certo(avisos.length === 2, 'sem outro(), o evento desconhecido passou calado');
 }
 
 const argv = globalThis.process?.argv ?? [];
 if (argv[1]?.endsWith('missoes.mjs')) {
-  const { readFileSync } = process.getBuiltinModule('node:fs'), i = argv.indexOf('--de-fora'), arquivos = argv.slice(2).filter((x, k) => !x.startsWith('--') && k + 2 !== i + 1);
+  const { readFileSync } = process.getBuiltinModule('node:fs'), valor = (nome) => argv.includes(nome) ? argv[argv.indexOf(nome) + 1] : null, arquivos = argv.slice(2).filter((x, k) => !x.startsWith('--') && !['--de-fora', '--itens'].includes(argv[k + 1]));
   if (argv.includes('--teste')) testar(readFileSync);
-  else if (!arquivos.length) console.log('node missoes.mjs --teste | missoes.json [cena.json ...] [--de-fora engrenagem,ouro | --textos]');
+  else if (!arquivos.length) console.log('node missoes.mjs --teste | missoes.json [cena.json ...] [--itens itens.json] [--de-fora ouro] [--textos]');
   else {
     const [defs, ...cenas] = arquivos.map((a) => { const d = JSON.parse(readFileSync(a, 'utf8')); if (d.nos) d.id ??= a.split(/[\\/]/).at(-1).replace(/\.json$/, ''); return d; });
     if (argv.includes('--textos')) console.log(csv([...textosDasMissoes(defs), ...cenas.flatMap(textos)]));
     else {
-      const { erros, avisos } = conferirMissoes(defs, cenas, { deFora: i > 0 ? argv[i + 1].split(',') : [] });
-      console.log([...erros.map((e) => `ERRO  ${e}`), ...avisos.map((e) => `AVISO ${e}`), `missões: ${defs.length}, cenas: ${cenas.length}, erros: ${erros.length}, avisos: ${avisos.length}`].join('\n'));
+      const catalogo = valor('--itens') && JSON.parse(readFileSync(valor('--itens'), 'utf8')), { erros, avisos, notas } = conferirMissoes(defs, cenas, { deFora: valor('--de-fora')?.split(','), itens: catalogo && Object.keys(catalogo.itens ?? catalogo) });
+      console.log([...erros.map((e) => `ERRO  ${e}`), ...avisos.map((e) => `AVISO ${e}`), ...notas.map((e) => `NOTA  ${e}`), `missões: ${defs.length}, cenas: ${cenas.length}, erros: ${erros.length}, avisos: ${avisos.length}`].join('\n'));
       process.exitCode = erros.length ? 1 : 0;
     }
   }

@@ -54,6 +54,7 @@ export class Bolsa {
   por(p, vaga) {
     if (!p) return; // veio de um tirar recusado
     if (!inteiro(p.n)) return this.negar('quantidade');
+    if (!this.catalogo[p.id]) return this.negar('item'); // receita, sobra ou prêmio com o id errado: recusa tudo, em vez de levar os ingredientes e não dar nada
     let falta = p.n;
     const todas = vaga === undefined ? [...this.vagas.keys()] : [vaga];
     for (const v of [...todas.filter((x) => this.vagas[x]), ...todas.filter((x) => !this.vagas[x])]) {
@@ -162,11 +163,11 @@ export function usar(bolsa, v, alvo, efeitos) {
   if (r.ok) for (const [nome, x] of uso) efeitos[nome].faz(alvo, x);
   return r;
 }
-/** Item novo no mundo. Só aqui nasce uid: o contador (mundo.uid) fica no save e nunca volta. */
-export function criar(mundo, catalogo, id, n = 1) {
+/** Item novo no mundo. Só aqui nasce uid: o contador (mundo.uid) fica no save e nunca volta. No baú, passe a sorte dele: senão recarregar troca os atributos da espada. */
+export function criar(mundo, catalogo, id, n = 1, sorte = mundo.sorte) {
   const def = catalogo[id];
-  if (!def.unico) return [{ id, n }];
-  const rolar = ([min, max]) => min + Math.floor(mundo.sorte.proximo() * (max - min + 1));
+  if (!def?.unico) return [{ id, n }]; // id que não existe segue adiante, e o por() recusa a transação
+  const rolar = ([min, max]) => min + Math.floor(sorte.proximo() * (max - min + 1));
   return Array.from({ length: n }, () => {
     const sorteio = Object.fromEntries(Object.entries(def.sorteio ?? {}).map(([nome, faixa]) => [nome, rolar(faixa)]));
     return { id, n: 1, uid: mundo.uid++, dados: { dur: def.dur ?? 1, sorteio } };
@@ -194,6 +195,7 @@ export const comprar = (cliente, loja, v, n = 1) => transacao([cliente, loja], (
   const p = l.tirarDa(v, n);
   if (!p) return;
   const total = l.catalogo[p.id].preco * n;
+  if (!total) return c.negar('sem-preco'); // esqueceram o preço: não sai de graça
   c.moedas -= total;
   l.moedas += total;
   c.por(p);
@@ -245,7 +247,7 @@ export function sortear(tabela, sorte, secas = {}) {
 export const chanceReal = (p, em) => p / (1 - (1 - p) ** em);
 ```
 
-O que sai da tabela é só `{ id, n }`. Passe por `criar()` antes de pôr na bolsa, para a espada ganhar `uid` e atributos.
+O que sai da tabela é só `{ id, n }`. Para encher um baú, use a mesma sorte nos dois passos: `sorte = sorteDe(semente, 'bau:12')`, sorteie com ela e passe cada linha por `criar(mundo, catalogo, id, n, sorte)`, que dá `uid` e atributos à espada. Faça isso uma vez, em uma bolsa com vagas de sobra, e guarde a bolsa do baú no save.
 
 ## Salvar e carregar
 
@@ -280,9 +282,11 @@ export function carregar(salvo, bolsa, apelidos = {}, uids = new Set()) {
   }
   return sobra;
 }
+/** A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora. */
+export const devolver = (bolsa, sobra, apelidos) => carregar({ moedas: bolsa.moedas, vagas: sobra }, bolsa, apelidos);
 ```
 
-Carregue o corpo e a mochila com o mesmo `uids`, tente pôr na mochila a sobra do corpo e avise a pessoa do que ainda ficou de fora. Guarde essa lista no save.
+Carregue o corpo e a mochila com o mesmo `uids`. Junte o que sobrou dos dois com a lista que já estava no save, passe tudo por `devolver(mochila, lista, apelidos)`, grave o que continuar fora e avise a pessoa.
 
 ## Servidor
 

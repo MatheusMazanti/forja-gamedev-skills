@@ -21,10 +21,14 @@ func ler(nome: String) -> Variant:
 	var partes := nome.split(".")
 	if partes.size() < 2 or not defs.has(partes[0]):
 		return null
+	var f: Dictionary = feitas.get(partes[0], {})
 	if partes[1] == "vezes":
-		return feitas.get(partes[0], {}).get("vezes", 0)
-	var agora := estado(partes[0])
-	return int(partes[1] == agora or (agora in ["ativa", "pronta"] and partes[1] == etapa(partes[0]).id))
+		return f.get("vezes", 0)
+	if partes[1] in ["bloqueada", "disponivel"]: # só aqui o "se" da outra missão é lido: duas que se excluem não ficam perguntando uma para a outra sem fim
+		return int(estado(partes[0]) == partes[1])
+	if f.get("estado") == "ativa":
+		return int(partes[1] in [estado(partes[0]), etapa(partes[0]).id])
+	return int(f.get("estado") == partes[1])
 
 ## bloqueada, disponivel, ativa, pronta, entregue ou falhou.
 func estado(id: String) -> String:

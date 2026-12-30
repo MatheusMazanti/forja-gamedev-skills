@@ -84,7 +84,7 @@ bloqueada → disponivel → ativa ⇄ pronta → entregue
                             └───────┴──→ falhou        "repete": true volta para disponivel
 ```
 
-`pronta` é calculada, e não gravada: quem vende uma engrenagem volta para `ativa`. Cada estado e o nome da etapa atual valem em qualquer condição: `peca.pronta`, `estrada.avisar`.
+`pronta` é calculada, e não gravada: quem vende uma engrenagem volta para `ativa`. Cada estado e o nome da etapa atual valem em qualquer condição: `peca.pronta`, `estrada.avisar`, `caca.vezes>=3`. Na missão que repete, `entregue` continua valendo até o próximo aceite, junto com `disponivel`: no desvio do começo, teste `disponivel` antes.
 
 | Objetivo | `conta` | `antes` |
 |---|---|---|
@@ -92,6 +92,10 @@ bloqueada → disponivel → ativa ⇄ pronta → entregue
 | acender 2 fogueiras, valendo as que já estão acesas | `acendeu:fogueira` | `true` |
 | ter 3 engrenagens na mochila | `engrenagem` | `true` |
 | voltar e falar com Lia | `falou:oficina`, que a própria conversa soma ao terminar | |
+| matar ou convencer o chefe | `resolveu:chefe`, que os dois caminhos registram | |
+
+- **Duas missões que se excluem:** em cada uma, `"se": "!outra.entregue", "falha": "outra.entregue"`. Entregar uma fecha a outra, mesmo aceita.
+- **Missão sem ninguém para receber:** chame `entregar` quando `novas` disser `pronta`, e de novo quando a mochila mudar. Se estava cheia, a missão continua pronta, e `novas` não repete o aviso.
 
 ## Código
 
@@ -104,12 +108,14 @@ bloqueada → disponivel → ativa ⇄ pronta → entregue
 ## Confira os dados
 
 ```bash
-node scripts/missoes.mjs missoes.json oficina.json taverna.json --de-fora engrenagem,ouro
+node scripts/missoes.mjs missoes.json oficina.json taverna.json --itens itens.json --de-fora ouro
 node scripts/conversa.mjs oficina.json --numerar                       # id fixo nas opções novas
 node scripts/missoes.mjs missoes.json oficina.json --textos > tudo.csv  # o CSV para traduzir
 ```
 
-[scripts/missoes.mjs](scripts/missoes.mjs) confere as missões e joga cada cena com o motor de [scripts/conversa.mjs](scripts/conversa.mjs): todas as escolhas, todas as combinações do que vem de fora, e de novo depois do fim. Ele acusa conversa sem saída, escolhas que somem todas, fala que ninguém alcança, nome que ninguém grava (quase sempre erro de digitação), missão que depende dela mesma e missão que fica impossível se algo acontecer antes do aceite. `--de-fora` lista o que o jogo informa por função.
+[scripts/missoes.mjs](scripts/missoes.mjs) confere as missões e joga cada cena com o motor de [scripts/conversa.mjs](scripts/conversa.mjs): todas as escolhas, todas as combinações do que vem de fora, e de novo depois do fim. Ele acusa conversa sem saída, escolhas que somem todas, fala que ninguém alcança, nome que ninguém grava (quase sempre erro de digitação), missão que depende dela mesma, missão que fica impossível se algo acontecer antes do aceite, prêmio com item que não existe e entrega que leva mais do que a missão pede. `--itens` recebe o catálogo da `inventory-items`, e `--de-fora` lista o resto que o jogo informa por função.
+
+No fim ele lista os contadores que o jogo precisa registrar e os eventos que precisa atender. Procure cada um no código: `matou:lobos` lá e `matou:lobo` aqui é uma missão que nunca anda, sem erro nenhum.
 
 O `dialogo.py` da `narrative-design` continua útil para fala longa e escolha falsa. Ele só conhece marcas: passe as condições novas inteiras em `--marcas`.
 

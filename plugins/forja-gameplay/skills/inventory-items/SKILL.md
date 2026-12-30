@@ -30,9 +30,9 @@ O jogador perdoa mochila feia, e não perdoa espada que sumiu. Quase todo item p
 5. **Peso e preço são inteiros,** em gramas e na menor moeda. Limite de peso só recusa o que *aumenta* o peso: quem ficou acima dele por uma atualização ainda precisa conseguir jogar coisas fora.
 6. **Refaça os atributos do zero** quando o corpo muda: (base + somas) × (1 + porcentos). Somar ao vestir e subtrair ao tirar acumula erro.
 7. **Usar tem três tempos:** serve para algo agora? Gasta. Aplica. Vida cheia não gasta poção. O item guarda o nome do efeito e um número, sem código dentro.
-8. **Sorteie com semente.** Um sorteio por baú, feito da semente do mundo com o id do baú: recarregar o save não muda o prêmio. A garantia conta as tentativas secas por tabela, e essa conta vai para o save.
-9. **Salve por id, nunca por posição na lista de itens.** Ao carregar, item renomeado usa um apelido. O que saiu do jogo, a pilha que diminuiu e a mochila que encolheu geram uma sobra, que volta para a pessoa ou fica guardada. Nada some calado.
-10. **Em rede, o servidor faz.** O cliente manda a intenção: número do pedido, de onde, para onde, quantos e *qual item ele viu ali*. O servidor confere alcance e item, faz uma vez só e responde o mesmo se o pedido chegar de novo.
+8. **Sorteie com semente.** Um sorteio por baú, feito da semente do mundo com o id do baú: recarregar o save não muda o prêmio, nem o atributo da espada que vem nele. A garantia conta as tentativas secas por tabela, e essa conta vai para o save.
+9. **Salve por id, nunca por posição na lista de itens.** Ao carregar, item renomeado usa um apelido. O que saiu do jogo, a pilha que diminuiu e a mochila que encolheu geram uma sobra, que fica no save e tenta voltar a cada carga. Nada some calado.
+10. **Em rede, o servidor faz.** O cliente manda a intenção: número do pedido, de onde, para onde, quantos e *qual item ele viu ali*. O servidor confere alcance e item, faz uma vez só, mesmo que o pedido chegue de novo, e mostra o resultado a todos que veem aquela bolsa.
 
 O que acontece ao soltar um item, igual nas três engines:
 
@@ -43,7 +43,7 @@ O que acontece ao soltar um item, igual nas três engines:
 | outro item | troca, se foi a pilha inteira; meia pilha é recusada |
 | encaixe do corpo | só entra o tipo certo |
 
-Cada recusa tem um motivo, para a tela explicar por que o ícone voltou: `cheia`, `pesada`, `falta`, `moedas`, `quantidade`, `ocupada`, `encaixe`, `sem-efeito`, `sem-preco`, e na rede `alcance` e `mudou`.
+Cada recusa tem um motivo, para a tela explicar por que o ícone voltou: `cheia`, `pesada`, `falta`, `moedas`, `quantidade`, `ocupada`, `encaixe`, `sem-efeito`, `sem-preco`, `item` (o id não está no catálogo), e na rede `alcance` e `mudou`.
 
 ## Código
 
@@ -62,7 +62,9 @@ node scripts/inventario.mjs --exemplo > itens.json   # o formato, com um item de
 node scripts/inventario.mjs itens.json
 ```
 
-Ele acusa id que não existe, item único com pilha maior que 1, peso quebrado, garantia que não está na tabela e receita que imprime dinheiro (o resultado vende por mais do que os ingredientes custam). E mostra a chance de verdade de cada garantia. No Godot e na Unity, exporte as definições para esse formato e rode no CI.
+Ele acusa id que não existe, item único com pilha maior que 1, peso quebrado, garantia que não está na tabela e receita que imprime dinheiro, sozinha ou em sequência: tábua que vira caixa que vende por mais do que a madeira custou. E mostra a chance de verdade de cada garantia. De cada item, lê `pilha`, `peso`, `preco`, `encaixe`, `unico` e `sobra`.
+
+No Godot e na Unity, exporte esses campos para o mesmo formato e rode no CI.
 
 ## Valores de partida
 
@@ -95,6 +97,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Mochila e baú em saves separados.** Guarde a espada no baú, grave só o baú e feche o jogo: há duas espadas. O que troca itens entre si é gravado junto.
 - **Durabilidade gravada na definição.** Todas as espadas gastam juntas, porque a engine carrega um objeto só.
 - **Vaga da tela, e não da bolsa.** Com filtro ou ordem na tela, o terceiro ícone não é a vaga 3. Mande sempre a vaga de verdade.
+- **Barra de atalho que guarda a vaga.** Arrumar a mochila troca o que o botão usa. Guarde o `uid`, ou o id, e procure a vaga na hora.
 - **Craft que come a espada encantada.** Tirar por id nunca leva exemplar único: a pessoa escolhe qual.
 - **Craft de um bilhão.** Sem teto na quantidade, o servidor trava criando itens, e em `int` de 32 bits a conta dá a volta e cobra 4 madeiras.
 - **Vender arredondando para cima** rende mais de um em um do que tudo junto.

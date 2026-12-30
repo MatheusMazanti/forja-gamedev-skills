@@ -20,6 +20,12 @@ export class Pilha {
     this.aoMudar(this);
     if (!confirmou) c.aoCancelar?.();
   }
+  /** "Jogar" no título (fecha até a tela fixa), "Continuar" na pausa e troca de fase. Pergunta aberta conta como cancelada. */
+  fecharTudo() {
+    const fechadas = this.camadas.splice(0);
+    if (fechadas.length) this.aoMudar(this);
+    for (const c of fechadas) c.aoCancelar?.();
+  }
   /** A cada quadro. O jogo só lê a entrada com livre em true: o B que fechou o menu precisa ser solto antes. */
   quadro(botaoApertado) { if (!this.camadas.length && !botaoApertado) this.livre = true; }
 }
@@ -79,10 +85,11 @@ export function unidade(largura, altura, opcao = 1) {
 // trecho: opcoes
 /** Opções que valem na hora, sobrevivem ao fechar e aguentam arquivo velho. regras: { volume: [80, 0, 100], tremor: [true] } */
 export class Opcoes {
-  constructor(regras, guarda, chave = 'opcoes') {
+  /** guarda é uma função: com o armazenamento bloqueado, só escrever "localStorage" já lança erro. */
+  constructor(regras, guarda = () => localStorage, chave = 'opcoes') {
     Object.assign(this, { regras, guarda, chave, ouvintes: {}, valores: {} });
     let lido = {};
-    try { lido = JSON.parse(guarda.getItem(chave)) ?? {}; } catch { /* armazenamento bloqueado no iframe do portal, ou texto estragado: padrões */ }
+    try { lido = JSON.parse(guarda().getItem(chave)) ?? {}; } catch { /* armazenamento bloqueado no iframe do portal, ou texto estragado: padrões */ }
     for (const k in regras) this.valores[k] = this.aceitar(k, lido[k]);
   }
   aceitar(k, v) {
@@ -92,7 +99,7 @@ export class Opcoes {
   }
   ouvir(k, fn) { this.ouvintes[k] = fn; fn(this.valores[k]); }              // aplica já o valor salvo, antes da primeira tela
   mudar(k, v) { this.valores[k] = this.aceitar(k, v); this.ouvintes[k]?.(this.valores[k]); }
-  salvar() { try { this.guarda.setItem(this.chave, JSON.stringify(this.valores)); return true; } catch { return false; } } // ao fechar a tela e em visibilitychange
+  salvar() { try { this.guarda().setItem(this.chave, JSON.stringify(this.valores)); return true; } catch { return false; } } // ao fechar a tela e em visibilitychange
 }
 // fim: opcoes
 
@@ -112,6 +119,8 @@ async function testar() {
   p.voltar(); p.quadro(true); certo.ok(!p.livre, 'o jogo voltou com o botão ainda apertado');
   p.quadro(false); certo.ok(p.livre && !p.pausado, 'o jogo não voltou depois de soltar o botão');
   p.abrir('titulo', { fixa: true, pausa: false }); p.voltar(); certo.ok(p.topo && !p.pausado, 'B fechou a tela de título, ou ela pausou o jogo');
+  p.abrir('sair?', { sobre: true, aoCancelar: () => cancelou++ }); p.fecharTudo();
+  certo.ok(!p.topo && cancelou === 2, 'o botão Jogar não fechou a tela de título, ou deixou uma pergunta sem resposta');
 
   const D = { baixo: [0, 1], cima: [0, -1], direita: [1, 0], esquerda: [-1, 0] };
   // Três botões em cima, um largo embaixo e, no canto, um de voltar.
@@ -137,13 +146,13 @@ async function testar() {
   certo.ok(390 / unidade(390, 844, 1.5) >= 320, 'a opção de interface grande expulsou os botões da tela');
 
   const guarda = { dados: {}, getItem(k) { return this.dados[k] ?? null; }, setItem(k, v) { this.dados[k] = v; } }, regras = { volume: [80, 0, 100], legenda: [true] };
-  const a = new Opcoes(regras, guarda), ouvido = [];
+  const a = new Opcoes(regras, () => guarda), ouvido = [];
   a.ouvir('volume', (v) => ouvido.push(v)); a.mudar('volume', 35); a.mudar('legenda', false);
   certo.deepEqual(ouvido, [80, 35], 'mudar a opção não valeu na hora'); certo.deepEqual(guarda.dados, {}, 'gravou a cada passo do controle deslizante');
-  certo.ok(a.salvar()); certo.deepEqual(new Opcoes(regras, guarda).valores, { volume: 35, legenda: false }, 'a opção não sobreviveu ao fechar');
-  guarda.dados.opcoes = '{"volume":900,"legenda":"sim","velha":1}'; certo.deepEqual(new Opcoes(regras, guarda).valores, { volume: 100, legenda: true }, 'opção salva por outra versão quebrou a tela');
-  const bloqueada = { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('SecurityError'); } };
-  certo.ok(new Opcoes(regras, bloqueada).valores.volume === 80 && !new Opcoes(regras, bloqueada).salvar(), 'armazenamento bloqueado derrubou o jogo');
+  certo.ok(a.salvar()); certo.deepEqual(new Opcoes(regras, () => guarda).valores, { volume: 35, legenda: false }, 'a opção não sobreviveu ao fechar');
+  guarda.dados.opcoes = '{"volume":900,"legenda":"sim","velha":1}'; certo.deepEqual(new Opcoes(regras, () => guarda).valores, { volume: 100, legenda: true }, 'opção salva por outra versão quebrou a tela');
+  const bloqueada = () => { throw new Error('SecurityError'); };
+  certo.ok(new Opcoes(regras, bloqueada).valores.volume === 80 && !new Opcoes(regras, bloqueada).salvar() && new Opcoes(regras).valores.volume === 80, 'armazenamento bloqueado derrubou o jogo');
   console.log('ok: pilha, direcional, repetição, lista longa, escala e opções conferidos');
 }
 const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre

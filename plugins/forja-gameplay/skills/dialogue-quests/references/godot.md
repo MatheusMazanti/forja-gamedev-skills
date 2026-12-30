@@ -1,6 +1,6 @@
 # Dialogue and quests no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd`: a cena da `narrative-design` e a da oficina lidas do JSON, tradução com `tr()`, save em arquivo no meio da conversa, quatro cenas quebradas e as duas missões do aceite ao prêmio.
+**Prova:** executado no Godot 4.8, em `demo/teste.gd`: a cena da `narrative-design` e a da oficina lidas do JSON, tradução com `tr()`, save em arquivo no meio da conversa, seis cenas quebradas e as duas missões do aceite ao prêmio.
 
 Copie [demo/memoria.gd](../demo/memoria.gd), [demo/conversa.gd](../demo/conversa.gd) e [demo/missoes.gd](../demo/missoes.gd). O JSON é um recurso do Godot: `load("res://conversas/oficina.json").data`.
 
@@ -73,8 +73,8 @@ func fala() -> Dictionary:
 	if no == "":
 		return {}
 	var atual: Dictionary = cena.nos[no]
-	return {"quem": atual.quem, "texto": _texto(no, atual.texto),
-		"opcoes": _abertas(atual).map(func(o): return {"id": o.id, "texto": _texto(o.id, o.texto)})}
+	return {"quem": atual.get("quem", ""), "texto": _texto(no, atual.get("texto", "")),
+		"opcoes": _abertas(atual).map(func(o): return {"id": o.id, "texto": _texto(o.id, o.get("texto", ""))})}
 
 func avancar() -> bool:
 	if no == "" or not _abertas(cena.nos[no]).is_empty(): # toque duplo não pula uma escolha
@@ -88,7 +88,7 @@ func escolher(id: String) -> bool:
 	for o in _abertas(cena.nos[no]) if no else []: # confere de novo: o ouro pode ter acabado com a escolha na tela
 		if o.id == id:
 			_efeitos(o)
-			_ir(o.vai)
+			_ir(o.get("vai", ""))
 			return true
 	return false
 
@@ -128,7 +128,7 @@ func _ir(destino: String) -> void:
 			_avisar("%s: %s" % [destino, "desvios em círculo" if abertas else "nenhum desvio serve"])
 			break
 		_efeitos(abertas[0])
-		destino = abertas[0].vai
+		destino = abertas[0].get("vai", "")
 	no = ""
 	memoria.somar("falou:%s" % cena.get("id", "")) # defeito ou não, toda conversa termina
 
@@ -172,10 +172,14 @@ func ler(nome: String) -> Variant:
 	var partes := nome.split(".")
 	if partes.size() < 2 or not defs.has(partes[0]):
 		return null
+	var f: Dictionary = feitas.get(partes[0], {})
 	if partes[1] == "vezes":
-		return feitas.get(partes[0], {}).get("vezes", 0)
-	var agora := estado(partes[0])
-	return int(partes[1] == agora or (agora in ["ativa", "pronta"] and partes[1] == etapa(partes[0]).id))
+		return f.get("vezes", 0)
+	if partes[1] in ["bloqueada", "disponivel"]: # só aqui o "se" da outra missão é lido: duas que se excluem não ficam perguntando uma para a outra sem fim
+		return int(estado(partes[0]) == partes[1])
+	if f.get("estado") == "ativa":
+		return int(partes[1] in [estado(partes[0]), etapa(partes[0]).id])
+	return int(f.get("estado") == partes[1])
 
 ## bloqueada, disponivel, ativa, pronta, entregue ou falhou.
 func estado(id: String) -> String:

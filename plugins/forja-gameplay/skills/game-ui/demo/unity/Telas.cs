@@ -81,16 +81,18 @@ public sealed class Telas : MonoBehaviour
     }
 
     /// Pergunta do que não tem volta. O foco nasce em Cancelar, B cancela, e o botão diz o verbo ("Apagar"), nunca "Sim".
-    public void Perguntar(string frase, string verbo, string textoCancelar, Action sim)
+    /// Com prazo, em segundos, cancela sozinha: é o "Manter esta resolução?", que volta atrás se a tela ficou preta.
+    public void Perguntar(string frase, string verbo, string textoCancelar, Action sim, Action nao = null, int prazo = 0)
     {
         var veu = new VisualElement(); veu.AddToClassList("tela"); veu.AddToClassList("veu");
         var painel = new VisualElement(); painel.AddToClassList("painel"); veu.Add(painel);
         painel.Add(new Label(frase));
-        painel.Add(new Button(Voltar) { text = textoCancelar });
+        var seguro = new Button(Voltar) { text = textoCancelar }; painel.Add(seguro);
         var fazer = new Button(() => { Pilha.Voltar(true); veu.RemoveFromHierarchy(); sim(); }) { text = verbo };
         fazer.AddToClassList("perigo"); painel.Add(fazer);
         raiz.Add(veu);
-        Pilha.Abrir(veu, raiz.focusController.focusedElement, sobre: true, aoCancelar: veu.RemoveFromHierarchy);
+        Pilha.Abrir(veu, raiz.focusController.focusedElement, sobre: true, aoCancelar: () => { veu.RemoveFromHierarchy(); nao?.Invoke(); });
+        if (prazo > 0) veu.schedule.Execute(() => { seguro.text = $"{textoCancelar} ({--prazo})"; if (prazo == 0) Pilha.Voltar(); }).Every(1000).StartingIn(1000);
     }
 }
 // fim: telas

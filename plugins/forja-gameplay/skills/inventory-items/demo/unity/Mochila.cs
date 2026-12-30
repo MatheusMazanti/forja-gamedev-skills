@@ -35,7 +35,7 @@ public sealed class Mochila : MonoBehaviour
         fora = Itens.Carregar(d.itens, apelidos, uids);
         fora.AddRange(Corpo.Carregar(d.corpo, apelidos, uids));
         fora.AddRange(d.fora);
-        Itens.Devolver(fora);
+        fora = Itens.Devolver(fora, apelidos);
         Mudou?.Invoke();
     }
 }

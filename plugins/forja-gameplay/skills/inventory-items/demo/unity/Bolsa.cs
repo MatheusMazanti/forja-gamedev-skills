@@ -57,6 +57,7 @@ public sealed class Bolsa
     public void Por(PilhaDeItem p, int? vaga = null)
     {
         if (p.Vazia) return; // veio de um tirar recusado
+        if (!catalogo.ContainsKey(p.id)) { Negar("item"); return; } // receita, sobra ou prêmio com o id errado: recusa tudo, em vez de levar os ingredientes e não dar nada
         int falta = p.n;
         foreach (bool vazia in new[] { false, true })
             for (int v = vaga ?? 0; v < (vaga + 1 ?? Vagas.Length); v++)
@@ -222,8 +223,9 @@ public sealed class Bolsa
         return fora;
     }
 
-    /// Tenta de novo a cada carga: o espaço abriu, ou o item voltou ao jogo. Tira da lista o que entrou.
-    public void Devolver(List<PilhaDeItem> fora) => fora.RemoveAll(p => Caber(p, null));
+    /// A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora.
+    public List<PilhaDeItem> Devolver(List<PilhaDeItem> fora, IReadOnlyDictionary<string, string> apelidos = null) =>
+        Carregar(new BolsaSalva { moedas = Moedas, vagas = fora.ToArray() }, apelidos);
 
     /// Sem conferir o peso: baixar o limite em uma atualização não tira nada de ninguém.
     bool Caber(PilhaDeItem p, int? v)

@@ -14,6 +14,7 @@ export const ESTILO = `
 .tela > *, .painel > * { box-sizing: border-box; width: 100%; max-width: calc(560px * var(--u)); margin: 0; }
 .interface button { min-height: calc(48px * var(--u)); padding: calc(10px * var(--u)) calc(16px * var(--u)); border: 0; border-radius: calc(8px * var(--u));
   background: var(--botao); color: inherit; font: inherit; overflow-wrap: anywhere; touch-action: manipulation; user-select: none; }
+.interface input[type="range"] { height: calc(48px * var(--u)); accent-color: var(--foco); }
 .interface button.perigo { background: var(--perigo); }
 .interface[data-aparelho="mouse"] button:hover { background: var(--sobre); }
 .interface button:active { transform: scale(0.98); }
@@ -30,17 +31,20 @@ export const ESTILO = `
 
 // trecho: interface
 const DIRECOES = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] };
+/** Em iframe sem allow="gamepad", ou página sem https, a leitura lança erro ou não existe: o jogo segue sem controle. */
+const daPagina = () => { try { return navigator.getGamepads(); } catch { return []; } };
 const SETAS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' };
 
 export class Interface {
   /** raiz: a <div class="interface"> irmã do canvas. O jogo escuta o clique no canvas, e não em window: assim o menu não atira. */
-  constructor(raiz, { entrada = window, lerControles = () => navigator.getGamepads(), opcao = 1 } = {}) {
-    Object.assign(this, { raiz, lerControles, opcao, aparelho: '', repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
+  constructor(raiz, { entrada = window, lerControles = daPagina, opcao = 1 } = {}) {
+    Object.assign(this, { raiz, lerControles, opcao, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
     entrada.addEventListener('keydown', (e) => this.tecla(e));
     entrada.addEventListener('keyup', (e) => this.teclas.delete(e.code));
     entrada.addEventListener('blur', () => this.teclas.clear());
     raiz.addEventListener('pointermove', (e) => {
-      if (Math.abs(e.movementX) + Math.abs(e.movementY) < 3) return;       // a mesa tremeu, ou a tela mudou embaixo do mouse parado
+      const quanto = Math.abs(e.movementX) + Math.abs(e.movementY);
+      if (!quanto || (this.andou += quanto) < 8) return;                   // a tela mudou embaixo do mouse parado, ou a mesa tremeu
       this.usar(e.pointerType === 'touch' ? 'toque' : 'mouse');
       e.target.closest('button')?.focus({ preventScroll: true });          // um destaque só: o foco acompanha o mouse
     });
@@ -51,6 +55,7 @@ export class Interface {
   }
   medir() { this.raiz.style.setProperty('--u', unidade(this.raiz.clientWidth, this.raiz.clientHeight, this.opcao)); }
   usar(qual) {
+    if (qual !== 'mouse') this.andou = 0;
     if (qual === this.aparelho) return;
     this.aparelho = this.raiz.dataset.aparelho = qual;                     // o CSS decide o anel; o jogo troca os ícones de botão
     this.raiz.style.cursor = qual === 'controle' ? 'none' : '';
@@ -60,9 +65,11 @@ export class Interface {
 
   abrir(tela, modo = {}) {
     if (!tela.isConnected) this.raiz.append(tela);
+    this.abriu = true;
     this.pilha.abrir(tela, { ...modo, foco: this.ativo });
   }
   voltar() { this.pilha.voltar(); }
+  fecharTudo() { this.pilha.fecharTudo(); }
   /** Pergunta do que não tem volta. O foco nasce em Cancelar, B cancela, e o botão diz o verbo. Uso: if (await ui.perguntar('Apagar o save 2?', 'Apagar')) ... */
   perguntar(frase, verbo, cancelar = 'Cancelar') {
     return new Promise((responder) => {
@@ -101,19 +108,20 @@ export class Interface {
     this.usar('teclado');
     if (!this.pilha.topo || e.target.matches?.('input[type="text"], textarea')) return;
     if (e.key in SETAS) { e.preventDefault(); this.andar(SETAS[e.key]); }  // senão a página rola junto
-    if (e.key === 'Escape' && !e.repeat) this.voltar();
+    if (e.key === 'Escape' && !e.repeat && !this.abriu) this.voltar();      // o Esc que abriu a pausa chega aqui também, e não pode fechá-la
+    if (e.key === 'Enter' && e.repeat) return void e.preventDefault();     // senão, segurar Enter aperta o botão de novo a cada repetição
     if (e.key === 'Enter' && this.ativo?.matches(':not(button, input)')) this.ativo.click();
   }
   /** Chame em todo requestAnimationFrame, com o jogo pausado ou não: o navegador não avisa quando um botão do controle é apertado. */
   quadro(dt) {
     const controles = [...this.lerControles()].filter(Boolean), aperta = (n) => controles.some((c) => c.buttons[n]?.pressed), eixo = (n) => controles.reduce((s, c) => s + (c.axes[n] ?? 0), 0);
     const direcao = aperta(12) || eixo(1) < -0.5 ? 'cima' : aperta(13) || eixo(1) > 0.5 ? 'baixo' : aperta(14) || eixo(0) < -0.5 ? 'esquerda' : aperta(15) || eixo(0) > 0.5 ? 'direita' : '';
-    const agora = { a: aperta(0), b: aperta(1) }, novo = (k) => agora[k] && !this.antes[k];
+    const agora = { a: aperta(0), b: aperta(1) || aperta(9) }, novo = (k) => agora[k] && !this.antes[k];   // B e Start voltam. Quem abre a pausa com Start é o jogo
     if (direcao || agora.a || agora.b) this.usar('controle');
     if (this.repetir.passo(direcao, dt) && this.pilha.topo) this.andar(direcao);
     if (this.pilha.topo && novo('a')) this.ativo?.click();
     else if (this.pilha.topo && novo('b')) this.voltar();
-    this.antes = agora;
+    this.antes = agora; this.abriu = false;
     this.pilha.quadro(agora.a || agora.b || this.teclas.size > 0);
   }
 }
@@ -139,18 +147,20 @@ export function listaLonga(el, { total, altura, criar, preencher, escolher }) {
     });
     el.setAttribute('aria-activedescendant', `${el.id}-${marcado}`);
   };
-  const marcar = (i) => { marcado = Math.min(total - 1, Math.max(0, i)); el.scrollTop = rolarAte(marcado, altura, el.scrollTop, el.clientHeight); desenhar(); };
+  const marcar = (i) => { marcado = Math.max(0, Math.min(total - 1, i)); el.scrollTop = rolarAte(marcado, altura, el.scrollTop, el.clientHeight); desenhar(); };
   el.addEventListener('scroll', desenhar);
   el.addEventListener('andar', (e) => {
     const i = marcado + e.detail[1];
     if (e.detail[1] && i >= 0 && i < total) { e.preventDefault(); marcar(i); }                    // na ponta, o foco segue para o botão vizinho
   });
   el.addEventListener('click', (e) => {
-    if (e.detail) marcar(Math.floor((e.clientY - miolo.getBoundingClientRect().top) / altura));   // clique de verdade; o do controle vem com detail 0
-    escolher(marcado);
+    const i = e.detail ? Math.floor((e.clientY - miolo.getBoundingClientRect().top) / altura) : marcado;   // o clique do controle vem com detail 0
+    if (i >= 0 && i < total) { marcar(i); escolher(i); }                                         // fora disto: lista vazia, ou clique abaixo do último item
   });
+  /** Comprou, vendeu, filtrou: chame com a nova quantidade. */
+  const mudar = (quantos) => { total = quantos; miolo.style.height = `${total * altura}px`; marcar(marcado); };
   new ResizeObserver(desenhar).observe(el);
   desenhar();
-  return { marcar, desenhar, get marcado() { return marcado; } };
+  return { marcar, mudar, desenhar, get marcado() { return marcado; } };
 }
 // fim: lista

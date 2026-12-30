@@ -1,6 +1,6 @@
 # Dialogue and quests na web
 
-**Prova:** executado em Node, em `scripts/conversa.mjs --teste` e `scripts/missoes.mjs --teste`: a cena da `narrative-design` e a da oficina por todos os caminhos, dez cenas quebradas de propósito e as duas missões do aceite ao prêmio.
+**Prova:** executado em Node, em `scripts/conversa.mjs --teste` e `scripts/missoes.mjs --teste`: a cena da `narrative-design` e a da oficina por todos os caminhos, onze cenas quebradas de propósito e as duas missões do aceite ao prêmio.
 
 Dois módulos sem dependência, para navegador e Node: [scripts/conversa.mjs](../scripts/conversa.mjs) e [scripts/missoes.mjs](../scripts/missoes.mjs), que importa o primeiro. Copie os dois.
 
@@ -83,7 +83,7 @@ export class Conversa {
     this.memoria.somar(`falou:${this.cena.id}`); // defeito ou não, toda conversa termina e devolve o controle
   }
   /** Traduz e só depois troca {engrenagem} pelo número: cada idioma põe o número onde precisa. */
-  texto(chave, original) {
+  texto(chave, original = '') {
     return this.traduzir(`${this.cena.id}.${chave}`, original).replace(/\{([^{}]+)\}/g, (_, nome) => this.memoria.ler(nome));
   }
 }
@@ -105,9 +105,10 @@ export class Missoes {
   ler(nome) {
     const [id, campo] = nome.split('.');
     if (campo === undefined || !this.defs.has(id)) return undefined;
-    if (campo === 'vezes') return this.feitas[id]?.vezes ?? 0;
-    const estado = this.estado(id);
-    return campo === estado || (['ativa', 'pronta'].includes(estado) && campo === this.etapa(id).id);
+    const f = this.feitas[id];
+    if (campo === 'vezes') return f?.vezes ?? 0;
+    if (['bloqueada', 'disponivel'].includes(campo)) return this.estado(id) === campo; // só aqui o "se" da outra missão é lido: duas que se excluem não ficam perguntando uma para a outra sem fim
+    return !!f && (f.estado === 'ativa' ? [this.estado(id), this.etapa(id).id].includes(campo) : campo === f.estado);
   }
   /** bloqueada, disponivel, ativa, pronta, entregue ou falhou. */
   estado(id) {

@@ -32,4 +32,23 @@ func botao(texto: String, ao_apertar: Callable) -> Button:
 	b.pressed.connect(ao_apertar)
 	coluna.add_child(b)
 	return b
+
+# Volume, brilho, sensibilidade. faixa: [mínimo, máximo, passo].
+func barra(texto: String, faixa: Array, valor: float, ao_mudar: Callable) -> HSlider:
+	var nome := Label.new()
+	nome.text = texto
+	var b := HSlider.new()
+	b.min_value = faixa[0]
+	b.max_value = faixa[1]
+	b.step = faixa[2]
+	b.value = valor
+	b.custom_minimum_size.y = 48.0
+	b.scrollable = false # a roda do mouse rola a tela, e não o volume que estiver embaixo dela
+	b.value_changed.connect(ao_mudar)
+	b.draw.connect(func(): # o HSlider não tem "focus" no tema: o anel é desenhado aqui
+		if b.has_focus(true):
+			b.draw_style_box(b.get_theme_stylebox("focus", "Button"), Rect2(Vector2.ZERO, b.size)))
+	coluna.add_child(nome)
+	coluna.add_child(b)
+	return b
 # fim: tela

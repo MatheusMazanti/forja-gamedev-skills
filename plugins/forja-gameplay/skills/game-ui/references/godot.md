@@ -7,7 +7,7 @@ Copie os arquivos que for usar. Cada um funciona sozinho.
 | Arquivo | O que é | Onde pôr |
 |---|---|---|
 | [demo/pilha.gd](../demo/pilha.gd) | pilha de telas, foco, pausa, aparelho, repetição e pergunta | autoload `Telas` |
-| [demo/tela.gd](../demo/tela.gd) | corpo de toda tela de menu | `class_name TelaMenu` |
+| [demo/tela.gd](../demo/tela.gd) | corpo de toda tela de menu, com `botao()` e `barra()` | `class_name TelaMenu` |
 | [demo/tema.gd](../demo/tema.gd) | cores, letra, anel e som | `class_name TemaJogo` |
 | [demo/escala.gd](../demo/escala.gd) | pixels por unidade | `class_name Escala` |
 | [demo/lista.gd](../demo/lista.gd) | mil itens com 9 linhas em uma janela de 420 de altura | `class_name ListaLonga` |
@@ -17,7 +17,7 @@ Precisa do Godot 4.6 ou mais novo (`grab_focus(true)`, que foca sem desenhar o a
 
 ## Ligar no projeto
 
-A cola entre os arquivos, em um autoload que vem depois de `Telas`. Rodou uma vez, à mão, em um projeto do Godot 4.8 (30/12/2026); os testes automáticos não a cobrem, então conte como não executado aqui:
+A cola entre os arquivos, em um autoload que vem depois de `Telas`. Rodou à mão em um projeto do Godot 4.8 (30/12/2026); os testes automáticos não a cobrem, então conte como não executado aqui:
 
 ```gdscript
 extends Node
@@ -37,8 +37,17 @@ func _process(_dt: float) -> void: # o jogo, em qualquer nó dele
 	if Telas.livre and Input.is_action_just_pressed("pausar"):
 		var pausa := TelaMenu.new()
 		pausa.botao("Continuar", Telas.fechar_tudo)
+		pausa.botao("Opções", abrir_opcoes)
 		pausa.botao("Apagar save", func(): Telas.perguntar("Apagar o save? Não dá para desfazer.", "Apagar", apagar_save))
 		Telas.abrir(pausa)
+
+func abrir_opcoes() -> void:
+	var t := TelaMenu.new()
+	t.barra("Volume", [0, 100, 5], Opcoes.valores.volume, func(v): Opcoes.mudar(&"volume", v))
+	t.barra("Tamanho da interface", [80, 150, 10], Opcoes.valores.interface, func(v): Opcoes.mudar(&"interface", v))
+	t.botao("Voltar", Telas.voltar)
+	t.tree_exiting.connect(Opcoes.salvar) # por B, por Start ou pelo botão
+	Telas.abrir(t)
 
 func apagar_save() -> void:
 	pass
@@ -63,6 +72,7 @@ const CADA := 0.1 # s entre repetições
 var aparelho := &"teclado" # "teclado", "controle", "mouse" ou "toque"
 var livre := true # o jogo só lê a entrada quando for true. Com SEM_PAUSA, é a única trava
 var fecham: Array[StringName] = [&"ui_cancel"] # acrescente a ação de pausa do seu jogo: Start abre e Start fecha
+var cancelar := "Cancelar" # o botão seguro das perguntas. Com traduções, a chave do arquivo de textos
 var prende_mouse := false # true em jogo de tiro: o cursor volta a ficar preso quando os menus fecham
 var _pilha: Array[Dictionary] = []
 var _segurando := &""
@@ -99,10 +109,14 @@ func voltar() -> void:
 	if c.nao.is_valid():
 		c.nao.call()
 
-func fechar_tudo() -> void: # "Continuar" dentro do menu de pausa, ou o jogo começando
-	while not _pilha.is_empty():
-		_tirar(_pilha.pop_back())
+func fechar_tudo() -> void: # "Continuar" na pausa, "Jogar" no título (fecha até a tela FIXA) e antes de trocar de cena
+	var fechadas := _pilha.duplicate()
+	_pilha.clear()
+	fechadas.map(_tirar)
 	_atualizar()
+	for c in fechadas:
+		if c.nao.is_valid():
+			c.nao.call() # pergunta aberta conta como cancelada
 
 func _tirar(c: Dictionary) -> void:
 	c.tela.hide()
@@ -184,6 +198,9 @@ func _repetir(dt: float) -> void:
 	if aparelho == &"controle" and not _pilha.is_empty():
 		for d in DIRECOES:
 			direcao = d if Input.is_action_pressed(d) else direcao
+	var dono := get_viewport().gui_get_focus_owner()
+	if (dono is HSlider or dono is TabBar) and direcao in [&"ui_left", &"ui_right"]:
+		direcao = &"" # estes dois já repetem de lado por conta própria
 	if direcao != _segurando:
 		_segurando = direcao
 		_espera = ATRASO
@@ -221,9 +238,10 @@ func _cursor() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if aparelho == &"controle" else Input.MOUSE_MODE_VISIBLE
 ```
 
-- `Telas.abrir(titulo, Telas.FIXA | Telas.SEM_PAUSA)`: tela de título, que B não fecha.
+- `Telas.abrir(titulo, Telas.FIXA | Telas.SEM_PAUSA)`: tela de título, que B não fecha. O botão "Jogar" chama `Telas.fechar_tudo`.
 - `Telas.abrir(menu, Telas.SEM_PAUSA)`: jogo em rede, que não para. O personagem então lê `if not Telas.livre: return` antes de qualquer entrada.
 - `Telas.aparelho_mudou` troca os ícones de botão. Teclado e mouse são o mesmo conjunto de ícones.
+- `Telas.cancelar` é o texto do botão seguro: com traduções, ponha a chave (`localization`).
 - `Telas.fechar_tudo()` antes de `change_scene_to_file()`. O autoload sobrevive à troca, e a pausa junto com ele.
 
 ## Pergunta antes do que não tem volta (testado em `demo/teste.gd`)
@@ -243,16 +261,16 @@ func perguntar(frase: String, verbo: String, sim: Callable, nao := Callable(), p
 	texto.text = frase
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto.custom_minimum_size.x = 320.0
-	var cancelar := Button.new()
-	cancelar.text = "Cancelar"
-	cancelar.pressed.connect(voltar)
+	var seguro := Button.new()
+	seguro.text = cancelar
+	seguro.pressed.connect(voltar)
 	var fazer := Button.new()
 	fazer.text = verbo
 	fazer.theme_type_variation = &"BotaoPerigo"
 	veu.add_child(meio)
 	meio.add_child(painel)
 	painel.add_child(coluna)
-	for no: Control in [texto, cancelar, fazer]:
+	for no: Control in [texto, seguro, fazer]:
 		coluna.add_child(no)
 	abrir(veu, SOBRE)
 	_pilha.back().nao = nao
@@ -261,7 +279,7 @@ func perguntar(frase: String, verbo: String, sim: Callable, nao := Callable(), p
 		voltar()
 		sim.call())
 	for resta in range(prazo, 0, -1):
-		cancelar.text = "Cancelar (%d)" % resta
+		seguro.text = "%s (%d)" % [tr(cancelar), resta]
 		await get_tree().create_timer(1.0).timeout
 		if not is_instance_valid(veu) or not veu.visible:
 			return
@@ -307,6 +325,25 @@ func botao(texto: String, ao_apertar: Callable) -> Button:
 	b.pressed.connect(ao_apertar)
 	coluna.add_child(b)
 	return b
+
+# Volume, brilho, sensibilidade. faixa: [mínimo, máximo, passo].
+func barra(texto: String, faixa: Array, valor: float, ao_mudar: Callable) -> HSlider:
+	var nome := Label.new()
+	nome.text = texto
+	var b := HSlider.new()
+	b.min_value = faixa[0]
+	b.max_value = faixa[1]
+	b.step = faixa[2]
+	b.value = valor
+	b.custom_minimum_size.y = 48.0
+	b.scrollable = false # a roda do mouse rola a tela, e não o volume que estiver embaixo dela
+	b.value_changed.connect(ao_mudar)
+	b.draw.connect(func(): # o HSlider não tem "focus" no tema: o anel é desenhado aqui
+		if b.has_focus(true):
+			b.draw_style_box(b.get_theme_stylebox("focus", "Button"), Rect2(Vector2.ZERO, b.size)))
+	coluna.add_child(nome)
+	coluna.add_child(b)
+	return b
 ```
 
 ```gdscript demo/escala.gd#escala
@@ -344,14 +381,19 @@ static func usar(c := CORES, sons := {}) -> void:
 static func criar(c := CORES, sons := {}) -> Theme:
 	var t := Theme.new()
 	t.default_font_size = LETRA
-	for tipo: StringName in [&"Button", &"BotaoPerigo"]:
-		var base: Color = c.botao if tipo == &"Button" else c.perigo
+	for tipo in ThemeDB.get_default_theme().get_stylebox_type_list():
+		if ThemeDB.get_default_theme().has_stylebox("focus", tipo): # um anel só no jogo inteiro, por cima dos outros estados
+			t.set_stylebox("focus", tipo, _anel(c.foco))
+	for tipo: StringName in [&"Button", &"BotaoPerigo", &"OptionButton", &"CheckButton", &"CheckBox"]:
+		var base: Color = c.perigo if tipo == &"BotaoPerigo" else c.botao
+		var sobre: Color = base.lightened(0.12) if tipo == &"BotaoPerigo" else c.sobre
+		var marca := tipo.begins_with("Check") # nestes dois, "pressed" quer dizer ligado, e não apertado
 		t.set_stylebox("normal", tipo, _caixa(base))
-		t.set_stylebox("hover", tipo, _caixa(c.sobre if tipo == &"Button" else base.lightened(0.12)))
-		t.set_stylebox("pressed", tipo, _caixa(c.apertado))
+		t.set_stylebox("hover", tipo, _caixa(sobre))
+		t.set_stylebox("pressed", tipo, _caixa(base if marca else c.apertado))
+		t.set_stylebox("hover_pressed", tipo, _caixa(sobre if marca else c.apertado))
 		t.set_stylebox("disabled", tipo, _caixa(Color(base, 0.4)))
-		t.set_stylebox("focus", tipo, _anel(c.foco)) # desenhado por cima dos outros estados: mouse e controle podem estar juntos
-		for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			t.set_color(estado, tipo, c.texto)
 		t.set_color("font_disabled_color", tipo, c.apagado)
 	t.set_type_variation(&"BotaoPerigo", &"Button")
@@ -409,7 +451,8 @@ func _init() -> void:
 	_miolo.size_flags_horizontal = SIZE_EXPAND_FILL
 	add_child(_miolo)
 	_miolo.gui_input.connect(_ao_apertar)
-	_miolo.focus_entered.connect(func(): marcar(indice))
+	_miolo.focus_entered.connect(func(): if _miolo.has_focus(true): marcar(indice)) # só com controle e teclado: o mouse que volta à lista não pode levá-la ao topo
+	get_v_scroll_bar().changed.connect(func(): marcar(indice)) # a barra só sabe o tamanho depois do layout: sem isto, marcar(900) ao abrir a tela não rola
 	get_v_scroll_bar().value_changed.connect(func(_v): _arrumar())
 	resized.connect(_arrumar)
 
@@ -443,6 +486,8 @@ func _arrumar() -> void:
 			_preencher.call(_linhas[n], i, i == indice)
 
 func _ao_apertar(e: InputEvent) -> void:
+	if total == 0:
+		return # inventário vazio: o direcional segue para o próximo botão, e A não escolhe o item 0
 	var por_tela := maxi(floori(size.y / altura) - 1, 1)
 	for par in [[&"ui_down", 1], [&"ui_up", -1], [&"ui_page_down", por_tela], [&"ui_page_up", -por_tela], [&"ui_end", total], [&"ui_home", -total]]:
 		if e.is_action_pressed(par[0], true):
@@ -464,8 +509,9 @@ Uso:
 - `lista.montar(itens.size(), func(): return LINHA.instantiate(), func(linha, i, marcada): ...)`. A função que preenche roda a cada rolagem: nada de carregar imagem nem ligar sinal ali.
 - `linha.modulate`, ou uma variação do tema, mostra a `marcada`.
 - `lista.escolhido` avisa o clique e o botão A.
+- `lista.marcar(i)` logo depois de `montar` abre no item em que a pessoa estava. Mudou a quantidade? `montar` de novo, inclusive com zero.
 
-O teste desce 600 itens com o direcional e confere que o texto da linha marcada é o do item entregue, que rolar com o mouse não troca a escolha e que o próximo toque no direcional volta para ela.
+O teste desce 600 itens com o direcional e confere que o texto da linha marcada é o do item entregue, que rolar com o mouse não troca a escolha, que o próximo toque no direcional volta para ela e que a lista vazia solta o foco.
 
 ## Opções (testado em `demo/teste.gd`)
 
@@ -514,7 +560,7 @@ static func _aceitar(chave: StringName, valor: Variant) -> Variant:
 	return clampi(int(valor), regra[1], regra[2]) if regra.size() == 3 else valor
 ```
 
-Chame `Opcoes.salvar()` ao sair da tela de opções e em `NOTIFICATION_WM_CLOSE_REQUEST` e `NOTIFICATION_APPLICATION_PAUSED`. Volume em `HSlider` com `step = 5`: com o controle, 1 em 1 leva 100 toques.
+Chame `Opcoes.salvar()` ao sair da tela de opções, como em `abrir_opcoes()`, e em `NOTIFICATION_WM_CLOSE_REQUEST` e `NOTIFICATION_APPLICATION_PAUSED`. Volume de 5 em 5: de 1 em 1, atravessar a barra leva uns 5 s com o direcional apertado.
 
 ## Conferir
 
@@ -528,6 +574,6 @@ Chame `Opcoes.salvar()` ao sair da tela de opções e em `NOTIFICATION_WM_CLOSE_
 - **Base fixa em celular em pé.** Com `canvas_items`, `expand` e 1280×720, a letra de 22 vira 6,7 pontos em 1170×2532. É o que `Escala` corrige. Em jogo 2D ela também aumenta o mundo: divida `Camera2D.zoom` por `content_scale_factor`.
 - **O controle anda no menu e não confirma nem volta,** porque as ações `ui_accept` e `ui_cancel` vêm só com teclado. O `_ready()` da pilha resolve.
 - **Segurar o direcional anda um botão só.** O Godot repete tecla, e não botão de controle: em 60 quadros com ele apertado, o foco não saiu do lugar. É o papel de `_repetir()`.
-- **O tema de fábrica mostra o foco com um fio fino.** O anel desta skill passou de 3:1 de contraste sobre branco, cinza, preto e a própria cor do anel.
+- **O tema de fábrica mostra o foco com um fio fino,** e o `HSlider` nem isso tem: ele só clareia. `TelaMenu.barra()` desenha o anel nele. O anel desta skill passou de 3:1 de contraste sobre branco, cinza, preto e a própria cor do anel.
 - **Tela montada em `_ready()` abre sem foco** se `grab_focus()` roda antes de o nó entrar na árvore. `Telas.abrir()` põe na árvore primeiro.
 - **`Button.disabled` continua recebendo foco,** o que é bom: mostre o motivo em um `Label` quando ele for focado.

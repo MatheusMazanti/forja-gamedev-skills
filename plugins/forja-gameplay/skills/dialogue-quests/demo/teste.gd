@@ -126,10 +126,13 @@ func pagar(premio: Dictionary) -> bool:
 
 func quebradas() -> void:
 	var fim := {"quem": "L", "texto": "Oi.", "vai": "fim"}
+	var sem_vai := Conversa.new({"id": "ruim", "inicio": "a", "nos": {"a": {"texto": "Oi.", "opcoes": [{"texto": "Tchau"}]}}}, Memoria.new())
+	conferir(sem_vai.fala().quem == "" and sem_vai.escolher("0") and sem_vai.no == "", "opção sem 'vai' prendeu o jogador na mesma fala")
 	for caso in [
 		["a fala 'x' não existe", {"a": {"quem": "L", "texto": "Oi.", "vai": "x"}}],
 		["todas as opções sumiram", {"a": {"quem": "L", "texto": "Oi.", "opcoes": [{"texto": "b", "vai": "b", "se": "chave"}]}, "b": fim}],
 		["desvios em círculo", {"a": {"desvio": true, "texto": "", "opcoes": [{"texto": "", "vai": "a", "soma": {"voltas": 1}}]}}],
+		["a fala '' não existe", {"a": {"desvio": true, "opcoes": [{}]}}],
 		["nenhum desvio serve", {"a": {"desvio": true, "texto": "", "opcoes": [{"texto": "", "vai": "b", "se": "chave"}]}, "b": fim}]]:
 		var c := Conversa.new({"id": "ruim", "inicio": "a", "nos": caso[1]}, Memoria.new())
 		while c.no and c.avancar():
@@ -201,6 +204,16 @@ func missoes_nos_cantos() -> void:
 		conferir(q.aceitar("caca") and q.estado("caca") == "ativa", "a missão que repete começou pronta, ou falhada")
 		q.registrar("matou:lobo", 2)
 		conferir(q.entregar("caca", pagar) and m.ler("caca.vezes") == volta + 1, "a volta %d não pagou" % volta)
+	conferir(m.ler("caca.entregue") == 1 and m.ler("caca.disponivel") == 1, "depois de pagar, a conversa da missão que repete acha que a mochila estava cheia")
+	q.aceitar("caca")
+	conferir(m.ler("caca.entregue") == 0 and m.ler("caca.ativa") == 1, "aceitou de novo, e continuou entregue")
+	var facoes := [["reis", "rebeldes"], ["rebeldes", "reis"]].map(func(par): return {"id": par[0], "titulo": "", "se": "!%s.entregue" % par[1], "falha": "%s.entregue" % par[1], "etapas": [{"id": "e", "texto": "", "objetivos": [{"id": "l", "texto": "", "conta": "matou:lobo", "n": 1}]}]})
+	q = Missoes.new(facoes, Memoria.new())
+	conferir(q.aceitar("reis") and q.aceitar("rebeldes"), "duas missões que se excluem não abriram")
+	q.registrar("matou:lobo")
+	q.entregar("reis", pagar)
+	q.atualizar()
+	conferir(q.estado("reis") == "entregue" and q.estado("rebeldes") == "falhou", "duas missões que se excluem: entregar uma deveria fechar a outra")
 	# Uma atualização põe uma etapa no começo, e um save aponta para etapa que não existe mais.
 	var novas_defs := defs.duplicate(true)
 	novas_defs[1].etapas.push_front({"id": "mapa", "texto": "", "objetivos": [{"id": "m", "texto": "", "conta": "pegou:mapa", "n": 1}]})

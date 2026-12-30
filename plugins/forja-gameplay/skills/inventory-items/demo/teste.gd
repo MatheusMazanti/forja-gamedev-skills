@@ -127,6 +127,8 @@ func corpo_e_uso() -> void:
 	conferir(not a.premiar(premio, mundo) and a.vagas[0].n == 5 and a.moedas == 0, "a mochila cheia pagou meia missão")
 	a.vagas[0].n = 3
 	conferir(a.premiar(premio, mundo) and a.vagas[0].has("uid") and a.moedas == 50 and a.premiar({}, mundo), "o prêmio não entrou na vaga que a missão abriu")
+	a = nova(1, 0, [p("madeira", 9)])
+	conferir(a.fabricar({"gasta": {"madeira": 5}, "da": {"arcoo": 1}}, mundo) == "item" and a.quantos("madeira") == 9, "receita com o id errado levou a madeira e não deu nada")
 	a = nova(2)
 	var loja := nova(3, 0, [p("pocao", 5), p("corda", 5)])
 	a.moedas = 70
@@ -154,6 +156,12 @@ func loot() -> void:
 	conferir(absf(saiu.espada / 40000.0 - 0.0315) < 0.003 and absf(saiu.madeira / 40000.0 - 0.494) < 0.01, "a espada saiu em %.2f%% e a madeira em %.1f%%" % [saiu.espada / 400.0, saiu.madeira / 400.0])
 	var baus := range(50).map(func(k): return str(Saque.sortear(BAU, Saque.sorte_de(42, "bau:%d" % k))))
 	conferir(baus == range(50).map(func(k): return str(Saque.sortear(BAU, Saque.sorte_de(42, "bau:%d" % k)))) and baus.count(baus[0]) < 50, "o baú muda ao recarregar, ou todos são iguais")
+	var espada := func(craftou: bool) -> int:
+		var mundo := {"uid": 5, "sorte": Saque.sorte_de(1, "mundo")}
+		if craftou:
+			Bolsa.criar(mundo, itens, "espada")
+		return Bolsa.criar(mundo, itens, "espada", 1, Saque.sorte_de(42, "bau:7"))[0].dados.sorteio.dano
+	conferir(espada.call(false) == espada.call(true), "fabricar algo antes de abrir o baú trocou os atributos da espada dele")
 	# O estado do sorteio tem 64 bits. Em JSON, como número, ele perde os últimos; como texto, volta igual.
 	var estado := sorte.state
 	var lido: Dictionary = JSON.parse_string(JSON.stringify({"numero": estado, "texto": str(estado)}))
@@ -185,6 +193,10 @@ func save() -> void:
 	conferir(b.quantos("cordel") == 20 and b.quantos("espada") == 1 and b.vagas[3].dados.dur == 33 and b.moedas == 12, "item renomeado, durabilidade ou moedas se perderam, ou o exemplar copiado entrou duas vezes")
 	conferir(b.quantos("carta") + fora.filter(func(x): return x.id == "carta").size() == 1, "a mochila menor engoliu a carta")
 	itens = velhos
+	b = nova(3, 0, [p("corda", 1)])
+	b.moedas = 9
+	fora = b.devolver(JSON.parse_string('[{"id": "cura", "n": 7}, {"id": "anel", "n": 1, "uid": 8, "dados": {"dur": 5}}, {"id": "sumido", "n": 3}]'), {"cura": "pocao"})
+	conferir(b.quantos("pocao") == 7 and b.quantos("anel") == 1 and b.quantos("corda") == 1 and b.moedas == 9 and fora == [p("sumido", 3)], "o que estava fora não voltou quando o espaço abriu e o item ganhou apelido: %s %s" % [b.vagas, fora])
 
 func sorteadas(semente: int) -> void:
 	var s := RandomNumberGenerator.new()
@@ -293,19 +305,27 @@ func rede() -> void:
 	var ana := "mochila:%d" % ids[0]
 	var rui := "mochila:%d" % ids[1]
 	var srv: Node = nos[0]
-	srv.bolsas = {ana: nova(3), rui: nova(3), "bau:1": nova(2, 0, [p("espada", 1, 77), p("madeira", 10)])}
+	srv.bolsas = {ana: nova(3), rui: nova(3), "mochila:1": nova(1, 0, [p("corda", 2)]), "bau:1": nova(2, 0, [p("espada", 1, 77), p("madeira", 10)])}
 	srv.alcanca = func(quem: int, nome: String) -> bool: return nome == "bau:1" or nome == "mochila:%d" % quem
 	nos[1].pedir("bau:1", 0, ana, 0, 1, 77)
 	nos[2].pedir("bau:1", 0, rui, 0, 1, 77) # os dois querem a mesma espada
 	nos[1].pedir("bau:1", 1, ana, 1, 4, "madeira")
+	await process_frame # pedir() manda no fim do quadro
 	nos[1]._pedido.rpc_id(1, 2, "bau:1", 1, ana, 1, 4, "madeira") # o mesmo pedido, reenviado
 	nos[2].pedir(ana, 0, rui, 0, 1, 77) # mexer na mochila do outro
 	nos[2].pedir("bau:1", 1, rui, 1, -5, "madeira")
-	conferir(await esperar(func() -> bool: return respostas.size() >= 5), "faltaram respostas: %s" % [respostas.keys()])
+	conferir(await esperar(func() -> bool: return respostas.has_all(["1:1", "1:2", "2:1", "2:2", "2:3"])), "faltaram respostas: %s" % [respostas.keys()])
+	var viu := func() -> bool: return respostas.get("2:0", ["", {}])[1].get("bau:1", [{}, {}])[1].get("n", 0) == 6
+	conferir(await esperar(viu) and not respostas["2:0"][1].has(ana), "quem está com o mesmo baú aberto não viu a madeira sair: %s" % [respostas.get("2:0")])
 	var motivos := [respostas.get("1:1", ["?"])[0], respostas.get("2:1", ["?"])[0]]
 	conferir(motivos.count("") == 1 and motivos.count("mudou") == 1 and srv.bolsas[ana].quantos("espada") + srv.bolsas[rui].quantos("espada") == 1, "dois jogadores levaram a mesma espada: %s" % [motivos])
 	conferir(srv.bolsas[ana].quantos("madeira") == 4 and srv.bolsas["bau:1"].quantos("madeira") == 6, "o pedido reenviado foi atendido duas vezes: %d madeiras" % srv.bolsas[ana].quantos("madeira"))
 	conferir(respostas.get("2:2", ["?"])[0] == "alcance" and not respostas.get("2:2", ["", {}])[1].has(ana) and respostas.get("2:3", ["?"])[0] == "quantidade", "o servidor deixou mexer na mochila do outro, ou aceitou quantidade negativa")
+	# Quem hospeda usa a mesma chamada, e os outros veem o que ela fez.
+	var seq: int = srv.pedir("mochila:1", 0, "bau:1", 0, 2, "corda")
+	conferir(not respostas.has("0:%d" % seq), "a resposta de quem hospeda chegou antes do número do pedido")
+	viu = func() -> bool: return respostas.get("2:0", ["", {}])[1].get("bau:1", [{}])[0].get("id", "") == "corda"
+	conferir(await esperar(viu) and respostas.get("0:%d" % seq, ["?"])[0] == "" and srv.bolsas["mochila:1"].quantos("corda") == 0, "o pedido de quem hospeda não valeu, ou os outros não viram")
 	for no in nos:
 		no.multiplayer.multiplayer_peer.close()
 

@@ -29,7 +29,7 @@ Traduzir é trabalho de quem traduz. O seu é entregar um jogo em que qualquer i
 3. **Plural pela regra do idioma,** e não por `n == 1`. Veja a tabela abaixo. Escreva uma frase só para zero.
 4. **Fuja da concordância, ou passe o gênero.** "Item novo: {item}" não concorda com nada. Se a frase precisa concordar, o arquivo tem uma versão para cada gênero. O gênero do personagem vem do jogo; o do objeto vem da tradução, ao lado do nome, porque muda com o idioma: espada é feminina em português e neutra em alemão ("das Schwert").
 5. **Número, data e moeda** saem do formato do idioma. A moeda é da loja, não do idioma: quem joga em inglês no Brasil paga em reais.
-6. **Pseudolocalize já no primeiro menu.** `[Völtár áö méñü ~~~]`, no lugar de "Voltar ao menu", mostra de uma vez o texto que ficou fora do arquivo (sem acento), a caixa apertada e a fonte sem letra. Use 40% a mais, e 100% em botão de uma palavra: textos curtos crescem mais.
+6. **Pseudolocalize já no primeiro menu.** `[Völtár áö méñü ~~~]`, no lugar de "Voltar ao menu", mostra de uma vez o texto que ficou fora do arquivo (sem acento), a caixa apertada e a fonte sem letra. O script põe 40% a mais, e 100% em texto de até 10 letras: os curtos crescem mais.
 7. **Fonte principal e reservas,** uma por escrita. Confira pelo arquivo da fonte, e não olhando: no seu computador o sistema empresta a letra que falta, e em outro aparelho ela vira quadrado.
 8. **Da direita para a esquerda, a tela inteira espelha,** menos o que imita o mundo: mapa, controle de toque, barra de reprodução, relógio. Seta de "avançar" vira; número não.
 9. **Tire o texto das imagens.** O que sobrar (logotipo, placa) vira arquivo por idioma. **Voz e legenda são duas opções,** com a mesma chave (`falas.lia_01` no texto e no nome do áudio): dá para ouvir em inglês e ler em português. A cena espera o áudio terminar, seja qual for a duração.
@@ -66,7 +66,7 @@ python3 scripts/traducao.py pseudo textos/pt-BR.json --saida textos/qps.json --m
 python3 scripts/traducao.py letras textos/ --idioma ja --saida letras-ja.txt
 ```
 
-- **ERRO,** com código de saída 1: chave que falta, texto vazio, variável ou marcação trocada, plural incompleto para o idioma, largura acima do limite, letra que a fonte não tem, tradução *fuzzy* no PO.
+- **ERRO,** com código de saída 1: chave que falta ou aparece duas vezes, texto vazio, variável ou marcação trocada, plural incompleto para o idioma, largura acima do limite, letra que a fonte não tem, tradução *fuzzy* no PO.
 - **AVISO:** chave que sobra, texto igual ao da origem, espaço nas pontas, forma de plural que o idioma nunca usa, dois `%s` na mesma frase.
 - **Limite:** `notas.json` com `{"menu.jogar": {"max": 12, "nota": "botão do menu"}}`, colunas `_max` e `_nota` no CSV, ou `#. max: 12` no PO. A largura conta 2 para letra chinesa, japonesa e coreana.
 - **`letras`** junta os caracteres usados em um idioma, para gerar uma fonte menor: `pyftsubset NotoSansJP.ttf --text-file=letras-ja.txt` (do pacote `fonttools`; não executado aqui). Não corte a fonte de um campo em que o jogador escreve.

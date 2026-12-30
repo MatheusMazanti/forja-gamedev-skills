@@ -24,9 +24,12 @@ public sealed class Missoes
     {
         int ponto = nome.IndexOf('.');
         if (ponto < 0 || !defs.ContainsKey(nome.Substring(0, ponto))) return null;
-        string id = nome.Substring(0, ponto), campo = nome.Substring(ponto + 1), estado = Estado(id);
-        if (campo == "vezes") return Feitas.TryGetValue(id, out Feita f) ? f.vezes : 0;
-        return campo == estado || ((estado == "ativa" || estado == "pronta") && campo == EtapaDe(id).id) ? 1 : 0;
+        string id = nome.Substring(0, ponto), campo = nome.Substring(ponto + 1);
+        Feitas.TryGetValue(id, out Feita f);
+        if (campo == "vezes") return f?.vezes ?? 0;
+        bool sim = campo == "bloqueada" || campo == "disponivel" ? Estado(id) == campo // só aqui o "se" da outra missão é lido: duas que se excluem não ficam perguntando uma para a outra sem fim
+            : f?.estado == "ativa" ? campo == Estado(id) || campo == EtapaDe(id).id : campo == f?.estado;
+        return sim ? 1 : 0;
     }
 
     /// bloqueada, disponivel, ativa, pronta, entregue ou falhou.

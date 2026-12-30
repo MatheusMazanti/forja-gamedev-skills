@@ -112,6 +112,7 @@ public sealed class Bolsa
     public void Por(PilhaDeItem p, int? vaga = null)
     {
         if (p.Vazia) return; // veio de um tirar recusado
+        if (!catalogo.ContainsKey(p.id)) { Negar("item"); return; } // receita, sobra ou prêmio com o id errado: recusa tudo, em vez de levar os ingredientes e não dar nada
         int falta = p.n;
         foreach (bool vazia in new[] { false, true })
             for (int v = vaga ?? 0; v < (vaga + 1 ?? Vagas.Length); v++)
@@ -277,8 +278,9 @@ static string Negociar(Bolsa cliente, Bolsa loja, Bolsa de, Bolsa para, int v, i
         return fora;
     }
 
-    /// Tenta de novo a cada carga: o espaço abriu, ou o item voltou ao jogo. Tira da lista o que entrou.
-    public void Devolver(List<PilhaDeItem> fora) => fora.RemoveAll(p => Caber(p, null));
+    /// A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora.
+    public List<PilhaDeItem> Devolver(List<PilhaDeItem> fora, IReadOnlyDictionary<string, string> apelidos = null) =>
+        Carregar(new BolsaSalva { moedas = Moedas, vagas = fora.ToArray() }, apelidos);
 
     /// Sem conferir o peso: baixar o limite em uma atualização não tira nada de ninguém.
     bool Caber(PilhaDeItem p, int? v)
@@ -293,7 +295,7 @@ static string Negociar(Bolsa cliente, Bolsa loja, Bolsa de, Bolsa para, int v, i
 
 ## Saque.cs: loot com garantia e item novo
 
-A mesma semente dá o mesmo baú na versão web e aqui: o teste confere os seis primeiros.
+A mesma semente dá o mesmo baú na versão web e aqui: o teste confere os seis primeiros. Para encher um baú, use a mesma sorte nos dois passos: `var sorte = Sorte.De(semente, "bau:12")`, sorteie com ela e passe cada linha por `fabrica.Criar(p.id, p.n, sorte)`. Faça isso uma vez, em uma bolsa com vagas de sobra, e guarde a bolsa do baú no save.
 
 ```csharp demo/unity/Saque.cs#saque
 using System;
@@ -353,7 +355,7 @@ public sealed class TabelaDeSaque
                 if (++seca >= garantiaEm) x = itens.First(i => i.id == garantia);
                 secas[id] = x.id == garantia ? 0 : seca; // saiu, por sorte ou por garantia: recomeça a conta
             }
-            if (!string.IsNullOrEmpty(x.id)) saida.Add(new PilhaDeItem(x.id, sorte.Entre(x.min, x.max)));
+            if (!string.IsNullOrEmpty(x.id)) saida.Add(new PilhaDeItem(x.id, Math.Max(1, sorte.Entre(x.min, x.max)))); // linha nova no Inspector vem com min e max 0
         }
         return saida;
     }
@@ -367,10 +369,11 @@ public sealed class Fabrica
     public int UltimoUid { get; private set; }
     public Fabrica(IReadOnlyDictionary<string, IItem> catalogo, Sorte sorte, int ultimoUid) { this.catalogo = catalogo; this.sorte = sorte; UltimoUid = ultimoUid; }
 
-    public IEnumerable<PilhaDeItem> Criar(string id, int n)
+    public IEnumerable<PilhaDeItem> Criar(string id, int n) => Criar(id, n, sorte);
+    /// No baú, passe a sorte dele: senão recarregar troca os atributos da espada.
+    public IEnumerable<PilhaDeItem> Criar(string id, int n, Sorte sorte)
     {
-        IItem item = catalogo[id];
-        if (!item.Unico) return new[] { new PilhaDeItem(id, n) };
+        if (!catalogo.TryGetValue(id, out IItem item) || !item.Unico) return new[] { new PilhaDeItem(id, n) }; // id que não existe segue adiante, e o Por() recusa a transação
         return Enumerable.Range(0, n).Select(_ => new PilhaDeItem(id, 1)
         {
             uid = ++UltimoUid, durabilidade = item.Durabilidade,
@@ -488,7 +491,7 @@ public sealed class Mochila : MonoBehaviour
         fora = Itens.Carregar(d.itens, apelidos, uids);
         fora.AddRange(Corpo.Carregar(d.corpo, apelidos, uids));
         fora.AddRange(d.fora);
-        Itens.Devolver(fora);
+        fora = Itens.Devolver(fora, apelidos);
         Mudou?.Invoke();
     }
 }
@@ -496,7 +499,7 @@ public sealed class Mochila : MonoBehaviour
 
 ## Em rede
 
-Com Netcode for GameObjects, a `Bolsa` vive só no servidor. O pedido é um `[Rpc(SendTo.Server)]` com vaga de origem, vaga de destino, quantidade e o `uid` ou `id` que a tela mostrava; quem pediu vem de `rpcParams.Receive.SenderClientId`. O servidor confere o alcance e se o item ainda é aquele, chama `Bolsa.Mover` e devolve as vagas para quem está vendo. O RPC do NGO é [confiável por padrão](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.14/manual/advanced-topics/message-system/reliability.html) (aberta em 30/12/2026), então o número do pedido só faz falta em transporte próprio. O resto está em `unity-netcode`.
+Com Netcode for GameObjects, a `Bolsa` vive só no servidor. O pedido é um `[Rpc(SendTo.Server)]` com vaga de origem, vaga de destino, quantidade e o `uid` ou `id` que a tela mostrava; quem pediu vem de `rpcParams.Receive.SenderClientId`. O servidor confere o alcance e se o item ainda é aquele, chama `Bolsa.Mover` e manda as vagas novas para todos que estão vendo aquelas bolsas. O RPC do NGO é [confiável por padrão](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.14/manual/advanced-topics/message-system/reliability.html) (aberta em 30/12/2026), então o número do pedido só faz falta em transporte próprio. O resto está em `unity-netcode`.
 
 ## Conferir no editor
 
