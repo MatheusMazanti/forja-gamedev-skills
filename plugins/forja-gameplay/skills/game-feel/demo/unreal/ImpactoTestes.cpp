@@ -6,7 +6,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 namespace
 {
-    constexpr auto Sinais = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
+    constexpr auto SinaisDoImpacto = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
     struct FMedida { double Treme = 0., Gira = 0., Seguro = 0., Baixo = 1., Volume = 0., AosMeio = 1.; bool bParou = false; };
 
@@ -33,7 +33,7 @@ namespace
     }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTabelaDoImpactoTeste, "Forja.Impacto.Tabela", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTabelaDoImpactoTeste, "Forja.Impacto.Tabela", SinaisDoImpacto)
 bool FTabelaDoImpactoTeste::RunTest(const FString& Parameters)
 {
     const double Treme[] = {0.14, 1.9, 11.8}, Seguro[] = {0., 0.063, 0.127}, Baixo[] = {0.939, 0.848, 0.727};
@@ -57,7 +57,7 @@ bool FTabelaDoImpactoTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEscalaDoTempoTeste, "Forja.Impacto.Tempo", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEscalaDoTempoTeste, "Forja.Impacto.Tempo", SinaisDoImpacto)
 bool FEscalaDoTempoTeste::RunTest(const FString& Parameters)
 {
     FEscalaDoTempo E; int32 Lentos = 0; uint64 Q = 1;
@@ -73,7 +73,7 @@ bool FEscalaDoTempoTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTremorEMolaTeste, "Forja.Impacto.TremorEMola", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTremorEMolaTeste, "Forja.Impacto.TremorEMola", SinaisDoImpacto)
 bool FTremorEMolaTeste::RunTest(const FString& Parameters)
 {
     FTremorPorTrauma T; T.Bater(1.f); double Antes = T.Passo(1.f / 240.f).X, Salto = 0.; int32 Voltas = 0;

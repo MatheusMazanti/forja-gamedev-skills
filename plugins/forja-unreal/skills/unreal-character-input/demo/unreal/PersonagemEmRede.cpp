@@ -1,6 +1,7 @@
 // trecho: personagem-corpo
 #include "PersonagemEmRede.h"
 #include "EnhancedInputComponent.h"
+#include "InputAction.h"
 #include "InputActionValue.h"
 #include "MovimentoEmRede.h"
 

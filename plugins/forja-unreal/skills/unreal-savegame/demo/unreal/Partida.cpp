@@ -10,7 +10,7 @@
 namespace
 {
     constexpr int32 PrimeiroUsuario = 0;
-    const TCHAR* ArquivoDaLista = TEXT("lista");
+    const TCHAR* ArquivoDaLista = TEXT("lista_de_saves");
     FName FaseDe(const UObject& Quem) { return FName(*UGameplayStatics::GetCurrentLevelName(&Quem, true)); }
     template <class T> T* NovoSave() { return Cast<T>(UGameplayStatics::CreateSaveGameObject(T::StaticClass())); }
 }
@@ -42,6 +42,8 @@ void UPartida::Continuar()
     MundoVelho = GetWorld(); // ao fechar, a fase velha não pode gravar o estado dela na partida que acabou de abrir
     UGameplayStatics::OpenLevel(this, Atual->Fase);
 }
+
+bool UPartida::TrocandoDePartida() const { return MundoVelho.IsValid() && GetWorld() == MundoVelho.Get(); }
 
 void UPartida::Fotografar()
 {

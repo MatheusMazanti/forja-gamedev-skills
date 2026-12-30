@@ -44,9 +44,9 @@ Abra o agente **na pasta do arquivo**, com o editor já aberto. Rodar o comando 
 
 No painel, o agente compila C++ com Live Coding e não consegue fechar e abrir o editor. Mudou cabeçalho? Use o terminal.
 
-## Na 5.8 e nas mais velhas
+## Na 5.8
 
-O plugin também existe, com mais passos: ligue os dois plugins no `.uproject` e suba o servidor à mão com `ModelContextProtocol.StartServer`. O [guia do plugin de skills da Epic](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/main/skills/unreal-mcp/references/setup.md), lido em 30/12/2026, ainda descreve esse caminho. As skills da Epic ensinam o Claude Code a usar as ferramentas:
+O plugin existe, com mais passos: ligue os dois plugins no `.uproject` e suba o servidor à mão com `ModelContextProtocol.StartServer`. O [guia do plugin de skills da Epic](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/main/skills/unreal-mcp/references/setup.md), lido em 30/12/2026, ainda descreve esse caminho. As skills da Epic ensinam o Claude Code a usar as ferramentas:
 
 ```text
 /plugin install unreal-engine-skills-for-claude-code@claude-plugins-official

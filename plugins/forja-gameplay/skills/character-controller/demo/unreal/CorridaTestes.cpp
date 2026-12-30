@@ -5,7 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 namespace
 {
-    constexpr auto Sinais = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
+    constexpr auto SinaisDaCorrida = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
     FVector Para(double Graus) { return FRotator(0., Graus, 0.).Vector() * 500.; }
 
     /** Segundos até a velocidade ir de uma à outra. */
@@ -17,7 +17,7 @@ namespace
     }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTemposDaCorridaTeste, "Forja.Corrida.Tempos", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTemposDaCorridaTeste, "Forja.Corrida.Tempos", SinaisDaCorrida)
 bool FTemposDaCorridaTeste::RunTest(const FString& Parameters)
 {
     for (const float Hz : {30.f, 60.f, 240.f})

@@ -5,7 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 namespace
 {
-    constexpr auto Sinais = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
+    constexpr auto SinaisDoPulo = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
     /** O mesmo que a engine faz no ar: move pela média das velocidades de antes e depois. Devolve a altura máxima e o tempo no ar. */
     void Saltar(const FContaDoPulo& C, float Dt, float& Topo, float& NoAr)
@@ -26,7 +26,7 @@ namespace
     }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAlturaDoPuloTeste, "Forja.Pulo.Altura", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAlturaDoPuloTeste, "Forja.Pulo.Altura", SinaisDoPulo)
 bool FAlturaDoPuloTeste::RunTest(const FString& Parameters)
 {
     for (const float Hz : {30.f, 60.f, 240.f})
@@ -40,7 +40,7 @@ bool FAlturaDoPuloTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAjudasDoPuloTeste, "Forja.Pulo.Ajudas", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAjudasDoPuloTeste, "Forja.Pulo.Ajudas", SinaisDoPulo)
 bool FAjudasDoPuloTeste::RunTest(const FString& Parameters)
 {
     TestEqual(TEXT("apertar no chão pula uma vez"), Pulos(0.2f, 0.25f, 0.9f), 1);

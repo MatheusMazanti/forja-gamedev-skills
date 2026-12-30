@@ -10,14 +10,14 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 |---|---|
 | 1. Corrigir o que está errado | **pronta** em 30/12/2026 (commits `6cc50d5`, `4486df8`, `34db6da`; CI passou) |
 | 2. Fazer os testes provarem o que o texto ensina | **pronta** em 30/12/2026: revisão independente feita, com os 87 achados tratados; CI verde (commit `db6ad9c`) |
-| 3. Abrir espaço para todas as engines | feita, falta a bateria final e a revisão |
-| 4. Unity | **em andamento**: tudo escrito; revisão independente e consertos rodando |
+| 3. Abrir espaço para todas as engines | **pronta** em 30/12/2026: revisada junto com a 4 |
+| 4. Unity | **pronta** em 30/12/2026: 17 skills com C#, revisão independente feita, 65 achados consertados |
 | 5. O que falta para todo mundo | nove das onze skills escritas e revisadas; consertos em andamento, em uma cópia separada |
 | 6. Unreal | **em andamento**: bancada de C++ e modelo prontos |
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** três etapas se sobrepõem. **Etapa 4:** revisada e consertada; falta `references/unity.md` em `performance-triage` (`forja-etapa4-celular-travando`), o CI verde e o resumo. **Etapa 5**, em uma cópia separada (git worktree do ramo local `etapa5-local`, no rascunho da sessão): nove skills em conserto depois da revisão; `turn-based-systems` e `physics-fundamentals` sendo escritas (`forja-etapa5-terminar`). Quando acabar: juntar aqui com `git merge etapa5-local`, aplicar `JUNTAR5.md` (no rascunho), passar os pedidos de `bancada/ativacao/proximos.json` com `aplicar_pedidos.py`, catálogo, README, versões, bateria, CI, ativação, resumo. **Etapa 6**, nesta pasta: a bancada de C++ (`bancada/cpp.mjs`, com mini-UHT) e o modelo em `character-controller` estão prontos; `forja-etapa6-unreal` escreve `unreal-workflow`, o plugin `forja-unreal` (4 skills) e `references/unreal.md` nas skills de gameplay; depois, revisão independente e consertos. O índice da `forja` já lista as skills de Unreal, então o validador reclama até elas entrarem. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
+**Agora:** Etapas 1 a 4 prontas. **Etapa 5:** as onze skills estão escritas, nove revisadas e consertadas; na cópia separada (git worktree do ramo local `etapa5-local`, no rascunho da sessão) já estão juntadas com este ramo, ligadas às vizinhas e com os pedidos de ativação; faltam a revisão de `turn-based-systems` e `physics-fundamentals` (`forja-etapa5-revisar-turnos-fisica`) e a conferência das páginas oficiais do Android e da Apple (`forja-etapa5-paginas-oficiais-celular`). Depois: `git merge etapa5-local` aqui, catálogo, README, versões, bateria, CI, ativação com o `claude plugin eval`, resumo. **Etapa 6**, nesta pasta: `forja-etapa6-unreal` escreve `unreal-workflow`, o plugin `forja-unreal` (4 skills) e `references/unreal.md`; depois, revisão independente e consertos. O índice da `forja` já lista as skills de Unreal, então o validador reclama até elas entrarem. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 
@@ -29,7 +29,7 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 
 O que aparecer entra aqui, sem travar o resto:
 
-- **Liberar páginas oficiais na rede do ambiente** (pede aprovação na tela, então não dá para fazer sem ela): `support.google.com`, `developer.android.com`, `developer.apple.com`, `www.planalto.gov.br`, `www.gov.br`, `www.globalratings.com`, `game.ci`, `docs.github.com`, `create.roblox.com` e `docs.phaser.io`. Enquanto isso, `mobile-release` e `age-rating-compliance` (Etapa 5) saem com o que a busca mostra, marcado como não conferido na página. Com a rede liberada, falta abrir cada página, corrigir e trocar o selo para `fonte`.
+- **Liberar páginas oficiais na rede do ambiente** (pede aprovação na tela, então não dá para fazer sem ela): `support.google.com`, `play.google.com`, `www.planalto.gov.br`, `www.gov.br`, `www.globalratings.com`, `game.ci`, `docs.github.com`, `create.roblox.com` e `docs.phaser.io`. `developer.android.com` e `developer.apple.com` abrem, e as skills já usam essas páginas. O que depende das outras em `mobile-release` e `age-rating-compliance` (Etapa 5) está marcado como visto em busca. Com a rede liberada, falta abrir cada página, corrigir e trocar o selo para `fonte`.
 - Na Etapa 8, colar a descrição e os tópicos do GitHub.
 
 ## Regras do trabalho

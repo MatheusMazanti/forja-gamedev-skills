@@ -311,6 +311,7 @@ private:
 ```cpp demo/unreal/PersonagemEmRede.cpp#personagem-corpo
 #include "PersonagemEmRede.h"
 #include "EnhancedInputComponent.h"
+#include "InputAction.h"
 #include "InputActionValue.h"
 #include "MovimentoEmRede.h"
 
@@ -396,6 +397,8 @@ private:
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
 #include "UserSettings/EnhancedInputUserSettings.h"
 
 void AControleDoJogador::SetupInputComponent()
@@ -448,7 +451,7 @@ void AControleDoJogador::FecharMenu()
 }
 ```
 
-`TelaDePausa` é um *Widget Blueprint*. Nele, em *Class Defaults → Interaction*: *Is Focusable* ligado e *Desired Focus Widget* no botão Continuar. O botão chama `FecharMenu`. Preencha o campo em um Blueprint filho do `ControleDoJogador`, e aponte esse filho em *Player Controller Class*.
+`TelaDePausa` é um *Widget Blueprint*. Nele, em *Class Defaults → Interaction*: *Is Focusable* ligado e *Desired Focus Widget* no botão Continuar. O botão chama `FecharMenu`. Preencha o campo em um Blueprint filho do `ControleDoJogador`, e aponte esse filho em *Player Controller Class*. Com o campo vazio, o botão de pausa não faz nada.
 
 ### Com Common UI
 
@@ -538,7 +541,7 @@ Menu de um jogador: `AddToPlayerScreen`, e não `AddToViewport`, que cobre os do
 - *Play* com 2 jogadores, *Net Mode* em *Play As Client* e *Network Emulation* ligada, com 100 ms. No console do cliente, `p.NetShowCorrections 1`: vermelho é onde o cliente estava, e verde, onde o servidor o pôs. Pule 20 vezes logo depois de sair da borda: nenhuma marca.
 - `p.NetForceClientServerMoveLossPercent 0.05` perde 5% dos passos: surgem correções, e nenhum pulo some ou dobra.
 - `p.NetForceClientAdjustmentPercent 0.05` corrige à força 5% dos passos: o pulo continua inteiro, sem som repetido. É esse que prova a repetição.
-- Abra o menu com Esc, segurando W: o personagem para. Feche com Esc: ele só anda quando W for apertado de novo.
+- Abra o menu segurando W: o personagem para. Feche: ele só anda quando W for apertado de novo. No editor, Esc encerra o *Play*: use o Start do controle, ou *Standalone Game*.
 - Só com o controle: abra o menu, mude de botão e volte.
 
 ## Só na Unreal

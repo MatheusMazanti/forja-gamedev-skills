@@ -7,7 +7,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 namespace
 {
-    constexpr auto Sinais = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
+    constexpr auto SinaisDaEntrada = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
     /** Aperta em T = Aperto; o personagem só pode agir a partir de T = Livre. Conta as ações em 1 s. */
     int32 Acoes(double Aperto, double Livre, int32 Fps)
@@ -23,7 +23,7 @@ namespace
     }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBotaoGuardadoTeste, "Forja.Entrada.Botao", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBotaoGuardadoTeste, "Forja.Entrada.Botao", SinaisDaEntrada)
 bool FBotaoGuardadoTeste::RunTest(const FString& Parameters)
 {
     for (const int32 Fps : {30, 60, 144})
@@ -36,7 +36,7 @@ bool FBotaoGuardadoTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTrocaDeTeclaTeste, "Forja.Entrada.Troca", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTrocaDeTeclaTeste, "Forja.Entrada.Troca", SinaisDaEntrada)
 bool FTrocaDeTeclaTeste::RunTest(const FString& Parameters)
 {
     const FName Pular(TEXT("Pular")), Atacar(TEXT("Atacar")), Espaco(TEXT("SpaceBar")), K(TEXT("K")), X(TEXT("Gamepad_FaceButton_Bottom")), B(TEXT("Gamepad_FaceButton_Right"));

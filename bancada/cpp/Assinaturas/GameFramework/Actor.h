@@ -49,7 +49,8 @@ public:
     void ForceNetUpdate();
     bool Destroy(bool bNetForce = false, bool bShouldModifyLevel = true);
     bool ActorHasTag(FName Tag) const;
-    const FGuid& GetActorGuid() const; // só no editor
+    const FGuid& GetActorGuid() const;         // os dois só existem no editor
+    const FGuid& GetActorInstanceGuid() const;
     void FinishSpawning(const FTransform& Transform, bool bIsDefaultTransform = false);
     bool SetActorTransform(const FTransform& NewTransform, bool bSweep = false, FHitResult* OutSweepHitResult = nullptr, ETeleportType Teleport = ETeleportType::None);
     bool bNetStartup = false;

@@ -6,7 +6,9 @@
 #include "PartidaSalva.h"
 #include "Partida.generated.h"
 
+class AActor;
 class UIdDeSave;
+class UWorld;
 
 UENUM(BlueprintType)
 enum class EResultadoDoSave : uint8 { Gravou, NaoGravou, NaoAbriu, VersaoMaisNova };
@@ -50,7 +52,7 @@ public:
 private:
     void AoGravar(const FString& NomeDoSlot, const int32 Usuario, bool bDeuCerto);
     void AoCarregar(const FString& NomeDoSlot, const int32 Usuario, USaveGame* Lido);
-    bool TrocandoDePartida() const { return MundoVelho.IsValid() && GetWorld() == MundoVelho.Get(); }
+    bool TrocandoDePartida() const;
 
     UPROPERTY() TObjectPtr<UPartidaSalva> Atual;
     UPROPERTY() TObjectPtr<UListaDeSaves> Lista;

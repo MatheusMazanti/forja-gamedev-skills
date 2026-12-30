@@ -10,11 +10,18 @@
 #include "VersaoDaPartida.h"
 
 #if WITH_EDITOR
-// A engine já dá um GUID a cada ator e troca o de quem foi duplicado. Só que ele não existe no jogo empacotado: esta é a cópia, feita ao salvar a fase e ao cozinhar.
+// A engine já dá um GUID a cada ator e troca o de quem foi duplicado. O da instância separa duas cópias da mesma Level Instance.
+static FGuid GuidDoEditor(const AActor& Ator)
+{
+    const FGuid DaInstancia = Ator.GetActorInstanceGuid();
+    return DaInstancia.IsValid() ? DaInstancia : Ator.GetActorGuid();
+}
+
+// No jogo empacotado esse GUID não existe. Esta é a cópia, feita ao salvar a fase e ao cozinhar.
 void UIdDeSave::PreSave(FObjectPreSaveContext Contexto)
 {
     Super::PreSave(Contexto);
-    if (GetOwner() && !IsTemplate()) { Id = GetOwner()->GetActorGuid(); }
+    if (GetOwner() && !IsTemplate()) { Id = GuidDoEditor(*GetOwner()); }
 }
 #endif
 
@@ -23,9 +30,12 @@ void UIdDeSave::BeginPlay()
     Super::BeginPlay();
     UPartida* Partida = UPartida::De(*GetOwner());
     if (!Partida) { return; }
+#if WITH_EDITOR
+    if (GetOwner()->bNetStartup) { Id = GuidDoEditor(*GetOwner()); } // a fase pode não ter sido salva depois de ganhar o componente
+#endif
     if (!Id.IsValid())
     {
-        if (GetOwner()->bNetStartup) { UE_LOG(LogTemp, Error, TEXT("%s está na fase sem identificador. Salve a fase no editor."), *GetOwner()->GetName()); return; }
+        if (GetOwner()->bNetStartup) { UE_LOG(LogTemp, Error, TEXT("%s está na fase sem identificador, e não será salvo."), *GetOwner()->GetName()); return; }
         bNasceuNoJogo = true;
         Id = Partida->IdDeQuemNasceu(*GetOwner());
     }

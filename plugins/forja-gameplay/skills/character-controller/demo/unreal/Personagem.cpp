@@ -4,7 +4,9 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
+#include "InputAction.h"
 #include "InputActionValue.h"
+#include "InputMappingContext.h"
 #include "MovimentoComPulo.h"
 
 APersonagem::APersonagem(const FObjectInitializer& Inicializador)

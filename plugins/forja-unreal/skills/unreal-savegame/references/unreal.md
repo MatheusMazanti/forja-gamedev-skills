@@ -228,11 +228,18 @@ private:
 #include "VersaoDaPartida.h"
 
 #if WITH_EDITOR
-// A engine já dá um GUID a cada ator e troca o de quem foi duplicado. Só que ele não existe no jogo empacotado: esta é a cópia, feita ao salvar a fase e ao cozinhar.
+// A engine já dá um GUID a cada ator e troca o de quem foi duplicado. O da instância separa duas cópias da mesma Level Instance.
+static FGuid GuidDoEditor(const AActor& Ator)
+{
+    const FGuid DaInstancia = Ator.GetActorInstanceGuid();
+    return DaInstancia.IsValid() ? DaInstancia : Ator.GetActorGuid();
+}
+
+// No jogo empacotado esse GUID não existe. Esta é a cópia, feita ao salvar a fase e ao cozinhar.
 void UIdDeSave::PreSave(FObjectPreSaveContext Contexto)
 {
     Super::PreSave(Contexto);
-    if (GetOwner() && !IsTemplate()) { Id = GetOwner()->GetActorGuid(); }
+    if (GetOwner() && !IsTemplate()) { Id = GuidDoEditor(*GetOwner()); }
 }
 #endif
 
@@ -241,9 +248,12 @@ void UIdDeSave::BeginPlay()
     Super::BeginPlay();
     UPartida* Partida = UPartida::De(*GetOwner());
     if (!Partida) { return; }
+#if WITH_EDITOR
+    if (GetOwner()->bNetStartup) { Id = GuidDoEditor(*GetOwner()); } // a fase pode não ter sido salva depois de ganhar o componente
+#endif
     if (!Id.IsValid())
     {
-        if (GetOwner()->bNetStartup) { UE_LOG(LogTemp, Error, TEXT("%s está na fase sem identificador. Salve a fase no editor."), *GetOwner()->GetName()); return; }
+        if (GetOwner()->bNetStartup) { UE_LOG(LogTemp, Error, TEXT("%s está na fase sem identificador, e não será salvo."), *GetOwner()->GetName()); return; }
         bNasceuNoJogo = true;
         Id = Partida->IdDeQuemNasceu(*GetOwner());
     }
@@ -286,7 +296,7 @@ void UIdDeSave::Aplicar(const FAtorSalvo& Foto)
 ```
 
 - **A engine lê e grava os campos sozinha.** `Ator->Serialize` percorre os `UPROPERTY`, e `ArIsSaveGame` faz ela pular os que não têm a marca. Campo novo não pede código nenhum.
-- **Object e nome viram texto** no `FObjectAndNameAsStringProxyArchive`. Sem ele, o `FName` iria como um número que só vale até fechar o jogo.
+- **Objeto e nome viram texto** no `FObjectAndNameAsStringProxyArchive`. Sem ele, o `FName` iria como um número que só vale até fechar o jogo.
 
 ## O dono da partida
 
@@ -298,7 +308,9 @@ void UIdDeSave::Aplicar(const FAtorSalvo& Foto)
 #include "PartidaSalva.h"
 #include "Partida.generated.h"
 
+class AActor;
 class UIdDeSave;
+class UWorld;
 
 UENUM(BlueprintType)
 enum class EResultadoDoSave : uint8 { Gravou, NaoGravou, NaoAbriu, VersaoMaisNova };
@@ -342,7 +354,7 @@ public:
 private:
     void AoGravar(const FString& NomeDoSlot, const int32 Usuario, bool bDeuCerto);
     void AoCarregar(const FString& NomeDoSlot, const int32 Usuario, USaveGame* Lido);
-    bool TrocandoDePartida() const { return MundoVelho.IsValid() && GetWorld() == MundoVelho.Get(); }
+    bool TrocandoDePartida() const;
 
     UPROPERTY() TObjectPtr<UPartidaSalva> Atual;
     UPROPERTY() TObjectPtr<UListaDeSaves> Lista;
@@ -368,7 +380,7 @@ private:
 namespace
 {
     constexpr int32 PrimeiroUsuario = 0;
-    const TCHAR* ArquivoDaLista = TEXT("lista");
+    const TCHAR* ArquivoDaLista = TEXT("lista_de_saves");
     FName FaseDe(const UObject& Quem) { return FName(*UGameplayStatics::GetCurrentLevelName(&Quem, true)); }
     template <class T> T* NovoSave() { return Cast<T>(UGameplayStatics::CreateSaveGameObject(T::StaticClass())); }
 }
@@ -400,6 +412,8 @@ void UPartida::Continuar()
     MundoVelho = GetWorld(); // ao fechar, a fase velha não pode gravar o estado dela na partida que acabou de abrir
     UGameplayStatics::OpenLevel(this, Atual->Fase);
 }
+
+bool UPartida::TrocandoDePartida() const { return MundoVelho.IsValid() && GetWorld() == MundoVelho.Get(); }
 
 void UPartida::Fotografar()
 {
@@ -579,7 +593,7 @@ O `Serialize` só existe aqui por causa da troca de sacos para moedas. Ator sem 
 
 1. **Em C++:** o ator cria o `UIdDeSave` no construtor, como o baú. **No Blueprint:** *Add Component > Id De Save* e, em cada variável que precisa voltar, abra *Advanced* nos detalhes e ligue *SaveGame*.
 2. Ligue *Guardar Lugar* em caixa, veículo e tudo que o jogador empurra. A peça precisa ser *Movable*.
-3. **Salve toda fase que já existia** depois de pôr o componente: é ao salvar que o identificador nasce. Em World Partition, abra a região, selecione os atores e use *Save All*.
+3. Não precisa mexer nas fases que já existem. No editor, o componente lê o GUID na hora; no jogo empacotado, ele foi copiado no cozimento.
 4. No *Event BeginPlay* do *Game Mode*, chame *Partida > Chegar Na Fase*.
 5. No mapa do menu, deixe *Default Pawn Class* em *None* no *Game Mode*: sem corpo, a partida sabe que não está em uma fase. Ponha um botão por slot, com *Comecar* ou *Carregar*. O *Continuar* usa o primeiro de *Get Slots*. Ligue *Ao Terminar* no aviso da tela, para gravação que falhou e para save que não abriu.
 6. No checkpoint, chame *Gravar*. Em *Salvar e sair*, chame *Gravar* e feche só quando *Ao Terminar* disparar.
@@ -588,7 +602,7 @@ No jogador, não ponha o `UIdDeSave`: quem cria o corpo dele é o *Game Mode*, e
 
 ## Junto com a save-system
 
-O código acima usa a gravação da engine como ela é: sem soma, sem cópia do anterior e sem chance de gravar quando o celular manda o jogo para o fundo. Para publicar, ponha a partida dentro do arquivo da `save-system`. São poucas trocas, que não foram executadas aqui:
+O código acima usa a gravação da engine como ela é: sem soma, sem cópia do anterior e sem chance de gravar quando o celular manda o jogo para o fundo. Para publicar, ponha a partida dentro do arquivo da `save-system`. São poucas trocas. O resultado compila junto; no editor, não foi executado aqui:
 
 ```cpp
 // DadosDoSave.h: a classe passa a carregar também as fases
@@ -607,6 +621,8 @@ GetGameInstance()->GetSubsystem<UPartida>()->Fotografar();
 // no jogo: MarcarAlterado() e GravarAgora() no lugar de UPartida::Gravar(), e UPartida::Continuar() no menu, no lugar de Carregar()
 ```
 
+Subiu a `FVersaoDaPartida`? Acrescente também um degrau de corpo vazio na migração da `save-system`: é ele que faz uma versão antiga do jogo recusar o arquivo.
+
 Um save só, sem menu de slots, fica pronto assim. Para vários, o nome passado ao `FArquivoDoSave` vem do slot escolhido, e a lista de `UListaDeSaves` continua valendo.
 
 ## World Partition
@@ -620,7 +636,7 @@ Um save só, sem menu de slots, fica pronto assim. Para vários, o nome passado 
 ## Conferir no editor
 
 - `PartidaTestes.cpp`, no mesmo módulo, aparece no *Session Frontend* como `Forja.Partida`.
-- Selecione um baú na fase salva: a categoria *Save* mostra um *Id* preenchido. Duplique, salve, e o da cópia é outro.
+- Mova um baú, salve a fase e selecione: a categoria *Save* mostra um *Id*. Duplique, salve, e o da cópia é outro.
 - Em um jogo de teste com 200 atores e o componente, `stat unit` no quadro do *Gravar*: a linha *Game* não pode passar do quadro que você tem. Se passar, tire o componente de quem não muda.
 - `wp.Runtime.ToggleDrawRuntimeHash2D` desenha as células. Ande até a do baú aberto apagar, e volte.
 - *Output Log*, filtro `LogTemp`: nenhuma linha de "sem identificador" nem "tem o identificador de outro ator".
@@ -629,7 +645,5 @@ Um save só, sem menu de slots, fica pronto assim. Para vários, o nome passado 
 
 - **`USTRUCT` e `UCLASS` não podem ter o mesmo nome sem a letra.** `FPartidaSalva` e `UPartidaSalva` brigam no Unreal Header Tool, mesmo em arquivos diferentes.
 - **`FGuid` como chave de mapa** funciona em `UPROPERTY`. Uma `USTRUCT` sua, só com `GetTypeHash` e `operator==`.
-- **Componente do Blueprint que é recriado no editor.** Mexer em um Blueprint com a fase aberta refaz os componentes. Salve a fase depois.
-- **Play In Editor com a fase por salvar** copia o que está na tela, e o ator novo ainda não tem identificador. O *Output Log* avisa.
 - **Quem destrói atores em massa** (limpeza de fase, troca de estação) passa por `EndPlay` com `Destroyed`, e o save entende que o jogador fez aquilo. Tire o componente antes, ou use streaming.
 - **Servidor dedicado** cria o subsistema também. Em co-op, só o servidor chama *Gravar*, e o cliente recebe o estado por replicação.

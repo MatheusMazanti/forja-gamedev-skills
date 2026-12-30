@@ -1910,8 +1910,21 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/AnaliseDeQuadros.cs",
-        "de": "P95 > limite ? 95 : P99 > limite ? 99 : Engasgos",
-        "para": "Engasgos"
+        "de": "P95 > limite ? 95 :",
+        "para": "P95 > limite ? 100 :"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o engasgo da carga levou a culpa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "P99 > limite ? 99 :",
+        "para": "P99 > limite ? 100 :"
       }
     ]
   },

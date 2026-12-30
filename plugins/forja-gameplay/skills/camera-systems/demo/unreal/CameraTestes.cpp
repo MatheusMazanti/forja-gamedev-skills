@@ -8,7 +8,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 namespace
 {
-    constexpr auto Sinais = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
+    constexpr auto SinaisDaCamera = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
     struct FCorrida { double Min = 1.e9, Max = 0., Aos16 = 0., Abre = 0., ErroDaMira = 0.; int32 AFrente = 0; TArray<FVector> Onde; };
 
@@ -39,7 +39,7 @@ namespace
     }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMolaDaCameraTeste, "Forja.Camera.Mola", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMolaDaCameraTeste, "Forja.Camera.Mola", SinaisDaCamera)
 bool FMolaDaCameraTeste::RunTest(const FString& Parameters)
 {
     for (const int32 Fps : {30, 60, 120, 240})
@@ -51,7 +51,7 @@ bool FMolaDaCameraTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPerseguicaoTeste, "Forja.Camera.Veiculo", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPerseguicaoTeste, "Forja.Camera.Veiculo", SinaisDaCamera)
 bool FPerseguicaoTeste::RunTest(const FString& Parameters)
 {
     const FCorrida Base = Correr(60);
@@ -83,7 +83,7 @@ bool FPerseguicaoTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTerceiraPessoaTeste, "Forja.Camera.TerceiraPessoa", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTerceiraPessoaTeste, "Forja.Camera.TerceiraPessoa", SinaisDaCamera)
 bool FTerceiraPessoaTeste::RunTest(const FString& Parameters)
 {
     for (const int32 Fps : {30, 60, 144})
@@ -123,7 +123,7 @@ bool FTerceiraPessoaTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDeLadoTeste, "Forja.Camera.DeLado", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDeLadoTeste, "Forja.Camera.DeLado", SinaisDaCamera)
 bool FDeLadoTeste::RunTest(const FString& Parameters)
 {
     for (const int32 Fps : {30, 60, 144})

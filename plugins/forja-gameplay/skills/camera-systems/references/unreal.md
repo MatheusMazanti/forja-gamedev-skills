@@ -321,6 +321,7 @@ private:
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/Controller.h"
+#include "InputAction.h"
 #include "InputActionValue.h"
 #include "PerseguicaoDoVeiculo.h"
 

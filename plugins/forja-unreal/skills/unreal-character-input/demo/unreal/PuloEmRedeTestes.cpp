@@ -6,7 +6,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 namespace
 {
-    constexpr auto Sinais = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
+    constexpr auto SinaisDaRede = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
     constexpr double Tolerancia = 1.732; // cm: raiz de 3, o MAXPOSITIONERRORSQUARED
 
     struct FFase { double Some = 1.e9, Volta = 2.e9, Degrau = 0.; }; // o chão some em X = Some e volta em X = Volta, com esta altura
@@ -104,7 +104,7 @@ namespace
     };
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuloConcordaTeste, "Forja.PuloEmRede.Concorda", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuloConcordaTeste, "Forja.PuloEmRede.Concorda", SinaisDaRede)
 bool FPuloConcordaTeste::RunTest(const FString& Parameters)
 {
     for (const float Hz : {30.f, 60.f, 144.f})
@@ -133,7 +133,7 @@ bool FPuloConcordaTeste::RunTest(const FString& Parameters)
 }
 
 // Os números do texto: 100 ms de ping, 60 quadros por segundo, e um servidor que não conhece a ajuda.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuloSoNoClienteTeste, "Forja.PuloEmRede.SoNoCliente", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuloSoNoClienteTeste, "Forja.PuloEmRede.SoNoCliente", SinaisDaRede)
 bool FPuloSoNoClienteTeste::RunTest(const FString& Parameters)
 {
     FPartida Borda; Borda.NoServidor.Borda = 0.f; Borda.Fase.Some = 250.; Borda.Fase.Volta = 700.; Borda.Toques = {{0.56, 0.96}};
@@ -152,7 +152,7 @@ bool FPuloSoNoClienteTeste::RunTest(const FString& Parameters)
 }
 
 // O servidor levanta o corpo 30 cm sem avisar, em vários momentos. O cliente refaz os passos e precisa chegar ao mesmo pulo.
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRepeticaoTeste, "Forja.PuloEmRede.Repeticao", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRepeticaoTeste, "Forja.PuloEmRede.Repeticao", SinaisDaRede)
 bool FRepeticaoTeste::RunTest(const FString& Parameters)
 {
     for (const double Atraso : {0.05, 0.1})
@@ -172,7 +172,7 @@ bool FRepeticaoTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuloComPerdaTeste, "Forja.PuloEmRede.Perda", Sinais)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuloComPerdaTeste, "Forja.PuloEmRede.Perda", SinaisDaRede)
 bool FPuloComPerdaTeste::RunTest(const FString& Parameters)
 {
     for (int32 Semente = 1; Semente <= 200; Semente++)

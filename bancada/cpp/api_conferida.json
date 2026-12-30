@@ -27,6 +27,7 @@
 "AActor::ForceNetUpdate": "5.9, 30/12/2026",
 "AActor::GetActorForwardVector": "5.9, 30/12/2026",
 "AActor::GetActorGuid": "5.9, 30/12/2026",
+"AActor::GetActorInstanceGuid": "5.9, 30/12/2026",
 "AActor::GetActorLocation": "5.9, 30/12/2026",
 "AActor::GetActorRightVector": "5.9, 30/12/2026",
 "AActor::GetActorRotation": "5.9, 30/12/2026",

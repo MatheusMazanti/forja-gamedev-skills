@@ -70,7 +70,7 @@ Pontos de partida: ajuste jogando.
 - Dê a alguém que nunca jogou e observe quantas vezes ele reclama do botão.
 - Ande rente a paredes, quinas e rampas por 2 minutos: não prende nem treme.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs character-controller` e `node bancada/scripts.mjs character-controller`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs character-controller`, `node bancada/scripts.mjs character-controller` e `node bancada/cpp.mjs character-controller`.
 
 ## Armadilhas
 

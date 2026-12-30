@@ -74,7 +74,7 @@ A dúvida mais comum é onde ligar cada ação. Se ela vale com o personagem mor
 |---|---|
 | Humanoide em cápsula, com ou sem rede | `CharacterMovementComponent`, que é o desta skill |
 | Quadrúpede, nave, gravidade para qualquer lado, corpo empurrado pela física em rede | *Mover*, sabendo que na 5.9 ele ainda é [Experimental](https://dev.epicgames.com/documentation/en-us/unreal-engine/mover-in-unreal-engine): a Epic avisa que os nomes e os dados podem mudar |
-| Carro | *Chaos Vehicles*, com os ajustes de `vehicle-handling` |
+| Carro | [*Chaos Vehicles*](https://dev.epicgames.com/documentation/en-us/unreal-engine/vehicles-in-unreal-engine), com os ajustes de `vehicle-handling` |
 | Câmera livre, cursor, drone de espectador | `APawn` com *Floating Pawn Movement* |
 
 A Epic diz que o *Mover* vai suceder o `CharacterMovementComponent`, e que pretende manter o antigo por bastante tempo. Trocar no meio de um projeto não se paga: o modelo de rede é outro.
@@ -114,7 +114,7 @@ Medido nos testes, com cliente e servidor rodando a mesma conta e uma rede simul
 
 - `showdebug enhancedinput`, no console, mostra os contextos e o valor de cada ação ao vivo. Aperte W, A, S e D: (0, 1), (−1, 0), (0, −1) e (1, 0).
 - Morra e renasça: as teclas continuam respondendo, e uma vez só por aperto.
-- Só com o controle: abra a pausa, mude de botão, volte ao jogo.
+- Só com o controle: abra a pausa no botão Start, mude de botão, volte ao jogo.
 - *Play As Client* com 100 ms de atraso e `p.NetShowCorrections 1`: pule da borda 20 vezes. Nenhuma marca vermelha.
 - `p.NetForceClientAdjustmentPercent 0.05`: com correções à força, o pulo não some e o som não repete.
 - `python3 scripts/criar_entrada.py --teste`, depois de mudar a tabela de teclas.
@@ -124,6 +124,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 ## Armadilhas
 
 - **Nada responde.** Nesta ordem: o contexto foi adicionado (`showdebug`); os campos das ações não estão vazios no Blueprint filho; o *Game Mode* do nível é o seu; o personagem foi possuído.
+- **Esc fecha o jogo em vez de abrir o menu.** Só no editor: ali, Esc encerra o *Play*. Teste com o Start do controle ou em *Standalone Game*.
 - **Funciona até morrer.** O contexto foi posto no personagem com `BeginPlay`, e o corpo novo não o tem, ou o tem duas vezes.
 - **Input no `Tick` com `IsInputKeyDown`:** ignora contexto, prioridade, remapeamento e pausa.
 - **Menu em `UIOnly`** corta o Enhanced Input inteiro, inclusive o botão de voltar. Use `GameAndUI` com o contexto do jogo removido.

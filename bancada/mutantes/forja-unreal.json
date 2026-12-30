@@ -497,7 +497,7 @@
     "skill": "unreal-character-input",
     "tipo": "unreal",
     "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
-    "caso": "com 20% de perda, algum pulo sumiu ou dobrou",
+    "caso": "apertar de novo no ar deu pulo duplo",
     "desfazer": [
       {
         "arquivo": "demo/unreal/PuloSimulado.h",

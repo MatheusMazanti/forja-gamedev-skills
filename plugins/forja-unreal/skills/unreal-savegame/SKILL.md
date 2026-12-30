@@ -41,7 +41,7 @@ Pelo Blueprint, *Async Save Game to Slot* e *Async Load Game from Slot* são as 
 ## Como fazer
 
 1. **Decida o dono.** A partida mora em um `UGameInstanceSubsystem`. *Game Mode*, *Player Controller* e atores morrem na troca de fase, e o estado vai junto.
-2. **Dê um identificador que não muda.** Nome de ator muda quando alguém renomeia, e caminho muda quando o World Partition refaz as células. No editor, cada ator já tem um GUID, que a engine troca em quem foi duplicado. Só que ele não existe no jogo empacotado: copie para uma `UPROPERTY` ao salvar a fase.
+2. **Dê um identificador que não muda.** Nome de ator muda quando alguém renomeia, e caminho muda quando o World Partition refaz as células. No editor, cada ator já tem um GUID, que a engine troca em quem foi duplicado. Só que ele não existe no jogo empacotado: copie para uma `UPROPERTY` ao salvar a fase e ao cozinhar.
 3. **Marque só o que precisa voltar,** com `UPROPERTY(SaveGame)`. No Blueprint é a caixa *SaveGame*, nos detalhes avançados da variável.
 4. **Recolha quando o ator sai, e não só ao gravar.** `EndPlay` diz o motivo: `Destroyed` quer dizer que ele sumiu do jogo; `RemovedFromWorld` e `LevelTransition`, que só saiu da memória.
 5. **Devolva antes de o ator começar.** O componente aplica o estado no `BeginPlay` dele, que roda dentro do `Super::BeginPlay()` do ator. Depois dessa linha, o ator só desenha o que já está nos campos.
@@ -92,7 +92,7 @@ Para publicar em Steam ou console, abra [references/plataformas.md](references/p
 - Largue três itens, grave, saia para o menu e carregue. São três, no mesmo lugar, e não seis.
 - Com uma partida aberta, carregue outro slot. Nada do que você fez na primeira aparece na segunda.
 - Aperte o atalho de gravar 20 vezes em um segundo. O último estado é o que volta, e o *Output Log* não tem erro.
-- Repita tudo no jogo **empacotado**. É lá que falta o GUID de quem foi posto na fase e nunca foi salvo.
+- Repita tudo no jogo **empacotado**. É lá que o GUID do editor não existe, e a cópia precisa ter funcionado.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/cpp.mjs unreal-savegame`.
 
@@ -104,7 +104,8 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **O ator volta com os campos de antes, sem recarregar.** Se a célula é descarregada e volta logo, a engine pode devolver o mesmo objeto. Não conte com valor inicial em campo que não está no save.
 - **Destruir no `EndPlay` errado.** Quem trata `RemovedFromWorld` como morte apaga meia fase quando o jogador anda.
 - **Jogador que cai pelo chão ao carregar.** No World Partition, a célula do destino ainda não chegou. Segure o corpo até `IsStreamingCompleted`.
-- **Level Instance repetido.** A mesma sala posta duas vezes traz os mesmos identificadores. O componente avisa no *Output Log* e não salva a segunda.
+- **A mesma sala duas vezes.** Duas cópias de uma *Level Instance* têm atores com o mesmo GUID, e só o da instância muda. O componente usa o da instância. Sala que você mesmo carrega por streaming durante o jogo ainda pode repetir: o *Output Log* avisa, e a segunda não é salva.
+- **Mudança de fase que não chega a quem já jogou.** Quem já passou pelo baú tem 50 moedas no save, e continua com 50 depois que você mudar a fase para 80. Para levar a mudança, use a versão.
 - **`SaveGameToSlot` no meio da ação** engasga, e em algumas plataformas pode reprovar na certificação, segundo a Epic. Use a assíncrona.
 - **Slot gravado por cima sem perguntar.** `Comecar` em um slot ocupado apaga a partida dele na primeira gravação. A pergunta é da interface.
 
