@@ -104,8 +104,8 @@
         "desfazer": [
           {
             "arquivo": "scripts/dialogo.py",
-            "de": "            if juntas and (",
-            "para": "            if False and ("
+            "de": "            if juntas and efeito(x) == efeito(y):",
+            "para": "            if False:"
           }
         ]
       },

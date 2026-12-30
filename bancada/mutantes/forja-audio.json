@@ -926,5 +926,96 @@
         "para": "Valor / cheia"
       }
     ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a música virou sirene: trocas de trecho com 10 combates em 1 minuto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Calma.cs",
+        "de": "desde >= espera",
+        "para": "desde >= 0f"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "segundos até a calma voltar, depois do último combate",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Calma.cs",
+        "de": "espera = 6f;",
+        "para": "espera = 14f;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a música não voltou depois da vitória",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Calma.cs",
+        "de": "Voltar(int pedido) => Trecho = pedido;",
+        "para": "Voltar(int pedido) { }"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MixTestes.cs",
+    "caso": "o aviso acabou com o menu aberto, e a música voltou limpa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EstadoDoMix.cs",
+        "de": "menu ? Mix.Menu : agora < fimDoAviso ? Mix.Aviso : Mix.Normal",
+        "para": "agora < fimDoAviso ? Mix.Aviso : menu && agora < 1e-9 ? Mix.Menu : Mix.Normal"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MixTestes.cs",
+    "caso": "o menu fechou no meio do aviso, e a música subiu antes da hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EstadoDoMix.cs",
+        "de": "public Mix Em(double agora) => menu",
+        "para": "public Mix Em(double agora) => menu && (fimDoAviso = 0) == 0"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MixTestes.cs",
+    "caso": "o fim do primeiro aviso subiu a música no meio do segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EstadoDoMix.cs",
+        "de": "Math.Max(fimDoAviso, agora + segundos)",
+        "para": "fimDoAviso > agora ? fimDoAviso : Math.Max(agora, agora + segundos)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a música volta à exploração depois da calma",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "\t\tir_para(pedido) # a volta que ficou esperando a calma\n\n",
+        "para": "\t\tpass\n\n"
+      }
+    ]
   }
 ]

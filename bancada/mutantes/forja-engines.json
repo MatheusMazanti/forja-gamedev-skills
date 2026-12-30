@@ -273,5 +273,265 @@
         "para": "if len(metas) > 9:"
       }
     ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "deu por presente um script que só existe em Samples~",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "if not ignorado(meta.relative_to(pasta).with_suffix(\"\")) and (m := DONO.search(ler(meta))):",
+        "para": "if m := DONO.search(ler(meta)):"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "chamou de GUID repetido o exemplo importado de um pacote",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "if not ignorado(meta.relative_to(pasta).with_suffix(\"\")) and (m := DONO.search(ler(meta))):",
+        "para": "if m := DONO.search(ler(meta)):"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "leu a cena de uma pasta que a Unity não importa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "        if ignorado(nome):\n            continue\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "não viu include depois do .generated.h",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "elif achado and incluidos[-1] != achado:",
+        "para": "elif not achado and refletido:"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "não viu a falta de GENERATED_BODY",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "if not re.search(r\"\\bGENERATED_",
+        "para": "if re.search(r\"\\bNADA_"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "não viu ponteiro sem UPROPERTY",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "if not fundo and PONTEIRO.match(x)",
+        "para": "if fundo and PONTEIRO.match(x)"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "contou o módulo comentado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "texto, do_editor = sem_comentario(build), \"\"",
+        "para": "texto, do_editor = build, \"\""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "não viu módulo de editor no jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "sorted(sempre & SO_DO_EDITOR)",
+        "para": "sorted(set())"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "não viu dois tipos com o mesmo nome",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "if outro[1] != tipo_cpp:",
+        "para": "if outro[1] == tipo_cpp[1:]:"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "relatório sem nenhum teste passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "if len(passou) < max(1, minimo):",
+        "para": "if len(passou) < minimo - 1:"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "não mostrou a falha",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "if estado not in (\"success\", \"passed\", \"skipped\"):",
+        "para": "if estado not in (\"success\", \"passed\", \"skipped\", \"fail\"):"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_unreal.py",
+    "caso": "log cortado no meio passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_unreal.py",
+        "de": "linhas.append(\"o log não tem a linha TEST COMPLETE: a engine caiu ou foi fechada no meio\")",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/montar_fase.py",
+    "caso": "lugar da peça: a primeira linha é a de maior X, e a coluna anda em Y",
+    "desfazer": [
+      {
+        "arquivo": "scripts/montar_fase.py",
+        "de": "((len(linhas) - 1) / 2 - i) * celula",
+        "para": "(i - (len(linhas) - 1) / 2) * celula"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/montar_fase.py",
+    "caso": "rodar de novo não troca os atores",
+    "desfazer": [
+      {
+        "arquivo": "scripts/montar_fase.py",
+        "de": "if a.actor_has_tag(MARCA)}",
+        "para": "if a.actor_has_tag(\"\")}"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/montar_fase.py",
+    "caso": "apagou o que foi posto à mão",
+    "desfazer": [
+      {
+        "arquivo": "scripts/montar_fase.py",
+        "de": "if a.actor_has_tag(MARCA)}",
+        "para": "if a}"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/montar_fase.py",
+    "caso": "aceitou asset que não existe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/montar_fase.py",
+        "de": "        if not fontes[caminho]:\n",
+        "para": "        if caminho is None:\n"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaTestes.cpp",
+    "caso": "morreu duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDaVida.h",
+        "de": "Dano <= 0.f || !EstaViva()",
+        "para": "Dano <= 0.f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaTestes.cpp",
+    "caso": "a poção ressuscitou o morto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDaVida.h",
+        "de": "Quanto > 0.f && EstaViva()",
+        "para": "Quanto > 0.f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaTestes.cpp",
+    "caso": "a cura não passa do máximo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDaVida.h",
+        "de": "FMath::Min(Maxima, Atual + Quanto)",
+        "para": "Atual + Quanto"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-workflow",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaTestes.cpp",
+    "caso": "a vida não fica negativa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDaVida.h",
+        "de": "FMath::Max(0.f, Atual - Dano)",
+        "para": "Atual - Dano"
+      }
+    ]
   }
 ]

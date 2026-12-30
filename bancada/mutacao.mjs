@@ -7,7 +7,7 @@ import { join, relative, sep } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { RAIZ, BANCADA, listarSkills, emParalelo, rodar, reprovouPeloCaso, interpretador, pastaTemporaria, apagarPasta } from './comum.mjs';
 
-export const EXECUTAVEIS = { script: 'scripts.mjs', godot: 'godot.mjs', demo: 'visual.mjs', unity: 'csharp.mjs', bancada: null };
+export const EXECUTAVEIS = { script: 'scripts.mjs', godot: 'godot.mjs', demo: 'visual.mjs', unity: 'csharp.mjs', unreal: 'cpp.mjs', bancada: null };
 const skills = new Map(listarSkills().map((s) => [s.nome, s]));
 
 /** Caminho do arquivo de um teste. Começando com "/", conta da raiz do repositório; senão, da pasta da skill. */
@@ -30,7 +30,7 @@ export function conferirMutante(m) {
   const teste = caminho(m, m.arquivo), problemas = [];
   if (m.skill && !skills.has(m.skill)) return [`skill inexistente: ${m.skill}`];
   if (!(m.tipo in EXECUTAVEIS)) return [`tipo de teste desconhecido: ${m.tipo}`];
-  if (m.skill && !/^forja-gameplay-|^bancada$/.test(m.plugin ?? 'bancada') && skills.get(m.skill).plugin !== m.plugin && m.plugin !== 'forja-unity') return [`${m.skill} é de ${skills.get(m.skill).plugin}, e está registrada em ${m.plugin}.json`];
+  if (m.skill && !/^forja-gameplay-|^bancada$/.test(m.plugin ?? 'bancada') && skills.get(m.skill).plugin !== m.plugin && !['forja-unity', 'forja-unreal'].includes(m.plugin)) return [`${m.skill} é de ${skills.get(m.skill).plugin}, e está registrada em ${m.plugin}.json`];
   if (!existsSync(teste)) return [`arquivo inexistente: ${m.arquivo}`];
   if (!m.caso || !readFileSync(teste, 'utf8').includes(m.caso)) problemas.push(`${m.arquivo} não tem o caso "${m.caso}"`);
   if (!m.desfazer?.length) problemas.push(`o caso "${m.caso}" não diz como estragar o código`);

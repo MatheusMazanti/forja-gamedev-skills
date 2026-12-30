@@ -7,8 +7,11 @@ using UnityEngine;
 public sealed class TremorPorImpulso : MonoBehaviour
 {
     [SerializeField] float maximo = 0.35f;            // unidades, com trauma 1
-    [SerializeField, Range(0f, 1f)] float forca = 1f; // opção do menu
+    [SerializeField, Range(0f, 1f)] float forca = 1f;
     CinemachineImpulseSource fonte;
+
+    /// Opção do menu, de 0 a 1.
+    public float Forca { get => forca; set => forca = Mathf.Clamp01(value); }
 
     void Awake() => fonte = GetComponent<CinemachineImpulseSource>();
 

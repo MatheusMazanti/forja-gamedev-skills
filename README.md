@@ -10,7 +10,7 @@ A imagem acima saiu da própria biblioteca: uma cena, oito técnicas aplicadas e
 
 "Deixa realista" e "corrige o lag" não dizem nada a uma IA. "Soft shadows com sol a 25° e shadow map de 2048 cobrindo 36 m" diz tudo. Cada skill da Forja carrega o nome da técnica, um pedido pronto para copiar, os números de partida, o código e o jeito de provar que funcionou.
 
-São **88 skills em 14 plugins**. 68 têm código executado nos testes do repositório.
+São **91 skills em 15 plugins**. 70 têm código executado nos testes do repositório.
 
 ## Instalar
 
@@ -30,11 +30,12 @@ Depois instale só o que o projeto pede:
 | Melhorando o visual 3D | `forja-materiais`, `forja-iluminacao`, `forja-efeitos`, `forja-geometria` |
 | Jogo 2D | `forja-2d`, `forja-gameplay` |
 | Travando ou pesado | `forja-performance` |
+| Jogo na Unity: testes, tamanho do build e multiplayer | `forja-unity`, junto com `forja-gameplay` e `forja-engines` |
 | Godot com bibliotecas prontas, ou IA ligada ao editor | `forja-ferramentas` |
 | Som | `forja-audio` |
 | Publicando | `forja-lancamento` |
 
-Quer tudo? `/plugin install forja-completa@forja`. As descrições das 88 skills somam cerca de 12,7 mil tokens. O Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para essa lista e esconde as que não cabem. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto: em uma janela de 200 mil tokens, a lista inteira pede uns 7%.
+Quer tudo? `/plugin install forja-completa@forja`. As descrições das 91 skills somam cerca de 13,2 mil tokens. O Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para essa lista e esconde as que não cabem. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto: em uma janela de 200 mil tokens, a lista inteira pede uns 7%.
 
 ```json
 { "skillListingBudgetFraction": 0.07 }
@@ -91,7 +92,7 @@ Lista completa, com origem e prova de cada uma: [docs/CATALOGO.md](docs/CATALOGO
 
 ## Ferramentas que vêm junto
 
-34 scripts sem dependências, para o agente ou para você. Todos aceitam `--help` e `--teste`. Alguns:
+37 scripts sem dependências, para o agente ou para você. Todos aceitam `--help` e `--teste`. Alguns:
 
 | Script | Faz |
 |---|---|
@@ -109,10 +110,11 @@ Lista completa, com origem e prova de cada uma: [docs/CATALOGO.md](docs/CATALOGO
 Cada skill declara de onde vem a confiança:
 
 - **Executado:** three.js 0.188 em Chromium sem janela, Godot 4.8 e scripts com autoteste.
+- **Compila, com a lógica testada:** o C# de Unity. Ele compila contra as assinaturas da engine, conferidas na documentação das versões 6.3 e 6.7, e a lógica passa em testes. Nada rodou no editor.
 - **Lido na fonte:** código, pacote ou repositório oficial, com a data.
 - **Prática:** conselho da área, sem prova executável.
 
-Trechos de **Unity e Unreal não foram executados** e estão marcados assim. Os prazos da Steam foram lidos nas páginas da Valve em 29/12/2026, e as regras do itch.io vieram de busca. Os dois mudam: confirme na página oficial. Os números são pontos de partida, para ajustar no seu jogo.
+**Nada de Unity e Unreal rodou no editor**, e os trechos estão marcados assim. Os prazos da Steam foram lidos nas páginas da Valve em 29/12/2026, e as regras do itch.io vieram de busca. Os dois mudam: confirme na página oficial. Os números são pontos de partida, para ajustar no seu jogo.
 
 ## De onde veio
 
@@ -127,6 +129,7 @@ node bancada/visual.mjs --todas                # demos, antes e depois
 node bancada/visual.mjs --todas --mutante      # as demos reprovam sem a técnica?
 node bancada/scripts.mjs --todas               # autoteste dos scripts
 GODOT=/caminho/godot node bancada/godot.mjs --todas  # Godot 4.8, com e sem janela
+node bancada/csharp.mjs --todas               # C# de Unity, com o SDK do .NET 8
 node bancada/defeitos.mjs --desfazer           # cada defeito corrigido ainda é pego pelo teste?
 ```
 

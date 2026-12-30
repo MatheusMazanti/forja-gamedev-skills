@@ -206,5 +206,369 @@
         "para": "\tagente.path_desired_distance = 0.1 "
       }
     ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "fases do percurso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "if (l.pendente) return Agora; ",
+        "para": "if (dt < 0f) return Agora; "
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "alvo parado: um caminho basta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "Vector3.Distance(l.alvo, pedido) > alvoAndou",
+        "para": "Vector3.Distance(l.alvo, pedido) >= 0f"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "tremeu na borda da chegada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "parouCom + folga",
+        "para": "parouCom"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "empurrado para longe, não voltou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": " || (Agora == Situacao.Chegou && Saiu(l));",
+        "para": ";"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "caminhos em 10 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "if (relogio < intervalo) return false;",
+        "para": "if (relogio < 0.01f) return false;"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "caminhos no mesmo quadro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "relogio = (float)(indice * 0.618034 % 1.0) * intervalo;",
+        "para": "relogio = 0f * indice;"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "tempo até contar como travado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "            if (Saiu(l)) {",
+        "para": "            if (dt > 0f) {"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "travado, tenta outro caminho uma vez por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": " || Agora == Situacao.Travou) return desdePedido",
+        "para": ") return desdePedido"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "não parou em volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "            parouCom = l.resta; ",
+        "para": "            // "
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "não parou em volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "grupo / 0.7f",
+        "para": "grupo / 1.4f"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "quem estava na fila não andou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "if (!pediu || Mudou(l)) parouCom",
+        "para": "if (!pediu) parouCom"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "disse que chegou a um alvo inalcançável",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "return l.parcial ? Situacao.SemAcesso : Situacao.Chegou;",
+        "para": "return Situacao.Chegou;"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "a busca sem saída passou de uma por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "if (l.parcial || l.semCaminho",
+        "para": "if (l.semCaminho"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "caminho inválido",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "if (l.semCaminho && (resposta || !estava))",
+        "para": "if (l.semCaminho && resposta && dt < 0f)"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "o navmesh ficou pronto, e ele não foi",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "if (l.parcial || l.semCaminho || Agora",
+        "para": "if (l.parcial || Agora"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PercursoTestes.cs",
+    "caso": "pediu outro caminho no meio da conta, e não andou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Percurso.cs",
+        "de": "if (l.pendente || !Precisa(l)) return false;",
+        "para": "if (!Precisa(l)) return false;"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "chega uma vez só, sem dizer antes que chegou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "if (!bPediu) { return E::SemPedido; }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "para a 60 cm do alvo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "float Chegada = 60.f",
+        "para": "float Chegada = 120.f"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "empurrão pequeno na borda não o faz tremer",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "float Folga = 30.f",
+        "para": "float Folga = 0.f"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "empurrado para longe, volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "if (!bPediu || bRetomar) { return true; }",
+        "para": "if (!bPediu) { return true; }"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "o último da fila para em volta do alvo e conta como chegada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "if (Resta > EmVolta()) { return E::Travou; }",
+        "para": "return E::Travou;"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "o alvo veio para perto, e quem estava na fila anda",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "if (!bPediu || Mudou(L)) { ParouCom = Chegada; }",
+        "para": "if (!bPediu) { ParouCom = Chegada; }"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "alvo que foge: no máximo 4 caminhos por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "float Intervalo = 0.25f",
+        "para": "float Intervalo = 0.1f"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "cem agentes não calculam no mesmo quadro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "FMath::Fmod(Indice * 0.618034f, 1.f) * Intervalo",
+        "para": "0.f"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "travado em 1 s sem sair do lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "float Paciencia = 1.f",
+        "para": "float Paciencia = 2.f"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "não diz que chegou a um alvo inalcançável",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "return L.bParcial ? E::SemAcesso : E::Chegou;",
+        "para": "return E::Chegou;"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "a busca sem saída não passa de uma por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "float SemSaida = 1.f",
+        "para": "float SemSaida = 0.25f"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PercursoTestes.cpp",
+    "caso": "avisa que não há caminho nenhum",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Percurso.h",
+        "de": "if (L.bSemCaminho && (bResposta || !bEstava)) { return E::SemCaminho; }",
+        "para": ""
+      }
+    ]
   }
 ]

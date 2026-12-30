@@ -1,15 +1,5 @@
-// Assinaturas de JSON: o JsonUtility da engine e o pacote com.unity.nuget.newtonsoft-json (Json.NET 13). Regras em Nucleo.cs.
+// Assinaturas de JSON: o pacote com.unity.nuget.newtonsoft-json (Json.NET 13). Regras em Nucleo.cs.
 using System;
-
-namespace UnityEngine
-{
-    public static class JsonUtility
-    {
-        public static string ToJson(object obj) => throw So.Assinatura;
-        public static string ToJson(object obj, bool prettyPrint) => throw So.Assinatura;
-        public static T FromJson<T>(string json) => throw So.Assinatura;
-    }
-}
 
 namespace Newtonsoft.Json
 {

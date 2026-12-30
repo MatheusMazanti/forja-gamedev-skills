@@ -1251,5 +1251,18 @@
         "para": "if (certas == 0) saida.Add("
       }
     ]
+  },
+  {
+    "skill": "narrative-design",
+    "tipo": "script",
+    "arquivo": "scripts/dialogo.py",
+    "caso": "formato ampliado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dialogo.py",
+        "de": "for c in nomes(s.get(\"se\"))]",
+        "para": "for c in [s.get(\"se\")] if c]"
+      }
+    ]
   }
 ]

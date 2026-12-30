@@ -1,54 +1,449 @@
 [
-  {"id": "D01", "skill": "enemy-ai", "gravidade": "grave", "estado": "corrigido", "problema": "Quando inimigos morriam no meio do preparo do golpe, a vez de atacar ia embora com eles, e o resto do grupo nunca mais atacava.", "correcao": "morrer() e atordoar() devolvem a vez no mesmo passo, e a vez de um inimigo apagado da cena vence depois de 0,5 s sem ele agir.",
+  {
+    "id": "D01",
+    "skill": "enemy-ai",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Quando inimigos morriam no meio do preparo do golpe, a vez de atacar ia embora com eles, e o resto do grupo nunca mais atacava.",
+    "correcao": "morrer() e atordoar() devolvem a vez no mesmo passo, e a vez de um inimigo apagado da cena vence depois de 0,5 s sem ele agir.",
     "testes": [
-      {"tipo": "script", "arquivo": "scripts/inimigo.mjs", "caso": "o grupo parou de atacar depois que inimigos sumiram da lista", "desfazer": [{"arquivo": "scripts/inimigo.mjs", "de": " if (espera.get(q) > this.validade) this.donos.delete(dono);", "para": ""}]},
-      {"tipo": "script", "arquivo": "scripts/inimigo.mjs", "caso": "a morte no aviso não devolveu a vez", "desfazer": [{"arquivo": "scripts/inimigo.mjs", "de": "morrer() { if (this.estado !== 'morto') this.mudar('morto'); }", "para": "morrer() { this.estado = 'morto'; }"}]}
-    ]},
-  {"id": "D02", "skill": "save-system", "gravidade": "grave", "estado": "corrigido", "problema": "Quem voltava para uma versão antiga do jogo via o save sumir, e dois salvamentos automáticos apagavam o save novo e a cópia dele.", "correcao": "ler() separa save inexistente, corrompido e de versão mais nova, e gravar() recusa escrever por cima de save mais novo, no arquivo e na cópia.",
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "o grupo parou de atacar depois que inimigos sumiram da lista",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": " if (espera.get(q) > this.validade) this.donos.delete(dono);",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "a morte no aviso não devolveu a vez",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": "morrer() { if (this.estado !== 'morto') this.mudar('morto'); }",
+            "para": "morrer() { this.estado = 'morto'; }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D02",
+    "skill": "save-system",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Quem voltava para uma versão antiga do jogo via o save sumir, e dois salvamentos automáticos apagavam o save novo e a cópia dele.",
+    "correcao": "ler() separa save inexistente, corrompido e de versão mais nova, e gravar() recusa escrever por cima de save mais novo, no arquivo e na cópia.",
     "testes": [
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "dois autosaves apagaram o save de versão mais nova", "desfazer": [{"arquivo": "demo/salvar.gd", "de": "\tif ler(caminho).estado == Estado.VERSAO_NOVA:\n\t\treturn ERR_FILE_UNRECOGNIZED\n", "para": ""}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "não separa save inexistente, corrompido e de versão mais nova", "desfazer": [{"arquivo": "demo/salvar.gd", "de": "\t\treturn {\"estado\": Estado.VERSAO_NOVA, \"dados\": {}}", "para": "\t\treturn {\"estado\": Estado.NAO_EXISTE, \"dados\": {}}"}]}
-    ]},
-  {"id": "D03", "skill": "input-handling", "gravidade": "grave", "estado": "corrigido", "problema": "Trocar a tecla do pulo apagava também o botão do controle: quem jogava com controle ficava sem pular.", "correcao": "O remapeamento troca só os eventos do mesmo aparelho (teclado e mouse, ou controle) e o arquivo guarda só as trocas, então reabrir o jogo não mexe no resto.",
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "dois autosaves apagaram o save de versão mais nova",
+        "desfazer": [
+          {
+            "arquivo": "demo/salvar.gd",
+            "de": "\tif ler(caminho).estado == Estado.VERSAO_NOVA:\n\t\treturn ERR_FILE_UNRECOGNIZED\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "não separa save inexistente, corrompido e de versão mais nova",
+        "desfazer": [
+          {
+            "arquivo": "demo/salvar.gd",
+            "de": "\t\treturn {\"estado\": Estado.VERSAO_NOVA, \"dados\": {}}",
+            "para": "\t\treturn {\"estado\": Estado.NAO_EXISTE, \"dados\": {}}"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D03",
+    "skill": "input-handling",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Trocar a tecla do pulo apagava também o botão do controle: quem jogava com controle ficava sem pular.",
+    "correcao": "O remapeamento troca só os eventos do mesmo aparelho (teclado e mouse, ou controle) e o arquivo guarda só as trocas, então reabrir o jogo não mexe no resto.",
     "testes": [
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "remapear o teclado apagou o botão do controle", "desfazer": [{"arquivo": "demo/controles.gd", "de": "\t\tif _aparelho(velho) == _aparelho(novo): # apagar", "para": "\t\tif true: # apagar"}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "remapear o teclado apagou o botão do controle", "desfazer": [{"arquivo": "demo/controles.gd", "de": "\t\t\t\t_trocar(acao, novo)\n", "para": "\t\t\t\tInputMap.action_erase_events(acao)\n\t\t\t\tInputMap.action_add_event(acao, novo)\n"}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "uma ação que ninguém remapeou mudou", "desfazer": [{"arquivo": "demo/controles.gd", "de": "static func salvar() -> Error:\n", "para": "static func salvar() -> Error:\n\tfor acao in InputMap.get_actions().filter(func(a): return not a.begins_with(\"ui_\")):\n\t\tfor e in InputMap.action_get_events(acao):\n\t\t\ttrocas.set_value(_aparelho(e), acao, _em_texto(e))\n"}]},
-      {"tipo": "texto", "arquivo": "SKILL.md", "tem": ["Remapeie por aparelho"], "naoTem": ["action_erase_events"]}
-    ]},
-  {"id": "D04", "skill": "multiplayer-netcode", "gravidade": "grave", "estado": "corrigido", "problema": "Depois de meio segundo sem rede, o servidor passava a recusar tudo o que o jogador mandava, para sempre.", "correcao": "O servidor aceita o buraco, segue do próximo comando que chegou e corrige o cliente. Testado com quedas de 0,4 a 8 s.",
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "remapear o teclado apagou o botão do controle",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "\t\tif _aparelho(velho) == _aparelho(novo): # apagar",
+            "para": "\t\tif true: # apagar"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "remapear o teclado apagou o botão do controle",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "\t\t\t\t_trocar(acao, novo)\n",
+            "para": "\t\t\t\tInputMap.action_erase_events(acao)\n\t\t\t\tInputMap.action_add_event(acao, novo)\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "uma ação que ninguém remapeou mudou",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "static func salvar() -> Error:\n",
+            "para": "static func salvar() -> Error:\n\tfor acao in InputMap.get_actions().filter(func(a): return not a.begins_with(\"ui_\")):\n\t\tfor e in InputMap.action_get_events(acao):\n\t\t\ttrocas.set_value(_aparelho(e), acao, _em_texto(e))\n"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Remapeie por aparelho"
+        ],
+        "naoTem": [
+          "action_erase_events"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D04",
+    "skill": "multiplayer-netcode",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Depois de meio segundo sem rede, o servidor passava a recusar tudo o que o jogador mandava, para sempre.",
+    "correcao": "O servidor aceita o buraco, segue do próximo comando que chegou e corrige o cliente. Testado com quedas de 0,4 a 8 s.",
     "testes": [
-      {"tipo": "script", "arquivo": "scripts/rede.mjs", "caso": "o servidor não voltou a obedecer depois de uma queda", "desfazer": [{"arquivo": "scripts/rede.mjs", "de": "if (!Number.isSafeInteger(c?.seq) || c.seq <= this.ultimo) continue;", "para": "if (c.seq !== this.ultimo + 1) continue;"}]}
-    ]},
-  {"id": "D05", "skill": "multiplayer-netcode", "gravidade": "grave", "estado": "corrigido", "problema": "O cliente escolhia quanto tempo cada comando valia e quantos mandar: dava para correr 16 vezes mais rápido ou andar bilhões de metros com duração negativa.", "correcao": "O comando não leva mais duração (vale um passo fixo), e o servidor simula no máximo um segundo de jogo por segundo real, com 0,6 s de folga.",
+      {
+        "tipo": "script",
+        "arquivo": "scripts/rede.mjs",
+        "caso": "o servidor não voltou a obedecer depois de uma queda",
+        "desfazer": [
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "if (!Number.isSafeInteger(c?.seq) || c.seq <= this.ultimo) continue;",
+            "para": "if (c.seq !== this.ultimo + 1) continue;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D05",
+    "skill": "multiplayer-netcode",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O cliente escolhia quanto tempo cada comando valia e quantos mandar: dava para correr 16 vezes mais rápido ou andar bilhões de metros com duração negativa.",
+    "correcao": "O comando não leva mais duração (vale um passo fixo), e o servidor simula no máximo um segundo de jogo por segundo real, com 0,6 s de folga.",
     "testes": [
-      {"tipo": "script", "arquivo": "scripts/rede.mjs", "caso": "mandar 5 vezes mais comandos acelerou o jogador", "desfazer": [{"arquivo": "scripts/rede.mjs", "de": "if (!(this.credito >= PASSO)) continue;", "para": ""}]},
-      {"tipo": "script", "arquivo": "scripts/rede.mjs", "caso": "ficar parado juntou crédito para uma rajada", "desfazer": [{"arquivo": "scripts/rede.mjs", "de": "Math.min(FOLGA, this.credito + (agora - this.visto))", "para": "this.credito + (agora - this.visto)"}]},
-      {"tipo": "script", "arquivo": "scripts/rede.mjs", "caso": "a duração mandada pelo cliente mudou o servidor", "desfazer": [{"arquivo": "scripts/rede.mjs", "de": "export function mover(e, entrada) { const v = e.v + (entrada * 8 - e.v) * Math.min(1, 10 * PASSO); let x = e.x + v * PASSO;", "para": "export function mover(e, entrada, dt = PASSO) { const v = e.v + (entrada * 8 - e.v) * Math.min(1, 10 * dt); let x = e.x + v * dt;"}, {"arquivo": "scripts/rede.mjs", "de": "this.credito -= PASSO; this.estado = mover(this.estado, c.entrada);", "para": "if (c.dt > 0.05) continue; this.credito -= PASSO; this.estado = mover(this.estado, c.entrada, c.dt);"}]}
-    ]},
-  {"id": "D44", "skill": "enemy-ai", "gravidade": "médio", "estado": "corrigido", "problema": "O golpe do inimigo acertava só pela distância: rolar para as costas dele durante o aviso não adiantava.", "correcao": "O golpe exige o jogador em um arco de 120° à frente. O inimigo se vira antes do aviso e trava a direção até o fim do golpe.",
+      {
+        "tipo": "script",
+        "arquivo": "scripts/rede.mjs",
+        "caso": "mandar 5 vezes mais comandos acelerou o jogador",
+        "desfazer": [
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "if (!(this.credito >= PASSO)) continue;",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/rede.mjs",
+        "caso": "ficar parado juntou crédito para uma rajada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "Math.min(FOLGA, this.credito + (agora - this.visto))",
+            "para": "this.credito + (agora - this.visto)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/rede.mjs",
+        "caso": "a duração mandada pelo cliente mudou o servidor",
+        "desfazer": [
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "export function mover(e, entrada) { const v = e.v + (entrada * 8 - e.v) * Math.min(1, 10 * PASSO); let x = e.x + v * PASSO;",
+            "para": "export function mover(e, entrada, dt = PASSO) { const v = e.v + (entrada * 8 - e.v) * Math.min(1, 10 * dt); let x = e.x + v * dt;"
+          },
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "this.credito -= PASSO; this.estado = mover(this.estado, c.entrada);",
+            "para": "if (c.dt > 0.05) continue; this.credito -= PASSO; this.estado = mover(this.estado, c.entrada, c.dt);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D44",
+    "skill": "enemy-ai",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O golpe do inimigo acertava só pela distância: rolar para as costas dele durante o aviso não adiantava.",
+    "correcao": "O golpe exige o jogador em um arco de 120° à frente. O inimigo se vira antes do aviso e trava a direção até o fim do golpe.",
     "testes": [
-      {"tipo": "script", "arquivo": "scripts/inimigo.mjs", "caso": "rolar para as costas durante o aviso não evitou o golpe", "desfazer": [{"arquivo": "scripts/inimigo.mjs", "de": " && this.naFrente(j, a.arco)", "para": ""}]},
-      {"tipo": "script", "arquivo": "scripts/inimigo.mjs", "caso": "graus para o lado durante o aviso deu", "desfazer": [{"arquivo": "scripts/inimigo.mjs", "de": "arco: Math.cos((60 * Math.PI) / 180)", "para": "arco: Math.cos((170 * Math.PI) / 180)"}]}
-    ]},
-  {"id": "D45", "skill": "input-handling", "gravidade": "médio", "estado": "corrigido", "problema": "No navegador, um único aperto de botão valia por 8 passos seguidos, então o ataque saía repetido.", "correcao": "consumir() entrega o aperto uma vez e o apaga. O código agora é um módulo com autoteste, e o Godot ganhou o equivalente.",
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "rolar para as costas durante o aviso não evitou o golpe",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": " && this.naFrente(j, a.arco)",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "graus para o lado durante o aviso deu",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": "arco: Math.cos((60 * Math.PI) / 180)",
+            "para": "arco: Math.cos((170 * Math.PI) / 180)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D45",
+    "skill": "input-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No navegador, um único aperto de botão valia por 8 passos seguidos, então o ataque saía repetido.",
+    "correcao": "consumir() entrega o aperto uma vez e o apaga. O código agora é um módulo com autoteste, e o Godot ganhou o equivalente.",
     "testes": [
-      {"tipo": "script", "arquivo": "scripts/entrada.mjs", "caso": "um aperto valeu", "desfazer": [{"arquivo": "scripts/entrada.mjs", "de": "    if (sim) this.apertos.delete(cod);\n", "para": ""}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "um aperto no chão deveria dar um pulo só", "desfazer": [{"arquivo": "demo/botao_guardado.gd", "de": "\t_restam = 0\n", "para": "\tpass\n"}]}
-    ]},
-  {"id": "D46", "skill": "input-handling", "gravidade": "médio", "estado": "corrigido", "problema": "O texto dizia o contrário do que acontece: o toque curto se perde quando a tela é mais rápida que a física, e não mais lenta.", "correcao": "A armadilha diz quando o toque se perde e separa Godot, navegador e Unity, com o que foi medido no Godot 4.8 e no Chromium.",
+      {
+        "tipo": "script",
+        "arquivo": "scripts/entrada.mjs",
+        "caso": "um aperto valeu",
+        "desfazer": [
+          {
+            "arquivo": "scripts/entrada.mjs",
+            "de": "    if (sim) this.apertos.delete(cod);\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "um aperto no chão deveria dar um pulo só",
+        "desfazer": [
+          {
+            "arquivo": "demo/botao_guardado.gd",
+            "de": "\t_restam = 0\n",
+            "para": "\tpass\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D46",
+    "skill": "input-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto dizia o contrário do que acontece: o toque curto se perde quando a tela é mais rápida que a física, e não mais lenta.",
+    "correcao": "A armadilha diz quando o toque se perde e separa Godot, navegador e Unity, com o que foi medido no Godot 4.8 e no Chromium.",
     "testes": [
-      {"tipo": "texto", "arquivo": "SKILL.md", "tem": ["Acontece quando a tela é mais rápida que a física", "`is_action_just_pressed` viu 20 e `is_action_pressed` viu 3", "perde o toque se a tela é mais rápida que a física"], "naoTem": ["quando o passo é menor que o quadro"]}
-    ]},
-  {"id": "D47", "skill": "input-handling", "gravidade": "médio", "estado": "corrigido", "problema": "O teste dizia simular teclado e controle, mas só mexia o analógico. Memória do botão, conflito, toque e reabrir o jogo não tinham teste, e os dois últimos nem código.", "correcao": "Há código para os quatro, e o teste manda eventos de tecla, botão e dedo pela engine e confere o remapeamento em um segundo processo.",
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Acontece quando a tela é mais rápida que a física"
+        ],
+        "naoTem": [
+          "quando o passo é menor que o quadro"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/godot.md",
+        "tem": [
+          "`is_action_just_pressed` viu 20 e `is_action_pressed` viu 3"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/unity.md",
+        "tem": [
+          "perde o toque se a tela é mais rápida que a física"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D47",
+    "skill": "input-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste dizia simular teclado e controle, mas só mexia o analógico. Memória do botão, conflito, toque e reabrir o jogo não tinham teste, e os dois últimos nem código.",
+    "correcao": "Há código para os quatro, e o teste manda eventos de tecla, botão e dedo pela engine e confere o remapeamento em um segundo processo.",
     "testes": [
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "apertar 6 passos antes de pousar deveria dar um pulo só", "desfazer": [{"arquivo": "demo/botao_guardado.gd", "de": "else maxi(_restam - 1, 0)", "para": "else 0"}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "aceitou uma tecla que já é de outra ação", "desfazer": [{"arquivo": "demo/controles.gd", "de": "return _em_texto(a) == _em_texto(b) and", "para": "return false and"}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "quem trocou a tecla de baixo não conseguiu voltar para S", "desfazer": [{"arquivo": "demo/controles.gd", "de": "a.get_modifiers_mask() != b.get_modifiers_mask()", "para": "false"}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "aceitou um botão do controle que já é de outra ação", "desfazer": [{"arquivo": "demo/controles.gd", "de": "if novo != null and outra", "para": "if novo != null and _aparelho(novo) == \"teclado\" and outra"}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "o botão novo do ataque não vale", "desfazer": [{"arquivo": "demo/controles.gd", "de": "\ttrocas.set_value(_aparelho(novo), acao, _em_texto(novo))\n", "para": "\tif acao == &\"pular\": trocas.set_value(_aparelho(novo), acao, _em_texto(novo))\n"}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "tocar a 60 px do centro do botão não acionou o pulo", "desfazer": [{"arquivo": "demo/toque.gd", "de": "pulo.shape.radius = tela.y * 0.12", "para": "pulo.shape.radius = 4.0"}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "o segundo dedo não acionou o pulo", "desfazer": [{"arquivo": "demo/toque.gd", "de": "\tpulo.action = &\"pular\"\n", "para": ""}]},
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "o remapeamento se perdeu ao reabrir o jogo", "desfazer": [{"arquivo": "demo/controles.gd", "de": "\ttrocas.load(arquivo) # sem", "para": "\t# sem"}]}
-    ]}
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "apertar 6 passos antes de pousar deveria dar um pulo só",
+        "desfazer": [
+          {
+            "arquivo": "demo/botao_guardado.gd",
+            "de": "else maxi(_restam - 1, 0)",
+            "para": "else 0"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "aceitou uma tecla que já é de outra ação",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "return _em_texto(a) == _em_texto(b) and",
+            "para": "return false and"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "quem trocou a tecla de baixo não conseguiu voltar para S",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "a.get_modifiers_mask() != b.get_modifiers_mask()",
+            "para": "false"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "aceitou um botão do controle que já é de outra ação",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "if novo != null and outra",
+            "para": "if novo != null and _aparelho(novo) == \"teclado\" and outra"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o botão novo do ataque não vale",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "\ttrocas.set_value(_aparelho(novo), acao, _em_texto(novo))\n",
+            "para": "\tif acao == &\"pular\": trocas.set_value(_aparelho(novo), acao, _em_texto(novo))\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "tocar a 60 px do centro do botão não acionou o pulo",
+        "desfazer": [
+          {
+            "arquivo": "demo/toque.gd",
+            "de": "pulo.shape.radius = tela.y * 0.12",
+            "para": "pulo.shape.radius = 4.0"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o segundo dedo não acionou o pulo",
+        "desfazer": [
+          {
+            "arquivo": "demo/toque.gd",
+            "de": "\tpulo.action = &\"pular\"\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o remapeamento se perdeu ao reabrir o jogo",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "\ttrocas.load(arquivo) # sem",
+            "para": "\t# sem"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N04",
+    "skill": "enemy-ai",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Quem levava dano pelas costas a mais de 2,5 m seguia na patrulha, e não havia função para receber o golpe.",
+    "correcao": "ferir() conta como ver quem bateu, enche o medidor e passa a perseguir. O SKILL.md manda chamar em todo dano.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "levou um tiro pelas costas e não reagiu",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": "if (this.estado === 'patrulha' || this.estado === 'procurar') this.mudar('perseguir'); }",
+            "para": "}"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N06",
+    "skill": "character-controller",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O Verifique mandava guardar o menor valor de position.y até pousar, o que só vale onde o Y cresce para baixo. Na Unity, a medida dá zero.",
+    "correcao": "O texto pede a altura ao sair do chão e o ponto mais alto até pousar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "o ponto mais alto até pousar"
+        ],
+        "naoTem": [
+          "o menor valor até pousar"
+        ]
+      }
+    ]
+  }
 ]

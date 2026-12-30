@@ -53,7 +53,7 @@ public sealed class Locomocao : MonoBehaviour
 
     public void Passo(AnimationEvent evento) // o nome da função no evento do clipe
     {
-        if (filtro.Deixa(evento.stringParameter, Time.time)) Pisou?.Invoke(evento.stringParameter);
+        if (filtro.Deixa(evento.stringParameter, evento.animatorClipInfo.weight, Time.time)) Pisou?.Invoke(evento.stringParameter);
     }
 }
 // fim: locomocao

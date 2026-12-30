@@ -86,6 +86,15 @@ public class CeuTestes
         Assert.That(Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, azimute)), Is.LessThan(0.05f), "o sol não foi para o azimute pedido");
     }
 
+    [TestCase(5f)] [TestCase(10f)] [TestCase(45f)]
+    public void OCeuPorCodigoTemOSolNaAlturaPedida(float altura)
+    {
+        Color[] px = CeuPorCodigo.Pintar(L, A, altura);
+        Assert.That(90f - Desvio(SolDoCeu.Achar(px, L, A), Vector3.up), Is.EqualTo(altura).Within(0.5f), "o sol do céu por código não está na altura pedida");
+        Exposicao.Limitar(px, 50f);
+        Assert.That(Exposicao.LuzDoCeu(px, L, A), Is.InRange(0.3f, 0.7f), "o céu por código ficou escuro ou claro demais");
+    }
+
     [Test]
     public void OTetoDeBrilhoMantemACorEOLugarDoSol()
     {

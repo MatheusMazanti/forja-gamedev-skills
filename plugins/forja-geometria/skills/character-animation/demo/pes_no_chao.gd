@@ -12,6 +12,9 @@ const CORRECAO_MAXIMA := 0.3
 var presos: Array[bool] = [false, false]
 var pontos: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var desvios: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] # quanto o alvo está longe do clipe
+var pisos: Array[Node3D] = [null, null] # o que está embaixo de cada pé
+var marcas: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] # e o ponto dele, nos eixos do próprio piso
+var lugares: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] # onde esse ponto estava no quadro anterior
 var descida := 0.0
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -20,7 +23,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	for i in pes.size():
 		var pose := esqueleto.get_bone_global_pose(esqueleto.find_bone(pes[i])).origin
 		var clipe := esqueleto.global_transform * pose
-		var chao := chao_em(clipe + desvios[i])
+		if is_instance_valid(pisos[i]): # plataforma que se move leva o pé preso junto
+			pontos[i] += pisos[i].global_transform * marcas[i] - lugares[i]
+		var chao := chao_em(clipe + desvios[i], i)
 		if not no_chao or pose.y - TORNOZELO > FOLGA or pontos[i].distance_to(clipe) > CORRECAO_MAXIMA:
 			presos[i] = false
 		if no_chao and pose.y - TORNOZELO <= FOLGA:
@@ -39,7 +44,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	var osso := esqueleto.find_bone(quadril)
 	esqueleto.set_bone_pose_position(osso, esqueleto.get_bone_pose_position(osso) + Vector3.UP * descida)
 
-func chao_em(ponto: Vector3) -> Vector3:
+func chao_em(ponto: Vector3, i: int) -> Vector3:
 	var raio := PhysicsRayQueryParameters3D.create(ponto + Vector3.UP * 0.5, ponto + Vector3.DOWN * 0.5, 0xffffffff, [corpo.get_rid()])
 	var toque := get_world_3d().direct_space_state.intersect_ray(raio)
-	return toque.position if toque else Vector3(ponto.x, corpo.global_position.y, ponto.z)
+	pisos[i] = toque.collider if toque else null
+	if not toque:
+		return Vector3(ponto.x, corpo.global_position.y, ponto.z)
+	lugares[i] = toque.position
+	marcas[i] = pisos[i].global_transform.affine_inverse() * lugares[i]
+	return lugares[i]

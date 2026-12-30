@@ -19,10 +19,10 @@
 | | Sistema | Pronto quando | Skill |
 |---|---|---|---|
 | 1 | Tabuleiro e turno como dado | uma partida entre bots roda sem tela | `turn-based-systems` |
-| 2 | Alcance de movimento | respeita terreno, e a unidade no caminho | esta ficha |
-| 3 | Previsão | sai da mesma função que resolve o golpe | esta ficha |
+| 2 | Alcance de movimento | respeita terreno, e a unidade no caminho | `turn-based-systems` |
+| 3 | Previsão | sai da mesma função que resolve o golpe | `turn-based-systems` |
 | 4 | Seleção, ameaça, desfazer | ninguém pergunta "por que não dá?" | `game-ui`, `input-handling` |
-| 5 | Inimigo que pontua opções | responde em menos de 0,5 s | `enemy-ai` |
+| 5 | Inimigo que pontua opções | responde em menos de 0,5 s | `turn-based-systems` |
 | 6 | Mapa com escolha | ninguém repete a abertura | `level-design` |
 | 7 | Campanha e perdas | recarregar o save não compensa | `save-system`, `economy-progression` |
 

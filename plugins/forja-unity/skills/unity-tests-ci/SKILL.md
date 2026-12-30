@@ -97,7 +97,7 @@ No executável antigo, o código de saída não tem padrão documentado. Decida 
 
 - Troque um número da regra e rode de novo: `resultado.py` aponta o teste, o arquivo e a linha.
 - O total de testes no relatório é o que você espera. Teste novo que não aparece está no assembly errado.
-- No GitHub, o ramo com o teste quebrado fica vermelho em `testes`, e `build` nem começa.
+- No GitHub, envie o ramo com o teste quebrado, mesmo sem pull request: ele fica vermelho em `testes`. No `main`, `build` nem começa.
 - Baixe os dois builds do *Actions* e jogue: o web em um servidor local, o Windows em uma máquina com Windows.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/csharp.mjs unity-tests-ci` e `node bancada/scripts.mjs unity-tests-ci`.
@@ -109,7 +109,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **`Debug.LogError` esperado reprova.** Avise antes com `LogAssert.Expect(LogType.Error, "mensagem")`.
 - **Variável `static` vaza de um teste para o outro,** e desde a 6.6 também de um Play para o outro em projeto novo. Zere no `[SetUp]`.
 - **Exemplo de NUnit que não compila.** O da Unity é uma versão própria com [base na 3.5](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/test-framework-introduction). O que veio depois pode faltar.
-- **Pull request de fork falha na licença.** O GitHub [não entrega segredos](https://github.com/github/docs/blob/main/content/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets.md) a ele. O workflow pula os testes nesse caso, e só a conferência sem licença roda.
+- **Pull request de fork não roda.** O GitHub [não entrega segredos](https://github.com/github/docs/blob/main/content/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets.md) a ele, e a licença falharia. O workflow só escuta envios ao seu repositório: traga o ramo para dentro para testar. E não some `pull_request` ao `push`, ou cada commit roda duas vezes.
 - **Execução cancelada prende a licença.** A próxima falha com "no available seats". Por isso o workflow não cancela a anterior.
 
 ## Skills vizinhas

@@ -12,6 +12,7 @@ Biblioteca de skills de criação de jogos. Leia `ARCHITECTURE.md` antes de muda
 - Scripts: `node bancada/scripts.mjs --todas`
 - Godot: `GODOT=/caminho/godot node bancada/godot.mjs --todas`
 - C#: `node bancada/csharp.mjs --todas` (precisa do SDK do .NET 8)
+- C++: `node bancada/cpp.mjs --todas` (precisa do clang++)
 - Trechos: `python3 scripts/trechos.py` copia para o `SKILL.md` o código marcado na demo ou no teste
 - Teste do teste: `--mutante` em `scripts.mjs`, `godot.mjs` e `visual.mjs`; `node bancada/estragar.mjs --todas` para as demos
 - Ativação: `node bancada/ativacao.mjs` confere os pedidos que medem se a skill certa abre

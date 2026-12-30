@@ -78,8 +78,20 @@ jobs:
           dotnet-version: 8.0.x
       - run: python3 bancada/csharp/conferir_api.py
       - run: node bancada/csharp.mjs --todas
-      - run: node bancada/csharp.mjs --todas --mutante
       - run: node --test bancada/testes/csharp.test.mjs
+  cpp: # o C++ das skills compila contra as assinaturas da Unreal, e a lógica passa nos testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: clang++ --version || sudo apt-get install -y clang
+      - run: python3 bancada/cpp/conferir_api.py
+      - run: node bancada/cpp.mjs --todas
+      - run: node bancada/cpp.mjs --todas --mutante
+      - run: node --test bancada/testes/cpp.test.mjs
   blender: # os scripts que usam o Blender rodam no pacote bpy
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -102,7 +114,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [godot.mjs --mutante, estragar.mjs]
+        prova: [godot.mjs --mutante, estragar.mjs, csharp.mjs --mutante]
         parte: [1/3, 2/3, 3/3]
     steps:
       - uses: actions/checkout@v7
@@ -113,6 +125,10 @@ jobs:
         uses: ./.github/actions/godot
         with:
           versao: ${{ env.GODOT_VERSAO }}
+      - if: startsWith(matrix.prova, 'csharp')
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
       - if: startsWith(matrix.prova, 'estragar')
         run: npm ci && npx playwright install --with-deps chromium
         working-directory: bancada

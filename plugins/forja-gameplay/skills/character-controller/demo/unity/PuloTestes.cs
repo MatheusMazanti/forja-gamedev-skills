@@ -5,15 +5,18 @@ using NUnit.Framework;
 public class PuloTestes
 {
     // Joga um pulo inteiro sobre um chão em y = 0 e devolve altura, tempo até o topo, tempo total e quantas vezes saiu do chão.
-    static (float altura, float topo, float total, int saidas) Jogar(Pulo p, int hz, Func<float, bool> segura, float teto = 99f)
+    // Com atrasado, "no chão" chega um passo depois, como em Rigidbody2D.IsTouching. Com segundo, aperta outra vez nesse instante.
+    static (float altura, float topo, float total, int saidas) Jogar(Pulo p, int hz, Func<float, bool> segura, float teto = 99f, bool atrasado = false, float segundo = 0f)
     {
-        float dt = 1f / hz, y = 0f, altura = 0f, topo = 0f, total = 0f; int saidas = 0; bool noChao = true;
+        float dt = 1f / hz, y = 0f, altura = 0f, topo = 0f, total = 0f; int saidas = 0; bool noChao = true, noChaoAntes = true;
         p.Passo(true, false, dt);
         p.Apertar();
         for (int i = 0; i < hz * 3; i++)
         {
-            bool antes = noChao;
-            y += p.Passo(noChao, segura(i * dt), dt);
+            bool antes = noChao, leitura = atrasado ? noChaoAntes : noChao;
+            if (segundo > 0f && i == (int)Math.Round(segundo * hz)) p.Apertar();
+            y += p.Passo(leitura, segura(i * dt), dt);
+            noChaoAntes = noChao;
             if (y > teto) { y = teto; p.BaterNoTeto(); }
             noChao = y <= 0f && p.Velocidade <= 0f;
             if (antes && !noChao) saidas++;
@@ -68,6 +71,23 @@ public class PuloTestes
         }
         Assert.That(PulaPousandoDepoisDe(0.08f), Is.True, "memória do botão");
         Assert.That(PulaPousandoDepoisDe(0.20f), Is.False, "memória do botão não pode durar para sempre");
+    }
+
+    [Test]
+    public void ApertarDeNovoNoArNaoPulaOutraVez([Values(30, 50, 60, 120)] int hz, [Values(0.04f, 0.06f, 0.10f)] float segundo, [Values] bool atrasado) =>
+        Assert.That(Jogar(new Pulo(), hz, _ => true, atrasado: atrasado, segundo: segundo).altura, Is.EqualTo(2.2f).Within(0.02f), "apertar de novo no ar deu pulo duplo");
+
+    [Test]
+    public void DepoisDoTetoEDoPousoVoltaAoNormal()
+    {
+        var p = new Pulo(); const float dt = 1f / 60f; float y = 0f;
+        p.Passo(true, false, dt); p.Apertar();
+        while (y < 0.5f) y += p.Passo(y <= 0f, true, dt);
+        p.BaterNoTeto();
+        Assert.That(p.Passo(false, true, dt), Is.LessThan(0f), "bateu no teto e ficou parado no ar");
+        Assert.That(p.Pulando, Is.True, "no ar, o pulo ainda não acabou");
+        p.Passo(true, true, dt);
+        Assert.That(p.Pulando, Is.False, "pousou, e o pulo ainda não acabou"); // é o que liga de novo o "cola na rampa"
     }
 
     [TestCase(60)] [TestCase(240)]

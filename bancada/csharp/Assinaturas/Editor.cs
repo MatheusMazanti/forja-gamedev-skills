@@ -67,9 +67,11 @@ namespace UnityEditor
 namespace UnityEditor.Build.Reporting
 {
     public enum BuildResult { Unknown, Succeeded, Failed, Cancelled }
+    [Flags] public enum BuildType { Player = 1, AssetBundle = 2 } // na 6000.7 há também ContentDirectory
     public struct BuildSummary
     {
         public BuildResult result => throw So.Assinatura;
+        public BuildType buildType => throw So.Assinatura;
         public ulong totalSize => throw So.Assinatura;
         public TimeSpan totalTime => throw So.Assinatura;
         public int totalErrors => throw So.Assinatura;
@@ -77,7 +79,8 @@ namespace UnityEditor.Build.Reporting
         public string outputPath => throw So.Assinatura;
         public BuildTarget platform => throw So.Assinatura;
     }
-    public sealed class BuildReport : Object { public BuildSummary summary => throw So.Assinatura; public PackedAssets[] packedAssets => throw So.Assinatura; public string SummarizeErrors() => throw So.Assinatura; public static BuildReport GetLatestReport() => throw So.Assinatura; }
+    public sealed class BuildReport : Object { public BuildSummary summary => throw So.Assinatura; public PackedAssets[] packedAssets => throw So.Assinatura; public BuildFile[] GetFiles() => throw So.Assinatura; public string SummarizeErrors() => throw So.Assinatura; public static BuildReport GetLatestReport() => throw So.Assinatura; }
+    public struct BuildFile { public string path => throw So.Assinatura; public string role => throw So.Assinatura; public ulong size => throw So.Assinatura; }
     public sealed class PackedAssets : Object { public PackedAssetInfo[] contents => throw So.Assinatura; public string shortPath => throw So.Assinatura; }
     public struct PackedAssetInfo { public ulong packedSize => throw So.Assinatura; public string sourceAssetPath => throw So.Assinatura; public Type type => throw So.Assinatura; }
 }

@@ -2,23 +2,22 @@
 # Segredos do repositório, criados por quem tem a conta (gh secret set NOME):
 #   UNITY_EMAIL e UNITY_PASSWORD  em qualquer plano
 #   UNITY_SERIAL                  só no plano pago
-#   UNITY_LICENSE                 só se a ativação Personal falhar sem ele: o conteúdo do arquivo Unity_lic.ulf
 # Segredo que não existe chega vazio, e o GameCI escolhe o jeito de ativar pelos que existem.
 # O projeto está na raiz do repositório. Se não estiver, acrescente projectPath nos dois passos do GameCI e corrija "path: Library".
 name: unity
 on:
-  push:
-    branches: [main]
-  pull_request:
+  push: # todo commit enviado, em qualquer ramo: o pull request mostra o resultado do ramo dele
+    branches: ['**'] # etiqueta fica de fora: o commit dela já foi testado
   workflow_dispatch:
 permissions:
   contents: read
   checks: write # o GameCI publica o resultado dos testes como uma verificação do commit
-concurrency:
+concurrency: # no mesmo ramo, uma por vez. Se chegam vários commits durante uma execução, roda só o último
   group: unity-${{ github.ref }}
   cancel-in-progress: false # cancelar no meio pode deixar a licença presa, e a próxima execução fica sem vaga
 jobs:
   conferir: # segundos, sem editor e sem licença
+    if: ${{ !github.event.deleted }} # apagar um ramo também é um push, e a execução gastaria a licença à toa, no commit do main. Os outros jobs dependem deste
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -28,9 +27,10 @@ jobs:
 
   testes:
     needs: conferir
-    # Pull request vindo de fork não recebe segredos: sem isto, ele falharia sempre na ativação da licença.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    concurrency: # uma licença, um editor por vez, somando todos os ramos. Tem mais vagas? Tire daqui e do build
+      group: unity-licenca
+      queue: max # espera a vez. Sem isto, o GitHub guarda um só na fila e cancela os outros
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -44,7 +44,6 @@ jobs:
       - uses: game-ci/unity-test-runner@v4
         id: testes
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -61,12 +60,14 @@ jobs:
 
   build:
     needs: testes
-    if: github.event_name != 'pull_request' # o caminho caro só roda no main e à mão
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' # o caminho caro só roda no main e à mão
     runs-on: ubuntu-latest
+    concurrency:
+      group: unity-licenca
+      queue: max
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 1 # uma licença, um editor por vez
       matrix:
         plataforma: [WebGL, StandaloneWindows64] # no Linux, o Windows sai em Mono; IL2CPP de Windows pede runs-on: windows-latest
     steps:
@@ -81,7 +82,6 @@ jobs:
           restore-keys: Library-${{ matrix.plataforma }}-
       - uses: game-ci/unity-builder@v6
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}

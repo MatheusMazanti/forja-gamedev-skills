@@ -39,7 +39,7 @@ def conferir(projeto, extras=()):
     problemas, donos = [], {}
     for pasta in [projeto / "Assets", projeto / "Packages", projeto / "Library" / "PackageCache", *extras]:
         for meta in sorted(pasta.rglob("*.meta")):
-            if m := DONO.search(ler(meta)):
+            if not ignorado(meta.relative_to(pasta).with_suffix("")) and (m := DONO.search(ler(meta))):
                 donos.setdefault(m[1], []).append(meta)
     for guid, metas in sorted(donos.items()):
         if len(metas) > 1:
@@ -48,7 +48,9 @@ def conferir(projeto, extras=()):
     quebradas = []
     for arquivo in sorted(x for p in ("Assets", "Packages", "ProjectSettings") for x in (projeto / p).rglob("*")):
         nome = arquivo.relative_to(projeto)
-        if nome.parts[0] == "Assets" and arquivo.suffix != ".meta" and not ignorado(nome) and not Path(f"{arquivo}.meta").exists():
+        if ignorado(nome):
+            continue
+        if nome.parts[0] == "Assets" and arquivo.suffix != ".meta" and not Path(f"{arquivo}.meta").exists():
             problemas.append(f"{nome.as_posix()}: sem .meta; abra o projeto para a Unity criar, e envie os dois juntos")
         if arquivo.suffix.lower() in COM_REFERENCIA and arquivo.is_file():
             for n, linha in enumerate(ler(arquivo).split("\n"), 1):
@@ -134,6 +136,17 @@ def testar():
         gravar("Assets/Jogo.asmdef", f'{{"name": "Jogo", "references": ["GUID:{sumido}"]}}')
         gravar("Assets/Jogo.asmdef.meta", f"guid: {'f' * 32}\n")
         espera("Assets/Jogo.asmdef:1: referência perdida" in rodar()[1], "não leu a referência de um .asmdef")
+        (p / "Assets/Jogo.asmdef").write_text("{}", encoding="utf-8")
+
+        exemplo = "9" * 32  # Samples~ de um pacote: a Unity não importa a pasta, e o botão Import copia tudo para Assets/, com os mesmos GUIDs
+        gravar("Library/PackageCache/com.unity.x@1/Samples~/Exemplo.cs.meta", f"guid: {exemplo}\n")
+        gravar("Packages/meu.pacote/Samples~/Demo.unity", f"  m_Script: {{fileID: 11500000, guid: {exemplo}, type: 3}}\n")
+        espera(rodar()[0] == 0, "leu a cena de uma pasta que a Unity não importa")
+        gravar("Assets/Fase.unity", cena + f"  m_Script: {{fileID: 11500000, guid: {exemplo}, type: 3}}\n")
+        espera("SCRIPT PERDIDO" in rodar()[1], "deu por presente um script que só existe em Samples~")
+        gravar("Assets/Exemplo.cs", "")
+        gravar("Assets/Exemplo.cs.meta", f"guid: {exemplo}\n")
+        espera(rodar()[0] == 0, "chamou de GUID repetido o exemplo importado de um pacote")
     print("autoteste: " + ("FALHOU" if ruins else "OK"))
     return 1 if ruins else 0
 

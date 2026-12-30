@@ -10,17 +10,19 @@ public class TrilhaTestes
     const double Margem = 0.15, DuracaoDaVitoria = 0.9;
 
     // Joga com o estado que estado(t) devolve e anota quando cada trecho entra. A 240 BPM em 4/4, um compasso dura 1 s, como no teste de Godot.
-    static List<(int trecho, double quando, double agendado)> Jogar(double segundos, int fps, Func<double, int> estado, double pedirVitoria = -1, double inicio = 100)
+    static List<(int trecho, double quando, double agendado)> Jogar(double segundos, int fps, Func<double, int> estado, double pedirVitoria = -1, double inicio = 100, bool semEspera = false)
     {
         var trocas = new List<(int, double, double)>(); var agenda = new Agenda(Exploracao, new Compasso(inicio, 240, 4));
-        int deUmaVez = -1; bool pediu = false;
+        int deUmaVez = -1; bool pediu = false; var calma = new Calma();
+        if (semEspera) calma.espera = 0f;
         for (int q = 0; q < segundos * fps; q++)
         {
             double t = (double)q / fps, agora = inicio + Math.Floor(t * 48000 / 1024) * 1024 / 48000;
             agenda.Passo(agora);
             if (pedirVitoria >= 0 && t >= pedirVitoria && !pediu) { deUmaVez = Vitoria; pediu = true; }
-            int quer = deUmaVez >= 0 ? deUmaVez : estado(t);
-            if (agenda.Atual == Vitoria && agenda.Livre) { agenda.Marcar(estado(t), 240, 4, agenda.Inicio + DuracaoDaVitoria); trocas.Add((agenda.Proximo, agenda.Troca - inicio, agora - inicio)); }
+            calma.Passo(estado(t), 1f / fps);
+            int quer = deUmaVez >= 0 ? deUmaVez : calma.Trecho;
+            if (agenda.Atual == Vitoria && agenda.Livre) { agenda.Marcar(estado(t), 240, 4, agenda.Inicio + DuracaoDaVitoria); trocas.Add((agenda.Proximo, agenda.Troca - inicio, agora - inicio)); calma.Voltar(estado(t)); }
             else if (agenda.Pedir(quer, 240, 4, agora, Margem)) { trocas.Add((quer, agenda.Troca - inicio, agora - inicio)); deUmaVez = -1; }
         }
         return trocas;
@@ -51,10 +53,22 @@ public class TrilhaTestes
         Assert.That(new Compasso(0, 120, 4).duracao, Is.EqualTo(2.0), "120 BPM em 4/4 dá compasso de 2 s");
     }
 
+    // O jogador entra e sai do combate 10 vezes em 1 minuto: 3 s dentro, 3 s fora.
     [TestCase(30)] [TestCase(144)]
-    public void EstadoQuePiscaNaoViraSirene(int fps)
+    public void EntrarESairDoCombateNaoViraSirene(int fps)
     {
-        var trocas = Jogar(10, fps, t => t < 9 && (int)(t * 20) % 2 == 1 ? Combate : Exploracao); // muda a cada 50 ms
+        var trocas = Jogar(75, fps, t => t < 60 && t % 6 < 3 ? Combate : Exploracao);
+        Assert.That(trocas.Count, Is.EqualTo(2), "a música virou sirene: trocas de trecho com 10 combates em 1 minuto");
+        Assert.That(trocas[0].quando, Is.LessThan(2.01), "o combate demorou a entrar");
+        Assert.That(trocas[1].quando - 57, Is.InRange(5.0, 10.0), "segundos até a calma voltar, depois do último combate");
+    }
+
+    // Sem a espera da calma, para forçar uma troca por compasso.
+    [TestCase(30)] [TestCase(144)]
+    public void EstadoQuePiscaTrocaNoMaximoUmaVezPorCompasso(int fps)
+    {
+        var trocas = Jogar(10, fps, t => t < 9 && (int)(t * 20) % 2 == 1 ? Combate : Exploracao, semEspera: true); // muda a cada 50 ms
+        Assert.That(trocas.Count, Is.GreaterThan(4), "o estado que pisca não chegou à agenda");
         for (int i = 1; i < trocas.Count; i++) Assert.That(trocas[i].quando - trocas[i - 1].quando, Is.GreaterThanOrEqualTo(1.0 - 1e-9), "duas trocas no mesmo compasso");
         for (int i = 1; i < trocas.Count; i++) Assert.That(trocas[i].agendado, Is.GreaterThanOrEqualTo(trocas[i - 1].quando + 0.25 - 1e-9), "agendou um trecho que ainda estava sumindo");
     }

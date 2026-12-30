@@ -50,13 +50,23 @@ public class CadenciaTestes
         Assert.That(Cadencia.Suavizar(0f, 1f, 0.1f, 0.1f), Is.EqualTo(0.5f).Within(1e-6f), "a meia-vida não leva à metade do caminho");
     }
 
+    [Test]
+    public void AoPararAMisturaChegaAZero()
+    {
+        var c = Estavel(4f);
+        for (int i = 0; i < 60; i++) c.Passo(0f, 1f / 60f);
+        Assert.That(c.Mistura, Is.EqualTo(0f), "parado há 1 s, o clipe de andar ainda tem peso, e o evento de passo dele dispara");
+    }
+
     // Andar e correr misturados: o pé esquerdo toca 0,05 s mais tarde no clipe de correr, em ciclos de 0,5 s, como no teste de Godot.
     [Test]
     public void UmSomPorApoioDoPe()
     {
         var filtro = new FiltroDePasso(); int sons = 0;
-        for (int volta = 0; volta < 3; volta++) foreach (float t in new[] { 0.20f, 0.25f }) if (filtro.Deixa("e", volta * 0.5f + t)) sons++;
+        for (int volta = 0; volta < 3; volta++) foreach (float t in new[] { 0.20f, 0.25f }) if (filtro.Deixa("e", 0.5f, volta * 0.5f + t)) sons++;
         Assert.That(sons, Is.EqualTo(3), "o passo tocou em dobro na mistura");
-        Assert.That(filtro.Deixa("d", 1.26f), Is.True, "um pé calou o outro");
+        Assert.That(filtro.Deixa("d", 0.5f, 1.26f), Is.True, "um pé calou o outro");
+        Assert.That(filtro.Deixa("e", 0.05f, 9f), Is.False, "um clipe com 5% do peso tocou o passo");
+        Assert.That(filtro.Deixa("e", 0.95f, 9.02f), Is.True, "o clipe sem peso calou o que aparece");
     }
 }

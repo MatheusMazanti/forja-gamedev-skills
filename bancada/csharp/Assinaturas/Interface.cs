@@ -6,7 +6,6 @@ using System.Collections.Generic;
 namespace UnityEngine
 {
     public enum DeviceType { Unknown, Handheld, Console, Desktop }
-    public static class SystemInfo { public static DeviceType deviceType => throw So.Assinatura; }
 
     public static class PlayerPrefs
     {

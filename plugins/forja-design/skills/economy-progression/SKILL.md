@@ -14,7 +14,7 @@ Progressão é o ritmo das horas, como o ciclo é o ritmo dos segundos. O jogado
 
 - Existe algo a acumular, comprar ou subir de nível.
 
-**Não é esta skill:** a ação em si é chata (`core-loop`: número subindo não conserta); força de cada sala (`difficulty-balance`).
+**Não é esta skill:** a ação em si é chata (`core-loop`: número subindo não conserta); força de cada sala (`difficulty-balance`); o código do inventário, da loja, do craft e do loot (`inventory-items`); loot box e compra por menores (`age-rating-compliance`).
 
 ## Peça assim
 

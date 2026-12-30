@@ -86,4 +86,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`tilemaps` usa a mesma grade. `character-controller` define a velocidade que a animação acompanha. `lighting-2d` aceita normal map de sprite.
+`tilemaps` usa a mesma grade. `character-controller` define a velocidade que a animação acompanha. `lighting-2d` aceita normal map de sprite. `sprite-animation-2d` corta a folha e toca os quadros.

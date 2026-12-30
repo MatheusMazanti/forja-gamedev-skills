@@ -1,0 +1,41 @@
+// trecho: perseguicao
+#pragma once
+#include "CoreMinimal.h"
+#include "ContasDaCamera.h"
+
+/** Câmera atrás de um veículo: a mola fica no ângulo e no recuo, e a posição sai deles. Distâncias em cm, ângulos em graus. */
+struct FPerseguicaoDoVeiculo
+{
+    float Tempo = 0.25f;                      // s da mola
+    float Recuo = 600.f, Folga = 150.f;       // parado, e quanto a mais na velocidade máxima
+    float Altura = 220.f;
+    float Olhar = 0.4f;                       // s à frente
+    float VelocidadeMaxima = 6400.f;          // cm/s: 230 km/h
+    float FovParado = 60.f, FovNoMaximo = 78.f; // na vertical, como nas outras engines
+
+    FVector Posicao, Mira;
+    double RecuoAgora = 0., Fov = 60.;
+
+    /** Ao começar e ao teleportar: atrás do veículo, sem deslizar até lá. */
+    void Iniciar(double Giro) { Angulo = Giro; RecuoAgora = Recuo; MolaDoAngulo.Zerar(); MolaDoRecuo.Zerar(); }
+
+    /** Uma vez por quadro. Giro: o yaw do veículo. Velocidade: nos eixos do mundo, como GetVelocity devolve. */
+    void Passo(const FVector& Alvo, double Giro, FVector Velocidade, float Dt)
+    {
+        Velocidade.Z = 0.; // salto e buraco não balançam a mira
+        const double Rapidez = FMath::Min(1., Velocidade.Size() / VelocidadeMaxima);
+        Angulo = MolaDoAngulo.Passo(Angulo, Angulo + FMath::FindDeltaAngleDegrees(Angulo, Giro), Tempo, Dt); // pelo lado curto: sem isto ela dá a volta ao cruzar 180
+        RecuoAgora = MolaDoRecuo.Passo(RecuoAgora, Recuo + Folga * Rapidez, Tempo, Dt);
+        Posicao = Alvo - FRotator(0., Angulo, 0.).Vector() * RecuoAgora + FVector(0., 0., Altura);
+        Mira = Alvo + Velocidade * Olhar;
+        Fov = FMath::Lerp(static_cast<double>(FovParado), static_cast<double>(FovNoMaximo), FMath::Pow(Rapidez, 1.5));
+    }
+
+    /** O campo de visão da Unreal é na horizontal: 60 graus na vertical são 91,5 em tela 16:9. */
+    static double Horizontal(double Vertical, double Aspecto) { return FMath::RadiansToDegrees(2. * FMath::Atan2(FMath::Tan(FMath::DegreesToRadians(Vertical) * 0.5) * Aspecto, 1.)); }
+
+private:
+    FMolaDaCamera MolaDoAngulo, MolaDoRecuo;
+    double Angulo = 0.;
+};
+// fim: perseguicao

@@ -15,7 +15,7 @@ O jogador perdoa modelo simples com movimento bom, e não o contrário. Três co
 - Qualquer personagem com corpo articulado.
 - As animações existem, mas o conjunto parece robótico.
 
-**Não é esta skill:** a física do movimento (`character-controller`); o momento do dano no golpe (`combat-system`); squash, stretch e tremor (`game-feel`).
+**Não é esta skill:** a física do movimento (`character-controller`); o momento do dano no golpe (`combat-system`); squash, stretch e tremor (`game-feel`); personagem 2D quadro a quadro (`sprite-animation-2d`).
 
 ## Peça assim
 
@@ -25,7 +25,7 @@ O jogador perdoa modelo simples com movimento bom, e não o contrário. Três co
 
 1. **Consiga um rig padrão.** Esqueleto humanoide permite reaproveitar clipes de bibliotecas. Leia a licença de cada uma.
 2. **Escreva os estados e quem interrompe quem** antes de abrir o editor.
-3. **Misture a locomoção pela velocidade real do corpo**, não pela tecla apertada.
+3. **Misture a locomoção pela velocidade real do corpo**, não pela tecla apertada. Nos clipes misturados, o mesmo pé encosta no mesmo ponto do ciclo, senão ele patina com qualquer passada.
 4. **Ajuste a passada:** velocidade de reprodução = velocidade real ÷ velocidade do clipe, entre 0,6 e 1,6. Fora disso, troque de clipe.
 5. **Use transições curtas:** 0,08 a 0,15 s em ação; 0,2 a 0,3 s em locomoção.
 6. **Priorize a resposta.** O comando age já; a animação acompanha. Antecipação longa só em ataque pesado ou inimigo.

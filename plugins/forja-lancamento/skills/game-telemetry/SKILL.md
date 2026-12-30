@@ -46,7 +46,7 @@ Mostra quantos chegam a cada etapa, o tempo entre elas, a maior perda e as causa
 ## Privacidade
 
 - Colete o mínimo, diga o que é e para quê, e peça permissão. LGPD, no Brasil, e GDPR, na Europa, tratam identificador persistente como dado pessoal.
-- Sem dado de criança sem orientação jurídica: há regras próprias.
+- Sem dado de criança sem orientação jurídica: há regras próprias. Veja `age-rating-compliance`.
 - Defina prazo para apagar, e cumpra.
 - Ferramenta de terceiros também coleta. Leia o que ela envia.
 

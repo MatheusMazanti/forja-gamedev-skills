@@ -834,6 +834,45 @@
     ]
   },
   {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "parado há 1 s, o clipe de andar ainda tem peso, e o evento de passo dele dispara",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "Mistura < 0.001f) Mistura = 0f;",
+        "para": "Mistura < 0f) Mistura = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "um clipe com 5% do peso tocou o passo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/FiltroDePasso.cs",
+        "de": "PesoMinimo = 0.1f;",
+        "para": "PesoMinimo = 0.01f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "em plataforma, o pé ficou para trás",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "p.ponto += levou;",
+        "para": "p.ponto += levou * 0f;"
+      }
+    ]
+  },
+  {
     "skill": "blender-automation",
     "tipo": "script",
     "arquivo": "scripts/exportar_glb.py",

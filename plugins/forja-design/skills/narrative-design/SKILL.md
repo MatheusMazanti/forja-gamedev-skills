@@ -15,7 +15,7 @@ Em jogo, a história mais forte é a que o jogador conta depois: "fiquei sem mun
 - Há personagem, mundo ou objetivo a comunicar.
 - Diálogos ramificados precisam ser escritos ou conferidos.
 
-**Não é esta skill:** ensinar controles (`onboarding-tutorial`); lugar e ritmo (`level-design`).
+**Não é esta skill:** ensinar controles (`onboarding-tutorial`); lugar e ritmo (`level-design`); o motor que roda a conversa, as missões e o diário (`dialogue-quests`).
 
 ## Peça assim
 
@@ -80,4 +80,4 @@ Marca que vem do jogo, ou de uma conversa anterior, entra em `--marcas tem_chave
 
 ## Skills vizinhas
 
-`level-design` conta com o espaço. `hud-ux` mostra as falas. `asset-licensing` se houver voz ou texto de IA a declarar.
+`level-design` conta com o espaço. `hud-ux` mostra as falas. `asset-licensing` se houver voz ou texto de IA a declarar. `localization` prepara as falas para outros idiomas.

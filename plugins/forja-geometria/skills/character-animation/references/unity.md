@@ -16,6 +16,8 @@ Os testes estão em [CadenciaTestes.cs](../demo/unity/CadenciaTestes.cs) e [Pern
 
 **Clipes**, no Inspector do modelo: *Rig → Humanoid*. Em andar e correr, *Loop Time* e *Loop Pose* ligados, e *Bake Into Pose* ligado só em *Root Transform Position (Y)*. Em *Events*, um evento em cada pé que encosta: *Function* `Passo`, *String* `e` ou `d`.
 
+**Fase dos clipes:** em andar e correr, o pé esquerdo tem de encostar no mesmo ponto do ciclo. A Blend Tree mistura por tempo normalizado, e [o manual pede isso](https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/animation-animator-controller/animation-state-machines/animation-blend-trees/class-blend-tree) (aberta em 30/12/2026). Na conta, com um quarto de ciclo de diferença, os clipes de exemplo misturados ao meio patinam mais de 30 cm por passo, com a passada certa. Se não bater, ajuste *Cycle Offset* no Inspector do clipe ou recorte o começo dele.
+
 **Parâmetros:** `Velocidade` (Float), `Passada` (Float) e `NoChao` (Bool).
 
 **Base Layer**, com *IK Pass* ligado na engrenagem da camada:
@@ -53,6 +55,7 @@ public sealed class Cadencia
         // Abaixo da velocidade do clipe de andar, primeiro ele toca mais devagar. Só depois entra o clipe parado.
         float andar = velocidades[1], alvo = velocidade < andar ? Math.Min(velocidade / minima, andar) : Math.Min(velocidade, velocidades[velocidades.Length - 1]);
         Mistura = Suavizar(Mistura, alvo, meiaVida, dt);
+        if (velocidade < 0.01f && Mistura < 0.001f) Mistura = 0f; // a suavização nunca chega: o clipe de andar continuaria tocando com peso mínimo
         float feita = VelocidadeDa(Mistura);
         Passada = feita < 0.01f ? 1f : Math.Min(maxima, Math.Max(minima, velocidade / feita));
     }
@@ -81,16 +84,21 @@ using System.Collections.Generic;
 public sealed class FiltroDePasso
 {
     const float Intervalo = 0.15f; // s: maior que a diferença entre os dois clipes, menor que a volta do mesmo pé
+    const float PesoMinimo = 0.1f; // abaixo disto, o clipe não aparece na pose. Acima de 0,5, o passo sumiria no meio da mistura
     readonly Dictionary<string, float> ultimo = new Dictionary<string, float>();
 
-    public bool Deixa(string pe, float agora)
+    /// peso: AnimationEvent.animatorClipInfo.weight, o do clipe que disparou.
+    public bool Deixa(string pe, float peso, float agora)
     {
+        if (peso < PesoMinimo) return false;
         if (ultimo.TryGetValue(pe, out float antes) && agora - antes < Intervalo) return false;
         ultimo[pe] = agora;
         return true;
     }
 }
 ```
+
+O evento traz o peso do clipe que disparou, em `animatorClipInfo.weight`. O filtro descarta o clipe com menos de 10%, que quase não aparece na pose.
 
 ```csharp demo/unity/Locomocao.cs#locomocao
 using System;
@@ -147,7 +155,7 @@ public sealed class Locomocao : MonoBehaviour
 
     public void Passo(AnimationEvent evento) // o nome da função no evento do clipe
     {
-        if (filtro.Deixa(evento.stringParameter, Time.time)) Pisou?.Invoke(evento.stringParameter);
+        if (filtro.Deixa(evento.stringParameter, evento.animatorClipInfo.weight, Time.time)) Pisou?.Invoke(evento.stringParameter);
     }
 }
 ```
@@ -182,10 +190,11 @@ public sealed class PesPresos
     public Vector3 Desvio(int i) => pes[i].desvio;
 
     /// clipe: tornozelo que a animação pede. chao: ponto embaixo do pé. origemY: altura da origem do personagem.
-    /// tornozelo: altura dele com a sola no chão. Devolve onde o tornozelo deve ficar.
-    public Vector3 Passo(int i, Vector3 clipe, Vector3 chao, float origemY, float tornozelo, bool noChao, float dt)
+    /// tornozelo: altura dele com a sola no chão. levou: quanto o piso andou desde o último quadro. Devolve onde o tornozelo deve ficar.
+    public Vector3 Passo(int i, Vector3 clipe, Vector3 chao, float origemY, float tornozelo, bool noChao, float dt, Vector3 levou = default)
     {
         ref Pe p = ref pes[i];
+        p.ponto += levou; // plataforma que se move leva o pé preso junto
         float altura = clipe.y - origemY - tornozelo; // da sola, no clipe
         bool apoiado = noChao && altura <= folga;
         chao.y = Mathf.Clamp(chao.y, origemY - correcaoMaxima, origemY + correcaoMaxima); // na beira de um buraco, a perna não estica até o fundo
@@ -229,6 +238,8 @@ public sealed class PesNoChao : MonoBehaviour
     [SerializeField] PesPresos pes = new PesPresos();
 
     readonly Quaternion[] giro = { Quaternion.identity, Quaternion.identity };
+    readonly Transform[] piso = new Transform[2];                              // o que está embaixo de cada pé
+    readonly Vector3[] marca = new Vector3[2], lugar = new Vector3[2];         // o ponto dele, nos eixos do piso e no mundo
     Animator animator;
 
     void Awake() => animator = GetComponent<Animator>();
@@ -239,11 +250,17 @@ public sealed class PesNoChao : MonoBehaviour
         float dt = Time.deltaTime, y = transform.position.y;
         for (int i = 0; i < 2; i++)
         {
-            Vector3 clipe = animator.GetIKPosition(Pe[i]), olhar = clipe + pes.Desvio(i), piso = new Vector3(olhar.x, y, olhar.z), normal = Vector3.up;
-            if (Physics.Raycast(olhar + Vector3.up * 0.5f, Vector3.down, out RaycastHit toque, 1f, chao, QueryTriggerInteraction.Ignore)) { piso = toque.point; normal = toque.normal; }
+            Vector3 levou = piso[i] ? piso[i].TransformPoint(marca[i]) - lugar[i] : Vector3.zero;
+            Vector3 clipe = animator.GetIKPosition(Pe[i]), olhar = clipe + pes.Desvio(i), normal = Vector3.up;
+            piso[i] = null; lugar[i] = new Vector3(olhar.x, y, olhar.z);
+            if (Physics.Raycast(olhar + Vector3.up * 0.5f, Vector3.down, out RaycastHit toque, 1f, chao, QueryTriggerInteraction.Ignore))
+            {
+                piso[i] = toque.transform; lugar[i] = toque.point; normal = toque.normal;
+                marca[i] = piso[i].InverseTransformPoint(lugar[i]);
+            }
             float tornozelo = i == 0 ? animator.leftFeetBottomHeight : animator.rightFeetBottomHeight;
             animator.SetIKPositionWeight(Pe[i], 1f);
-            animator.SetIKPosition(Pe[i], pes.Passo(i, clipe, piso, y, tornozelo, corpo.isGrounded, dt));
+            animator.SetIKPosition(Pe[i], pes.Passo(i, clipe, lugar[i], y, tornozelo, corpo.isGrounded, dt, levou));
 
             Quaternion rampa = corpo.isGrounded ? Quaternion.FromToRotation(Vector3.up, normal) : Quaternion.identity;
             giro[i] = Quaternion.RotateTowards(giro[i], rampa, 360f * dt); // na quina da rampa, o normal muda de uma vez
@@ -266,6 +283,8 @@ O mesmo boneco do teste de Godot, na conta da Unity a 60 FPS:
 | Rampa de 25°, só com a passada | 0,0 cm | 12 cm | 5° |
 | Descida de 25°, de 1 a 2 m/s, pés presos | 0,0 cm | 0,0 cm | 8° |
 | Subida de 25°, de 1 a 2 m/s, pés presos | 0,0 cm | 0,0 cm | 20° |
+
+Na rampa só com a passada, o teste de Godot desliza 7,4 cm: lá ela segue a velocidade pedida, e o corpo sobe mais devagar que isso. Aqui segue a real, como `corpo.velocity` em `Locomocao`.
 
 O quadril se move até 2,2 cm por quadro. Os 20° da subida aparecem a 2 m/s, no instante em que o pé de trás descola com a perna quase reta.
 
@@ -330,10 +349,12 @@ public sealed class PernaIK : MonoBehaviour
 ## Conferir no editor
 
 - **Patinação:** em um script de teste, guarde no `LateUpdate` a posição de `animator.GetBoneTransform(HumanBodyBones.LeftFoot)` enquanto o pé está apoiado. Mais de 1 cm por passo é pé patinando.
-- **A suposição da mistura:** o manual diz que a [Blend Tree usa tempo normalizado](https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/animation-animator-controller/animation-state-machines/animation-blend-trees/class-blend-tree) (aberta em 30/12/2026), mas não diz como a duração se mistura. O código supõe a média pelo peso. Trave `Passada` em 1, ponha `Velocidade` em 2,75 e leia `animator.GetCurrentAnimatorStateInfo(0).length`: com os clipes de exemplo, deve dar 0,7 s.
+- **Fase dos clipes:** trave `Velocidade` em 2,75 e veja em câmera lenta, a 0,2×. O pé apoiado encosta de uma vez e fica parado. Se ele encosta aos poucos ou desliza, os clipes estão fora de fase.
+- **A suposição da mistura:** o manual não diz como a duração dos clipes se mistura. O código supõe a média pelo peso. Trave `Passada` em 1, ponha `Velocidade` em 2,75 e leia `animator.GetCurrentAnimatorStateInfo(0).length`: com os clipes de exemplo, deve dar 0,7 s.
 - **Resposta:** da tecla à primeira pose do golpe, até 2 quadros. Se demorar mais, sobrou uma transição com *Has Exit Time*.
 - **Camada Tronco:** correndo, com o estado vazio, os braços precisam seguir a corrida.
 - **Rampa de 25° e escada:** pare com um pé em cada altura. O quadril baixa, e os dois pés encostam.
+- **Plataforma que anda:** pare em cima dela. Os pés vão junto, sem ficar para trás.
 
 ## Só na Unity
 

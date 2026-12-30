@@ -22,6 +22,8 @@ class Piscina:
 		return no
 
 	func pegar(onde: Vector2) -> Node2D:
+		while not livres.is_empty() and not is_instance_valid(livres.back()):
+			livres.pop_back()  # um queue_free() antigo liberou o nó já guardado
 		var no: Node2D = _criar() if livres.is_empty() else livres.pop_back()  # se criados subir em jogo, aumente o tamanho
 		no.position = onde
 		no.show()
@@ -186,6 +188,15 @@ func _initialize() -> void:
 		caixotes.devolver(corpo)
 		for i in 3:
 			await physics_frame
+
+	# O queue_free() com temporizador que ficou no script antigo dispara com a bala já guardada.
+	var furada := Piscina.new(bala, fase, 2)
+	var velha := furada.pegar(Vector2(3000, 0))
+	furada.devolver(velha)
+	await process_frame
+	velha.free()
+	var inteira: Node2D = furada.pegar(Vector2(3000, 0))
+	exigir(is_instance_valid(inteira), "um nó liberado enquanto estava guardado não sai da piscina", str(inteira))
 
 	print("µs por objeto, instanciar e liberar contra pegar e devolver: bala de 3 nós %.0f e %.1f; inimigo de 10 nós %.0f e %.1f" % [custo_bala[0], custo_bala[1], custo_inimigo[0], custo_inimigo[1]])
 	print("OK" if falhas.is_empty() else "FALHOU: " + "; ".join(falhas))

@@ -1,0 +1,38 @@
+// trecho: perseguicao
+using System;
+using UnityEngine;
+
+/// Câmera atrás de um veículo: a mola fica no ângulo e no recuo, e a posição sai deles. Ângulos em graus.
+[Serializable]
+public sealed class Perseguicao
+{
+    public float tempo = 0.25f;                      // s da mola
+    public float recuo = 6f, folga = 1.5f;           // m parado, e quanto a mais na velocidade máxima
+    public float altura = 2.2f;                      // m
+    public float olhar = 0.4f;                       // s à frente
+    public float velocidadeMaxima = 64f;             // m/s: 230 km/h
+    public float fovParado = 60f, fovNoMaximo = 78f; // graus na vertical, como em Camera.fieldOfView
+
+    public Vector3 Posicao { get; private set; }
+    public Vector3 Mira { get; private set; }
+    public float Recuo { get; private set; }
+    public float Fov { get; private set; }
+    float angulo, vAngulo, vRecuo;
+
+    /// Ao começar e ao teleportar: atrás do veículo, sem deslizar até lá.
+    public void Iniciar(float graus) { angulo = graus; Recuo = recuo; vAngulo = vRecuo = 0f; }
+
+    /// Uma vez por quadro. graus: o giro do veículo em Y. velocidade: nos eixos do mundo, em m/s.
+    public void Passo(Vector3 alvo, float graus, Vector3 velocidade, float dt)
+    {
+        velocidade.y = 0f; // salto e buraco não balançam a mira
+        float rapidez = Mathf.Clamp01(velocidade.magnitude / velocidadeMaxima);
+        // DeltaAngle vai pelo lado curto: sem ele, a câmera dá a volta quando o giro passa de 360 para 0.
+        angulo = Mathf.SmoothDamp(angulo, angulo + Mathf.DeltaAngle(angulo, graus), ref vAngulo, tempo, Mathf.Infinity, dt);
+        Recuo = Mathf.SmoothDamp(Recuo, recuo + folga * rapidez, ref vRecuo, tempo, Mathf.Infinity, dt);
+        Posicao = alvo + Quaternion.Euler(0f, angulo, 0f) * new Vector3(0f, altura, -Recuo);
+        Mira = alvo + velocidade * olhar;
+        Fov = Mathf.Lerp(fovParado, fovNoMaximo, Mathf.Pow(rapidez, 1.5f));
+    }
+}
+// fim: perseguicao

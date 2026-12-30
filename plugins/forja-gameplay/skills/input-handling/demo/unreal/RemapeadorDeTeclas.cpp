@@ -1,0 +1,58 @@
+// trecho: remapeador-corpo
+#include "RemapeadorDeTeclas.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputSubsystems.h"
+#include "TrocaDeTecla.h"
+#include "UserSettings/EnhancedInputUserSettings.h"
+
+UEnhancedInputUserSettings* URemapeadorDeTeclas::Ajustes() const
+{
+    const auto* Entradas = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
+    return Entradas ? Entradas->GetUserSettings() : nullptr; // nulo: falta Enable User Settings
+}
+
+FName URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova)
+{
+    UEnhancedInputUserSettings* A = Ajustes();
+    if (!A || !Nova.IsValid()) { return NAME_None; }
+    // A pausa não se remapeia: sem ela, o jogador fica sem menu.
+    TArray<FTeclaUsada> Mapa = {{FName(TEXT("Pausar")), EKeys::Escape.GetFName(), false, 0}, {FName(TEXT("Pausar")), EKeys::Gamepad_Special_Right.GetFName(), true, 1}};
+    for (const auto& Par : A->GetActiveKeyProfile()->GetPlayerMappingRows())
+    {
+        for (const FPlayerKeyMapping& M : Par.Value.Mappings)
+        {
+            Mapa.Add({Par.Key, M.GetCurrentKey().GetFName(), M.GetCurrentKey().IsGamepadKey(), static_cast<int32>(M.GetSlot())});
+        }
+    }
+    const FTrocaDeTecla Troca = FTrocaDeTecla::Decidir(Linha, Nova.GetFName(), Nova.IsGamepadKey(), Mapa);
+    if (!Troca.Conflito.IsNone()) { return Troca.Conflito; }
+
+    FMapPlayerKeyArgs Pedido;
+    Pedido.MappingName = Linha;
+    Pedido.Slot = static_cast<EPlayerMappableKeySlot>(Troca.Vaga);
+    Pedido.NewKey = Nova;
+    FGameplayTagContainer Falha;
+    A->MapPlayerKey(Pedido, Falha);
+    A->ApplySettings();
+    A->AsyncSaveSettings(); // sem isto, a troca some ao fechar o jogo
+    return NAME_None;
+}
+
+void URemapeadorDeTeclas::Restaurar()
+{
+    if (UEnhancedInputUserSettings* A = Ajustes()) { A->GetActiveKeyProfile()->ResetToDefault(); A->ApplySettings(); A->AsyncSaveSettings(); }
+}
+
+FKey URemapeadorDeTeclas::TeclaDe(FName Linha, bool bControle) const
+{
+    if (const UEnhancedInputUserSettings* A = Ajustes())
+    {
+        for (const auto& Par : A->GetActiveKeyProfile()->GetPlayerMappingRows())
+        {
+            if (Par.Key != Linha) { continue; }
+            for (const FPlayerKeyMapping& M : Par.Value.Mappings) { if (M.GetCurrentKey().IsGamepadKey() == bControle) { return M.GetCurrentKey(); } }
+        }
+    }
+    return FKey();
+}
+// fim: remapeador-corpo

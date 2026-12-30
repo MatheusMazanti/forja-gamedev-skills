@@ -24,7 +24,6 @@ Copie [assets/unity.yml](../assets/unity.yml) para `.github/workflows/`. Ele tem
 | `UNITY_EMAIL` | sim | sim |
 | `UNITY_PASSWORD` | sim | sim |
 | `UNITY_SERIAL` | não | sim |
-| `UNITY_LICENSE` | só se a conta sozinha falhar | não |
 
 Quem tem a conta cria cada um no terminal, dentro do repositório. O comando pergunta o valor e não mostra:
 
@@ -33,12 +32,12 @@ gh secret set UNITY_EMAIL
 gh secret set UNITY_PASSWORD
 ```
 
-Sobre o `UNITY_LICENSE`: a [página de ativação](https://github.com/game-ci/documentation/blob/main/docs/03-github/02-activation.mdx) do GameCI ainda ensina a colar o arquivo `Unity_lic.ulf` da sua máquina. Já o [código que as ações usam hoje](https://github.com/game-ci/cli/blob/main/dist/platforms/ubuntu/steps/activate.sh) pega a vaga Personal direto com e-mail e senha, e explica que o `.ulf` é preso à máquina que o pediu. Comece sem ele. Os dois foram lidos em 30/12/2026.
+Não crie o `UNITY_LICENSE`. A [página de ativação](https://github.com/game-ci/documentation/blob/main/docs/03-github/02-activation.mdx) do GameCI ainda ensina a colar nele o arquivo `Unity_lic.ulf` da sua máquina. O [código que as ações usam hoje](https://github.com/game-ci/cli/blob/main/dist/platforms/ubuntu/steps/activate.sh) explica que o `.ulf` só vale na máquina que o pediu: no executor do GitHub ele falha, e a ação volta para o e-mail e a senha. Se a ativação falha, confira a senha e as vagas em [id.unity.com](https://id.unity.com/). Os dois foram lidos em 30/12/2026.
 
 - **Use uma conta só para o CI.** A senha passa por ações de terceiros. Para apertar mais, troque `@v4` e `@v6` pelo SHA do commit.
 - **Senha só com letras e números:** o GameCI registra falha com caractere especial.
 - **Entra na Unity pelo Google?** Crie uma senha no site da Unity e use o mesmo e-mail.
-- **Um editor por vez.** Cada ativação e cada devolução é um login, e a Unity aceita [cerca de 10 por minuto](https://github.com/game-ci/cli/blob/main/dist/platforms/ubuntu/steps/licensing_method.sh) por conta, segundo o GameCI. Por isso o `max-parallel: 1`.
+- **Um editor por vez.** Cada ativação e cada devolução é um login, e a Unity aceita [cerca de 10 por minuto](https://github.com/game-ci/cli/blob/main/dist/platforms/ubuntu/steps/licensing_method.sh) por conta, segundo o GameCI. Por isso `testes` e `build` dividem o grupo `unity-licenca`, que vale para todos os ramos. O [`queue: max`](https://github.com/github/docs/blob/main/data/reusables/actions/actions-group-concurrency.md) põe até 100 trabalhos na fila. Sem ele, o terceiro ramo a chegar cancela o segundo. O `actionlint` 1.7.12 ainda não conhece essa chave e reclama à toa.
 - **"No available seats":** uma execução interrompida ficou com a vaga. Libere em [id.unity.com](https://id.unity.com/).
 - **Confira os termos.** A [Unity](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/command-line-arguments/editor) avisa que o uso em batch mode segue os termos do editor, e só documenta a ativação por linha de comando para os planos pagos.
 
@@ -75,7 +74,7 @@ Pela conta, US$ 12 dão 2.000 minutos de Linux ou 1.200 de Windows. Cada trabalh
 
 **Quanto demora:** não achei número oficial, e depende do projeto. Meça a primeira execução, sem cache, e a segunda. Se a segunda não cair, o cache não está sendo lido.
 
-Para gastar menos: teste em todo envio e build só no `main`, que é o que o workflow já faz.
+Para gastar menos: teste em todo envio, de qualquer ramo, e build só no `main`, que é o que o workflow já faz.
 
 ## Rota 2: Unity CLI
 

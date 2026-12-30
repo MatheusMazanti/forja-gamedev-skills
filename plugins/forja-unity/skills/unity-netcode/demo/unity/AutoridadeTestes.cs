@@ -64,6 +64,55 @@ public class AutoridadeTestes
         Assert.That(c.Atual.posicao.x, Is.EqualTo(s.Estado.posicao.x).Within(0.001f), "o cliente acelerado seguiu andando sozinho na tela dele");
     }
 
+    // Solta o jogador a 10 m do chão e devolve a altura depois de 1,7 s: os 0,9 s da queda, a folga de 0,6 s e 0,2 s de sobra.
+    static float Altura(Func<int, int> comandosAteOPasso)
+    {
+        var s = new Autoridade(new Estado { posicao = new Vector3(0f, 10f, 0f) }, 0);
+        for (int q = 1; q <= 85; q++) { int n = comandosAteOPasso(q); s.Receber(n, Frente(Math.Min(n, 25)), q * 0.02, Mundo); s.Passar(Mundo); }
+        return s.Estado.posicao.y;
+    }
+
+    [Test]
+    public void QuemParaDeMandarNaoFlutua()
+    {
+        Assert.That(Altura(q => Math.Min(q, 5)), Is.EqualTo(0f), "quem parou de mandar comandos ficou no ar");
+        Assert.That(Altura(q => 1 + q / 25), Is.EqualTo(0f), "um comando a cada 0,5 s virou queda em câmera lenta");
+    }
+
+    [Test]
+    public void SilencioNoChaoNaoMudaNada()
+    {
+        var s = new Autoridade(default, 0);
+        for (int n = 1; n <= 20; n++) s.Receber(n, Frente(n), n * 0.02, Mundo);
+        Estado antes = s.Estado;
+        for (int q = 0; q < 500; q++) s.Passar(Mundo);
+        Assert.That(s.Estado.posicao, Is.EqualTo(antes.posicao), "o servidor andou sozinho com um jogador no chão");
+        Assert.That(s.Estado.velocidade, Is.EqualTo(antes.velocidade), "a volta da rede daria um puxão");
+    }
+
+    [Test]
+    public void SilencioNaoSoltaQuemEstaPreso()
+    {
+        var s = new Autoridade(new Estado { posicao = new Vector3(0f, 1f, 0f), parado = true }, 0);
+        for (int q = 0; q < 100; q++) s.Passar(Mundo);
+        s.Receber(25, Frente(25), 2, Mundo);
+        Assert.That(s.Estado.posicao.x, Is.EqualTo(0f), "o morto se soltou parando de mandar comandos");
+    }
+
+    [Test]
+    public void SilencioNoChaoNaoGastaAFolgaDoProximoPulo()
+    {
+        foreach (int calado in new[] { 28, 100 }) // 0,56 s e 2 s sem rede, no chão
+        {
+            var s = new Autoridade(default, 0); int n = 0;
+            for (int q = 0; q < calado; q++) s.Passar(Mundo);
+            for (int q = 0; q < 10; q++) { n++; s.Receber(n, Frente(1), 5 + n * 0.02, Mundo); s.Passar(Mundo); }
+            s.Impor(new Estado { posicao = new Vector3(0f, 10f, 0f) });
+            for (int q = 0; q < 5; q++) s.Passar(Mundo); // 0,1 s de atraso comum, agora no ar
+            Assert.That(s.Estado.posicao.y, Is.EqualTo(10f), "um atraso comum derrubou quem tinha ficado calado no chão");
+        }
+    }
+
     [Test]
     public void PacoteEstragadoNaoFazNada()
     {

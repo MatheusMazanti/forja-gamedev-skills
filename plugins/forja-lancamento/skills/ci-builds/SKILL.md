@@ -15,7 +15,7 @@ Build manual é o que atrasa o lançamento na véspera. Automatizado, o jogo pro
 - Existe um repositório e um jogo que abre.
 - Mais de uma pessoa, ou agente, mexe no código.
 
-**Não é esta skill:** escrever os testes (`automated-playtest`); enviar para a loja (`steam-release`, `web-publish`).
+**Não é esta skill:** escrever os testes (`automated-playtest`); enviar para a loja (`steam-release`, `mobile-release`, `web-publish`).
 
 ## Peça assim
 
@@ -45,6 +45,7 @@ python3 <skill>/scripts/validar_glb.py assets/**/*.glb       # asset-pipeline-3d
 python3 <skill>/scripts/creditos.py assets --registro assets.csv # asset-licensing
 python3 <skill>/scripts/comparar.py referencia atual         # visual-regression
 python3 <skill>/scripts/conferir_build.py dist               # web-publish
+python3 <skill>/scripts/conferir_pacote.py build/jogo.aab    # mobile-release
 node <skill>/scripts/bot.mjs ./src/sim/jogo.mjs              # automated-playtest
 ```
 

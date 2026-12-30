@@ -3,7 +3,7 @@ name: character-controller
 description: Cria movimento de personagem com resposta boa, com pulo definido por altura e tempo, tolerância de borda, memória do botão e pulo variável, em um controlador 2D testado. Use quando o pulo flutua, o personagem escorrega, "cai antes de pular", gruda na parede, ou quando pedirem "movimento", "plataforma", "coyote time" ou "controle do personagem".
 metadata:
   forja-origem: complementar
-  forja-verificacao: godot, script, unity
+  forja-verificacao: godot, script, unity, unreal
 ---
 
 # Character controller
@@ -42,7 +42,7 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 | Godot | [references/godot.md](references/godot.md) | executado, em 2D |
 | Navegador (Canvas, Phaser, three.js de lado) | [references/web.md](references/web.md) | executado, em 2D |
 | Unity, 2D e 3D | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
-| Unreal | [references/unreal.md](references/unreal.md) | não executado aqui |
+| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 
 Em qualquer uma, a conta é a mesma, e o passo que mais falta é o 3:
 
@@ -66,7 +66,7 @@ Pontos de partida: ajuste jogando.
 
 ## Verifique
 
-- Meça o pulo no seu jogo: guarde `position.y` ao sair do chão e o menor valor até pousar. A diferença bate com a altura pedida, com 2% de margem, a 30, 60 e 240 Hz de física.
+- Meça o pulo no seu jogo: guarde a altura ao sair do chão e o ponto mais alto até pousar. A diferença bate com a altura pedida, com 2% de margem, a 30, 60 e 240 Hz de física.
 - Dê a alguém que nunca jogou e observe quantas vezes ele reclama do botão.
 - Ande rente a paredes, quinas e rampas por 2 minutos: não prende nem treme.
 
@@ -82,4 +82,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`input-handling` entrega a intenção. `level-design` usa as distâncias. `camera-systems` acompanha. `game-feel` dá peso ao pouso.
+`input-handling` entrega a intenção. `level-design` usa as distâncias. `camera-systems` acompanha. `game-feel` dá peso ao pouso. `physics-fundamentals` traz as camadas, a plataforma que leva o personagem e o código para empurrar caixas.

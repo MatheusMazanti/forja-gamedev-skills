@@ -27,6 +27,13 @@ public static class Peso
         _ => "Outros",
     };
 
+    /// Por que o último build não serve de medida, ou null se serve. Gravar um relatório vazio faria tudo "sumir" na próxima comparação.
+    public static string Recusa(string tipo, bool deuCerto, int pecas) =>
+        tipo != "Player" ? $"o último build foi de {tipo}, e não do Player: faça o do Player de novo"
+        : !deuCerto ? "o último build do Player falhou ou foi cancelado"
+        : pecas == 0 ? "o último build aproveitou o conteúdo do anterior e não o lista: faça um Clean build"
+        : null;
+
     /// O que mudou de um build para o outro, maior mudança primeiro. Negativo é o que emagreceu.
     public static List<(string nome, long mudou)> Comparar(IEnumerable<(string nome, long bytes)> antes, IEnumerable<(string nome, long bytes)> depois) =>
         Somar(antes.Select(a => (a.nome, -a.bytes)).Concat(depois)).Where(p => p.bytes != 0).OrderByDescending(p => Math.Abs(p.bytes)).ToList();

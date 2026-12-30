@@ -1,6 +1,6 @@
 # Character animation no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd`: passada no plano, pés presos em rampas de 25°, resposta e tranco do ataque, e um som por passo na mistura de dois clipes.
+**Prova:** executado no Godot 4.8, em `demo/teste.gd`: passada no plano, pés presos em rampas de 25°, pés em plataforma que se move, resposta e tranco do ataque, e um som por passo na mistura de dois clipes.
 
 ## Estados, passada e pés (testado em `demo/teste.gd`)
 

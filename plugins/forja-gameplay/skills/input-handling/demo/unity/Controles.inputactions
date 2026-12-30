@@ -1,0 +1,48 @@
+{
+    "name": "Controles",
+    "maps": [
+        {
+            "name": "Jogo",
+            "id": "ed5fa5cb-3c37-5eec-b5ff-e47053031295",
+            "actions": [
+                {"name": "Mover", "type": "Value", "id": "b4fd02cf-5b1b-5c10-a0d9-7a497e6b2205", "expectedControlType": "Vector2", "processors": "", "interactions": "", "initialStateCheck": true},
+                {"name": "Olhar", "type": "Value", "id": "9d1d9bd7-65e1-5397-8d54-eb368585a93b", "expectedControlType": "Vector2", "processors": "", "interactions": "", "initialStateCheck": true},
+                {"name": "Pular", "type": "Button", "id": "a4b18105-caff-5f64-aad3-151b81bbb6a9", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false},
+                {"name": "Atacar", "type": "Button", "id": "c9a95036-5956-5814-8ee6-0635c15f0efb", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false},
+                {"name": "Pausar", "type": "Button", "id": "26c7cf35-17bb-5f74-9767-1973b98ad205", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false}
+            ],
+            "bindings": [
+                {"name": "WASD", "id": "ec8104ad-1eab-5d80-86d1-0a6ccb93ea42", "path": "2DVector", "interactions": "", "processors": "", "groups": "Teclado", "action": "Mover", "isComposite": true, "isPartOfComposite": false},
+                {"name": "up", "id": "e8c7d99c-f45d-5670-9eae-086f58c36a73", "path": "<Keyboard>/w", "interactions": "", "processors": "", "groups": "Teclado", "action": "Mover", "isComposite": false, "isPartOfComposite": true},
+                {"name": "down", "id": "c7316cb7-d0a0-59e5-acf2-d04a80acd706", "path": "<Keyboard>/s", "interactions": "", "processors": "", "groups": "Teclado", "action": "Mover", "isComposite": false, "isPartOfComposite": true},
+                {"name": "left", "id": "af320c88-10fc-5b46-b5ec-aa7aed8949a7", "path": "<Keyboard>/a", "interactions": "", "processors": "", "groups": "Teclado", "action": "Mover", "isComposite": false, "isPartOfComposite": true},
+                {"name": "right", "id": "d6cbb8bf-9d44-543a-b4a2-55fb9e68c46f", "path": "<Keyboard>/d", "interactions": "", "processors": "", "groups": "Teclado", "action": "Mover", "isComposite": false, "isPartOfComposite": true},
+                {"name": "", "id": "edcbf860-2743-5c91-a4f1-f366fa1d0200", "path": "<Gamepad>/leftStick", "interactions": "", "processors": "", "groups": "Controle", "action": "Mover", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "a975af9b-8ce2-56ab-b6ff-e7f03426eea9", "path": "<Mouse>/delta", "interactions": "", "processors": "", "groups": "Teclado", "action": "Olhar", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "570503b7-44df-55e1-a9b1-040af37d6f46", "path": "<Gamepad>/rightStick", "interactions": "", "processors": "", "groups": "Controle", "action": "Olhar", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "a0f5cf2d-105a-5cec-ae98-c899b4cc4e01", "path": "<Keyboard>/space", "interactions": "", "processors": "", "groups": "Teclado", "action": "Pular", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "fb33560a-ff56-5acd-9d77-7090b0be94b6", "path": "<Gamepad>/buttonSouth", "interactions": "", "processors": "", "groups": "Controle", "action": "Pular", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "2e23bb33-be51-5270-98b4-ffadd9ff7750", "path": "<Mouse>/leftButton", "interactions": "", "processors": "", "groups": "Teclado", "action": "Atacar", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "3e93f209-f519-5c6e-8e9c-087543c82a2e", "path": "<Gamepad>/buttonWest", "interactions": "", "processors": "", "groups": "Controle", "action": "Atacar", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "58ee7963-dc6b-5d73-b517-ad8a89990700", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "Teclado", "action": "Pausar", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "cfad1274-892d-5b65-99ad-d01ca2d12d0f", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Controle", "action": "Pausar", "isComposite": false, "isPartOfComposite": false}
+            ]
+        },
+        {
+            "name": "Menu",
+            "id": "7f2638c9-7e89-5fe1-bcdf-fa77ec3a5355",
+            "actions": [
+                {"name": "Voltar", "type": "Button", "id": "6d0652c9-9088-56cb-91b3-a036a1773a63", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false}
+            ],
+            "bindings": [
+                {"name": "", "id": "a20978a5-bcb4-59eb-8d19-b9904836c400", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "Teclado", "action": "Voltar", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "ae6cebbc-4c41-548a-86dc-55557e7ad56e", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Controle", "action": "Voltar", "isComposite": false, "isPartOfComposite": false},
+                {"name": "", "id": "5bb7be5d-01d1-5ebe-b4fc-a2735d8efa9d", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Controle", "action": "Voltar", "isComposite": false, "isPartOfComposite": false}
+            ]
+        }
+    ],
+    "controlSchemes": [
+        {"name": "Teclado", "bindingGroup": "Teclado", "devices": [{"devicePath": "<Keyboard>", "isOptional": false, "isOR": false}, {"devicePath": "<Mouse>", "isOptional": true, "isOR": false}]},
+        {"name": "Controle", "bindingGroup": "Controle", "devices": [{"devicePath": "<Gamepad>", "isOptional": false, "isOR": false}]}
+    ]
+}

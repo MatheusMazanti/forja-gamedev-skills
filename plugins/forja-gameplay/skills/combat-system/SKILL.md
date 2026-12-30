@@ -14,7 +14,7 @@ Combate é uma conversa com turnos muito curtos: alguém se expõe, o outro resp
 
 - Corpo a corpo, tiro ou turnos: qualquer troca de dano.
 
-**Não é esta skill:** o comportamento do inimigo (`enemy-ai`); o peso do impacto (`game-feel`); a curva ao longo do jogo (`difficulty-balance`).
+**Não é esta skill:** o comportamento do inimigo (`enemy-ai`); o peso do impacto (`game-feel`); a curva ao longo do jogo (`difficulty-balance`); o motor de turnos, com reação e prévia (`turn-based-systems`).
 
 ## Peça assim
 
@@ -81,7 +81,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Armadilhas
 
-- **Projétil rápido atravessa o alvo** entre dois quadros. Use raio do ponto anterior ao atual.
+- **Projétil rápido atravessa o alvo** entre dois quadros. Use raio do ponto anterior ao atual. A conta e a varredura prontas estão em `physics-fundamentals`.
 - **Dano em `OnTriggerStay`** aplica em todo quadro.
 - **Atordoamento acumulado:** reduza a cada repetição, até a imunidade breve.
 - **Crítico aleatório que decide a luta.** Prefira crítico por habilidade, como costas ou tempo exato.

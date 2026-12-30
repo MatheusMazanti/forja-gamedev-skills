@@ -39,15 +39,21 @@ public static class CamadasDoJogo
 }
 ```
 
-A matriz da Unity é uma só para os dois lados, em *Project Settings → Physics → Layer Collision Matrix*. Para ela nunca discordar da tabela, aplique por código no começo do jogo. Este bloco não passou pelo compilador daqui; o nome foi conferido em [Physics.IgnoreLayerCollision](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/ignorelayercollision), aberta em 30/12/2026:
+A matriz da Unity é uma só para os dois lados, em *Project Settings → Physics → Layer Collision Matrix*. Para ela nunca discordar da tabela, aplique por código no começo do jogo ([página da função](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/ignorelayercollision), aberta em 30/12/2026):
 
-```csharp
-[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-static void Aplicar()
+```csharp demo/unity/AplicarCamadas.cs#aplicar
+using UnityEngine;
+
+/// Copia a tabela de CamadasDoJogo para a matriz da Unity antes da primeira cena.
+public static class AplicarCamadas
 {
-    for (int a = CamadasDoJogo.Primeira; a <= CamadasDoJogo.Ultima; a++)
-        for (int b = a; b <= CamadasDoJogo.Ultima; b++)
-            Physics.IgnoreLayerCollision(a, b, !CamadasDoJogo.Batem(a, b));
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Aplicar()
+    {
+        for (int a = CamadasDoJogo.Primeira; a <= CamadasDoJogo.Ultima; a++)
+            for (int b = a; b <= CamadasDoJogo.Ultima; b++)
+                Physics.IgnoreLayerCollision(a, b, !CamadasDoJogo.Batem(a, b));
+    }
 }
 ```
 

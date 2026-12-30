@@ -3,7 +3,7 @@ name: camera-systems
 description: Cria câmera que acompanha sem tremer nem enjoar, com zona morta, antecipação, amortecimento que não depende do FPS, colisão e FOV por velocidade. Use quando a câmera treme, atrasa, atravessa parede, dá enjoo, não mostra o que vem, ou quando pedirem "câmera", "follow", "terceira pessoa", "screen shake" ou "split screen".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script
+  forja-verificacao: script, unity, unreal
 ---
 
 # Camera systems
@@ -34,56 +34,27 @@ A câmera decide o que o jogador sabe. Quando está boa, ninguém nota. O defeit
 
 ## Código
 
-[scripts/camera.mjs](scripts/camera.mjs) traz `seguir` (a mola), `zonaMorta`, `antecipar`, `fovPorVelocidade` e duas câmeras prontas: leve o arquivo inteiro. A pé, um eixo por vez, com `cam = { x, mola: { v: 0 } }`:
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Navegador (three.js, Canvas) | [references/web.md](references/web.md), com [scripts/camera.mjs](scripts/camera.mjs) | executado |
+| Unity, com e sem Cinemachine | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+| Unreal, com Spring Arm ou câmera por código | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
+| Godot | sem arquivo próprio: veja o fim desta seção | a conta, executada; a ligação com a engine, não executada aqui |
 
-```js scripts/camera.mjs#a-pe
-export function acompanhar(cam, jogador, dt, tempo = 0.2) {
-  const alvo = zonaMorta(cam.x, jogador.x + antecipar(jogador.vx), 0.8);
-  cam.x = seguir(cam.x, alvo, cam.mola, tempo, dt); // a velocidade da mola fica guardada em cam.mola.v
-}
+Em qualquer uma, a conta é a mesma:
+
+```text
+mola:     w = 2 ÷ tempo;  x = w × dt;  cai = 1 ÷ (1 + x + 0,48x² + 0,235x³);  falta = atual − alvo
+          anda = (v + w × falta) × dt;  v = (v − w × anda) × cai;  atual = alvo + (falta + anda) × cai
+veículo:  mola no ângulo, pelo lado curto, e no recuo;  posição = alvo − frente(ângulo) × recuo;  mira = alvo + velocidade × 0,4 s
+FOV:      mínimo + (máximo − mínimo) × (velocidade ÷ máxima)^1,5
 ```
 
-Atrás de um veículo, crie com `novaPerseguicao(alvo)` e chame `perseguir` a cada quadro. O `alvo` é `{ x, z, ang, vx, vz }`:
+Medido: 0,3 s depois de o alvo pular 10 m, a mola de 0,25 s está em 6,91 tanto a 30 quanto a 240 FPS. O `lerp` por quadro dá 6,13 e 9,99.
 
-- posição e ângulo já interpolados, em radianos, com a frente do veículo em (cos `ang`, sen `ang`);
-- `vx` e `vz` nos eixos **do mundo**. O carro de `vehicle-handling` guarda a velocidade nos eixos dele mesmo, então passe `noMundo(carro)`, de `carro.mjs`. Em outro carro, com a velocidade para a `frente` e para o `lado`: `vx = cos(ang) * frente - sen(ang) * lado` e `vz = sen(ang) * frente + cos(ang) * lado`.
+### Godot (não executado aqui; confirme na sua versão)
 
-Trocar os eixos não dá erro nenhum, só aponta a câmera para o lado errado. Medido com aquele carro, em 15 s de curva saindo de parado, com meio volante e 40% do gás: a mira cai a até 0,8 m de onde ele está 0,4 s depois; sem a conversão, a até 13 m.
-
-```js scripts/camera.mjs#perseguir
-export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5, altura = 2.2, olhar = 0.4, vmax = 64 } = {}) {
-  const falta = Math.atan2(Math.sin(alvo.ang - cam.ang), Math.cos(alvo.ang - cam.ang)); // pelo lado curto, senão ela dá a volta ao cruzar 180°
-  cam.ang = seguir(cam.ang, cam.ang + falta, cam.molaAng, tempo, dt);
-  const rapidez = Math.min(1, Math.hypot(alvo.vx, alvo.vz) / vmax);
-  cam.recuo = seguir(cam.recuo, recuo + folga * rapidez, cam.molaRecuo, tempo, dt); // recua um pouco com a velocidade, até a folga
-  cam.x = alvo.x - Math.cos(cam.ang) * cam.recuo;
-  cam.y = (alvo.y ?? 0) + altura;
-  cam.z = alvo.z - Math.sin(cam.ang) * cam.recuo;
-  cam.mira = { x: alvo.x + alvo.vx * olhar, z: alvo.z + alvo.vz * olhar }; // para onde apontar
-}
-export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.z, ang: alvo.ang, recuo, molaAng: { v: 0 }, molaRecuo: { v: 0 } });
-```
-
-A posição sai do ângulo e do recuo, então a câmera não perde o carro: no teste, a distância fica entre 6 e 7,5 m de 0 a 230 km/h, com curva e freada, a 30, 60 e 240 FPS. A mola na posição do mundo ficaria 15,5 m mais longe. Em curva de 0,8 rad/s, a câmera abre 11° para o lado, e é isso que mostra o carro virando. Em uma batida a 230 km/h, a mola do recuo traz a câmera de volta a no máximo 7 cm por quadro, a 60 FPS; sem ela, seria um pulo de 1,5 m.
-
-No three.js, logo depois de `perseguir`:
-
-```js scripts/camera.mjs#enquadrar
-export function enquadrar(camera, cam, alvo) {
-  camera.position.set(cam.x, cam.y, cam.z);
-  camera.lookAt(cam.mira.x, alvo.y ?? 0, cam.mira.z); // na altura do carro
-  camera.fov = fovPorVelocidade(Math.hypot(alvo.vx, alvo.vz), 64); // em m/s: 60° parado, 78° a 64 m/s (230 km/h)
-  camera.updateProjectionMatrix(); // sem isto, o FOV novo não aparece
-}
-```
-
-Medido: depois de 0,3 s, a mola está em 6,91 tanto a 30 quanto a 240 FPS. O `lerp` por quadro dá 6,13 e 9,99.
-
-Nas engines (não executado aqui; confirme na sua versão):
-
-- **Godot:** `SpringArm3D` cuida da colisão; em 2D, `Camera2D` com `position_smoothing_enabled` e margens de arrasto.
-- **Unity:** Cinemachine 3 (`CinemachineCamera`), com *Damping* e *Deoccluder*.
-- **Unreal:** *Spring Arm* com *Camera Lag*. Ele atrasa a posição no mundo: em veículo, limite com *Camera Lag Max Distance*.
+`SpringArm3D` cuida da colisão; em 2D, `Camera2D` com `position_smoothing_enabled` e margens de arrasto. A conta é a de [scripts/camera.mjs](scripts/camera.mjs): porte `seguir`, `acompanhar` e `perseguir`.
 
 ## Valores de partida
 
@@ -105,11 +76,12 @@ Pontos de partida: ajuste jogando.
 - Teste com a pessoa mais sensível a enjoo que você conhece.
 - `node scripts/camera.mjs --teste` confere, com os números que vêm no arquivo, a distância, a mira, a volta pelo lado curto ao cruzar 180° e a resposta igual a 30 e 240 FPS.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs camera-systems`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs camera-systems`, `node bancada/csharp.mjs camera-systems` e `node bancada/cpp.mjs camera-systems`.
 
 ## Armadilhas
 
 - **Tremor constante ao seguir corpo físico:** atualização em ritmo diferente. Ligue interpolação (`fixed-timestep`).
+- **Tremor só na mira, com o alvo já interpolado:** a velocidade da física também muda em degraus. Com física a 50 por segundo e tela a 144, a mira de 0,4 s à frente dá trancos de 5 px (1080 linhas) em curva a 20 m/s. Interpole a velocidade como você interpola a posição.
 - **Seguir cada pulo na vertical** cansa. Espere o pouso.
 - **Câmera de cima sem marcação de altura:** ponha sombra redonda embaixo do personagem.
 - **Balanço de cabeça obrigatório** em primeira pessoa. Sempre com opção de desligar.

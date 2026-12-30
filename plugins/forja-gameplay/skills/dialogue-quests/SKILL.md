@@ -120,7 +120,7 @@ node scripts/missoes.mjs missoes.json oficina.json --textos > tudo.csv  # o CSV 
 
 No fim ele lista os contadores que o jogo precisa registrar, os eventos que precisa atender e as missões que nenhuma conversa aceita ou entrega. Procure cada um no código: `matou:lobos` lá e `matou:lobo` aqui é uma missão que nunca anda, sem erro nenhum.
 
-O `dialogo.py` da `narrative-design` continua útil para fala longa e escolha falsa. Ele só conhece marcas: passe as condições novas inteiras em `--marcas`.
+O `dialogo.py` da `narrative-design` continua útil para fala longa e escolha falsa. Ele entende as condições novas; passe em `--marcas` o que vem de outra conversa.
 
 ## Verifique
 

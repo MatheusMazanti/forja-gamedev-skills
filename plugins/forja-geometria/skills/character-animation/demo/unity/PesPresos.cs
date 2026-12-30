@@ -20,10 +20,11 @@ public sealed class PesPresos
     public Vector3 Desvio(int i) => pes[i].desvio;
 
     /// clipe: tornozelo que a animação pede. chao: ponto embaixo do pé. origemY: altura da origem do personagem.
-    /// tornozelo: altura dele com a sola no chão. Devolve onde o tornozelo deve ficar.
-    public Vector3 Passo(int i, Vector3 clipe, Vector3 chao, float origemY, float tornozelo, bool noChao, float dt)
+    /// tornozelo: altura dele com a sola no chão. levou: quanto o piso andou desde o último quadro. Devolve onde o tornozelo deve ficar.
+    public Vector3 Passo(int i, Vector3 clipe, Vector3 chao, float origemY, float tornozelo, bool noChao, float dt, Vector3 levou = default)
     {
         ref Pe p = ref pes[i];
+        p.ponto += levou; // plataforma que se move leva o pé preso junto
         float altura = clipe.y - origemY - tornozelo; // da sola, no clipe
         bool apoiado = noChao && altura <= folga;
         chao.y = Mathf.Clamp(chao.y, origemY - correcaoMaxima, origemY + correcaoMaxima); // na beira de um buraco, a perna não estica até o fundo

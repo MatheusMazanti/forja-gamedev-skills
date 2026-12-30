@@ -69,6 +69,8 @@ namespace UnityEngine
     public static class Physics
     {
         public const int DefaultRaycastLayers = -5, AllLayers = -1;
+        public static void SyncTransforms() => throw So.Assinatura;
+        public static void IgnoreLayerCollision(int layer1, int layer2, bool ignore = true) => throw So.Assinatura;
         public static Vector3 gravity { get => throw So.Assinatura; set => throw So.Assinatura; }
         public static SimulationMode simulationMode { get => throw So.Assinatura; set => throw So.Assinatura; }
         public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hitInfo, float maxDistance = Mathf.Infinity, int layerMask = DefaultRaycastLayers, QueryTriggerInteraction queryTriggerInteraction = QueryTriggerInteraction.UseGlobal) => throw So.Assinatura;
@@ -115,6 +117,7 @@ namespace UnityEngine
         public void MovePosition(Vector2 position) => throw So.Assinatura;
         public bool IsTouching(ContactFilter2D contactFilter) => throw So.Assinatura;
         public int GetContacts(ContactPoint2D[] contacts) => throw So.Assinatura;
+        public int GetContacts(ContactFilter2D contactFilter, ContactPoint2D[] contacts) => throw So.Assinatura;
         [Obsolete("Renomeado na Unity 6: use linearVelocity.")] public Vector2 velocity { get => throw So.Assinatura; set => throw So.Assinatura; }
         [Obsolete("Renomeado na Unity 6: use linearDamping.")] public float drag { get => throw So.Assinatura; set => throw So.Assinatura; }
         [Obsolete("Use bodyType.")] public bool isKinematic { get => throw So.Assinatura; set => throw So.Assinatura; }

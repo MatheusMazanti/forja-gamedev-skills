@@ -15,7 +15,7 @@ O jogador perdoa mochila feia, e não perdoa espada que sumiu. Quase todo item p
 - Vai guardar, empilhar, dividir, vestir, usar, fabricar, comprar ou sortear itens.
 - Itens duplicam, somem, ou voltam trocados quando o save é carregado.
 
-**Não é esta skill:** desenhar a mochila, arrastar e navegar com controle (`game-ui`); preço e ritmo de ganho (`economy-progression`); quanto dano a arma dá e com que chance ela cai (`difficulty-balance`); gravar o arquivo sem corromper (`save-system`).
+**Não é esta skill:** desenhar a mochila em grade e levar o item de uma casa a outra com controle, dedo ou mouse (`game-ui`); preço e ritmo de ganho (`economy-progression`); quanto dano a arma dá e com que chance ela cai (`difficulty-balance`); gravar o arquivo sem corromper (`save-system`).
 
 ## Peça assim
 
@@ -106,4 +106,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`game-ui` desenha e arrasta. `save-system` grava o que `salvar()` devolve. `economy-progression` dá os preços e `difficulty-balance`, a força. `dialogue-quests` cobra e paga missões com a mesma transação. `multiplayer-netcode` e `unity-netcode` levam o pedido até o servidor.
+`game-ui` desenha a grade e leva o item de uma casa a outra. `save-system` grava o que `salvar()` devolve. `economy-progression` dá os preços e `difficulty-balance`, a força. `dialogue-quests` cobra e paga missões com a mesma transação. `multiplayer-netcode` e `unity-netcode` levam o pedido até o servidor.

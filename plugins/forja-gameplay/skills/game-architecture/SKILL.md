@@ -15,7 +15,7 @@ A decisão que mais paga em projeto com IA é uma só: as regras do jogo não sa
 - Começo do projeto, ou quando cada mudança quebra algo longe dali.
 - O agente não consegue testar nada sem abrir a engine.
 
-**Não é esta skill:** só o laço de tempo (`fixed-timestep`); desempenho (`performance-triage`); jam de 48 h (um arquivo bagunçado que funciona está ótimo).
+**Não é esta skill:** só o laço de tempo (`fixed-timestep`); desempenho (`performance-triage`); jam de 48 h (um arquivo bagunçado que funciona está ótimo); jogo por turnos, tático ou de cartas (`turn-based-systems`).
 
 ## Peça assim
 

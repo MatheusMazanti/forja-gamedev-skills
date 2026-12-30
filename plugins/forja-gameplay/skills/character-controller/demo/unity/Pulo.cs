@@ -24,8 +24,9 @@ public sealed class Pulo
     public float Passo(bool noChao, bool segurando, float dt)
     {
         float gSobe = 2f * altura / (ateTopo * ateTopo), gDesce = 2f * altura / (queda * queda);
+        noChao &= Velocidade <= 0f;     // subindo, o "no chão" é do passo anterior: em 2D, a Unity ainda responde que sim logo depois do pulo
         tBorda = noChao ? borda : tBorda - dt;
-        if (noChao && Velocidade <= 0f) { Velocidade = 0f; Pulando = false; }
+        if (noChao) { Velocidade = 0f; Pulando = false; }
         if (tBotao > 0f && tBorda > 0f)
         {
             Velocidade = gSobe * ateTopo;

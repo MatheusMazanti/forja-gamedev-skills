@@ -3,7 +3,7 @@ name: save-system
 description: Salva o progresso sem corromper, com gravação atômica, cópia de segurança, versão e migração entre atualizações, em código de Godot testado. Use quando o jogador perde o save, uma atualização quebra jogos antigos, o arquivo corrompe, ou quando pedirem "salvar jogo", "autosave", "cloud save" ou "localStorage".
 metadata:
   forja-origem: complementar
-  forja-verificacao: godot
+  forja-verificacao: godot, unity, unreal
 ---
 
 # Save system
@@ -15,11 +15,11 @@ Perder o save é o único defeito que o jogador não perdoa. Os culpados são se
 - Antes do primeiro teste com pessoas de fora.
 - Toda vez que mudar o que é salvo.
 
-**Não é esta skill:** ajustes de vídeo e teclas (arquivo separado, mesmo cuidado); decidir o que persiste entre partidas (`economy-progression`).
+**Não é esta skill:** opções de som e vídeo (`game-ui`) e teclas (`input-handling`), em arquivo separado; decidir o que persiste entre partidas (`economy-progression`).
 
 ## Peça assim
 
-> Implemente save em **[Godot 4.8]** com base em `demo/salvar.gd`: versão, soma de verificação, gravação em arquivo temporário com troca, cópia do último bom e migração em degraus. Salve **[fases, moedas, itens]**, por identificador e nunca por posição em lista. Autosave ao terminar fase. Ao abrir, trate separado: não existe, corrompido e de versão mais nova; nunca grave por cima de um save de versão mais nova, nem na cópia. Teste: arquivo cortado no meio, versão antiga, e dois autosaves seguidos sobre um save do futuro.
+> Implemente save em **[Godot 4.8, Unity 6 ou Unreal 5.9]** com base no código da referência dessa engine: versão, soma de verificação, gravação em arquivo temporário com troca, cópia do último bom e migração em degraus. Salve **[fases, moedas, itens]**, por identificador e nunca por posição em lista. Autosave ao terminar fase. Ao abrir, trate separado: não existe, corrompido e de versão mais nova; nunca grave por cima de um save de versão mais nova, nem na cópia. Teste: arquivo cortado no meio, versão antiga, e dois autosaves seguidos sobre um save do futuro.
 
 ## Como fazer
 
@@ -35,45 +35,37 @@ Perder o save é o único defeito que o jogador não perdoa. Os culpados são se
 
 ## Código
 
-### Godot 4 (testado em `demo/teste.gd`)
+Abra só a referência da sua engine:
 
-Copie [demo/salvar.gd](demo/salvar.gd) e use assim. `ler()` devolve `estado` e `dados`; `gravar()` devolve `OK` ou o erro. `avisar(texto)` é a função do seu jogo que mostra uma mensagem na tela:
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Godot | [references/godot.md](references/godot.md) | executado |
+| Unity | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
+| Navegador | [references/web.md](references/web.md) | não executado aqui |
 
-```gdscript demo/teste.gd#uso
-const JOGO_NOVO := {"moedas": 0, "fases": {}} # o estado de quem começa; ponha aqui os campos do seu jogo
+Em Godot, Unity e web, a ordem é esta:
 
-func abrir(caminho: String) -> Dictionary:
-	var save := Salvar.ler(caminho)
-	match save.estado:
-		Salvar.Estado.PRONTO: return save.dados
-		Salvar.Estado.CORROMPIDO: avisar("O save e a cópia estão danificados.")
-		Salvar.Estado.VERSAO_NOVA: avisar("Save de uma versão mais nova. Atualize o jogo para continuar.")
-	return JOGO_NOVO.duplicate(true)
+```text
+gravar: 1. o save, ou a cópia dele, é de versão mais nova?  recuse e avise
+        2. escreva tudo em save.tmp
+        3. leia save.tmp de volta e confira a soma          reprovou: pare, o save antigo está inteiro
+        4. save vira save.bak, só se save passar na soma    a cópia nunca recebe um arquivo corrompido
+        5. save.tmp vira save
 
-func autosave(caminho: String, dados: Dictionary) -> void:
-	if Salvar.gravar(caminho, dados) != OK:
-		avisar("Não foi possível salvar.") # nunca falhe calado: o jogador fecha achando que salvou
+ler:    algum dos dois é de versão mais nova?  devolva "versão mais nova", mesmo com o outro bom
+        save passa na soma?                    ele, depois da migração
+        save.bak passa na soma?                ele, depois da migração
+        nenhum dos dois existe?                "não existe"; senão, "corrompido"
 ```
 
-O teste mata o jogo no meio da gravação. Em 10 mortes, gravar direto por cima do arquivo deixou os 10 saves ilegíveis; com `salvar.gd`, nenhum se perdeu. Ele também troca um número dentro do arquivo e confere que o jogo volta à cópia. E grava 2 MB onde só cabem 50 KB, como em um disco cheio: `gravar()` devolve erro e o save anterior fica inteiro. É a conferência do passo 3 que garante isso; sem ela, o arquivo cortado entra no lugar do bom e a resposta é `OK`.
+**Onde não dá para trocar o nome do arquivo**, como nos slots da Unreal, use dois lugares e alterne: grave sempre no que não tem o save bom, leia de volta e confira. Um número que cresce a cada gravação diz qual é o mais novo. As duas recusas, a de versão mais nova e a de soma errada, não mudam.
 
-Depois abre um save da versão 99, dispara dois autosaves e confere que nem o arquivo nem a cópia mudaram. Quem quiser jogar mesmo assim precisa de outro arquivo, por exemplo `save2.json`.
+O envelope em volta dos dados não pode mudar entre versões: a soma de verificação, a versão e o conteúdo. É por ele que uma versão antiga reconhece um save que ainda não existia. A soma cobre a versão também.
 
-Queda de energia é outro caso. O Godot fecha o arquivo sem mandar o sistema levá-lo ao disco ([código do 4.8](https://github.com/godotengine/godot/blob/4.8-stable/drivers/unix/file_access_unix.cpp), aberto em 30/12/2026), e os últimos segundos podem sumir. Aí quem salva é a cópia. Deixe pelo menos 30 s entre dois autosaves, para os dois arquivos não estarem no ar ao mesmo tempo (30 s é ponto de partida).
+Quem recebeu "versão mais nova" e quer jogar mesmo assim precisa de outro arquivo, por exemplo `save2`.
 
-O envelope não pode mudar entre versões: `soma`, `conteudo` e, dentro dele, `versao`. É por ele que uma versão antiga reconhece um save que ainda não existia.
-
-JSON transforma todo número em `float`: converta com `int()` ao usar como índice. Não use `ResourceLoader` para saves: um `.tres` alterado roda o script que vier dentro dele só de ser carregado, e o teste mostra isso acontecendo.
-
-### Navegador
-
-- `localStorage`: até uns 5 MB, síncrono. Serve para jogo pequeno.
-- `IndexedDB`: para o resto. Peça `navigator.storage.persist()`; o navegador pode apagar os dados.
-- Em portal de terceiros (iframe), o armazenamento pode estar bloqueado. Trate a exceção e ofereça exportar o save em texto.
-
-### Onde gravar
-
-`user://` no Godot. `Application.persistentDataPath` na Unity (não executado aqui; confirme na sua versão). Na Steam, configure o *Auto-Cloud* para essa pasta, sem mudar o código.
+Na Steam, o *Auto-Cloud* leva a pasta dos saves de um computador para o outro sem mudar o código. Cada referência diz qual é a pasta.
 
 ## Verifique
 
@@ -82,11 +74,11 @@ JSON transforma todo número em `float`: converta com `int()` ao usar como índi
 - Jogue na versão nova, instale a anterior, passe por dois autosaves e volte para a nova: o progresso está lá.
 - Instale em outro usuário, com acento no nome da pasta.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs save-system`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs save-system`, `node bancada/csharp.mjs save-system` e `node bancada/cpp.mjs save-system`.
 
 ## Armadilhas
 
-- **Falha ao salvar sem aviso.** O jogador fecha achando que salvou. Mostre quando `gravar()` não devolver `OK`.
+- **Falha ao salvar sem aviso.** O jogador fecha achando que salvou. Mostre toda gravação que falhar.
 - **Item salvo por índice da lista.** Você insere um item no meio e a espada do jogador vira batata.
 - **Referência a conteúdo removido:** troque por um padrão e avise.
 - **Criptografar para impedir trapaça** em jogo de um jogador só atrapalha você.
@@ -94,4 +86,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`game-architecture` deixa o estado fácil de gravar. `procedural-generation` pede semente e versão do gerador. `ci-builds` roda os saves antigos.
+`unreal-savegame` cobre os atores de cada fase, os slots e o World Partition. `game-architecture` deixa o estado fácil de gravar. `procedural-generation` pede semente e versão do gerador. `ci-builds` roda os saves antigos. `inventory-items` e `dialogue-quests` dizem o que gravar, e os dois vão no mesmo arquivo.

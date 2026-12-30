@@ -1,4 +1,5 @@
 // trecho: relatorio
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -15,7 +16,7 @@ public static class RelatorioDePeso
     public static void Mostrar()
     {
         BuildReport relatorio = BuildReport.GetLatestReport();
-        if (relatorio == null) { Debug.LogError("faça um build do Player antes"); return; }
+        if (relatorio == null) throw new InvalidOperationException("faça um build do Player antes"); // exceção, e não LogError: sem janela, só ela sai com erro
 
         var arquivos = new List<(string nome, long bytes)>();
         var categorias = new List<(string nome, long bytes)>();
@@ -26,9 +27,18 @@ public static class RelatorioDePeso
                 categorias.Add((Peso.Categoria(p.type?.Name), (long)p.packedSize));
             }
 
+        // Na 6.7, o último build pode ser o dos Addressables. Sai antes de gravar.
+        string recusa = Peso.Recusa(relatorio.summary.buildType.ToString(), relatorio.summary.result == BuildResult.Succeeded, arquivos.Count);
+        if (recusa != null) throw new InvalidOperationException(recusa);
+
         List<(string nome, long bytes)> agora = Peso.Somar(arquivos);
-        Escrever("Por categoria, antes da compressão", Peso.Somar(categorias));
-        Escrever("Os 20 maiores arquivos", agora.Take(20));
+        Escrever("Assets por categoria, antes da compressão", Peso.Somar(categorias));
+        Escrever("Os 20 maiores assets", agora.Take(20));
+
+        // Código, motor e StreamingAssets não são assets empacotados: só aparecem entre os arquivos da saída.
+        BuildFile[] saida = relatorio.GetFiles();
+        Escrever("A saída, pelo papel de cada arquivo", Peso.Somar(saida.Select(f => (f.role, (long)f.size))));
+        Escrever("Os 20 maiores arquivos da saída", Peso.Somar(saida.Select(f => (f.path, (long)f.size))).Take(20));
         if (File.Exists(Arquivo))
         {
             string antes = File.ReadAllText(Arquivo);

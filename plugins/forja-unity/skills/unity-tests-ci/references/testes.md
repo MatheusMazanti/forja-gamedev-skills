@@ -173,6 +173,8 @@ public class CenasPlayMode
 
 O [Test Framework](https://docs.unity3d.com/Packages/com.unity.test-framework@1.6/api/UnityEngine.TestTools.LogAssert.html) reprova o teste quando aparece no Console uma mensagem que não seja comum ou aviso (página aberta em 30/12/2026). Erro previsto pede `LogAssert.Expect` antes.
 
+Fase que virou Addressable sai da lista do build, e este teste não a abre. Faça outro igual, um endereço por vez: `Addressables.LoadSceneAsync(endereco)` no lugar da carga, e espere o `IsDone`. O assembly de teste passa a referenciar `Unity.Addressables` e `Unity.ResourceManager`.
+
 Para testar física ou tempo, use o mesmo formato: monte os objetos, espere e compare com o `Assert` do NUnit.
 
 - Espere passos de física com `yield return new WaitForFixedUpdate()`, contados em um `for`. Contar quadros muda com a máquina.
@@ -183,7 +185,8 @@ Para testar física ou tempo, use o mesmo formato: monte os objetos, espere e co
 
 - *Window → General → Test Runner*: as abas *EditMode* e *PlayMode* mostram 5 e 1 testes, contando cada `TestCase`.
 - Troque `resta = invulneravel` por `resta = 0f` em `Vida.cs`: três testes ficam vermelhos.
-- Tire uma cena da lista de cenas do build: `CadaCenaRodaSemErro` reprova.
+- Esvazie no Inspector um campo que o `Awake` de uma cena usa: `CadaCenaDoBuildRodaSemErro` reprova com a exceção, e o log diz a cena.
+- Tirar uma cena da lista não reprova: o teste só abre as que estão nela. Confira no log se todas aparecem.
 
 ## Só na Unity
 

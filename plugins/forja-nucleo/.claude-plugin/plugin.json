@@ -1,7 +1,7 @@
 {
   "name": "forja-nucleo",
-  "version": "1.3.0",
-  "description": "Comece aqui: roteador que escolhe a skill certa, tradução de pedido vago em técnica, planejamento e ciclo de trabalho do agente.",
+  "version": "1.4.0",
+  "description": "Comece aqui: roteador que escolhe a skill certa, tradução de pedido vago em técnica, receitas por gênero, planejamento e ciclo de trabalho do agente.",
   "author": {
     "name": "Matheus Mazanti"
   },

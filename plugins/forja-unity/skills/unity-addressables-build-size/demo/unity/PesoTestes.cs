@@ -22,6 +22,14 @@ public class PesoTestes
         Assert.That(Peso.Comparar(antes, depois), Is.EqualTo(new List<(string, long)> { ("musica.wav", -(36L << 20)), ("ceu.png", -(5L << 20)), ("sumiu.png", -(3L << 20)), ("novo.png", 1L << 20) }), "diferença entre dois builds, maior mudança primeiro");
     }
 
+    [TestCase("ContentDirectory", true, 0, "ContentDirectory")] // Addressables refeitos depois do Player, na 6.7
+    [TestCase("Player", false, 90, "falhou")]
+    [TestCase("Player", true, 0, "Clean build")]
+    public void RelatorioQueNaoServeDeMedida(string tipo, bool deuCerto, int pecas, string trecho) => Assert.That(Peso.Recusa(tipo, deuCerto, pecas) ?? "aceito", Does.Contain(trecho), "aceitou um relatório que não mede o jogo");
+
+    [Test]
+    public void RelatorioBomPassa() => Assert.That(Peso.Recusa("Player", true, 90), Is.Null, "recusou um build bom do Player");
+
     [Test]
     public void GravaELeOMesmo()
     {

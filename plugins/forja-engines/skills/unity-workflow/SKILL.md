@@ -112,7 +112,7 @@ Não use `-quit` com `-runTests`: o editor fecha antes de rodar os testes. Escol
 | `GetInstanceID()` | `GetEntityId()`, que devolve `EntityId`, não `int`. O antigo é **erro de compilação a partir da 6.5** |
 | `CinemachineVirtualCamera` | `CinemachineCamera` (Cinemachine 3) |
 | `Physics.autoSimulation` | `Physics.simulationMode` |
-| `#if DEVELOPMENT_BUILD` | desde a 6.6, `UNITY_ENABLE_CHECKS` ou `Debug.isDebugBuild`; sai de vez na 6.8 |
+| `#if DEVELOPMENT_BUILD` | desde a 6.6, `if (Debug.isDebugBuild)` no que só existe no build de desenvolvimento, como o menu de teste. `#if UNITY_ENABLE_CHECKS` e `#if UNITY_INCLUDE_INSTRUMENTATION` seguem outro ajuste, *Player → Managed Code Variant*: em *Release*, o padrão, os dois ficam de fora até do Development Build, e em *Checked* entram até no jogo publicado. O símbolo velho sai na 6.8 |
 
 O que compila em cada versão:
 

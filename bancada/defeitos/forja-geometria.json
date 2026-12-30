@@ -343,5 +343,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N03",
+    "skill": "character-animation",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No Godot, em plataforma que se move, o pé preso ficava no ponto do mundo e deslizava 6,7 cm em relação a ela.",
+    "correcao": "pes_no_chao.gd guarda o piso embaixo de cada pé e soma ao ponto preso quanto ele andou.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "em plataforma que se move, o pé apoiado vai junto com ela",
+        "desfazer": [
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "pontos[i] += pisos[i].global_transform * marcas[i] - lugares[i]",
+            "para": "pass"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -6,6 +6,7 @@ namespace UnityEngine
     public class Renderer : Component
     {
         public bool enabled { get => throw So.Assinatura; set => throw So.Assinatura; }
+        public bool isVisible => throw So.Assinatura;
         public int sortingOrder { get => throw So.Assinatura; set => throw So.Assinatura; }
     }
 

@@ -6,6 +6,9 @@ enum Trecho { EXPLORACAO, COMBATE, VITORIA }
 
 var camadas := AudioStreamSynchronized.new()
 var destino := Trecho.EXPLORACAO
+var pedido := Trecho.EXPLORACAO
+var calma := 6.0 # segundos seguidos sem perigo antes de a música voltar à exploração
+var sem_perigo := 0.0
 
 func montar(base: AudioStream, perigo: AudioStream, combate: AudioStream, vitoria: AudioStream) -> void:
 	for faixa in [base, combate]:
@@ -31,11 +34,21 @@ func montar(base: AudioStream, perigo: AudioStream, combate: AudioStream, vitori
 
 # Pode ser chamada em todo quadro, com o estado atual do jogo.
 func ir_para(trecho: Trecho) -> void:
+	pedido = Trecho.EXPLORACAO if trecho == Trecho.VITORIA else trecho
+	if trecho != Trecho.EXPLORACAO:
+		sem_perigo = 0.0
+	elif destino == Trecho.COMBATE and sem_perigo < calma: # sem esta espera, entrar e sair do combate vira sirene
+		return
 	var controle := get_stream_playback() as AudioStreamPlaybackInteractive
 	if trecho == destino or trecho == controle.get_current_clip_index(): # pedir o trecho que já toca emudece a música
 		return
 	destino = Trecho.EXPLORACAO if trecho == Trecho.VITORIA else trecho
 	controle.switch_to_clip(trecho)
+
+func _process(delta: float) -> void:
+	sem_perigo += delta
+	if stream:
+		ir_para(pedido) # a volta que ficou esperando a calma
 
 func ajustar_tensao(tensao: float) -> void: # 0 a 1
 	camadas.set_sync_stream_volume(1, linear_to_db(tensao))

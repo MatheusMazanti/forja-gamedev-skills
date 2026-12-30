@@ -58,6 +58,20 @@ namespace UnityEngine
         public T[] GetComponentsInChildren<T>() => throw So.Assinatura;
         public T[] GetComponentsInChildren<T>(bool includeInactive) => throw So.Assinatura;
         public bool CompareTag(string tag) => throw So.Assinatura;
+        // Restos da Unity 4, que só saíram na 6000.5. Campo com um destes nomes dá o aviso CS0108 da 6000.0 à 6000.4 (UnityCsReference, Runtime/Export/Scripting/Component.deprecated.cs).
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component rigidbody => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component rigidbody2D => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component camera => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component light => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component animation => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component constantForce => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component renderer => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component audio => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component networkView => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component collider => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component collider2D => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component hingeJoint => throw So.Assinatura;
+        [Obsolete("Saiu da Unity: use GetComponent.", true)] public Component particleSystem => throw So.Assinatura;
     }
 
     public class Behaviour : Component { public bool enabled { get => throw So.Assinatura; set => throw So.Assinatura; } public bool isActiveAndEnabled => throw So.Assinatura; }
@@ -85,6 +99,7 @@ namespace UnityEngine
         public GameObject() { }
         public GameObject(string name) { }
         public GameObject(string name, params Type[] components) { }
+        public static GameObject[] FindGameObjectsWithTag(string tag) => throw So.Assinatura;
         public Transform transform => throw So.Assinatura;
         public int layer { get => throw So.Assinatura; set => throw So.Assinatura; }
         public bool activeSelf => throw So.Assinatura;
@@ -93,6 +108,7 @@ namespace UnityEngine
         public void SetActive(bool value) => throw So.Assinatura;
         public T AddComponent<T>() where T : Component => throw So.Assinatura;
         public T GetComponent<T>() => throw So.Assinatura;
+        public T[] GetComponentsInChildren<T>() => throw So.Assinatura;
         public bool TryGetComponent<T>(out T component) => throw So.Assinatura;
         public T GetComponentInChildren<T>() => throw So.Assinatura;
         public bool CompareTag(string tag) => throw So.Assinatura;
