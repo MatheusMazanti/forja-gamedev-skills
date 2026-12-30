@@ -30,8 +30,8 @@ struct FDistanciaPermitida
     bool Vale(double Distancia, double Limite, double Velocidade) const { return Distancia <= Limite + Fixa + Velocidade * Atraso; }
 };
 
-struct FPedidoDeTiro { FVector Origem, Direcao; };          // o que o cliente diz
-struct FCorpoNoServidor { FVector Olhos, Mira, Velocidade; }; // o que o servidor sabe
+struct FPedidoDeTiro { FVector Origem = FVector::ZeroVector, Direcao = FVector::ZeroVector; };          // o que o cliente diz
+struct FCorpoNoServidor { FVector Olhos = FVector::ZeroVector, Mira = FVector::ZeroVector, Velocidade = FVector::ZeroVector; }; // o que o servidor sabe
 
 enum class ERecusaDeTiro : uint8 { Nenhuma, Direcao, Origem, Angulo, Cadencia };
 

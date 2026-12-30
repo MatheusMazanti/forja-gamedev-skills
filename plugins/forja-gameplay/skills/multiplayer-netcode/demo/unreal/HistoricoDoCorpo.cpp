@@ -38,7 +38,7 @@ FHitResult UHistoricoDoCorpo::Acertado(const UWorld* Mundo, const FVector& De, c
         const UHistoricoDoCorpo* Dele = *Corpo == Atirador ? nullptr : Corpo->FindComponentByClass<UHistoricoDoCorpo>();
         UCapsuleComponent* Capsula = Corpo->GetCapsuleComponent();
         if (!Dele || Dele->Linha.Vazia() || Capsula->GetCollisionEnabled() == ECollisionEnabled::NoCollision) { continue; } // sem colisão: já morreu
-        FVector Ponto;
+        FVector Ponto = FVector::ZeroVector;
         if (FTiroNoPassado::Toca(De, Melhor.ImpactPoint, Dele->Linha.Em(Instante).Onde, Capsula->GetScaledCapsuleRadius(), Capsula->GetScaledCapsuleHalfHeight(), Ponto))
         {
             Melhor = FHitResult(*Corpo, Capsula, Ponto, (De - Ate).GetSafeNormal()); // o próximo só vence se estiver na frente deste

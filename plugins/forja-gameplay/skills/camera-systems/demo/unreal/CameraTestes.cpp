@@ -96,7 +96,7 @@ bool FTerceiraPessoaTeste::RunTest(const FString& Parameters)
         TestTrue(TEXT("a parede saiu, e a câmera voltou de uma vez"), Pulo < 1100.);
         TestTrue(TEXT("1 s depois de a parede sair, a câmera ainda não voltou"), D > 575.);
 
-        FCentroDaCamera C; FVector Pe, Centro = C.Passo(Pe, true, Dt); const FVector Rumo = FRotator(0., 45., 0.).Vector();
+        FCentroDaCamera C; FVector Pe = FVector::ZeroVector, Centro = C.Passo(Pe, true, Dt); const FVector Rumo = FRotator(0., 45., 0.).Vector();
         for (int32 i = 0; i < Fps * 3; i++) { Pe += Rumo * (600. * Dt); Centro = C.Passo(Pe, true, Dt); }
         TestNearlyEqual(TEXT("cm que a câmera fica para trás a 6 m/s"), FVector::Dist(Pe, Centro), 87., 8.);
         TestTrue(TEXT("andando na diagonal, a câmera foi para o lado"), FMath::Abs((Pe - Centro).GetSafeNormal() | Rumo) > 0.99999);
@@ -128,7 +128,7 @@ bool FDeLadoTeste::RunTest(const FString& Parameters)
 {
     for (const int32 Fps : {30, 60, 144})
     {
-        const float Dt = 1.f / Fps; FSeguirDeLado S; FVector2D Eu, P = S.Passo(Eu, 0., true, Dt);
+        const float Dt = 1.f / Fps; FSeguirDeLado S; FVector2D Eu = FVector2D::ZeroVector, P = S.Passo(Eu, 0., true, Dt);
         Eu.X = 50.;
         for (int32 i = 0; i < Fps; i++) { P = S.Passo(Eu, 0., true, Dt); }
         TestNearlyEqual(TEXT("dentro da zona morta, a câmera andou"), P.X, 0., 1.e-6);

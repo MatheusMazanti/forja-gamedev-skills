@@ -13,7 +13,7 @@ struct FTiroNoPassado
     static bool Toca(const FVector& De, const FVector& Ate, const FVector& Centro, double Raio, double MeiaAltura, FVector& Ponto)
     {
         const FVector Eixo(0., 0., FMath::Max(0., MeiaAltura - Raio)); // sem as duas pontas redondas
-        FVector NoTiro, NoEixo;
+        FVector NoTiro = FVector::ZeroVector, NoEixo = FVector::ZeroVector;
         FMath::SegmentDistToSegmentSafe(De, Ate, Centro - Eixo, Centro + Eixo, NoTiro, NoEixo);
         const double Sobra = Raio * Raio - FVector::DistSquared(NoTiro, NoEixo);
         if (Sobra < 0.) { return false; }

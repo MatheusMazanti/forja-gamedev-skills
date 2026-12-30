@@ -36,7 +36,7 @@ void UArmaEmRede::Atirar()
     if (!Controle || !Controle->IsLocalController() || Balas <= 0 || UVidaEmRede::Morto(Corpo) || !NaMao.Passa(GetWorld()->GetTimeSeconds())) { return; }
 
     // A mira está no centro da câmera, e a bala sai dos olhos do corpo: ache o ponto na tela e atire nele.
-    FVector Camera; FRotator Giro;
+    FVector Camera = FVector::ZeroVector; FRotator Giro = FRotator::ZeroRotator;
     Controle->GetPlayerViewPoint(Camera, Giro);
     const FVector Frente = Giro.Vector(), Olhos = Corpo->GetPawnViewLocation();
     const FVector Inicio = Camera + Frente * FMath::Max(0., (Olhos - Camera) | Frente); // em terceira pessoa, pula o que está atrás do corpo

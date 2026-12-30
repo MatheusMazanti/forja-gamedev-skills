@@ -15,7 +15,7 @@ namespace
         FLinhaDoTempo Linha; const double Tiro = 10. + Ping * 0.5, Viu = 10. - Ping * 0.5;
         for (double T = 9.; T <= Tiro + 1.e-9; T += 1. / 30.) { Linha.Anotar({T, FVector(2000., 600. * T, 0.)}); }
         const FVector Mira = Linha.Em(Viu).Onde, Alvo = Linha.Em(bVolta ? FTiroNoPassado().Instante(Viu, Tiro) : Tiro).Onde;
-        const FVector De = Mira - FVector(2000., 0., 0.); FVector Ponto;
+        const FVector De = Mira - FVector(2000., 0., 0.); FVector Ponto = FVector::ZeroVector;
         return FTiroNoPassado::Toca(De, De + FVector(10000., 0., 0.), Alvo, 34., 88., Ponto);
     }
 }
@@ -33,7 +33,7 @@ bool FTiroNoPassadoTeste::RunTest(const FString& Parameters)
     TestNearlyEqual(TEXT("quem diz que viu o futuro fica com agora"), R.Instante(12., 10.), 10.);
     TestNearlyEqual(TEXT("tempo que não é número fica no limite"), R.Instante(std::numeric_limits<double>::quiet_NaN(), 10.), 9.8);
 
-    FVector P; const FVector De(0., 0., 0.), Ate(1000., 0., 0.);
+    FVector P = FVector::ZeroVector; const FVector De(0., 0., 0.), Ate(1000., 0., 0.);
     TestTrue(TEXT("no meio do corpo"), FTiroNoPassado::Toca(De, Ate, FVector(500., 0., 0.), 34., 88., P));
     TestNearlyEqual(TEXT("entra pela frente da cápsula"), P.X, 466., 0.01);
     TestTrue(TEXT("de raspão, a 33 cm do eixo"), FTiroNoPassado::Toca(De, Ate, FVector(500., 33., 0.), 34., 88., P));

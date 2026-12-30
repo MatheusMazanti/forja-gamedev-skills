@@ -5,7 +5,7 @@
 struct FInstante
 {
     double Quando = 0.; // s, no relógio do servidor
-    FVector Onde;
+    FVector Onde = FVector::ZeroVector;
     double Giro = 0.;   // graus
 };
 
