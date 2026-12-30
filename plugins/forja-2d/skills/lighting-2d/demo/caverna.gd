@@ -1,3 +1,4 @@
+# trecho: caverna
 extends Node2D
 # Clima de caverna: cena escura e fria, tocha quente que tremula, parede que faz sombra e relevo no sprite.
 
@@ -25,6 +26,7 @@ func criar_tocha(alcance: float) -> PointLight2D:
 	tocha.height = 24.0 # com 0, o padrão, sprite com normal map fica no escuro
 	tocha.shadow_enabled = true
 	tocha.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+	tocha.shadow_filter_smooth = 4.0 # com 0, o padrão, a borda da sombra continua dura
 	tocha.add_to_group(&"tocha")
 	add_child(tocha)
 	return tocha
@@ -47,3 +49,4 @@ func _process(_delta: float) -> void: # tremor contínuo: soma de senos, sem sor
 	for tocha: PointLight2D in get_tree().get_nodes_in_group(&"tocha"):
 		var t := Time.get_ticks_msec() * 0.001 + tocha.get_index() * 0.37 # cada uma fora de compasso com a vizinha
 		tocha.energy = 1.4 + 0.1 * sin(t * 7.0) + 0.05 * sin(t * 19.0)
+# fim: caverna

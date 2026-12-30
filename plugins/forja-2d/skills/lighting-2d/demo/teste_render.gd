@@ -1,6 +1,7 @@
 # render: forward_plus, gl_compatibility
 extends SceneTree
-# Mede pixels: luz no centro da tocha, alcance, sombra atrás da parede e lado iluminado do relevo.
+# mede: pixels
+# Luz no centro da tocha, alcance, sombra atrás da parede e lado iluminado do relevo e tremor.
 
 const Caverna := preload("caverna.gd")
 const TOCHA := Vector2(320, 180)
@@ -26,6 +27,13 @@ func luz(p: Vector2) -> float:
 		for x in 8:
 			soma += foto.get_pixelv(Vector2i(p) + Vector2i(x - 4, y - 4)).get_luminance()
 	return soma / 64.0
+
+## Pixels da borda da sombra, 90 px à direita da tocha: nem no escuro nem na luz.
+func borda() -> int:
+	var linha := range(120).map(func(y): return foto.get_pixel(int(TOCHA.x) + 90, int(TOCHA.y) - 100 + y).get_luminance())
+	var claro: float = linha.slice(20, 60).max()
+	var escuro: float = linha.min()
+	return linha.slice(40, 100).filter(func(v): return v > lerpf(escuro, claro, 0.1) and v < lerpf(escuro, claro, 0.8)).size()
 
 func chapa(cor: Color, tamanho: Vector2i) -> ImageTexture:
 	var img := Image.create(tamanho.x, tamanho.y, false, Image.FORMAT_RGBA8)
@@ -58,6 +66,14 @@ func _initialize() -> void:
 	cena.escurecer()
 	await fotografar()
 	var escuro := luz(TOCHA)
+	var hud := CanvasLayer.new() # a vida do jogador, com a mesma cor do cenário
+	root.add_child(hud)
+	var vida := por(chapa(Color(0.5, 0.5, 0.5), Vector2i(32, 32)), Vector2(40, 40))
+	await fotografar()
+	var no_mundo := luz(vida.position)
+	vida.reparent(hud)
+	await fotografar()
+	exigir(no_mundo < original * 0.6 and absf(luz(vida.position) - original) < 0.01, "a interface em um CanvasLayer não escurece", "%.3f no mundo e %.3f no CanvasLayer; original: %.3f" % [no_mundo, luz(vida.position), original])
 	exigir(escuro < original * 0.6 and escuro > 0.02, "a cena escurece sem virar preto", "%.3f para %.3f" % [original, escuro])
 
 	var tocha: PointLight2D = cena.criar_tocha(ALCANCE)
@@ -75,6 +91,13 @@ func _initialize() -> void:
 	var sombra := luz(TOCHA + Vector2(90, 0))
 	var aberto := luz(TOCHA + Vector2(-90, 0))
 	exigir(sombra < escuro + 0.02 and aberto > escuro * 1.3, "a parede projeta sombra", "atrás dela: %.3f; do outro lado, na mesma distância: %.3f" % [sombra, aberto])
+	exigir(luz(TOCHA + Vector2(48, 0)) < escuro + 0.02, "a parede faz sombra sobre o próprio desenho", "dentro dela: %.3f; sem tocha: %.3f" % [luz(TOCHA + Vector2(48, 0)), escuro])
+	var macia := borda()
+	tocha.shadow_filter_smooth = 0.0
+	await fotografar()
+	var dura := borda()
+	tocha.shadow_filter_smooth = 4.0
+	exigir(macia >= 4 and dura <= 2, "a borda da sombra é macia", "%d px com shadow_filter_smooth em 4 e %d px com 0" % [macia, dura])
 
 	var pedra := chapa(Color(0.5, 0.5, 0.5), Vector2i(48, 48))
 	var lisa := por(pedra, TOCHA + Vector2(-80, 0))
@@ -93,15 +116,18 @@ func _initialize() -> void:
 
 	tocha.height = 24.0
 	cena.criar_tocha(ALCANCE).position = TOCHA + Vector2(0, 200)
-	var amostras := [[], [], []] # claridade perto de cada tocha, e a diferença entre as duas
+	var amostras := [[], []] # claridade perto de cada tocha
 	for i in 10:
 		await create_timer(0.07).timeout
 		await fotografar()
-		var par := [luz(TOCHA + Vector2(-60, -60)), luz(TOCHA + Vector2(-60, 170))]
-		for k in 3:
-			amostras[k].append(par[k] if k < 2 else par[0] - par[1])
+		amostras[0].append(luz(TOCHA + Vector2(-60, -60)))
+		amostras[1].append(luz(TOCHA + Vector2(-60, 170)))
 	var varia := amostras.map(func(a): return a.max() - a.min())
-	exigir(varia.min() > 0.005, "com duas tochas, cada uma tremula no seu ritmo", "variação da primeira: %.3f; da segunda: %.3f; da diferença entre elas: %.3f" % varia)
+	var separa := 0.0 # maior distância entre as duas, cada uma medida de 0 a 1 no próprio tremor. No mesmo compasso, fica perto de 0
+	for i in 10:
+		var fase := [0, 1].map(func(k): return (amostras[k][i] - amostras[k].min()) / maxf(varia[k], 0.001))
+		separa = maxf(separa, absf(fase[0] - fase[1]))
+	exigir(varia.min() > 0.005 and separa > 0.4, "com duas tochas, cada uma tremula no seu ritmo", "variação da primeira: %.3f; da segunda: %.3f; distância entre elas: %.2f" % [varia[0], varia[1], separa])
 
 	print("FALHOU: " + ", ".join(falhas) if falhas else "OK")
 	quit(1 if falhas else 0)

@@ -90,3 +90,11 @@ test('script que o jogo importa carrega no navegador, onde não existe process',
     if (ruim.length) { console.error(ruim.join('\\n')); sair(1); }`], 20000);
   assert.equal(r.status, 0, r.texto);
 });
+
+test('os acentos dos scripts em Python sobrevivem quando outro programa lê a saída, como no Windows', async () => {
+  const script = join(RAIZ, 'plugins/forja-performance/skills/performance-triage/scripts/quadros.py');
+  const r = await rodar(process.env.PYTHON ?? 'python3', [script, '--help'], 20000, { env: { ...process.env, PYTHONIOENCODING: 'cp1252', PYTHONUTF8: '0' } });
+  assert.equal(r.status, 0, r.texto);
+  assert.match(r.texto, /[áéíóúãõç]/, 'a ajuda não tem acento nenhum');
+  assert.ok(!r.texto.includes('\ufffd'), `acento estragado: ${r.texto.slice(0, 200)}`);
+});

@@ -64,6 +64,8 @@ func _initialize() -> void:
 	conferir("as partículas aparecem na tela", spray.acesos > 5000)
 	conferir("as partículas têm borda macia e somem no fim", spray.macios > 0.8 * spray.acesos)
 	conferir("todas as partículas saem em uma chamada de desenho", chamadas == 1)
+	if spray.acesos == 0: # sem nada na tela, não há o que comparar daqui em diante
+		return encerrar()
 
 	var material: StandardMaterial3D = p.draw_pass_1.material
 	material.billboard_keep_scale = not material.billboard_keep_scale
@@ -119,6 +121,9 @@ func _initialize() -> void:
 	print("sem derrapagem: %d pixels" % parado.acesos)
 	conferir("sem derrapagem, nada é emitido", parado.acesos == 0)
 
+	encerrar()
+
+func encerrar() -> void:
 	for f in falhas:
 		print("FALHOU: ", f)
 	if falhas.is_empty():

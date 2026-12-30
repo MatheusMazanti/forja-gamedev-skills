@@ -4,7 +4,7 @@ description: Cria efeitos sonoros e música em loop por código, sem banco de so
 metadata:
   forja-origem: reel
   forja-fontes: lag
-  forja-verificacao: script
+  forja-verificacao: script, demo
 ---
 
 # Audio synthesis
@@ -28,7 +28,7 @@ Som é uma lista de números, e uma função pode calculá-la. Para efeitos curt
 1. **Escolha pela função:** o som confirma, avisa ou recompensa. Subida de tom soa positiva; descida soa negativa.
 2. **Monte em camadas.** Impacto convincente é ataque (ruído curto e agudo), corpo (tom médio) e peso (grave que desce).
 3. **Use envelope sempre.** Começar ou parar fora de zero estala.
-4. **Acumule a fase** ao deslizar a frequência. `sin(2πf(t)·t)` desafina; o certo é somar `f/taxa` a cada amostra.
+4. **Acumule a fase** ao deslizar a frequência: some `f/taxa` a cada amostra. Com `sin(2πf(t)·t)`, um tom que deveria ir de 200 a 800 Hz em 1 s termina em 1900 Hz.
 5. **Varie de 3 a 10%** a altura a cada disparo. Repetição idêntica irrita em segundos.
 6. **Feche o loop** fazendo a cauda das notas dar a volta para o início.
 7. **Comprima para entregar.** WAV é formato de trabalho. No jogo, use OGG ou M4A para música e WAV curto para efeito. No Godot, a música que troca no compasso precisa ser OGG com BPM (`adaptive-music`).
@@ -47,32 +47,46 @@ Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s t
 
 ## Web Audio em tempo real
 
-```js
-const ctx = new AudioContext();
-addEventListener('pointerdown', () => ctx.resume(), { once: true }); // o navegador exige um gesto
+A demo renderiza quatro pulos com este código em um `OfflineAudioContext` e mede cada um: começa e termina sem degrau, o pico é o volume pedido, o tom sobe 2,4 vezes e cada disparo sai em outra altura. O arquivo é [demo/pulo.js](demo/pulo.js).
 
-function pulo(volume = 0.3) {
-  const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
-  const afinacao = 0.95 + Math.random() * 0.1;
+```js demo/pulo.js#pulo
+/** Um pulo de 0,22 s. destino: o GainNode do volume dos efeitos, se o jogo tiver um. */
+export function pulo(ctx, { volume = 0.3, quando = ctx.currentTime, destino = ctx.destination, sorteio = Math.random } = {}) {
+  const osc = ctx.createOscillator(), g = ctx.createGain();
+  const afinacao = 0.95 + sorteio() * 0.1;                      // cada disparo sai em outra altura
   osc.type = 'square';
-  osc.frequency.setValueAtTime(240 * afinacao, t);
-  osc.frequency.exponentialRampToValueAtTime(620 * afinacao, t + 0.18);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(volume, t + 0.005);   // ataque de 5 ms
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);    // exponencial não aceita zero
-  osc.connect(g).connect(ctx.destination);
-  osc.start(t); osc.stop(t + 0.23);
+  osc.frequency.setValueAtTime(240 * afinacao, quando);
+  osc.frequency.exponentialRampToValueAtTime(620 * afinacao, quando + 0.18);
+  g.gain.setValueAtTime(0, quando);
+  g.gain.linearRampToValueAtTime(volume, quando + 0.005);       // ataque de 5 ms
+  g.gain.exponentialRampToValueAtTime(volume * 0.05, quando + 0.21); // cai 26 dB, e a subida do tom continua audível
+  g.gain.linearRampToValueAtTime(0, quando + 0.22);             // só a rampa linear aceita zero; sem ela, o som estala ao parar
+  osc.connect(g).connect(destino);
+  osc.start(quando); osc.stop(quando + 0.23);
 }
 ```
 
-Este trecho segue a especificação do Web Audio e não passou pela bancada. Para ruído (tiro, explosão), preencha um `AudioBuffer` uma vez e toque com `AudioBufferSourceNode` por um filtro passa-baixa. No Godot, `AudioStreamGenerator` cumpre o papel, mas GDScript por amostra é lento; prefira gerar os WAV.
+A queda para em 5% do volume, e só depois vai a zero. Com a rampa exponencial direto até 0,0001, o som está mais de 50 dB abaixo do pico quando o tom chega lá em cima, e ninguém ouve a subida. Com 5%, está 20 dB abaixo.
+
+Ao vivo, o navegador só libera o som depois de um gesto: no Chromium 159, conferido em 30/12/2026, o contexto fica em `suspended` até o primeiro clique (bloco não executado na demo, que renderiza sem alto-falante):
+
+```js
+const ctx = new AudioContext(); // um só para o jogo inteiro
+addEventListener('pointerdown', () => ctx.resume(), { once: true });
+```
+
+Depois, `pulo(ctx)` toca na hora. Se o jogo tem um `GainNode` com o volume dos efeitos, passe-o em `destino`.
+
+Para ruído (tiro, explosão), preencha um `AudioBuffer` uma vez e toque com `AudioBufferSourceNode` por um filtro passa-baixa. No Godot, `AudioStreamGenerator` cumpre o papel, mas GDScript por amostra é lento; prefira gerar os WAV.
 
 ## Verifique
 
-- `python3 scripts/gerar_som.py --teste` confere, em cada efeito, a altura das variações, o volume contra o do conjunto e o estalo nas pontas. Confere também a afinação, a emenda do loop e o comando com `--variacoes`.
+- `python3 scripts/gerar_som.py --teste` confere, em cada efeito, a altura das variações, o volume contra o do conjunto e o estalo nas pontas. Confere também a afinação, inclusive a do tom que desliza, a emenda do loop e o comando com `--variacoes`.
 - Toque o mesmo efeito 10 vezes seguidas. Se irritar, faltam variações.
 - Ouça em celular e em fone. Grave abaixo de 100 Hz some no celular: o impacto precisa de corpo médio.
 - Feche os olhos e identifique cada evento.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs audio-synthesis` e `node bancada/visual.mjs audio-synthesis`.
 
 ## Armadilhas
 

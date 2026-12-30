@@ -186,7 +186,7 @@ def validar_prova(d, onde, verif, mutantes):
 
 
 def validar_skill(arq, nomes, mutantes):
-    onde = arq.parent.relative_to(RAIZ)
+    onde = arq.parent.relative_to(RAIZ).as_posix()
     texto = arq.read_text(encoding="utf-8")
     antes = len(erros)
     fm, corpo = ler_frontmatter(texto)
@@ -313,4 +313,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # no Windows, a saída lida por outro programa viria com os acentos estragados
     sys.exit(main())

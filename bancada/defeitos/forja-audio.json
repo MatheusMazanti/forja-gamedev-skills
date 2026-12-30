@@ -357,7 +357,7 @@
         "desfazer": [
           {
             "arquivo": "demo/trilha.gd",
-            "de": "\tmusica.set_clip_auto_advance(Trecho.VITORIA, AudioStreamInteractive.AUTO_ADVANCE_ENABLED)\n\tmusica.set_clip_auto_advance_next_clip(Trecho.VITORIA, Trecho.EXPLORACAO)\n",
+            "de": "\tmusica.set_clip_auto_advance(Trecho.VITORIA, AudioStreamInteractive.AUTO_ADVANCE_ENABLED)\n",
             "para": ""
           }
         ]

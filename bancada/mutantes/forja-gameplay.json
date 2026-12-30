@@ -863,7 +863,7 @@
       {
         "arquivo": "scripts/passo_fixo.mjs",
         "de": "this.passo(this.dt); this.acumulado -= this.dt; n++;",
-        "para": "this.passo(this.acumulado); this.acumulado = 0; n++;"
+        "para": "this.passo(decorrido); this.acumulado -= this.dt; n++;"
       }
     ]
   },
@@ -1433,6 +1433,448 @@
         "arquivo": "demo/teste.gd",
         "de": "\treturn JOGO_NOVO.duplicate(true)",
         "para": "\treturn {}"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a folga do analógico moveu o personagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\"cima\", \"baixo\", 0.2)",
+        "para": "\"cima\", \"baixo\", 0.0)"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "um aperto no chão deveria dar um pulo só",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "pulo.passo(Input.is_action_just_pressed(\"pular\"))",
+        "para": "pulo.passo(Input.is_action_pressed(\"pular\"))"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "apertar 4 passos antes de pousar deveria dar um pulo só",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "return no_chao and pulo.consumir()",
+        "para": "return pulo.consumir() and no_chao"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o aperto de 9 passos antes não pode valer",
+    "desfazer": [
+      {
+        "arquivo": "demo/botao_guardado.gd",
+        "de": "guardar := 7",
+        "para": "guardar := 12"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o aviso de recusa continuou depois da tecla aceita",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela_controles.gd",
+        "de": "\taviso = \"\" # senão",
+        "para": "\t# senão"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "escolher Espaço também apertou o botão que estava com o foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela_controles.gd",
+        "de": "\tget_viewport().set_input_as_handled() # senão",
+        "para": "\t# senão"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "Esc não desistiu da troca",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela_controles.gd",
+        "de": "evento.physical_keycode == KEY_ESCAPE",
+        "para": "false"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o remapeamento se perdeu ao reabrir o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela_controles.gd",
+        "de": "\t\tControles.salvar()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "aceitou uma tecla que já é de outra ação",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela_controles.gd",
+        "de": "\t\taviso = \"Já usado em: %s\" % Controles.conflito(esperando, evento)\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "não aceitou uma tecla livre",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela_controles.gd",
+        "de": "\t\tControles.salvar()\n\t\tesperando = &\"\"\n",
+        "para": "\t\tControles.salvar()\n"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tecla nova não pula",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "e.physical_keycode if e.physical_keycode else e.keycode",
+        "para": "e.keycode if e.keycode else e.physical_keycode"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a ação que não tinha botão só vale em um dos controles",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "\t\te.device = -1 #",
+        "para": "\t\t#"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o controle de um jogador agiu pelo outro",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "\t\t\t\te.device = velho.device #",
+        "para": "\t\t\t\tpass #"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o botão de um jogador impediu o outro de usar o mesmo",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "a.device == b.device or a.device == -1 or b.device == -1",
+        "para": "true"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem trocou a tecla de baixo não conseguiu voltar para S",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "\t\treturn false # Ctrl+S",
+        "para": "\t\tpass # Ctrl+S"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "escolher Espaço também apertou o botão que estava com o foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "and not outra.begins_with(\"ui_\") ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "restaurar não voltou às teclas do projeto",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "\ttrocas.clear()\n\tInputMap.load_from_project_settings()",
+        "para": "\ttrocas.clear()"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "restaurar não voltou às teclas do projeto",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "\ttrocas.clear()\n\tInputMap.load_from_project_settings()",
+        "para": "\tInputMap.load_from_project_settings()"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a ação que saiu do jogo encheu o console de erros",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "\t\t\t\tcontinue #",
+        "para": "\t\t\t\tpass #"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "um arquivo de outra versão do jogo tirou o pulo do teclado",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "if novo != null: #",
+        "para": "if true: #"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "encostar no analógico disparou o ataque do mouse",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tclique.device = InputEvent.DEVICE_ID_MOUSE #",
+        "para": "\tclique.device = TODOS #"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "arrastar o dedo não moveu o personagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "\tanalogico.action_right = &\"direita\"\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o botão de pulo não aparece na tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "[Color(1, 1, 1, 0.4), Color(1, 1, 1, 0.4), Color(1, 1, 1, 0)]",
+        "para": "[Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o analógico apareceu sem dedo na tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "VISIBILITY_WHEN_TOUCHED",
+        "para": "VISIBILITY_ALWAYS"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o analógico não apareceu embaixo do dedo",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "JOYSTICK_DYNAMIC",
+        "para": "JOYSTICK_FIXED"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a área do pulo não passa do desenho",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "tela.y * 0.12",
+        "para": "tela.y * 0.09"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "sem textura, o botão deveria ficar invisível e com a área de toque no canto",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\t\t\tno.texture_normal = null\n",
+        "para": "\t\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "segurar a tecla repetiu a ação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "if (!e.repeat) ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "o aperto de 9 passos antes não pode valer",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "guardar = 7",
+        "para": "guardar = 12"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "perder o foco deixou tecla presa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "this.seguradas.clear(); this.apertos.clear();",
+        "para": "this.apertos.clear();"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "soltar a tecla não a tirou das seguradas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "    janela.addEventListener('keyup', (e) => this.seguradas.delete(e.code));\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "zona morta ou reescala errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "m < 0.2 ? 0",
+        "para": "m < 0 ? 0"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "zona morta ou reescala errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "(m - 0.2) / 0.8",
+        "para": "m"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "a diagonal ficou mais rápida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "Math.min(1, (m - 0.2) / 0.8)",
+        "para": "(m - 0.2) / 0.8"
       }
     ]
   }

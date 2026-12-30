@@ -2,16 +2,23 @@
 
 Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.
 
-Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 147 defeitos. 147 corrigidos, 0 não se repetiram e 0 não foram corrigidos.
+Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos.
 
-Dos corrigidos, 121 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.
+Dos corrigidos, 127 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.
 
 ## bancada
 
 | Código | Skill | Problema | Situação | Teste |
 |---|---|---|---|---|
+| G01 (geral) | bancada | 37 skills mandavam rodar node bancada/..., pasta que não vai junto na instalação. | **Corrigido.** O comando diz que só existe no repositório da Forja, e "Verifique" começa por algo que funciona no projeto da pessoa. O validador cobra as duas coisas. | teste da bancada |
+| G02 (geral) | bancada | O validador só conferia se o arquivo de prova existia. O código do SKILL.md podia ser outro. | **Corrigido.** O bloco sai de um trecho marcado no arquivo que roda (scripts/trechos.py). O validador reprova se divergirem, e a bancada reprova linha publicada de JavaScript que não rodou. | teste da bancada |
+| G03 (geral) | bancada | Testes de Godot gravavam um valor e liam o mesmo valor. Um teste vazio ganhava o selo de executado. | **Corrigido.** Cada teste diz o que mede, e o validador confere se ele usa essa medição. Todo teste tem mutante, provado por --mutante, e o selo "api" separa o que só existe do que foi medido. | teste da bancada |
 | G04 (geral) | bancada | O teste do Jolt rodava no motor de física antigo, porque a bancada não ligava o Jolt. | **Corrigido.** A skill pode trazer demo/override.cfg, que a bancada copia para a raiz do projeto. O teste do Jolt agora reprova se o motor ativo não for o Jolt (D60 e D61). | teste da bancada |
 | G05 (geral) | bancada | O filtro do favicon.ico olhava o texto da mensagem, que não cita o arquivo. Com o Chromium completo, demos falhavam à toa. | **Corrigido.** O filtro olha o endereço em location().url. CHROMIUM=/caminho permite rodar com o navegador completo. | teste da bancada |
+| G07 (geral) | bancada | Cerca de 20 skills falavam de Unity ou Unreal sem o aviso "não executado" que o README promete. | **Corrigido.** Toda seção que dá instrução dessas engines tem o aviso, ou a abertura avisa por todas. O validador cobra. | teste da bancada |
+| G08 (geral) | bancada | Parte das skills com selo "fonte" não tinha link nem data. | **Corrigido.** O validador exige link e data na mesma seção. | teste da bancada |
+| G09 (geral) | bancada | Ninguém media se a skill certa abria. | **Corrigido.** Há 401 pedidos em português, escritos sem ver as descrições, com um terço na reserva. bancada/ativacao.mjs confere o conjunto, corrige respostas às cegas e exporta para o claude plugin eval. | teste da bancada |
+| G10 (geral) | bancada | A integração contínua não instalava os plugins, não testava no Windows e não conferia links nem versões antigas. | **Corrigido.** O CI instala cada plugin em uma pasta de usuário vazia e roda os scripts de lá, testa os scripts no Windows e, toda segunda-feira, confere links e versões. | regra de texto |
 
 ## forja-2d
 
@@ -85,7 +92,7 @@ Dos corrigidos, 121 têm teste que **executa** e reprova quando o defeito volta 
 |---|---|---|---|---|
 | D07 (grave) | `recast-navigation` | O código do inimigo copiava a altura do caminho e não tinha gravidade: o personagem andava flutuando, até 50 cm acima do chão. | **Corrigido.** O caminho agora decide só a direção no plano. A gravidade e o piso cuidam da altura, e path_height_offset desconta a folga entre o navmesh e o chão. | teste no Godot |
 | D55 (leve) | `sculta` | O texto mandava conferir o eixo sem dizer que o GLB já sai com Y para cima, e o agente podia girar a peça à toa. | **Corrigido.** O texto diz que o GLB já sai convertido e que só OBJ e STL precisam de conversão. Os três formatos foram gerados e medidos. | regra de texto |
-| D56 (leve) | `sculta` | O exemplo nunca tinha sido executado, embora a ferramenta instale em menos de um segundo. | **Corrigido.** O exemplo foi executado com o pacote 0.5.1 do npm. A skill traz o comando, o tempo, os triângulos e as dimensões medidos. O pacote não entra na bancada, que não baixa ferramenta de terceiros. | regra de texto |
+| D56 (leve) | `sculta` | O exemplo nunca tinha sido executado, embora a ferramenta instale em menos de um segundo. | **Corrigido.** O exemplo foi executado com o pacote do npm: a 0.5.1 na correção, a 0.6.0 depois. A skill traz o comando, o tempo, os triângulos e as dimensões medidos. O pacote não entra na bancada, que não baixa ferramenta de terceiros. | regra de texto |
 | D57 (médio) | `engine-mcp` | A configuração de exemplo usava um pacote inventado com uma opção que nenhum dos servidores listados tem. Copiada, não funcionava com nenhum. | **Corrigido.** O exemplo traz a entrada real de cada engine, com versão fixa, e o que ligar antes no editor. Os servidores de Unity, Blender e Godot foram abertos aqui com essa configuração. | regra de texto |
 | D58 (leve) | `recast-navigation` | O texto dava a entender que o Detour, que acha caminhos, vem junto no Godot. Lá só o Recast está embutido. | **Corrigido.** O texto diz que o Godot embute só o Recast, busca o caminho com código próprio e desvia agentes com a biblioteca RVO2. | regra de texto |
 | D59 (médio) | `recast-navigation` | O teste movia um nó sem física, mas o texto dizia que o código do personagem estava testado. | **Corrigido.** O teste conduz um CharacterBody3D com gravidade, em chão e rampa, com o mesmo código publicado na skill. | teste no Godot |

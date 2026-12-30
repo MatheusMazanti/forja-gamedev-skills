@@ -42,6 +42,21 @@ async function renderizar(montar, sons) {
   return saida;
 }
 
+/** Três medidas curtas, sem e com a mixagem: o maior degrau ao cortar uma cópia no pico da onda, o efeito de metade do controle do menu e o pico de três sons altos juntos. */
+async function ensaiar(mixado) {
+  const render = async (montar) => {
+    const ctx = new OfflineAudioContext(1, 0.3 * TAXA, TAXA), direto = (som, ate) => { const f = new AudioBufferSourceNode(ctx, { buffer: som }); f.connect(ctx.destination); f.start(0); f.stop(ate); };
+    montar(mixado ? criarMixagem(ctx) : null, direto);
+    return (await ctx.startRendering()).getChannelData(0);
+  };
+  const grave = criarSom(0.3, (t) => onda(100, t)), mudo = criarSom(0.3, () => 0), CORTE = 0.1025; // 10,25 voltas: a onda está no topo
+  const cortado = await render((mix, direto) => { if (mix) [grave, mudo, mudo, mudo].forEach((s, i) => mix.efeito('x', s, i * CORTE / 3)); else direto(grave, CORTE); });
+  const tom = (valor) => render((mix, direto) => { mix?.volumeDoJogador('musica', valor); if (mix) mix.tocar(grave, 'musica', 0); else direto(grave, 0.3); });
+  const altos = await render((mix, direto) => { for (let i = 0; i < 3; i++) if (mix) mix.tocar(grave, 'voz', 0); else direto(grave, 0.3); });
+  const pico = (s) => s.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  return { degrau: cortado.reduce((m, x, i) => Math.max(m, i ? Math.abs(x - cortado[i - 1]) : 0), 0) / pico(cortado), metade: 20 * Math.log10(pico(await tom(0.5)) / pico(await tom(1))), pico: pico(altos) };
+}
+
 function desenhar(estado) {
   const g = estado.tela.getContext('2d'), W = 640, H = 360, topo = 44, alto = (H - topo) / 4;
   g.fillStyle = '#12161d'; g.fillRect(0, 0, W, H);
@@ -76,13 +91,14 @@ export async function setup(ctx) {
   textura.colorSpace = THREE.SRGBColorSpace;
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: textura })));
   ctx.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
-  const estado = { sons, tela, textura, som: await renderizar(semMixagem, sons) };
+  const estado = { sons, tela, textura, som: await renderizar(semMixagem, sons), ensaio: await ensaiar(false) };
   desenhar(estado);
   return estado;
 }
 
 export async function apply(ctx, estado) {
   estado.som = await renderizar(comMixagem, estado.sons);
+  estado.ensaio = await ensaiar(true);
   estado.atraso = 0.006; // o DynamicsCompressorNode atrasa o som em 6 ms, e as janelas de medida são curtas
   desenhar(estado);
 }
@@ -95,12 +111,13 @@ const volume = (s, de, ate) => {
   return 10 * Math.log10(Math.max(1e-12, e / (b - a)));
 };
 
-export function measure(ctx, { som: [musica, voz, moedas, tudo], atraso = 0 }) {
+export function measure(ctx, { som: [musica, voz, moedas, tudo], ensaio, atraso = 0 }) {
   const nivel = (s, de, ate) => volume(s, de + atraso, ate + atraso);
   return {
     musica: { solo: nivel(musica, 0.5, 1), fala: nivel(musica, 1.3, 1.5), segunda: nivel(musica, 1.8, 1.9), grito: nivel(musica, 2.08, 2.15), fim: nivel(musica, 2.74, 2.99) },
     vozNaFala: nivel(voz, 1.3, 1.5),
     rajada: Math.max(...RAJADAS.map((t) => nivel(moedas, t + 0.1, t + 0.3))) - nivel(moedas, SOZINHA, SOZINHA + 0.2),
+    ensaio,
     fracEstourou: tudo.reduce((n, x) => n + (Math.abs(x) > 1), 0) / tudo.length,
   };
 }
@@ -117,5 +134,9 @@ export function check({ antes, depois }) {
     { nome: 'a voz fica bem acima da música', ok: depois.vozNaFala - depois.musica.fala > 15, detalhe: `${f(antes.vozNaFala - antes.musica.fala)} -> ${f(depois.vozNaFala - depois.musica.fala)} dB` },
     { nome: 'dez moedas tocam no máximo três cópias', ok: antes.rajada > 7.5 && depois.rajada < 5, detalhe: `volume da rajada, de 4 gravações, sobre o de uma moeda: ${f(antes.rajada)} -> ${f(depois.rajada)} dB` },
     { nome: 'a saída não estoura', ok: antes.fracEstourou > 0.001 && depois.fracEstourou === 0, detalhe: `${(antes.fracEstourou * 100).toFixed(2)}% -> ${(depois.fracEstourou * 100).toFixed(2)}% das amostras` },
+    { nome: 'o limitador segura três sons altos', ok: antes.ensaio.pico > 2.5 && depois.ensaio.pico < 1.05, detalhe: `pico de ${antes.ensaio.pico.toFixed(2)} -> ${depois.ensaio.pico.toFixed(2)}` },
+    { nome: 'o limitador soma 1,7 dB a tudo', ok: Math.abs(depois.musica.solo - antes.musica.solo + 14 - 1.7) < 0.2, detalhe: `a música, no grupo de -14 dB, saiu ${f(depois.musica.solo - antes.musica.solo)} dB` },
+    { nome: 'a cópia cortada some sem estalo', ok: antes.ensaio.degrau > 0.9 && depois.ensaio.degrau < 0.05, detalhe: `maior degrau entre duas amostras: ${antes.ensaio.degrau.toFixed(3)} -> ${depois.ensaio.degrau.toFixed(3)} do pico` },
+    { nome: 'metade do controle do menu baixa o grupo em 6 dB', ok: Math.abs(depois.ensaio.metade + 6) < 0.2, detalhe: `${f(depois.ensaio.metade)} dB` },
   ];
 }

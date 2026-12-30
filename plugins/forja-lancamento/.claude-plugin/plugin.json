@@ -1,6 +1,6 @@
 {
   "name": "forja-lancamento",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Do projeto à loja: build automático, web, Steam, página de loja, licenças e telemetria.",
   "author": {
     "name": "Matheus Mazanti"

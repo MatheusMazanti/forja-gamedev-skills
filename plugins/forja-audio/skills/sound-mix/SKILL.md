@@ -47,9 +47,9 @@ Um nó só, em `demo/mixagem.gd`, cria os grupos, abaixa a música durante a fal
 
 O limite vale por recurso de som. Junte as gravações do mesmo efeito em um `AudioStreamRandomizer` salvo como `.tres`, que sorteia uma por vez e também varia altura (*Random Pitch Semitones* 0,84, ou ±5%) e volume (*Random Volume Offset dB* 2). Passar os arquivos soltos cria um limite para cada um, e dez moedas com quatro gravações voltam a somar 20 dB.
 
-O teste grava o que sai do Master: cada grupo sai no volume pedido, a música cai 8,0 dB na fala, dez disparos somam 9,5 dB, o mesmo que três cópias, e o pico não passa de 0 dB. Se o projeto já tem barramentos no painel *Audio*, use os nomes deles e tire o laço do `_ready()`.
+O teste grava o que sai do Master: cada grupo sai no volume pedido, a música cai 8,0 dB na fala, dez disparos somam 9,5 dB, o mesmo que três cópias, e o pico não passa de 0 dB. Um quarto disparo é ouvido na hora, no lugar da cópia mais antiga. Se o projeto já tem barramentos no painel *Audio*, use os nomes deles e tire o laço do `_ready()`.
 
-```gdscript
+```gdscript demo/mixagem.gd#mixagem
 extends Node
 # Grupos de som com volume próprio, voz que abaixa a música e limite de cópias por efeito.
 
@@ -110,7 +110,7 @@ O *Compressor* em *sidechain* faz o mesmo sem código, quando a voz vem de muito
 
 A demo renderiza o mesmo trecho com e sem este código, em um `OfflineAudioContext`, e mede as trilhas. O arquivo é `demo/mixagem.js`. Crie uma mixagem só, com `const mix = criarMixagem(ctx)`, e toque com `mix.tocar(musica, 'musica')`, `mix.falar(fala)` e `mix.efeito('moeda', gravacao)`. Todos os sons são `AudioBuffer`.
 
-```js
+```js demo/mixagem.js#mixagem
 const dB = (x) => 10 ** (x / 20);
 export const GRUPOS = { voz: 0, efeitos: -6, interface: -9, musica: -14, ambiente: -18 };
 
@@ -158,7 +158,7 @@ export function criarMixagem(ctx, { abafar = -8, copias = 3 } = {}) {
 }
 ```
 
-O `DynamicsCompressorNode` também soma ganho: com estes valores, tudo sai 1,7 dB mais alto, por igual.
+O `DynamicsCompressorNode` também soma ganho: com estes valores, tudo sai 1,7 dB mais alto, por igual. E ele não é um limitador exato: três sons no volume máximo, que juntos dariam 3,0, saem com pico de 1,01.
 
 ### Unity e Unreal
 
@@ -171,6 +171,8 @@ Não executado aqui; confirme na sua versão. **Unity:** *Audio Mixer*, com *Duc
 - Ouça em caixa de celular, fone e TV.
 - Nenhum arquivo começa com mais de 30 ms de silêncio: soa como atraso do botão.
 - Compare o volume geral com o de um jogo comercial do mesmo gênero.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs sound-mix` e `node bancada/godot.mjs sound-mix`.
 
 ## Armadilhas
 

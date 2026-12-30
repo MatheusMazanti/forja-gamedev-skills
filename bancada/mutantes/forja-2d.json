@@ -1,0 +1,285 @@
+[
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a borda da sombra é macia",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "\ttocha.shadow_filter = Light2D.SHADOW_FILTER_PCF5\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a borda da sombra é macia",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "\ttocha.shadow_filter_smooth = 4.0 #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a altura da luz acende o sprite com normal map",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "\ttocha.height = 24.0 #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a luz acaba no alcance pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "alcance / 128.0 #",
+        "para": "alcance / 256.0 #"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cena escurece sem virar preto",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "\tnoite.color = cor\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "com duas tochas, cada uma tremula no seu ritmo",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": " + tocha.get_index() * 0.37 #",
+        "para": " #"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "com duas tochas, cada uma tremula no seu ritmo",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "\ttocha.add_to_group(&\"tocha\")\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a luz não atravessa um piso largo",
+    "desfazer": [
+      {
+        "arquivo": "demo/luz2d.js",
+        "de": "for (const q of [a, b, longe(b), longe(pe), longe(a)])",
+        "para": "for (const q of [a, b, longe(b), longe(a)])"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "luz dentro da parede não ilumina nada",
+    "desfazer": [
+      {
+        "arquivo": "demo/luz2d.js",
+        "de": "    g.fillRect(p.x, p.y, p.w, p.h);\n    cantos.forEach((a, i) => {",
+        "para": "    cantos.slice(1).forEach((a, i) => {"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "luz quente e sombra fria",
+    "desfazer": [
+      {
+        "arquivo": "demo/luz2d.js",
+        "de": "soma.fillStyle = noite; ",
+        "para": "soma.fillStyle = '#404040'; "
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a tocha acende em volta dela e o canto fica escuro",
+    "desfazer": [
+      {
+        "arquivo": "demo/luz2d.js",
+        "de": "    soma.globalCompositeOperation = 'lighter'; // as luzes se somam\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo pousa em cima do bloco",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "\ttile_set.add_physics_layer()  # estas duas linhas vêm antes do polígono: depois dele, o bloco fica sem colisão\n\ttile_set.add_source(fonte, 0)\n",
+        "para": ""
+      },
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "\tphysics_quadrant_size = 128 ",
+        "para": "\ttile_set.add_physics_layer()\n\ttile_set.add_source(fonte, 0)\n\tphysics_quadrant_size = 128 "
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo pousa em cima do bloco",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "PackedVector2Array([-m, Vector2(m.x, -m.y), m, Vector2(-m.x, m.y)])",
+        "para": "PackedVector2Array([Vector2.ZERO, Vector2(16, 0), Vector2(16, 16), Vector2(0, 16)])"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "cada # do texto vira um bloco no lugar certo",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "set_cell(Vector2i(x, y), 0, Vector2i.ZERO)",
+        "para": "set_cell(Vector2i(y, x), 0, Vector2i.ZERO)"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a caixa desliza pelo chão sem enganchar",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "\tphysics_quadrant_size = 128   #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "não há linha entre os blocos",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "\tfonte.texture_region_size = bloco\n",
+        "para": "\tfonte.texture_region_size = bloco\n\tfonte.use_texture_padding = false\n"
+      }
+    ]
+  },
+  {
+    "skill": "tilemaps",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo pousa em cima do bloco",
+    "desfazer": [
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "\ttile_set.add_source(fonte, 0)\n",
+        "para": ""
+      },
+      {
+        "arquivo": "demo/fase.gd",
+        "de": "\tphysics_quadrant_size = 128 ",
+        "para": "\ttile_set.add_source(fonte, 0)\n\tphysics_quadrant_size = 128 "
+      }
+    ]
+  },
+  {
+    "skill": "pixel-art",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pixel.py",
+    "caso": "cores demais sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pixel.py",
+        "de": "    if len(cores) > max_cores:",
+        "para": "    if len(cores) > 9 * max_cores:"
+      }
+    ]
+  },
+  {
+    "skill": "pixel-art",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pixel.py",
+    "caso": "borda suavizada sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pixel.py",
+        "de": "sum(1 for p in pixels if 0 < p[3] < 255)",
+        "para": "sum(1 for p in pixels if 0 < p[3] < 99)"
+      }
+    ]
+  },
+  {
+    "skill": "pixel-art",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pixel.py",
+    "caso": "tamanho fora da grade sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pixel.py",
+        "de": "    if n % grade or m % grade:",
+        "para": "    if n % 2 or m % 2:"
+      }
+    ]
+  },
+  {
+    "skill": "pixel-art",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pixel.py",
+    "caso": "PNG de 16 bits com pixels errados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pixel.py",
+        "de": "            l = l[0::2]\n",
+        "para": "            l = l[1::2]\n"
+      }
+    ]
+  }
+]

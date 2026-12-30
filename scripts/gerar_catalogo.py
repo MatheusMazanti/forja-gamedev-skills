@@ -13,14 +13,35 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
-from validar import ler_frontmatter  # noqa: E402
+from validar import SEM_ENGINE, ler_frontmatter, secoes, sem_codigo  # noqa: E402
+from trechos import BLOCO, textos  # noqa: E402
 
 PROVA = {"demo": "demo", "godot": "Godot", "api": "só API", "script": "script", "fonte": "fonte", "conhecimento": "prática"}
+
+ENGINES = {"Godot": ({"gdscript", "gdshader"}, r"\bGodot\b"), "Web": ({"js", "mjs", "ts", "glsl"}, r"three\.js|\bPhaser\b|\bVite\b|Web Audio|navegador"),
+           "Unity": ({"csharp", "cs", "hlsl"}, r"\bUnity\b"), "Unreal": ({"cpp"}, r"\bUnreal\b")}
+NIVEL = ["", "orientação", "código", "**compila**", "**executado**"]
+
+
+def cobertura(pasta):
+    """Quanto a skill traz para cada engine: {engine: 0 nada, 1 só orientação, 2 código não executado, 3 compila e a lógica passou, 4 código executado}."""
+    nivel = dict.fromkeys(ENGINES, 0)
+    for arq in textos(pasta):
+        for h2, titulo, texto in secoes(ler_frontmatter(arq.read_text(encoding="utf-8"))[1]):
+            prosa = titulo + " " + sem_codigo(texto)
+            for nome, (linguas, citada) in ENGINES.items():
+                if h2 not in SEM_ENGINE and (re.search(citada, prosa) or arq.stem == nome.lower()):
+                    nivel[nome] = max(nivel[nome], 1)
+                for m in BLOCO.finditer(texto):
+                    if m.group("lingua") in linguas:
+                        origem = m.group("origem") or ""
+                        nivel[nome] = max(nivel[nome], 2 if not origem or "api.gd" in origem else 3 if nome in ("Unity", "Unreal") else 4)
+    return nivel
 
 
 def gerar():
     mercado = json.loads((RAIZ / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
-    corpo, total, reels, provadas = [], 0, 0, 0
+    corpo, total, reels, provadas, por_engine = [], 0, 0, 0, []
     for p in mercado["plugins"]:
         base = RAIZ / p["source"] / "skills"
         if not base.is_dir():
@@ -32,6 +53,7 @@ def gerar():
             provas = [v.strip() for v in m["forja-verificacao"].split(",")]
             origem = "vídeo: " + m["forja-fontes"] if m["forja-origem"] == "reel" else "complementar"
             total += 1
+            por_engine.append((d.name, cobertura(d)))
             reels += m["forja-origem"] == "reel"
             provadas += any(v in ("demo", "godot", "script") for v in provas)
             corpo.append(f"| [`{d.name}`](../{(d / 'SKILL.md').relative_to(RAIZ).as_posix()}) | {fm['description'].split('. ')[0]}. | {origem} | {', '.join(PROVA[v] for v in provas)} |")
@@ -39,7 +61,17 @@ def gerar():
     topo = ["# Catálogo", "", "Arquivo gerado por `scripts/gerar_catalogo.py`. Não edite à mão.", "",
             f"{total} skills: {reels} vieram dos vídeos e {total - reels} completam a biblioteca. {provadas} têm código executado nos testes.", "",
             "**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* mede o efeito em teste no Godot 4.8; *só API* confere que as propriedades existem no Godot 4.8, sem medir o efeito; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.", ""]
-    return "\n".join(topo + corpo)
+    com = [(n, c) for n, c in por_engine if max(c.values()) >= 2]
+    sem = [n for n, c in por_engine if max(c.values()) < 2]
+    conta = " · ".join(f"{e}: {sum(c[e] == 4 for _, c in com)} executado, {sum(c[e] == 3 for _, c in com)} compila, {sum(c[e] == 2 for _, c in com)} código, {sum(c[e] == 1 for _, c in com)} orientação" for e in ENGINES)
+    engines = ["## Cobertura por engine", "", "Calculada a partir dos blocos de código de cada skill:", "",
+               "- **executado**: o código rodou nos testes do repositório;",
+               "- **compila**: compila contra assinaturas da engine e a lógica foi testada; não rodou no editor;",
+               "- código: está escrito, e não foi executado aqui;", "- orientação: diz o que fazer na engine, sem código;", "- vazio: nada sobre ela.", "",
+               conta + ".", "", "| Skill | " + " | ".join(ENGINES) + " |", "|---|" + "---|" * len(ENGINES),
+               *(f"| `{n}` | " + " | ".join(NIVEL[c[e]] for e in ENGINES) + " |" for n, c in com), "",
+               "Sem código de engine, valem para qualquer uma: " + ", ".join(f"`{n}`" for n in sem) + ".", ""]
+    return "\n".join(topo + corpo + engines)
 
 
 def main():
@@ -64,4 +96,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # no Windows, a saída lida por outro programa viria com os acentos estragados
     sys.exit(main())

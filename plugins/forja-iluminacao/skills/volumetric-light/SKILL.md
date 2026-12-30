@@ -28,7 +28,7 @@ Névoa e facho são o mesmo fenômeno: partículas no ar desviam luz para a câm
 2. **Tire a cor da névoa do céu** na direção do horizonte. Névoa cinza neutra parece defeito.
 3. **Concentre-a no chão.** Densidade que cai com a altura deixa o céu limpo.
 4. **Escolha o facho:** cone de malha aditivo (barato, some se a câmera entra nele), raymarch (custo por pixel, correto) ou raio radial em tela a partir do sol (barato, só com o sol visível). No raymarch, multiplique cada luz pela função de fase e pela sombra.
-5. **Sorteie o início do raio** por pixel. Com 32 passos regulares aparecem faixas; com sorteio aparece grão fino, que o olho aceita.
+5. **Sorteie o início do raio** por pixel. Com 32 passos regulares aparecem faixas; com sorteio aparece grão fino, que o olho aceita. Contra uma conta de 512 passos, o erro da demo cai de 7% para 1%.
 6. **Atenue pelo caminho** (Beer-Lambert), em vez de só somar luz. Senão o fundo atravessa a névoa.
 7. **Confira a leitura do jogo.** Inimigo escondido por névoa é decisão de design, não de clima.
 
@@ -38,7 +38,7 @@ Névoa e facho são o mesmo fenômeno: partículas no ar desviam luz para a câm
 
 Desenhe a cena em um alvo HDR com `depthTexture` e percorra o raio até a profundidade. O passe completo está em [demo/demo.js](demo/demo.js), na constante `NEVOA`. O laço:
 
-```glsl
+```glsl demo/demo.js#laco
 float t = passo * ign(gl_FragCoord.xy);                    // início sorteado troca faixas por grão fino
 for (int i = 0; i < N; i++, t += passo) {
   vec3 p = camPos + d * t;
@@ -58,7 +58,7 @@ gl_FragColor = vec4(texture2D(cor, vUv).rgb * transm + luz, 1.);
 
 As duas funções que o laço chama. `fase` deixa o facho forte contra a luz e fraco de costas para ela; `livre` faz o poste cortar o facho:
 
-```glsl
+```glsl demo/demo.js#funcoes
 // Henyey-Greenstein: a névoa desvia mais luz para a frente do que para os lados. g = 0 espalha igual em toda direção.
 float fase(float cosAng) { const float g = .6; return (1. - g * g) / pow(1. + g * g - 2. * g * cosAng, 1.5); }
 uniform sampler2DShadow sombra0, sombra1; uniform mat4 matSombra[2];
@@ -72,21 +72,36 @@ No `WebGPURenderer`, `three/addons/tsl/display/GodraysNode.js` traz o raymarch c
 
 Só profundidade, sem facho: `scene.fog = new THREE.FogExp2(cor, 0.02)`.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`)
 
-```gdscript
-env.volumetric_fog_enabled = true          # Forward+
-env.volumetric_fog_density = 0.028
-env.volumetric_fog_albedo = Color(0.7, 0.78, 0.92)
-env.volumetric_fog_anisotropy = 0.6        # luz mais forte olhando para a fonte
-env.volumetric_fog_length = 64.0
+A névoa volumétrica só existe no Forward+. `env` é o `Environment` do `WorldEnvironment`, e `farol` um `SpotLight3D`:
+
+```gdscript demo/teste_render.gd#facho
+farol.shadow_enabled = true                # sem sombra, o facho atravessa paredes. Ligue antes da névoa ou junto com ela
 farol.light_volumetric_fog_energy = 4.0    # quanto este farol aparece no ar
-farol.shadow_enabled = true                # sem sombra, o facho atravessa paredes
-# Fora do Forward+, a névoa simples cobre a profundidade:
-env.fog_enabled = true
-env.fog_density = 0.01
-env.fog_height_density = 0.2
+env.volumetric_fog_enabled = true          # só existe no Forward+
+env.volumetric_fog_density = 0.028         # por metro
+env.volumetric_fog_albedo = Color(0.7, 0.78, 0.92)
+env.volumetric_fog_anisotropy = 0.6        # facho forte contra a luz, fraco de costas para ela
 ```
+
+- **Ligue a sombra antes da névoa, ou no mesmo quadro.** Se a primeira sombra de `SpotLight3D` da cena aparece com a névoa já na tela, o facho atravessa a parede sem aviso. No teste, sobrou 100% da luz atrás dela. Desligar a névoa por alguns quadros e religar conserta.
+- **O corte da sombra é gradual.** Na ordem certa, 4 m atrás da parede ainda sobram 27% do facho.
+- **`anisotropy` é uma troca.** Com 0,6, o facho visto de frente fica 30 vezes mais claro que de costas, mas de lado perde metade do brilho que teria com 0,2, o padrão. Se a câmera vê o farol de perfil, baixe.
+- **Além de `volumetric_fog_length` a névoa para de crescer.** Com os 64 m do padrão, um objeto a 100 m fica tão visível quanto um a 64 m. Aumente em cena aberta.
+- **A cor vem da luz.** Onde nenhuma luz chega, essa névoa só escurece o fundo.
+
+No Mobile e no Compatibility, use a névoa simples. Ela não mostra o facho, mas funciona nos três:
+
+```gdscript demo/teste_render.gd#simples
+env.fog_enabled = true
+env.fog_light_color = Color(0.5, 0.58, 0.72) # a cor do céu no horizonte
+env.fog_density = 0.028                      # por metro de distância
+env.fog_height = 1.5                         # topo da névoa baixa. Com 0, o padrão, nada acima de y = 0 muda
+env.fog_height_density = 0.2                 # por metro abaixo do topo, a qualquer distância da câmera
+```
+
+A `fog_density` cresce com a distância, e a parte baixa não: ela cobre igualmente o que está aos pés da câmera e o que está longe.
 
 Para névoa só em um vale ou beco, use um nó `FogVolume`.
 
@@ -105,13 +120,13 @@ Para névoa só em um vale ou beco, use um nó `FogVolume`.
 
 ## Verifique
 
-- Meça o contraste de um objeto a 10 m e outro a 60 m. O distante deve ter menos.
+- Meça o contraste de um objeto a 10 m e outro a 50 m. O distante deve ter menos: com a densidade da demo, passam 83% e 40%.
 - Olhe o facho de frente para o farol e depois de costas para ele. De costas ele enfraquece muito, mas não some de repente. Na demo, o mesmo trecho somou 0,67 de luz de frente e 0,03 de costas. Se os dois valores forem iguais, falta a função de fase.
 - Ponha um poste na frente do farol. O ar atrás dele fica escuro.
 - Procure faixas concêntricas no céu escuro. Se houver, faltou o sorteio.
 - Pixels estourados continuam abaixo de 2%.
 
-Demo: `node bancada/visual.mjs volumetric-light`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs volumetric-light` e `node bancada/godot.mjs volumetric-light`.
 
 ## Armadilhas
 

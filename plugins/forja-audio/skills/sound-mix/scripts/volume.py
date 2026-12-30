@@ -119,10 +119,16 @@ def testar():
             v = onda(amp, silencio)
             return medir(gravar(nome, 1, 16, struct.pack(f"<{len(v)}h", *(int(x * 32767) for x in v))))
         a = criar("a.wav", 0.5)
-        assert abs(a["pico"] + 6.02) < 0.1 and abs(a["rms"] + 9.03) < 0.3 and not avisos(a, a["rms"]), a
-        assert "dB em relação" in avisos(criar("b.wav", 0.1), a["rms"])[0]
-        assert "silêncio" in avisos(criar("c.wav", 0.5, 0.1), a["rms"])[0]
-        assert "distorcido" in avisos(criar("d.wav", 3), a["rms"])[0]
+        assert abs(a["pico"] + 6.02) < 0.1 and abs(a["rms"] + 9.03) < 0.3, f"pico ou volume médio errado: {a}"
+        assert not avisos(a, a["rms"]), f"acusou um arquivo bom: {avisos(a, a['rms'])}"
+        aviso = lambda m: " ".join(avisos(m, a["rms"]))
+        assert "-14 dB em relação" in aviso(criar("b.wav", 0.1)), "um arquivo 14 dB mais baixo passou sem aviso"
+        longo = criar("c.wav", 0.5, 2.0)
+        assert "2000 ms de silêncio" in aviso(longo), "silêncio no começo passou sem aviso"
+        assert abs(longo["rms"] - a["rms"]) < 0.3, f"o silêncio entrou na conta do volume médio: {longo['rms']:.1f} dB"
+        assert "distorcido" in aviso(criar("d.wav", 3)), "arquivo distorcido passou sem aviso"
+        cortado = medir(gravar("e.wav", 1, 16, struct.pack("<4000h", *(int(x * 32767) for x in onda(0.5)[:4000]))))
+        assert "fora de zero" in aviso(cortado), "arquivo cortado no meio da onda passou sem aviso"
         # O mesmo som em outros formatos precisa dar a mesma medida.
         v = onda(0.5)
         lote = [
@@ -180,4 +186,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # no Windows, a saída lida por outro programa viria com os acentos estragados
     sys.exit(main())

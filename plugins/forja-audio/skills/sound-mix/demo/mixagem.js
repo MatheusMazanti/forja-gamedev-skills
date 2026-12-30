@@ -1,3 +1,4 @@
+// trecho: mixagem
 const dB = (x) => 10 ** (x / 20);
 export const GRUPOS = { voz: 0, efeitos: -6, interface: -9, musica: -14, ambiente: -18 };
 
@@ -43,3 +44,4 @@ export function criarMixagem(ctx, { abafar = -8, copias = 3 } = {}) {
     },
   };
 }
+// fim: mixagem

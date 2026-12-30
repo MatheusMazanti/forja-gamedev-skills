@@ -15,7 +15,7 @@ func _ready() -> void:
 	analogico.action_down = &"baixo"
 	add_child(analogico)
 	var pulo := TouchScreenButton.new()
-	pulo.texture_normal = _disco(tela.y * 0.18) # ponha aqui a sua imagem; sem textura, o botão funciona mas fica invisível
+	pulo.texture_normal = _disco(tela.y * 0.18) # ponha aqui a sua imagem; sem textura, o botão some e a área de toque sai do lugar
 	pulo.position = Vector2(tela.x - tela.y * 0.2, tela.y * 0.8) - pulo.texture_normal.get_size() / 2
 	pulo.shape = CircleShape2D.new()
 	pulo.shape.radius = tela.y * 0.12 # a área é maior que o desenho do botão

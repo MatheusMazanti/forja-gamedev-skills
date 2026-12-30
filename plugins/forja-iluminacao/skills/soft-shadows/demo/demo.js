@@ -37,7 +37,6 @@ export function apply({ THREE, scene, renderer }, { sol, jogador, chao, objetos 
   chao.receiveShadow = true;     // sem estas duas linhas não aparece sombra nenhuma, e sem aviso
   sol.shadow.mapSize.set(2048, 2048);
   Object.assign(sol.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 60 });
-  sol.shadow.camera.updateProjectionMatrix();   // esquecer isto mantém o enquadramento antigo
   sol.shadow.radius = 4;         // em texels de 1,8 cm: a borda medida tem 10 cm
   sol.shadow.normalBias = 0.08;  // em metros: perto de (radius + 1) × texel
   scene.add(sol.target);         // sem isto, mover o alvo não tem efeito
@@ -47,13 +46,13 @@ export function apply({ THREE, scene, renderer }, { sol, jogador, chao, objetos 
 }
 
 // Anda 2 s com o jogador. Devolve o maior desvio de um ponto parado do mundo dentro do texel da sombra e a maior distância entre o jogador e o alvo.
-function tremor(THREE, sol, paraOSol, velocidade) {
+function tremor(THREE, scene, sol, paraOSol, velocidade) {
   const ponto = new THREE.Vector3(1, 0, 2), jogador = new THREE.Vector3(), { width, height } = sol.shadow.mapSize;
   let ref, pior = 0, longe = 0;
   for (let q = 0; q < 120; q++) {
     acompanhar(THREE, sol, jogador.set(0.6, 0, -0.8).multiplyScalar(velocidade * q / 60), paraOSol);
     longe = Math.max(longe, sol.target.position.distanceTo(jogador));
-    sol.updateMatrixWorld(); sol.target.updateMatrixWorld(); sol.shadow.updateMatrices(sol);
+    scene.updateMatrixWorld(); sol.shadow.updateMatrices(sol); // o que o renderer faz: só atualiza o que está na cena
     const p = ponto.clone().applyMatrix4(sol.shadow.matrix).multiply({ x: width, y: height, z: 1 }); ref ??= p;
     for (const d of [p.x - ref.x, p.y - ref.y]) pior = Math.max(pior, Math.abs(d - Math.round(d)));
   }
@@ -64,12 +63,18 @@ export function measure({ THREE, scene, camera, renderer, width: w, height: h },
   if (!sol.castShadow) return {};
   const paraOSol = sol.position.clone().sub(sol.target.position).normalize(), alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType });
   const foto = (cena, cam) => { const px = new Float32Array(w * h * 4); renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); return px; };
-  const [tremor5] = tremor(THREE, sol, paraOSol, 5), [tremor20, longe] = tremor(THREE, sol, paraOSol, 20), r = { tremor5, tremor20, longe };
-  // Cobertura mais baixa que larga e mapa retangular: o texel deixa de ser quadrado, e cada eixo precisa do seu passo.
-  const sombra = sol.shadow, comTexel = (meiaAltura, linhas) => { Object.assign(sombra.camera, { top: meiaAltura, bottom: -meiaAltura }).updateProjectionMatrix(); sombra.mapSize.height = linhas; return tremor(THREE, sol, paraOSol, 20)[0]; };
+  const [tremor5] = tremor(THREE, scene, sol, paraOSol, 5), [tremor20, longe] = tremor(THREE, scene, sol, paraOSol, 20), r = { tremor5, tremor20, longe };
+  // Cobertura mais baixa que larga e mapa retangular: o texel deixa de ser quadrado, e cada eixo precisa do seu passo. Depois do primeiro quadro, mudar a cobertura pede updateProjectionMatrix().
+  const sombra = sol.shadow, comTexel = (meiaAltura, linhas) => { Object.assign(sombra.camera, { top: meiaAltura, bottom: -meiaAltura }).updateProjectionMatrix(); sombra.mapSize.height = linhas; return tremor(THREE, scene, sol, paraOSol, 20)[0]; };
   r.tremorRetangular = Math.max(comTexel(14, 2048), comTexel(18, 1024)); comTexel(18, 2048); // o último volta ao que era
   // A câmera do jogo fica parada e só a de sombra anda um quadro a 5 m/s: só a beira do mapa pode mudar.
   acompanhar(THREE, sol, jogador.position, paraOSol); const q1 = foto(scene, camera);
+  // O chão logo atrás do carro, visto do sol, com e sem ele na cena: 1 é nenhuma sombra a mais.
+  jogador.visible = false; const semCarro = foto(scene, camera); jogador.visible = true;
+  r.chaoSobOCarro = Math.min(...[-1, -0.5, 0, 0.5, 1].map((z) => {
+    const p = new THREE.Vector3(-paraOSol.x, 0, -paraOSol.z).setLength(1.6).add(jogador.position); p.z += z; p.project(camera);
+    const i = (Math.round((p.y + 1) / 2 * h) * w + Math.round((p.x + 1) / 2 * w)) * 4; return q1[i] / semCarro[i];
+  }));
   acompanhar(THREE, sol, jogador.position.clone().add(new THREE.Vector3(0.05, 0, -0.067)), paraOSol); const q2 = foto(scene, camera);
   const raio = new THREE.Raycaster(), tela = new THREE.Vector2(); r.piscaram = r.piscaramDentro = 0;
   for (let n = 0; n < w * h; n++) if (Math.abs(q1[n * 4] - q2[n * 4]) > 0.02) {
@@ -99,9 +104,10 @@ export function measure({ THREE, scene, camera, renderer, width: w, height: h },
 }
 
 export function check({ antes, depois, dif }) {
-  const { tremor5, tremor20, tremorRetangular, longe, piscaram, piscaramDentro, penumbra, comprimento, comprimentoCerto, listras } = depois;
+  const { chaoSobOCarro, tremor5, tremor20, tremorRetangular, longe, piscaram, piscaramDentro, penumbra, comprimento, comprimentoCerto, listras } = depois;
   return [
     { nome: 'há sombra na pista', ok: dif.fracMudou > 0.12 && depois.luzMedia < antes.luzMedia, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels escureceram` },
+    { nome: 'o carro projeta sombra ao lado dele', ok: chaoSobOCarro < 0.6, detalhe: `o chão fica com ${(chaoSobOCarro * 100).toFixed(0)}% da luz` },
     { nome: 'a borda não treme quando a câmera de sombra segue o jogador', ok: tremor5 < 0.01 && tremor20 < 0.01 && piscaram < 200, detalhe: `desvio de ${tremor5?.toFixed(2)} texel a 5 m/s e ${tremor20?.toFixed(2)} a 20 m/s; ${piscaram} pixels mudaram na imagem` },
     { nome: 'também não treme quando a cobertura ou o mapa não é quadrado', ok: tremorRetangular < 0.01, detalhe: `desvio de ${tremorRetangular?.toFixed(2)} texel` },
     { nome: 'a câmera de sombra acompanha o jogador', ok: longe < 0.05, detalhe: `alvo a no máximo ${(longe * 100).toFixed(1)} cm do jogador` },

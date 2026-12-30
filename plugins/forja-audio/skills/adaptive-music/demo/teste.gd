@@ -75,6 +75,11 @@ func nivel(hz: float, t: float, duracao := PASSO) -> float:
 		b += x * sin(TAU * hz * i / taxa)
 	return sqrt(a * a + b * b) * 2.0 / n
 
+## Amplitude de uma frequência no que acabou de ser gravado.
+func agora(hz: float) -> float:
+	const JANELA := 8.0 / 110.0 # um número inteiro de ondas de 220 e de 330 Hz: uma não aparece na medida da outra
+	return nivel(hz, som.size() / taxa - JANELA, JANELA)
+
 ## Primeiro instante, a partir de t, em que a frequência passa a ser ouvida. -1 se nunca.
 func quando(hz: float, t: float) -> float:
 	while (t + PASSO) * taxa < som.size():
@@ -107,6 +112,7 @@ func importar(mudar: bool) -> AudioStreamOggVorbis:
 		for linha in FileAccess.get_file_as_string("res://demo/importar.ini").split("\n", false):
 			if not linha.begins_with(";"):
 				texto = RegEx.create_from_string("(?m)^%s=.*$" % linha.get_slice("=", 0)).sub(texto, linha)
+		OS.delay_msec(1100) # o Godot compara a data do arquivo em segundos: mudado no mesmo segundo, ele não importa de novo
 		FileAccess.open(AJUSTES, FileAccess.WRITE).store_string(texto)
 	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--import"])
 	return ResourceLoader.load("res://demo/base.ogg", "", ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamOggVorbis
@@ -119,15 +125,29 @@ func _initialize() -> void:
 	exigir(cru.bpm == 0.0 and not cru.loop and pronto.bpm == 120.0 and pronto.beat_count == 32 and pronto.bar_beats == 4 and pronto.loop,
 		"as linhas do .import chegam ao arquivo que o jogo carrega", "BPM %.0f, %d batidas, compasso de %d, loop %s; sem elas, BPM %.0f" % [pronto.bpm, pronto.beat_count, pronto.bar_beats, pronto.loop, cru.bpm])
 
+	var posicoes := []
+	for batidas in [0, 4]: # 4 batidas são 1 s, a metade do arquivo
+		var faixa := _ogg("base")
+		faixa.beat_count = batidas
+		var leitura := faixa.instantiate_playback()
+		leitura.start()
+		leitura.mix_audio(1.0, int(1.5 * AudioServer.get_mix_rate()))
+		posicoes.append(leitura.get_playback_position())
+	exigir(posicoes[0] > 1.4 and absf(posicoes[1] - 0.5) < 0.05, "beat_count diz onde o loop recomeça", "depois de 1,5 s, a música está em %.2f s sem ele e em %.2f s com 4 batidas" % posicoes)
+
 	captura.buffer_length = 2.0
 	AudioServer.add_bus_effect(0, captura)
 	taxa = AudioServer.get_mix_rate()
 	await process_frame # em _initialize a árvore ainda não está ativa
 
 	tocar(_ogg("base"), _ogg("perigo"), _ogg("combate"), _wav(990, 0.5, false))
-	await jogar(0.2)
-	trilha.ajustar_tensao(1.0)
-	await jogar(0.3)
+	await jogar(0.12)
+	var perigo := [agora(330)] # volume da camada antes de o jogo informar a tensão, e depois com 0,5, 1 e 0
+	for tensao in [0.5, 1.0, 0.0]:
+		trilha.ajustar_tensao(tensao)
+		await jogar(0.12)
+		perigo.append(agora(330))
+	var pedido := som.size() / taxa
 	estado = Trilha.Trecho.COMBATE
 	await jogar(0.05)
 	estado = Trilha.Trecho.EXPLORACAO # o inimigo sumiu e voltou antes de o compasso virar
@@ -140,12 +160,14 @@ func _initialize() -> void:
 	await jogar_ate_virar(Trilha.Trecho.EXPLORACAO)
 	trilha.free()
 	exigir(maior_silencio() < 0.05, "a música nunca fica muda", "maior silêncio de %.2f s" % maior_silencio())
-	var antes := nivel(330, 0.05, 0.1)
-	var depois := nivel(330, 0.35, 0.1)
-	exigir(antes < 0.002 and depois > 0.05, "a camada de perigo entra com a tensão", "de %.4f para %.4f" % [antes, depois])
+	exigir(perigo[0] < 0.002 and perigo[2] > 0.05, "a camada de perigo entra com a tensão", "de %.4f para %.4f" % [perigo[0], perigo[2]])
+	exigir(absf(linear_to_db(perigo[1] / perigo[2]) + 6.0) < 1.0, "meia tensão deixa a camada 6 dB mais baixa", "%.1f dB" % linear_to_db(perigo[1] / perigo[2]))
+	exigir(perigo[3] < 0.002, "sem tensão a camada some", "%.4f" % perigo[3])
 	var luta := quando(660, 0.0)
 	exigir(luta >= 0.0, "o trecho muda quando o jogo pede", "combate ouvido em %.2f s" % luta)
-	exigir(absf(luta - roundf(luta)) < 0.03, "o combate entra no compasso", "pedido em 0,5 s e ouvido em %.2f s, com um compasso a cada 1 s" % luta)
+	exigir(absf(luta - roundf(luta)) < 0.03, "o combate entra no compasso", "pedido em %.2f s e ouvido em %.2f s, com um compasso a cada 1 s" % [pedido, luta])
+	var some := [nivel(220, luta + 0.1, 0.05), nivel(220, luta + 0.3, 0.05)] # uma batida dura 0,25 s
+	exigir(some[0] > 0.03 and some[1] < 0.01, "o trecho anterior some em uma batida", "exploração em %.3f 0,1 s depois da troca e em %.3f aos 0,3 s" % some)
 	var vitoria := quando(990, 0.0)
 	var espera := vitoria - luta
 	exigir(vitoria > 0.0 and absf(espera - roundf(espera)) < 0.03, "a vitória entra no compasso", "%.2f s depois do combate" % espera)
@@ -156,11 +178,12 @@ func _initialize() -> void:
 	# O mesmo código com WAV: sem BPM, a troca não espera. Se isto mudar em outra versão, o texto da skill muda junto.
 	tocar(_wav(220, 2.0, true), _wav(330, 2.0, true), _wav(660, 2.0, true), _wav(990, 0.5, false))
 	await jogar(0.4)
+	pedido = som.size() / taxa
 	estado = Trilha.Trecho.COMBATE
 	await jogar_ate_virar(Trilha.Trecho.COMBATE)
 	trilha.free()
 	luta = quando(660, 0.0)
-	exigir(luta > 0.3 and luta < 0.7, "com WAV a troca não espera o compasso", "pedido em 0,4 s e ouvido em %.2f s" % luta)
+	exigir(luta - pedido < 0.2 and absf(luta - roundf(luta)) > 0.05, "com WAV a troca não espera o compasso", "pedido em %.2f s e ouvido em %.2f s" % [pedido, luta])
 
 	exigir(avisos.textos.size() == 2, "sem BPM a trilha avisa", "%d avisos: %s" % [avisos.textos.size(), avisos.textos])
 

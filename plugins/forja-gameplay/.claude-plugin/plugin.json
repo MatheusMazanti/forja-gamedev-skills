@@ -1,6 +1,6 @@
 {
   "name": "forja-gameplay",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Sistemas de jogo: arquitetura, tempo fixo, input, personagem, câmera, veículo, IA, combate, save e rede.",
   "author": {
     "name": "Matheus Mazanti"

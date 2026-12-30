@@ -1,6 +1,6 @@
 {
   "name": "forja-performance",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Mais FPS e build menor: diagnóstico, culling, batching, LOD, impostors, baking, pooling e compressão.",
   "author": {
     "name": "Matheus Mazanti"

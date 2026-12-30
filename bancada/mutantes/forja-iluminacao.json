@@ -323,5 +323,330 @@
         "para": "textureHeight: height, clipBias: 0.5, shader"
       }
     ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o carro projeta sombra ao lado dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  for (const o of objetos) o.traverse((m) => { m.castShadow = m.receiveShadow = true; }); //",
+        "para": "  for (const o of objetos) o.castShadow = o.receiveShadow = true; //"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "há sombra na pista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  chao.receiveShadow = true;     //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a borda não treme quando a câmera de sombra segue o jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  scene.add(sol.target);         //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a placa projeta sombra no chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsol.shadow_enabled = true\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "com 80 m de alcance a borda longe do pé é nítida",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "sol.directional_shadow_max_distance = 80.0  #",
+        "para": "sol.directional_shadow_max_distance = 400.0  #"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a borda abre com a distância",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsol.light_angular_distance = 0.5            #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "também não treme quando a cobertura ou o mapa não é quadrado",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "bottom: -meiaAltura }).updateProjectionMatrix();",
+        "para": "bottom: -meiaAltura });"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a sombra não descolou",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "sol.shadow.normalBias = 0.08;",
+        "para": "sol.shadow.normalBias = 0.3;"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "há sombra na pista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  renderer.shadowMap.enabled = true;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "não há faixas",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "float t = passo * ign(gl_FragCoord.xy); ",
+        "para": "float t = 0.; "
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa apaga o que está longe",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "texture2D(cor, vUv).rgb * transm + luz",
+        "para": "texture2D(cor, vUv).rgb + luz"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa fica perto do chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "densidade * exp(-max(0., p.y) / altura); ",
+        "para": "densidade; "
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o céu não some",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "min(length(raio), 60.)",
+        "para": "length(raio)"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a parede corta o facho",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tfarol.shadow_enabled = true                #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a energia de névoa multiplica o facho",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tfarol.light_volumetric_fog_energy = 4.0    #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o facho do farol aparece no ar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.volumetric_fog_enabled = true          #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa apaga o que está longe na medida da densidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.volumetric_fog_density = 0.028         #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o facho tem a cor do albedo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.volumetric_fog_albedo = Color(0.7, 0.78, 0.92)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o facho é forte contra a luz e fraco de costas para ela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.volumetric_fog_anisotropy = 0.6        #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa simples apaga o que está longe",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.fog_density = 0.028                      #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa simples tem a cor pedida",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.fog_light_color = Color(0.5, 0.58, 0.72) #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa simples apaga o que está longe",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.fog_enabled = true\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa baixa fica junto do piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.fog_height = 1.5                         #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa baixa fica junto do piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.fog_height_density = 0.2                 #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "sombra ligada depois da névoa não corta o facho",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.volumetric_fog_enabled = true\n\tawait facho_de_lado()\n\tfarol.shadow_enabled = true\n",
+        "para": "\tfarol.shadow_enabled = true\n\tenv.volumetric_fog_enabled = true\n\tawait facho_de_lado()\n"
+      }
+    ]
   }
 ]

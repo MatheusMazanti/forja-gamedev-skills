@@ -24,20 +24,27 @@ func _initialize() -> void:
 	encostar(0, Vector2(tela.x * 0.2, tela.y * 0.6))
 	encostar(1, fora)
 	foto = await fotografar()
-	if desenhado(foto, 0, tela.x / 2).pixels < 500: falhas.append("o analógico não apareceu embaixo do dedo")
+	var analogico := desenhado(foto, 0, tela.x / 2)
+	print("analógico: %d pixels, com o centro a %.0f px do dedo" % [analogico.pixels, analogico.area.get_center().distance_to(tela * Vector2(0.2, 0.6))])
+	if analogico.pixels < 500 or analogico.area.get_center().distance_to(tela * Vector2(0.2, 0.6)) > 5.0: falhas.append("o analógico não apareceu embaixo do dedo")
 	if not Input.is_action_pressed("pular"): falhas.append("a área do pulo não passa do desenho")
 	soltar(0, Vector2(tela.x * 0.2, tela.y * 0.6))
 	soltar(1, fora)
-	# Sem textura, o botão continua funcionando e ninguém o vê.
+	# É a textura que põe a área de toque no centro do desenho. Sem ela, o círculo fica em volta do canto do botão.
 	for no in toque.get_children():
 		if no is TouchScreenButton:
 			no.texture_normal = null
 	foto = await fotografar()
 	var sem_textura: int = desenhado(foto, tela.x / 2, tela.x).pixels
-	encostar(1, botao.area.get_center())
-	await fotografar()
-	print("sem textura: %d pixels, e o toque %s" % [sem_textura, "aciona o pulo" if Input.is_action_pressed("pular") else "não faz nada"])
-	if sem_textura > 0 or not Input.is_action_pressed("pular"): falhas.append("sem textura, o botão deveria ficar invisível e continuar funcionando")
+	var aciona := []
+	for onde: Vector2 in [botao.area.get_center(), botao.area.position]:
+		encostar(1, onde)
+		await fotografar()
+		aciona.append(Input.is_action_pressed("pular"))
+		soltar(1, onde)
+		await fotografar()
+	print("sem textura: %d pixels; o toque no centro aciona o pulo: %s; no canto: %s" % [sem_textura, aciona[0], aciona[1]])
+	if sem_textura > 0 or aciona != [false, true]: falhas.append("sem textura, o botão deveria ficar invisível e com a área de toque no canto")
 	print("OK" if falhas.is_empty() else "FALHOU: %s" % "; ".join(falhas))
 	quit(0 if falhas.is_empty() else 1)
 

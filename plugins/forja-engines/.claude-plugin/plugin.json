@@ -1,6 +1,6 @@
 {
   "name": "forja-engines",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity, Unreal e Talos.",
   "author": {
     "name": "Matheus Mazanti"

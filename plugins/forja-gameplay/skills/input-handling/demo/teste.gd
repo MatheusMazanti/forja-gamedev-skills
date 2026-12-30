@@ -7,6 +7,12 @@ const BotaoGuardado := preload("res://demo/botao_guardado.gd")
 const Toque := preload("res://demo/toque.gd")
 const TelaDeControles := preload("res://demo/tela_controles.gd")
 
+## Conta os erros que a engine escreve no console.
+class Erros extends Logger:
+	var quantos := 0
+	func _log_error(_funcao: String, _arquivo: String, _linha: int, _codigo: String, _motivo: String, _editor: bool, _tipo: int, _pilha: Array[ScriptBacktrace]) -> void:
+		quantos += 1
+
 var falhas: Array[String] = []
 var tela := TelaDeControles.new()
 
@@ -141,6 +147,11 @@ func remapear() -> void:
 		await mandar(botao(JOY_BUTTON_LEFT_SHOULDER, true, jogador))
 		await mandar(botao(JOY_BUTTON_LEFT_SHOULDER, false, jogador))
 		conferir(tela.esperando == &"", "o botão de um jogador impediu o outro de usar o mesmo")
+	tela.esperando = &"mapa" # só tinha tecla: o botão novo não herda o controle de ninguém
+	await mandar(botao(JOY_BUTTON_BACK, true, 1))
+	await mandar(botao(JOY_BUTTON_BACK, false, 1))
+	for jogador in 2:
+		conferir(await aciona(botao(JOY_BUTTON_BACK, true, jogador), "mapa"), "a ação que não tinha botão só vale em um dos controles")
 	await conferir_remapeado("logo depois de remapear")
 	for vez in 2:
 		var saida := []
@@ -153,7 +164,11 @@ func remapear() -> void:
 	Controles.trocas.set_value("teclado", "acao_que_saiu", "tecla:74")
 	Controles.trocas.set_value("teclado", "pular", [tecla(KEY_J)])
 	Controles.salvar()
+	var erros := Erros.new()
+	OS.add_logger(erros)
 	Controles.carregar()
+	OS.remove_logger(erros)
+	conferir(erros.quantos == 0, "a ação que saiu do jogo encheu o console de erros")
 	conferir(await aciona(tecla(KEY_SPACE), "pular"), "um arquivo de outra versão do jogo tirou o pulo do teclado")
 	Controles.restaurar()
 	await detalhes()
@@ -257,7 +272,7 @@ func acoes_do_projeto() -> void:
 		"esquerda": [tecla(KEY_A), eixo(JOY_AXIS_LEFT_X, -1, TODOS)], "direita": [tecla(KEY_D), eixo(JOY_AXIS_LEFT_X, 1, TODOS)],
 		"cima": [tecla(KEY_W), eixo(JOY_AXIS_LEFT_Y, -1, TODOS)], "baixo": [tecla(KEY_S), eixo(JOY_AXIS_LEFT_Y, 1, TODOS)],
 		"pular": [tecla(KEY_SPACE), botao(JOY_BUTTON_A, true, TODOS)], "atacar": [tecla(KEY_F), botao(JOY_BUTTON_B, true, TODOS), clique],
-		"salvar_rapido": [tecla(KEY_S, true, true)], "p1_item": [botao(JOY_BUTTON_Y, true, 0)], "p2_item": [botao(JOY_BUTTON_Y, true, 1)]}
+		"mapa": [tecla(KEY_M)], "salvar_rapido": [tecla(KEY_S, true, true)], "p1_item": [botao(JOY_BUTTON_Y, true, 0)], "p2_item": [botao(JOY_BUTTON_Y, true, 1)]}
 	for acao in padrao:
 		ProjectSettings.set_setting("input/" + acao, {"deadzone": 0.2, "events": padrao[acao]})
 	InputMap.load_from_project_settings()

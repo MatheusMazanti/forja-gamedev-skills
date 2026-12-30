@@ -10,7 +10,7 @@ A imagem acima saiu da própria biblioteca: uma cena, oito técnicas aplicadas e
 
 "Deixa realista" e "corrige o lag" não dizem nada a uma IA. "Soft shadows com sol a 25° e shadow map de 2048 cobrindo 36 m" diz tudo. Cada skill da Forja carrega o nome da técnica, um pedido pronto para copiar, os números de partida, o código e o jeito de provar que funcionou.
 
-São **89 skills em 14 plugins**. 67 têm código executado nos testes do repositório.
+São **89 skills em 14 plugins**. 68 têm código executado nos testes do repositório.
 
 ## Instalar
 
@@ -89,7 +89,7 @@ Lista completa, com origem e prova de cada uma: [docs/CATALOGO.md](docs/CATALOGO
 
 ## Ferramentas que vêm junto
 
-32 scripts sem dependências, para o agente ou para você. Todos aceitam `--help` e `--teste`. Alguns:
+34 scripts sem dependências, para o agente ou para você. Todos aceitam `--help` e `--teste`. Alguns:
 
 | Script | Faz |
 |---|---|

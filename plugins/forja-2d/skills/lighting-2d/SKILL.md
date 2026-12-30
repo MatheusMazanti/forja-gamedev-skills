@@ -36,9 +36,9 @@ As ideias dos vídeos 3D valem em 2D: luz com direção, planos separados pelo a
 
 ### Godot 4.8 (testado em `demo/teste_render.gd`)
 
-O teste abre uma janela, fotografa a cena e mede os pixels no Forward+ e no Compatibility: a luz fica centrada na tocha, acaba no alcance pedido, a parede faz sombra, o relevo acende o lado virado para a tocha, e duas tochas tremulam cada uma no seu ritmo. O nó fica em `demo/caverna.gd`.
+O teste abre uma janela, fotografa a cena e mede os pixels no Forward+ e no Compatibility: a luz fica centrada na tocha, acaba no alcance pedido, a parede faz sombra de borda macia, o relevo acende o lado virado para a tocha, e duas tochas tremulam cada uma no seu ritmo. O nó fica em `demo/caverna.gd`.
 
-```gdscript
+```gdscript demo/caverna.gd#caverna
 extends Node2D
 # Clima de caverna: cena escura e fria, tocha quente que tremula, parede que faz sombra e relevo no sprite.
 
@@ -66,6 +66,7 @@ func criar_tocha(alcance: float) -> PointLight2D:
 	tocha.height = 24.0 # com 0, o padrão, sprite com normal map fica no escuro
 	tocha.shadow_enabled = true
 	tocha.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+	tocha.shadow_filter_smooth = 4.0 # com 0, o padrão, a borda da sombra continua dura
 	tocha.add_to_group(&"tocha")
 	add_child(tocha)
 	return tocha
@@ -90,13 +91,15 @@ func _process(_delta: float) -> void: # tremor contínuo: soma de senos, sem sor
 		tocha.energy = 1.4 + 0.1 * sin(t * 7.0) + 0.05 * sin(t * 19.0)
 ```
 
-O alcance da luz é metade do lado da textura vezes `texture_scale`: `criar_tocha(160)` faz essa conta. Parallax no 4.x: nó `Parallax2D`, com `scroll_scale` e `repeat_size`.
+O alcance da luz é metade do lado da textura vezes `texture_scale`: `criar_tocha(160)` faz essa conta. A 90 px da tocha, a borda da sombra tem 1 px com `shadow_filter_smooth` em 0, 5 px com 4 e 9 px com 8, já com degraus visíveis. O `SHADOW_FILTER_PCF13` faz um degradê mais fino, e é o filtro mais lento.
+
+Parallax no 4.x: nó `Parallax2D`, com `scroll_scale` e `repeat_size`.
 
 ### Canvas 2D, em qualquer jogo web (testado em `demo/demo.js`)
 
 O código desenha as luzes em um canvas menor e o multiplica sobre o jogo. Em `paredes` entram os pilares, o piso e as plataformas, alguns pixels menores que o desenho. O arquivo é `demo/luz2d.js`, e o resultado está em `demo/antes-depois.jpg`.
 
-```js
+```js demo/luz2d.js#luz2d
 /**
  * Escurece a cena e acende as luzes. Chame depois de desenhar o jogo e antes do HUD, que precisa ficar de fora.
  * luzes: [{ x, y, alcance, cor }], paredes: [{ x, y, w, h }], tudo em pixels da tela. Luz dentro de uma parede não ilumina nada.
@@ -158,16 +161,19 @@ Não executado aqui; confirme na sua versão.
 
 - Em tons de cinza, jogador, perigo e chão continuam distintos.
 - Pare no canto mais escuro. Dá para jogar?
-- Conte luzes com sombra na tela: até umas 8 em celular.
+- Conte luzes com sombra na tela: até umas 8 em celular, como ponto de partida.
 - Ande: as camadas do fundo passam sem emenda.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs lighting-2d` e `node bancada/godot.mjs lighting-2d`.
 
 ## Armadilhas
 
 - **Luz sem textura** no `PointLight2D` não aparece, e não há aviso.
 - **Luz fora do centro:** `GradientTexture2D` radial nasce com `fill_from` em (0, 0), o canto da textura. Ponha o centro em (0,5, 0,5) e `fill_to` na borda.
 - **Sprite com normal map no escuro:** a `height` da luz é 0 por padrão. Medido ao lado da tocha: com 0, o sprite fica igual à cena sem luz.
+- **Sombra dura mesmo com filtro:** o `shadow_filter` sozinho quase não muda a borda. Suba também o `shadow_filter_smooth`.
 - **Parede toda preta:** o oclusor também faz sombra sobre o próprio desenho. Faça-o alguns pixels menor, para a face virada para a luz acender.
-- **Interface escurecida** pelo `CanvasModulate`. Ponha o HUD em um `CanvasLayer` separado.
+- **Interface escurecida** pelo `CanvasModulate`. Ponha o HUD em um `CanvasLayer` separado: no teste, ele ficou com a cor original.
 - **Parallax com imagem mais estreita que a tela** mostra buraco em ultrawide.
 - **Tudo com luz colorida** perde o foco. Uma cor dominante e um destaque.
 

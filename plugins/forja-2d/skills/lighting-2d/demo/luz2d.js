@@ -1,3 +1,4 @@
+// trecho: luz2d
 /**
  * Escurece a cena e acende as luzes. Chame depois de desenhar o jogo e antes do HUD, que precisa ficar de fora.
  * luzes: [{ x, y, alcance, cor }], paredes: [{ x, y, w, h }], tudo em pixels da tela. Luz dentro de uma parede não ilumina nada.
@@ -46,3 +47,4 @@ export function criarLuz2D(tela, { noite = '#38426b', escala = 0.5 } = {}) {
     ctx.globalCompositeOperation = 'source-over';
   };
 }
+// fim: luz2d

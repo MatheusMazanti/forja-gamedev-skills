@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Teclado e analógico no navegador para jogo com passo fixo: toque curto não se perde, e um aperto vale uma ação.   Uso: node entrada.mjs --teste
 
+// trecho: entrada
 export class Entrada {
   constructor(guardar = 7) { Object.assign(this, { guardar, agora: 0, seguradas: new Set(), apertos: new Map() }); }   // 7 passos são 0,12 s a 60 por segundo
   ligar(janela) {
@@ -22,6 +23,7 @@ export function analogico(g) {                                // navigator.getGa
   const [x, y] = g.axes, m = Math.hypot(x, y), k = m < 0.2 ? 0 : Math.min(1, (m - 0.2) / 0.8) / m;
   return [x * k, y * k];
 }
+// fim: entrada
 
 function testar() {
   const certo = (c, m) => { if (!c) throw new Error(m); }, janela = new EventTarget();
@@ -32,6 +34,7 @@ function testar() {
   let n = 0; tecla('keydown'); n = passos(20); certo(n === 1, `um aperto valeu ${n} ações`);
   tecla('keydown', 'Space', true); certo(passos(20) === 0, 'segurar a tecla repetiu a ação'); tecla('keyup');
   tecla('keydown'); tecla('keyup'); n = passos(20, 5); certo(n === 1, `o toque curto, 5 passos antes de poder agir, valeu ${n} ações`);
+  certo(entrada.seguradas.size === 0, 'soltar a tecla não a tirou das seguradas');
   tecla('keydown'); tecla('keyup'); certo(passos(20, 9) === 0, 'o aperto de 9 passos antes não pode valer');
   tecla('keydown'); tecla('keydown', 'KeyD'); janela.dispatchEvent(new Event('blur')); certo(entrada.seguradas.size === 0 && passos(5) === 0, 'perder o foco deixou tecla presa');
   const perto = ([x, y], a, b) => Math.hypot(x - a, y - b) < 1e-9, ler = (...axes) => analogico({ axes });

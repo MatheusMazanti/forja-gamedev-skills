@@ -32,7 +32,7 @@ Pixel art é uma restrição: poucos pixels, poucas cores, todos do mesmo tamanh
 | | Ajuste |
 |---|---|
 | Godot | *Textures → Default Texture Filter = Nearest*; *Stretch → Mode = viewport*, *Scale Mode = integer*; ligue *2D → Snap 2D Transforms to Pixel* |
-| Unity | *Filter Mode = Point*, *Compression = None*, *Pixel Perfect Camera* |
+| Unity (não executado aqui; confirme na sua versão) | *Filter Mode = Point*, *Compression = None*, *Pixel Perfect Camera* |
 | Web | `image-rendering: pixelated`, `imageSmoothingEnabled = false`, posições arredondadas ao desenhar |
 
 7. **Confira os arquivos:**
@@ -74,6 +74,8 @@ O resultado parece pixel art de longe e não tem grade: cada "pixel" tem um tama
 - Ande devagar com a câmera: nada treme nem muda de forma.
 - Tire uma captura e amplie: todo quadrado tem o mesmo tamanho.
 - Personagem e perigo se destacam do fundo em tons de cinza.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs pixel-art`.
 
 ## Armadilhas
 

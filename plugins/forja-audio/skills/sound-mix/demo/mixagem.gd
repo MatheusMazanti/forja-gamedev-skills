@@ -1,3 +1,4 @@
+# trecho: mixagem
 extends Node
 # Grupos de som com volume próprio, voz que abaixa a música e limite de cópias por efeito.
 
@@ -50,3 +51,4 @@ func efeito(som: AudioStream) -> void:
 		add_child(t)
 		tocadores[som] = t
 	tocadores[som].play()
+# fim: mixagem

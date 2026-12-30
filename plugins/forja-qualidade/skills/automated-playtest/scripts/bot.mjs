@@ -218,11 +218,12 @@ async function testar() {
   const bom = await com('');
   certo(!bom.problemas.size && bom.total === 90, `acusou jogo bom: ${[...bom.problemas.keys()]}`); certo(bom.contagem.aleatorio.vitoria > 0, 'ninguém venceu o jogo de exemplo');
 
+  certo(tem(await com('vida'), 'regra: vida negativa'), 'não achou a regra quebrada');
   const imutavel = await com('imutavel');
   certo(JSON.stringify(imutavel.contagem) === JSON.stringify(bom.contagem), `simulação que devolve estado novo não avançou: ${JSON.stringify(imutavel.contagem)}`);
   certo(tem(await com(['imutavel', 'vida']), 'regra: vida negativa'), 'regra quebrada em simulação imutável passou sem aviso');
 
-  certo(tem(await com('erro'), 'erro'), 'não achou a exceção'); certo(tem(await com('vida'), 'regra: vida negativa'), 'não achou a regra quebrada');
+  certo(tem(await com('erro'), 'erro'), 'não achou a exceção');
   certo(tem(await com('semAcao'), 'travou'), 'não achou o beco'); certo(tem(await com('parede', { passos: 2500 }), 'travou: nada muda'), 'não achou o jogo travado');
 
   const atolado = await com('atoleiro');

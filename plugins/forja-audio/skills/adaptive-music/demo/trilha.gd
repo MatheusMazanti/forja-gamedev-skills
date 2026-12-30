@@ -24,9 +24,8 @@ func montar(base: AudioStream, perigo: AudioStream, combate: AudioStream, vitori
 	musica.add_transition(AudioStreamInteractive.CLIP_ANY, AudioStreamInteractive.CLIP_ANY,
 		AudioStreamInteractive.TRANSITION_FROM_TIME_NEXT_BAR, AudioStreamInteractive.TRANSITION_TO_TIME_START,
 		AudioStreamInteractive.FADE_AUTOMATIC, 1.0)
-	# Sem estas duas linhas, o jogo fica mudo quando a vitória acaba.
+	# Sem esta linha, o jogo fica mudo quando a vitória acaba. O destino padrão é o trecho 0, a exploração.
 	musica.set_clip_auto_advance(Trecho.VITORIA, AudioStreamInteractive.AUTO_ADVANCE_ENABLED)
-	musica.set_clip_auto_advance_next_clip(Trecho.VITORIA, Trecho.EXPLORACAO)
 	stream = musica
 	play()
 
@@ -39,5 +38,5 @@ func ir_para(trecho: Trecho) -> void:
 	controle.switch_to_clip(trecho)
 
 func ajustar_tensao(tensao: float) -> void: # 0 a 1
-	camadas.set_sync_stream_volume(1, linear_to_db(maxf(tensao, 0.001)))
+	camadas.set_sync_stream_volume(1, linear_to_db(tensao))
 # fim: trilha

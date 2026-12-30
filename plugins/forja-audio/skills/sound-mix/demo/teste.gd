@@ -1,4 +1,5 @@
 extends SceneTree
+# mede: som, tempo
 # Grava o que sai do Master e mede o volume de cada grupo pela frequência do tom que ele toca.
 
 const Mixagem := preload("mixagem.gd")
@@ -116,11 +117,23 @@ func _initialize() -> void:
 	mix.efeito(moeda)
 	await gravar(0.15)
 	var uma := nivel(600)
+	exigir(absf(uma - original + 6.0) < 0.5, "o efeito sai pelo grupo Efeitos", "%.1f dB" % (uma - original))
 	await gravar(0.5)
 	for i in 10:
 		mix.efeito(moeda)
 	await gravar(0.15)
 	exigir(absf(nivel(600) - uma - linear_to_db(3)) < 0.5, "dez disparos tocam só três cópias", "+%.1f dB; dez cópias dariam +20" % (nivel(600) - uma))
+
+	await gravar(0.6)
+	var em_partes := tom(600, 0.2) # 0,2 s em 600 Hz e depois 800 Hz: dá para ouvir a idade de cada cópia
+	em_partes.data += tom(800, 0.6).data
+	for i in 3:
+		mix.efeito(em_partes)
+	await gravar(0.3)
+	mix.efeito(em_partes)
+	await gravar(0.12)
+	var idades := [nivel(600) - uma, nivel(800) - uma]
+	exigir(absf(idades[0]) < 0.5 and absf(idades[1] - linear_to_db(2)) < 0.5, "o disparo novo entra no lugar da cópia mais antiga", "uma cópia nova, %+.1f dB, e duas antigas, %+.1f dB" % idades)
 
 	await gravar(0.6)
 	var gravacoes: Array[AudioStream] = [tom(600, 0.5), tom(600, 0.5), tom(600, 0.5), tom(600, 0.5)]
@@ -144,6 +157,30 @@ func _initialize() -> void:
 		pico = maxf(pico, absf(x))
 	exigir(pico > 0.5 and pico <= 1.0, "o limitador segura a saída em 0 dB", "pico de %.2f; a soma passa de 2,7" % pico)
 	await gravar(0.2)
+
+	# O Compressor em sidechain. Se isto mudar em outra versão, o texto da skill muda junto.
+	var compressor := AudioEffectCompressor.new()
+	compressor.sidechain = &"Voz"
+	compressor.threshold = -15.0
+	compressor.ratio = 4.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Musica"), compressor)
+	musica = AudioStreamPlayer.new()
+	musica.stream = tom(200, 1.0, true)
+	musica.bus = &"Musica"
+	root.add_child(musica)
+	musica.play()
+	await gravar(0.3)
+	antes = nivel(200)
+	var voz := AudioStreamPlayer.new()
+	voz.stream = tom(1000, 1.0, true, 32767.0 * db_to_linear(-10.0))
+	voz.bus = &"Voz"
+	root.add_child(voz)
+	voz.play()
+	await gravar(0.4)
+	var queda := antes - nivel(200)
+	exigir(absf(queda - 7.8) < 0.5, "o Compressor em sidechain reduz o dobro da conta", "a música caiu %.1f dB; a conta daria (15 - 10) x (1 - 1/4) = 3,75" % queda)
+	voz.free()
+	musica.free()
 
 	mix.free()
 	await create_timer(0.1).timeout # o servidor de áudio ainda solta o que tocava

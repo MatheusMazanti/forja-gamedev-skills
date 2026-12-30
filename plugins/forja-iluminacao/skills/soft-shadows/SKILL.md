@@ -36,15 +36,13 @@ Sem sombra, o cérebro não sabe a que altura o objeto está, e ele flutua. Um s
 
 ### Three.js 0.188 (testado na demo)
 
-```js
+```js demo/demo.js#sombra
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap foi removido; o PCF atual já é suave
 sol.castShadow = true;
 for (const o of objetos) o.traverse((m) => { m.castShadow = m.receiveShadow = true; }); // em cada malha: marcar só o grupo não vale
 chao.receiveShadow = true;     // sem estas duas linhas não aparece sombra nenhuma, e sem aviso
 sol.shadow.mapSize.set(2048, 2048);
 Object.assign(sol.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 60 });
-sol.shadow.camera.updateProjectionMatrix();   // esquecer isto mantém o enquadramento antigo
 sol.shadow.radius = 4;         // em texels de 1,8 cm: a borda medida tem 10 cm
 sol.shadow.normalBias = 0.08;  // em metros: perto de (radius + 1) × texel
 scene.add(sol.target);         // sem isto, mover o alvo não tem efeito
@@ -54,9 +52,12 @@ acompanhar(THREE, sol, jogador.position, paraOSol); // repita a cada quadro
 
 `sol` é a `DirectionalLight`, com `position` na direção do sol. `objetos` é a lista do que faz sombra, `chao` só recebe, e `jogador` é quem a câmera de sombra segue.
 
+- O tipo padrão, `PCFShadowMap`, já tem borda suave. O `PCFSoftShadowMap` de tutoriais antigos saiu: a 0.188 avisa no console e usa o PCF.
+- A câmera de sombra é lida quando o mapa nasce, no primeiro quadro com sombra. Se mudar `left`, `right`, `top` ou `bottom` depois disso, chame `sol.shadow.camera.updateProjectionMatrix()`, ou o enquadramento antigo continua.
+
 Para acompanhar o jogador sem tremer, arredonde a posição nos eixos da câmera de sombra e chame a função a cada quadro:
 
-```js
+```js demo/demo.js#acompanhar
 /** Leva a câmera de sombra até o jogador em passos inteiros de texel, medidos nos eixos dela. paraOSol é unitário. */
 export function acompanhar(THREE, sol, jogador, paraOSol, distancia = 30) {
   const { camera: cam, mapSize } = sol.shadow, largo = (cam.right - cam.left) / mapSize.width, alto = (cam.top - cam.bottom) / mapSize.height;
@@ -76,17 +77,27 @@ A `distancia` precisa pôr a câmera de sombra atrás dos objetos altos do lado 
 
 Para mundo aberto, prefira `SunLight` (`three/addons/lights/SunLight.js`), que já traz cascatas; ela não serve para cena pequena.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`)
 
-```gdscript
+```gdscript demo/teste_render.gd#sombra
 sol.shadow_enabled = true
-sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-sol.directional_shadow_max_distance = 80.0  # reduzir isto é o jeito mais barato de ganhar nitidez
-sol.shadow_normal_bias = 1.0
-sol.light_angular_distance = 0.5            # tamanho aparente do sol: penumbra cresce com a distância
+sol.directional_shadow_max_distance = 80.0  # em metros: a mesma textura de sombra se espalha por esta distância
+sol.light_angular_distance = 0.5            # tamanho aparente do sol, em graus: a borda abre com a distância. Só no Forward+
 ```
 
-`light_angular_distance` acima de zero liga o PCSS, que custa mais. Em celular, deixe 0 e use `shadow_blur`.
+As 4 cascatas já vêm ligadas, e o `shadow_normal_bias` já vem em 2. Largura da borda, de 10% a 90% da luz, medida com uma placa de 3 m de altura, o sol a 25° e a 5,5 m do pé. Da segunda linha em diante, `light_angular_distance` está em 0 e só um ajuste muda por vez:
+
+| Ajuste | Forward+ | Mobile | Compatibility |
+|---|---|---|---|
+| Como no código acima | 6 cm (2 cm no pé) | 4 cm | 4 cm |
+| `light_angular_distance` em 0, o padrão | 5 cm | 5 cm | 4 cm |
+| `shadow_blur` em 3 | 11 cm | 11 cm | 4 cm, não muda |
+| Alcance de 400 m | 16 cm | 16 cm | 13 cm |
+| Sem cascatas (`SHADOW_ORTHOGONAL`) | 16 cm | 16 cm | 13 cm |
+
+- **Encurte o alcance antes de mexer no resto.** É de graça, e a sombra ganha nitidez perto da câmera.
+- **`light_angular_distance`** acima de zero liga o PCSS: a borda nasce fina no pé e abre com a distância. Pesa na GPU e só funciona no Forward+. No Mobile, alargue a borda com `shadow_blur`.
+- **Não baixe o `shadow_normal_bias`.** Com 1, o Compatibility encheu de listras 45% do chão ao sol.
 
 ## Valores de partida
 
@@ -104,7 +115,7 @@ sol.light_angular_distance = 0.5            # tamanho aparente do sol: penumbra 
 - Pare a câmera do jogo e ande só com a de sombra. A borda não pode tremer.
 - Compare as chamadas de desenho. Na demo foram de 20 para 39: a cena é desenhada de novo do ponto de vista do sol.
 
-Demo: `node bancada/visual.mjs soft-shadows`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs soft-shadows` e `node bancada/godot.mjs soft-shadows`.
 
 ## Armadilhas
 

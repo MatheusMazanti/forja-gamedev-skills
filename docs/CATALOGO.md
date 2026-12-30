@@ -2,9 +2,9 @@
 
 Arquivo gerado por `scripts/gerar_catalogo.py`. Não edite à mão.
 
-89 skills: 39 vieram dos vídeos e 50 completam a biblioteca. 67 têm código executado nos testes.
+89 skills: 39 vieram dos vídeos e 50 completam a biblioteca. 68 têm código executado nos testes.
 
-**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* passa em teste no Godot 4.8; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.
+**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* mede o efeito em teste no Godot 4.8; *só API* confere que as propriedades existem no Godot 4.8, sem medir o efeito; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.
 
 ## forja-nucleo
 
@@ -166,7 +166,7 @@ Som: síntese por código, música adaptativa e mixagem.
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`adaptive-music`](../plugins/forja-audio/skills/adaptive-music/SKILL.md) | Faz a trilha acompanhar o jogo com camadas sincronizadas e trocas no compasso, sem corte brusco nem loop cansativo. | complementar | Godot |
-| [`audio-synthesis`](../plugins/forja-audio/skills/audio-synthesis/SKILL.md) | Cria efeitos sonoros e música em loop por código, sem banco de sons, com um script que gera WAV ou síntese em tempo real no navegador. | vídeo: lag | script |
+| [`audio-synthesis`](../plugins/forja-audio/skills/audio-synthesis/SKILL.md) | Cria efeitos sonoros e música em loop por código, sem banco de sons, com um script que gera WAV ou síntese em tempo real no navegador. | vídeo: lag | script, demo |
 | [`sound-mix`](../plugins/forja-audio/skills/sound-mix/SKILL.md) | Equilibra música, efeitos, voz e ambiente para o jogador ouvir o que importa, com grupos, prioridade, abafamento automático e medição dos arquivos. | complementar | script, Godot, demo |
 
 ## forja-qualidade
@@ -176,7 +176,7 @@ Prova de que o jogo funciona: playtest automático, regressão visual, caça a b
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`automated-playtest`](../plugins/forja-qualidade/skills/automated-playtest/SKILL.md) | Põe bots para jogar milhares de partidas sem tela e devolve a semente de cada travamento, regra quebrada ou beco sem saída, e testa o build real no navegador. | complementar | script |
-| [`bug-hunting`](../plugins/forja-qualidade/skills/bug-hunting/SKILL.md) | Encontra a causa de defeito difícil de jogo com reprodução, hipótese, medição e bisseção, em vez de tentativa e erro. | complementar | prática |
+| [`bug-hunting`](../plugins/forja-qualidade/skills/bug-hunting/SKILL.md) | Encontra a causa de defeito difícil de jogo com reprodução, hipótese, medição e bisseção, em vez de tentativa e erro. | complementar | prática, script |
 | [`human-playtest`](../plugins/forja-qualidade/skills/human-playtest/SKILL.md) | Organiza teste com pessoas de verdade, com roteiro, o que observar, perguntas que não induzem e como transformar o que se viu em mudanças. | complementar | prática |
 | [`visual-regression`](../plugins/forja-qualidade/skills/visual-regression/SKILL.md) | Compara capturas de tela com imagens aprovadas e aponta a região que mudou, para o visual não piorar sem ninguém notar. | complementar | script |
 
@@ -192,3 +192,79 @@ Do projeto à loja: build automático, web, Steam, página de loja, licenças e 
 | [`steam-release`](../plugins/forja-lancamento/skills/steam-release/SKILL.md) | Conduz o lançamento na Steam com prazos, página, envio do build, revisão, demo e lista final, contando os períodos obrigatórios de trás para a frente. | complementar | fonte |
 | [`store-page-trailer`](../plugins/forja-lancamento/skills/store-page-trailer/SKILL.md) | Prepara página de loja, capsule, capturas e trailer que mostram o jogo em segundos, com os tamanhos aceitos pela Steam. | complementar | prática |
 | [`web-publish`](../plugins/forja-lancamento/skills/web-publish/SKILL.md) | Publica jogo no navegador, em itch.io ou site próprio, com build que abre rápido, caminhos certos, compressão, tela de carregamento e verificação automática. | complementar | script, prática |
+
+## Cobertura por engine
+
+Calculada a partir dos blocos de código de cada skill:
+
+- **executado**: o código rodou nos testes do repositório;
+- **compila**: compila contra assinaturas da engine e a lógica foi testada; não rodou no editor;
+- código: está escrito, e não foi executado aqui;
+- orientação: diz o que fazer na engine, sem código;
+- vazio: nada sobre ela.
+
+Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado, 0 compila, 0 código, 3 orientação · Unity: 0 executado, 0 compila, 0 código, 42 orientação · Unreal: 0 executado, 0 compila, 0 código, 38 orientação.
+
+| Skill | Godot | Web | Unity | Unreal |
+|---|---|---|---|---|
+| `agent-build-loop` | orientação | **executado** | orientação |  |
+| `clear-coat` | **executado** | **executado** | orientação | orientação |
+| `normal-maps` | **executado** | **executado** | orientação | orientação |
+| `pbr-textures` | **executado** | **executado** | orientação | orientação |
+| `procedural-noise` | **executado** | **executado** |  |  |
+| `roughness-maps` | **executado** | **executado** | orientação | orientação |
+| `subsurface-scattering` | **executado** | **executado** | orientação | orientação |
+| `trim-sheets` | orientação | **executado** | orientação | orientação |
+| `character-animation` | **executado** | **executado** | orientação | orientação |
+| `high-poly-hero` |  | **executado** |  |  |
+| `procedural-generation` |  | **executado** |  |  |
+| `procedural-instancing` | **executado** | **executado** | orientação | orientação |
+| `lighting-2d` | **executado** | **executado** | orientação |  |
+| `tilemaps` | **executado** | orientação | orientação |  |
+| `ambient-occlusion` | **executado** | **executado** | orientação | orientação |
+| `hdri-sky` | **executado** | **executado** |  |  |
+| `planar-reflections` | **executado** | **executado** |  | orientação |
+| `soft-shadows` | **executado** | **executado** |  |  |
+| `volumetric-light` | **executado** | **executado** | orientação | orientação |
+| `color-grading` | **executado** | **executado** | orientação | orientação |
+| `custom-shaders` | **executado** | **executado** | orientação | orientação |
+| `emissive-bloom` | **executado** | **executado** | orientação | orientação |
+| `motion-blur` | orientação | **executado** | orientação | orientação |
+| `particles` | **executado** | **executado** | orientação | orientação |
+| `tone-mapping` | **executado** | **executado** | orientação | orientação |
+| `billboard-impostors` | orientação | **executado** | orientação | orientação |
+| `draw-call-batching` | **executado** | **executado** | orientação | orientação |
+| `frustum-culling` | **executado** | **executado** | orientação | orientação |
+| `level-of-detail` | **executado** | **executado** | orientação | orientação |
+| `light-baking` | **executado** | **executado** | orientação | orientação |
+| `mesh-quantization` | orientação | **executado** | orientação | orientação |
+| `object-pooling` | **executado** | **executado** | orientação | orientação |
+| `occlusion-culling` | **executado** | **executado** | orientação | orientação |
+| `performance-triage` | orientação | **executado** | orientação | orientação |
+| `texture-compression` | orientação | **executado** | orientação | orientação |
+| `effekseer` | código |  | orientação | orientação |
+| `jolt-physics` | **executado** |  | orientação | orientação |
+| `recast-navigation` | **executado** | orientação | orientação | orientação |
+| `terrain3d` | código |  |  |  |
+| `voxel-tools` | código |  |  |  |
+| `godot-workflow` | **executado** |  |  |  |
+| `threejs-workflow` |  | **executado** |  |  |
+| `hud-ux` | **executado** |  | orientação | orientação |
+| `camera-systems` | orientação | **executado** | orientação | orientação |
+| `character-controller` | **executado** |  | orientação | orientação |
+| `enemy-ai` |  | **executado** |  |  |
+| `fixed-timestep` | orientação | **executado** | orientação | orientação |
+| `game-architecture` |  | **executado** |  |  |
+| `game-feel` |  | **executado** |  |  |
+| `input-handling` | **executado** | **executado** | orientação | orientação |
+| `multiplayer-netcode` | orientação | **executado** | orientação | orientação |
+| `save-system` | **executado** | orientação | orientação |  |
+| `vehicle-handling` | orientação | **executado** | orientação | orientação |
+| `adaptive-music` | **executado** |  |  |  |
+| `audio-synthesis` | orientação | **executado** |  |  |
+| `sound-mix` | **executado** | **executado** | orientação | orientação |
+| `automated-playtest` | orientação | **executado** |  |  |
+| `bug-hunting` |  | **executado** |  |  |
+| `web-publish` | orientação | **executado** | orientação |  |
+
+Sem código de engine, valem para qualquer uma: `forja`, `game-brief`, `name-the-technique`, `project-memory`, `vertical-slice`, `visual-upgrade-ladder`, `asset-pipeline-3d`, `pixel-art`, `tree-shaking`, `engine-mcp`, `sculta`, `engine-choice`, `talos-engine`, `unity-workflow`, `unreal-workflow`, `accessibility`, `core-loop`, `difficulty-balance`, `economy-progression`, `level-design`, `narrative-design`, `onboarding-tutorial`, `combat-system`, `human-playtest`, `visual-regression`, `asset-licensing`, `ci-builds`, `game-telemetry`, `steam-release`, `store-page-trailer`.

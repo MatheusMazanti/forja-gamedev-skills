@@ -289,9 +289,16 @@ def testar():
         except Exception as e:
             raise AssertionError(f"arquivo ausente ou curinga derrubou a conferência: {e!r}") from e
         assert [bool(x["erros"]) for x in r.values()] == [True, True, True, False], r
-        assert "cores" in salvar("c.png", 16, 16, lambda x, y: bytes((x * 16, y * 16, x * y, 255)))["erros"][0]
+        e = salvar("c.png", 16, 16, lambda x, y: bytes((x * 16, y * 16, x * y, 255)))["erros"]
+        assert any("cores (máximo 32)" in m for m in e), f"cores demais sem erro: {e}"
         meio = salvar("e.png", 32, 32, lambda x, y: pal[base[y][x]][:3] + b"\x80" if base[y][x] and (x + y) % 3 == 0 else pal[base[y][x]])
-        assert "semitransparentes" in meio["avisos"][0]
+        assert any("semitransparentes" in m for m in meio["avisos"]), f"borda suavizada sem aviso: {meio}"
+        torto = salvar("g.png", 30, 32, lambda x, y: pal[base[y][x]])
+        assert any("30x32 não é múltiplo de 16" in m for m in torto["avisos"]), f"tamanho fora da grade sem aviso: {torto}"
+        bloco = lambda t, c: struct.pack(">I", len(c)) + t + c + struct.pack(">I", zlib.crc32(t + c))
+        cru = b"".join(b"\0" + b"".join(bytes(v for c in pal[base[y][x]] for v in (c, 7)) for x in range(32)) for y in range(32))  # dois bytes por canal
+        (d / "q.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", struct.pack(">IIBBBBB", 32, 32, 16, 6, 0, 0, 0)) + bloco(b"IDAT", zlib.compress(cru)) + bloco(b"IEND", b""))
+        assert ler_png(d / "q.png") == ler_png(d / "a.png"), "PNG de 16 bits com pixels errados"
     print("ok")
 
 
@@ -333,4 +340,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # no Windows, a saída lida por outro programa viria com os acentos estragados
     sys.exit(main())

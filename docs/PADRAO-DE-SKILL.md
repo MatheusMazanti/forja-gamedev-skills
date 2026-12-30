@@ -20,7 +20,8 @@ plugins/<plugin>/skills/<nome-da-skill>/
 ├── demo/api.gd           confere só que a API existe, quando não dá para medir o efeito
 ├── demo/override.cfg     ajustes de projeto que o teste de Godot precisa
 ├── scripts/*.py|*.mjs    ferramentas que o agente executa; aceitam --teste
-└── references/*.md       detalhe que só interessa a parte dos leitores
+├── references/godot.md   código de cada engine: godot.md, web.md, unity.md, unreal.md
+└── references/*.md       outro detalhe que só interessa a parte dos leitores
 ```
 
 Só crie a pasta que a skill usa. Todo arquivo de `scripts/`, `references/` e `assets/` precisa ser citado no `SKILL.md`, dizendo quando abrir ou executar.
@@ -54,6 +55,27 @@ metadata:
 9. **Skills vizinhas**: o que vem antes, depois ou junto.
 
 São obrigatórias, com esse título exato: Quando usar, Peça assim, Como fazer, Verifique, Armadilhas, Skills vizinhas. Outras seções podem entrar no meio.
+
+## Camadas: a técnica no SKILL.md, a engine em references/
+
+Quem trabalha em Unity não precisa carregar GDScript. A skill se divide em duas camadas:
+
+| Onde | O que tem |
+|---|---|
+| `SKILL.md` | a técnica, a ordem, os números, como verificar e as armadilhas que valem em qualquer engine |
+| `references/godot.md`, `web.md`, `unity.md`, `unreal.md` | o código, os nomes de menu e as armadilhas daquela engine |
+
+- **Quando separar:** com código de uma ou duas engines, ele pode ficar no `SKILL.md`. Ao ganhar a terceira, todo código de engine vai para `references/`. Referência nova de Unity ou Unreal nasce direto em `references/`.
+- **O `SKILL.md` aponta o caminho** em uma tabela curta, na seção "Código": *Sua engine | Abra | Prova*. A coluna "Prova" repete a primeira linha da referência.
+- **A primeira linha depois do título diz a prova**, com uma destas frases:
+  - `**Prova:** executado no Godot 4.8` (ou three.js 0.188), com o nome do teste;
+  - `**Prova:** compila e a lógica foi testada; não rodou no editor`, mais o aviso "não executado aqui; confirme na sua versão";
+  - `**Prova:** não executado aqui; confirme na sua versão`.
+- **A referência funciona sozinha:** versão mínima da engine, o que ligar no projeto, o código completo, como conferir no editor e as armadilhas só dela. Os números ficam no `SKILL.md`, e a referência os usa sem repetir a explicação.
+- **O agente abre só a da engine do projeto.** `ProjectSettings/` indica Unity, `project.godot` indica Godot, `*.uproject` indica Unreal e `package.json` com `three` ou `phaser` indica web. É o que a skill `forja` ensina.
+- O catálogo monta a tabela de cobertura por engine a partir desses blocos.
+
+O exemplo é `character-controller`.
 
 ## Código
 

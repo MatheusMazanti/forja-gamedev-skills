@@ -186,7 +186,12 @@ def testar():
     s = varrer(1.0, 440, 440, "seno", 0)
     zeros = sum(1 for x, y in zip(s, s[1:]) if x < 0 <= y)
     assert abs(zeros - 440) <= 2, f"desafinado: {zeros} Hz"
+    # Um tom que desliza de 200 a 800 Hz em 1 s dá 600 / ln(4) = 433 voltas. Com sin(2*pi*f(t)*t), daria 800 e terminaria em 1909 Hz.
+    s = varrer(1.0, 200, 800, "seno", 0)
+    voltas = sum(1 for x, y in zip(s, s[1:]) if x < 0 <= y)
+    assert abs(voltas - 433) <= 2, f"o tom que desliza desafinou: {voltas} voltas em 1 s"
     m = normalizar(musica(7, 160, 2))
+    assert max(map(abs, m)) < 0.8 + 1e-6, "musica: pico acima do teto"
     assert len(m) == 3 * TAXA, "o loop não fecha em compassos inteiros"  # 2 compassos de 4 batidas a 160 BPM
     # Com o loop fechado, o degrau é de 0,000004. Com a cauda das notas cortada em vez de dar a volta, é de 0,006.
     assert abs(m[0] - m[-1]) < 0.0005, f"o loop estala na emenda, com degrau de {abs(m[0] - m[-1]):.4f}"
@@ -227,4 +232,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # no Windows, a saída lida por outro programa viria com os acentos estragados
     sys.exit(main())

@@ -45,9 +45,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: python scripts/validar.py
       - run: node bancada/scripts.mjs --todas
       - run: node --test bancada/testes/bancada.test.mjs
+      - run: python scripts/validar.py
   instalar: # o que chega na casa de quem instala
     runs-on: ubuntu-latest
     timeout-minutes: 10
