@@ -27,25 +27,27 @@ public:
     /** INDEX_NONE quando a política é Recusar e acabou. Em ReciclarMaisAntigo, o objeto da vaga ainda está em jogo: quem reusa zera tudo. */
     int32 Pegar()
     {
-        int32 i = INDEX_NONE;
         if (NumEmUso >= Tamanho)
         {
             Faltas++;
             if (QuandoFalta == EFaltaNaPiscina::Recusar) { return INDEX_NONE; }
-            if (QuandoFalta == EFaltaNaPiscina::ReciclarMaisAntigo) { i = MaisAntiga(); Devolver(i); }
+            if (QuandoFalta == EFaltaNaPiscina::ReciclarMaisAntigo) { Devolver(MaisAntiga()); } // com todas presas, cresce
         }
-        i = Livres.IsEmpty() ? Vagas.Add(FVaga()) : Livres.Pop();
+        const int32 i = Livres.IsEmpty() ? Vagas.Add(FVaga()) : Livres.Pop();
         Vagas[i].bEmUso = true;
         Vagas[i].Vez = ++Saidas;
         Pico = FMath::Max(Pico, ++NumEmUso);
         return i;
     }
 
+    /** Presa até a devolução: não é reciclada. É para quem está no meio da própria batida, porque o dano pode pedir outro objeto desta piscina. */
+    void Prender(int32 i) { if (Vagas.IsValidIndex(i)) { Vagas[i].bPresa = true; } }
+
     /** Só devolve se estava em uso: a bala que toca dois alvos no mesmo passo devolve duas vezes. */
     bool Devolver(int32 i)
     {
         if (!Vagas.IsValidIndex(i) || !Vagas[i].bEmUso) { return false; }
-        Vagas[i].bEmUso = false;
+        Vagas[i].bEmUso = Vagas[i].bPresa = false;
         Livres.Add(i);
         NumEmUso--;
         return true;
@@ -62,13 +64,13 @@ public:
     int32 NumFaltas() const { return Faltas; }
 
 private:
-    struct FVaga { bool bEmUso = false; int32 Vez = 0; };
+    struct FVaga { bool bEmUso = false, bPresa = false; int32 Vez = 0; };
 
     static int32 ComFolga(int32 Vivos) { return Vivos + (Vivos + 4) / 5; }
     int32 MaisAntiga() const // percorre todas, e só quando falta: com 360 vagas, não aparece no Profiler
     {
         int32 Melhor = INDEX_NONE;
-        for (int32 i = 0; i < Vagas.Num(); i++) { if (Vagas[i].bEmUso && (Melhor == INDEX_NONE || Vagas[i].Vez < Vagas[Melhor].Vez)) { Melhor = i; } }
+        for (int32 i = 0; i < Vagas.Num(); i++) { if (Vagas[i].bEmUso && !Vagas[i].bPresa && (Melhor == INDEX_NONE || Vagas[i].Vez < Vagas[Melhor].Vez)) { Melhor = i; } }
         return Melhor;
     }
 

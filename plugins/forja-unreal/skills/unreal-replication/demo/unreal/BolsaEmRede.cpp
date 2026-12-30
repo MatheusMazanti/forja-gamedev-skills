@@ -6,6 +6,21 @@
 #include "ItemEmRede.h"
 #include "Net/UnrealNetwork.h"
 
+// A engine cria o item onde mandarem, mesmo dentro da parede. O lugar livre vem daqui: à frente do corpo, antes do que houver no caminho, e no chão.
+static FVector ChaoParaLargar(const APawn* Corpo)
+{
+    const FVector Centro = Corpo->GetActorLocation(), Frente = Centro + Corpo->GetActorForwardVector() * 80.;
+    const FCollisionQueryParams Sem(TEXT("Largar"), false, Corpo);
+    FHitResult Toque;
+    const bool bBateu = Corpo->GetWorld()->SweepSingleByChannel(Toque, Centro, Frente, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(20.f), Sem);
+    const FVector Livre = bBateu ? FVector(Toque.Location) : Frente;
+    for (const FVector& DeCima : {Livre, Centro}) // na beira de um buraco, cai aos pés de quem largou
+    {
+        if (Corpo->GetWorld()->LineTraceSingleByChannel(Toque, DeCima, DeCima - FVector(0., 0., 300.), ECC_Pawn, Sem)) { return Toque.ImpactPoint; }
+    }
+    return Centro;
+}
+
 UBolsaEmRede::UBolsaEmRede() { SetIsReplicatedByDefault(true); }
 
 void UBolsaEmRede::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -47,9 +62,9 @@ void UBolsaEmRede::ServerLargar_Implementation(int32 Casa, int32 Quantos)
     const FName Tipo = Item->Tipo; // Tirar pode apagar o item
     const int32 Saem = Lista.Tirar(Casa, Quantos);
     if (Saem == 0) { return; }
-    AItemEmRede* Caido = GetWorld()->SpawnActor<AItemEmRede>(NoChao, Corpo->GetActorLocation() + Corpo->GetActorForwardVector() * 80., FRotator::ZeroRotator);
+    AItemEmRede* Caido = GetWorld()->SpawnActor<AItemEmRede>(NoChao, ChaoParaLargar(Corpo), FRotator::ZeroRotator);
     if (Caido) { Caido->Encher(Tipo, Saem); } // antes do fim do quadro: já nasce certo nos clientes
-    else { Lista.Guardar(Tipo, Saem, Pilha, Casas); } // não coube ali: volta para a bolsa
+    else { Lista.Guardar(Tipo, Saem, Pilha, Casas); } // só se o Blueprint do item recusar nascer encostado em algo: volta para a bolsa
     Mudou();
 }
 // fim: bolsa-corpo

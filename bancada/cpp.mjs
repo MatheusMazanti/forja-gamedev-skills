@@ -82,11 +82,10 @@ function uht(nome, original, cpps) {
       if (rep && !new RegExp(`UFUNCTION\\s*\\([^)]*\\)\\s*(?:virtual\\s+)?void\\s+${rep[1]}\\s*\\(`).test(dentro)) erro(abre + p.index, `${rep[1]}: a função de ReplicatedUsing precisa existir e ter UFUNCTION()`);
     }
     if (macro !== 'USTRUCT') { // membro que aponta para UObject sem UPROPERTY some na coleta de lixo
-      let raso = 0; const linhas = dentro.slice(1).split('\n');
-      linhas.forEach((l, k) => {
-        if (raso === 0 && /^\s*(?:const\s+)?(?:TObjectPtr\s*<|[UA][A-Z]\w+\s*\*)[^()]*;/.test(l) && !/UPROPERTY/.test(l) && !/UPROPERTY\s*\((?:[^()]|\([^()]*\))*\)\s*$/.test(linhas[k - 1] ?? '')) erros.push(`${nome}:${linhaDe(texto, abre) + k}: ponteiro para UObject sem UPROPERTY(): some na coleta de lixo (ou use TWeakObjectPtr)`);
-        raso += (l.match(/\{/g) ?? []).length - (l.match(/\}/g) ?? []).length;
-      });
+      const vazio = (m) => m.replace(/[^\n]/g, ' '); let fundo = 0; // texto entre aspas, #if e o que está entre chaves viram espaço
+      const raso = [...dentro.slice(1).replace(/"(?:\\.|[^"\\\n])*"/g, vazio).replace(/^[ \t]*#[^\n]*/gm, vazio)].map((c) => { if (c === '}') fundo--; const x = !fundo || c === '\n' ? c : ' '; if (c === '{') fundo++; return x; }).join('').replace(/\bGENERATED_BODY\s*\([^)]*\)|\b(?:public|protected|private)\s*:/g, vazio);
+      const ponteiro = /^(?:(?:const|mutable|class)\s+)*(?:TObjectPtr\s*<|[UA][A-Z]\w*\s*(?:const\s*)?\*|T(?:Array|Map|Set)\s*<[^()]*(?:\bTObjectPtr\s*<|\b[UA][A-Z]\w*\s*(?:const\s*)?\*))[^()]*$/;
+      for (const d of raso.matchAll(/[^\s;{}][^;{}]*/g)) if (ponteiro.test(d[0].split('=')[0])) erro(abre + 1 + d.index, 'ponteiro para UObject sem UPROPERTY(): some na coleta de lixo (ou use TWeakObjectPtr)');
     }
     const linha = linhaDe(texto, abre + g);
     corpo.push(`#undef ${id}_${linha}_GENERATED_BODY`, `#define ${id}_${linha}_GENERATED_BODY public: ${mae ? `using Super = ${mae};` : ''} using ThisClass = ${classe}; ${macro === 'USTRUCT' ? 'static UScriptStruct* StaticStruct(); ' : 'static UClass* StaticClass(); '}${gerado.join(' ')} ${macro === 'USTRUCT' ? 'public:' : 'private:'}`);

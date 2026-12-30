@@ -33,7 +33,7 @@ void AModoDaPartida::Morreu(AController* Morto, AController* Quem)
     if (APawn* Corpo = Morto->GetPawn()) { Corpo->SetLifeSpan(8.f); } // o corpo fica no chão um pouco, e some em todas as máquinas
     if (!Morto->IsPlayerController()) { return; }
     FTimerHandle Volta; // o ponteiro fraco é de propósito: a pessoa pode sair do jogo antes de renascer
-    GetWorldTimerManager().SetTimer(Volta, FTimerDelegate::CreateUObject(this, &AModoDaPartida::Renascer, TWeakObjectPtr<AController>(Morto)), EsperaParaRenascer);
+    GetWorldTimerManager().SetTimer(Volta, FTimerDelegate::CreateUObject(this, &AModoDaPartida::Renascer, TWeakObjectPtr<AController>(Morto)), FMath::Max(0.01f, EsperaParaRenascer)); // com tempo zero, SetTimer não agenda nada
 }
 
 void AModoDaPartida::Renascer(TWeakObjectPtr<AController> Quem)

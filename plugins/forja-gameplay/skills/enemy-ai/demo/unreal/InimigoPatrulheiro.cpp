@@ -20,10 +20,10 @@ float AInimigoPatrulheiro::TakeDamage(float Quanto, FDamageEvent const& Evento, 
     if (Levou <= 0.f || Vida <= 0.f) { return Levou; }
     Vida -= Levou;
     AControladorDoInimigo* Mente = Cast<AControladorDoInimigo>(GetController());
-    const AActor* Quem = Autor && Autor->GetPawn() ? Autor->GetPawn() : Causador; // quem atirou, e não a bala
+    const APawn* Atirador = Autor ? Autor->GetPawn() : nullptr; // quem atirou, e não a bala
     if (Vida > 0.f)
     {
-        if (Mente && Quem) { Mente->Ferir(Quem->GetActorLocation()); }
+        if (Mente && (Atirador || Causador)) { Mente->Ferir(Atirador ? Atirador->GetNavAgentLocation() : Causador->GetActorLocation()); }
         return Levou;
     }
     if (Mente) { Mente->Morrer(); }

@@ -98,11 +98,13 @@ Conferido em [ForceMode](https://docs.unity.com/en-us/engine/6000.3/script-refer
 
 ## Tiro por varredura
 
+Ponha o prefab na camada `TiroDoJogador` ou `TiroDoInimigo`: a camada escolhe os alvos.
+
 ```csharp demo/unity/TiroVarrido.cs#tiro
 using System;
 using UnityEngine;
 
-/// Tiro sem Rigidbody: a cada passo, varre do ponto de antes ao de agora. Nenhuma velocidade atravessa, e ele enxerga gatilho também.
+/// Tiro sem Rigidbody, na camada TiroDoJogador ou TiroDoInimigo: é ela que diz em quem ele bate. A cada passo, varre do ponto de antes ao de agora. Nenhuma velocidade atravessa, e ele enxerga gatilho também.
 public sealed class TiroVarrido : MonoBehaviour
 {
     [SerializeField] float velocidade = 200f, raio = 0.05f, vida = 2f;
@@ -111,7 +113,11 @@ public sealed class TiroVarrido : MonoBehaviour
     static readonly Collider[] encostado = new Collider[1];
     int mascara;
 
-    void Awake() => mascara = CamadasDoJogo.Mascara(CamadasDoJogo.TiroDoJogador); // a máscara já deixa de fora quem atirou
+    void Awake()
+    {
+        mascara = CamadasDoJogo.Mascara(gameObject.layer); // já deixa de fora quem atirou
+        if (mascara == 0) Debug.LogError("o tiro está em uma camada que não bate em nada", this);
+    }
 
     void FixedUpdate()
     {
@@ -139,48 +145,49 @@ Para granada e bola, que quicam, `Rigidbody` com *Collision Detection* em `Conti
 
 ## Gatilho que dispara uma vez
 
-`OnTriggerEnter` vem uma vez por colisor: um corpo com três colisores entra três vezes. E `OnTriggerExit` não vem quando o corpo é destruído ou desativado lá dentro ([OnTriggerExit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/ontriggerexit), aberta em 30/12/2026).
+`OnTriggerEnter` vem uma vez por colisor: um corpo com três colisores entra três vezes. E `OnTriggerExit` não vem quando o corpo é destruído lá dentro, nem quando o colisor é desligado, como em quem agacha trocando de cápsula ([OnTriggerExit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/ontriggerexit), aberta em 30/12/2026).
 
 ```csharp demo/unity/Presenca.cs#presenca
 using System;
 using System.Collections.Generic;
 
-/// Quem está dentro de um gatilho. Conta colisores por corpo, segura quem treme na borda e serve uma vez só, se for o caso.
-public sealed class Presenca<T>
+/// Quem está dentro de um gatilho. Guarda os colisores de cada corpo, segura quem treme na borda e serve uma vez só, se for o caso. Só avisa a saída de quem entrou.
+public sealed class Presenca<TCorpo, TColisor>
 {
-    readonly Dictionary<T, int> colisores = new Dictionary<T, int>();
-    readonly Dictionary<T, float> saindo = new Dictionary<T, float>();
+    readonly Dictionary<TCorpo, HashSet<TColisor>> colisores = new Dictionary<TCorpo, HashSet<TColisor>>();
+    readonly Dictionary<TCorpo, float> saindo = new Dictionary<TCorpo, float>();
     readonly float folga;       // s do lado de fora até a saída valer
     readonly bool umaVez;       // moeda, porta, conversa
     bool usado;
-    public event Action<T> Entrou, Saiu;
-    public IReadOnlyCollection<T> Dentro => colisores.Keys;
+    public event Action<TCorpo> Entrou, Saiu;
+    public IReadOnlyCollection<TCorpo> Dentro => colisores.Keys;
 
     public Presenca(float folga = 0.2f, bool umaVez = false) { this.folga = folga; this.umaVez = umaVez; }
 
-    public void Tocar(T corpo)
+    public void Tocar(TCorpo corpo, TColisor colisor)
     {
-        bool novo = !colisores.TryGetValue(corpo, out int n);
-        colisores[corpo] = n + 1;
+        bool novo = !colisores.TryGetValue(corpo, out HashSet<TColisor> dele);
+        if (novo && usado) return; // o segundo corpo, mesmo que no mesmo passo: não entrou, e por isso não sai
+        if (novo) colisores[corpo] = dele = new HashSet<TColisor>();
+        dele.Add(colisor);
         saindo.Remove(corpo);
-        if (!novo || usado) return; // o segundo colisor do mesmo corpo, ou o segundo corpo no mesmo passo
+        if (!novo) return; // o segundo colisor do mesmo corpo
         usado = umaVez;
         Entrou?.Invoke(corpo);
     }
-    public void Largar(T corpo)
+    public void Largar(TCorpo corpo, TColisor colisor)
     {
-        if (!colisores.TryGetValue(corpo, out int n)) return;
-        colisores[corpo] = Math.Max(0, n - 1);
-        if (n <= 1) saindo[corpo] = folga;
+        if (colisores.TryGetValue(corpo, out HashSet<TColisor> dele) && dele.Remove(colisor) && dele.Count == 0) saindo[corpo] = folga;
     }
-    /// Uma vez por FixedUpdate. sumiu diz quem foi destruído ou desativado: a Unity não avisa a saída desses.
-    public void Passo(float dt, Predicate<T> sumiu)
+    /// Uma vez por FixedUpdate. A Unity não avisa a saída do colisor desligado nem do corpo destruído: apagado e morto dizem quais são.
+    public void Passo(float dt, Predicate<TColisor> apagado, Predicate<TCorpo> morto)
     {
-        foreach (T corpo in new List<T>(colisores.Keys))
+        foreach (TCorpo corpo in new List<TCorpo>(colisores.Keys))
         {
-            bool foi = sumiu(corpo);
-            if (!foi)
+            if (!morto(corpo))
             {
+                HashSet<TColisor> dele = colisores[corpo];
+                if (dele.RemoveWhere(apagado) > 0 && dele.Count == 0) saindo[corpo] = folga; // agachou trocando a cápsula: a nova chega antes de a folga acabar
                 if (!saindo.TryGetValue(corpo, out float falta)) continue;
                 saindo[corpo] = falta -= dt;
                 if (falta > 0f) continue;
@@ -202,18 +209,18 @@ public sealed class GatilhoDePresenca : MonoBehaviour
     [SerializeField] bool umaVez;
     [SerializeField] float folga = 0.2f;
     public UnityEvent<GameObject> entrou, saiu;
-    Presenca<GameObject> presenca;
+    Presenca<GameObject, Collider> presenca;
 
     void Awake()
     {
-        presenca = new Presenca<GameObject>(folga, umaVez);
+        presenca = new Presenca<GameObject, Collider>(folga, umaVez);
         presenca.Entrou += x => entrou.Invoke(x);
         presenca.Saiu += x => saiu.Invoke(x); // pode vir destruído: confira com if (x) antes de usar
     }
-    static GameObject Corpo(Collider c) => c.attachedRigidbody != null ? c.attachedRigidbody.gameObject : c.gameObject; // dois colisores, um corpo só
-    void OnTriggerEnter(Collider c) => presenca.Tocar(Corpo(c));
-    void OnTriggerExit(Collider c) => presenca.Largar(Corpo(c));
-    void FixedUpdate() => presenca.Passo(Time.fixedDeltaTime, x => !x || !x.activeInHierarchy);
+    public static GameObject Corpo(Collider c) => c.attachedRigidbody != null ? c.attachedRigidbody.gameObject : c.gameObject; // dois colisores, um corpo só
+    void OnTriggerEnter(Collider c) => presenca.Tocar(Corpo(c), c);
+    void OnTriggerExit(Collider c) => presenca.Largar(Corpo(c), c);
+    void FixedUpdate() => presenca.Passo(Time.fixedDeltaTime, c => !c || !c.enabled || !c.gameObject.activeInHierarchy, x => !x || !x.activeInHierarchy);
 }
 ```
 
@@ -224,13 +231,12 @@ O gatilho precisa de um `Rigidbody` em um dos dois lados. No que se mexe, ponha-
 ```csharp demo/unity/PlataformaMovel.cs#plataforma
 using UnityEngine;
 
-/// Rigidbody com Is Kinematic e Interpolate. Leva os corpos com atrito. O CharacterController não vai junto: some Deslocamento ao Move() dele.
+/// Rigidbody com Is Kinematic e Interpolate. Leva os corpos com atrito. O CharacterController não vai junto: ponha NaPlataforma nele.
 [RequireComponent(typeof(Rigidbody))]
 public sealed class PlataformaMovel : MonoBehaviour
 {
     [SerializeField] Vector3 ate = new Vector3(4f, 0f, 0f);
     [SerializeField] float ida = 2f;
-    public Vector3 Deslocamento { get; private set; } // m, neste passo
     Rigidbody corpo;
     Vector3 de;
     float t;
@@ -240,14 +246,62 @@ public sealed class PlataformaMovel : MonoBehaviour
     void FixedUpdate()
     {
         t += Time.fixedDeltaTime;
-        Vector3 alvo = de + ate * (0.5f - 0.5f * Mathf.Cos(Mathf.PI * t / ida)); // sai do tempo, e não de somas: não escorrega com as horas
-        Deslocamento = alvo - corpo.position;
-        corpo.MovePosition(alvo); // transform.position teleporta: a caixa em cima fica no lugar
+        corpo.MovePosition(de + ate * (0.5f - 0.5f * Mathf.Cos(Mathf.PI * t / ida))); // sai do tempo, e não de somas: não escorrega com as horas. E transform.position teleportaria: a caixa em cima fica no lugar
     }
 }
 ```
 
+O `Rigidbody` com atrito vai sozinho. O `CharacterController`, não. Ele anda no `Update`, e ela no `FixedUpdate`: gaste a cada quadro só o que ela andou desde o quadro anterior. Quem avisa em que ele pisou é o próprio `Move()` ([OnControllerColliderHit](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/oncontrollercolliderhit), aberta em 30/12/2026).
+
+```csharp demo/unity/Carona.cs#carona
+using UnityEngine;
+
+/// Quanto a plataforma andou desde a última pergunta. O personagem anda no Update, e ela, no FixedUpdate: somar o passo da física em cada quadro, a 144 Hz, daria 2,9 vezes o certo.
+public sealed class Carona
+{
+    object quem;
+    Vector3 ultima;
+
+    /// plataforma null: não está em cima de nenhuma. No quadro em que pisa, ainda não andou nada com ela.
+    public Vector3 Gastar(object plataforma, Vector3 agora)
+    {
+        Vector3 andou = plataforma != null && ReferenceEquals(plataforma, quem) ? agora - ultima : Vector3.zero;
+        quem = plataforma; ultima = agora;
+        return andou;
+    }
+}
+```
+
+```csharp demo/unity/NaPlataforma.cs#naplataforma
+using UnityEngine;
+
+/// No objeto do CharacterController. Some Andou() ao Move() do personagem, uma vez por quadro.
+public sealed class NaPlataforma : MonoBehaviour
+{
+    readonly Carona carona = new Carona();
+    PlataformaMovel sob;
+    bool tocou;
+
+    public Vector3 Andou()
+    {
+        if (!tocou || !sob) sob = null; // o último Move() não encostou nela: pulou, ou saiu
+        tocou = false;
+        return carona.Gastar(sob, sob == null ? Vector3.zero : sob.transform.position); // com Interpolate, é a posição desenhada: sem tremor
+    }
+    void OnControllerColliderHit(ControllerColliderHit toque) // vem durante o Move()
+    {
+        if (toque.normal.y < 0.5f) return; // encostou de lado
+        sob = toque.collider.GetComponentInParent<PlataformaMovel>();
+        tocou = true;
+    }
+}
+```
+
+No personagem, some ao `Move()` que ele já faz, e faça um só por quadro. No `Personagem3D` da `character-controller`: `corpo.Move(plano * dt + Vector3.up * sobe + naPlataforma.Andou())`.
+
 ## Explosão
+
+Quem é `Rigidbody` recebe o impulso. O `CharacterController` vem na lista, para o dano, e o empurrão nele é você que soma à velocidade.
 
 ```csharp demo/unity/ExplosaoDeFisica.cs#explosao
 using System.Collections.Generic;
@@ -257,20 +311,23 @@ public static class ExplosaoDeFisica
 {
     static readonly Collider[] achados = new Collider[256]; // cheio, o resto fica de fora sem aviso: por isso o LogWarning
 
-    /// impulso em N·s, no centro. Devolve os corpos atingidos, para o dano. Chame no FixedUpdate.
-    public static List<Rigidbody> Explodir(Vector3 centro, float raio, float impulso)
+    /// impulso em N·s, no centro. Devolve quem foi atingido, para o dano: o CharacterController também, que não tem Rigidbody. Chame no FixedUpdate.
+    public static List<GameObject> Explodir(Vector3 centro, float raio, float impulso)
     {
         const int alvos = 1 << CamadasDoJogo.Jogador | 1 << CamadasDoJogo.Inimigo | 1 << CamadasDoJogo.Objeto;
-        var atingidos = new List<Rigidbody>();
+        var atingidos = new List<GameObject>();
         int n = Physics.OverlapSphereNonAlloc(centro, raio, achados, alvos, QueryTriggerInteraction.Ignore);
         if (n == achados.Length) Debug.LogWarning("explosão com colisores demais: aumente o vetor");
         for (int i = 0; i < n; i++)
         {
+            GameObject quem = GatilhoDePresenca.Corpo(achados[i]);
+            if (atingidos.Contains(quem)) continue; // vem um por colisor: o corpo de três colisores levaria três explosões
+            Vector3 meio = achados[i].bounds.center; // e não a posição: a do personagem costuma ser o pé, colado no chão
+            if (Physics.Linecast(centro, meio, 1 << CamadasDoJogo.Cenario)) continue; // atrás da parede
+            atingidos.Add(quem);
             Rigidbody corpo = achados[i].attachedRigidbody;
-            if (corpo == null || atingidos.Contains(corpo)) continue; // vem um por colisor: o corpo de três colisores levaria três explosões
-            Vector3 para = corpo.position - centro;
-            if (Physics.Linecast(centro, corpo.position, 1 << CamadasDoJogo.Cenario)) continue; // atrás da parede
-            atingidos.Add(corpo);
+            if (corpo == null) continue;
+            Vector3 para = meio - centro;
             corpo.AddForce((para.normalized + Vector3.up * 0.5f) * (impulso * ContaDeFisica.QuedaDaExplosao(para.magnitude, raio)), ForceMode.Impulse);
         }
         return atingidos;
@@ -282,7 +339,8 @@ public static class ExplosaoDeFisica
 
 - *Window → Analysis → Physics Debugger* desenha os colisores na *Scene* e filtra por camada, por gatilho e por corpo que dorme.
 - Atire 40 vezes contra a parede mais fina, com começos diferentes.
-- Fique em cima da plataforma com um `Rigidbody` e com o `CharacterController`: os dois andam os mesmos 4 m.
+- Fique em cima da plataforma com um `Rigidbody` e com o `CharacterController`: os dois andam os mesmos 4 m, com *VSync* ligado e com `Application.targetFrameRate = 30`.
+- Agache dentro de um gatilho, trocando a cápsula, e saia: `entrou` e `saiu` vêm uma vez cada.
 - Rode `FisicaTestes` em *Window → General → Test Runner → Edit Mode*.
 
 ## Só na Unity

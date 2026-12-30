@@ -11,13 +11,20 @@ class UMovimentoEmRede : public UCharacterMovementComponent
 {
     GENERATED_BODY()
 public:
-    FPuloSimulado Pulo; // os números: iguais no cliente e no servidor
+    // Os números: iguais no cliente e no servidor.
+    FPuloSimulado Pulo;
+    FDashSimulado Dash;
+    float Corrida = 1.6f; // vezes MaxWalkSpeed
 
-    // Só estes dois são para o personagem chamar.
+    // Só estes são para o personagem chamar. Agachar já vem pronto na engine.
     void ApertarPulo() { Botao.bApertou = Botao.bSegurando = true; }
     void SoltarPulo() { Botao.bSegurando = false; }
+    void Correr(bool bSim) { Botao.bCorrendo = bSim; }
+    void PedirDash() { Botao.bDash = true; }
 
-    virtual float GetGravityZ() const override { return -Pulo.GravidadeDe(Velocity.Z); }
+    virtual float GetGravityZ() const override { return Estado.bNoDash ? 0.f : -Pulo.GravidadeDe(Velocity.Z); }
+    virtual float GetMaxSpeed() const override { return Super::GetMaxSpeed() * (Pedido.bCorrendo && !IsCrouching() ? Corrida : 1.f); }
+    virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
     virtual FNetworkPredictionData_Client* GetPredictionData_Client() const override;
 
 protected:

@@ -127,7 +127,7 @@ Prefira o servidor da Epic aos da comunidade. É experimental: faça commit ante
 
 ## Verifique
 
-- `python3 <skill>/scripts/conferir_unreal.py projeto .` sai com 0. O script [conferir_unreal.py](scripts/conferir_unreal.py) lê só o que é texto: ordem dos includes, macro que falta, ponteiro sem `UPROPERTY`, nome repetido, módulo de editor no jogo, binário fora do LFS. Em três projetos públicos, em 30/12/2026: nada no ActionRoguelike, da 5.8, e um ponteiro sem `UPROPERTY` de verdade no GASDocumentation e no SimpleFPSTemplate.
+- `python3 <skill>/scripts/conferir_unreal.py projeto .` sai com 0. O script [conferir_unreal.py](scripts/conferir_unreal.py) lê só o que é texto: ordem dos includes, macro que falta, ponteiro sem `UPROPERTY`, nome repetido, módulo com letra trocada, módulo de editor no jogo, binário fora do LFS. Em três projetos públicos, em 30/12/2026: nada no ActionRoguelike, da 5.8, e um ponteiro sem `UPROPERTY` de verdade no GASDocumentation e no SimpleFPSTemplate.
 - A compilação de `MeuJogoEditor` **e** a de `MeuJogo` saem com 0.
 - `conferir_unreal.py testes` sai com 0 e mostra os nomes esperados. Relatório ausente, ou zero testes, não é sucesso.
 - O jogo **empacotado** abre e joga cinco minutos. Asset que ninguém referencia fica de fora do cozimento, e só aí aparece.

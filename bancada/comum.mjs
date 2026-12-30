@@ -137,8 +137,9 @@ export function passouNoGodot({ status, texto }) {
 export function reprovouPeloCaso(tipo, texto, caso, fonte = '') {
   if (tipo === 'script' && /^(SyntaxError|IndentationError|NameError|ReferenceError)\b/m.test(texto)) return false; // o estrago quebrou o arquivo, em vez de mudar o que ele faz
   if (tipo === 'godot' && /Parse Error|Failed to load script/.test(texto)) return false;
+  if (tipo === 'godot-csharp' && /: error [A-Z]+\d+:/.test(texto)) return false; // não compilou: o teste nem rodou
   const doCodigo = new Set(fonte.split('\n').map((l) => l.trim()));
-  const marca = { demo: /✗/, godot: /FALHOU|ERROR:/, unity: /^(?!\s*Passed )/, unreal: /FALHOU/, luau: /FALHOU/, bancada: /^\s*(not ok|✖)/, script: /^(?!.*(✓|\bOK\b|\bok\b))/ }[tipo];
+  const marca = { demo: /✗/, godot: /FALHOU|ERROR:/, unity: /^(?!\s*Passed )/, unreal: /FALHOU/, luau: /FALHOU/, 'godot-csharp': /^(?!\s*(Passed|OK)\b)/, bancada: /^\s*(not ok|✖)/, script: /^(?!.*(✓|\bOK\b|\bok\b))/ }[tipo];
   return texto.split('\n').some((l) => l.includes(caso) && marca.test(l) && !(tipo === 'script' && doCodigo.has(l.trim())));
 }
 

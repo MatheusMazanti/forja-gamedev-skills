@@ -3,6 +3,8 @@
 #include "BolsaEmRede.h"
 #include "Net/UnrealNetwork.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogJogadorDaPartida, Log, All);
+
 AJogadorDaPartida::AJogadorDaPartida() { Bolsa = CreateDefaultSubobject<UBolsaEmRede>(TEXT("Bolsa")); }
 
 void AJogadorDaPartida::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -25,5 +27,6 @@ void AJogadorDaPartida::CopyProperties(APlayerState* Novo)
         Depois->Mortes = Mortes;
         Depois->Bolsa->CopiarDe(*Bolsa);
     }
+    else { UE_LOG(LogJogadorDaPartida, Warning, TEXT("a fase nova usa outro Player State: placar e bolsa de %s se perderam"), *GetPlayerName()); }
 }
 // fim: jogador-corpo

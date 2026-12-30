@@ -73,7 +73,7 @@ public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guard
             }
         }
         foreach (AcaoDeTurno a in acoes) Acao(a, $"ação {a.id}");
-        foreach (EstadoDeBoneco s in estados) 
+        foreach (EstadoDeBoneco s in estados)
         {
             Se(s.campo < Campo.Veneno, $"estado no campo {s.campo}, que é do motor: escolha o campo dele"); // Em, a casa do boneco, é o primeiro da lista e o padrão do Inspector
             Se(s.forca < 1 || s.sofre < 1, $"estado {s.campo}: forca ou sofre em 0 zera o dano");
@@ -138,8 +138,8 @@ public sealed class MesaNaCena : MonoBehaviour
     public float Velocidade = 1f; // 3 no botão de acelerar
 
     public Mesa Mesa { get; private set; }
-    public IReadOnlyDictionary<string, Boneco> Visto => fila.Visto; // desenhe isto, e nunca Mesa.E: ela já está no fim da jogada
-    public CopiaDeCarta[] Cartas => fila.Cartas;
+    public IReadOnlyDictionary<string, Boneco> Visto => fila?.Visto; // desenhe isto, e nunca Mesa.E: ela já está no fim da jogada
+    public CopiaDeCarta[] Cartas => fila?.Cartas;
     public event Action<string> Recusou, Acabou; // "longe", "energia", "visao"...: a tela explica
     readonly Dictionary<string, Transform> porId = new Dictionary<string, Transform>();
     readonly Dictionary<string, Coroutine> andando = new Dictionary<string, Coroutine>();

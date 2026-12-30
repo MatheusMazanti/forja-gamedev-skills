@@ -39,7 +39,7 @@ const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 
 
   // A troca de cena não pode deixar nada para trás.
   const antes10 = await ler(() => __jogo.sobras());
-  for (let i = 0; i < 10; i++) { await ler(() => __jogo.cena('Jogo').scene.restart()); await andar(100); }
+  for (let i = 0; i < 10; i++) { await ler(() => { __jogo.cena('Jogo').scene.restart(); }); await andar(100); } // com chaves: sem elas, o evaluate devolve o jogo inteiro, e copiar isso leva segundos
   const cresceu = Object.entries(await ler(() => __jogo.sobras())).filter(([nome, n]) => n > antes10[nome]).map(([nome, n]) => `${nome} foi de ${antes10[nome]} para ${n}`);
   certo(!cresceu.length, `reiniciar a cena 10 vezes não deixa ouvinte, imagem nem som ${cresceu.join(', ')}`);
   certo(await ler(() => __jogo.game.scene.isActive('Hud')), 'o HUD volta depois do restart');
@@ -50,7 +50,7 @@ const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 
   certo(await ler(() => __jogo.game.scene.isActive('Pausa')) && await ler(() => __jogo.estado().x) === parado, 'perder o foco pausa o jogo');
   await p.keyboard.up('KeyD'); await p.keyboard.press('KeyP'); await andar(100); await p.keyboard.down('KeyD'); await andar(500); await p.keyboard.up('KeyD');
   certo(await ler(() => __jogo.estado().x) > parado + 30, 'P tira da pausa');
-  await ler(() => __jogo.cena('Jogo').scene.start('Pausa')); await andar(100);
+  await ler(() => { __jogo.cena('Jogo').scene.start('Pausa'); }); await andar(100);
   certo(!(await ler(() => __jogo.game.scene.isActive('Hud'))), 'sair do jogo fecha o HUD');
   certo(!erros.length, `nenhum erro no console${erros.length ? `: ${erros.join(' | ')}` : ''}`);
 }

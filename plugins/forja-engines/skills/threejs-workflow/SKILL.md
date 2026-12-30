@@ -15,7 +15,7 @@ three.js é biblioteca de desenho, não engine: física, som, input e estados fi
 - Jogo 3D que precisa abrir por link.
 - Qualquer código que importe `three`.
 
-**Não é esta skill:** jogo 2D no navegador (Phaser ou PixiJS); técnica visual específica (as skills de `forja-materiais`, `forja-iluminacao` e `forja-efeitos` têm código testado na 0.188).
+**Não é esta skill:** jogo 2D no navegador (`phaser-workflow`); técnica visual específica (as skills de `forja-materiais`, `forja-iluminacao` e `forja-efeitos` têm código testado na 0.188).
 
 ## Peça assim
 

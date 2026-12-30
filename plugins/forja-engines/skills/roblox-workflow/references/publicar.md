@@ -81,6 +81,6 @@ Cumprir a regra da Roblox não prova que você cumpre a lei do país. No Brasil,
 2. Publique no jogo de teste, entre por um celular, compre, saia e entre.
 3. **File > Publish** no jogo de verdade, ou a API, em [studio-e-arquivos.md](studio-e-arquivos.md).
 4. **Reinicie os servidores antigos:** painel, **Configurations > Server management > Restart Servers**, com **Restart only servers with outdated versions** e um atraso. Publicar não troca quem já está jogando, e duas versões gravam no mesmo DataStore.
-5. Primeira hora: *Error Report*, *Performance* e uma compra sua. Deu errado? **Version History** volta o lugar, e não volta os dados: por isso o formato só ganha campo, sem trocar o sentido dos antigos.
+5. Primeira hora: *Error Report*, *Performance* e uma compra sua. Deu errado? **Version History** volta o lugar, e não volta os dados: por isso o formato só ganha campo, sem trocar o sentido dos antigos. **Exceção:** a versão em que você adota este projeto em um jogo com dados. Ela troca o formato, e voltar o lugar zera quem entrar. Veja antes [dados-e-compras.md](dados-e-compras.md).
 
 [Atualizar o jogo](https://github.com/Roblox/creator-docs/blob/main/content/en-us/projects/update-games.md), aberta em 30/12/2026.

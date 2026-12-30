@@ -204,11 +204,133 @@ do -- a resposta da gravação final se perde
 	correr(20)
 	confere(
 		"gravação final com resposta perdida termina certa, com a trava solta",
-		a.fechando == 0
+		a.pendentes == 0
 			and #avisos == 2
 			and certa.valores.Jogador_1.trava == nil
 			and certa.valores.Jogador_1.dados.moedas == 5
 	)
+end
+do -- DataStore fora do ar por um minuto, na saída. O servidor continua com outras pessoas.
+	local certa = recomecar()
+	local defeitos = table.create(9, "antes") :: { any }
+	table.insert(defeitos, 1, 0)
+	local a = servidor(lojaRuim(certa, defeitos))
+	local perfil
+	disparar(function()
+		perfil = a:abrir(1, padrao, sempre)
+	end)
+	correr(1)
+	perfil.dados.moedas = 90
+	disparar(function()
+		a:fechar(1)
+	end)
+	correr(200)
+	confere(
+		"queda de um minuto na saída não perde nada, com o servidor vivo",
+		#defeitos == 0 and certa.valores.Jogador_1.dados.moedas == 90 and certa.valores.Jogador_1.trava == nil
+	)
+end
+do -- a sessão velha termina de gravar depois que a trava venceu, com a pessoa de volta ao mesmo servidor
+	local certa = recomecar()
+	local a = servidor(lojaRuim(certa, { 0, Sessao.EXPIRA + 60 }))
+	disparar(function()
+		a:abrir(1, padrao, sempre)
+	end)
+	correr(1)
+	disparar(function()
+		a:fechar(1)
+	end)
+	local volta
+	disparar(function()
+		volta = a:abrir(1, padrao, sempre)
+	end)
+	correr(Sessao.EXPIRA + 70)
+	confere(
+		"a sessão velha não expulsa a nova do mesmo jogador",
+		volta and a.perfis[1] == volta and volta.aberto and #perdidos == 0 and a.pendentes == 0
+	)
+end
+do -- dois salvamentos inteiros falham durante o jogo, com outro servidor à espreita
+	local certa = recomecar()
+	local defeitos = table.create(2 * Perfis.TENTATIVAS, "antes") :: { any }
+	table.insert(defeitos, 1, 0) -- a entrada
+	table.insert(defeitos, 1, 0) -- o primeiro salvamento
+	local a, b = servidor(lojaRuim(certa, defeitos)), servidor(certa)
+	local noA, noB
+	disparar(function()
+		noA = a:abrir(1, padrao, sempre)
+	end)
+	correr(1)
+	disparar(function()
+		noB = b:abrir(1, padrao, sempre)
+	end)
+	correr(40)
+	noA.dados.moedas = 40
+	correr(Sessao.EXPIRA + 20)
+	confere(
+		"dois salvamentos podem falhar sem a trava vencer, e o terceiro grava",
+		#defeitos == 0 and noB == nil and certa.valores.Jogador_1.dados.moedas == 40
+	)
+	confere(
+		"a trava aguenta o pior sorteio",
+		Sessao.EXPIRA > 3 * (Perfis.INTERVALO + 16) and Perfis.ESPERA_MAXIMA > Sessao.EXPIRA
+	)
+	defeitos[1], defeitos[2], defeitos[3], defeitos[4] = "antes", "antes", "antes", "antes"
+	local gravou
+	disparar(function()
+		gravou = a:salvar(noA)
+	end)
+	correr(Sessao.EXPIRA + 50)
+	confere("quatro falhas seguidas não derrubam a gravação de uma compra", gravou)
+end
+do -- o servidor fecha com alguém na tela de carregar
+	local certa = recomecar()
+	local a, soltou = servidor(lojaRuim(certa, { 3 })), false
+	disparar(function()
+		a:abrir(1, padrao, sempre)
+	end)
+	correr(1)
+	disparar(function()
+		a:fecharTudo()
+		soltou = certa.valores.Jogador_1 ~= nil and certa.valores.Jogador_1.trava == nil
+	end)
+	correr(30)
+	confere("ao fechar, espera também quem ainda está abrindo, e solta a trava", soltou)
+end
+do -- o servidor fecha com o DataStore fora do ar: não há o que salvar, e o motor derruba tudo em 30 s
+	local a = servidor(lojaRuim(recomecar(), table.create(1000, "antes")))
+	a.perfis[1] = { userId = 1, dono = "x", dados = padrao(), aberto = true }
+	local acabou
+	disparar(function()
+		acabou = { a:fecharTudo(), agora }
+	end)
+	correr(60)
+	confere("sem DataStore, o fechamento desiste antes dos 30 s", acabou and acabou[1] == false and acabou[2] < 30)
+end
+do -- o jogo guardava UserIds e metadados na chave
+	local certa, inteiras = recomecar(), 0
+	local info = {
+		GetUserIds = function()
+			return { 1 }
+		end,
+		GetMetadata = function()
+			return { regiao = "br" }
+		end,
+	}
+	local a = servidor({
+		UpdateAsync = function(_, chave, mudar)
+			return certa:UpdateAsync(chave, function(atual)
+				local novo, ids, meta = mudar(atual, info)
+				inteiras += if ids and ids[1] == 1 and meta and meta.regiao == "br" then 1 else 0
+				return novo
+			end)
+		end,
+	})
+	disparar(function()
+		a:abrir(1, padrao, sempre)
+	end)
+	a:fechar(1)
+	confere("abrir e gravar devolvem os UserIds e os metadados da chave", inteiras == 2)
 end
 do -- DataStore fora do ar na entrada
 	local certa = recomecar()
@@ -262,6 +384,21 @@ do -- desiste durante a tela de carregar
 	correr(10)
 	confere(
 		"quem sai enquanto carrega não deixa a trava para trás",
+		perfil == nil and motivo == "saiu" and certa.valores.Jogador_1.trava == nil
+	)
+end
+do -- a trava foi escrita, a resposta se perdeu, e a pessoa já tinha saído
+	local certa = recomecar()
+	local a = servidor(lojaRuim(certa, { "depois" }))
+	local perfil, motivo
+	disparar(function()
+		perfil, motivo = a:abrir(1, padrao, function()
+			return false
+		end)
+	end)
+	correr(10)
+	confere(
+		"resposta perdida de quem já saiu também solta a trava",
 		perfil == nil and motivo == "saiu" and certa.valores.Jogador_1.trava == nil
 	)
 end
@@ -331,6 +468,11 @@ do
 		chega("n" .. i, 7)
 	end
 	confere("a lista de recibos não cresce para sempre", #dados.recibos == Recibos.GUARDAR)
+	local antes = dados.moedas
+	confere(
+		"com a lista cheia, quem sai é o recibo mais velho, e o último não paga de novo",
+		chega("n" .. (Recibos.GUARDAR + 5), 7) and dados.moedas == antes
+	)
 end
 
 -- Pedidos ----------------------------------------------------------------
@@ -386,6 +528,12 @@ do
 		"a porta barra argumento errado, faltando ou sobrando",
 		not (porta("eu", "pocao", nan) or porta("eu", "pocao") or porta("eu", "pocao", 1, "extra")) and chamadas == 2
 	)
+	local estreita = Pedidos.porta(Pedidos.limite(1, 1), {}, sempre)
+	local primeiro, segundo, motivo = estreita("eu"), estreita("eu")
+	confere(
+		"a porta segura quem pede rápido demais, e só essa pessoa",
+		primeiro and segundo == false and motivo == "devagar" and estreita("outro")
+	)
 end
 
 -- Loja -------------------------------------------------------------------
@@ -402,6 +550,14 @@ do
 		not Vendas.comprar(dados, catalogo, "pocao", 1) and dados.moedas == 10 and dados.itens.pocao == 2
 	)
 	confere("item que não existe não derruba o servidor", not Vendas.comprar(dados, catalogo, "__index", 1))
+	local passou = false
+	for _, quantidade in { -99, 0, 0.001, 1.5, 0 / 0, math.huge } do
+		passou = Vendas.comprar(dados, catalogo, "pocao", quantidade) or passou
+	end
+	confere(
+		"quantidade negativa ou quebrada não vira moeda, nem sem a porta",
+		not passou and dados.moedas == 10 and dados.itens.pocao == 2
+	)
 end
 
 print(`{feitos - falhas}/{feitos} testes de Luau passaram`)

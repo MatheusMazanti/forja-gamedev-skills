@@ -33,7 +33,8 @@ def cobertura(pasta):
                 if h2 not in SEM_ENGINE and (re.search(citada, prosa) or arq.stem == nome.lower()):
                     nivel[nome] = max(nivel[nome], 1)
                 for b in ler_blocos(texto):
-                    if b.lingua in linguas:
+                    do_godot = b.lingua == "csharp" and (pasta / "demo/godot-csharp").is_dir()
+                    if nome == "Godot" if do_godot else b.lingua in linguas:
                         roda = b.origem and "api.gd" not in b.origem
                         compila = b.origem.startswith(("demo/unity/", "demo/unreal/"))
                         nivel[nome] = max(nivel[nome], 3 if compila else 4 if roda and nome in ("Godot", "Web") else 2)

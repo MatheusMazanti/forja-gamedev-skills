@@ -201,7 +201,8 @@ public sealed partial class Mesa
         Boneco u = porId[c.quem];
         if (c.tipo == TipoDeComando.Passar) return "";
         if (c.tipo == TipoDeComando.Mover) return Destinos(u, out _).Contains(c.para) ? "" : "longe";
-        AcaoDeTurno def = c.tipo == TipoDeComando.Agir ? Uso(u, c, out int custo) : Uso(u, default, out custo);
+        if (c.tipo != TipoDeComando.Agir) return "comando"; // resposta sem pergunta
+        AcaoDeTurno def = Uso(u, c, out int custo);
         return def == null ? "comando" : custo > u[Campo.Energia] ? "energia" : Mira(u, def, c.alvo, c.carta, c.outra);
     }
     /// Tudo o que dá para fazer agora. A tela acende, a máquina escolhe e o teste sorteia a partir daqui.

@@ -8,8 +8,9 @@ export type Registro = { dados: any, trava: Trava?, soltoPor: string? }
 
 local Sessao = {}
 
--- Segundos sem notícia até a trava valer como abandonada. Precisa ser maior que três intervalos de salvamento.
-Sessao.EXPIRA = 200
+-- Segundos sem notícia até a trava valer como abandonada. Dois salvamentos podem falhar por inteiro, e o terceiro
+-- renova a tempo: precisa ser maior que 3 × (Perfis.INTERVALO + 16 s de tentativas).
+Sessao.EXPIRA = 240
 
 -- Seu jogo já gravava de outro jeito? Ponha aqui a função que recebe o valor antigo e devolve os dados no formato novo.
 Sessao.converter = nil :: ((antigo: any) -> any)?
@@ -26,7 +27,7 @@ function Sessao.abrir(registro: any, dono: string, agora: number, padrao: any): 
 		if type(dados) ~= "table" then
 			return nil, "formato" -- não é nosso, e gravar por cima apagaria o progresso
 		end
-		for campo, valor in padrao do -- campo que nasceu em uma atualização do jogo
+		for campo, valor in padrao do -- campo novo, só no primeiro nível: dentro de "itens", o que falta foi gasto
 			if dados[campo] == nil then
 				dados[campo] = valor
 			end

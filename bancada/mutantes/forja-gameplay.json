@@ -9865,8 +9865,8 @@
     "desfazer": [
       {
         "arquivo": "demo/gatilho.gd",
-        "de": "\tif not novo or _usado:",
-        "para": "\tif _usado:"
+        "de": "\tif novo:\n",
+        "para": "\tif true:\n"
       }
     ]
   },
@@ -9930,8 +9930,8 @@
     "desfazer": [
       {
         "arquivo": "demo/fisica.gd",
-        "de": "\t\t\tcaixa.apply_central_impulse(rumo.normalized() * forca * dt)",
-        "para": "\t\t\tpass"
+        "de": "\t\tcaixa.apply_central_impulse(rumo * clampf(falta * caixa.mass, 0.0, forca * dt))",
+        "para": "\t\tpass"
       }
     ]
   },
@@ -10021,8 +10021,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Presenca.cs",
-        "de": "colisores[corpo] = n + 1;",
-        "para": "colisores[corpo] = 1;"
+        "de": "if (!novo) return; // o segundo colisor do mesmo corpo",
+        "para": ""
       }
     ]
   },
@@ -10047,8 +10047,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Presenca.cs",
-        "de": "bool foi = sumiu(corpo);",
-        "para": "bool foi = false;"
+        "de": "if (!morto(corpo))",
+        "para": "if (corpo != null)"
       }
     ]
   },
@@ -11328,6 +11328,302 @@
         "arquivo": "demo/unity/DadosDeTurnos.cs",
         "de": "Se(s.campo < Campo.Veneno,",
         "para": "Se(s.campo < Campo.Em,"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "script",
+    "arquivo": "scripts/atravessa.mjs",
+    "caso": "que nasceram pousados caíram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/atravessa.mjs",
+        "de": "let p = soltar(pos, raio, caixas), v",
+        "para": "let p = [...pos], v"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "script",
+    "arquivo": "scripts/atravessa.mjs",
+    "caso": "a porta que fechou deveria empurrar para 0,1",
+    "desfazer": [
+      {
+        "arquivo": "scripts/atravessa.mjs",
+        "de": "(b[0] < a[0] ? b : a)",
+        "para": "(b[0] > a[0] ? b : a)"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a caixa de 1 kg empurrada por quem anda",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica.gd",
+        "de": "clampf(falta * caixa.mass, 0.0, forca * dt)",
+        "para": "forca * dt"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem anda em cima da caixa a empurrou para baixo",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica.gd",
+        "de": "\t\trumo.y = 0.0 # sem isto, quem pisa na caixa a enterra no chão\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o tiro para o vazio deveria sumir",
+    "desfazer": [
+      {
+        "arquivo": "demo/projetil.gd",
+        "de": "\tvida -= dt\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "no gatilho de uma vez, saiu quem não entrou",
+    "desfazer": [
+      {
+        "arquivo": "demo/gatilho.gd",
+        "de": "\tif novo and _usado: # dois corpos no mesmo passo: o segundo chega antes de qualquer queue_free() valer. Não entrou, e por isso não sai\n\t\treturn\n",
+        "para": ""
+      },
+      {
+        "arquivo": "demo/gatilho.gd",
+        "de": "\tif novo:\n",
+        "para": "\tif novo and not _usado:\n"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a varredura deveria acertar a parede de 2 px",
+    "desfazer": [
+      {
+        "arquivo": "demo/projetil_2d.gd",
+        "de": "\t\tfor i in 2: #",
+        "para": "\t\tfor i in 1: #"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a varredura deveria acertar a parede de 2 px",
+    "desfazer": [
+      {
+        "arquivo": "demo/projetil_2d.gd",
+        "de": "\t\t\tq.margin = 0.5 #",
+        "para": "\t\t\tpass #"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "plataforma 2D que parte ",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma_2d.gd",
+        "de": "\tFisica2D.acordar(get_world_2d()",
+        "para": "\t#Fisica2D.acordar(get_world_2d()"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "em 2D, a caixa acordada não caiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica_2d.gd",
+        "de": "\t\t\tr.collider.sleeping = false",
+        "para": "\t\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "em 2D, a explosão de 3.000",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica_2d.gd",
+        "de": "\t\tif c in atingidos: #",
+        "para": "\t\tif false: #"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "em 2D, o personagem a 300 px/s",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica_2d.gd",
+        "de": "if caixa == null or caixa in ja:",
+        "para": "if caixa == null:"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "no gatilho de uma vez, saiu quem não entrou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Presenca.cs",
+        "de": "if (novo && usado) return;",
+        "para": ""
+      },
+      {
+        "arquivo": "demo/unity/Presenca.cs",
+        "de": "if (!novo) return;",
+        "para": "if (!novo || usado) return;"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "quem trocou de colisor lá dentro nunca mais saiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Presenca.cs",
+        "de": "if (dele.RemoveWhere(apagado) > 0 && dele.Count == 0) saindo[corpo] = folga;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "a pessoa andou diferente da plataforma",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Carona.cs",
+        "de": "agora - ultima :",
+        "para": "(agora - ultima) * 2.9f :"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "voltar para a plataforma deu um salto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Carona.cs",
+        "de": " && ReferenceEquals(plataforma, quem)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "aceitou resposta sem pergunta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "        if (c.tipo != TipoDeComando.Agir) return \"comando\"; // resposta sem pergunta\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "na queda a 22 m/s, a câmera ficou longe demais",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDaCamera.h",
+        "de": "if (bNoChao || Z < Chao) { Chao = Z; }",
+        "para": "if (bNoChao) { Chao = Z; }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "subindo 10 m no ar, a câmera ficou para baixo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDaCamera.h",
+        "de": "else if (Z > Chao + Folga) { Chao = Z - Folga; }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "de lado, 1 s depois de pousar 2 m acima, a tela não subiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/SeguirDeLado.h",
+        "de": "Vertical.Passo(Alvo.Y, bNoChao, Dt)",
+        "para": "0."
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "de lado, a tela subiu com o pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/SeguirDeLado.h",
+        "de": "Vertical.Passo(Alvo.Y, bNoChao, Dt)",
+        "para": "Alvo.Y"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "olhar para cima para em 30 graus",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/OlharDaCamera.h",
+        "de": "static_cast<double>(Maximo)",
+        "para": "90."
       }
     ]
   }

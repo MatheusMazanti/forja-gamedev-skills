@@ -18,6 +18,12 @@ void AItemEmRede::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
     DOREPLIFETIME(AItemEmRede, Quantos);
 }
 
+void AItemEmRede::BeginPlay()
+{
+    Super::BeginPlay();
+    if (HasAuthority()) { Encher(Tipo, ComecaCom); }
+}
+
 void AItemEmRede::Encher(FName QualTipo, int32 Quanto)
 {
     FlushNetDormancy();

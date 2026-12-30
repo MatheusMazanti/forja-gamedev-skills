@@ -13,6 +13,7 @@ bool FVidaEmRedeTeste::RunTest(const FString& Parameters)
     TestEqual(TEXT("a vida para em zero"), Vida, 0.f);
     TestEqual(TEXT("curar não ressuscita"), R.Curar(0.f, 50.f), 0.f);
     TestEqual(TEXT("curar não passa do máximo"), R.Curar(90.f, 50.f), 100.f);
+    TestEqual(TEXT("cura negativa não fere"), R.Curar(50.f, -20.f), 50.f);
     TestEqual(TEXT("dano negativo não cura"), R.Ferir(50.f, -20.f, 10.), 50.f);
     TestEqual(TEXT("dano que não é número não muda a vida"), R.Ferir(50.f, std::numeric_limits<float>::quiet_NaN(), 10.), 50.f);
     TestEqual(TEXT("com 1,9 s de vida ainda está protegido"), R.Ferir(100.f, 20.f, 1.9), 100.f);

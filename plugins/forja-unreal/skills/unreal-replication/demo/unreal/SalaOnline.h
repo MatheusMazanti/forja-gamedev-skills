@@ -14,7 +14,7 @@ struct FSalaAchada
 
     UPROPERTY(BlueprintReadOnly, Category = "Sala") FString Dono;
     UPROPERTY(BlueprintReadOnly, Category = "Sala") int32 VagasLivres = 0;
-    UPROPERTY(BlueprintReadOnly, Category = "Sala") int32 Ping = 0; // ms
+    UPROPERTY(BlueprintReadOnly, Category = "Sala") int32 Ping = -1; // ms. -1 em lobby: o Steam só sabe depois de entrar
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAoAcharSalas, const TArray<FSalaAchada>&, Salas);

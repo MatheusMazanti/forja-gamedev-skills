@@ -12,6 +12,7 @@ Biblioteca de skills de criação de jogos. Leia `ARCHITECTURE.md` antes de muda
 - Scripts: `node bancada/scripts.mjs --todas`
 - Godot: `GODOT=/caminho/godot node bancada/godot.mjs --todas`
 - C#: `node bancada/csharp.mjs --todas` (precisa do SDK do .NET 8)
+- C# de Godot: `GODOT_MONO=/caminho/godot-mono node bancada/godot-csharp.mjs --todas` (precisa do SDK do .NET 10 e do Godot com .NET)
 - C++: `node bancada/cpp.mjs --todas` (precisa do clang++)
 - Luau: `LUAU=/caminho/luau node bancada/luau.mjs --todas` (os tipos pedem também `ROJO`, `LUAU_LSP` e `ROBLOX_TIPOS`)
 - Trechos: `python3 scripts/trechos.py` copia para o `SKILL.md` o código marcado na demo ou no teste

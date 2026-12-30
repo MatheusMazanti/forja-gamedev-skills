@@ -17,6 +17,7 @@ plugins/<plugin>/skills/<nome-da-skill>/
 ├── demo/antes-depois.jpg gerada por visual.mjs --gravar
 ├── demo/teste.gd         teste do código de Godot, sem janela (lógica, física, som, tempo)
 ├── demo/teste_render.gd  teste de Godot com janela (pixels, chamadas de desenho)
+├── demo/godot-csharp/    projeto de Godot em C#; Testes.cs roda na engine, testes/ no dotnet test
 ├── demo/unity/*.cs       C# de references/unity.md; *Testes.cs testa a lógica
 ├── demo/unreal/*.h|*.cpp C++ de references/unreal.md; *Testes.cpp testa a lógica
 ├── demo/api.gd           confere só que a API existe, quando não dá para medir o efeito

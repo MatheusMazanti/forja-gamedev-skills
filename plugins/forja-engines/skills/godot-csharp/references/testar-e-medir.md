@@ -1,6 +1,6 @@
 # Testar sem janela e medir o lixo
 
-**Prova:** o código daqui rodou à parte, em 30/12/2026, no Godot 4.8 com .NET e no SDK 10.0.116. Ele não foi executado pela bancada do repositório. Está inteiro, com os casos, em `demo/godot-csharp/`.
+**Prova:** executado no Godot 4.8 com .NET e no SDK 10, por `demo/godot-csharp/Testes.cs`, onde estão também os casos.
 
 São dois testes, porque cada um enxerga uma metade:
 
@@ -12,7 +12,7 @@ São dois testes, porque cada um enxerga uma metade:
 
 ## Fora da engine
 
-```csharp
+```csharp demo/godot-csharp/testes/TanqueTestes.cs#nunit
 using Godot;
 using NUnit.Framework;
 
@@ -56,7 +56,7 @@ A pasta `testes/` leva um `.gdignore` vazio, para a engine não olhar para ela, 
 
 Exceção dentro de um nó imprime `ERROR` e não muda o código de saída. O `Vigia` escuta o registro da engine e conta:
 
-```csharp
+```csharp demo/godot-csharp/Vigia.cs#vigia
 using System.Threading;
 using Godot;
 
@@ -76,7 +76,7 @@ public partial class Vigia : Logger
 
 O teste é um `SceneTree` em C#, com o nome do arquivo:
 
-```csharp
+```csharp demo/godot-csharp/Testes.cs#testes
 using System;
 using System.Threading.Tasks;
 using Godot;
@@ -123,7 +123,7 @@ Escreva os casos em `private async Task Casos()`: monte a cena por código, segu
 
 ## O medidor
 
-```csharp
+```csharp demo/godot-csharp/MedidorDeLixo.cs#medidor
 using System;
 using Godot;
 

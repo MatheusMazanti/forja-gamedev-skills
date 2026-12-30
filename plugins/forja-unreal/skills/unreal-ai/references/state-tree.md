@@ -6,7 +6,7 @@ Ligue os plugins *StateTree* e *GameplayStateTree* em *Edit → Plugins* e reini
 
 ## Tarefa: golpear
 
-A tarefa é uma `struct` sem estado, e por isso as funções são `const`. O que é de cada inimigo fica nos dados da instância. A categoria do campo diz quem o preenche: *Context* vem sozinho, *Input* precisa de uma ligação, *Parameter* é digitado, *Output* pode ser lido pelas tarefas seguintes.
+A tarefa é uma `struct` sem estado, e por isso as funções são `const`. O que é de cada inimigo fica nos dados da instância. A categoria do campo diz quem o preenche: *Context* vem sozinho, *Input* precisa de uma ligação, *Parameter* é digitado, *Output* pode ser lido pelas tarefas seguintes do mesmo estado e pelos estados filhos. Um estado irmão não o vê.
 
 ```cpp demo/unreal/TarefaDeGolpe.h#tarefa-cabecalho
 #pragma once
@@ -82,6 +82,7 @@ void FTarefaDeGolpe::ExitState(FStateTreeExecutionContext& Contexto, const FStat
 1. *Content Drawer → Add → Artificial Intelligence → State Tree*, com o esquema *StateTree AI Component*. Com outro esquema, o asset não aparece na lista do componente, e as tarefas de IA não aparecem na árvore.
 2. No asset, em *Schema*, escolha o Blueprint do `ControladorComSentidos` como classe do controlador e o do inimigo como *Context Actor Class*. É o que faz os campos deles aparecerem nas ligações.
 3. No Blueprint do controlador, adicione o componente *State Tree AI* e escolha o asset. Deixe *Arvore* vazio.
+4. No estado *Ronda*, em *Parameters*, crie `PontoDaRonda`, do tipo *Vector*. É por ele que a consulta de um filho chega ao outro: ligue o resultado de *Run Env Query* a esse parâmetro, e o *Destination* do *Move To* também.
 
 Monte os estados. As condições leem os campos do controlador direto, sem *Blackboard*:
 
@@ -96,9 +97,9 @@ Raiz
 ├─ Conferir     entra se Conhecimento = Suspeita            On Tick, se Conhecimento ≠ Suspeita → Raiz
 │   ├─ Ir       tarefa: Move To (Controlador.Lugar)         On State Completed → Next State
 │   └─ Olhar    tarefa: Delay 3 s                           On State Completed → Raiz
-└─ Ronda                                                    On Tick, se Conhecimento ≠ Nada → Raiz
-    ├─ Escolher tarefa: Run Env Query                       On State Completed → Next State
-    ├─ Andar    tarefa: Move To (resultado da consulta)     On State Completed → Next State
+└─ Ronda        parâmetro: PontoDaRonda                     On Tick, se Conhecimento ≠ Nada → Raiz
+    ├─ Escolher tarefa: Run Env Query (→ PontoDaRonda)      On State Completed → Next State
+    ├─ Andar    tarefa: Move To (← PontoDaRonda)            On State Completed → Next State
     └─ Esperar  tarefa: Delay 2 s                           On State Completed → Raiz
 ```
 
@@ -128,4 +129,4 @@ O seletor de um estado pai pode ser aleatório, ou por utilidade: cada filho dá
 | entra e sai do estado sem parar | a tarefa termina na hora. Devolva `Running` em `EnterState` |
 | todos os inimigos fazem igual | estado guardado em membro da tarefa, e não nos dados da instância |
 
-Fontes, abertas em 30/12/2026: [visão geral](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-state-tree-in-unreal-engine), [guia rápido](https://dev.epicgames.com/documentation/en-us/unreal-engine/statetree-quick-start-guide), [seletores](https://dev.epicgames.com/documentation/en-us/unreal-engine/statetree-selectors-overview), [depurador](https://dev.epicgames.com/documentation/en-us/unreal-engine/statetree-debugger-quick-start-guide), [FStateTreeTaskBase](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/StateTreeModule/FStateTreeTaskBase), [UStateTreeAIComponent](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/GameplayStateTreeModule/UStateTreeAIComponent) e [FStateTreeMoveToTaskInstanceData](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/GameplayStateTreeModule/FStateTreeMoveToTaskInstanceData). A tabela do que trava é prática da área.
+Fontes, abertas em 30/12/2026: [visão geral](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-state-tree-in-unreal-engine), [guia rápido](https://dev.epicgames.com/documentation/en-us/unreal-engine/statetree-quick-start-guide), [ligações entre estados na tarefa *Run Env Query*](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/GameplayStateTreeModule/FStateTreeRunEnvQueryTask), [seletores](https://dev.epicgames.com/documentation/en-us/unreal-engine/statetree-selectors-overview), [depurador](https://dev.epicgames.com/documentation/en-us/unreal-engine/statetree-debugger-quick-start-guide), [FStateTreeTaskBase](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/StateTreeModule/FStateTreeTaskBase), [UStateTreeAIComponent](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/GameplayStateTreeModule/UStateTreeAIComponent) e [FStateTreeMoveToTaskInstanceData](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/GameplayStateTreeModule/FStateTreeMoveToTaskInstanceData). A tabela do que trava é prática da área.

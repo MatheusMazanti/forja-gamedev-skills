@@ -6,13 +6,15 @@ O que fala com o Roblox não foi executado aqui; confirme na sua versão. A trav
 
 1. **Entrou:** `Perfis.abrir` pede os dados com `UpdateAsync` e, na mesma chamada, escreve a trava: quem abriu e quando.
 2. **Travada por outra sessão?** Espera 5 s e tenta de novo. O comum é o servidor antigo soltar em segundos.
-3. **O servidor antigo caiu?** A trava vence em 200 s, e o jogador entra com o último salvamento.
+3. **O servidor antigo caiu?** A trava vence em 240 s, e o jogador entra com o último salvamento.
 4. **Jogando:** tudo muda na memória. A cada 60 s, grava e renova a trava.
-5. **Saiu:** grava e solta a trava na mesma chamada.
-6. **Servidor fechando:** `BindToClose` grava todos ao mesmo tempo. O Roblox dá 30 s.
+5. **Saiu:** grava e solta a trava na mesma chamada. Se o DataStore falha, insiste até conseguir, enquanto o servidor viver.
+6. **Servidor fechando:** `BindToClose` grava todos ao mesmo tempo, e espera quem estava entrando. O Roblox dá 30 s.
 7. **Perdeu a trava?** Esse servidor para de gravar e tira o jogador. É melhor que dois servidores brigando pelo mesmo dado.
 
-O que os testes provam: troca rápida de servidor, volta ao mesmo servidor, servidor que cai e volta, gravação que chega mas perde a resposta, DataStore fora do ar na entrada, desistência na tela de carregar, dado antigo em outro formato e 30 jogadores no fechamento.
+O que os testes provam: troca rápida de servidor, volta ao mesmo servidor, servidor que cai e volta, gravação que chega mas perde a resposta, DataStore fora do ar na entrada e na saída, desistência na tela de carregar, dado antigo em outro formato e 30 jogadores no fechamento.
+
+**O que ainda se perde:** tudo desde o último salvamento, se o servidor cai, ou se fecha com o DataStore fora do ar. E, em queda de mais de 4 minutos, se a pessoa consegue abrir em outro servidor antes de o antigo gravar, vale o salvamento velho.
 
 **Detalhes que não se veem de fora:**
 
@@ -24,21 +26,34 @@ O que os testes provam: troca rápida de servidor, volta ao mesmo servidor, serv
 | Ajuste | Partida | Mude se |
 |---|---|---|
 | `Perfis.INTERVALO` | 60 s | o perfil é grande: cada gravação conta inteira nos 4 MB por minuto da chave |
-| `Sessao.EXPIRA` | 200 s | sempre maior que três intervalos |
-| `Perfis.ESPERA_MAXIMA` | 240 s | sempre maior que `EXPIRA` |
+| `Sessao.EXPIRA` | 240 s | sempre maior que 3 × (`INTERVALO` + 16 s): dois salvamentos falham por inteiro, e o terceiro ainda renova a trava |
+| `Perfis.ESPERA_MAXIMA` | 280 s | sempre maior que `EXPIRA` |
 
 São pontos de partida nossos. O exemplo da Roblox salva a cada 180 s.
 
-**Jogo que já tem dados gravados:**
+**Jogo que já tem dados gravados.** Esta troca não tem volta simples: `{ Coins = 640 }` vira `{ dados = ..., trava = ... }`. O código velho não acha `Coins`, trata a pessoa como jogador novo e grava zero por cima.
 
 1. Aponte `GetDataStore` e a função `chave`, em `Perfis.luau`, para o nome e a chave que o jogo já usa.
 2. Escreva `Sessao.converter`: recebe o valor antigo (`640`, ou `{ Coins = 640 }`) e devolve a tabela nova. O que faltar vem de `novoJogador`.
 3. Acrescente em `testes/rodar.luau` um caso com um dado real de cada formato antigo.
-4. Ao publicar, reinicie **todos** os servidores. Um servidor com o código velho não conhece a trava e grava por cima.
+4. Deixe pronta uma versão do código velho que saiba ler `registro.dados`. É ela que você publica se precisar voltar, e não a do **Version History**.
+5. Logo antes de publicar, tire um *snapshot* de todos os dados, pela API *Snapshot Data Stores* do Open Cloud. Sem ele, a primeira gravação nova apaga a última da mesma hora. É um por dia.
+6. Ao publicar, reinicie **todos** os servidores. Um servidor com o código velho não conhece a trava e grava por cima.
 
-**Campo novo em uma atualização** entra sozinho com o valor de `novoJogador`. Campo que muda de sentido pede `versao` e migração: `save-system`.
+**Campo novo em uma atualização** entra sozinho com o valor de `novoJogador`, mas só no primeiro nível. `opcoes.sombra`, dentro de um `opcoes` que já existia, fica `nil` para quem já jogava. Esse, e o campo que muda de sentido, pedem `versao` e migração: `save-system`.
+
+**Outro script grava na mesma chave?** `UpdateAsync` apaga os `UserIds` e os metadados dela quando a função não os devolve. `Perfis.luau` devolve.
 
 **Mostre a espera.** Depois de 10 s na tela de carregar, diga "recuperando seu progresso". Sem isso, a pessoa sai e volta, e a fila recomeça.
+
+## Já perdeu? Devolva
+
+O DataStore guarda versões antigas de cada chave por 30 dias, uma por hora em que houve gravação. Com a pessoa **fora do jogo**, para a sessão aberta não gravar por cima:
+
+- **Um jogador:** no painel, **Configurations > Data stores manager**, abra a chave `Jogador_<UserId>`, escolha a versão de antes do problema, clique em **Compare versions** e em **Revert**.
+- **Muitos:** `ListVersionsAsync`, com a hora do problema como data máxima, `GetVersionAsync` e só então grave. Teste com a sua conta. `OrderedDataStore` não tem versões.
+
+[Versões e snapshots](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/versioning-listing-and-caching.md) e [painel de dados](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/data-stores-manager.md), abertas em 30/12/2026.
 
 ## Quando usar o que já existe
 
@@ -75,6 +90,7 @@ O Roblox chama `ProcessReceipt` quando a compra acaba, quando o jogador compra d
 4. Grava. Só então `PurchaseGranted`.
 
 - **Produto sem entrega** fica pendente, com aviso no console, e entrega quando você publicar a correção. Responder `PurchaseGranted` para o que não conhece perde a compra para sempre.
+- **Quem já pagou e ficou sem:** o recibo confirmado não volta. Baixe as vendas em **My Transactions > Sales of Goods > Download Data**: a planilha traz comprador, hora e produto, e atualiza a cada 48 horas. Entregue à mão, nos dados do jogador, com ele fora do jogo, e anote quem já recebeu.
 - **Uma só atribuição.** Dois scripts com `ProcessReceipt`: vale o último, e metade dos produtos para de entregar.
 - **`PromptProductPurchaseFinished` não prova nada:** serve para fechar a janela.
 - **`BindReceiptHandler`** é a forma nova, que separa entregas por produto e atende transferência de Robux. Os tipos do luau-lsp 1.71.0 ainda não a conhecem.
@@ -88,4 +104,4 @@ O Roblox chama `ProcessReceipt` quando a compra acaba, quando o jogador compra d
 - **Prêmio que fica** (1.000 moedas ao comprar): confira `GetPassOwnershipAsync(jogador, id).Owned` e anote nos dados que já deu. No teste grátis, `UserOwnsGamePassAsync` diz `true`, e o jogador ficaria com o prêmio.
 - **Comprou no site com o jogo aberto?** A resposta demora alguns minutos para mudar.
 
-Fontes, abertas em 30/12/2026: [dados e compras do jogador](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/player-data-purchasing.md), [limites e erros](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/error-codes-and-limits.md), [boas práticas](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/best-practices.md), [exclusão de dados](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/right-to-be-forgotten.md), [`MarketplaceService`](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/MarketplaceService.yaml), [Developer Products](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/monetization/developer-products.md) e [passes](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/monetization/passes.md).
+Fontes, abertas em 30/12/2026: [dados e compras do jogador](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/player-data-purchasing.md), [limites e erros](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/error-codes-and-limits.md), [boas práticas](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/best-practices.md), [exclusão de dados](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/right-to-be-forgotten.md), [`MarketplaceService`](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/MarketplaceService.yaml), [Developer Products](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/monetization/developer-products.md), [dados de venda](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/analytics/analytics-dashboard.md) e [passes](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/monetization/passes.md).

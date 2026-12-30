@@ -2,7 +2,7 @@
 
 **Prova:** executado em Node, em `scripts/atravessa.mjs --teste`: a conta do atravessamento contra 11 mil simulações, a varredura contra 3 mil trajetos andados de milésimo em milésimo, 6 mil passos em uma sala fechada a até 5.000 m/s, e 300 personagens que nascem pousados.
 
-Muito jogo web não precisa de motor de física: caixas alinhadas, um personagem e tiros cabem em 40 linhas. Precisa de pilha, junta ou corpo que gira? Use um motor pronto, como o Rapier ou o Jolt (`jolt-physics`). O passo fixo, nos dois casos, é o da `fixed-timestep`.
+Muito jogo web não precisa de motor de física: caixas alinhadas, um personagem e tiros cabem em 45 linhas. Precisa de pilha, junta ou corpo que gira? Use um motor pronto, como o Rapier ou o Jolt (`jolt-physics`). O passo fixo, nos dois casos, é o da `fixed-timestep`.
 
 ## Sem motor: varrer e deslizar
 

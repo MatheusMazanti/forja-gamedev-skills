@@ -3,14 +3,14 @@ name: godot-csharp
 description: Guia o Godot 4.8 em C#, do SDK do .NET 10 ao jogo exportado, com as falhas que a engine não acusa. Use em project.godot com .csproj, com "class could not be found", GD0001, CS1612, [Signal], ObjectDisposedException, coleta de lixo travando, exportado sem o C#, ou ao passar GDScript para C#.
 metadata:
   forja-origem: complementar
-  forja-verificacao: script, fonte
+  forja-verificacao: godot, script, fonte
 ---
 
 # Godot com C#
 
 C# no Godot é completo no PC, experimental no celular e não existe no navegador. Os erros de sintaxe o compilador pega. Os caros são os outros: a engine abre com código velho, sem o script, ou é exportada sem o C#, e sai com código 0.
 
-O código daqui rodou à parte, em 30/12/2026, no Godot 4.8 com .NET para Linux, sem janela, com o SDK 10.0.116. Ele não foi executado pela bancada do repositório, que ainda não tem esse Godot. O projeto inteiro, com os testes, está em `demo/godot-csharp/`: copie para começar.
+O código daqui roda nos testes do repositório, no Godot 4.8 com .NET para Linux, sem janela, com o SDK 10. O projeto inteiro, com os testes, está em `demo/godot-csharp/`: copie para começar e ponha a sua cena principal.
 
 ## Quando usar
 
@@ -37,8 +37,8 @@ O que se perde com C#, conferido na [documentação da 4.8](https://github.com/g
 - **Navegador:** não exporta. O editor com .NET recusa o alvo Web até em projeto só de GDScript: para ele, use o Godot comum.
 - **Celular:** Android e iOS são experimentais. visionOS não existe.
 - **Extensões (GDExtension):** a classe não vira tipo. `new ClasseDaExtensao()` dá CS0246, e sobra `ClassDB.Instantiate("Classe").As<Node>()` com `Call("metodo")`.
-- **Exemplos:** dos 140 projetos em [godot-demo-projects](https://github.com/godotengine/godot-demo-projects), 6 são de C#. A documentação, sim, tem os dois lados: 871 trechos em C# e 930 em GDScript.
-- **Editor embutido** sem autocompletar, e nada de `preload` nem `@onready`.
+- **Exemplos:** dos 140 projetos em [godot-demo-projects](https://github.com/godotengine/godot-demo-projects), 6 são de C#. A documentação tem quase tudo nas duas linguagens.
+- **Editor embutido** sem autocompletar: conte com um IDE.
 
 Velocidade não decide: a [documentação](https://github.com/godotengine/godot-docs/blob/4.8/about/faq.rst) põe as duas na mesma ordem de grandeza. C# ganha na conta pura e pode perder quando chama a engine o tempo todo. Dá para misturar no mesmo projeto, mas um `.cs` já fecha a porta do navegador.
 
@@ -100,7 +100,7 @@ Todos reproduzidos na 4.8:
 
 O nó, com o que muda do GDScript. `Tanque` é a regra, uma classe comum com `Gastar`, `Encher` e `Resta`:
 
-```csharp
+```csharp demo/godot-csharp/Nave.cs#nave
 using Godot;
 
 [GlobalClass] // vira tipo no editor e no GDScript
@@ -139,7 +139,7 @@ public partial class Nave : CharacterBody2D // a classe tem o nome do arquivo: N
 
 Quem ouve um sinal feito em C# desliga na saída:
 
-```csharp
+```csharp demo/godot-csharp/Placar.cs#placar
 using Godot;
 
 public partial class Placar : Node
@@ -169,7 +169,7 @@ Quando quem ouve morre, só dois casos se desligam sozinhos: `+=` com método em
 | `x.set("position", v)` | `Set("Position", v)` não faz nada, e `Get` devolve vazio | `PropertyName.Position` |
 | nó liberado é igual a `null` | `no == null` é falso, e `no?.Name` estoura `ObjectDisposedException` | `IsInstanceValid(no)` |
 
-```csharp
+```csharp demo/godot-csharp/Cultura.cs#cultura
 using System.Globalization;
 using Godot;
 
@@ -185,7 +185,7 @@ O `<InvariantGlobalization>` do `.csproj` só vale no jogo exportado: rodando pe
 
 ### Esperar
 
-```csharp
+```csharp demo/godot-csharp/Bomba.cs#espera
 public async Task PelaEngine()
 {
     // Segue Engine.TimeScale e, com processAlways: false, também a pausa. Se este nó for liberado antes, o resto não roda.
@@ -216,9 +216,9 @@ O coletor para o jogo quando quer. Cada texto passado à engine vira um objeto d
 | `foreach` em `GetNodesInGroup("inimigos")`, dois nós | 264 | lista própria, em que cada um entra e sai | 0 |
 | `no.Name == "Chefe"` | 192 | grupo, tipo ou referência | 0 |
 | `EmitSignal("Acertou", 3)` | 160 | `SignalName.Acertou` | 64 |
-| `PhysicsRayQueryParameters3D.Create` | 520 | um objeto só, mudando `From` e `To` | 0 |
+| raio por código: `Create`, `IntersectRay` e ler `position` | 728 | nó `RayCast3D` (só guardar a consulta ainda dá 208) | 0 |
 
-Cem nós com texto no `Input` e no `GetNode`, `Name ==` e LINQ em `GetChildren()` alocaram 116 KB por quadro. Em 3.600 quadros, foram 3 coletas, com 0,6 a 1,7 s de pausa somada em três rodadas (4 núcleos, com outros processos). A versão com campos guardados não teve nenhuma coleta.
+Cem nós com texto no `Input` e no `GetNode`, `Name ==` e LINQ em `GetChildren()` alocaram 116 KB por quadro. Em 3.600 quadros, foram 3 coletas, com 0,4 a 1,9 s de pausa somada em cinco rodadas, em uma máquina ocupada. A versão com campos guardados não teve nenhuma coleta.
 
 Objeto da engine que não é nó (consulta, `Image`, dicionário do raycast) só sai da memória quando o coletor passa. Criou por quadro? `using var consulta = ...`. Nó é o contrário: o coletor nunca o libera, e `Dispose()` só solta o lado do C#. Use `QueueFree()`.
 

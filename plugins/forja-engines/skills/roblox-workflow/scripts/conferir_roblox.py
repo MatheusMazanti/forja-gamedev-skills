@@ -6,15 +6,18 @@ Uso:
   python3 conferir_roblox.py [pasta do projeto]
   python3 conferir_roblox.py --teste
 
-Com um *.project.json, segue o Rojo. Sem ele, entende as pastas do Script Sync pelo nome do serviço no caminho
-(ServerScriptService/, ReplicatedStorage/, StarterPlayerScripts/...).
+Com *.project.json, segue o Rojo. Sem default.project.json, lê cada projeto que achar: um por lugar do jogo.
+Sem nenhum, entende as pastas do Script Sync pelo nome do serviço no caminho (ServerScriptService/,
+ReplicatedStorage/, StarterPlayerScripts/...).
 Não confere tipo nem nome de API: isso é do luau-lsp, com os tipos do Roblox.
-Linha que começa com "confira:" é suspeita, e não reprova. Sai com 0 sem problema, 1 com problema e 2 sem o que ler.
+Linha que começa com "confira:" é suspeita, e não reprova. Sai com 0 sem problema, 1 com problema e 2 sem o que
+ler ou com JSON inválido.
 """
 import argparse
 import contextlib
 import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -78,14 +81,25 @@ def fecha(codigo, abre):
     return len(codigo)
 
 
-def dos_scripts(pasta):
-    return sorted(f for f in pasta.rglob("*") if f.suffix in (".luau", ".lua") and f.is_file() and not IGNORAR & set(f.relative_to(pasta).parts))
+class Ilegivel(Exception):
+    """Um JSON que ninguém consegue ler: conferir o resto daria uma resposta errada."""
 
 
 def ler_json(caminho):
     """O Rojo aceita comentário e vírgula sobrando no JSON; o Python, não."""
-    texto = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m[1] or "", ler(caminho), flags=re.S)
-    return json.loads(re.sub(r",(\s*[}\]])", r"\1", texto))
+    texto = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m[1] or re.sub(r"[^\n]", " ", m[0]), ler(caminho), flags=re.S)
+    try:
+        dados = json.loads(re.sub(r",(\s*[}\]])", r"\1", texto))
+    except json.JSONDecodeError as erro:
+        raise Ilegivel(f"{caminho}: JSON inválido na linha {erro.lineno}") from None
+    if not isinstance(dados, dict):
+        raise Ilegivel(f"{caminho}: JSON inválido, precisa ser um objeto entre chaves")
+    return dados
+
+
+def campo(dados, nome):
+    """O objeto dentro de outro, ou {} se ele falta ou é de outro tipo."""
+    return dados[nome] if isinstance(dados.get(nome), dict) else {}
 
 
 def classe_de(arquivo, tabela):
@@ -94,32 +108,66 @@ def classe_de(arquivo, tabela):
     final = partes[-2] if len(partes) > 2 else ""
     classe, meta = tabela.get(final, "ModuleScript"), arquivo.with_name(f"{partes[0]}.meta.json")
     if tabela is not SYNC and classe.startswith("Script") and meta.is_file():
-        classe = "Script " + str(ler_json(meta).get("properties", {}).get("RunContext") or classe[7:])
+        classe = "Script " + str(campo(ler_json(meta), "properties").get("RunContext") or classe[7:])
     return classe, final
 
 
-def achar_arquivos(raiz):
-    """[(arquivo, serviço, classe, final do nome)], pelo projeto do Rojo ou pelas pastas do Script Sync."""
-    projeto = raiz if raiz.suffix == ".json" else next(iter([*raiz.glob("default.project.json"), *sorted(raiz.glob("*.project.json"))]), None)
-    achados = {}
-    if projeto:
-        dados = ler_json(projeto)
-        tabela = ROJO if dados.get("emitLegacyScripts") is False else ROJO_LEGADO
+def servico_do_caminho(arquivo, pasta):
+    return next((p for p in reversed(Path(os.path.relpath(arquivo, pasta)).parts[:-1]) if p in SERVICOS), "")
 
-        def andar(no, servico):
-            caminho = no.get("$path")
-            alvo = (projeto.parent / (caminho["optional"] if isinstance(caminho, dict) else caminho)).resolve() if caminho else None
-            for f in ([alvo] if alvo and alvo.is_file() and alvo.suffix in (".luau", ".lua") else dos_scripts(alvo) if alvo and alvo.is_dir() else []):
-                achados.setdefault(f, (servico or next((s for s in SERVICOS if s in f.relative_to(projeto.parent.resolve()).parts), ""), *classe_de(f, tabela)))
-            for nome, filho in no.items():
-                if not nome.startswith("$"):
-                    andar(filho, nome if nome in SERVICOS else servico)
 
-        andar(dados.get("tree", {}), "")
-        return [(f, *x) for f, x in achados.items()], projeto.name + (", com emitLegacyScripts false" if tabela is ROJO else ", com scripts legados (emitLegacyScripts ausente ou true)")
-    for f in dos_scripts(raiz):
-        achados[f] = (next((p for p in reversed(f.relative_to(raiz).parts[:-1]) if p in SERVICOS), ""), *classe_de(f, SYNC))
-    return [(f, *x) for f, x in achados.items()], "sem *.project.json: lendo como pasta do Script Sync"
+def ler_projeto(projeto, lidos, servico="", dentro_de=()):
+    """{arquivo: (serviço, classe, final do nome)} do que o Rojo monta com este *.project.json."""
+    lidos.add(projeto)
+    dados, achados = ler_json(projeto), {}
+    tabela = ROJO if dados.get("emitLegacyScripts") is False else ROJO_LEGADO
+
+    def incluir(alvo, servico):
+        outro = alvo / "default.project.json"
+        if alvo.is_file() and alvo.suffix in (".luau", ".lua"):
+            achados.setdefault(alvo, (servico or servico_do_caminho(alvo, projeto.parent), *classe_de(alvo, tabela)))
+        elif outro.is_file() and outro not in (projeto, *dentro_de):  # o Rojo segue o projeto da pasta, e não a pasta
+            for f, x in ler_projeto(outro, lidos, servico, (projeto, *dentro_de)).items():
+                achados.setdefault(f, x)
+        elif alvo.is_dir():
+            for f in sorted(alvo.iterdir()):
+                if f.name not in IGNORAR and not f.is_symlink():
+                    incluir(f, servico)
+
+    def andar(no, servico):
+        caminho = no.get("$path")
+        if isinstance(caminho, dict):
+            caminho = caminho.get("optional")
+        if caminho:
+            incluir((projeto.parent / caminho).resolve(), servico)
+        for nome, filho in no.items():
+            if not nome.startswith("$") and isinstance(filho, dict):
+                andar(filho, nome if nome in SERVICOS else servico)
+
+    andar(campo(dados, "tree"), servico)
+    return achados
+
+
+def achar_grupos(raiz):
+    """([(projeto do Rojo ou None, {arquivo: (serviço, classe, final do nome)})], projetos que ninguém leu)."""
+    grupos, lidos, soltos = [], set(), {}
+
+    def descer(pasta):
+        padrao = pasta / "default.project.json"
+        projetos = [padrao] if padrao.is_file() else sorted(pasta.glob("*.project.json"))
+        grupos.extend((p, ler_projeto(p, lidos)) for p in projetos)
+        for f in [] if projetos else sorted(pasta.iterdir()):
+            if f.is_dir() and f.name not in IGNORAR and not f.is_symlink():
+                descer(f)
+            elif f.is_file() and f.suffix in (".luau", ".lua"):
+                soltos[f] = (servico_do_caminho(f, raiz), *classe_de(f, SYNC))
+
+    if raiz.is_file():
+        return [(raiz, ler_projeto(raiz, lidos))], []
+    descer(raiz)
+    if soltos or not grupos:
+        grupos.append((None, soltos))
+    return grupos, sorted(p for p in raiz.rglob("*.project.json") if p not in lidos and not IGNORAR & set(p.relative_to(raiz).parts))
 
 
 def conferir_lugar(nome, servico, classe, final, rojo):
@@ -142,18 +190,27 @@ def conferir_lugar(nome, servico, classe, final, rojo):
 
 
 def parametros(codigo, i):
-    """(parâmetros, corpo) da função que começa em i, ou None."""
+    """(argumentos do cliente, corpo) da função que começa em i, ou None."""
     m = re.compile(r"function\s*[\w.:]*\s*(?:<[^>]*>)?\(").match(codigo, i)
     if not m:
         return None
     fim = fecha(codigo, m.end() - 1)
+    corpo = codigo[fim + 1:fim_da_funcao(codigo, i)]
     nomes = [p.split(":")[0].strip() for p in codigo[m.end():fim].split(",")]
-    return [p for p in nomes if p], codigo[fim + 1:fim_da_funcao(codigo, i)]
+    abertos = re.search(r"\blocal\s+(\w[\w, ]*?)\s*=\s*\.\.\.", corpo)
+    if nomes[-1] == "..." and abertos:  # local acao, n = ...
+        nomes[-1:] = re.findall(r"\w+", abertos[1])
+    return [p for p in (nomes if nomes[0] == "..." else nomes[1:]) if p], corpo
 
 
 def conferido(nome, corpo):
-    """O parâmetro passa por uma pergunta sobre ele: typeof(x), x == ..., x:IsA(...), validar(x)?"""
-    return re.search(rf"\b(?:typeof|type|tonumber|isfinite|assert|\w*(?:[Vv]alid|[Cc]heck|[Cc]onfer|[Ss]anit)\w*)\s*\([^()\n]*\b{nome}\b|\b{nome}\s*(?:[=~]=|:IsA\b)|[=~]=\s*{nome}\b|\bt\.\w+\s*\([^\n]*\b{nome}\b", corpo)
+    """O parâmetro passa por uma pergunta sobre ele: typeof(x), x == 1, x % 1 == 0, x:IsA(...), validar(x)?
+    tonumber(x) e x == nil não contam: NaN passa pelos dois. Vale conferir o número que saiu de tonumber(x)."""
+    numero = re.search(rf"\b(\w+)\s*=\s*tonumber\s*\(\s*{re.escape(nome)}\s*[,)]", corpo)
+    if numero and numero[1] != nome and conferido(numero[1], corpo):
+        return True
+    x = r"\.\.\." if nome == "..." else rf"\b{nome}\b"
+    return re.search(rf"\b(?:typeof|type|isfinite|assert|\w*(?:[Vv]alid|[Cc]heck|[Cc]onfer|[Ss]anit)\w*)\s*\([^()\n]*{x}|{x}\s*(?:(?:%\s*1\s*)?[=~]=(?!\s*nil\b)|:IsA\b)|(?<!nil)(?<!nil )[=~]=\s*{x}|\bt\.\w+\s*\([^\n]*{x}", corpo)
 
 
 def portas(a):
@@ -166,7 +223,7 @@ def portas(a):
             dona = nome and re.search(rf"\bfunction\s+{nome[1]}\s*[<(]", a.codigo)
             i = dona.start() if dona else -1
         funcao = parametros(a.codigo, i) if i >= 0 else None
-        crus = [p for p in funcao[0][1:] if re.fullmatch(r"\w+", p) and p.strip("_") and re.search(rf"\b{p}\b", funcao[1]) and not conferido(p, funcao[1])] if funcao else []
+        crus = [p for p in funcao[0] if re.fullmatch(r"\w+|\.\.\.", p) and p.strip("_") and re.search(rf"(?<!\w){re.escape(p)}(?!\w)", funcao[1]) and not conferido(p, funcao[1])] if funcao else []
         achadas.append((linha(a.codigo, m.start()), evento, crus))
     return achadas
 
@@ -201,19 +258,18 @@ def conferir_arquivo(a):
     return problemas, suspeitas
 
 
-def conferir_projeto(raiz):
-    """Devolve (problemas, suspeitas, portas, resumo), ou None se não há script."""
-    achados, resumo = achar_arquivos(raiz)
-    if not achados:
-        return None
-    base, problemas, suspeitas, entradas, arquivos, frouxos = (raiz.parent if raiz.is_file() else raiz).resolve(), [], [], [], [], 0
-    for caminho, servico, classe, final in achados:
-        nome = caminho.resolve().relative_to(base).as_posix() if base in caminho.resolve().parents else str(caminho)
+def conferir_grupo(base, projeto, achados):
+    """(problemas, suspeitas, portas) de um lugar do jogo."""
+    problemas, suspeitas, entradas, arquivos, frouxos, perdidos = [], [], [], [], 0, []
+    for caminho, (servico, classe, final) in achados.items():
+        nome = caminho.relative_to(base).as_posix() if base in caminho.parents else str(caminho)
         fonte = ler(caminho)
         frouxos += not re.match(r"(?:\s*--[^\n]*\n)*\s*--!strict\b", fonte)
         a = Arquivo(nome, servico, classe, apagar(fonte, False), apagar(fonte, True))
         arquivos.append(a)
-        lugar, duvida = conferir_lugar(nome, servico, classe, final, not resumo.startswith("sem"))
+        if not servico and (projeto is None or classe != "ModuleScript"):
+            perdidos.append(nome)
+        lugar, duvida = conferir_lugar(nome, servico, classe, final, projeto is not None)
         novos, duvidas = conferir_arquivo(a)
         problemas += [x for x in (lugar, *novos) if x]
         suspeitas += [x for x in (duvida, *duvidas) if x]
@@ -221,6 +277,8 @@ def conferir_projeto(raiz):
             entradas.append(f"{nome}:{n} {evento}")
             if crus:
                 suspeitas.append(f"{nome}:{n}: {evento} usa o que o cliente mandou sem conferir: {', '.join(crus)}")
+    if perdidos:
+        suspeitas.append(f"{len(perdidos)} de {len(arquivos)} scripts sem serviço no caminho ({', '.join(perdidos[:3])}{', ...' * (len(perdidos) > 3)}): não sei onde ficam no jogo, nem se rodam ali" + ("" if projeto else ". No Script Sync, ligue a pasta a um diretório com o nome do serviço, como ReplicatedStorage/"))
     tudo = "\n".join(a.codigo for a in arquivos)
     recibos = [f"{a.nome}:{linha(a.codigo, m.start())}" for a in arquivos for m in re.finditer(r"\.ProcessReceipt\s*=[^=]", a.codigo)]
     if len(recibos) > 1:
@@ -230,10 +288,10 @@ def conferir_projeto(raiz):
     if re.search(r":GetDataStore\s*\(", tudo) and re.search(r":(?:Set|Update|Increment)Async\s*\(", tudo) and "BindToClose" not in tudo:
         falta = "grava em DataStore e não usa BindToClose: quando o servidor fecha, o que ficou na memória some"
         (problemas if "PlayerRemoving" in tudo else suspeitas).append(falta)
-    luaurc = next((x / ".luaurc" for x in (base, *base.parents) if (x / ".luaurc").is_file()), None)
+    luaurc = next((x / ".luaurc" for x in (projeto or base / "x").parents if (x / ".luaurc").is_file()), None)
     if frouxos and not (luaurc and ler_json(luaurc).get("languageMode") == "strict"):
         suspeitas.append(f"{frouxos} de {len(arquivos)} scripts sem --!strict: neles, o luau-lsp não acusa nome de API inventado")
-    return problemas, suspeitas, entradas, f"{len(arquivos)} scripts, {resumo}"
+    return problemas, suspeitas, entradas
 
 
 def main():
@@ -243,17 +301,30 @@ def main():
     op = ap.parse_args()
     if op.teste:
         return testar()
-    raiz = Path(op.projeto)
-    resultado = conferir_projeto(raiz) if raiz.exists() else None
-    if not resultado:
+    raiz = Path(op.projeto).resolve()
+    base, total, reprovou = raiz.parent if raiz.is_file() else raiz, 0, False
+    try:
+        grupos, esquecidos = achar_grupos(raiz) if raiz.exists() else ([], [])
+        for projeto, achados in grupos:
+            if not achados:
+                continue
+            total += len(achados)
+            problemas, suspeitas, entradas = conferir_grupo(base, projeto, achados)
+            reprovou = reprovou or bool(problemas)
+            legado = projeto and ler_json(projeto).get("emitLegacyScripts") is not False
+            print(f"{len(achados)} scripts, " + (projeto.relative_to(base).as_posix() + (", com scripts legados (emitLegacyScripts ausente ou true)" if legado else ", com emitLegacyScripts false") if projeto else "sem *.project.json: lendo como pasta do Script Sync"))
+            print("\n".join([*problemas, *(f"confira: {s}" for s in suspeitas)]) or "nada a apontar no que é texto")
+            if entradas:
+                print(f"{len(entradas)} entrada(s) do cliente no servidor, para revisar uma a uma: {', '.join(entradas)}")
+    except Ilegivel as erro:
+        print(erro)
+        return 2
+    if esquecidos:
+        print(f"confira: não li {', '.join(p.relative_to(base).as_posix() for p in esquecidos)}. Se for um lugar do jogo, rode com o caminho dele")
+    if not total:
         print(f"{raiz}: nenhum script .luau ou .lua para conferir")
         return 2
-    problemas, suspeitas, entradas, resumo = resultado
-    print(resumo)
-    print("\n".join([*problemas, *(f"confira: {s}" for s in suspeitas)]) or "nada a apontar no que é texto")
-    if entradas:
-        print(f"{len(entradas)} entrada(s) do cliente no servidor, para revisar uma a uma: {', '.join(entradas)}")
-    return 1 if problemas else 0
+    return 1 if reprovou else 0
 
 
 def testar():
@@ -274,7 +345,10 @@ def testar():
             saida, antes = io.StringIO(), sys.argv
             sys.argv = ["conferir_roblox.py", str(raiz)]
             with contextlib.redirect_stdout(saida):
-                codigo = main()
+                try:
+                    codigo = main()
+                except Exception as erro:  # um caso que quebra reprova só ele
+                    codigo = repr(erro)
             sys.argv = antes
             return codigo, saida.getvalue()
 
@@ -296,6 +370,23 @@ def testar():
     espera("script guardado em ServerStorage é só suspeita", rodar({"ServerStorage/a.server.luau": "print(1)"})[0] == 0)
     codigo, texto = rodar({"ServerScriptService/Meu/a.client.luau": "print(1)", "StarterPlayerScripts/b.local.luau": "print(1)", "ReplicatedStorage/c.local.luau": "print(1)"})
     espera("sem projeto do Rojo, vale o nome da pasta", codigo == 1 and "a.client.luau: script de cliente em ServerScriptService" in texto and "b.local" not in texto and "c.local.luau: LocalScript em ReplicatedStorage nunca roda" in texto)
+
+    codigo, texto = rodar(um("Interface/loja.local.luau"))
+    espera("Script Sync sem o nome do serviço no caminho avisa que não conferiu o lugar", codigo == 0 and "1 de 1 scripts sem serviço" in texto and "nada a apontar" not in texto)
+
+    lugar = lambda pasta, extra="": json.dumps({"name": pasta, "emitLegacyScripts": False, "tree": {"$className": "DataModel", "ReplicatedStorage": {"$path": pasta}}}) + extra
+    codigo, texto = rodar({"game.project.json": lugar("a"), "lobby.project.json": lugar("b"), "a/x.client.luau": "print(1)", "b/y.server.luau": "print(1)"})
+    espera("dois projetos na raiz são conferidos, um por um", codigo == 1 and "1 scripts, game.project.json" in texto and "1 scripts, lobby.project.json" in texto and "b/y.server.luau: script de servidor" in texto)
+    codigo, texto = rodar({"places/lobby/default.project.json": json.dumps(novo), "places/lobby/comum/a.client.luau": "print(1)", "places/arena/default.project.json": json.dumps(novo), "places/arena/servidor/ReplicatedStorage/a.server.luau": "M.ProcessReceipt = f", "places/lobby/servidor/b.server.luau": "M.ProcessReceipt = f"})
+    espera("lugar em subpasta segue o projeto dele, e não vira Script Sync", codigo == 0 and "places/lobby/default.project.json" in texto and "sem *.project.json" not in texto and "definido 2 vezes" not in texto)
+    espera("projeto que ficou de fora é dito pelo nome", "não li teste.project.json" in rodar({"teste.project.json": lugar("comum"), "comum/a.luau": "return 1"}, novo)[1])
+    lib = {"comum/lib/default.project.json": '{"name": "lib", "tree": {"$path": "src"}}', "comum/lib/demo/a.client.luau": "print(1)", "comum/lib/src/b.luau": "return 1"}
+    codigo, texto = rodar(lib, novo)
+    espera("biblioteca com projeto próprio entra só com o que o projeto dela inclui", codigo == 0 and "1 scripts" in texto and "não li" not in texto)
+    for nome, ruim, onde in (("default.project.json", '{ "name": "x",\n/* dois\n*/ "tree": { ', "linha 3"), ("comum/a.meta.json", "{", "linha 1"), (".luaurc", "oi", "linha 1"), (".luaurc", "[]", "um objeto")):
+        codigo, texto = rodar({"default.project.json": json.dumps(novo), "comum/a.client.luau": "print(1)", "comum/b.luau": "return 1", nome: ruim}, estrito="")
+        espera("JSON inválido sai com 2 e diz o arquivo e a linha", codigo == 2 and nome.split("/")[-1] + ": JSON inválido" in texto and onde in texto)
+    espera("properties nulo no meta.json não derruba", rodar({"comum/a.client.luau": "print(1)", "comum/a.meta.json": '{"properties": null}'}, novo)[0] == 0)
 
     espera("DataStore no cliente", "DataStoreService não funciona no cliente" in rodar(um("comum/a.client.luau", 'local d = game:GetService("DataStoreService")'), novo)[1])
     espera("palavra em comentário não conta", rodar(um("comum/a.client.luau", "--[[ DataStoreService\nwait() ]] -- wait()\nprint('wait()')"), novo)[1].count("nada a apontar") == 1)
@@ -321,6 +412,12 @@ def testar():
     espera("argumento conferido só entra na lista", "mandou" not in texto and "a.luau:2 OnServerEvent" in texto)
     codigo, texto = rodar(um("servidor/a.luau", "r.OnServerEvent:Connect(function(j, acao, n)\n\tif acao == 'abrir' then dar(n) end\nend)"), novo)
     espera("conferir um argumento não vale pelos outros", "sem conferir: n\n" in texto)
+    cru = lambda corpo, sinal="(j, n)": "mandou sem conferir" in rodar(um("servidor/a.luau", f"r.OnServerEvent:Connect(function{sinal}\n\t{corpo}\nend)"), novo)[1]
+    espera("tonumber não é conferência: NaN passa", cru("j.leaderstats.Coins.Value += tonumber(n)"))
+    espera("comparar com nil não é conferência", cru("if n == nil then return end\n\tdar(j, n)") and cru("if nil ~= n then dar(j, n) end"))
+    espera("número conferido depois do tonumber conta", not cru("local q = tonumber(n)\n\tif q and q >= 1 and q <= 9 and q % 1 == 0 then dar(j, q) end"))
+    espera("argumentos em ... também são lidos", cru("dar(j, ...)", "(j, ...)") and cru("local acao, n = ...\n\tif acao == 'x' then dar(n) end", "(j, ...)") and not cru("if validar(...) then dar(j, ...) end", "(j, ...)"))
+    espera("nome dado a ... vale como argumento", not cru("local q = ...\n\tif typeof(q) == 'Instance' then dar(j, q) end", "(j, ...)"))
     espera("função com nome também é lida", "mandou" in rodar(um("servidor/a.luau", "local function f(j: Player, n: number)\n\tdar(n)\nend\nr.OnServerInvoke = f"), novo)[1])
     codigo, texto = rodar(um("servidor/a.luau", "r:InvokeClient(j)"), novo)
     espera("InvokeClient é suspeita, e não erro", codigo == 0 and "InvokeClient prende" in texto)

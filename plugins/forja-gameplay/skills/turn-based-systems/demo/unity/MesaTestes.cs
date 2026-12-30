@@ -96,6 +96,7 @@ public sealed class MesaTestes
                 string antes = Foto(m); ComandoDeTurno c = Qualquer(m);
                 Assert.AreNotEqual("", m.Fazer(ComandoDeTurno.Agir("ninguem", "voar", "a1")), "aceitou comando de quem não existe");
                 Assert.AreNotEqual("", m.Fazer(ComandoDeTurno.Jogar(m.E.bonecos[0].id, 99, "b1")), "jogou carta que não tem");
+                if (!m.E.agora.espera.Aberta) foreach (Boneco b in m.E.bonecos) { ComandoDeTurno torto = ComandoDeTurno.Responder(m.E.bonecos[0].id, ""); torto.alvo = b.id; torto.carta = 0; Assert.AreNotEqual("", m.Validar(torto), "aceitou resposta sem pergunta"); }
                 m.Prever(c); Assert.AreEqual(antes, Foto(m), "a prévia, ou um comando recusado, mudou a partida");
                 Assert.AreEqual("", m.Fazer(c), "Comandos() ofereceu o que Validar() recusa");
                 tela.Receber(m.Fatos); tela.Quadro(1f);
@@ -163,7 +164,7 @@ public sealed class MesaTestes
     [Test] public void PreviaComPerguntaModificadoresEResultadosDemais()
     {
         Mesa m = Duelo("cavaleiro", "cavaleiro"); var golpe = ComandoDeTurno.Agir("a", "espada", "b"); var p = m.Prever(golpe);
-        Assert.AreEqual(0.9, p["b"].chance, 1e-9, "a prévia contra quem pode aparar"); Assert.AreEqual((3, 5, 3), (p["b"].min, p["b"].max, p["a"].max), "a prévia contra quem pode aparar"); CollectionAssert.AreEqual(new[] { "aparar" }, p["b"].pergunta, "a prévia não disse que o outro pode responder"); Assert.IsFalse(p["b"].aproximado);
+        Assert.IsTrue(p.ContainsKey("b") && p.ContainsKey("a"), "a prévia contra quem pode aparar veio vazia"); Assert.AreEqual(0.9, p["b"].chance, 1e-9, "a prévia contra quem pode aparar"); Assert.AreEqual((3, 5, 3), (p["b"].min, p["b"].max, p["a"].max), "a prévia contra quem pode aparar"); CollectionAssert.AreEqual(new[] { "aparar" }, p["b"].pergunta, "a prévia não disse que o outro pode responder"); Assert.IsFalse(p["b"].aproximado);
         m.Fazer(golpe); Assert.IsTrue(m.E.agora.espera.Aberta, "a prévia deixou a pergunta desligada");
         var tiro = ComandoDeTurno.Agir("a", "arco", "b");
         m = Duelo("arqueiro", "cavaleiro", 27, 30, d => { d.tipos[0].reacoes = new ReacaoDeTurno[0]; d.mapa.cobertura = Enumerable.Range(0, 64).Select(c => c == 30 ? 20 : 0).ToArray(); d.estados = new[] { new EstadoDeBoneco { campo = Campo.Fraco, sofre = 150 } }; });

@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Relogio.h"
+#include "TimerManager.h"
 #include "VidaEmRede.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogArmaEmRede, Log, All);
@@ -16,6 +17,7 @@ UArmaEmRede::UArmaEmRede() { SetIsReplicatedByDefault(true); }
 void UArmaEmRede::BeginPlay()
 {
     Super::BeginPlay();
+    if (GetOwner()->HasAuthority()) { EncherPente(); }
     NaMao.Intervalo = Regras.Cadencia.Intervalo = 1. / TirosPorSegundo; // a mesma conta dos dois lados
 }
 
@@ -39,7 +41,8 @@ void UArmaEmRede::Atirar()
 {
     const APawn* Corpo = Cast<APawn>(GetOwner());
     const APlayerController* Controle = Corpo ? Corpo->GetController<APlayerController>() : nullptr;
-    if (!Controle || !Controle->IsLocalController() || Balas <= 0 || UVidaEmRede::Morto(Corpo) || !NaMao.Passa(GetWorld()->GetTimeSeconds())) { return; }
+    const double Agora = GetWorld()->GetTimeSeconds();
+    if (!Controle || !Controle->IsLocalController() || Balas <= 0 || Agora < ProntaEm || UVidaEmRede::Morto(Corpo) || !NaMao.Passa(Agora)) { return; }
 
     // A mira está no centro da câmera, e a bala sai dos olhos do corpo: ache o ponto na tela e atire nele.
     FVector Camera = FVector::ZeroVector; FRotator Giro = FRotator::ZeroRotator;
@@ -60,7 +63,7 @@ bool UArmaEmRede::ServerAtirar_Validate(const FVector_NetQuantize& Origem, const
 void UArmaEmRede::ServerAtirar_Implementation(const FVector_NetQuantize& Origem, const FVector_NetQuantizeNormal& Direcao, double Viu)
 {
     const APawn* Corpo = Cast<APawn>(GetOwner());
-    if (!Corpo || Balas <= 0 || UVidaEmRede::Morto(Corpo)) { return; }
+    if (!Corpo || Balas <= 0 || UVidaEmRede::Morto(Corpo) || GetWorld()->GetTimerManager().IsTimerActive(Recarga)) { return; }
     const FCorpoNoServidor NoServidor{Corpo->GetPawnViewLocation(), Corpo->GetControlRotation().Vector(), Corpo->GetVelocity()};
     const ERecusaDeTiro Recusa = Regras.Julgar({Origem, Direcao}, NoServidor, GetWorld()->GetTimeSeconds());
     if (Recusa != ERecusaDeTiro::Nenhuma || Tracar(NoServidor.Olhos, Origem).bBlockingHit) // a origem pedida pode estar do outro lado da parede
@@ -72,6 +75,21 @@ void UArmaEmRede::ServerAtirar_Implementation(const FVector_NetQuantize& Origem,
     const FHitResult Toque = Acertar(Origem, Origem + Direcao.GetSafeNormal() * Regras.Alcance, Viu);
     if (AActor* Alvo = Toque.GetActor()) { UGameplayStatics::ApplyPointDamage(Alvo, Dano, Direcao, Toque, Corpo->GetController(), GetOwner(), UDamageType::StaticClass()); }
     MulticastDisparo(Origem, Toque.ImpactPoint);
+}
+
+void UArmaEmRede::Recarregar()
+{
+    const double Agora = GetWorld()->GetTimeSeconds();
+    if (Balas >= Pente || Agora < ProntaEm) { return; } // martelar a tecla não enche a fila de RPC confiável
+    ProntaEm = Agora + TempoDeRecarga;
+    ServerRecarregar();
+}
+
+void UArmaEmRede::ServerRecarregar_Implementation()
+{
+    FTimerManager& Relogios = GetWorld()->GetTimerManager();
+    if (Balas >= Pente || UVidaEmRede::Morto(GetOwner()) || Relogios.IsTimerActive(Recarga)) { return; }
+    Relogios.SetTimer(Recarga, this, &UArmaEmRede::EncherPente, FMath::Max(0.01f, TempoDeRecarga));
 }
 
 void UArmaEmRede::MulticastDisparo_Implementation(const FVector_NetQuantize& De, const FVector_NetQuantize& Ate)

@@ -38,11 +38,12 @@ Em `Config/DefaultEngine.ini`. O nome vai sem a letra da frente (`FAtorSalvo` é
 
 ## Mudou o sentido: custom version
 
-É o caso do baú que contava em sacos de 10. Três passos:
+É o caso do baú que contava em sacos de 10. Quatro passos:
 
 1. Acrescente um nome em `FVersaoDaPartida`, acima de `UmaDepoisDaUltima`. Nunca no meio: o número já está nos saves.
 2. No `Serialize` do ator, depois do `Super`, converta quando `Ar.CustomVer(FVersaoDaPartida::GUID)` for menor que o nome novo.
-3. Ponha um save da versão velha na pasta de testes e abra.
+3. Campo de `FProgresso`: converta em `FProgresso::Converter`, que roda uma vez, ao abrir.
+4. Ponha um save da versão velha na pasta de testes e abra.
 
 O número vai junto com cada ator, em `FAtorSalvo::Versao`, e não uma vez por arquivo. Uma fase que ninguém visita há três versões continua com a dela, e converte quando o jogador voltar.
 
@@ -63,7 +64,7 @@ if (UGameplayStatics::LoadDataFromSlot(Bytes, Slot, 0))
 }
 ```
 
-`StripSaveGameHeader` devolve o leitor já no ponto certo e com as versões do arquivo ([UGameplayStatics](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/UGameplayStatics), aberta em 30/12/2026).
+Com o `ArquivoDoSave.h` da `save-system`, os bytes são os de `FArquivoDoSave::Ler().Dados`. `StripSaveGameHeader` devolve o leitor já no ponto certo e com as versões do arquivo ([UGameplayStatics](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/UGameplayStatics), aberta em 30/12/2026).
 
 ## Saves antigos no CI
 

@@ -10,11 +10,11 @@ Quem atira vê o clarão na hora. O servidor confere o pedido, traça de novo, a
 #pragma once
 #include "CoreMinimal.h"
 
-/** Um pedido a cada Intervalo. A Folga perdoa o que a rede juntou em um pacote só, sem deixar ninguém guardar tiro para depois. */
+/** Um pedido a cada Intervalo. A Folga perdoa o que a rede segurou e entregou junto. É também o que alguém consegue guardar parado: Folga / Intervalo tiros, e nunca mais. */
 struct FCadencia
 {
     double Intervalo; // s
-    double Folga;     // s: um quadro a 30 por segundo na máquina de quem joga; mais no servidor
+    double Folga;     // s: um quadro a 30 por segundo na máquina de quem joga; no servidor, o tempo de reenviar o que se perdeu
 
     explicit FCadencia(double InIntervalo = 0.1, double InFolga = 0.034) : Intervalo(InIntervalo), Folga(InFolga) {}
 
@@ -45,7 +45,7 @@ enum class ERecusaDeTiro : uint8 { Nenhuma, Direcao, Origem, Angulo, Cadencia };
 
 struct FRegrasDoTiro
 {
-    FCadencia Cadencia{0.1, 0.15};
+    FCadencia Cadencia{0.1, 0.6};
     FDistanciaPermitida Distancia;
     double Desvio = 60.;    // graus entre o tiro e a mira que o servidor conhece
     double Alcance = 10000.; // cm
@@ -63,8 +63,8 @@ struct FRegrasDoTiro
 
 Cada número tem um motivo:
 
-- **Folga de 0,15 s:** a rede entrega dois tiros juntos. Sem folga, que é o que faz `if (Agora - Ultimo < Intervalo) return;`, o servidor recusou 212 de 600 tiros honestos no teste. A folga não acumula: depois de um minuto parado, a rajada rende 2.
-- **Origem:** o corpo no servidor está atrasado de meio ping, e mais quando um pacote se perde. Por isso a distância cresce com a velocidade que o **servidor** conhece.
+- **Folga de 0,6 s:** o RPC é `Reliable`, e um tiro perdido segura os seguintes até o reenvio. Eles chegam juntos, e `if (Agora - Ultimo < Intervalo) return;` recusa 1 em cada 3 tiros honestos. Com 0,6 s, 200 ms de ping e 5% de perda não custam nenhum tiro no teste; com 0,15 s, já com 100 ms, 1 em cada 20. O preço é que um cliente alterado guarda até 7 tiros e os solta de uma vez: 140 de dano, com 20 por tiro. Se uma rajada dessas estraga o seu jogo, use 0,3 s: caem para 4, e menos de 1 tiro honesto em 150 se perde.
+- **Origem:** o corpo no servidor está atrasado de meio ping, e mais quando um pacote se perde. Por isso a distância cresce com a velocidade que o **servidor** conhece. Correndo, com 200 ms e 5%, ainda é recusado menos de 1 tiro em 50.
 - **Ângulo de 60 graus:** a mira também chega atrasada. Aperte para 30 e quem vira rápido com o mouse perde tiro. O teste só impede atirar para trás: contra mira automática, ele não faz nada.
 
 ## A arma
@@ -75,6 +75,7 @@ Cada número tem um motivo:
 #include "Components/ActorComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/NetSerialization.h"
+#include "Engine/TimerHandle.h"
 #include "RegrasDoPedido.h"
 #include "ArmaEmRede.generated.h"
 
@@ -90,6 +91,9 @@ public:
 
     /** Chame a cada quadro com o botão apertado: a cadência está aqui dentro. */
     UFUNCTION(BlueprintCallable, Category = "Arma") void Atirar();
+    /** A tecla de recarregar chama. O pente enche no servidor, passado o tempo. */
+    UFUNCTION(BlueprintCallable, Category = "Arma") void Recarregar();
+    /** Para caixa de munição e prêmio, que já rodam no servidor. No cliente, o nó não faz nada e não avisa. */
     UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Arma") void Municiar(int32 Quantas) { Balas += FMath::Max(0, Quantas); }
 
     /** Clarão, som e rastro. Quem atira ouve na hora; os outros, quando o servidor confirma. */
@@ -103,15 +107,21 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, Category = "Arma") float Dano = 20.f;
     UPROPERTY(EditDefaultsOnly, Category = "Arma") float TirosPorSegundo = 10.f;
-    UPROPERTY(EditDefaultsOnly, Replicated, BlueprintReadOnly, Category = "Arma") int32 Balas = 30;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Arma") int32 Pente = 30;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Arma") float TempoDeRecarga = 1.8f; // s
+    UPROPERTY(Replicated, BlueprintReadOnly, Category = "Arma") int32 Balas = 0;
 
 private:
     UFUNCTION(Server, Reliable, WithValidation) void ServerAtirar(const FVector_NetQuantize& Origem, const FVector_NetQuantizeNormal& Direcao, double Viu);
+    UFUNCTION(Server, Reliable) void ServerRecarregar();
     UFUNCTION(NetMulticast, Unreliable) void MulticastDisparo(const FVector_NetQuantize& De, const FVector_NetQuantize& Ate);
     FHitResult Tracar(const FVector& De, const FVector& Ate) const;
+    void EncherPente() { Balas = FMath::Max(Balas, Pente); }
 
     FRegrasDoTiro Regras;  // no servidor
+    FTimerHandle Recarga;  // no servidor
     FCadencia NaMao;       // na máquina de quem joga
+    double ProntaEm = 0.;  // na máquina de quem joga: até lá, está recarregando
 };
 ```
 
@@ -124,6 +134,7 @@ private:
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "Relogio.h"
+#include "TimerManager.h"
 #include "VidaEmRede.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogArmaEmRede, Log, All);
@@ -133,6 +144,7 @@ UArmaEmRede::UArmaEmRede() { SetIsReplicatedByDefault(true); }
 void UArmaEmRede::BeginPlay()
 {
     Super::BeginPlay();
+    if (GetOwner()->HasAuthority()) { EncherPente(); }
     NaMao.Intervalo = Regras.Cadencia.Intervalo = 1. / TirosPorSegundo; // a mesma conta dos dois lados
 }
 
@@ -156,7 +168,8 @@ void UArmaEmRede::Atirar()
 {
     const APawn* Corpo = Cast<APawn>(GetOwner());
     const APlayerController* Controle = Corpo ? Corpo->GetController<APlayerController>() : nullptr;
-    if (!Controle || !Controle->IsLocalController() || Balas <= 0 || UVidaEmRede::Morto(Corpo) || !NaMao.Passa(GetWorld()->GetTimeSeconds())) { return; }
+    const double Agora = GetWorld()->GetTimeSeconds();
+    if (!Controle || !Controle->IsLocalController() || Balas <= 0 || Agora < ProntaEm || UVidaEmRede::Morto(Corpo) || !NaMao.Passa(Agora)) { return; }
 
     // A mira está no centro da câmera, e a bala sai dos olhos do corpo: ache o ponto na tela e atire nele.
     FVector Camera = FVector::ZeroVector; FRotator Giro = FRotator::ZeroRotator;
@@ -177,7 +190,7 @@ bool UArmaEmRede::ServerAtirar_Validate(const FVector_NetQuantize& Origem, const
 void UArmaEmRede::ServerAtirar_Implementation(const FVector_NetQuantize& Origem, const FVector_NetQuantizeNormal& Direcao, double Viu)
 {
     const APawn* Corpo = Cast<APawn>(GetOwner());
-    if (!Corpo || Balas <= 0 || UVidaEmRede::Morto(Corpo)) { return; }
+    if (!Corpo || Balas <= 0 || UVidaEmRede::Morto(Corpo) || GetWorld()->GetTimerManager().IsTimerActive(Recarga)) { return; }
     const FCorpoNoServidor NoServidor{Corpo->GetPawnViewLocation(), Corpo->GetControlRotation().Vector(), Corpo->GetVelocity()};
     const ERecusaDeTiro Recusa = Regras.Julgar({Origem, Direcao}, NoServidor, GetWorld()->GetTimeSeconds());
     if (Recusa != ERecusaDeTiro::Nenhuma || Tracar(NoServidor.Olhos, Origem).bBlockingHit) // a origem pedida pode estar do outro lado da parede
@@ -191,6 +204,21 @@ void UArmaEmRede::ServerAtirar_Implementation(const FVector_NetQuantize& Origem,
     MulticastDisparo(Origem, Toque.ImpactPoint);
 }
 
+void UArmaEmRede::Recarregar()
+{
+    const double Agora = GetWorld()->GetTimeSeconds();
+    if (Balas >= Pente || Agora < ProntaEm) { return; } // martelar a tecla não enche a fila de RPC confiável
+    ProntaEm = Agora + TempoDeRecarga;
+    ServerRecarregar();
+}
+
+void UArmaEmRede::ServerRecarregar_Implementation()
+{
+    FTimerManager& Relogios = GetWorld()->GetTimerManager();
+    if (Balas >= Pente || UVidaEmRede::Morto(GetOwner()) || Relogios.IsTimerActive(Recarga)) { return; }
+    Relogios.SetTimer(Recarga, this, &UArmaEmRede::EncherPente, FMath::Max(0.01f, TempoDeRecarga));
+}
+
 void UArmaEmRede::MulticastDisparo_Implementation(const FVector_NetQuantize& De, const FVector_NetQuantize& Ate)
 {
     const APawn* Corpo = Cast<APawn>(GetOwner());
@@ -199,6 +227,10 @@ void UArmaEmRede::MulticastDisparo_Implementation(const FVector_NetQuantize& De,
 ```
 
 `AoDisparar` é o evento da aparência: no Blueprint, toque o som, o clarão e o rastro de `De` até `Ate`. A bala que a tela mostra pode atravessar alguém que o servidor não acertou. Marque o acerto (som, número de dano) quando `AoMudar` da vida do alvo chegar, e não quando a tela achar que acertou.
+
+## Recarregar
+
+A tecla chama `Recarregar`, no corpo de quem joga. O servidor marca o tempo, recusa tiro enquanto ele corre e enche `Balas` até `Pente`. A reserva é infinita: para ela acabar, desconte da bolsa em `EncherPente`. `Municiar` é para o que já roda no servidor, como a caixa de munição: na tecla, funciona só para quem hospeda.
 
 ## Alvo que corre
 
@@ -221,9 +253,10 @@ FHitResult UArmaEmRede::Acertar(const FVector& De, const FVector& Ate, double Vi
 ## Conferir no editor
 
 - Como cliente, com 100 ms: o clarão sai no quadro do aperto, e a vida do alvo cai uns 100 ms depois.
-- Segure o botão por 10 s: 100 tiros, a 30 e a 144 quadros (`t.MaxFPS`).
+- Ponha `Pente` em 1000 no Blueprint e segure o botão por 10 s: 100 tiros, a 30 e a 144 quadros (`t.MaxFPS`).
+- Como cliente, esvazie o pente e recarregue: `Balas` volta a 30 em 1,8 s mais o ping. Atirar no meio não faz nada.
 - Encoste em uma parede fina e atire: quem está do outro lado não leva.
-- Com 500 ms e 10% de perda, ninguém cai da partida. Se cair, há um `_Validate` recusando o que não devia.
+- Com 500 ms e 10% de perda, 1 tiro em 15 é recusado parado, e 1 em 3 correndo (simulação do teste). O que se confere ali é que ninguém cai da partida. Se cair, há um `_Validate` recusando o que não devia.
 
 ## Só na Unreal
 

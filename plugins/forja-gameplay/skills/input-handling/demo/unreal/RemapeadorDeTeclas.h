@@ -13,8 +13,8 @@ class URemapeadorDeTeclas : public ULocalPlayerSubsystem
 {
     GENERATED_BODY()
 public:
-    /** Ligue no On Key Selected do widget Input Key Selector. Devolve None se trocou, ou o nome da linha que já usa a tecla. */
-    UFUNCTION(BlueprintCallable, Category = "Controles") FName Trocar(FName Linha, FKey Nova);
+    /** Ligue no On Key Selected do widget Input Key Selector. Devolve true se trocou. Senão, JaUsadaEm diz a linha que tem a tecla; vazio, a troca falhou, e o log diz por quê. */
+    UFUNCTION(BlueprintCallable, Category = "Controles") bool Trocar(FName Linha, FKey Nova, FName& JaUsadaEm);
     UFUNCTION(BlueprintCallable, Category = "Controles") void Restaurar();
     UFUNCTION(BlueprintPure, Category = "Controles") FKey TeclaDe(FName Linha, bool bControle) const;
 

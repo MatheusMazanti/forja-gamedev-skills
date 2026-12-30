@@ -109,8 +109,8 @@ class URemapeadorDeTeclas : public ULocalPlayerSubsystem
 {
     GENERATED_BODY()
 public:
-    /** Ligue no On Key Selected do widget Input Key Selector. Devolve None se trocou, ou o nome da linha que já usa a tecla. */
-    UFUNCTION(BlueprintCallable, Category = "Controles") FName Trocar(FName Linha, FKey Nova);
+    /** Ligue no On Key Selected do widget Input Key Selector. Devolve true se trocou. Senão, JaUsadaEm diz a linha que tem a tecla; vazio, a troca falhou, e o log diz por quê. */
+    UFUNCTION(BlueprintCallable, Category = "Controles") bool Trocar(FName Linha, FKey Nova, FName& JaUsadaEm);
     UFUNCTION(BlueprintCallable, Category = "Controles") void Restaurar();
     UFUNCTION(BlueprintPure, Category = "Controles") FKey TeclaDe(FName Linha, bool bControle) const;
 
@@ -132,10 +132,12 @@ UEnhancedInputUserSettings* URemapeadorDeTeclas::Ajustes() const
     return Entradas ? Entradas->GetUserSettings() : nullptr; // nulo: falta Enable User Settings
 }
 
-FName URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova)
+bool URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova, FName& JaUsadaEm)
 {
+    JaUsadaEm = NAME_None;
     UEnhancedInputUserSettings* A = Ajustes();
-    if (!A || !Nova.IsValid()) { return NAME_None; }
+    if (!A) { UE_LOG(LogTemp, Error, TEXT("Trocar: ligue Enable User Settings em Project Settings, Enhanced Input")); }
+    if (!A || !Nova.IsValid()) { return false; }
     // A pausa não se remapeia: sem ela, o jogador fica sem menu.
     TArray<FTeclaUsada> Mapa = {{FName(TEXT("Pausar")), EKeys::Escape.GetFName(), false, 0}, {FName(TEXT("Pausar")), EKeys::Gamepad_Special_Right.GetFName(), true, 1}};
     for (const auto& Par : A->GetActiveKeyProfile()->GetPlayerMappingRows())
@@ -146,7 +148,8 @@ FName URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova)
         }
     }
     const FTrocaDeTecla Troca = FTrocaDeTecla::Decidir(Linha, Nova.GetFName(), Nova.IsGamepadKey(), Mapa);
-    if (!Troca.Conflito.IsNone()) { return Troca.Conflito; }
+    JaUsadaEm = Troca.Conflito;
+    if (!JaUsadaEm.IsNone()) { return false; }
 
     FMapPlayerKeyArgs Pedido;
     Pedido.MappingName = Linha;
@@ -154,9 +157,10 @@ FName URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova)
     Pedido.NewKey = Nova;
     FGameplayTagContainer Falha;
     A->MapPlayerKey(Pedido, Falha);
+    if (!Falha.IsEmpty()) { UE_LOG(LogTemp, Error, TEXT("Trocar %s: a engine recusou, %s"), *Linha.ToString(), *Falha.ToString()); return false; } // nome de linha errado, por exemplo
     A->ApplySettings();
     A->AsyncSaveSettings(); // sem isto, a troca some ao fechar o jogo
-    return NAME_None;
+    return true;
 }
 
 void URemapeadorDeTeclas::Restaurar()
@@ -181,7 +185,7 @@ FKey URemapeadorDeTeclas::TeclaDe(FName Linha, bool bControle) const
 Na tela de controles, cada linha é um widget *Input Key Selector*, que espera a tecla sozinho:
 
 - *Allow Modifier Keys* desligado, *Allow Gamepad Keys* ligado, *Escape Keys* com *Escape* e *Gamepad Special Right*, que desistem da troca.
-- Em *On Key Selected*: chame `Trocar` com o nome da linha e o campo *Key* de *Selected Key*. Se voltar um nome, mostre "Já usado em: ..." e devolva ao widget a tecla de `TeclaDe`.
+- Em *On Key Selected*: chame `Trocar` com o nome da linha e o campo *Key* de *Selected Key*. Se voltar falso, devolva ao widget a tecla de `TeclaDe`: com nome em *Ja Usada Em*, mostre "Já usado em: ..."; sem nome, a troca falhou, e o motivo está no log.
 - A tecla da tela vem de `TeclaDe(Linha, bControle)`, com *Get Key Display Name* no teclado, que segue o idioma, e a sua imagem no controle.
 - *Restaurar padrão*: `Restaurar()`.
 

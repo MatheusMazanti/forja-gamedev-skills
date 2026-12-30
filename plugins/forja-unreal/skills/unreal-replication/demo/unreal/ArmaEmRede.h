@@ -4,6 +4,7 @@
 #include "Components/ActorComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/NetSerialization.h"
+#include "Engine/TimerHandle.h"
 #include "RegrasDoPedido.h"
 #include "ArmaEmRede.generated.h"
 
@@ -19,6 +20,9 @@ public:
 
     /** Chame a cada quadro com o botão apertado: a cadência está aqui dentro. */
     UFUNCTION(BlueprintCallable, Category = "Arma") void Atirar();
+    /** A tecla de recarregar chama. O pente enche no servidor, passado o tempo. */
+    UFUNCTION(BlueprintCallable, Category = "Arma") void Recarregar();
+    /** Para caixa de munição e prêmio, que já rodam no servidor. No cliente, o nó não faz nada e não avisa. */
     UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Arma") void Municiar(int32 Quantas) { Balas += FMath::Max(0, Quantas); }
 
     /** Clarão, som e rastro. Quem atira ouve na hora; os outros, quando o servidor confirma. */
@@ -32,14 +36,20 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, Category = "Arma") float Dano = 20.f;
     UPROPERTY(EditDefaultsOnly, Category = "Arma") float TirosPorSegundo = 10.f;
-    UPROPERTY(EditDefaultsOnly, Replicated, BlueprintReadOnly, Category = "Arma") int32 Balas = 30;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Arma") int32 Pente = 30;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Arma") float TempoDeRecarga = 1.8f; // s
+    UPROPERTY(Replicated, BlueprintReadOnly, Category = "Arma") int32 Balas = 0;
 
 private:
     UFUNCTION(Server, Reliable, WithValidation) void ServerAtirar(const FVector_NetQuantize& Origem, const FVector_NetQuantizeNormal& Direcao, double Viu);
+    UFUNCTION(Server, Reliable) void ServerRecarregar();
     UFUNCTION(NetMulticast, Unreliable) void MulticastDisparo(const FVector_NetQuantize& De, const FVector_NetQuantize& Ate);
     FHitResult Tracar(const FVector& De, const FVector& Ate) const;
+    void EncherPente() { Balas = FMath::Max(Balas, Pente); }
 
     FRegrasDoTiro Regras;  // no servidor
+    FTimerHandle Recarga;  // no servidor
     FCadencia NaMao;       // na máquina de quem joga
+    double ProntaEm = 0.;  // na máquina de quem joga: até lá, está recarregando
 };
 // fim: arma

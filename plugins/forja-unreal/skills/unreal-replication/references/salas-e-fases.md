@@ -32,7 +32,7 @@ struct FSalaAchada
 
     UPROPERTY(BlueprintReadOnly, Category = "Sala") FString Dono;
     UPROPERTY(BlueprintReadOnly, Category = "Sala") int32 VagasLivres = 0;
-    UPROPERTY(BlueprintReadOnly, Category = "Sala") int32 Ping = 0; // ms
+    UPROPERTY(BlueprintReadOnly, Category = "Sala") int32 Ping = -1; // ms. -1 em lobby: o Steam só sabe depois de entrar
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAoAcharSalas, const TArray<FSalaAchada>&, Salas);
@@ -185,7 +185,8 @@ void USalaOnline::AoTerminarBusca(bool bDeuCerto)
             FSalaAchada Sala;
             Sala.Dono = Achada.Session.OwningUserName;
             Sala.VagasLivres = Achada.Session.NumOpenPublicConnections;
-            Sala.Ping = Achada.PingInMs;
+            const FOnlineSessionSettings& Ajustes = Achada.Session.SessionSettings;
+            if (Ajustes.bIsLANMatch || Ajustes.bIsDedicated) { Sala.Ping = Achada.PingInMs; }
             Salas.Add(Sala);
         }
     }
@@ -213,8 +214,11 @@ void USalaOnline::AoAceitarConvite(const bool bDeuCerto, const int32 Jogador, FU
 
 void USalaOnline::AoEntrar(FName Nome, EOnJoinSessionCompleteResult::Type Resultado)
 {
+    if (Resultado == EOnJoinSessionCompleteResult::SessionIsFull) { Falhar(TEXT("a sala encheu")); return; }
+    if (Resultado == EOnJoinSessionCompleteResult::SessionDoesNotExist) { Falhar(TEXT("a sala já fechou")); return; }
+    if (Resultado != EOnJoinSessionCompleteResult::Success) { Falhar(FString(TEXT("não deu para entrar: ")) + LexToString(Resultado)); return; }
     FString Endereco;
-    if (Resultado != EOnJoinSessionCompleteResult::Success || !Sessoes->GetResolvedConnectString(NAME_GameSession, Endereco)) { Falhar(LexToString(Resultado)); return; }
+    if (!Sessoes->GetResolvedConnectString(NAME_GameSession, Endereco)) { Falhar(TEXT("a sala não disse o endereço dela")); return; }
     if (APlayerController* Eu = UGameplayStatics::GetPlayerController(GetGameInstance(), 0)) { Eu->ClientTravel(Endereco, TRAVEL_Absolute); } // entrar na sessão não leva ninguém ao jogo: esta linha leva
 }
 
@@ -228,13 +232,15 @@ void USalaOnline::Sair()
 // O anfitrião fechou o jogo, ou a rede caiu. A engine já devolve o cliente ao menu; falta soltar a sala e contar o que houve.
 void USalaOnline::AoCair(UWorld* Mundo, UNetDriver* Rede, ENetworkFailure::Type Tipo, const FString& Detalhe)
 {
-    if (Mundo && Mundo->IsNetMode(NM_ListenServer)) { return; } // quem hospeda recebe o mesmo evento quando um convidado cai: a sala dele continua
+    if (Mundo && (Mundo->IsNetMode(NM_ListenServer) || Mundo->IsNetMode(NM_DedicatedServer))) { return; } // quem hospeda recebe o mesmo evento quando um convidado cai: a sala dele continua
     if (Sessoes.IsValid() && Sessoes->GetNamedSession(NAME_GameSession)) { Sessoes->DestroySession(NAME_GameSession); }
     Falhar(TEXT("a conexão com a partida caiu"));
 }
 ```
 
 No Widget do menu, pegue o `SalaOnline` com o nó *Get SalaOnline* (é um *Game Instance Subsystem*). `Abrir` recebe o caminho da fase, `/Game/Fases/Fase01`. Ao abrir o menu, leia `UltimoMotivo`, mostre se não estiver vazio, e limpe.
+
+`Ping` só vale na rede local e em servidor dedicado; em lobby ele vem -1, e a tela não o mostra. A página do Steam diz que nada se sabe de um lobby antes de entrar, nem o ping nem quanta gente há: trate `VagasLivres` como palpite, e "a sala encheu" como resposta normal.
 
 `SEARCH_LOBBIES` entrou no lugar de `SEARCH_PRESENCE`, que ficou obsoleto na 5.5. Se o `#include "Online/OnlineSessionNames.h"` não for encontrado, o nome está em `OnlineSessionSettings.h` ou falta o módulo `OnlineBase` no `Build.cs`. Isso, e a exigência do Steam de `bUsesPresence` igual a `bUseLobbiesIfAvailable`, vêm de relatos de quem usa: confirme na sua versão.
 
@@ -263,7 +269,7 @@ Sem Steam, `DefaultPlatformService=Null` só acha salas na rede local.
 
 ## Trocar de fase sem desconectar
 
-1. `bUseSeamlessTravel = true` no *Game Mode*: já está no `ModoDaPartida`.
+1. `bUseSeamlessTravel = true` no *Game Mode*: já está no `ModoDaPartida`. A fase nova usa o mesmo *Game Mode*, ou placar e bolsa somem: o jeito seguro é escolhê-lo em *Project Settings → Maps & Modes → Default GameMode*, e deixar em *None* o *GameMode Override* das fases. Se escapar, o log do servidor avisa em `LogJogadorDaPartida`.
 2. Crie uma fase vazia e escolha em *Project Settings → Maps & Modes → Transition Map*. Ela fica na memória enquanto a velha sai e a nova entra. Sem escolher, a engine usa uma vazia.
 3. Chame `GetWorld()->ServerTravel("/Game/Fases/Fase02?listen")` **no servidor**. Os clientes vão junto. Nunca `OpenLevel` no meio da partida: no servidor, derruba todo mundo; no cliente, tira só quem chamou.
 4. Copie em `CopyProperties` o que precisa atravessar. O resto nasce de novo: personagem, *Game State* e atores da fase.
@@ -302,8 +308,10 @@ Escolha *Server Default Map* em *Maps & Modes*. O comando de empacotar está em 
 
 ```bash
 ./SeuJogoServer.exe -log -port=7777
-./SeuJogoClient.exe 127.0.0.1:7777 -WINDOWED -ResX=800 -ResY=450
+./SeuJogo.exe 127.0.0.1:7777 -WINDOWED -ResX=800 -ResY=450
 ```
+
+`SeuJogo.exe` é o alvo *Game*, que o projeto já tem, e entra no dedicado. Para entregar um executável sem o código do servidor, crie também `Source/SeuJogoClient.Target.cs`, igual ao de cima, com `Client` no lugar de `Server` nos nomes e `TargetType.Client`: sai `SeuJogoClient.exe`.
 
 O passo a passo está em [Setting Up Dedicated Servers](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-dedicated-servers-in-unreal-engine) (aberta em 30/12/2026).
 
@@ -325,7 +333,7 @@ No dedicado não há tela, som nem jogador local. `GetFirstPlayerController()` d
 
 ## Só na Unreal
 
-- **`OnNetworkFailure` também toca em quem hospeda,** quando um convidado cai. Sem o teste de `NM_ListenServer`, a queda de um fecha a sala de todos (conhecimento).
+- **`OnNetworkFailure` também toca em quem hospeda,** quando um convidado cai. Sem o teste de `NM_ListenServer` e `NM_DedicatedServer`, a queda de um fecha a sala de todos (conhecimento).
 - **Hospedar sem `listen`:** a fase abre, a sala aparece na busca, e ninguém entra.
 - **Entrar na sessão não leva ao jogo.** `OnJoinSessionComplete` só diz que há vaga. Quem viaja é `ClientTravel`, com o endereço de `GetResolvedConnectString`.
 - **Duas instâncias do Steam no mesmo computador** usam a mesma conta: a segunda não vê a sala da primeira.

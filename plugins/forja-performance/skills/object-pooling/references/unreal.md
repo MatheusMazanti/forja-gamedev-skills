@@ -56,25 +56,27 @@ public:
     /** INDEX_NONE quando a política é Recusar e acabou. Em ReciclarMaisAntigo, o objeto da vaga ainda está em jogo: quem reusa zera tudo. */
     int32 Pegar()
     {
-        int32 i = INDEX_NONE;
         if (NumEmUso >= Tamanho)
         {
             Faltas++;
             if (QuandoFalta == EFaltaNaPiscina::Recusar) { return INDEX_NONE; }
-            if (QuandoFalta == EFaltaNaPiscina::ReciclarMaisAntigo) { i = MaisAntiga(); Devolver(i); }
+            if (QuandoFalta == EFaltaNaPiscina::ReciclarMaisAntigo) { Devolver(MaisAntiga()); } // com todas presas, cresce
         }
-        i = Livres.IsEmpty() ? Vagas.Add(FVaga()) : Livres.Pop();
+        const int32 i = Livres.IsEmpty() ? Vagas.Add(FVaga()) : Livres.Pop();
         Vagas[i].bEmUso = true;
         Vagas[i].Vez = ++Saidas;
         Pico = FMath::Max(Pico, ++NumEmUso);
         return i;
     }
 
+    /** Presa até a devolução: não é reciclada. É para quem está no meio da própria batida, porque o dano pode pedir outro objeto desta piscina. */
+    void Prender(int32 i) { if (Vagas.IsValidIndex(i)) { Vagas[i].bPresa = true; } }
+
     /** Só devolve se estava em uso: a bala que toca dois alvos no mesmo passo devolve duas vezes. */
     bool Devolver(int32 i)
     {
         if (!Vagas.IsValidIndex(i) || !Vagas[i].bEmUso) { return false; }
-        Vagas[i].bEmUso = false;
+        Vagas[i].bEmUso = Vagas[i].bPresa = false;
         Livres.Add(i);
         NumEmUso--;
         return true;
@@ -91,13 +93,13 @@ public:
     int32 NumFaltas() const { return Faltas; }
 
 private:
-    struct FVaga { bool bEmUso = false; int32 Vez = 0; };
+    struct FVaga { bool bEmUso = false, bPresa = false; int32 Vez = 0; };
 
     static int32 ComFolga(int32 Vivos) { return Vivos + (Vivos + 4) / 5; }
     int32 MaisAntiga() const // percorre todas, e só quando falta: com 360 vagas, não aparece no Profiler
     {
         int32 Melhor = INDEX_NONE;
-        for (int32 i = 0; i < Vagas.Num(); i++) { if (Vagas[i].bEmUso && (Melhor == INDEX_NONE || Vagas[i].Vez < Vagas[Melhor].Vez)) { Melhor = i; } }
+        for (int32 i = 0; i < Vagas.Num(); i++) { if (Vagas[i].bEmUso && !Vagas[i].bPresa && (Melhor == INDEX_NONE || Vagas[i].Vez < Vagas[Melhor].Vez)) { Melhor = i; } }
         return Melhor;
     }
 
@@ -262,7 +264,8 @@ void AProjetilDePiscina::AoBater(UPrimitiveComponent* Meu, AActor* Outro, UPrimi
     if (!Voo.bNoAr) { return; } // dois alvos no mesmo passo
     if (Impacto) { UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Impacto, Batida.ImpactPoint, Batida.ImpactNormal.Rotation(), FVector(1.), true, true, ENCPoolMethod::AutoRelease); }
     if (!HasAuthority()) { SetActorHiddenInGame(true); return; } // no cliente, some na hora; o dano é do servidor
-    if (Outro) { UGameplayStatics::ApplyDamage(Outro, Dano, GetInstigatorController(), this, UDamageType::StaticClass()); }
+    if (Dona.IsValid()) { Dona->Prender(this); } // o dano pode disparar um revide: com a piscina cheia, ele levaria este mesmo projétil
+    if (Outro && Dano > 0.f) { UGameplayStatics::ApplyDamage(Outro, Dano, GetInstigatorController(), this, UDamageType::StaticClass()); }
     Devolver();
 }
 
@@ -300,15 +303,18 @@ class APiscinaDeProjeteis : public AActor
 {
     GENERATED_BODY()
 public:
-    /** Nulo quando a política é Recusar e acabou. */
+    /** Nulo quando a política é Recusar e acabou, ou quando esta máquina não enche a piscina. */
     UFUNCTION(BlueprintCallable, Category = "Piscina") AProjetilDePiscina* Pegar(const FVector& Onde, const FRotator& Giro, APawn* QuemAtirou);
     void Devolver(AProjetilDePiscina* Item) { if (Uso.Devolver(Item->Vaga())) { Item->Guardar(); } }
+    void Prender(const AProjetilDePiscina* Item) { Uso.Prender(Item->Vaga()); }
     void Esquecer(const AProjetilDePiscina* Item) { Uso.Devolver(Item->Vaga()); }
     const FEmprestimos& Emprestimos() const { return Uso; }
 
     UPROPERTY(EditAnywhere, Category = "Piscina") TSubclassOf<AProjetilDePiscina> Classe;
     UPROPERTY(EditAnywhere, Category = "Piscina") int32 Tamanho = 360; // 600 por segundo que vivem 0,5 s, mais 20%
     UPROPERTY(EditAnywhere, Category = "Piscina") EFaltaNaPiscina QuandoFalta = EFaltaNaPiscina::ReciclarMaisAntigo;
+    /** Em rede, para arma rápida: cada máquina enche a sua e desenha o tiro. O projétil fica sem Replicates e com Dano em 0. */
+    UPROPERTY(EditAnywhere, Category = "Piscina") bool bSoDesenho = false;
 
 protected:
     virtual void BeginPlay() override;
@@ -319,6 +325,7 @@ private:
 
     UPROPERTY() TArray<TObjectPtr<AProjetilDePiscina>> Itens; // um por vaga
     FEmprestimos Uso;
+    bool bCheia = false;
 };
 ```
 
@@ -330,7 +337,9 @@ private:
 void APiscinaDeProjeteis::BeginPlay()
 {
     Super::BeginPlay();
-    if (IsNetMode(NM_Client)) { return; } // em rede, quem cria é o servidor, e os projéteis chegam replicados
+    // Em rede, quem cria é o servidor, e os projéteis chegam replicados. Só desenho é o contrário: o servidor dedicado não tem tela.
+    if (IsNetMode(bSoDesenho ? NM_DedicatedServer : NM_Client)) { return; }
+    bCheia = true;
     Uso.Comecar(Tamanho, QuandoFalta);
     for (int32 i = 0; i < Tamanho; i++) { Criar(i); }
 }
@@ -347,6 +356,7 @@ void APiscinaDeProjeteis::Criar(int32 Vaga)
 
 AProjetilDePiscina* APiscinaDeProjeteis::Pegar(const FVector& Onde, const FRotator& Giro, APawn* QuemAtirou)
 {
+    if (!bCheia) { return nullptr; }
     const int32 Vaga = Uso.Pegar();
     if (Vaga == INDEX_NONE) { return nullptr; }
     if (!Itens.IsValidIndex(Vaga) || !IsValid(Itens[Vaga])) { Criar(Vaga); } // cresceu, ou alguém destruiu o guardado
@@ -399,7 +409,7 @@ Piscina->Pegar(Cano->GetComponentLocation(), Cano->GetComponentRotation(), DonoD
 1. No Blueprint do projétil, ligue *Replicates* e *Always Relevant*, e deixe *Replicate Movement* desligado. Só `Voo` viaja: um pacote no disparo e um no fim, e cada máquina move o seu.
 2. *Always Relevant* não é enfeite. Um ator escondido e sem colisão deixa de ser relevante, e a engine o destrói no cliente depois de alguns segundos.
 3. O servidor cria, devolve e dá o dano. O cliente só mostra.
-4. **Arma rápida:** não replique o projétil. O cliente pede o disparo, o servidor confere e avisa todos com um RPC `Unreliable`, e cada máquina desenha o tiro com a própria piscina ou com Niagara.
+4. **Arma rápida:** não replique o projétil. O cliente pede o disparo, o servidor confere e avisa todos com um RPC `Unreliable`, e cada máquina desenha o tiro: com Niagara, ou com uma `PiscinaDeProjeteis` de *So Desenho* ligado, cujo projétil tem *Replicates* desligado e *Dano* em 0.
 5. Projétil que passa minutos guardado: ponha `SetNetDormancy(DORM_DormantAll)` em `Guardar` e `SetNetDormancy(DORM_Awake)` no começo de `Acordar`, antes de mudar `Voo`. Em arma que atira sem parar, não vale: acordar também custa.
 
 ## Ver a diferença

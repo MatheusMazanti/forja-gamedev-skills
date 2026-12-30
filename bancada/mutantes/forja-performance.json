@@ -2135,5 +2135,44 @@
         "para": "Vagas[i].bEmUso"
       }
     ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "o pico não desce quando as balas voltam",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Pico = FMath::Max(Pico, ++NumEmUso);",
+        "para": "Pico = ++NumEmUso;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "o revide não leva a bala que está batendo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": " && !Vagas[i].bPresa",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "devolvida, a vaga deixa de estar presa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas[i].bEmUso = Vagas[i].bPresa = false;",
+        "para": "Vagas[i].bEmUso = false;"
+      }
+    ]
   }
 ]

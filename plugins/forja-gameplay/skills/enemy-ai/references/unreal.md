@@ -369,10 +369,10 @@ float AInimigoPatrulheiro::TakeDamage(float Quanto, FDamageEvent const& Evento, 
     if (Levou <= 0.f || Vida <= 0.f) { return Levou; }
     Vida -= Levou;
     AControladorDoInimigo* Mente = Cast<AControladorDoInimigo>(GetController());
-    const AActor* Quem = Autor && Autor->GetPawn() ? Autor->GetPawn() : Causador; // quem atirou, e não a bala
+    const APawn* Atirador = Autor ? Autor->GetPawn() : nullptr; // quem atirou, e não a bala
     if (Vida > 0.f)
     {
-        if (Mente && Quem) { Mente->Ferir(Quem->GetActorLocation()); }
+        if (Mente && (Atirador || Causador)) { Mente->Ferir(Atirador ? Atirador->GetNavAgentLocation() : Causador->GetActorLocation()); }
         return Levou;
     }
     if (Mente) { Mente->Morrer(); }
@@ -453,7 +453,7 @@ void AControladorDoInimigo::OnPossess(APawn* Corpo)
     if (!Inimigo) { return; }
     TArray<FVector> Rota;
     for (const TObjectPtr<AActor>& Ponto : Inimigo->Patrulha) { if (Ponto) { Rota.Add(Ponto->GetActorLocation()); } }
-    if (Rota.IsEmpty()) { Rota.Add(Inimigo->GetActorLocation()); }
+    if (Rota.IsEmpty()) { Rota.Add(Inimigo->GetNavAgentLocation()); }
     Cerebro.Comecar(Inimigo->Ajuste, GetWorld()->GetSubsystem<UGruposDeInimigos>()->Vez(Inimigo->Grupo, Inimigo->AtacamJuntos), Rota);
     ProximaVista = static_cast<float>(GetUniqueID() % 10) * 0.01f; // espalha os raios do grupo por quadros diferentes
     TrocasVistas = 0;
@@ -479,9 +479,10 @@ void AControladorDoInimigo::Tick(float Dt)
     if (ProximaVista <= 0.f) { ProximaVista = 0.1f; bParede = !Alvo || !LineOfSightTo(Alvo); } // 10 vezes por segundo; o resto roda todo quadro
 
     FSentidosDoInimigo S;
-    S.Posicao = Inimigo->GetActorLocation();
+    // Os pés dos dois, e não o centro: quando o jogador pula, o centro dele fica longe demais do navmesh, e o MoveTo falha.
+    S.Posicao = Inimigo->GetNavAgentLocation();
     S.Frente = Inimigo->GetActorForwardVector();
-    S.Jogador = Alvo ? Alvo->GetActorLocation() : S.Posicao;
+    S.Jogador = Alvo ? Alvo->GetNavAgentLocation() : S.Posicao;
     S.bParede = bParede || !Alvo;
     S.bChegou = bPediu && Pedido == Cerebro.Destino() && GetMoveStatus() == EPathFollowingStatus::Idle;
     Cerebro.Passo(S, Dt);
@@ -517,7 +518,7 @@ void AControladorDoInimigo::Mover(float Dt)
     if (MoveTo(Ordem).Code == EPathFollowingRequestResult::Failed && !bAvisou)
     {
         bAvisou = true;
-        UE_LOG(LogTemp, Warning, TEXT("%s: sem caminho. Falta Nav Mesh Bounds Volume, ou o ponto está fora do verde (tecla P)"), *Inimigo->GetName());
+        UE_LOG(LogTemp, Warning, TEXT("%s: sem caminho. Falta Nav Mesh Bounds Volume, o ponto está fora do verde (tecla P), ou o alvo está no ar"), *Inimigo->GetName());
     }
 }
 
@@ -603,7 +604,7 @@ Em qualquer uma, mantenha `FVezDeAtacar` e o aviso de 0,45 s em código, e chame
 - **Colocado na fase ele anda; criado durante o jogo, fica parado.** *Auto Possess AI* vem em *Placed in World*. O construtor usa *Placed in World or Spawned*. Confira se o Blueprint filho não guardou o valor antigo.
 - **Persegue através da parede.** `MoveToActor` atualiza o destino sozinho com a posição real do jogador. Aqui é `MoveTo` para o último lugar visto.
 - **Não enxerga ninguém.** `LineOfSightTo` usa o canal *Visibility*. Um volume invisível que bloqueia *Visibility* conta como parede.
-- **"sem caminho" no Output Log.** O ponto está fora do verde, ou falta o volume. A lista completa de causas está em `unreal-ai`.
+- **"sem caminho" no Output Log.** O ponto está fora do verde, falta o volume, ou o alvo está no ar. O destino são os pés do jogador, que no pulo de 2,2 m ainda acham o navmesh embaixo; em uma queda longa, ele para e volta a perseguir no pouso. A lista completa de causas está em `unreal-ai`.
 - **A distância do golpe é entre os centros das cápsulas.** Inimigo gigante precisa de `Alcance` maior: some os dois raios e a arma.
 - **Em rede,** a documentação avisa que o `AIController` só existe no servidor. Por isso `Estado` fica no personagem e é replicado, e `AoMudarEstado` roda em todas as máquinas. Faça `EscolherAlvo()` devolver o jogador vivo mais próximo, percorrendo `GetWorld()->GetPlayerControllerIterator()`.
 

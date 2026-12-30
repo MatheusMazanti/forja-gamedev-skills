@@ -16,9 +16,10 @@ Toda entrada do cliente passa por quatro perguntas, nesta ordem, da mais barata 
 ```luau
 local ritmo = Pedidos.limite(5, 1)
 abrirBau.OnServerEvent:Connect(Pedidos.porta(ritmo, { Pedidos.texto(40) }, function(jogador, id)
-	local bau = workspace.Baus:FindFirstChild(id)
+	local baus = workspace:FindFirstChild("Baus") -- o mapa mora no Studio: workspace.Baus reprova no luau-lsp
+	local bau = baus and baus:FindFirstChild(id)
 	local raiz = jogador.Character and jogador.Character.PrimaryPart
-	if bau and raiz and Pedidos.perto(raiz.Position, bau:GetPivot().Position, 12) then
+	if bau and bau:IsA("Model") and raiz and Pedidos.perto(raiz.Position, bau:GetPivot().Position, 12) then
 		abrir(jogador, bau) -- sorteia e grava no servidor
 	end
 end))

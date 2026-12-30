@@ -1,6 +1,6 @@
 #pragma once
+#include "Engine/TimerHandle.h"
 #include "UObject.h"
-struct FTimerHandle { bool IsValid() const { return false; } void Invalidate() {} }; // doc: Runtime/Engine/FTimerHandle
 // O tipo real é um TDelegate<void()>. Os valores dados ao criar voltam para a função quando o tempo acaba.
 class FTimerDelegate // doc: guia:gameplay-timers-in-unreal-engine + guia:overview-of-online-services-in-unreal-engine
 {

@@ -1,7 +1,9 @@
 // trecho: corpo
 #include "IdDeSave.h"
+#include "Engine/LevelStreaming.h"
 #include "EstadoDaPartida.h"
 #include "GameFramework/Actor.h"
+#include "LevelUtils.h"
 #include "Partida.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
@@ -30,14 +32,19 @@ void UIdDeSave::BeginPlay()
     Super::BeginPlay();
     UPartida* Partida = UPartida::De(*GetOwner());
     if (!Partida) { return; }
-#if WITH_EDITOR
-    if (GetOwner()->bNetStartup) { Id = GuidDoEditor(*GetOwner()); } // a fase pode não ter sido salva depois de ganhar o componente
-#endif
-    if (!Id.IsValid())
+    if (GetOwner()->bNetStartup) // veio no arquivo da fase
     {
-        if (GetOwner()->bNetStartup) { UE_LOG(LogTemp, Error, TEXT("%s está na fase sem identificador, e não será salvo."), *GetOwner()->GetName()); return; }
+#if WITH_EDITOR
+        Id = GuidDoEditor(*GetOwner()); // a fase pode não ter sido salva depois de ganhar o componente
+#endif
+        if (!Id.IsValid()) { UE_LOG(LogTemp, Error, TEXT("%s está na fase sem identificador, e não será salvo."), *GetOwner()->GetName()); return; }
+        const ULevelStreaming* Sala = FLevelUtils::FindStreamingLevel(GetOwner()->GetLevel());
+        IdAqui = Sala ? IdNaSala(Id, Sala->LevelTransform) : Id;
+    }
+    else if (!IdAqui.IsValid())
+    {
         bNasceuNoJogo = true;
-        Id = Partida->IdDeQuemNasceu(*GetOwner());
+        IdAqui = Partida->IdDeQuemNasceu(*GetOwner());
     }
     if (!Partida->Entrar(*this)) { UE_LOG(LogTemp, Error, TEXT("%s tem o identificador de outro ator, e não será salvo."), *GetOwner()->GetName()); }
 }

@@ -11,7 +11,7 @@ Copie `demo/unreal/` para `Source/<SeuJogo>/`, sem `SalaOnline`, que só entra c
 | tiro ([tiro.md](tiro.md)) | `ArmaEmRede` | `PersonagemDaPartida` |
 | porta e itens ([porta-e-bolsa.md](porta-e-bolsa.md)) | `MaosEmRede`, `ObjetoDeUso.h`, `PortaNoTempo.h`, `PortaEmRede`, `ItemEmRede` | `PersonagemDaPartida` e `ServerLargar`, na bolsa |
 | bolsa | `BolsaEmRede`, `ListaDaBolsa.cpp`, `ItemEmRede` | `JogadorDaPartida` |
-| renascer | `ModoDaPartida` | o fim de `AoLevarDano`, em `VidaEmRede.cpp` |
+| renascer | `ModoDaPartida` | o fim de `AoLevarDano`, em `VidaEmRede.cpp`, e `FellOutOfWorld`, em `PersonagemDaPartida` |
 
 Um teste (`*Testes.cpp`) sai junto com a parte dele.
 
@@ -156,6 +156,7 @@ Dano entra por `UGameplayStatics::ApplyDamage` ou `ApplyPointDamage`, chamados *
 #include "PersonagemDaPartida.generated.h"
 
 class UArmaEmRede;
+class UDamageType;
 class UMaosEmRede;
 class UVidaEmRede;
 
@@ -166,6 +167,7 @@ class APersonagemDaPartida : public ACharacter
     GENERATED_BODY()
 public:
     APersonagemDaPartida();
+    virtual void FellOutOfWorld(const UDamageType& Tipo) override;
 
 protected:
     virtual void BeginPlay() override;
@@ -185,8 +187,10 @@ private:
 #include "ArmaEmRede.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "MaosEmRede.h"
+#include "ModoDaPartida.h"
 #include "VidaEmRede.h"
 
 APersonagemDaPartida::APersonagemDaPartida()
@@ -206,6 +210,14 @@ void APersonagemDaPartida::BeginPlay()
 void APersonagemDaPartida::AoMudarVida(float Agora, float Antes)
 {
     if (FRegraDeVida::MorreuAgora(Antes, Agora)) { Cair(); }
+}
+
+// Abaixo do Kill Z, a engine destrói o corpo sem passar por dano. Sem isto, ninguém conta a morte nem pede outro corpo.
+void APersonagemDaPartida::FellOutOfWorld(const UDamageType& Tipo)
+{
+    AModoDaPartida* Modo = GetWorld()->GetAuthGameMode<AModoDaPartida>(); // nulo no cliente
+    if (Modo && !UVidaEmRede::Morto(this)) { Modo->Morreu(GetController(), nullptr); }
+    Super::FellOutOfWorld(Tipo);
 }
 
 // Roda em cada máquina, com a física de cada uma: os corpos caem parecidos, e não iguais.
@@ -284,7 +296,7 @@ void AModoDaPartida::Morreu(AController* Morto, AController* Quem)
     if (APawn* Corpo = Morto->GetPawn()) { Corpo->SetLifeSpan(8.f); } // o corpo fica no chão um pouco, e some em todas as máquinas
     if (!Morto->IsPlayerController()) { return; }
     FTimerHandle Volta; // o ponteiro fraco é de propósito: a pessoa pode sair do jogo antes de renascer
-    GetWorldTimerManager().SetTimer(Volta, FTimerDelegate::CreateUObject(this, &AModoDaPartida::Renascer, TWeakObjectPtr<AController>(Morto)), EsperaParaRenascer);
+    GetWorldTimerManager().SetTimer(Volta, FTimerDelegate::CreateUObject(this, &AModoDaPartida::Renascer, TWeakObjectPtr<AController>(Morto)), FMath::Max(0.01f, EsperaParaRenascer)); // com tempo zero, SetTimer não agenda nada
 }
 
 void AModoDaPartida::Renascer(TWeakObjectPtr<AController> Quem)
@@ -339,6 +351,8 @@ protected:
 #include "BolsaEmRede.h"
 #include "Net/UnrealNetwork.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogJogadorDaPartida, Log, All);
+
 AJogadorDaPartida::AJogadorDaPartida() { Bolsa = CreateDefaultSubobject<UBolsaEmRede>(TEXT("Bolsa")); }
 
 void AJogadorDaPartida::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -361,6 +375,7 @@ void AJogadorDaPartida::CopyProperties(APlayerState* Novo)
         Depois->Mortes = Mortes;
         Depois->Bolsa->CopiarDe(*Bolsa);
     }
+    else { UE_LOG(LogJogadorDaPartida, Warning, TEXT("a fase nova usa outro Player State: placar e bolsa de %s se perderam"), *GetPlayerName()); }
 }
 ```
 
@@ -414,7 +429,7 @@ inline double RelogioDoServidor(const UWorld* Mundo)
 
 ## No editor
 
-1. Crie um Blueprint filho de `PersonagemDaPartida`, com a malha, um *Physics Asset* e a câmera. Nele, ligue as teclas: atacar chama `Arma → Atirar` a cada quadro (`Triggered`), e usar chama `Maos → Usar` (`Started`). A entrada está em `unreal-character-input`.
+1. Crie um Blueprint filho de `PersonagemDaPartida`, com a malha, um *Physics Asset* e a câmera. Nele, ligue as teclas: atacar chama `Arma → Atirar` a cada quadro (`Triggered`); recarregar chama `Arma → Recarregar`, e usar, `Maos → Usar` (`Started`). A entrada está em `unreal-character-input`.
 2. Crie um filho de `JogadorDaPartida` e, no componente `Bolsa`, escolha em `NoChao` o Blueprint do item.
 3. Crie um filho de `ModoDaPartida`, troque *Default Pawn Class* e *Player State Class* pelos dois, preencha `ProximaFase`, e escolha esse modo nos *World Settings* da fase.
 4. A barra de vida, no Widget, liga em `AoMudar` e lê `Quanta` ao abrir. Quem renasce tem outro corpo e outro componente: ligue de novo em `OnPossessedPawnChanged`, do controle. O placar lê `PlayerArray`, do *Game State*.
@@ -426,6 +441,7 @@ Blueprint é o lugar certo para o que é aparência: som, clarão, barra, malha.
 - *Play* com 3 jogadores e *Play As Client*. `showdebug net` mostra o papel do ator olhado.
 - Com o jogo rodando, escolha o personagem no *Outliner* e veja *Role* e *Remote Role* nos detalhes. O menu ao lado do *Play* troca de janela.
 - Mate um jogador com `ApplyDamage` de 100, chamado no Blueprint da fase com *Switch Has Authority*. As três janelas mostram a queda.
+- Pule para fora do mapa, abaixo do *Kill Z* dos *World Settings*: a morte conta, e você volta em 3 s.
 - Feche a janela de um jogador morto antes de ele renascer. O log do servidor não tem erro.
 
 ## Só na Unreal
@@ -435,4 +451,4 @@ Blueprint é o lugar certo para o que é aparência: som, clarão, barra, malha.
 - **`Destroy()` no cliente** em ator replicado não apaga nada no servidor. Quem apaga é ele.
 - **`HasAuthority()` no construtor** é verdadeiro em toda máquina: o papel só chega depois. Use `BeginPlay`.
 - **Ragdoll não é replicado.** Cada máquina simula o seu, e os corpos param em lugares diferentes. Se o corpo é saqueável, replique uma caixa, e não o corpo.
-- **Quem cai e volta perde o placar** com `AGameModeBase`. O `AGameMode` guarda o Player State de quem saiu e o devolve: escreva também `OverrideWith`, que copia de volta. Troque os dois juntos: `AGameMode` com `AGameState`.
+- **Quem cai e volta perde o placar** com `AGameModeBase`. O `AGameMode` guarda uma cópia, feita por `CopyProperties`, e a devolve inteira. Não copie placar nem bolsa em `OverrideWith`: ele roda na cópia guardada, e o parâmetro é o Player State recém-criado, zerado, embora a referência o chame de antigo (conhecimento; confira em `FindInactivePlayer`, no `GameMode.cpp`). Troque os dois juntos: `AGameMode` com `AGameState`.

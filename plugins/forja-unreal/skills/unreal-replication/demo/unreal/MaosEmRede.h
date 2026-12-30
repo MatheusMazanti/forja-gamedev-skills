@@ -24,6 +24,6 @@ private:
     UFUNCTION(Server, Reliable) void ServerUsar(AObjetoDeUso* Objeto);
 
     FCadencia Ritmo{0.2, 0.}; // um botão martelado não enche a fila de RPC confiável
-    FCadencia RitmoNoServidor{0.2, 0.15};
+    FCadencia RitmoNoServidor{0.2, 0.6};
 };
 // fim: maos

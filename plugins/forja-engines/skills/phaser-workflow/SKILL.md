@@ -19,7 +19,7 @@ O Phaser 4 saiu em abril de 2026, e quase todo exemplo da internet é do 3. A ma
 
 ## Peça assim
 
-> Crie **[um jogo de plataforma]** em Phaser **[4.3.0]** a partir de `assets/modelo` desta skill. As regras ficam em `src/sim`, sem importar o Phaser, em passo fixo de 60 Hz. Cenas: carregar, jogo, HUD e pausa. Tela base de **[320×180]**, em escala inteira, com teclado, controle e toque com **[2]** dedos. Todo ouvinte fora de `this.input` e `this.load` passa por `ligar()`. Antes de usar um método, leia a skill do assunto em `node_modules/phaser/skills`. Prove com `npm run teste` e me mostre a captura.
+> Crie **[um jogo de plataforma]** em Phaser **[4.3.0]** a partir de `assets/modelo` desta skill. As regras ficam em `src/sim`, sem importar o Phaser, em passo fixo de 60 Hz. Cenas: carregar, jogo, HUD e pausa. Tela base de **[320×180]**, em escala inteira, com teclado, controle e toque com **[2]** dedos. Todo ouvinte fora de `this.input`, de `this.load` e dos objetos da cena passa por `ligar()`. Antes de usar um método, leia a skill do assunto em `node_modules/phaser/skills`. Prove com `npm run teste` e me mostre a captura.
 
 ## Como fazer
 
@@ -69,7 +69,7 @@ As três funções estão em `src/ponte.mjs` do modelo e servem para o Phaser 3 
 
 ```js assets/modelo/src/ponte.mjs#ligar
 /** Ouvinte que morre com a cena. Use em todo emissor que vive mais do que ela:
- *  registry.events, scale, game.events, sound, outra cena e o próprio this.events. */
+ *  registry.events, scale, game.events, sound, outra cena, o seu EventBus e o próprio this.events. */
 export function ligar(cena, emissor, evento, funcao) {
   emissor.on(evento, funcao, cena);
   cena.events.once('shutdown', () => emissor.off(evento, funcao, cena));
@@ -122,11 +122,11 @@ Medido no 4.3.0. No 3.90.0, os defeitos são os mesmos.
 
 | O que se vê | Causa | Conserto |
 |---|---|---|
-| Uma moeda conta 11 vezes depois de 10 mortes | ouvinte em `registry.events`, `scale`, `game.events`, `this.events` ou em outra cena | `ligar()` |
+| Uma moeda conta 11 vezes depois de 10 mortes | ouvinte em `registry.events`, `scale`, `game.events`, `this.events`, em outra cena ou no EventBus do projeto | `ligar()` |
 | HUD em cima do menu | `start` não para as cenas abertas com `launch` | `stop` no `shutdown` |
 | HUD recomeça do zero | `launch` em cena aberta a reinicia | teste `this.scene.isActive('Hud')` antes |
 | Quadrado preto de risco verde | o arquivo não chegou. Com o Vite no padrão, o que falta volta como `index.html` com 200: `loaderror` não dispara, e o `complete` diz 0 falhas | `faltantes()`, e `appType: 'mpa'` no `vite.config.js`, que devolve 404 |
-| Pulo que não sai | `JustDown` perde o toque que cabe entre dois quadros: de 20 toques de 30 ms a 20 FPS, leu 11 | `tecla.on('down')`, e gaste o aperto no passo: 20 de 20 |
+| Pulo que não sai | `JustDown` perde o toque que cabe entre dois quadros: de 20 toques de 30 ms a 20 FPS, leu 11 ou 12 | `tecla.on('down')`, e gaste o aperto no passo: 20 de 20 |
 | O botão não responde com o outro polegar na tela | o padrão aceita um dedo | `input: { activePointers: 3 }` |
 | Vários sons juntos no primeiro toque | antes dele, `play` devolve `true` e fica na fila | `if (!this.sound.locked)` nos efeitos; a música pode ficar na fila |
 | Personagem atravessa o chão em queda longa | o Arcade perde o bloco acima de `tileBias` × 60 px/s, ou 960 no padrão. A 1.200 px/s, 10 de 40 quedas passaram | `setMaxVelocity()`, ou `tileBias` maior que o passo da queda |
@@ -136,32 +136,33 @@ Medido no 4.3.0. No 3.90.0, os defeitos são os mesmos.
 
 ## Provar
 
-O teste do modelo prende o relógio do navegador com `page.clock.install()`, antes do `goto`, e avança com `page.clock.runFor(1000)`. Um segundo de jogo passa em menos de 0,1 s e dá quase o mesmo resultado em qualquer máquina. Três cuidados que ele já toma:
+O teste do modelo prende o relógio do navegador com `page.clock.install()`, antes do `goto`, e avança com `page.clock.runFor(1000)`. Um segundo de jogo passa em décimos de segundo e dá quase o mesmo resultado em qualquer máquina. Quatro cuidados que ele já toma:
 
 - **Não avance chamando `game.step()`.** Os tweens leem `Date.now()`: em 60 passos seguidos, a física andou 1 s, e o tween, cerca de 0,1 s.
 - **`page.evaluate` conta como gesto da pessoa.** Jogo criado por ali nasce com o som solto, e o defeito do celular não aparece. Abra pelo `goto`, com `--autoplay-policy=document-user-activation-required`.
+- **`page.evaluate` não pode devolver objeto do Phaser.** `() => cena.scene.restart()` devolve a cena, e o Playwright copia o jogo inteiro: 5 a 8 s por chamada, sem erro nenhum. Ponha chaves: `() => { cena.scene.restart(); }`.
 - **Confira o renderer:** `game.renderer.type` vale 2 no WebGL. No Canvas, o teste passaria sem filtro nenhum na tela.
 
 O build leva o Phaser inteiro: 1,55 MB, ou 407 kB em gzip, com o jogo vazio. O aviso do Vite sobre isso é esperado.
 
 ## O que foi executado aqui
 
-Em 30/12/2026, à mão, no Chromium: o modelo no Phaser 4.3.0 e no 3.90.0, com Vite 8.4.6 e Playwright 1.66, e cada medida desta página. O autoteste do repositório cobre o conferidor, `ponte.mjs` e as regras da partida, sem o Phaser. Não testamos em celular de verdade, em Safari nem em Firefox. O que esta página diz do iPhone e da tela cheia no toque vem da [skill de escala do pacote](https://github.com/phaserjs/phaser/blob/v4.3.0/skills/scale-and-responsive/SKILL.md), lida em 30/12/2026.
+O teste do repositório monta o modelo no Phaser 4.3.0, joga no Chromium, desfaz nove cuidados para ver se ele reprova, e mede `tileBias`, `killAndHide`, o corte do `delta`, o arquivo trocado por página e o que falha calado na migração. O resto foi medido à mão em 30/12/2026, também no 3.90.0, com Vite 8.4.6 e Playwright 1.66. Não testamos em celular de verdade, em Safari nem em Firefox. O que esta página diz do iPhone e da tela cheia no toque vem da [skill de escala do pacote](https://github.com/phaserjs/phaser/blob/v4.3.0/skills/scale-and-responsive/SKILL.md), lida em 30/12/2026.
 
 ## Verifique
 
 - `npm run teste` termina com `tudo certo`. Apague a linha do `once('shutdown')` em `ligar()`: ele reprova e diz quais emissores cresceram.
-- `node scripts/conferir_phaser.mjs .` sai sem ERRO.
-- Renomeie uma imagem em `public/`: a tela diz o nome do arquivo, no `npm run dev` e no build.
+- `node scripts/conferir_phaser.mjs pasta/do/projeto` sai sem ERRO.
+- Renomeie uma imagem em `public/`: a tela diz o tipo e a chave do que faltou, no `npm run dev` e no build.
 - Com dois dedos em um celular de verdade: um anda enquanto o outro pula, e o som sai.
 - `npx vite build`, e abra a pasta `dist` dentro de outra pasta: nenhum 404. Os detalhes estão em `web-publish`.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs phaser-workflow`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs phaser-workflow` e `node --test bancada/testes/phaser.test.mjs`.
 
 ## Armadilhas
 
 - **`this.scene.start('X')` não age na hora.** Vale no próximo passo, e o resto da função ainda roda. Ponha um `return` depois.
-- **`this.make.tilemap` com dois donos.** O modelo desenha com o Phaser e colide com a regra própria, a partir do mesmo JSON. Se usar o Arcade, não use as duas colisões.
+- **Duas colisões no mesmo mapa.** O modelo desenha com o Phaser e colide com a regra própria, a partir do mesmo JSON. Se passar para o Arcade, tire a colisão de `src/sim`.
 - **Texto do Phaser em jogo de 320×180** sai com poucos pixels por letra. Use fonte bitmap, ou HTML por cima do canvas (`game-ui`).
 - **Código de hot reload.** Não escreva: a cada mudança, o Vite recarrega a página inteira, e o jogo nasce limpo.
 

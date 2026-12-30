@@ -12,16 +12,18 @@ namespace
     struct FFase { double Some = 1.e9, Volta = 2.e9, Degrau = 0.; }; // o chão some em X = Some e volta em X = Volta, com esta altura
     struct FCorpo { double X = 0., Z = 0., Vz = 0., Topo = 0.; bool bNoChao = true; FEstadoDoPulo Pulo; int32 Pulos = 0; };
 
-    void Andar(FCorpo& C, const FPuloSimulado& Conta, const FPedidoDePulo& Pedido, const FFase& Fase, float Dt)
+    void Andar(FCorpo& C, const FPuloSimulado& Conta, const FDashSimulado& Dash, const FPedidoDePulo& Pedido, const FFase& Fase, float Dt)
     {
-        if (Conta.Passo(C.Pulo, Pedido, C.bNoChao, true, Dt, C.Vz)) { C.bNoChao = false; C.Pulos++; }
-        C.X += 500. * Dt;
+        const float DoDash = Dash.Passo(C.Pulo, Pedido.bDash, Dt);
+        if (C.Pulo.bNoDash) { C.Vz = 0.; }
+        if (Conta.Passo(C.Pulo, Pedido, C.bNoChao, !C.Pulo.bNoDash, Dt, C.Vz)) { C.bNoChao = false; C.Pulos++; }
+        C.X += (C.Pulo.bNoDash ? DoDash : Pedido.bCorrendo ? 800. : 500.) * Dt;
         const bool bTem = C.X < Fase.Some || C.X >= Fase.Volta;
         const double Piso = C.X >= Fase.Volta ? Fase.Degrau : 0.;
         if (C.bNoChao && bTem) { return; }
         C.bNoChao = false;
         const double Antes = C.Vz;
-        C.Vz -= Conta.GravidadeDe(C.Vz) * Dt;
+        C.Vz -= C.Pulo.bNoDash ? 0. : Conta.GravidadeDe(C.Vz) * Dt;
         C.Z += (Antes + C.Vz) * 0.5 * Dt;
         C.Topo = FMath::Max(C.Topo, C.Z);
         if (bTem && C.Vz <= 0. && C.Z <= Piso) { C.Z = Piso; C.Vz = 0.; C.bNoChao = true; }
@@ -35,12 +37,13 @@ namespace
     struct FPartida
     {
         FPuloSimulado NoCliente, NoServidor;
+        FDashSimulado DashNoCliente, DashNoServidor;
         FFase Fase;
         float Hz = 60.f;
         double Atraso = 0.05;      // s, em cada sentido
         float Perda = 0.f;         // fração dos pacotes
         double Empurrao = -1.;     // s em que o servidor levanta o corpo sem o cliente saber
-        TArray<FToque> Toques;
+        TArray<FToque> Toques, Dashes, Corridas;
 
         FCorpo Cliente, Servidor;
         int32 Correcoes = 0;
@@ -51,7 +54,7 @@ namespace
             FRandomStream Sorte(Semente);
             FRepeticaoDoPulo Repeticao;
             TArray<FGuardado> Guardados; TArray<FPacote> Ida; TArray<FResposta> Volta;
-            double Recebido = 0.; uint8 Confirmado = 0; bool bAntes = false, bEmpurrou = false;
+            double Recebido = 0.; uint8 Confirmado = 0; bool bAntes = false, bAntesDash = false, bEmpurrou = false;
             const float Dt = 1.f / Hz;
             const int32 Total = FMath::RoundToInt(Duracao * Hz);
             for (int32 i = 1; i <= Total; i++)
@@ -69,14 +72,16 @@ namespace
                     for (FGuardado& G : Guardados)
                     {
                         Repeticao.Preparar(Cliente.Pulo, G.Antes);
-                        Andar(Cliente, NoCliente, FPedidoDePulo::De(G.Bits), Fase, G.Dt);
+                        Andar(Cliente, NoCliente, DashNoCliente, FPedidoDePulo::De(G.Bits), Fase, G.Dt);
                         G.X = Cliente.X; G.Z = Cliente.Z;
                     }
                     Cliente.Pulos = Pulos; // o som e a poeira do pulo não tocam de novo na repetição
                 }
-                FPedidoDePulo Pedido; for (const FToque& T : Toques) { Pedido.bSegurando = Pedido.bSegurando || (Agora >= T.De && Agora < T.Ate); } Pedido.bApertou = Pedido.bSegurando && !bAntes; bAntes = Pedido.bSegurando;
+                auto Em = [Agora](const TArray<FToque>& Lista) { for (const FToque& T : Lista) { if (Agora >= T.De && Agora < T.Ate) { return true; } } return false; };
+                FPedidoDePulo Pedido; Pedido.bSegurando = Em(Toques); Pedido.bApertou = Pedido.bSegurando && !bAntes; bAntes = Pedido.bSegurando;
+                Pedido.bCorrendo = Em(Corridas); Pedido.bDash = Em(Dashes) && !bAntesDash; bAntesDash = Em(Dashes);
                 FGuardado G; G.Quando = Agora; G.Dt = Dt; G.Bits = Pedido.Bits(); G.Antes = Cliente.Pulo;
-                Andar(Cliente, NoCliente, Pedido, Fase, Dt);
+                Andar(Cliente, NoCliente, DashNoCliente, Pedido, Fase, Dt);
                 G.X = Cliente.X; G.Z = Cliente.Z;
                 FPacote P; P.Chega = Agora + Atraso;
                 for (const FGuardado& Velho : Guardados) { if (Velho.Bits != Confirmado) { P.Passos.Add(Velho); break; } } // o mais velho que importa vai de novo
@@ -91,7 +96,7 @@ namespace
                     {
                         if (Passo.Quando <= Recebido + 1.e-9) { continue; }
                         if (Empurrao > 0. && Passo.Quando >= Empurrao && !bEmpurrou) { bEmpurrou = true; Servidor.Z += 30.; }
-                        Andar(Servidor, NoServidor, FPedidoDePulo::De(Passo.Bits), Fase, static_cast<float>(Passo.Quando - Recebido));
+                        Andar(Servidor, NoServidor, DashNoServidor, FPedidoDePulo::De(Passo.Bits), Fase, static_cast<float>(Passo.Quando - Recebido));
                         Recebido = Passo.Quando;
                         const double Erro = FMath::Sqrt(FMath::Square(Servidor.X - Passo.X) + FMath::Square(Servidor.Z - Passo.Z));
                         FResposta R; R.Chega = Agora + Atraso; R.Quando = Recebido; R.bCorrige = Erro > Tolerancia; R.Certo = Servidor;
@@ -114,6 +119,11 @@ bool FPuloConcordaTeste::RunTest(const FString& Parameters)
         TestEqual(TEXT("na borda, o servidor pulou uma vez"), Borda.Servidor.Pulos, 1);
         TestEqual(TEXT("na borda, o servidor corrigiu o cliente"), Borda.Correcoes, 0);
 
+        FPartida Tarde; Tarde.Hz = Hz; Tarde.Fase = Borda.Fase; Tarde.Toques = {{0.64, 0.96}}; // 0,14 s depois da borda
+        Tarde.Jogar(0.75);
+        TestEqual(TEXT("pulou 0,14 s depois da borda"), Tarde.Servidor.Pulos, 0);
+        TestEqual(TEXT("ao recusar o pulo tarde, o servidor corrigiu o cliente"), Tarde.Correcoes, 0);
+
         FPartida Cedo; Cedo.Hz = Hz; Cedo.Toques = {{0.2, 0.5}, {0.76, 1.2}}; // o segundo aperto, 0,08 s antes de pousar
         Cedo.Jogar(2.);
         TestEqual(TEXT("o aperto antes de pousar valeu no servidor"), Cedo.Servidor.Pulos, 2);
@@ -129,6 +139,38 @@ bool FPuloConcordaTeste::RunTest(const FString& Parameters)
         TestEqual(TEXT("soltar cedo fez o servidor corrigir"), Curto.Correcoes, 0);
         TestTrue(TEXT("soltar cedo não cortou o pulo no servidor"), Curto.Servidor.Topo > 90. && Curto.Servidor.Topo < 150.);
     }
+    return !HasAnyErrors();
+}
+
+// 500 cm em 0,18 s, no chão e no ar, em qualquer taxa de quadros. O segundo pedido, 0,3 s depois, ainda está na espera.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDashTeste, "Forja.PuloEmRede.Dash", SinaisDaRede)
+bool FDashTeste::RunTest(const FString& Parameters)
+{
+    for (const float Hz : {30.f, 60.f, 144.f})
+    {
+        for (const bool bNoAr : {false, true})
+        {
+            FPartida P; P.Hz = Hz; P.Dashes = {{0.41, 0.46}, {0.71, 0.76}}; if (bNoAr) { P.Toques = {{0.21, 0.6}}; }
+            P.Jogar(2.);
+            TestNearlyEqual(TEXT("cm do dash"), P.Cliente.X - 500. * (2. - FMath::CeilToInt(0.18f * Hz) / Hz), 500., 1.); // tirando o que andou fora dele
+            TestEqual(TEXT("no dash, o servidor corrigiu o cliente"), P.Correcoes, 0);
+        }
+        FPartida Corre; Corre.Hz = Hz; Corre.Corridas = {{0.5, 1.5}};
+        Corre.Jogar(2.);
+        TestNearlyEqual(TEXT("cm correndo por 1 s"), Corre.Cliente.X, 1300., 11.);
+        TestEqual(TEXT("na corrida, o servidor corrigiu o cliente"), Corre.Correcoes, 0);
+    }
+    return !HasAnyErrors();
+}
+
+// LaunchCharacter de 2000 cm/s com os números de fábrica: atrito 8, vezes 2 ao frear, mais 2048 cm/s². No ar, nada disso vale.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEmpurraoTeste, "Forja.PuloEmRede.Empurrao", SinaisDaRede)
+bool FEmpurraoTeste::RunTest(const FString& Parameters)
+{
+    double V = 2000., NoChao = 0.; const double Dt = 0.0001;
+    while (V > 0.) { NoChao += V * Dt; V -= (V * 8. * 2. + 2048.) * Dt; }
+    TestNearlyEqual(TEXT("cm do empurrão no chão"), NoChao, 102., 2.);
+    TestNearlyEqual(TEXT("cm do empurrão no ar, em um pulo de 0,64 s"), 2000. * (FPuloSimulado().AteTopo + FPuloSimulado().Queda), 1280., 1.);
     return !HasAnyErrors();
 }
 
@@ -148,6 +190,10 @@ bool FPuloSoNoClienteTeste::RunTest(const FString& Parameters)
     FPartida Curto; Curto.NoServidor.AlturaMinima = 220.f; Curto.Toques = {{0.2, 0.25}};
     Curto.Jogar(2.);
     TestNearlyEqual(TEXT("cm do puxão sem o corte no servidor"), Curto.MaiorErro, 36., 3.);
+
+    FPartida Dash; Dash.DashNoServidor.Distancia = 90.f; Dash.Dashes = {{0.41, 0.46}}; // o servidor segue andando
+    Dash.Jogar(2.);
+    TestNearlyEqual(TEXT("cm do puxão sem o dash no servidor"), Dash.MaiorErro, 228., 3.);
     return !HasAnyErrors();
 }
 
@@ -167,6 +213,10 @@ bool FRepeticaoTeste::RunTest(const FString& Parameters)
             Cedo.Jogar(3.);
             TestTrue(TEXT("ao refazer os passos, o aperto guardado se perdeu"), Cedo.MaiorErro < 30.1);
             TestEqual(TEXT("o servidor pulou duas vezes"), Cedo.Servidor.Pulos, 2);
+
+            FPartida Dash; Dash.Atraso = Atraso; Dash.Empurrao = 0.3 + 0.02 * i; Dash.Dashes = {{0.41, 0.46}};
+            Dash.Jogar(3.);
+            TestTrue(TEXT("ao refazer os passos, o dash se perdeu"), Dash.MaiorErro < 30.1);
         }
     }
     return !HasAnyErrors();

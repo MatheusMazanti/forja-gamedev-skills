@@ -2,11 +2,11 @@
 #pragma once
 #include "CoreMinimal.h"
 
-/** Um pedido a cada Intervalo. A Folga perdoa o que a rede juntou em um pacote só, sem deixar ninguém guardar tiro para depois. */
+/** Um pedido a cada Intervalo. A Folga perdoa o que a rede segurou e entregou junto. É também o que alguém consegue guardar parado: Folga / Intervalo tiros, e nunca mais. */
 struct FCadencia
 {
     double Intervalo; // s
-    double Folga;     // s: um quadro a 30 por segundo na máquina de quem joga; mais no servidor
+    double Folga;     // s: um quadro a 30 por segundo na máquina de quem joga; no servidor, o tempo de reenviar o que se perdeu
 
     explicit FCadencia(double InIntervalo = 0.1, double InFolga = 0.034) : Intervalo(InIntervalo), Folga(InFolga) {}
 
@@ -37,7 +37,7 @@ enum class ERecusaDeTiro : uint8 { Nenhuma, Direcao, Origem, Angulo, Cadencia };
 
 struct FRegrasDoTiro
 {
-    FCadencia Cadencia{0.1, 0.15};
+    FCadencia Cadencia{0.1, 0.6};
     FDistanciaPermitida Distancia;
     double Desvio = 60.;    // graus entre o tiro e a mira que o servidor conhece
     double Alcance = 10000.; // cm

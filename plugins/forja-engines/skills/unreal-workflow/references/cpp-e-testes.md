@@ -107,7 +107,9 @@ bool FContaDaVidaTeste::RunTest(const FString& Parameters)
     TestFalse(TEXT("a poção ressuscitou o morto"), V.EstaViva());
 
     V.Encher(100.f);
-    V.Ferir(10.f); V.Ferir(-50.f); V.Curar(500.f);
+    V.Ferir(10.f); V.Ferir(-50.f);
+    TestEqual(TEXT("dano negativo não cura"), V.Atual, 90.f);
+    V.Curar(500.f);
     TestEqual(TEXT("a cura não passa do máximo"), V.Atual, 100.f);
     return !HasAnyErrors();
 }

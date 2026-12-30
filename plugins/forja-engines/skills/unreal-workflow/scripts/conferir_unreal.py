@@ -6,13 +6,14 @@ Uso:
   python3 conferir_unreal.py testes <pasta ou arquivo> [--minimo N]   o index.json de -ReportExportPath, ou o log da execução
   python3 conferir_unreal.py --teste
 
-"projeto" olha só o que é texto: .uproject, *.Build.cs, .h e .cpp de Source/ e Plugins/. Não substitui a compilação.
+"projeto" olha só o que é texto: .uproject, *.Target.cs, *.Build.cs, .h e .cpp de Source/ e Plugins/. Não substitui a compilação.
 "testes" reprova também quando nenhum teste rodou: "0 testes" não é sucesso.
-Linha que começa com "confira:" é suspeita, e não reprova: módulo que pode vir por outro, e arquivo binário fora do Git LFS.
+Linha que começa com "confira:" é suspeita, e não reprova: módulo que pode vir por outro ou com letra trocada, e arquivo binário fora do Git LFS.
 Sai com 0 se está tudo certo, 1 se achou problema, e 2 se não há o que ler.
 """
 import argparse
 import contextlib
+import difflib
 import io
 import json
 import re
@@ -41,7 +42,8 @@ MODULOS = {
 SO_DO_EDITOR = {"UnrealEd", "AssetTools", "LevelEditor", "Blutility", "EditorSubsystem", "EditorScriptingUtilities", "PropertyEditor", "ToolMenus", "EditorStyle"}
 REFLEXAO = re.compile(r"^[ \t]*(UCLASS|USTRUCT|UINTERFACE)\s*\(", re.M)
 TIPO = re.compile(r"^[ \t]*(UCLASS|USTRUCT|UINTERFACE)\s*\((?:[^()]|\([^()]*\))*\)\s*(?:class|struct)\s+(?:\w+_API\s+)?(\w+)[^{;]*\{", re.M)
-PONTEIRO = re.compile(r"^\s*(?:const\s+)?(?:TObjectPtr\s*<|[UA][A-Z]\w+\s*\*)[^()]*;")
+# Uma variável que aponta para UObject: TObjectPtr<UX>, "class UX* Nome", "UX *Nome" e lista de qualquer um dos dois.
+PONTEIRO = re.compile(r"(?:(?:const|mutable|class)\s+)*(?:TObjectPtr\s*<|[UA][A-Z]\w*\s*(?:const\s*)?\*|T(?:Array|Map|Set)\s*<[^()]*(?:\bTObjectPtr\s*<|\b[UA][A-Z]\w*\s*(?:const\s*)?\*))[^()]*")
 
 
 def ler(arquivo):
@@ -61,6 +63,35 @@ def fecha(texto, abre):
         if not fundo:
             return i
     return len(texto)
+
+
+def ler_json(arquivo, nome, problemas):
+    """O conteúdo, ou {} e um problema com a linha do erro."""
+    try:
+        return json.loads(ler(arquivo))
+    except json.JSONDecodeError as e:
+        problemas.append(f"{nome}:{e.lineno}: não é um JSON válido ({e.msg}). Procure vírgula sobrando ou faltando ali ou na linha de cima")
+        return {}
+
+
+def quase(nome, certos):
+    """O nome certo de quem trocou uma letra, ou None."""
+    baixos = {c.lower(): c for c in certos}
+    perto = difflib.get_close_matches(nome.lower(), [b for b in baixos if abs(len(b) - len(nome)) < 2], 1, 0.88)
+    return baixos[perto[0]] if perto and nome not in certos else None
+
+
+def membros(corpo):
+    """[(índice, texto)] de cada declaração da classe. Texto entre aspas, #if e tudo que está entre chaves viram espaço."""
+    vazio = lambda m: re.sub(r"[^\n]", " ", m[0])
+    corpo = re.sub(r"^[ \t]*#[^\n]*", vazio, re.sub(r'"(?:\\.|[^"\\\n])*"', vazio, corpo), flags=re.M)
+    raso, fundo = [], 0
+    for c in corpo:
+        fundo -= c == "}"
+        raso.append(c if not fundo or c == "\n" else " ")
+        fundo += c == "{"
+    raso = re.sub(r"\bGENERATED_(?:\w+_)?BODY\s*\([^)]*\)|\b(?:public|protected|private)\s*:", vazio, "".join(raso))
+    return [(m.start(), m[0]) for m in re.finditer(r"[^\s;{}][^;{}]*", raso)]
 
 
 def dependencias(build):
@@ -92,32 +123,40 @@ def conferir_cabecalho(nome, arquivo):
         if not re.search(r"\bGENERATED_(?:\w+_)?BODY\s*\(", dentro):
             problemas.append(f"{nome}:{linha(m.start())}: {m[2]} não tem GENERATED_BODY()")
         if m[1] == "UCLASS":
-            fundo, linhas = 0, dentro.split("\n")
-            for n, x in enumerate(linhas):
-                if not fundo and PONTEIRO.match(x) and "UPROPERTY" not in x and not re.search(r"\bUPROPERTY\s*\(.*\)\s*$", linhas[n - 1] if n else ""):
-                    problemas.append(f"{nome}:{linha(m.end()) + n}: ponteiro para UObject sem UPROPERTY(): a coleta de lixo não o vê, e ele pode apontar para memória já liberada")
-                fundo += x.count("{") - x.count("}")
+            for i, membro in membros(dentro):
+                if PONTEIRO.fullmatch(membro.split("=")[0]):  # quem tem UPROPERTY começa por ela, e função tem parênteses
+                    problemas.append(f"{nome}:{linha(m.end() + i)}: ponteiro para UObject sem UPROPERTY(): a coleta de lixo não o vê, e ele pode apontar para memória já liberada")
     return problemas, [(m[1], m[2], f"{nome}:{linha(m.start())}") for m in TIPO.finditer(texto)]
 
 
 def conferir_projeto(uproject):
     """Devolve (problemas, suspeitas)."""
     raiz, problemas, suspeitas, tipos = uproject.parent, [], [], {}
-    dados = json.loads(ler(uproject))
+    dados = ler_json(uproject, uproject.name, problemas)
+    if problemas:
+        return problemas, suspeitas
     quem = dados.get("EngineAssociation", "")
     print(f"{uproject.name}: " + (f"Unreal {quem}, instalada" if re.fullmatch(r"\d+\.\d+", quem) else f"engine compilada nesta máquina, {quem}" if quem else "sem EngineAssociation: a engine é a pasta de cima"))
     registrados = {m["Name"]: m.get("Type", "Runtime") for m in dados.get("Modules", [])}
     for extra in [*raiz.glob("Plugins/**/*.uplugin")]:
-        registrados |= {m["Name"]: m.get("Type", "Runtime") for m in json.loads(ler(extra)).get("Modules", [])}
+        registrados |= {m["Name"]: m.get("Type", "Runtime") for m in ler_json(extra, extra.relative_to(raiz).as_posix(), problemas).get("Modules", [])}
     builds = {b.name[:-9]: b for pasta in ("Source", "Plugins") for b in sorted((raiz / pasta).rglob("*.Build.cs"))}
     for nome in sorted(set(registrados) - set(builds)):
         if (raiz / "Source").is_dir() and nome in {m["Name"] for m in dados.get("Modules", [])}:
             problemas.append(f"{uproject.name}: o módulo {nome} não tem {nome}.Build.cs em Source/")
+    for alvo in sorted((raiz / "Source").glob("*.Target.cs")):
+        onde = alvo.relative_to(raiz).as_posix()
+        for nome in re.findall(r'"(\w+)"', " ".join(re.findall(r"ExtraModuleNames\s*\.\s*Add(?:Range)?\s*\((.*?)\)\s*;", sem_comentario(ler(alvo)), re.S))):
+            if nome not in builds:
+                certo = quase(nome, builds)
+                (problemas if certo else suspeitas).append(f'{onde}: ExtraModuleNames cita "{nome}", e não há {nome}.Build.cs' + (f'. Seria "{certo}"?' if certo else " neste projeto"))
     for modulo, build in sorted(builds.items()):
         onde, tipo = build.relative_to(raiz).as_posix(), registrados.get(modulo, "Runtime")
         sempre, no_editor = dependencias(ler(build))
         if tipo not in ("Editor", "UncookedOnly", "EditorNoCommandlet", "DeveloperTool", "Program"):
             problemas += [f"{onde}: {d} só existe no editor e o módulo vai no jogo: compila aqui e falha ao empacotar. Use um módulo do tipo Editor, ou if (Target.bBuildEditor)" for d in sorted(sempre & SO_DO_EDITOR)]
+        conhecidos = {*MODULOS, *SO_DO_EDITOR, *builds, "Core", "CoreUObject", "Engine"}
+        suspeitas += [f'{onde} cita "{d}", e o módulo se chama "{certo}"' for d in sorted(sempre | no_editor) if (certo := quase(d, conhecidos))]
         faltam, nomes = {}, {}
         for arquivo in sorted(x for x in build.parent.rglob("*") if x.suffix in (".h", ".cpp")):
             nome = arquivo.relative_to(raiz).as_posix()
@@ -152,9 +191,13 @@ def conferir_testes(alvo, minimo):
         return [f"{alvo} não existe: a engine não chegou a rodar os testes. Abra o log"], None
     texto, linhas = ler(alvo), []
     if alvo.suffix == ".json":
+        try:
+            relatorio = json.loads(texto)
+        except json.JSONDecodeError:
+            return [f"{alvo} está vazio ou cortado: a engine parou enquanto escrevia. Leia o log da execução"], None
         baixo = lambda d: {k.lower(): v for k, v in d.items()} if isinstance(d, dict) else {}
         testes = []
-        for t in map(baixo, baixo(json.loads(texto)).get("tests") or []):
+        for t in map(baixo, baixo(relatorio).get("tests") or []):
             erros = [e.get("message", "") for e in (baixo(baixo(x).get("event")) for x in t.get("entries") or []) if str(e.get("type", "")).lower() == "error"]
             testes.append((t.get("fulltestpath", "?"), str(t.get("state", "?")).lower(), erros))
     else:
@@ -219,7 +262,10 @@ def testar():
         raiz = Path(d) / "Ação"
         jogo = raiz / "Source" / "Jogo"
         jogo.mkdir(parents=True)
-        (raiz / "Jogo.uproject").write_text('\ufeff{"FileVersion": 3, "EngineAssociation": "5.9", "Modules": [{"Name": "Jogo", "Type": "Runtime"}]}', encoding="utf-8")
+        PROJETO = '\ufeff{"FileVersion": 3, "EngineAssociation": "5.9", "Modules": [{"Name": "Jogo", "Type": "Runtime"}]}'
+        (raiz / "Jogo.uproject").write_text(PROJETO, encoding="utf-8")
+        alvo = lambda modulo: (raiz / "Source" / "Jogo.Target.cs").write_text(f'public class JogoTarget : TargetRules {{ public JogoTarget(TargetInfo Target) : base(Target) {{\n// ExtraModuleNames.Add("Velho");\nExtraModuleNames.AddRange( new string[] {{ "{modulo}" }} );\n}} }}', encoding="utf-8")
+        alvo("Jogo")
         build = lambda corpo: (jogo / "Jogo.Build.cs").write_text("public class Jogo : ModuleRules { public Jogo(ReadOnlyTargetRules Target) : base(Target) {\n" + corpo + "\n} }", encoding="utf-8")
         CERTO = 'PublicDependencyModuleNames.AddRange(new string[] { "Core", "Engine", "EnhancedInput" });\nif (Target.bBuildEditor) { PrivateDependencyModuleNames.Add("UnrealEd"); }'
         build(CERTO)
@@ -237,7 +283,12 @@ def testar():
             ("não viu a falta do .generated.h", lambda: bau(BAU.replace('#include "Bau.generated.h"\n', "")), 'usa UCLASS e não inclui "Bau.generated.h"'),
             ("não viu a falta de GENERATED_BODY", lambda: bau(BAU.replace("GENERATED_BODY()", "")), "ABau não tem GENERATED_BODY()"),
             ("não viu ponteiro sem UPROPERTY", lambda: bau(BAU.replace("UPROPERTY() ", "")), "Bau.h:9: ponteiro para UObject sem UPROPERTY()"),
+            ("não viu lista de ponteiros sem UPROPERTY", lambda: bau(BAU.replace("\tvoid Abrir", "\tTArray<UTampa*> Lista;\n\tvoid Abrir")), "Bau.h:12: ponteiro para UObject sem UPROPERTY()"),
+            ("não viu ponteiro com class na frente", lambda: bau(BAU.replace("\tvoid Abrir", "private:\n\tclass UTampa* Capa = nullptr;\n\tvoid Abrir")), "Bau.h:13: ponteiro para UObject sem UPROPERTY()"),
+            ("não viu ponteiro com o asterisco no nome", lambda: bau(BAU.replace("\tvoid Abrir() {", "\tvoid Fechar() {}\n\tUTampa *Um, *Dois;\n\tvoid Abrir() {")), "Bau.h:13: ponteiro para UObject sem UPROPERTY()"),
             ("não viu dois tipos com o mesmo nome", lambda: bau(BAU + "USTRUCT()\nstruct FBau\n{\n\tGENERATED_BODY()\n};\n"), "FBau e ABau"),
+            ("não viu nome errado no Target.cs", lambda: alvo("Joggo"), 'Source/Jogo.Target.cs: ExtraModuleNames cita "Joggo", e não há Joggo.Build.cs. Seria "Jogo"?'),
+            ("não disse a linha do .uproject estragado", lambda: (raiz / "Jogo.uproject").write_text(PROJETO.replace("]}", "\n,]}"), encoding="utf-8"), "Jogo.uproject:2: não é um JSON válido"),
             ("não viu o módulo sem Build.cs", lambda: (jogo / "Jogo.Build.cs").rename(jogo / "Outro.Build.cs"), "o módulo Jogo não tem Jogo.Build.cs"),
         ]:
             troca()
@@ -245,12 +296,23 @@ def testar():
             espera(f"{caso}: {texto}", codigo == 1 and esperado in texto)
             build(CERTO)
             bau(BAU)
+            alvo("Jogo")
+            (raiz / "Jogo.uproject").write_text(PROJETO, encoding="utf-8")
             (jogo / "Outro.Build.cs").unlink(missing_ok=True)
+        for caso, membro in {"em duas linhas": 'UPROPERTY(EditAnywhere, BlueprintReadOnly,\n\t\tCategory = "Bau; {velho}")\n\tTObjectPtr<UTampa> Nova;', "com comentário no meio": "UPROPERTY()\n\t// a que abre\n\tTObjectPtr<UTampa> Nova;", "com linha em branco no meio": "UPROPERTY()\n\n\tTArray<TObjectPtr<UTampa>> Novas;",
+                             "função que devolve ponteiro": "UTampa* Achar(UTampa* Perto) const;", "TWeakObjectPtr": "TArray<TWeakObjectPtr<UTampa>> Vistas;"}.items():
+            bau(BAU.replace("\tvoid Abrir", f"\t{membro}\n\tvoid Abrir"))
+            codigo, texto = rodar("projeto", raiz)
+            espera(f"acusou UPROPERTY certa, {caso}: {texto}", codigo == 0)
+        bau(BAU)
         for caso, corpo in [("não viu o módulo que falta", CERTO.replace(', "EnhancedInput"', "")), ("contou o módulo comentado", CERTO.replace(', "EnhancedInput" });', ' });\n// PrivateDependencyModuleNames.Add("EnhancedInput");'))]:
             build(corpo)
             codigo, texto = rodar("projeto", raiz)
             espera(f"{caso}: {texto}", codigo == 0 and "confira: Source/Jogo/Jogo.Build.cs não cita o módulo EnhancedInput (Source/Jogo/Bau.cpp inclui InputAction.h)" in texto)
-        build(CERTO)
+        build(CERTO.replace("EnhancedInput", "EnhacedInput"))
+        codigo, texto = rodar("projeto", raiz)
+        espera(f"não viu nome quase certo no Build.cs: {texto}", codigo == 0 and 'cita "EnhacedInput", e o módulo se chama "EnhancedInput"' in texto)
+        build(CERTO.replace("EnhancedInput", "EnhancedInput\", \"OnlineSubsystemUtils\", \"MeuPlugin"))
         espera("suspeitou de projeto certo", "confira" not in rodar("projeto", raiz)[1])
         (raiz / ".git").mkdir()
         (raiz / "Content").mkdir()
@@ -274,6 +336,10 @@ def testar():
         relatorio()
         espera("relatório sem nenhum teste passou", rodar("testes", raiz)[0] == 1)
         espera("relatório que não existe deveria sair com 2", rodar("testes", jogo)[0] == 2)
+        for corte in ("", '{"tests": ['):
+            (raiz / "index.json").write_text(corte, encoding="utf-8")
+            codigo, texto = rodar("testes", raiz)
+            espera(f"relatório cortado: {texto}", codigo == 2 and "index.json está vazio ou cortado" in texto)
         log = raiz / "jogo.log"
         LOG = "LogAutomationController: Display: Test Completed. Result={Success}. Name={Pulo} Path={Jogo.Pulo}\n**** TEST COMPLETE. EXIT CODE: 0 ****\n"
         log.write_bytes(LOG.encode("utf-16"))

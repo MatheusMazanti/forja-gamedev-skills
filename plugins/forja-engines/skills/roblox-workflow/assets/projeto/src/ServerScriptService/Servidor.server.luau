@@ -14,9 +14,9 @@ local Perfis = require("./Perfis")
 local Recibos = require("./Recibos")
 local Vendas = require("./Vendas")
 
--- ID do Developer Product → o que ele entrega. Troque os números pelos do seu painel.
+-- ID do Developer Product → o que ele entrega.
 local ENTREGAS: { [number]: Recibos.Entrega } = {
-	[123456] = function(dados)
+	[Catalogo.PACOTE_DE_MOEDAS] = function(dados)
 		dados.moedas += 100
 	end,
 }
@@ -79,7 +79,7 @@ ReplicatedStorage.Jogo.Comprar.OnServerInvoke = Pedidos.porta(
 		if not perfil then
 			return false, "dados ainda abrindo"
 		end
-		local certo, texto = Vendas.comprar(perfil.dados, Catalogo, id, quantidade)
+		local certo, texto = Vendas.comprar(perfil.dados, Catalogo.itens, id, quantidade)
 		mostrar(jogador, perfil.dados)
 		return certo, texto
 	end

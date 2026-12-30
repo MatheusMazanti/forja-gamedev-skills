@@ -84,7 +84,7 @@ O dono é quem possui o ator, subindo por `GetOwner()` até um `APlayerControlle
 5. **O cliente pede, o servidor confere.** Mostre o efeito na hora, só como aparência, e deixe dano, item e placar para a resposta.
 6. **Trate recusa como normal.** Ping ruim causa recusa. Ignore o pedido em `_Implementation`. O `_Validate` que devolve falso **desconecta** o jogador: use só para o que um jogo sem alteração nunca manda.
 7. **Para lista, Fast Array.** Só o item que mudou viaja. Toda mudança passa por uma função que chama `MarkItemDirty`, ou `MarkArrayDirty` ao tirar. Quem esquece vê a lista parada no cliente.
-8. **Morrer e renascer são do Game Mode.** `UnPossess`, depois `RestartPlayer`. O temporizador guarda ponteiro fraco: a pessoa pode sair do jogo antes.
+8. **Morrer e renascer são do Game Mode.** `UnPossess`, depois `RestartPlayer`. O temporizador guarda ponteiro fraco: a pessoa pode sair do jogo antes. Cair do mapa não passa por dano, e a engine só destrói o corpo: avise o Game Mode em `FellOutOfWorld`, ou ninguém renasce.
 9. **Troque de fase com `ServerTravel` e `bUseSeamlessTravel`.** O que precisa atravessar é copiado em `APlayerState::CopyProperties`.
 10. **Movimento é do `CharacterMovementComponent`:** ele já prevê, corrige e suaviza. Não replique posição de personagem à mão. Mudar a velocidade ou a posição fora dele, só no cliente, vira puxão: veja `unreal-character-input`.
 11. **Teste como cliente, com atraso, desde o primeiro dia.**
@@ -119,9 +119,10 @@ Medido nos testes:
 
 | Situação | Resultado |
 |---|---|
-| 10 tiros por segundo durante um minuto, a 30, 60 e 144 quadros, com 80 ms de variação na rede | nenhum tiro honesto recusado. Sem a folga de 0,15 s, o servidor recusaria 1 em cada 3 |
-| Cliente alterado pedindo 50 tiros por segundo, por 10 s | no máximo 102, contra 100 do honesto |
-| Um minuto parado e 100 tiros de uma vez | 2 |
+| 10 tiros por segundo por 10 minutos, a 30, 60 e 144 quadros, com 200 ms de ping e 5% de perda | a cadência não recusa nenhum tiro honesto. Sem a folga de 0,6 s, recusaria 1 em cada 3. Correndo, a origem recusa menos de 1 em 50 |
+| O mesmo, com 500 ms e 10% de perda | recusa 1 em 15 parado, e 1 em 3 correndo |
+| Cliente alterado pedindo 50 tiros por segundo, por 10 s | no máximo 107, contra 100 do honesto |
+| Um minuto parado e 100 tiros de uma vez | no máximo 7 |
 | Porta: quem entra um minuto depois; quem aperta no meio do caminho; cinco pessoas apertando sem parar | já aberta; volta de onde está; nenhum salto |
 | Bolsa: 2.000 mudanças sorteadas, com uma cópia que só recebe o que foi marcado | a cópia nunca fica diferente, e nenhum item aparece ou some |
 
@@ -130,7 +131,7 @@ Medido nos testes:
 | Ajuste | Valor | Origem |
 |---|---|---|
 | Renascer, e proteção ao nascer | 3 s e 2 s | ponto de partida |
-| Folga da cadência no servidor | 0,15 s | medido: cobre 80 ms de variação e um quadro a 30 por segundo |
+| Folga da cadência no servidor | 0,6 s | medido: cobre o reenvio de um tiro perdido, com 200 ms de ping. O preço são 7 tiros guardados |
 | Distância da origem do tiro | 60 cm, mais 0,2 s da velocidade do corpo | ponto de partida |
 | Desvio entre o tiro e a mira | 60° | ponto de partida: 1.800°/s durante 33 ms, um pacote perdido |
 | Servidor dedicado | 30 atualizações por segundo | `NetServerMaxTickRate` da engine |
@@ -139,9 +140,10 @@ Medido nos testes:
 ## Verifique
 
 - *Play* com 3 jogadores, *Net Mode* em *Play As Client* e *Network Emulation* ligada. Mate um: ele cai nas três janelas, some, e volta 3 s depois em outro ponto, com a bolsa.
-- Abra uma porta, mate alguém, e só então entre com mais um cliente. Ele vê a porta aberta, sem animação, e o placar certo.
+- Abra uma porta, feche outra que começa aberta, mate alguém, e só então entre com mais um cliente. Ele vê as duas portas como estão, sem animação, e o placar certo.
 - Faça o papel do trapaceiro: em `NaFrente()`, troque 250 por 2000 e use a porta a 10 m. O cliente pede, e o servidor não abre.
-- Com 500 ms de ida e volta e 10% de perda na *Network Emulation*, atire por um minuto. `Log LogArmaEmRede Verbose`, no console de quem hospeda, mostra poucas recusas, e ninguém é desconectado.
+- Com 100 ms de ida e volta e 5% de perda na *Network Emulation*, e `Pente` em 1000, atire por um minuto. `Log LogArmaEmRede Verbose`, no console de quem hospeda, mostra no máximo uma ou outra recusa. Com 500 ms e 10% elas são muitas, e o que se confere é que ninguém é desconectado.
+- Pule para fora do mapa: a morte conta, e você volta em 3 s.
 - Dois jogadores pegam o mesmo item ao mesmo tempo: só um fica com ele.
 - Feche o jogo de quem hospeda. Os outros voltam ao menu com um aviso, e conseguem abrir outra sala.
 - Troque de fase com todos conectados, fora do editor: placar e bolsa atravessam.

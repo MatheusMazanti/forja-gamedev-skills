@@ -15,7 +15,7 @@ void AControladorDoInimigo::OnPossess(APawn* Corpo)
     if (!Inimigo) { return; }
     TArray<FVector> Rota;
     for (const TObjectPtr<AActor>& Ponto : Inimigo->Patrulha) { if (Ponto) { Rota.Add(Ponto->GetActorLocation()); } }
-    if (Rota.IsEmpty()) { Rota.Add(Inimigo->GetActorLocation()); }
+    if (Rota.IsEmpty()) { Rota.Add(Inimigo->GetNavAgentLocation()); }
     Cerebro.Comecar(Inimigo->Ajuste, GetWorld()->GetSubsystem<UGruposDeInimigos>()->Vez(Inimigo->Grupo, Inimigo->AtacamJuntos), Rota);
     ProximaVista = static_cast<float>(GetUniqueID() % 10) * 0.01f; // espalha os raios do grupo por quadros diferentes
     TrocasVistas = 0;
@@ -41,9 +41,10 @@ void AControladorDoInimigo::Tick(float Dt)
     if (ProximaVista <= 0.f) { ProximaVista = 0.1f; bParede = !Alvo || !LineOfSightTo(Alvo); } // 10 vezes por segundo; o resto roda todo quadro
 
     FSentidosDoInimigo S;
-    S.Posicao = Inimigo->GetActorLocation();
+    // Os pés dos dois, e não o centro: quando o jogador pula, o centro dele fica longe demais do navmesh, e o MoveTo falha.
+    S.Posicao = Inimigo->GetNavAgentLocation();
     S.Frente = Inimigo->GetActorForwardVector();
-    S.Jogador = Alvo ? Alvo->GetActorLocation() : S.Posicao;
+    S.Jogador = Alvo ? Alvo->GetNavAgentLocation() : S.Posicao;
     S.bParede = bParede || !Alvo;
     S.bChegou = bPediu && Pedido == Cerebro.Destino() && GetMoveStatus() == EPathFollowingStatus::Idle;
     Cerebro.Passo(S, Dt);
@@ -79,7 +80,7 @@ void AControladorDoInimigo::Mover(float Dt)
     if (MoveTo(Ordem).Code == EPathFollowingRequestResult::Failed && !bAvisou)
     {
         bAvisou = true;
-        UE_LOG(LogTemp, Warning, TEXT("%s: sem caminho. Falta Nav Mesh Bounds Volume, ou o ponto está fora do verde (tecla P)"), *Inimigo->GetName());
+        UE_LOG(LogTemp, Warning, TEXT("%s: sem caminho. Falta Nav Mesh Bounds Volume, o ponto está fora do verde (tecla P), ou o alvo está no ar"), *Inimigo->GetName());
     }
 }
 

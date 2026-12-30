@@ -9,7 +9,8 @@ export function lerFase(salas) {
   let nivel = topo;
   for (const sala of salas) {
     const largura = sala.mapa[0].length;
-    if (sala.mapa.length !== LINHAS || sala.mapa.some((l) => l.length !== largura)) throw new Error(`sala "${sala.nome}": toda linha precisa do mesmo tamanho, e são ${LINHAS} linhas`);
+    const certa = sala.mapa.length === LINHAS && sala.mapa.every((l) => l.length === largura);
+    if (!certa) throw new Error(`sala "${sala.nome}": são ${LINHAS} linhas, todas do mesmo tamanho`);
     nivel -= sala.sobe ?? 0;
     lugares.push({ nome: sala.nome, x0: colunas.length * BLOCO, x1: (colunas.length + largura) * BLOCO, chao: (nivel + 11) * BLOCO });
     for (let c = 0; c < largura; c++) colunas.push({ nivel, letras: sala.mapa.map((l) => l[c]).join('') });
@@ -22,7 +23,10 @@ export function lerFase(salas) {
   };
   const solido = (cx, cy) => letra(cx, cy) === '#';
 
-  const mapa = { largura: largura * BLOCO, altura: altura * BLOCO, colunas: largura, linhas: altura, salas: lugares, solido, plataformas: [], moedas: [], postes: [], inimigos: [], espinhos: [], inicio: null, fim: null };
+  const mapa = {
+    largura: largura * BLOCO, altura: altura * BLOCO, colunas: largura, linhas: altura, salas: lugares, solido,
+    plataformas: [], moedas: [], postes: [], inimigos: [], espinhos: [], inicio: null, fim: null,
+  };
   for (let cy = 0; cy < altura; cy++) for (let cx = 0; cx < largura; cx++) {
     if (cy >= colunas[cx].nivel + LINHAS) continue;                 // linha repetida: já foi lida
     const x = cx * BLOCO, y = cy * BLOCO, meio = x + BLOCO / 2, base = y + BLOCO, c = letra(cx, cy);
@@ -41,7 +45,8 @@ export function lerFase(salas) {
       let a = cx, b = cx;
       while (livre(a - 1)) a--;
       while (livre(b + 1)) b++;
-      mapa.inimigos.push({ tipo: 'caracol', x0: Math.max(a, cx - 4) * BLOCO, x1: (Math.min(b, cx + 4) + 1) * BLOCO - INIMIGOS.caracol.largura, y: base - INIMIGOS.caracol.altura, t: 0 });
+      const { largura: l, altura: h } = INIMIGOS.caracol;
+      mapa.inimigos.push({ tipo: 'caracol', x0: Math.max(a, cx - 4) * BLOCO, x1: (Math.min(b, cx + 4) + 1) * BLOCO - l, y: base - h, t: 0 });
     }
   }
   mapa.postes.sort((a, b) => a.x - b.x);
@@ -60,3 +65,6 @@ export function plataformaSob(mapa, noite, x, l, antes, agora) {
   for (const p of mapa.plataformas) if (p.lua === noite && antes <= p.y + 0.01 && agora > p.y && x < p.x + p.l && x + l > p.x) return p.y;
   return null;
 }
+
+/** Altura do chão da sala em que x está: serve à queda e à câmera. */
+export const chaoDaqui = (mapa, x) => (mapa.salas.find((s) => x < s.x1) ?? mapa.salas.at(-1)).chao;

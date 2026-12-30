@@ -56,7 +56,7 @@ Quando a tarefa cair aqui, entregue uma lista com o caminho do menu e o valor de
 
 O limite de cinco pessoas é da [comparação oficial](https://github.com/Roblox/creator-docs/blob/main/content/en-us/projects/file-based-workflows.md), aberta em 30/12/2026.
 
-**Script Sync.** No Explorer, botão direito na pasta, **Script Sync > Sync with Directory…**. Ele ignora tudo que não é script nem pasta, e perde atributo e etiqueta de script: use etiqueta em peça, e não em script.
+**Script Sync.** No Explorer, botão direito na pasta, **Script Sync > Sync with Directory…**. Dê ao diretório o nome do serviço, como `src/ReplicatedStorage/`: é por ele que o `conferir_roblox.py` sabe onde o script mora. Ele ignora tudo que não é script nem pasta, e perde atributo e etiqueta de script: use etiqueta em peça, e não em script.
 
 **Rojo.** `rojo plugin install`, depois `rojo serve`, e **Connect** no plugin do Studio. Trave as versões para a equipe com o Rokit, em `rokit.toml`:
 

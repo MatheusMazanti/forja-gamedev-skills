@@ -1,6 +1,6 @@
 # Turn-based systems no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd`: 2.400 comandos sorteados com desfazer e refazer, save em arquivo JSON, a mesma partida da versão web uma partida inteira na cena, com Tweens e a máquina em outra linha de execução, e um jogo de cartas sem mapa.
+**Prova:** executado no Godot 4.8, em `demo/teste.gd`: 2.400 comandos sorteados com desfazer e refazer, save em arquivo JSON, a mesma partida da versão web, uma partida inteira na cena, com Tweens e a máquina em outra linha de execução, e um jogo de cartas sem mapa.
 
 Copie [demo/mesa.gd](../demo/mesa.gd) (as regras e a grade), [demo/maquina.gd](../demo/maquina.gd) (o adversário) e [demo/fila_da_tela.gd](../demo/fila_da_tela.gd). Os três têm `class_name` e não usam nós. Precisam do Godot 4.3 ou mais novo, por causa de `get_or_add`.
 

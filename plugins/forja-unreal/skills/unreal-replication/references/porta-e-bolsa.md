@@ -53,7 +53,7 @@ private:
     UFUNCTION(Server, Reliable) void ServerUsar(AObjetoDeUso* Objeto);
 
     FCadencia Ritmo{0.2, 0.}; // um botão martelado não enche a fila de RPC confiável
-    FCadencia RitmoNoServidor{0.2, 0.15};
+    FCadencia RitmoNoServidor{0.2, 0.6};
 };
 ```
 
@@ -106,8 +106,11 @@ struct FPortaNoTempo
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, Category = "Porta") bool bAberta = false; // na fase, é como a porta começa
+    UPROPERTY(EditAnywhere, NotReplicated, Category = "Porta") bool bComecaAberta = false; // vem da fase, em cada máquina, e não muda durante o jogo
+    UPROPERTY() int32 Viradas = 0;       // só cresce: a quem entra, a engine não manda o campo que voltou ao valor da classe
     UPROPERTY() double MudouEm = -1000.; // s
+
+    bool Aberta() const { return bComecaAberta != (Viradas % 2 != 0); }
 
     bool Parou(double Agora, double Duracao) const { return Agora - MudouEm >= Duracao; }
 
@@ -116,15 +119,15 @@ struct FPortaNoTempo
     {
         const double Passou = Agora - MudouEm;
         const double Fracao = Passou < -1. ? 1. : FMath::Clamp(Passou / Duracao, 0., 1.); // muito no futuro: o relógio do servidor ainda não chegou, então mostre o fim
-        return bAberta ? Fracao : 1. - Fracao;
+        return Aberta() ? Fracao : 1. - Fracao;
     }
 
     /** Só no servidor. No meio do caminho, volta de onde está, sem pulo. */
     void Virar(double Agora, double Duracao)
     {
         const double Onde = Abertura(Agora, Duracao);
-        bAberta = !bAberta;
-        MudouEm = Agora - Duracao * (bAberta ? Onde : 1. - Onde);
+        Viradas++;
+        MudouEm = Agora - Duracao * (Aberta() ? Onde : 1. - Onde);
     }
 };
 ```
@@ -202,7 +205,7 @@ void APortaEmRede::Tick(float Dt)
 
 Por que não um `bool` e uma animação no `OnRep`: quem entra depois veria a porta abrir sozinha minutos mais tarde. E `HasActorBegunPlay()` não resolve, porque a porta já está na fase do cliente e pode começar antes de a primeira notícia do servidor chegar.
 
-O mesmo desenho serve para ponte, elevador de ida única, planta que cresce e bomba com contagem: guarde quando começou, e calcule o resto.
+Para a porta começar aberta, marque `bComecaAberta` na fase. O mesmo desenho serve para ponte, elevador de ida única, planta que cresce e bomba com contagem: guarde quando começou, e calcule o resto.
 
 ## O item no chão
 
@@ -223,8 +226,11 @@ public:
     void Encher(FName QualTipo, int32 Quanto); // só no servidor
 
 protected:
+    virtual void BeginPlay() override;
+
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category = "Item") FName Tipo;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category = "Item") int32 Quantos = 1;
+    UPROPERTY(EditAnywhere, Category = "Item") int32 ComecaCom = 1;
+    UPROPERTY(BlueprintReadOnly, Replicated, Category = "Item") int32 Quantos = 0; // o que resta. Sem EditAnywhere: se voltasse ao valor da classe, quem entra depois leria o da fase
 };
 ```
 
@@ -248,6 +254,12 @@ void AItemEmRede::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
     DOREPLIFETIME(AItemEmRede, Quantos);
 }
 
+void AItemEmRede::BeginPlay()
+{
+    Super::BeginPlay();
+    if (HasAuthority()) { Encher(Tipo, ComecaCom); }
+}
+
 void AItemEmRede::Encher(FName QualTipo, int32 Quanto)
 {
     FlushNetDormancy();
@@ -264,6 +276,8 @@ void AItemEmRede::Usar(APawn* Quem)
     if (Sobrou > 0) { Encher(Tipo, Sobrou); } else { Destroy(); }
 }
 ```
+
+A quantidade posta na fase é `ComecaCom`. No Blueprint do item, ponha a base da malha na raiz: é ela que encosta no chão ao ser largado.
 
 ## A bolsa, em Fast Array
 
@@ -410,6 +424,21 @@ void FListaDaBolsa::CopiarDe(const FListaDaBolsa& Outra)
 #include "ItemEmRede.h"
 #include "Net/UnrealNetwork.h"
 
+// A engine cria o item onde mandarem, mesmo dentro da parede. O lugar livre vem daqui: à frente do corpo, antes do que houver no caminho, e no chão.
+static FVector ChaoParaLargar(const APawn* Corpo)
+{
+    const FVector Centro = Corpo->GetActorLocation(), Frente = Centro + Corpo->GetActorForwardVector() * 80.;
+    const FCollisionQueryParams Sem(TEXT("Largar"), false, Corpo);
+    FHitResult Toque;
+    const bool bBateu = Corpo->GetWorld()->SweepSingleByChannel(Toque, Centro, Frente, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(20.f), Sem);
+    const FVector Livre = bBateu ? FVector(Toque.Location) : Frente;
+    for (const FVector& DeCima : {Livre, Centro}) // na beira de um buraco, cai aos pés de quem largou
+    {
+        if (Corpo->GetWorld()->LineTraceSingleByChannel(Toque, DeCima, DeCima - FVector(0., 0., 300.), ECC_Pawn, Sem)) { return Toque.ImpactPoint; }
+    }
+    return Centro;
+}
+
 UBolsaEmRede::UBolsaEmRede() { SetIsReplicatedByDefault(true); }
 
 void UBolsaEmRede::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -451,9 +480,9 @@ void UBolsaEmRede::ServerLargar_Implementation(int32 Casa, int32 Quantos)
     const FName Tipo = Item->Tipo; // Tirar pode apagar o item
     const int32 Saem = Lista.Tirar(Casa, Quantos);
     if (Saem == 0) { return; }
-    AItemEmRede* Caido = GetWorld()->SpawnActor<AItemEmRede>(NoChao, Corpo->GetActorLocation() + Corpo->GetActorForwardVector() * 80., FRotator::ZeroRotator);
+    AItemEmRede* Caido = GetWorld()->SpawnActor<AItemEmRede>(NoChao, ChaoParaLargar(Corpo), FRotator::ZeroRotator);
     if (Caido) { Caido->Encher(Tipo, Saem); } // antes do fim do quadro: já nasce certo nos clientes
-    else { Lista.Guardar(Tipo, Saem, Pilha, Casas); } // não coube ali: volta para a bolsa
+    else { Lista.Guardar(Tipo, Saem, Pilha, Casas); } // só se o Blueprint do item recusar nascer encostado em algo: volta para a bolsa
     Mudou();
 }
 ```
@@ -465,13 +494,16 @@ A bolsa mora no Player State, que tem dono: `ServerLargar` chega. No personagem 
 ## Conferir no editor
 
 - Três clientes: um abre a porta, e dois a apertam no meio do caminho. Ela inverte sem pulo, igual nas três telas.
-- Entre com o quarto cliente: porta aberta no primeiro quadro em que aparece.
+- Entre com o quarto cliente: porta aberta no primeiro quadro em que aparece. Repita com uma porta posta com `bComecaAberta` e fechada durante o jogo: ele a vê fechada.
+- Largue um item encostado em uma parede e na beira de um buraco: ele fica no chão, do seu lado.
 - `net.DormancyValidate 2` no servidor, abrindo portas e pegando itens: nenhum aviso.
 - Na bolsa de um, pegue 45 flechas: três casas, 20, 20 e 5. Olhe a bolsa dele em outro cliente: vazia, porque só o dono recebe.
 - Pegue o mesmo item com dois jogadores ao mesmo tempo, com 100 ms de atraso.
 
 ## Só na Unreal
 
+- **Variável replicada e editada na instância** que volta ao valor da classe durante o jogo não chega a quem entra depois: o servidor compara com a classe, e o cliente fica com o que leu da fase. Separe os dois, como `bComecaAberta` e `Viradas`. A Epic registrou isso como defeito, em UE-72006 (lido só no resumo da busca; a documentação não fala disso).
+- **`SpawnActor` cria o ator mesmo dentro da parede.** O padrão de `SpawnCollisionHandlingMethod` é *AlwaysSpawn*: não espere nulo.
 - **Porta criada durante o jogo com `DORM_Initial` não aparece para ninguém.** Esse valor é só para ator posto na fase.
 - **`FlushNetDormancy` depois de mudar** costuma funcionar, menos em Fast Array dormente, em que a mudança se perde. A Epic avisa na página de dormência.
 - **Marcar o item que saiu** com `MarkItemDirty` não faz nada: ao tirar, é `MarkArrayDirty`.

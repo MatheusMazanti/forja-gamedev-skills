@@ -34,6 +34,10 @@ celula = 200
 # = /Engine/BasicShapes/Cube escala 2,2,3 z 150
 P = /Script/Engine.PlayerStart z 100
 B = /Game/Atores/BP_Bau giro 90
+chao = /Engine/BasicShapes/Cube escala 6,14,0.1 z -5
+sol = /Script/Engine.DirectionalLight z 1000 inclina -45
+ceu = /Script/Engine.SkyAtmosphere
+luz = /Script/Engine.SkyLight z 500
 ---
 #######
 #P...B#
@@ -45,9 +49,11 @@ python3 montar_fase.py praia.txt    # sem a Unreal: acha letra errada e linha to
 "$UE/Engine/Binaries/Linux/UnrealEditor-Cmd" "$P" -run=pythonscript -script="$PWD/montar_fase.py $PWD/praia.txt"
 ```
 
+- **Uma fase nova nasce vazia:** sem chão, o jogador cai, e sem luz ele não vê nada. As quatro linhas com nome põem uma peça só, no centro. O cubo tem 100 cm, então a escala do chão é o número de linhas e de colunas vezes a célula, dividido por 100. O script avisa quando falta chão, luz ou *Player Start*.
 - **Rodar de novo não refaz a fase.** Peça que continua no mesmo lugar é o mesmo ator, com o que você ajustou nele e com o GUID que o save usa. O que você pôs à mão fica.
 - **Caminho de asset errado** para antes de tocar na cena.
 - **Classe da engine ou sua, em C++:** `/Script/Modulo.Classe`, sem a letra da frente. **Blueprint e malha:** `/Game/...`, sem extensão.
+- **Pasta com espaço no nome:** se a engine entregar o caminho do desenho partido, o script junta. No caminho do próprio script, evite.
 - Com o editor aberto em outra fase, salve antes: criar uma fase nova fecha a atual.
 
 ## Escrever o seu

@@ -86,3 +86,24 @@ test('C++: função chamada e nunca escrita reprova, como no linker', async (t) 
   const r = await estragar(t, [['Personagem.h', 'private:\n    void AoMover', 'private:\n    void NuncaEscrita();\n    void AoMover'], ['Personagem.cpp', '    Super::BeginPlay();\n', '    Super::BeginPlay();\n    NuncaEscrita();\n']]);
   assert.match(r, /APersonagem::NuncaEscrita\(\): usado e nunca escrito/);
 });
+
+test('C++: ponteiro para UObject sem UPROPERTY reprova em qualquer forma, e o que está certo passa', async (t) => {
+  const r = await estragar(t, [['Personagem.h', 'private:\n    void AoMover', `private:
+    UPROPERTY(EditAnywhere,
+        Category = "B; {x}")
+    TObjectPtr<UMovimentoComPulo> Certo1;
+    UPROPERTY()
+    // um comentário no meio
+
+    UMovimentoComPulo* Certo2 = nullptr;
+    TArray<TWeakObjectPtr<UMovimentoComPulo>> Certo3;
+    UMovimentoComPulo* Certo4(UMovimentoComPulo* A) const { UMovimentoComPulo* B = A; return B; }
+    UMovimentoComPulo* Errado1 = nullptr;
+    TArray<UMovimentoComPulo*> Errado2;
+    class UMovimentoComPulo* Errado3 = nullptr;
+    int32 Conta = 0;
+    UMovimentoComPulo *Errado4 = nullptr;
+    void AoMover`]]);
+  const linhas = [...r.matchAll(/Personagem\.h:(\d+): ponteiro para UObject sem UPROPERTY/g)].map((m) => Number(m[1])), primeira = linhas[0];
+  assert.deepEqual(linhas.map((l) => l - primeira), [0, 1, 2, 4], r);
+});

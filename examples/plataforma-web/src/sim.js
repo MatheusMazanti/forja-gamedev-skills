@@ -1,7 +1,7 @@
 // As regras do jogo. Não sabe que existe tela, som, teclado ou relógio: por isso o teste joga a fase inteira em um segundo.
 import { BLOCO, CAO, INIMIGOS, TONTO, SUMIDO, FOLGA_DO_PISAO } from './ajustes.js';
 import { novoPersonagem, andar, quicar } from './personagem.js';
-import { tocaBloco, plataformaSob } from './mapa.js';
+import { tocaBloco, plataformaSob, chaoDaqui } from './mapa.js';
 
 export function novaPartida(mapa, inicio = mapa.inicio) {
   const volta = { x: inicio.x, y: inicio.y - CAO.corpo };
@@ -110,8 +110,6 @@ function conferirPerigo(e, mapa) {
   const caiu = p.y > chaoDaqui(mapa, p.x) + 5 * BLOCO;
   if (caiu || mapa.espinhos.some((s) => p.x < s.x + s.l && p.x + l > s.x && p.y < s.y + s.a && p.y + a > s.y)) assustar(e);
 }
-/** Altura do chão da sala em que x está: serve à queda e à câmera. */
-export const chaoDaqui = (mapa, x) => (mapa.salas.find((s) => x < s.x1) ?? mapa.salas.at(-1)).chao;
 
 function assustar(e) {
   if (e.sumido > 0) return;

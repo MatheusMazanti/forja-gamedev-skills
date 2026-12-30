@@ -18,6 +18,7 @@ O C++ compila e a lógica foi testada fora da Unreal. No editor, o código não 
 - O menu de pausa abre e não fecha, ou o controle não anda nele.
 - Em rede, o pulo da borda ou o pulo apertado cedo termina em um puxão para trás.
 - Dois jogadores no mesmo computador.
+- Agachar não faz nada, correr dá puxão no online, ou o dash mal anda no chão e voa longe no ar.
 
 **Não é esta skill:** os números do pulo e da corrida, ou um jogo só para um jogador (`character-controller`); tela de remapear, ícones por aparelho e toque (`input-handling`); câmera (`camera-systems`); vida, itens e RPC em rede (`unreal-replication`); ligar o agente ao editor (`unreal-workflow`).
 
@@ -68,6 +69,16 @@ A dúvida mais comum é onde ligar cada ação. Se ela vale com o personagem mor
 9. **Ponha o foco em um botão** assim que a tela abrir. Sem foco, o controle não tem de onde andar.
 10. **Teste como cliente, com atraso.** Quem hospeda não sente nenhum desses erros.
 
+## Agachar, correr e dash
+
+O código e o caminho em Blueprint estão em [references/unreal.md](references/unreal.md), na seção 4.
+
+| Pedido | Como | O erro comum |
+|---|---|---|
+| Agachar | a engine já faz, com rede: `Crouch` e `UnCrouch` | *Can Crouch* vem desligado, e nada acontece |
+| Correr | um bit no pedido, lido em `GetMaxSpeed` | trocar *Max Walk Speed* só no cliente: puxão |
+| Dash | velocidade ditada por 0,18 s, sem atrito nem gravidade: 500 cm no chão e no ar | *Launch Character* de 2000 cm/s: 1 m no chão, onde o atrito freia, e 13 m no ar |
+
 ## Qual movimento usar
 
 | Seu caso | Use |
@@ -85,7 +96,7 @@ A Epic diz que o *Mover* vai suceder o `CharacterMovementComponent`, e que prete
 |---|---|---|
 | Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 
-São os arquivos de projeto, o script dos assets, o movimento com *saved moves*, o personagem, o controle com pausa e foco, a tela com *Common UI* e o modo para dois jogadores.
+São os arquivos de projeto, o script dos assets, o movimento com *saved moves*, o personagem com agachar, correr e dash, o controle com pausa e foco, a tela com *Common UI* e o modo para dois jogadores.
 
 ## O que a lógica entrega
 
@@ -97,7 +108,8 @@ Medido nos testes, com cliente e servidor rodando a mesma conta e uma rede simul
 | O mesmo, com a borda decidida só no cliente | o servidor recusa o pulo e puxa o corpo 1,7 m |
 | O mesmo, com a memória do botão só no cliente | puxão de 1 m |
 | O mesmo, com o corte do pulo só no cliente | puxão de 0,4 m |
-| Servidor move o corpo 30 cm sem avisar, em 60 momentos diferentes | o cliente refaz os passos, e o pulo continua inteiro |
+| O mesmo, com o dash só no cliente | puxão de 2,3 m |
+| Servidor move o corpo 30 cm sem avisar, em 60 momentos diferentes | o cliente refaz os passos, e o pulo e o dash continuam inteiros |
 | 20% dos pacotes perdidos, 200 partidas de 3 pulos | 3 pulos nos dois lados, em todas |
 
 ## Valores de partida

@@ -9,8 +9,11 @@ struct FPortaNoTempo
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, Category = "Porta") bool bAberta = false; // na fase, é como a porta começa
+    UPROPERTY(EditAnywhere, NotReplicated, Category = "Porta") bool bComecaAberta = false; // vem da fase, em cada máquina, e não muda durante o jogo
+    UPROPERTY() int32 Viradas = 0;       // só cresce: a quem entra, a engine não manda o campo que voltou ao valor da classe
     UPROPERTY() double MudouEm = -1000.; // s
+
+    bool Aberta() const { return bComecaAberta != (Viradas % 2 != 0); }
 
     bool Parou(double Agora, double Duracao) const { return Agora - MudouEm >= Duracao; }
 
@@ -19,15 +22,15 @@ struct FPortaNoTempo
     {
         const double Passou = Agora - MudouEm;
         const double Fracao = Passou < -1. ? 1. : FMath::Clamp(Passou / Duracao, 0., 1.); // muito no futuro: o relógio do servidor ainda não chegou, então mostre o fim
-        return bAberta ? Fracao : 1. - Fracao;
+        return Aberta() ? Fracao : 1. - Fracao;
     }
 
     /** Só no servidor. No meio do caminho, volta de onde está, sem pulo. */
     void Virar(double Agora, double Duracao)
     {
         const double Onde = Abertura(Agora, Duracao);
-        bAberta = !bAberta;
-        MudouEm = Agora - Duracao * (bAberta ? Onde : 1. - Onde);
+        Viradas++;
+        MudouEm = Agora - Duracao * (Aberta() ? Onde : 1. - Onde);
     }
 };
 // fim: porta-tempo

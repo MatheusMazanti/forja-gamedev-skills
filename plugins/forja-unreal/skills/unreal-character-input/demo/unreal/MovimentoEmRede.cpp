@@ -2,7 +2,7 @@
 #include "MovimentoEmRede.h"
 #include "GameFramework/Character.h"
 
-static_assert(FPedidoDePulo::BitApertou == FSavedMove_Character::FLAG_Custom_0 && FPedidoDePulo::BitSegurando == FSavedMove_Character::FLAG_Custom_1);
+static_assert(FPedidoDePulo::BitApertou == FSavedMove_Character::FLAG_Custom_0 && FPedidoDePulo::BitDash == FSavedMove_Character::FLAG_Custom_3);
 
 /** Um passo do cliente, guardado até o servidor responder. */
 class FMovimentoGuardado : public FSavedMove_Character
@@ -31,7 +31,7 @@ public:
     virtual bool CanCombineWith(const FSavedMovePtr& NewMove, ACharacter* InCharacter, float MaxDelta) const override
     {
         const FPedidoDePulo& Novo = static_cast<const FMovimentoGuardado*>(NewMove.Get())->Pedido;
-        const bool bIguais = !Pedido.bApertou && !Novo.bApertou && Pedido.bSegurando == Novo.bSegurando;
+        const bool bIguais = !Pedido.bApertou && !Pedido.bDash && Pedido.Bits() == Novo.Bits(); // toque nunca se junta
         return bIguais && FSavedMove_Character::CanCombineWith(NewMove, InCharacter, MaxDelta);
     }
 
@@ -65,7 +65,7 @@ FNetworkPredictionData_Client* UMovimentoEmRede::GetPredictionData_Client() cons
 void UMovimentoEmRede::ControlledCharacterMove(const FVector& InputVector, float DeltaSeconds)
 {
     Pedido = Botao;
-    Botao.bApertou = false;
+    Botao.bApertou = Botao.bDash = false;
     Super::ControlledCharacterMove(InputVector, DeltaSeconds);
 }
 
@@ -82,16 +82,31 @@ bool UMovimentoEmRede::ClientUpdatePositionAfterServerUpdate()
     return Super::ClientUpdatePositionAfterServerUpdate();
 }
 
+void UMovimentoEmRede::CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration)
+{
+    if (!Estado.bNoDash) { Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration); } // no dash, nem atrito nem freio
+}
+
 // Em todas as máquinas que simulam, uma vez por passo, antes de mover.
 void UMovimentoEmRede::UpdateCharacterStateBeforeMovement(float DeltaSeconds)
 {
     Super::UpdateCharacterStateBeforeMovement(DeltaSeconds);
     ACharacter* Dono = GetCharacterOwner();
-    if (Pulo.Passo(Estado, Pedido, IsMovingOnGround(), CanAttemptJump(), DeltaSeconds, Velocity.Z))
+    const bool bEstavaNoDash = Estado.bNoDash;
+    const float VelocidadeDoDash = Dash.Passo(Estado, Pedido.bDash && !IsCrouching(), DeltaSeconds);
+    if (Estado.bNoDash)
+    {
+        if (!bEstavaNoDash) { Estado.Rumo = GetCurrentAcceleration().GetSafeNormal2D(); } // para onde o jogador aponta
+        if (Estado.Rumo.IsZero()) { Estado.Rumo = Dono->GetActorForwardVector(); }
+        Velocity = Estado.Rumo * VelocidadeDoDash; // com Z em zero: no ar, ele não cai
+    }
+    else if (bEstavaNoDash) { Velocity = Velocity.GetClampedToMaxSize(GetMaxSpeed()); } // no ar não há atrito: sem isto, ele segue voando
+
+    if (Pulo.Passo(Estado, Pedido, IsMovingOnGround(), CanAttemptJump() && !Estado.bNoDash, DeltaSeconds, Velocity.Z))
     {
         SetMovementMode(MOVE_Falling);
         if (!Dono->bClientUpdating) { Dono->OnJumped(); } // na repetição, o som e a poeira não tocam de novo
     }
-    Pedido.bApertou = false; // o servidor pode andar de novo sem pedido novo
+    Pedido.bApertou = Pedido.bDash = false; // o servidor pode andar de novo sem pedido novo
 }
 // fim: movimento-corpo

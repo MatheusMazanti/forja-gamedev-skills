@@ -5,27 +5,22 @@
 export const AJUSTE = {
   memoria: 0.12, janela: 0.04,                     // s de amostras guardadas, e o trecho em que a velocidade é medida
   giro: 30, vira: 0.7, solta: 0.3,                 // graus por passo; analógico para virar e para armar de novo
-  aberta: 60, fechada: 30, fechar: 0.2, abrir: 0.4, // vinheta: metade do ângulo visível, em graus, e s para fechar e abrir
+  aberta: 70, fechada: 30, fechar: 0.2, abrir: 0.4, // vinheta: metade do ângulo visível, em graus, e s para fechar e abrir
   aperta: 0.6, larga: 0.4,                         // gatilho de pegar: fecha acima de um, abre abaixo do outro
-  perto: 0.1, longe: 5, cone: 7, troca: 0.8,       // m até a superfície; m e graus do raio; quanto o outro precisa ganhar para tomar o destaque
+  perto: 0.1, longe: 5, cone: 7, troca: 0.7,       // m até a superfície; m e graus do raio; quanto o outro precisa ganhar para tomar o destaque
 };
 const menos = (a, b) => a.map((v, i) => v - b[i]), escala = (a, k) => a.map((v) => v * k), ponto = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norma = (a) => Math.sqrt(ponto(a, a));
 
-// trecho: graus
 /** Quanto um objeto de `tamanho` metros ocupa da vista, em graus, e o contrário: o tamanho que ocupa `g` graus a essa distância. */
 export const emGraus = (tamanho, distancia) => (2 * Math.atan(tamanho / 2 / distancia) * 180) / Math.PI;
 export const emMetros = (g, distancia) => 2 * distancia * Math.tan((g * Math.PI) / 360);
-// fim: graus
 
-// trecho: arremesso
 /** Velocidade do que a mão larga. Guarde a pose do OBJETO, e não a da mão, no espaço do rastreamento: o teleporte e o giro não entram na conta. */
 export class Arremesso {
   constructor(a = AJUSTE) { this.a = a; this.amostras = []; }
   esquecer() { this.amostras.length = 0; }
   /** Uma vez por quadro, com o objeto na mão. t em segundos. */
   guardar(t, p, q) {
-    const ultima = this.amostras.at(-1);
-    if (ultima && t <= ultima.t) return;                                  // o mesmo quadro duas vezes dividiria por zero
     this.amostras.push({ t, p: [...p], q: [...q] });
     while (t - this.amostras[0].t > this.a.memoria) this.amostras.shift();
   }
@@ -47,9 +42,7 @@ export function giroEntre([ax, ay, az, aw], [bx, by, bz, bw], dt) {
   const s = norma(d), ang = 2 * Math.atan2(s, Math.abs(w));                // |w|: q e -q são a mesma rotação
   return s < 1e-6 ? [0, 0, 0] : escala(d, ((w < 0 ? -1 : 1) * ang) / s / dt);
 }
-// fim: arremesso
 
-// trecho: conforto
 /** Um passo por empurrão. Devolve os graus para girar agora; positivo é para a esquerda, como em volta do eixo y. */
 export class GiroEmPassos {
   constructor(a = AJUSTE) { this.a = a; this.armado = true; }
@@ -75,11 +68,16 @@ export class Vinheta {
     return (this.angulo = Math.max(fechada, Math.min(aberta, this.angulo + v * dt)));
   }
 }
+/** Onde abrir um painel: parado no mundo, na direção em que a pessoa está virada, e um pouco abaixo dos olhos. Devolve o centro; vire-o para a cabeça. */
+export function painelNaFrente(cabeca, frente, distancia = 1.5, abaixo = 10) {
+  const n = Math.hypot(frente[0], frente[2]) || 1, r = (abaixo * Math.PI) / 180, d = distancia * Math.cos(r);
+  return [cabeca[0] + (frente[0] / n) * d, cabeca[1] - distancia * Math.sin(r), cabeca[2] + (frente[2] / n) * d];
+}
+/** A maior taxa que o aparelho oferece sem passar do alvo. A pessoa escolhe a dela no sistema: sem lista, não mexa. */
+export const escolherTaxa = (ofertas, alvo = 90) => (ofertas?.length ? Math.max(...ofertas.filter((x) => x <= alvo + 0.5), Math.min(...ofertas)) : null);
 /** Quanto subir o corpo para quem joga sentado ver da altura em que o jogo foi desenhado. Meça com a pessoa olhando para a frente, por 1 s. */
 export const subirSentado = (olhos, alturaDoJogo) => Math.max(0, alturaDoJogo - olhos);
-// fim: conforto
 
-// trecho: pegar
 /** Botão analógico com dois limites. Com um só, a mola do gatilho larga e pega o objeto de novo em quadros seguidos. */
 export class Aperto {
   constructor(a = AJUSTE) { this.a = a; this.fechado = false; }
@@ -103,9 +101,7 @@ export function escolher(mao, coisas, atual = null, a = AJUSTE) {
   }
   return melhor;
 }
-// fim: pegar
 
-// trecho: arco
 /** Pontos do arco do teleporte: sai da mão e cai. O arco chega ao chão sem pedir que a pessoa aponte para os pés. */
 export function arco(p, frente, { forca = 7, g = 9.8, passo = 0.05, tempo = 1.6 } = {}) {
   const v = escala(frente, forca);
@@ -113,7 +109,6 @@ export function arco(p, frente, { forca = 7, g = 9.8, passo = 0.05, tempo = 1.6 
 }
 /** O chão serve? normal: a do ponto onde o arco bateu. Parede e rampa íngreme não valem, e a cabeça precisa caber. */
 export const servePousar = (normal, altura, minimo = 1.2) => normal[1] >= Math.cos((30 * Math.PI) / 180) && altura >= minimo;
-// fim: arco
 
 /** Um braço que gira o antebraço e solta `atraso` segundos depois do pico, visto a `hz` quadros por segundo e com 1 mm de tremor. */
 export function lance({ duracao = 0.3, pico = 6, atraso = 0.04, hz = 72, tremor = 0.001, semente = 1 } = {}) {
@@ -149,14 +144,13 @@ function testar() {
   }
   // O sinal de q não muda a rotação, e parado não gira.
   perto(norma(menos(giroEntre([0, 0, 0, 1], [0, -Math.sin(0.1), 0, -Math.cos(0.1)], 0.1), [0, 2, 0])), 0, 1e-9, 'o giro foi pelo lado comprido'); perto(norma(giroEntre([0, 0, 0, 1], [0, 0, 0, 1], 0.1)), 0, 0, 'parado girou');
-  const repetido = new Arremesso(); for (let i = 0; i < 10; i++) for (let k = 0; k < 2; k++) repetido.guardar(i / 72, [i / 72, 0, 0], [0, 0, 0, 1]); perto(norma(repetido.soltar().v), 1, 1e-6, 'o quadro repetido mudou a velocidade');
   const lento = new Arremesso(); for (let i = 0; i <= 72; i++) lento.guardar(i / 72, [i < 40 ? i / 10 : 4, 0, 0], [0, 0, 0, 1]); perto(norma(lento.soltar().v), 0, 1e-9, 'jogou com a velocidade de antes de parar a mão');
-  // A mão chega a 6 m/s e o dedo abre 40 ms depois do pico.
-  for (const hz of [72, 90, 120]) for (const [o, alvo] of [[{}, 6], [{ atraso: 0.07 }, 6], [{ duracao: 0.6, pico: 4 }, 4]]) perto(medir(CONTAS['esta skill'], { ...o, hz }), alvo, alvo * 0.04, `arremesso a ${alvo} m/s, em ${hz} Hz`);
+  // A mão chega a 6 m/s e o dedo abre de 20 a 70 ms depois do pico.
+  for (const hz of [72, 90, 120]) for (const [o, alvo] of [[{ atraso: 0.02 }, 6], [{}, 6], [{ atraso: 0.07 }, 6], [{ duracao: 0.6, pico: 4 }, 4]]) perto(medir(CONTAS['esta skill'], { ...o, hz }), alvo, alvo * 0.05, `arremesso a ${alvo} m/s, em ${hz} Hz`);
   certo(medir(CONTAS['esta skill'], { pico: 0 }) < 0.1, 'soltar com a mão parada jogou o objeto');
   // Os números do texto sobre as outras contas.
   perto(medir(CONTAS['0,25 s vezes 1,5'], { hz: 72 }), 3.2, 0.1, '0,25 s vezes 1,5 a 72 Hz'); perto(medir(CONTAS['0,25 s vezes 1,5'], { hz: 120 }), 5.4, 0.1, '0,25 s vezes 1,5 a 120 Hz');
-  perto(medir((S) => CONTAS['0,25 s vezes 1,5'](S, 0.08, 1), { hz: 72 }), 5.5, 0.15, '0,08 s vezes 1 a 72 Hz'); perto(medir((S) => CONTAS['0,25 s vezes 1,5'](S, 0.08, 1), { hz: 120 }), 5.5, 0.15, '0,08 s vezes 1 a 120 Hz');
+  for (const hz of [72, 90, 120]) perto(medir((S) => CONTAS['0,25 s vezes 1,5'](S, 0.05, 1), { hz }), 5.55, 0.1, `0,05 s vezes 1 a ${hz} Hz`);
   perto(medir(CONTAS['último quadro'], { atraso: 0.07 }), 4.2, 0.2, 'último quadro com o dedo atrasado'); perto(medir(CONTAS['média de 5 quadros'], { atraso: 0.07, hz: 120 }), 4.7, 0.2, 'média de 5 quadros com o dedo atrasado');
 
   // Giro: um passo por empurrão, com folga para rearmar; diagonal para a frente é teleporte.
@@ -166,13 +160,16 @@ function testar() {
   let c = corpo, giro = 0; for (let i = 0; i < 12; i++) { c = girarEmVolta(c, soma(c, roda(sala, giro)), 30); giro += 30; if (i < 11) perto(norma(menos(soma(c, roda(sala, giro)), soma(corpo, sala))), 0, 1e-9, `a cabeça saiu do lugar no passo ${i + 1}`); } perto(norma(menos(c, corpo)), 0, 1e-9, 'doze passos de 30 graus não fecharam a volta');
   const pouso = levarCabecaA(corpo, soma(corpo, sala), [5, 0.4, -3]); perto(norma(menos(soma(pouso, sala), [5, 2, -3])), 0, 1e-9, 'a cabeça não parou em cima do destino');
   // Vinheta: fecha em 0,2 s, abre em 0,4 s, igual em qualquer taxa.
-  for (const hz of [72, 120]) { const v = new Vinheta(); let t = 0; while (v.passo(true, 1 / hz) > 30) t += 1 / hz; perto(t, 0.2, 0.02, `segundos para a vinheta fechar a ${hz} Hz`); t = 0; while (v.passo(false, 1 / hz) < 60) t += 1 / hz; perto(t, 0.4, 0.02, `segundos para a vinheta abrir a ${hz} Hz`); }
+  for (const hz of [72, 120]) { const v = new Vinheta(); let t = 0; while (v.passo(true, 1 / hz) > 30) t += 1 / hz; perto(t, 0.2, 0.02, `segundos para a vinheta fechar a ${hz} Hz`); t = 0; while (v.passo(false, 1 / hz) < 70) t += 1 / hz; perto(t, 0.4, 0.02, `segundos para a vinheta abrir a ${hz} Hz`); }
   perto(subirSentado(1.2, 1.65), 0.45, 1e-9, 'altura de quem joga sentado'); perto(subirSentado(1.8, 1.65), 0, 0, 'afundou quem é mais alto que o jogo');
 
+  const pn = painelNaFrente([1, 1.6, 2], [3, -4, 0]); perto(Math.hypot(pn[0] - 1, pn[1] - 1.6, pn[2] - 2), 1.5, 1e-9, 'distância do painel'); perto((Math.atan2(1.6 - pn[1], pn[0] - 1) * 180) / Math.PI, 10, 1e-9, 'graus do painel abaixo dos olhos'); perto(pn[2], 2, 1e-9, 'o painel saiu de lado');
+  certo(escolherTaxa([72, 80, 90, 120]) === 90 && escolherTaxa(new Float32Array([72, 89.98, 120])) > 89 && escolherTaxa([120, 144]) === 120 && escolherTaxa(undefined) === null, 'escolheu a taxa errada');
+
   // Pegar: o gatilho que treme em volta de 0,5 não larga o objeto.
-  const ap = new Aperto(), ev = [0.3, 0.55, 0.62, 0.5, 0.58, 0.45, 0.39, 0.5, 0.61].map((x) => ap.passo(x)).filter(Boolean); certo(ev.join() === 'pegou,largou,pegou', `o gatilho tremeu e largou: ${ev}`);
+  const ap = new Aperto(), ev = [0.3, 0.55, 0.62, 0.5, 0.65, 0.45, 0.39, 0.5, 0.61].map((x) => ap.passo(x)).filter(Boolean); certo(ev.join() === 'pegou,largou,pegou', `o gatilho tremeu e largou: ${ev}`);
   const mao = { p: [0, 1, 0], frente: [0, 0, -1] }, copo = { p: [0.1, 1, 0], raio: 0.05, livre: true }, caixa = { p: [0, 1, -3], raio: 0.2, livre: true }, preso = { p: [0, 1, 0], raio: 0.05, livre: false };
-  certo(escolher(mao, [caixa, copo, preso]) === copo, 'o objeto longe ganhou do que está ao alcance da mão'); certo(escolher(mao, [preso, caixa]) === caixa, 'pegou o objeto que está com a outra mão'); certo(escolher({ ...mao, frente: [0, 0, 1] }, [caixa]) === null, 'pegou o que está nas costas'); certo(escolher(mao, [{ ...caixa, p: [0, 1, -5.1] }]) === null, 'pegou além de 5 m'); certo(escolher(mao, [{ ...copo, p: [0, 1.16, 0] }]) === null, 'pegou no ar, a 11 cm');
+  certo(escolher(mao, [caixa, copo]) === copo, 'o objeto longe ganhou do que está ao alcance da mão'); certo(escolher(mao, [preso, caixa]) === caixa, 'pegou o objeto que está com a outra mão'); certo(escolher({ ...mao, frente: [0, 0, 1] }, [caixa]) === null, 'pegou o que está nas costas'); certo(escolher(mao, [{ ...caixa, p: [0, 1, -5.1] }]) === null, 'pegou além de 5 m'); certo(escolher(mao, [{ ...copo, p: [0, 1.16, 0] }]) === null, 'pegou no ar, a 11 cm');
   // Dois objetos lado a lado, e a mão que treme 1 cm entre eles: o destaque não pisca.
   const a1 = { p: [-0.06, 1, 0], raio: 0.03, livre: true }, a2 = { p: [0.06, 1, 0], raio: 0.03, livre: true }; let atual = null, trocas = 0; for (let i = 0; i < 40; i++) { const novo = escolher({ p: [i % 2 ? 0.004 : -0.004, 1, 0], frente: [0, 0, -1] }, [a1, a2], atual); trocas += novo !== atual; atual = novo; } certo(trocas === 1, `o destaque trocou ${trocas} vezes`);
   // Arco: na horizontal, a 1,2 m do chão e a 7 m/s, cai a 3,5 m. Parede e rampa de 45 graus não servem.

@@ -16,7 +16,7 @@ public:
     /** Ligue em caixa, veículo e tudo que sai do lugar. */
     UPROPERTY(EditAnywhere, Category = "Save") bool bGuardarLugar = false;
 
-    const FGuid& GetId() const { return Id; }
+    const FGuid& GetId() const { return IdAqui; }
     bool NasceuNoJogo() const { return bNasceuNoJogo; }
     FAtorSalvo Fotografar() const;
     void Aplicar(const FAtorSalvo& Foto);
@@ -28,7 +28,8 @@ public:
 #endif
 
 private:
-    UPROPERTY(VisibleAnywhere, Category = "Save") FGuid Id;
+    UPROPERTY(VisibleAnywhere, Category = "Save") FGuid Id; // o que está no arquivo da fase
+    FGuid IdAqui;                                           // o que vale no save
     bool bNasceuNoJogo = false;
 };
 // fim: cabecalho

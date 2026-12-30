@@ -21,6 +21,9 @@ ACOES = {
     "IA_OlharAnalogico": ("AXIS2D", False, ""),
     "IA_Pular": ("BOOLEAN", False, "Pular"),
     "IA_Atacar": ("BOOLEAN", False, "Atacar"),
+    "IA_Agachar": ("BOOLEAN", False, "Agachar"),
+    "IA_Correr": ("BOOLEAN", False, "Correr"),
+    "IA_Dash": ("BOOLEAN", False, "Dash"),
     "IA_Pausar": ("BOOLEAN", True, ""),
     "IA_Voltar": ("BOOLEAN", True, ""),  # fecha o menu: com o jogo pausado, só dispara com essa marca
 }
@@ -39,6 +42,12 @@ CONTEXTOS = {
         ("IA_Pular", "Gamepad_FaceButton_Bottom", [], ""),
         ("IA_Atacar", "LeftMouseButton", [], ""),
         ("IA_Atacar", "Gamepad_FaceButton_Left", [], ""),
+        ("IA_Agachar", "LeftControl", [], ""),
+        ("IA_Agachar", "Gamepad_FaceButton_Right", [], ""),
+        ("IA_Correr", "LeftShift", [], ""),
+        ("IA_Correr", "Gamepad_LeftThumbstick", [], ""),
+        ("IA_Dash", "Q", [], ""),
+        ("IA_Dash", "Gamepad_RightShoulder", [], ""),
         ("IA_Pausar", "Escape", [], ""),
         ("IA_Pausar", "Gamepad_Special_Right", [], ""),
     ],
@@ -189,7 +198,7 @@ def testar():
             certo(lidas == {"W": (0, 1), "S": (0, -1), "A": (-1, 0), "D": (1, 0)}, f"WASD anda para o lado errado: {lidas}")
             certo(apertar(por_tecla["Gamepad_Left2D"], 0.12) == (0, 0) and apertar(por_tecla["Gamepad_Left2D"], 0.0, 0.6) == (0, 0.5), "zona morta do analógico")
             certo("Escape" in por_tecla and por_tecla["Escape"].p["action"].nome == "IA_Pausar", "Esc não pausa")
-    certo(len(nomes) == len(set(nomes)) == 6, f"nomes da tela de controles repetidos ou faltando: {sorted(nomes)}")
+    certo(len(nomes) == len(set(nomes)) == 9, f"nomes da tela de controles repetidos ou faltando: {sorted(nomes)}")
     certo({a for linhas in CONTEXTOS.values() for a, *_ in linhas} == set(ACOES), "ação sem tecla, ou tecla de ação que não existe")
     if falhas:
         print("\n".join(f"FALHOU: {f}" for f in falhas))

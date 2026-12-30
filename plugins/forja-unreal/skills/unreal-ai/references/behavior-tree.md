@@ -181,13 +181,15 @@ Selector                         serviço: Ler sentidos
 ├─ Sequence: conferir            decorator Blackboard: Conhecimento = Suspeita  Aborts: Both
 │   ├─ Move To (Lugar)
 │   └─ Wait 3 s
-└─ Sequence: ronda
-    ├─ Run EQS Query → Ronda     a consulta está em posicao.md
-    ├─ Move To (Ronda)
-    └─ Wait 2 s
+├─ Sequence: ronda               decorator Blackboard: Conhecimento = Nada      Aborts: Self
+│   ├─ Run EQS Query → Ronda     a consulta está em posicao.md
+│   ├─ Move To (Ronda)
+│   └─ Wait 2 s
+└─ Wait 0,3 s                    o Move To falhou: espera e tenta de novo
 ```
 
 - **A ordem é a prioridade.** A árvore lê da esquerda para a direita, e o ramo mais importante fica primeiro.
+- **A ronda também tem condição.** O *Selector* passa para o próximo filho quando um falha. Sem o decorator, um `Move To` sem caminho até o jogador manda o guarda passear.
 - **`Lower Priority` no golpe, e não `Both`.** Com `Both`, sair do alcance durante o aviso cancela o golpe, e o jogador aprende a dançar na borda.
 - **`Move To` com *Observe Blackboard Value*** ligado, para seguir a chave `Lugar` enquanto ela muda. *Acceptable Radius* em 60.
 - **A velocidade não está na árvore:** o controlador já troca *Max Walk Speed* entre `Andar` e `Correr`, conforme a certeza.
@@ -220,6 +222,6 @@ Se a estrutura tem `TArray` ou outro tipo com construtor, sobrescreva também `I
 | o ramo não é interrompido | *Observer Aborts* em *None* |
 | pisca entre dois ramos | a condição muda por causa do próprio ramo: `NoAlcance` com a distância exata do *Acceptable Radius*. Pare antes da borda |
 | a chave não aparece na lista | o tipo não passa no filtro, ou a classe do *Object* não foi escolhida |
-| `Move To` falha na hora | `Lugar` ainda em (0, 0, 0), ou fora do navmesh |
+| `Move To` falha na hora | `Lugar` ainda em (0, 0, 0), ou fora do navmesh. O último `Wait` da árvore segura até dar certo |
 
 Fontes, abertas em 30/12/2026: [visão geral](https://dev.epicgames.com/documentation/en-us/unreal-engine/behavior-tree-in-unreal-engine-overview), [tarefas](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-behavior-tree-node-reference-tasks), [decorators](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-behavior-tree-node-reference-decorators), [serviços](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-behavior-tree-node-reference-services), [UBTTaskNode](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/AIModule/UBTTaskNode), [UBTNode](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/AIModule/UBTNode) e [FBlackboardKeySelector](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/AIModule/FBlackboardKeySelector). A tabela do que trava é prática da área.

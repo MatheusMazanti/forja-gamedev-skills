@@ -14,17 +14,18 @@ export type Meios = {
 	aoPerder: (userId: number) -> (), -- outra sessão ficou com os dados: tire o jogador daqui
 }
 export type Perfil = { userId: number, dono: string, dados: any, aberto: boolean }
-type Estado = { meios: Meios, perfis: { [number]: Perfil }, fechando: number, encerrando: boolean }
+-- pendentes: entradas e gravações finais em andamento. O fechamento do servidor espera por elas.
+type Estado = { meios: Meios, perfis: { [number]: Perfil }, pendentes: number, encerrando: boolean }
 
 local Perfis = {}
 Perfis.__index = Perfis
 
-Perfis.INTERVALO = 60 -- segundos entre salvamentos; três falhas seguidas ainda cabem em Sessao.EXPIRA
-Perfis.TENTATIVAS = 5 -- com espera de 1, 2, 4 e 8 s, terminam dentro dos 30 s do BindToClose
-Perfis.ESPERA_MAXIMA = 240 -- passa de Sessao.EXPIRA: quem vem de um servidor que caiu consegue entrar
+Perfis.INTERVALO = 60 -- segundos entre salvamentos; dois podem falhar por inteiro antes de a trava vencer
+Perfis.TENTATIVAS = 5 -- com espera de 1, 2, 4 e 8 s. Vale durante o jogo: a gravação final insiste até conseguir
+Perfis.ESPERA_MAXIMA = 280 -- passa de Sessao.EXPIRA: quem vem de um servidor que caiu consegue entrar
 
 function Perfis.novo(meios: Meios)
-	local estado: Estado = { meios = meios, perfis = {}, fechando = 0, encerrando = false }
+	local estado: Estado = { meios = meios, perfis = {}, pendentes = 0, encerrando = false }
 	return setmetatable(estado, Perfis)
 end
 
@@ -38,19 +39,26 @@ local function recuo(meios: Meios, tentativa: number): number
 	return math.min(16, 2 ^ (tentativa - 1)) * (0.5 + meios.sortear() / 2)
 end
 
+-- UpdateAsync apaga os UserIds e os metadados da chave, se a função não os devolver.
+local function comEtiquetas(registro: any, info: any): (any, any, any)
+	return registro, info and info:GetUserIds(), info and info:GetMetadata()
+end
+
 -- Grava o que está na memória agora, e não uma cópia antiga: assim, uma tentativa atrasada nunca desfaz a mais nova.
 local function gravar(self: Estado, perfil: Perfil, soltar: boolean): boolean
 	local meios = self.meios
-	for tentativa = 1, Perfis.TENTATIVAS do
+	local tentativa = 0
+	while true do
+		tentativa += 1
 		if not soltar and not perfil.aberto then
 			return false -- a gravação final já começou, e leva estes mesmos dados
 		end
 		local situacao = ""
 		local certo, erro = pcall(function()
-			meios.loja:UpdateAsync(chave(perfil.userId), function(registro)
+			meios.loja:UpdateAsync(chave(perfil.userId), function(registro, info)
 				local novo
 				novo, situacao = Sessao.salvar(registro, perfil.dono, meios.agora(), perfil.dados, soltar)
-				return novo
+				return comEtiquetas(novo, info)
 			end)
 		end)
 		if certo and situacao == "salva" then
@@ -65,15 +73,14 @@ local function gravar(self: Estado, perfil: Perfil, soltar: boolean): boolean
 			return false
 		end
 		meios.avisar(`gravar {chave(perfil.userId)}, tentativa {tentativa}: {erro}`)
-		if tentativa < Perfis.TENTATIVAS then
-			meios.esperar(recuo(meios, tentativa))
+		if not soltar and tentativa >= Perfis.TENTATIVAS then
+			return false -- o próximo salvamento tenta de novo. O final não tem próximo: desistir perderia tudo
 		end
+		meios.esperar(recuo(meios, tentativa))
 	end
-	return false
 end
 
--- Devolve o perfil, ou nil e o motivo: "saiu", "travada", "falhou" ou "formato". Sem perfil, o jogador não joga com dados vazios.
-function Perfis.abrir(self: Aberto, userId: number, padrao: () -> any, aindaAqui: () -> boolean): (Perfil?, string)
+local function abrir(self: Estado, userId: number, padrao: () -> any, aindaAqui: () -> boolean): (Perfil?, string)
 	local meios = self.meios
 	local dono = meios.novoId() -- um por entrada, e não o JobId: quem sai e volta ao mesmo servidor também espera
 	local limite, tentativa = meios.agora() + Perfis.ESPERA_MAXIMA, 0
@@ -81,10 +88,10 @@ function Perfis.abrir(self: Aberto, userId: number, padrao: () -> any, aindaAqui
 		tentativa += 1
 		local situacao = ""
 		local certo, registro = pcall(function()
-			return meios.loja:UpdateAsync(chave(userId), function(atual)
+			return meios.loja:UpdateAsync(chave(userId), function(atual, info)
 				local novo
 				novo, situacao = Sessao.abrir(atual, dono, meios.agora(), padrao())
-				return novo
+				return comEtiquetas(novo, info)
 			end)
 		end)
 		local presente = aindaAqui() and not self.encerrando
@@ -103,8 +110,8 @@ function Perfis.abrir(self: Aberto, userId: number, padrao: () -> any, aindaAqui
 				end
 			end)
 			return perfil, "aberta"
-		elseif not presente then
-			return nil, "saiu"
+		elseif not presente and (certo or meios.agora() >= limite) then
+			return nil, "saiu" -- sem resposta, a trava pode ter ficado: tenta de novo, para soltar
 		elseif situacao == "formato" then
 			meios.avisar(`{chave(userId)} foi gravada em outro formato: escreva Sessao.converter`)
 			return nil, "formato"
@@ -115,6 +122,14 @@ function Perfis.abrir(self: Aberto, userId: number, padrao: () -> any, aindaAqui
 		end
 		meios.esperar(if certo then 5 else recuo(meios, tentativa))
 	end
+end
+
+-- Devolve o perfil, ou nil e o motivo: "saiu", "travada", "falhou" ou "formato". Sem perfil, o jogador não joga com dados vazios.
+function Perfis.abrir(self: Aberto, userId: number, padrao: () -> any, aindaAqui: () -> boolean): (Perfil?, string)
+	self.pendentes += 1
+	local perfil, motivo = abrir(self, userId, padrao, aindaAqui)
+	self.pendentes -= 1
+	return perfil, motivo
 end
 
 function Perfis.salvar(self: Aberto, perfil: Perfil): boolean
@@ -136,12 +151,12 @@ function Perfis.fechar(self: Aberto, userId: number)
 	end
 	self.perfis[userId] = nil
 	perfil.aberto = false
-	self.fechando += 1
+	self.pendentes += 1
 	gravar(self, perfil, true)
-	self.fechando -= 1
+	self.pendentes -= 1
 end
 
--- Para o BindToClose: grava todos ao mesmo tempo e espera também quem saiu um instante antes.
+-- Para o BindToClose, que dá 30 s: grava todos ao mesmo tempo, e espera quem saiu ou estava entrando um instante antes.
 function Perfis.fecharTudo(self: Aberto): boolean
 	self.encerrando = true
 	local quem = {}
@@ -154,10 +169,10 @@ function Perfis.fecharTudo(self: Aberto): boolean
 		end)
 	end
 	local limite = self.meios.agora() + 25
-	while self.fechando > 0 and self.meios.agora() < limite do
+	while self.pendentes > 0 and self.meios.agora() < limite do
 		self.meios.esperar(0.1)
 	end
-	return self.fechando == 0
+	return self.pendentes == 0
 end
 
 return Perfis

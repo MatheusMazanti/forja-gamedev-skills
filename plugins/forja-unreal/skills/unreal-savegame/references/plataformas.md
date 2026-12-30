@@ -20,13 +20,13 @@ Abra antes de publicar em loja ou console. Nada desta página foi executado aqui
 
 ## Celular
 
-O sistema pode encerrar o jogo que está no fundo, sem aviso. O momento de gravar é `FCoreDelegates::ApplicationWillEnterBackgroundDelegate`, de forma síncrona: a assíncrona pode não terminar. O código da `save-system` já faz isso.
+O sistema pode encerrar o jogo que está no fundo, sem aviso. O momento de gravar é `FCoreDelegates::ApplicationWillEnterBackgroundDelegate`, de forma síncrona: a assíncrona pode não terminar. O código desta skill faz isso quando o `ArquivoDoSave.h` da `save-system` está na pasta.
 
 ## Steam
 
 Não executado aqui; confirme na sua versão. Não precisa de código: o *Auto-Cloud* copia a pasta antes de abrir e depois de fechar ([Steam Cloud](https://partner.steamgames.com/doc/features/cloud), aberta em 30/12/2026). No Steamworks:
 
-1. Defina a cota em bytes e o número de arquivos. Conte os dois arquivos de cada slot, se usar a `save-system`, e a lista.
+1. Defina a cota em bytes e o número de arquivos. Com o `ArquivoDoSave.h` da `save-system`, são dois arquivos por slot e dois da lista.
 2. Crie um *Root Path* com *Cross-Platform*, padrão `*.sav`. Escolher um sistema prende os arquivos a ele.
 3. Para macOS e Linux, acrescente um *Root Override*.
 

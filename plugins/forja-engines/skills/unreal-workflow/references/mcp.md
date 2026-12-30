@@ -34,7 +34,7 @@ Também aceita `Cursor`, `VSCode`, `Gemini`, `Codex` e `All`. O arquivo sai assi
 | Instalada (Launcher ou `.zip`) | na raiz do projeto |
 | Compilada do código-fonte | na raiz da **engine**, mesmo com o projeto em outro lugar. Copie a entrada para o `.mcp.json` do projeto |
 
-Abra o agente **na pasta do arquivo**, com o editor já aberto. Rodar o comando de novo atualiza a porta e mantém as outras entradas; o `.codex/config.toml` é a exceção, que só é escrito uma vez.
+Abra o agente **na pasta do arquivo**, com o editor já aberto. No Claude Code, rode `/mcp`: `unreal-mcp` precisa aparecer conectado. Depois peça "liste os atores da fase aberta" e compare com o *Outliner*. Rodar o comando de novo atualiza a porta e mantém as outras entradas; o `.codex/config.toml` é a exceção, que só é escrito uma vez.
 
 **No painel, sem arquivo nenhum.** *Window > Unreal Assistant* roda Claude Code, Codex, Cursor, OpenCode ou Antigravity dentro do editor, com a sua conta:
 
@@ -66,7 +66,7 @@ Por padrão, a lista traz quatro ferramentas, e não centenas:
 - **Uma chamada por vez.** Elas rodam na thread do jogo. Trabalho dependente vai em sequência.
 - **Muitas edições? Um script.** `execute_python`, do *PythonScriptingTools*, faz em uma chamada o que seriam cinquenta. Os `import` ficam no começo, e o resultado é a última expressão.
 - **O Claude Code desiste depois de uns 120 s.** Divida cozimento, varredura de assets e testes longos.
-- **Confira qual editor respondeu.** O `initialize` devolve o nome do projeto e o número do processo.
+- **Confira qual editor respondeu.** O `initialize` devolve o nome do projeto e o número do processo, e o Claude Code não mostra. Nele, peça o nome da fase aberta.
 - **Ferramenta nova não aparece?** `ModelContextProtocol.RefreshTools`, e reconecte o agente.
 
 ## Vários editores

@@ -37,6 +37,18 @@ bool FEstadoDaFaseTeste::RunTest(const FString& Parameters)
     return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSalaRepetidaTeste, "Forja.Partida.Sala", SinaisDaPartida)
+bool FSalaRepetidaTeste::RunTest(const FString& Parameters)
+{
+    const auto Sala = [](double X, double Y, double Z, double Giro) { return FTransform(FRotator(0.f, Giro, 0.f), FVector(X, Y, Z)); };
+    TestTrue(TEXT("nível posto na origem, como a célula do World Partition, não muda o identificador"), IdNaSala(IdDoBau, Sala(0, 0, 0, 0)) == IdDoBau);
+    TArray<FGuid> Vistos;
+    for (const FGuid& Id : {IdDoBau, IdDaPocao}) { for (const FTransform& S : {Sala(0, 0, 0, 0), Sala(2000, 0, 0, 0), Sala(0, 2000, 0, 0), Sala(0, 0, 400, 0), Sala(-2000, 0, 0, 0), Sala(2000, 0, 0, 90)}) { Vistos.AddUnique(IdNaSala(Id, S)); } }
+    TestEqual(TEXT("dois baús iguais em seis cópias da sala são doze"), Vistos.Num(), 12);
+    TestTrue(TEXT("a mesma sala, aberta de novo, é a mesma"), IdNaSala(IdDoBau, Sala(2000, 0, 0, 90)) == IdNaSala(IdDoBau, Sala(2000.0001, 0, 0, 90)));
+    return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNasceuNoJogoTeste, "Forja.Partida.QuemNasceu", SinaisDaPartida)
 bool FNasceuNoJogoTeste::RunTest(const FString& Parameters)
 {
@@ -58,8 +70,9 @@ bool FFilaTeste::RunTest(const FString& Parameters)
     FFilaDoDisco F;
     bool bTudoCerto = false;
     TestFalse(TEXT("fila vazia não avisa nada"), F.Comecar() || F.Acabou(bTudoCerto));
-    for (int32 i = 0; i < 20; i++) { F.Pedir(EPassoDoDisco::Gravar, TEXT("um")); F.Comecar(); } // 20 cliques em um segundo, com o disco parado no primeiro
-    TestFalse(TEXT("duas gravações ao mesmo tempo"), F.Comecar());
+    int32 AoMesmoTempo = 0;
+    for (int32 i = 0; i < 20; i++) { F.Pedir(EPassoDoDisco::Gravar, TEXT("um")); AoMesmoTempo += F.Comecar() ? 1 : 0; } // 20 cliques em um segundo, com o disco parado no primeiro
+    TestEqual(TEXT("duas gravações ao mesmo tempo"), AoMesmoTempo, 1);
     int32 Gravacoes = 1;
     F.Terminar(true);
     TestFalse(TEXT("avisou que acabou com gravação na espera"), F.Acabou(bTudoCerto));

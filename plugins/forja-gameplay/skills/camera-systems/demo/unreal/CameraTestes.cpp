@@ -104,9 +104,13 @@ bool FTerceiraPessoaTeste::RunTest(const FString& Parameters)
         TestNearlyEqual(TEXT("a câmera subiu com o pulo"), Centro.Z, 0., 0.01);
         for (int32 i = 0; i < Fps; i++) { Centro = C.Passo(Pe + FVector(0., 0., 200.), true, Dt); }
         TestTrue(TEXT("1 s depois de pousar 2 m acima, a câmera não subiu"), Centro.Z > 190. && Centro.Z <= 200.);
-        double Z = 200.;
-        for (int32 i = 0; i < Fps; i++) { Z -= 2200. * Dt; Centro = C.Passo(Pe + FVector(0., 0., Z), false, Dt); }
-        TestTrue(TEXT("na queda a 22 m/s, a câmera ficou longe demais"), Centro.Z - Z < 250.);
+        double Z = 200., Pior = 0.; // no pior quadro: no último, o corte por teleporte já teria trazido a câmera de volta
+        for (int32 i = 0; i < Fps; i++) { Z -= 2200. * Dt; Centro = C.Passo(Pe + FVector(0., 0., Z), false, Dt); Pior = FMath::Max(Pior, Centro.Z - Z); }
+        TestTrue(TEXT("na queda a 22 m/s, a câmera ficou longe demais"), Pior < 250.);
+        for (int32 i = 0; i < Fps; i++) { Centro = C.Passo(Pe + FVector(0., 0., Z), true, Dt); }
+        Pior = 0.;
+        for (int32 i = 0; i < Fps * 2; i++) { Z += 500. * Dt; Centro = C.Passo(Pe + FVector(0., 0., Z), false, Dt); Pior = FMath::Max(Pior, Z - Centro.Z); }
+        TestTrue(TEXT("subindo 10 m no ar, a câmera ficou para baixo"), Pior > 400. && Pior < 520.); // a folga de 300 mais o atraso da mola
         Centro = C.Passo(Pe + FVector(5000., 0., 0.), true, Dt);
         TestNearlyEqual(TEXT("o teleporte deslizou em vez de cortar"), FVector::Dist(Centro, Pe + FVector(5000., 0., 0.)), 0., 0.01);
 
@@ -117,6 +121,7 @@ bool FTerceiraPessoaTeste::RunTest(const FString& Parameters)
     }
     FOlharDaCamera O; O.bInverterY = true; O.bInverterX = true; O.Sensibilidade = 2.f;
     TestNearlyEqual(TEXT("inverter o eixo Y e parar no limite"), O.Girar(FRotator(350., 0., 0.), FVector2D(0., -999.)).Pitch, -70., 0.01);
+    TestNearlyEqual(TEXT("olhar para cima para em 30 graus"), O.Girar(FRotator(350., 0., 0.), FVector2D(0., 999.)).Pitch, 30., 0.01);
     TestNearlyEqual(TEXT("o limite de baixo com o ângulo vindo de 0 a 360"), O.Girar(FRotator(350., 0., 0.), FVector2D(0., 5.)).Pitch, -5., 0.01);
     TestNearlyEqual(TEXT("sensibilidade 2 com o eixo X invertido"), O.DoAnalogico(FVector2D(1., 1.), 0.5f).X, -180., 0.01);
     TestNearlyEqual(TEXT("eixo Y invertido"), O.DoAnalogico(FVector2D(1., 1.), 0.5f).Y, -180., 0.01);
@@ -137,6 +142,13 @@ bool FDeLadoTeste::RunTest(const FString& Parameters)
             for (int32 i = 0; i < Fps * 3; i++) { Eu.X += 600. * Lado * Dt; P = S.Passo(Eu, 600. * Lado, true, Dt); }
             TestNearlyEqual(TEXT("cm que a câmera vai à frente do jogador"), (P.X - Eu.X) * Lado, 45., 12.);
         }
+        for (int32 i = 0; i < FMath::RoundToInt(Fps * 0.64); i++) { const double T = i * Dt / 0.64; P = S.Passo(Eu + FVector2D(0., 880. * T * (1. - T)), 0., false, Dt); }
+        TestNearlyEqual(TEXT("de lado, a tela subiu com o pulo"), P.Y, 0., 0.01);
+        for (int32 i = 0; i < Fps; i++) { P = S.Passo(Eu + FVector2D(0., 200.), 0., true, Dt); }
+        TestTrue(TEXT("de lado, 1 s depois de pousar 2 m acima, a tela não subiu"), P.Y > 190. && P.Y <= 200.);
+        double Y = 200., Pior = 0.;
+        for (int32 i = 0; i < Fps; i++) { Y -= 2200. * Dt; P = S.Passo(Eu + FVector2D(0., Y), 0., false, Dt); Pior = FMath::Max(Pior, P.Y - Y); }
+        TestTrue(TEXT("de lado, a queda saiu da tela"), Pior < 250.);
         P = S.Passo(Eu + FVector2D(8000., 0.), 0., true, Dt);
         TestNearlyEqual(TEXT("o teleporte de 80 m deslizou em vez de cortar"), P.X, Eu.X + 8000., 0.01);
         FSeguirDeLado Foguete; Foguete.Iniciar(FVector2D::ZeroVector);

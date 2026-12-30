@@ -61,7 +61,7 @@ private:
     void AoFalharAViagem(UWorld* Mundo, ETravelFailure::Type Motivo, const FString& Texto);
     void IrParaOFundo();
     void Fotografar();
-    void TrazerOQueFalta();
+    void SeguirOChao();
     void Segurar(bool bSegura);
     bool TrocandoDePartida() const;
 
@@ -69,7 +69,8 @@ private:
     UPROPERTY() TObjectPtr<UPartidaSalva> Anterior; // volta a valer se a fase da nova não abrir
     UPROPERTY() TObjectPtr<UListaDeSaves> Lista;
     TMap<FGuid, TWeakObjectPtr<UIdDeSave>> Vivos;
-    TMap<const AActor*, FGuid> Recriados; // só a chave: vale entre criar o ator e o BeginPlay dele
+    TMap<FGuid, FTransform> ComChao;      // o último lugar firme de quem nasceu durante o jogo
+    TMap<TWeakObjectPtr<const AActor>, FGuid> Recriados; // vale entre criar o ator e o BeginPlay dele
     TSet<FGuid> SemClasse;                // já avisou que não consegue criar
     TWeakObjectPtr<UWorld> MundoVelho;    // o mundo que estava aberto quando outra partida foi carregada
     FFilaDoDisco Fila;

@@ -32,11 +32,11 @@ O Godot sai com **0** mesmo quando o C# não compila ou a solução falta. O exe
 
 ```bash
 set -e
-mkdir -p build/linux
-dotnet build Jogo.csproj -c ExportRelease -warnaserror   # aqui o erro de C# para o script
+mkdir -p build/linux && touch build/.gdignore        # sem o .gdignore, os .json de uma exportação entram na seguinte
+dotnet build Jogo.csproj -c ExportRelease            # aqui o erro de C# para o script
 godot --headless --path . --export-release "Linux" build/linux/jogo.x86_64
-ls -d build/linux/data_Jogo_*                            # o C# mora nesta pasta
-build/linux/jogo.x86_64 --headless --quit-after 60       # sem ela, cai com código 139
+ls -d build/linux/data_Jogo_*                        # o C# mora nesta pasta
+build/linux/jogo.x86_64 --headless --quit-after 60   # sem ela, cai com código 139
 ```
 
 - **A pasta `data_<projeto>_<sistema>_<arquitetura>` vai junto com o executável.** Tem 86 MB no Linux, com o projeto quase vazio: é o .NET inteiro. Quem recebe o jogo não instala nada.

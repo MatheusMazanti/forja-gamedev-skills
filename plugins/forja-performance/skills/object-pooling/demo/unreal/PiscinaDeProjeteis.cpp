@@ -6,7 +6,9 @@
 void APiscinaDeProjeteis::BeginPlay()
 {
     Super::BeginPlay();
-    if (IsNetMode(NM_Client)) { return; } // em rede, quem cria é o servidor, e os projéteis chegam replicados
+    // Em rede, quem cria é o servidor, e os projéteis chegam replicados. Só desenho é o contrário: o servidor dedicado não tem tela.
+    if (IsNetMode(bSoDesenho ? NM_DedicatedServer : NM_Client)) { return; }
+    bCheia = true;
     Uso.Comecar(Tamanho, QuandoFalta);
     for (int32 i = 0; i < Tamanho; i++) { Criar(i); }
 }
@@ -23,6 +25,7 @@ void APiscinaDeProjeteis::Criar(int32 Vaga)
 
 AProjetilDePiscina* APiscinaDeProjeteis::Pegar(const FVector& Onde, const FRotator& Giro, APawn* QuemAtirou)
 {
+    if (!bCheia) { return nullptr; }
     const int32 Vaga = Uso.Pegar();
     if (Vaga == INDEX_NONE) { return nullptr; }
     if (!Itens.IsValidIndex(Vaga) || !IsValid(Itens[Vaga])) { Criar(Vaga); } // cresceu, ou alguém destruiu o guardado

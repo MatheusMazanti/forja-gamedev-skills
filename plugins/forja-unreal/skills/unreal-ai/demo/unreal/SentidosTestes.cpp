@@ -81,6 +81,16 @@ bool FGolpeComAvisoTeste::RunTest(const FString& Parameters)
         TestNearlyEqual(TEXT("0,15 s de golpe"), Duracao[2], 0.15f, 1.1f / Hz);
         TestNearlyEqual(TEXT("0,9 s de descanso"), Duracao[3], 0.9f, 1.1f / Hz);
     }
+    FGolpeComAviso Varios; // o mesmo objeto bate a partida inteira: o segundo golpe avisa tanto quanto o primeiro
+    for (int32 Golpe = 1; Golpe <= 4; Golpe++)
+    {
+        Varios.Comecar(FVector::ZeroVector, Perto);
+        int32 Passos = 0;
+        for (; Passos < 300 && Varios.Fase() == EFaseDoGolpe::Aviso; Passos++) { Varios.Passo(FVector::ZeroVector, Perto, false, 1.f / 60.f); }
+        TestNearlyEqual(TEXT("do segundo golpe em diante, 0,45 s de aviso"), Passos / 60.f, 0.45f, 1.1f / 60.f);
+        if (Golpe == 2) { Varios.Cancelar(); continue; }
+        for (int32 k = 0; k < 300 && Varios.Fase() != EFaseDoGolpe::Parado; k++) { Varios.Passo(FVector::ZeroVector, Perto, false, 1.f / 60.f); }
+    }
     TestTrue(TEXT("sair 58° para o lado não salva"), Golpear(Perto, Girado(58.), false, 60, Duracao));
     TestFalse(TEXT("sair 62° para o lado salva"), Golpear(Perto, Girado(62.), false, 60, Duracao));
     TestFalse(TEXT("rolar para as costas salva"), Golpear(Perto, Girado(180.), false, 60, Duracao));

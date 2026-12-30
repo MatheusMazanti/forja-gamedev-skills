@@ -1,6 +1,6 @@
 # Erros de compilação, de link e de abertura
 
-O que cada mensagem quer dizer e o que mudar. A lista é prática da área, com textos conferidos no fórum da Epic quando há link; não executado aqui, confirme na sua versão. Antes de caçar à mão, rode `python3 <skill>/scripts/conferir_unreal.py projeto .`: ele acha as linhas marcadas com ●.
+O que cada mensagem quer dizer e o que mudar. A lista é prática da área, com textos conferidos no fórum da Epic quando há link; não executado aqui, confirme na sua versão. Antes de caçar à mão, rode `python3 <skill>/scripts/conferir_unreal.py projeto .`: ele acha as linhas marcadas com ●, e diz o arquivo e a linha.
 
 **Leia o primeiro erro.** Os outros 200 costumam ser consequência. O Unreal Header Tool roda antes do compilador: se a mensagem fala de `.generated.h`, `UPROPERTY` ou `UFUNCTION`, nada do seu `.cpp` foi lido ainda.
 
@@ -43,7 +43,7 @@ O que cada mensagem quer dizer e o que mudar. A lista é prática da área, com 
 | Mensagem | Quer dizer | Conserto |
 |---|---|---|
 | `Unable to build while Live Coding is active` | o editor está aberto | feche o editor, ou compile por ele com *Ctrl+Alt+F11* ([fórum](https://forums.unrealengine.com/t/how-to-build-c-with-unreal-editor-open/545436)) |
-| `Could not find definition for module 'X'` ● | o nome no `Build.cs`, no `Target.cs` ou no `.uproject` não bate com nenhum `X.Build.cs` | confira letra por letra, e se o plugin que tem o módulo está ligado ([fórum](https://forums.unrealengine.com/t/updating-project-to-ue5-from-ue4-26-fails-to-build-with-error-could-not-find-definition-for-module/766382)) |
+| `Could not find definition for module 'X'` ● | o nome no `Build.cs`, no `Target.cs` ou no `.uproject` não bate com nenhum `X.Build.cs` | confira letra por letra, e se o plugin que tem o módulo está ligado. O script compara o `.uproject` e o `Target.cs` com os `Build.cs` do projeto; dentro do `Build.cs`, só avisa quando o nome parece um módulo conhecido com a letra trocada ([fórum](https://forums.unrealengine.com/t/updating-project-to-ue5-from-ue4-26-fails-to-build-with-error-could-not-find-definition-for-module/766382)) |
 | Mensagem de *toolchain* ou *SDK* | versão do compilador que a engine não aceita | a tabela do fim de [comandos.md](comandos.md) |
 
 ## Ao abrir o projeto

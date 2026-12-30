@@ -12,7 +12,8 @@ FVector UMovimentoComPulo::NewFallVelocity(const FVector& InitialVelocity, const
 void UMovimentoComPulo::CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration)
 {
     const ACharacter* Dono = GetCharacterOwner();
-    if (!Dono || !Dono->IsPlayerControlled() || !IsMovingOnGround()) // no ar, ou andando por NavMesh, vale a conta da engine
+    const bool bPeloCaminho = !GetLastUpdateRequestedVelocity().IsZero(); // clicar para andar: o navmesh pede velocidade, e não aceleração
+    if (!Dono || !Dono->IsPlayerControlled() || bPeloCaminho || !IsMovingOnGround()) // no ar, na IA e no caminho do navmesh, vale a conta da engine
     {
         Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);
         return;

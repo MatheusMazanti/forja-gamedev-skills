@@ -364,7 +364,9 @@ void AControladorComSentidos::Tick(float Dt)
     if (ProximaVista <= 0.f) { ProximaVista = 0.1f; Visto = MaisPertoNaVista(); } // 10 vezes por segundo
     AActor* AVista = Visto.Get();
     const double Distancia = AVista ? Corpo->GetDistanceTo(AVista) : 0.;
-    Memoria.Passo(AVista != nullptr, AVista ? AVista->GetActorLocation() : FVector::ZeroVector, Distancia, Dt);
+    // Os pés, e não o centro do corpo: em um pulo, o centro fica longe demais do navmesh, e o Move To falha.
+    const APawn* ComPes = Cast<APawn>(AVista);
+    Memoria.Passo(AVista != nullptr, ComPes ? ComPes->GetNavAgentLocation() : AVista ? AVista->GetActorLocation() : FVector::ZeroVector, Distancia, Dt);
 
     Conhecimento = Memoria.Conhecimento();
     Alerta = Memoria.Alerta();

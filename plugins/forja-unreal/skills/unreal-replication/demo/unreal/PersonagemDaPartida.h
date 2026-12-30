@@ -5,6 +5,7 @@
 #include "PersonagemDaPartida.generated.h"
 
 class UArmaEmRede;
+class UDamageType;
 class UMaosEmRede;
 class UVidaEmRede;
 
@@ -15,6 +16,7 @@ class APersonagemDaPartida : public ACharacter
     GENERATED_BODY()
 public:
     APersonagemDaPartida();
+    virtual void FellOutOfWorld(const UDamageType& Tipo) override;
 
 protected:
     virtual void BeginPlay() override;

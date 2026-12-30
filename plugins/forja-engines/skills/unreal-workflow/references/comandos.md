@@ -74,10 +74,12 @@ Sem terminal: botão direito no `.uproject`, *Generate Visual Studio project fil
 
 ```powershell
 Editor '-ExecCmds="Automation RunTest MeuJogo;Quit" -ReportExportPath="C:\jogos\MeuJogo\Relatorio" -Unattended -NoSplash -NullRHI -NoSound -Log'
+& "$UE\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" <skill>\scripts\conferir_unreal.py testes C:\jogos\MeuJogo\Relatorio --minimo 5   # o Python que vem na engine
 ```
 
 ```bat
 "%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%P%" -ExecCmds="Automation RunTest MeuJogo;Quit" -ReportExportPath="%CD%\Relatorio" -Unattended -NoSplash -NullRHI -NoSound -Log
+"%UE%\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" <skill>\scripts\conferir_unreal.py testes Relatorio --minimo 5
 ```
 
 ```bash
@@ -85,7 +87,7 @@ Editor '-ExecCmds="Automation RunTest MeuJogo;Quit" -ReportExportPath="C:\jogos\
 python3 <skill>/scripts/conferir_unreal.py testes Relatorio --minimo 5
 ```
 
-`RunTest MeuJogo` roda tudo que começa com `MeuJogo.`; `Teste1+Teste2` roda os dois; `Group:Nome` roda um grupo do `DefaultEngine.ini`. Para continuar uma rodada que caiu, repita com `-ResumeRunTest`. `-NullRHI` desliga a placa de vídeo: tire quando o teste compara imagem.
+A última linha de cada bloco é a prova: sai com 0 só se pelo menos 5 testes rodaram e todos passaram. `RunTest MeuJogo` roda tudo que começa com `MeuJogo.`; `Teste1+Teste2` roda os dois; `Group:Nome` roda um grupo do `DefaultEngine.ini`. Para continuar uma rodada que caiu, repita com `-ResumeRunTest`. `-NullRHI` desliga a placa de vídeo: tire quando o teste compara imagem.
 
 ## Rodar um script de Python do editor
 

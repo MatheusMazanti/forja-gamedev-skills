@@ -6,7 +6,7 @@ Na Unreal, quem move é o `CharacterMovementComponent` do `ACharacter`. Não esc
 
 **O jogo tem rede?** Comece por `unreal-character-input`: lá o pulo é decidido dentro do movimento, e o servidor concorda. O que está aqui é para um jogador, ou para vários na mesma máquina.
 
-Copie os sete arquivos para `Source/<SeuJogo>/`. No `<SeuJogo>.Build.cs`, `PublicDependencyModuleNames` precisa de `Core`, `CoreUObject`, `Engine`, `InputCore` e `EnhancedInput`. Os testes, [PuloTestes.cpp](../demo/unreal/PuloTestes.cpp) e [CorridaTestes.cpp](../demo/unreal/CorridaTestes.cpp), vão para o mesmo módulo e aparecem no *Session Frontend* como `Forja.Pulo` e `Forja.Corrida`.
+Copie os seis arquivos para `Source/<SeuJogo>/`. No `<SeuJogo>.Build.cs`, `PublicDependencyModuleNames` precisa de `Core`, `CoreUObject`, `Engine`, `InputCore` e `EnhancedInput`. Os testes, [PuloTestes.cpp](../demo/unreal/PuloTestes.cpp) e [CorridaTestes.cpp](../demo/unreal/CorridaTestes.cpp), vão para o mesmo módulo e aparecem no *Session Frontend* como `Forja.Pulo` e `Forja.Corrida`.
 
 ## As contas
 
@@ -116,7 +116,8 @@ FVector UMovimentoComPulo::NewFallVelocity(const FVector& InitialVelocity, const
 void UMovimentoComPulo::CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration)
 {
     const ACharacter* Dono = GetCharacterOwner();
-    if (!Dono || !Dono->IsPlayerControlled() || !IsMovingOnGround()) // no ar, ou andando por NavMesh, vale a conta da engine
+    const bool bPeloCaminho = !GetLastUpdateRequestedVelocity().IsZero(); // clicar para andar: o navmesh pede velocidade, e não aceleração
+    if (!Dono || !Dono->IsPlayerControlled() || bPeloCaminho || !IsMovingOnGround()) // no ar, na IA e no caminho do navmesh, vale a conta da engine
     {
         Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);
         return;

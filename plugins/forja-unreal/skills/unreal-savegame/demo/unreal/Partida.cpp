@@ -98,6 +98,7 @@ void UPartida::Deinitialize()
     if (GEngine) { GEngine->OnTravelFailure().RemoveAll(this); }
 #if PARTIDA_PROTEGIDA
     FCoreDelegates::ApplicationWillEnterBackgroundDelegate.RemoveAll(this);
+    if (Tarefa.IsValid()) { Tarefa.Wait(); }
 #endif
     Super::Deinitialize();
 }
@@ -198,7 +199,6 @@ void UPartida::Abrir(const FString& Nome)
     bMaisNova = bMaisNova || (Nova && Nova->Versao > FVersaoDaPartida::Atual);
     if (!Nova || bMaisNova) { AoTerminar.Broadcast(bMaisNova ? EResultadoDoSave::VersaoMaisNova : EResultadoDoSave::NaoAbriu); return; } // a partida em andamento continua
     Nova->Progresso.Converter(Nova->Versao);
-    Nova->Versao = FVersaoDaPartida::Atual;
     Trocar(Nova, Nome);
 }
 
@@ -250,18 +250,36 @@ void UPartida::ChegarNaFase()
     bChegando = false;
     Anterior = nullptr;
     SemClasse.Empty();
-    TrazerOQueFalta();
+    ComChao.Empty();
+    SeguirOChao();
     Mundo->GetTimerManager().ClearTimer(Relogio);
-    if (Mundo->IsPartitionedWorld()) { Mundo->GetTimerManager().SetTimer(Relogio, this, &UPartida::TrazerOQueFalta, 0.25f, true); }
+    if (Mundo->IsPartitionedWorld()) { Mundo->GetTimerManager().SetTimer(Relogio, this, &UPartida::SeguirOChao, 0.25f, true); }
 }
 
-// O item largado e o corpo do jogador só entram onde o chão já chegou. Sem isso, em World Partition, os dois cairiam, e o item destruído na queda sairia do save.
-void UPartida::TrazerOQueFalta()
+// Quem nasceu durante o jogo mora no nível que nunca sai da memória, e o chão dele sai. Em World Partition, o item cairia sem parar, seria destruído lá embaixo e sumiria do save.
+// Então ele acompanha o chão: guardado quando a célula sai, criado de novo quando ela chega. O corpo do jogador só espera.
+void UPartida::SeguirOChao()
 {
     UWorld* Mundo = GetWorld();
     if (!Mundo || TrocandoDePartida()) { return; }
     if (bSegurando) { const APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0); Segurar(Corpo && !TemChao(*Mundo, Corpo->GetActorLocation())); }
     const FName Fase = FaseDe(*this);
+    TArray<UIdDeSave*> SemChao;
+    for (const auto& Par : Vivos)
+    {
+        UIdDeSave* Quem = Par.Value.Get();
+        if (!Quem || !Quem->NasceuNoJogo()) { continue; }
+        const FTransform Onde = Quem->GetOwner()->GetActorTransform();
+        if (TemChao(*Mundo, Onde.GetLocation())) { ComChao.Add(Par.Key, Onde); } else { SemChao.Add(Quem); }
+    }
+    for (UIdDeSave* Quem : SemChao)
+    {
+        FAtorSalvo Foto = Quem->Fotografar();
+        if (const FTransform* Firme = ComChao.Find(Quem->GetId())) { Foto.Lugar = *Firme; } // ele já pode ter caído um pouco
+        Atual->Estado.Guardar(Fase, Quem->GetId(), Foto);
+        Vivos.Remove(Quem->GetId()); // antes de destruir: Sair entenderia que o item foi gasto
+        Quem->GetOwner()->Destroy();
+    }
     for (const FGuid& Id : Atual->Estado.ParaCriar(Fase))
     {
         if (Vivos.FindRef(Id).IsValid() || SemClasse.Contains(Id)) { continue; }

@@ -1,12 +1,15 @@
 --!strict
 -- O único Script do cliente. Fica em ReplicatedStorage com RunContext Client: em StarterPlayerScripts, rodaria duas vezes.
 local CollectionService = game:GetService("CollectionService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local comprar = ReplicatedStorage:WaitForChild("Jogo"):WaitForChild("Comprar") :: RemoteFunction
+local jogo = ReplicatedStorage:WaitForChild("Jogo")
+local comprar = jogo:WaitForChild("Comprar") :: RemoteFunction
+local Catalogo = require(jogo:WaitForChild("Catalogo"))
 local eu = Players.LocalPlayer
 
 -- Com StreamingEnabled, a peça chega e some durante o jogo. A etiqueta avisa das duas coisas, sem WaitForChild no mapa.
@@ -37,8 +40,12 @@ eu:GetAttributeChangedSignal("Moedas"):Connect(function()
 end)
 
 UserInputService.InputBegan:Connect(function(entrada, usadaPelaInterface)
-	if entrada.KeyCode == Enum.KeyCode.B and not usadaPelaInterface then
+	if usadaPelaInterface then
+		return
+	elseif entrada.KeyCode == Enum.KeyCode.B then
 		local certo, comprou, texto = pcall(comprar.InvokeServer, comprar, "pocao", 1)
 		print(if certo then texto else "sem resposta do servidor", comprou)
+	elseif entrada.KeyCode == Enum.KeyCode.R then
+		MarketplaceService:PromptProductPurchase(eu, Catalogo.PACOTE_DE_MOEDAS) -- só abre a janela. Quem entrega é o ProcessReceipt
 	end
 end)

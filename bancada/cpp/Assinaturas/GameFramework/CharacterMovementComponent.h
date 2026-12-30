@@ -2,6 +2,7 @@
 #include "Components/ActorComponent.h"
 #include "Templates/SharedPointer.h"
 enum EMovementMode : int { MOVE_None, MOVE_Walking, MOVE_NavWalking, MOVE_Falling, MOVE_Swimming, MOVE_Flying, MOVE_Custom, MOVE_MAX };
+struct FNavAgentProperties { bool bCanCrouch = false; }; // doc: Runtime/Engine/FNavAgentProperties + Runtime/Engine/FMovementProperties
 class ACharacter; class UCharacterMovementComponent; class FNetworkPredictionData_Client_Character;
 class FNetworkPredictionData_Client { public: virtual ~FNetworkPredictionData_Client() = default; }; // doc: Runtime/Engine/FNetworkPredictionData_Client
 class FSavedMove_Character // doc: Runtime/Engine/FSavedMove_Character + Runtime/Engine/FSavedMove_Character/CompressedFlags
@@ -33,6 +34,8 @@ public:
     virtual float GetGravityZ() const;
     virtual float GetMaxSpeed() const;
     virtual bool IsFalling() const;
+    virtual bool IsCrouching() const;
+    virtual FNavAgentProperties& GetNavAgentPropertiesRef();
     virtual void StopMovementImmediately();
     virtual void SetUpdatedComponent(USceneComponent* NewUpdatedComponent);
 };
@@ -56,6 +59,7 @@ public:
     ACharacter* GetCharacterOwner() const;
     virtual bool CanAttemptJump() const;
     FVector GetCurrentAcceleration() const;
+    FVector GetLastUpdateRequestedVelocity() const;
     virtual float GetMaxAcceleration() const;
     virtual float ComputeAnalogInputModifier() const;
     virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration);

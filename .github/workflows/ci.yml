@@ -80,6 +80,23 @@ jobs:
       - run: python3 bancada/csharp/conferir_api.py
       - run: node bancada/csharp.mjs --todas
       - run: node --test bancada/testes/csharp.test.mjs
+  godot-csharp: # o C# de Godot roda na engine de verdade, com o .NET 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: |
+          curl -fsSL -o "$RUNNER_TEMP/mono.zip" "https://github.com/godotengine/godot/releases/download/$GODOT_VERSAO/Godot_v${GODOT_VERSAO}_mono_linux_x86_64.zip"
+          unzip -q "$RUNNER_TEMP/mono.zip" -d "$RUNNER_TEMP"
+          echo "GODOT_MONO=$RUNNER_TEMP/Godot_v${GODOT_VERSAO}_mono_linux_x86_64/Godot_v${GODOT_VERSAO}_mono_linux.x86_64" >> "$GITHUB_ENV"
+      - run: node bancada/godot-csharp.mjs --todas
+      - run: node bancada/godot-csharp.mjs --todas --mutante
   cpp: # o C++ das skills compila contra as assinaturas da Unreal, e a lógica passa nos testes
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -184,7 +201,7 @@ jobs:
         working-directory: bancada
       - run: npx playwright install --with-deps chromium
         working-directory: bancada
-      - run: node --test bancada/testes/bancada.test.mjs bancada/testes/prova.test.mjs bancada/testes/build-navegador.test.mjs
+      - run: node --test bancada/testes/bancada.test.mjs bancada/testes/prova.test.mjs bancada/testes/build-navegador.test.mjs bancada/testes/phaser.test.mjs
       - run: node bancada/defeitos.mjs --plugin bancada --desfazer
       - run: node bancada/defeitos.mjs D24 D137 --desfazer
       - run: node bancada/visual.mjs --todas

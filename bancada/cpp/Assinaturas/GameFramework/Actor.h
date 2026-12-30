@@ -5,7 +5,7 @@
 #include "Engine/EngineTypes.h"
 #include "Misc/Guid.h"
 struct FDamageEvent {}; // doc: Runtime/Engine/FDamageEvent
-class UDamageType;
+class UDamageType; class ULevel;
 struct FTakeAnyDamageSignature : FForjaDelegado<AActor*, float, const UDamageType*, AController*, AActor*> {}; // doc: Runtime/Engine/FTakeAnyDamageSignature
 class AActor : public UObject // doc: Runtime/Engine/AActor + guia:multiplayer-programming-quick-start-for-unreal-engine
 {
@@ -29,6 +29,7 @@ public:
     virtual void PostInitializeComponents();
     virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser);
     virtual void NotifyActorBeginOverlap(AActor* OtherActor);
+    virtual void FellOutOfWorld(const UDamageType& dmgType);
     FVector GetActorLocation() const;
     FRotator GetActorRotation() const;
     FTransform GetActorTransform() const;
@@ -47,6 +48,7 @@ public:
     void SetOwner(AActor* NewOwner);
     void SetInstigator(APawn* InInstigator);
     AActor* GetOwner() const;
+    ULevel* GetLevel() const;
     APawn* GetInstigator() const;
     AController* GetInstigatorController() const;
     bool HasAuthority() const;
@@ -71,4 +73,5 @@ public:
     FTimerManager& GetWorldTimerManager() const;
     template <class T> T* FindComponentByClass() const { return nullptr; }
     template <class T> T* GetGameInstance() const { return nullptr; }
+    UGameInstance* GetGameInstance() const;
 };

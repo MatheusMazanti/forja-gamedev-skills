@@ -107,7 +107,8 @@ void USalaOnline::AoTerminarBusca(bool bDeuCerto)
             FSalaAchada Sala;
             Sala.Dono = Achada.Session.OwningUserName;
             Sala.VagasLivres = Achada.Session.NumOpenPublicConnections;
-            Sala.Ping = Achada.PingInMs;
+            const FOnlineSessionSettings& Ajustes = Achada.Session.SessionSettings;
+            if (Ajustes.bIsLANMatch || Ajustes.bIsDedicated) { Sala.Ping = Achada.PingInMs; }
             Salas.Add(Sala);
         }
     }
@@ -135,8 +136,11 @@ void USalaOnline::AoAceitarConvite(const bool bDeuCerto, const int32 Jogador, FU
 
 void USalaOnline::AoEntrar(FName Nome, EOnJoinSessionCompleteResult::Type Resultado)
 {
+    if (Resultado == EOnJoinSessionCompleteResult::SessionIsFull) { Falhar(TEXT("a sala encheu")); return; }
+    if (Resultado == EOnJoinSessionCompleteResult::SessionDoesNotExist) { Falhar(TEXT("a sala já fechou")); return; }
+    if (Resultado != EOnJoinSessionCompleteResult::Success) { Falhar(FString(TEXT("não deu para entrar: ")) + LexToString(Resultado)); return; }
     FString Endereco;
-    if (Resultado != EOnJoinSessionCompleteResult::Success || !Sessoes->GetResolvedConnectString(NAME_GameSession, Endereco)) { Falhar(LexToString(Resultado)); return; }
+    if (!Sessoes->GetResolvedConnectString(NAME_GameSession, Endereco)) { Falhar(TEXT("a sala não disse o endereço dela")); return; }
     if (APlayerController* Eu = UGameplayStatics::GetPlayerController(GetGameInstance(), 0)) { Eu->ClientTravel(Endereco, TRAVEL_Absolute); } // entrar na sessão não leva ninguém ao jogo: esta linha leva
 }
 
@@ -150,7 +154,7 @@ void USalaOnline::Sair()
 // O anfitrião fechou o jogo, ou a rede caiu. A engine já devolve o cliente ao menu; falta soltar a sala e contar o que houve.
 void USalaOnline::AoCair(UWorld* Mundo, UNetDriver* Rede, ENetworkFailure::Type Tipo, const FString& Detalhe)
 {
-    if (Mundo && Mundo->IsNetMode(NM_ListenServer)) { return; } // quem hospeda recebe o mesmo evento quando um convidado cai: a sala dele continua
+    if (Mundo && (Mundo->IsNetMode(NM_ListenServer) || Mundo->IsNetMode(NM_DedicatedServer))) { return; } // quem hospeda recebe o mesmo evento quando um convidado cai: a sala dele continua
     if (Sessoes.IsValid() && Sessoes->GetNamedSession(NAME_GameSession)) { Sessoes->DestroySession(NAME_GameSession); }
     Falhar(TEXT("a conexão com a partida caiu"));
 }

@@ -1,7 +1,7 @@
 // trecho: carona
 using UnityEngine;
 
-/// Quanto a plataforma andou desde a última pergunta. O personagem anda no Update, e ela, no FixedUpdate: somar o passo da física em cada quadro daria 2,9 vezes a mais em 144 Hz.
+/// Quanto a plataforma andou desde a última pergunta. O personagem anda no Update, e ela, no FixedUpdate: somar o passo da física em cada quadro, a 144 Hz, daria 2,9 vezes o certo.
 public sealed class Carona
 {
     object quem;

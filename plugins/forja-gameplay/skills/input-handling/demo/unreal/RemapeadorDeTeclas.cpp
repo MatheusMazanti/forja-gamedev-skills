@@ -11,10 +11,12 @@ UEnhancedInputUserSettings* URemapeadorDeTeclas::Ajustes() const
     return Entradas ? Entradas->GetUserSettings() : nullptr; // nulo: falta Enable User Settings
 }
 
-FName URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova)
+bool URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova, FName& JaUsadaEm)
 {
+    JaUsadaEm = NAME_None;
     UEnhancedInputUserSettings* A = Ajustes();
-    if (!A || !Nova.IsValid()) { return NAME_None; }
+    if (!A) { UE_LOG(LogTemp, Error, TEXT("Trocar: ligue Enable User Settings em Project Settings, Enhanced Input")); }
+    if (!A || !Nova.IsValid()) { return false; }
     // A pausa não se remapeia: sem ela, o jogador fica sem menu.
     TArray<FTeclaUsada> Mapa = {{FName(TEXT("Pausar")), EKeys::Escape.GetFName(), false, 0}, {FName(TEXT("Pausar")), EKeys::Gamepad_Special_Right.GetFName(), true, 1}};
     for (const auto& Par : A->GetActiveKeyProfile()->GetPlayerMappingRows())
@@ -25,7 +27,8 @@ FName URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova)
         }
     }
     const FTrocaDeTecla Troca = FTrocaDeTecla::Decidir(Linha, Nova.GetFName(), Nova.IsGamepadKey(), Mapa);
-    if (!Troca.Conflito.IsNone()) { return Troca.Conflito; }
+    JaUsadaEm = Troca.Conflito;
+    if (!JaUsadaEm.IsNone()) { return false; }
 
     FMapPlayerKeyArgs Pedido;
     Pedido.MappingName = Linha;
@@ -33,9 +36,10 @@ FName URemapeadorDeTeclas::Trocar(FName Linha, FKey Nova)
     Pedido.NewKey = Nova;
     FGameplayTagContainer Falha;
     A->MapPlayerKey(Pedido, Falha);
+    if (!Falha.IsEmpty()) { UE_LOG(LogTemp, Error, TEXT("Trocar %s: a engine recusou, %s"), *Linha.ToString(), *Falha.ToString()); return false; } // nome de linha errado, por exemplo
     A->ApplySettings();
     A->AsyncSaveSettings(); // sem isto, a troca some ao fechar o jogo
-    return NAME_None;
+    return true;
 }
 
 void URemapeadorDeTeclas::Restaurar()

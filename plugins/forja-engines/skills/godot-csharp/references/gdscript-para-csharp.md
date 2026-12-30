@@ -1,6 +1,6 @@
 # De GDScript para C#, e as duas juntas
 
-**Prova:** a coluna de C# foi compilada e rodada à parte, em 30/12/2026, no Godot 4.8 com .NET e no SDK 10.0.116. Ela não foi executada pela bancada do repositório. O que muda **sem** erro de compilação está na tabela do `SKILL.md`.
+**Prova:** a coluna de C# foi compilada e rodada à parte, em 30/12/2026, no Godot 4.8 com .NET e no SDK 10.0.116. A bancada do repositório repete os blocos de código, e não a tabela. O que muda **sem** erro de compilação está na tabela do `SKILL.md`.
 
 ## Os nomes
 
@@ -48,7 +48,7 @@ A lista completa, com as funções globais e as de texto, está na [documentaç�
 
 O GDScript usa a classe de C# com tipo, desde que ela tenha `[GlobalClass]` e o projeto tenha sido compilado **e depois** importado. Sem isso, `Could not find type "Nave" in the current scope`:
 
-```gdscript
+```gdscript demo/godot-csharp/piloto.gd#piloto
 # Script em GDScript que usa a Nave, escrita em C#.
 var resta := 0.0
 
@@ -60,7 +60,7 @@ func assumir(nave: Nave) -> void:       # o tipo existe por causa do [GlobalClas
 
 O C# enxerga o objeto de GDScript só como a classe da engine que ele estende. O resto vai por nome:
 
-```csharp
+```csharp demo/godot-csharp/Testes.cs#chamar-gdscript
 alvo.Connect("caiu", Callable.From<int>(p => pontos += p)); // sinal de GDScript só se liga por nome
 int vida = alvo.Call("levar_dano", 3).AsInt32();            // snake_case, como está no .gd
 ```

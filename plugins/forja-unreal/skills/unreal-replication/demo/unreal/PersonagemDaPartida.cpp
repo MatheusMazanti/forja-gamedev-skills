@@ -3,8 +3,10 @@
 #include "ArmaEmRede.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "MaosEmRede.h"
+#include "ModoDaPartida.h"
 #include "VidaEmRede.h"
 
 APersonagemDaPartida::APersonagemDaPartida()
@@ -24,6 +26,14 @@ void APersonagemDaPartida::BeginPlay()
 void APersonagemDaPartida::AoMudarVida(float Agora, float Antes)
 {
     if (FRegraDeVida::MorreuAgora(Antes, Agora)) { Cair(); }
+}
+
+// Abaixo do Kill Z, a engine destrói o corpo sem passar por dano. Sem isto, ninguém conta a morte nem pede outro corpo.
+void APersonagemDaPartida::FellOutOfWorld(const UDamageType& Tipo)
+{
+    AModoDaPartida* Modo = GetWorld()->GetAuthGameMode<AModoDaPartida>(); // nulo no cliente
+    if (Modo && !UVidaEmRede::Morto(this)) { Modo->Morreu(GetController(), nullptr); }
+    Super::FellOutOfWorld(Tipo);
 }
 
 // Roda em cada máquina, com a física de cada uma: os corpos caem parecidos, e não iguais.

@@ -13,7 +13,7 @@ A engine já sabe transformar um `USaveGame` em bytes e onde cada plataforma gua
 
 Copie os seis para `Source/<SeuJogo>/`. No `<SeuJogo>.Build.cs`, bastam `Core`, `CoreUObject` e `Engine`. Projeto só de Blueprint também serve: crie uma classe C++ vazia pelo editor, e a pasta `Source/` nasce.
 
-**Não está aqui:** baú, porta e inimigo de cada fase, lista de slots, World Partition e console. É a `unreal-savegame`.
+**Não está aqui:** baú, porta e inimigo de cada fase, lista de slots, World Partition e console. É a `unreal-savegame`, que tem dono próprio: para usá-la, copie daqui só o `ArquivoDoSave.h`.
 
 ## O arquivo
 
@@ -88,7 +88,10 @@ struct IDiscoDeSlots
 class FArquivoDoSave
 {
 public:
-    FArquivoDoSave(IDiscoDeSlots& InDisco, const FString& Nome, int32 InVersao) : Disco(InDisco), SlotA(Nome + TEXT("_a")), SlotB(Nome + TEXT("_b")), Versao(InVersao) {}
+    /** Os dois slots de um save. Quem apaga o save apaga os dois. */
+    static TArray<FString> Partes(const FString& Nome) { return {Nome + TEXT("_a"), Nome + TEXT("_b")}; }
+
+    FArquivoDoSave(IDiscoDeSlots& InDisco, const FString& Nome, int32 InVersao) : Disco(InDisco), SlotA(Partes(Nome)[0]), SlotB(Partes(Nome)[1]), Versao(InVersao) {}
 
     FSaveLido Ler() const
     {

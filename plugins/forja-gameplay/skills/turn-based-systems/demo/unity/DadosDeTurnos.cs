@@ -53,7 +53,7 @@ public enum TipoDeEfeito { Passo, Janela, Reagir, ProximaVez, ComecoDaVez, Guard
             }
         }
         foreach (AcaoDeTurno a in acoes) Acao(a, $"ação {a.id}");
-        foreach (EstadoDeBoneco s in estados) 
+        foreach (EstadoDeBoneco s in estados)
         {
             Se(s.campo < Campo.Veneno, $"estado no campo {s.campo}, que é do motor: escolha o campo dele"); // Em, a casa do boneco, é o primeiro da lista e o padrão do Inspector
             Se(s.forca < 1 || s.sofre < 1, $"estado {s.campo}: forca ou sofre em 0 zera o dano");

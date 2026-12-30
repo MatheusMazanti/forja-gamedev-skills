@@ -13,6 +13,9 @@ function Vendas.comprar(
 	if not item then
 		return false, "item inexistente"
 	end
+	if not (quantidade >= 1 and quantidade % 1 == 0) then
+		return false, "quantidade inválida" -- negativa, ela devolveria moedas
+	end
 	local total = item.preco * quantidade
 	if not (total <= dados.moedas) then
 		return false, "moedas insuficientes"

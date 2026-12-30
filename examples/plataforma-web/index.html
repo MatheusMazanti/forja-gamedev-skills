@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10123a">
+  <title>Vira-Lua</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23ffc043'/><path d='M16 2a14 14 0 0 1 0 28z' fill='%23474fae'/></svg>">
+  <link rel="stylesheet" href="estilo.css">
+  <script type="module" src="src/principal.js"></script>
+</head>
+<body data-tela="titulo">
+  <canvas id="tela"></canvas>
+
+  <div id="hud">
+    <span class="ficha"><i class="moeda"></i><b id="moedas">0</b></span>
+    <span class="ficha" id="relogio">0:00,0</span>
+    <button data-acao="pausar" aria-label="Pausa / Pause"><i class="barras"></i></button>
+  </div>
+
+  <div id="toque" aria-hidden="true">
+    <div id="andar"><i>‹</i><i>›</i></div>
+    <div id="pular"><i></i></div>
+  </div>
+
+  <main id="ui">
+    <section id="titulo" class="tela" hidden>
+      <svg class="logo" viewBox="-12 -12 292 64" role="img" aria-label="Vira-Lua">
+        <defs>
+          <path id="vira" d="M0 0 13 40 26 0M43 0V40M60 40V0H72a10.5 10.5 0 0 1 0 21H60M72 21 84 40M98 40 111 0 124 40M103 27H119"/>
+          <path id="lua" d="M172 0V40H189M205 0V27a12 12 0 0 0 24 0V0M244 40 257 0 270 40M249 27H265"/>
+        </defs>
+        <g class="sombra"><use href="#vira"/><use href="#lua"/><circle cx="148" cy="20" r="9"/></g>
+        <use class="de-dia" href="#vira"/><use class="de-noite" href="#lua"/>
+        <circle cx="148" cy="20" r="13" fill="#ffc043"/><path d="M148 7a13 13 0 0 1 0 26z" fill="#6a74cf"/>
+      </svg>
+      <p class="lema" data-t="lema"></p>
+      <div class="painel">
+        <button class="grande" data-acao="jogar" data-t="jogar"></button>
+        <p id="seu-melhor"></p>
+        <div id="opcoes">
+          <button role="switch" data-opcao="musica" data-t="musica"></button>
+          <button role="switch" data-opcao="efeitos" data-t="efeitos"></button>
+          <button role="switch" data-opcao="suave" data-t="suave"></button>
+          <button data-opcao="idioma" data-t="idioma"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="pausa" class="tela" hidden>
+      <div class="painel">
+        <h2 data-t="pausa"></h2>
+        <button class="grande" data-acao="continuar" data-t="continuar"></button>
+        <button data-acao="recomecar" data-t="recomecar"></button>
+      </div>
+    </section>
+
+    <section id="fim" class="tela" hidden>
+      <div class="painel">
+        <h2 data-t="chegou"></h2>
+        <p id="r-recorde" data-t="recorde" hidden></p>
+        <dl>
+          <dt data-t="tempo"></dt><dd id="r-tempo"></dd>
+          <dt data-t="melhor"></dt><dd id="r-melhor"></dd>
+          <dt data-t="moedas"></dt><dd id="r-moedas"></dd>
+          <dt data-t="sustos"></dt><dd id="r-sustos"></dd>
+        </dl>
+        <button class="grande" data-acao="recomecar" data-t="de_novo"></button>
+      </div>
+    </section>
+  </main>
+  <noscript>Vira-Lua precisa de JavaScript. / Vira-Lua needs JavaScript.</noscript>
+</body>
+</html>

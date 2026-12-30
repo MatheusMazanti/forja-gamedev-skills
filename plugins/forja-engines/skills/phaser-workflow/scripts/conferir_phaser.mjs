@@ -87,6 +87,7 @@ export function conferir(raiz, { migrar = false } = {}) {
   const achado = versaoDoPhaser(raiz), quatro = migrar || Number.parseInt(achado?.versao ?? '4') >= 4, problemas = [];
   const textos = [...arquivos(raiz)].map((abs) => ({ nome: relative(raiz, abs).replaceAll('\\', '/'), t: semComentarios(readFileSync(abs, 'utf8')) }));
   const tudo = textos.map((x) => x.t).join('\n');
+  const proprios = new Set([...tudo.matchAll(/^(?:export\s+)?(?:const|let|var)\s+([\w$]+)[^=\n]{0,80}=\s*new\s+(?:[\w$]+\.){0,3}EventEmitter\b/gm)].map((m) => m[1])); // o EventBus do projeto, criado fora das cenas
   const acusar = (nivel, { nome, t }, i, texto) => problemas.push({ nivel, onde: `${nome}:${t.slice(0, i).split('\n').length}`, texto });
   const cadaVez = (t, er) => t.matchAll(new RegExp(er.source, `${er.flags.replace('g', '')}g`));
 
@@ -100,7 +101,7 @@ export function conferir(raiz, { migrar = false } = {}) {
       for (const m of a.t.matchAll(/\.on\(\s*([^,()]+),/g)) {
         const emissor = /(?:[\w$]+\.)*[\w$]+(?:\([^()]*\))?(?:\.[\w$]+)*$/.exec(a.t.slice(Math.max(0, m.index - 90), m.index))?.[0] ?? '', evento = m[1].trim();
         const desliga = [`${emissor}.off(${evento}`, `${emissor}.removeListener(${evento}`, `${emissor}.removeAllListeners(`];
-        if (VIVE_MAIS.test(emissor) && !desliga.some((x) => a.t.replace(/\(\s+/g, '(').includes(x))) acusar('ERRO', a, m.index, `${emissor}.on(${evento}) não é desligado: a cena que reinicia soma mais um ouvinte. Use ligar(), de ponte.mjs, ou off() no 'shutdown'`);
+        if ((VIVE_MAIS.test(emissor) || proprios.has(emissor)) && !desliga.some((x) => a.t.replace(/\(\s+/g, '(').includes(x))) acusar('ERRO', a, m.index, `${emissor}.on(${evento}) não é desligado: a cena que reinicia soma mais um ouvinte. Use ligar(), de ponte.mjs, ou off() no 'shutdown'`);
       }
       for (const m of a.t.matchAll(/\b(window|document|globalThis)\.addEventListener\(\s*([^,]+),/g))
         if (!a.t.includes(`${m[1]}.removeEventListener(${m[2]}`)) acusar('ERRO', a, m.index, `${m[1]}.addEventListener(${m[2].trim()}) não é desligado no 'shutdown'`);
@@ -148,6 +149,9 @@ async function testar() {
     const vaza = (corpo) => ver({ ...no4, 'src/a.js': cena(corpo) }).filter((l) => l.includes('não é desligado')).length;
     for (const x of ["this.scale.on('resize', this.f)", "this.registry.events.on('changedata', f, this)", "this.game.events.on('hidden', f)", "this.events.on('gol', f)", "jogo.events.on('fato', f)", "this.scene.get('Jogo').events.on('fato', f)", "window.addEventListener('blur', f)"]) certo(vaza(x) === 1, 'não viu o ouvinte que vaza', x);
     for (const x of ["this.scale.on('resize', f); this.events.once('shutdown', () => this.scale.off('resize', f))", "ligar(this, this.scale, 'resize', f)", "this.input.on('pointerdown', f)", "this.load.on('progress', f)", "this.input.keyboard.on('keydown-P', f)", "heroi.on('pointerup', f)"]) certo(vaza(x) === 0, 'acusou ouvinte que não vaza', x);
+
+    const central = { ...no4, 'src/bus.js': "export const EventBus = new Phaser.Events.EventEmitter();" }, comBus = (corpo) => ver({ ...central, 'src/a.js': cena(corpo) }).length;
+    certo(comBus("EventBus.on('fim', f, this)") === 1 && comBus("ligar(this, EventBus, 'fim', f)") === 0 && comBus("EventBus.on('fim', f); this.events.once('shutdown', () => EventBus.off('fim', f))") === 0, 'não viu o ouvinte no EventBus do projeto');
 
     const aviso = (textos) => ver({ ...no4, ...textos }).filter((l) => l.startsWith('AVISO')).join('|');
     const hud = "class Hud extends Phaser.Scene { constructor() { super('Hud'); } }";

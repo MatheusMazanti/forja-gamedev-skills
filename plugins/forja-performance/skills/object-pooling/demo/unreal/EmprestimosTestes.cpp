@@ -70,6 +70,21 @@ bool FPiscinaDevolucaoTeste::RunTest(const FString& Parameters)
     TestEqual(TEXT("recicla quem saiu há mais tempo"), P.Pegar(), C);
     TestEqual(TEXT("recicla quem saiu há mais tempo"), P.Pegar(), A);
 
+    P.Comecar(1, EFaltaNaPiscina::ReciclarMaisAntigo); // cheia: a bala bate, e o dano dispara um revide
+    const int32 Batendo = P.Pegar(); P.Prender(Batendo);
+    const int32 Revide = P.Pegar(), VezDoRevide = P.Vez(Revide);
+    P.Devolver(Batendo);
+    TestTrue(TEXT("o revide não leva a bala que está batendo"), Revide != Batendo && P.Vale(Revide, VezDoRevide));
+    P.Comecar(2, EFaltaNaPiscina::ReciclarMaisAntigo);
+    P.Prender(P.Pegar()); P.Devolver(0); P.Pegar(); P.Pegar();
+    TestEqual(TEXT("devolvida, a vaga deixa de estar presa"), P.Pegar(), 0);
+
+    P.Comecar(10, EFaltaNaPiscina::Crescer);
+    for (int32 i = 0; i < 5; i++) { P.Pegar(); }
+    for (int32 i = 0; i < 4; i++) { P.Devolver(i); }
+    TestTrue(TEXT("pegar 5, devolver 4 e pegar 1"), P.Pegar() != INDEX_NONE && P.EmUso() == 2);
+    TestEqual(TEXT("o pico não desce quando as balas voltam"), P.PicoDeUso(), 5);
+
     P.Comecar(2, EFaltaNaPiscina::Crescer);
     const int32 Bala = P.Pegar();
     TestTrue(TEXT("a primeira devolução vale"), P.Devolver(Bala));

@@ -68,32 +68,6 @@
     "skill": "unreal-savegame",
     "tipo": "unreal",
     "arquivo": "demo/unreal/PartidaTestes.cpp",
-    "caso": "duas gravações ao mesmo tempo",
-    "desfazer": [
-      {
-        "arquivo": "demo/unreal/EstadoDaPartida.h",
-        "de": "bDeNovo = true; return false;",
-        "para": "bDeNovo = true; return true;"
-      }
-    ]
-  },
-  {
-    "skill": "unreal-savegame",
-    "tipo": "unreal",
-    "arquivo": "demo/unreal/PartidaTestes.cpp",
-    "caso": "o pedido do meio se perdeu",
-    "desfazer": [
-      {
-        "arquivo": "demo/unreal/EstadoDaPartida.h",
-        "de": "{ bDeNovo = true; return false; }",
-        "para": "{ return false; }"
-      }
-    ]
-  },
-  {
-    "skill": "unreal-savegame",
-    "tipo": "unreal",
-    "arquivo": "demo/unreal/PartidaTestes.cpp",
     "caso": "moedas lidas de cada versão",
     "desfazer": [
       {
@@ -958,6 +932,266 @@
         "arquivo": "demo/unreal/ListaDaBolsa.cpp",
         "de": "    Item.Tipo = Tipo; Item.Quantos = Quantos; Item.Casa = Casa;\n    MarkItemDirty(Item);",
         "para": "    Item.Tipo = Tipo; Item.Quantos = Quantos; Item.Casa = Casa;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "pulou 0,14 s depois da borda",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "float Borda = 0.10f;",
+        "para": "float Borda = 0.30f;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "cm do dash",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "return Distancia / Duracao * Usa / Dt;",
+        "para": "return Distancia / Duracao;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "cm do dash",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "if (bPediu && E.Espera <= 0.f)",
+        "para": "if (bPediu)"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "no dash, o servidor corrigiu o cliente",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": " | (bDash ? BitDash : 0)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "na corrida, o servidor corrigiu o cliente",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": " | (bCorrendo ? BitCorrendo : 0)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "do segundo golpe em diante, 0,45 s de aviso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "Agora = EFaseDoGolpe::Aviso; T = 0.f; }",
+        "para": "Agora = EFaseDoGolpe::Aviso; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "duas gravações ao mesmo tempo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "if (bOcupada || Espera.IsEmpty()) { return false; }",
+        "para": "if (Espera.IsEmpty()) { return false; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "20 cliques são a gravação em curso e mais uma",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "if (Espera.IsEmpty() || !(Espera.Last() == P)) { Espera.Add(P); }",
+        "para": "Espera.Add(P);"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "avisou que acabou com gravação na espera",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "if (bOcupada || !Espera.IsEmpty() || !bGravou) { return false; }",
+        "para": "if (bOcupada || !bGravou) { return false; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "a ordem dos pedidos mudou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "Agora = Espera[0];\n        Espera.RemoveAt(0);",
+        "para": "Agora = Espera.Last();\n        Espera.RemoveAt(Espera.Num() - 1);"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "uma falha no meio se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "bFalhou = bFalhou || !bDeuCerto;",
+        "para": "bFalhou = !bDeuCerto;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "a falha de antes contaminou a rodada seguinte",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "bGravou = bFalhou = false;\n        return true;",
+        "para": "bGravou = false;\n        return true;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "gravaria a partida nova no slot da velha",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": " || P.Qual == EPassoDoDisco::Carregar; }",
+        "para": " ; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "carregar não é gravação: a tela fecharia o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "bGravou = bGravou || Agora.Qual == EPassoDoDisco::Gravar || Agora.Qual == EPassoDoDisco::Lista;",
+        "para": "bGravou = true;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "voltaria no meio da queda",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "if (bNoChao) { Lugar = Onde; bSeguro = true; }",
+        "para": "Lugar = Onde; bSeguro = true;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "levaria o lugar da praia para a caverna",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "{ Fase = FaseAtual; bSeguro = false; }",
+        "para": "{ Fase = FaseAtual; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "dois baús iguais em seis cópias da sala são doze",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "Id.D ^ Inteiro(L.Z)",
+        "para": "Id.D"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "nível posto na origem, como a célula do World Partition, não muda o identificador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "FGuid(Id.A ^ Inteiro",
+        "para": "FGuid(~Id.A ^ Inteiro"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "a mesma sala, aberta de novo, é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "FMath::RoundToInt(V)",
+        "para": "int32(int64(V * 65536.0))"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "moedas do jogador, lidas de cada versão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PartidaSalva.h",
+        "de": "if (De < FVersaoDaPartida::MoedasSoltas) { Moedas *= 10; }",
+        "para": ""
       }
     ]
   }

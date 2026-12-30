@@ -5,6 +5,14 @@
 #include "UObject/SoftObjectPath.h"
 #include "EstadoDaPartida.generated.h"
 
+/** Duas cópias da mesma sala, cada uma carregada como um nível, trazem os mesmos identificadores. O lugar em que a sala foi posta separa uma da outra. */
+inline FGuid IdNaSala(const FGuid& Id, const FTransform& Sala)
+{
+    const FVector L = Sala.GetLocation();
+    const auto Inteiro = [](double V) { return uint32(FMath::RoundToInt(V)); }; // cm e graus
+    return FGuid(Id.A ^ Inteiro(Sala.Rotator().Yaw), Id.B ^ Inteiro(L.X), Id.C ^ Inteiro(L.Y), Id.D ^ Inteiro(L.Z));
+}
+
 /** O que o save lembra de um ator. */
 USTRUCT()
 struct FAtorSalvo

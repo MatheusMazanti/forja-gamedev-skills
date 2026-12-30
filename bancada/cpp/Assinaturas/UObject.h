@@ -45,6 +45,7 @@ template <class T> class TWeakObjectPtr // doc: Runtime/CoreUObject/FWeakObjectP
 {
 public:
     TWeakObjectPtr(T* p = nullptr) : P(p) {}
+    friend bool operator==(const TWeakObjectPtr& A, const TWeakObjectPtr& B) { return A.P == B.P; } // serve de chave de TMap
     T* Get() const { return P; }
     bool IsValid() const { return P != nullptr; }
     void Reset() { P = nullptr; }

@@ -357,9 +357,10 @@ void APersonagemComCamera::Girar(const FVector2D& Graus) { if (AController* Quem
 No editor:
 
 1. Crie `IA_OlharMouse` e `IA_OlharAnalogico`, as duas *Axis2D*, e ligue nelas *Mouse XY 2D-Axis* e *Gamepad Right Thumbstick 2D-Axis* no seu *Input Mapping Context*. No analógico, ponha *Dead Zone*. Não ponha *Negate* em nenhuma: quem inverte é `FOlharDaCamera`.
-2. **Calibre o mouse uma vez.** Arraste 100 pixels para o lado e veja o yaw em `showdebug camera`: precisa mudar 10 graus. O projeto pode multiplicar o mouse antes de entregar (*Project Settings → Input → Axis Config*, 0,07 nos modelos). Se girar 140 graus, o valor chega cru: use `GrausPorUnidade` em 0,1.
-3. Câmera colada na nuca: é o próprio personagem, uma arma ou um item bloqueando o canal *Camera*. No colisor dele, ponha *Camera* em *Ignore*.
-4. Câmera por cima do ombro: `Ombro` em (0, 50, 10).
+2. Crie um Blueprint filho de `PersonagemComCamera`. Em *Controles*, preencha *Olhar Mouse* e *Olhar Analogico*, e também os campos do seu personagem, se a classe mãe é ele. Ponha a malha e escolha esse Blueprint em *Default Pawn Class*, no *Game Mode*. Com os campos vazios, a câmera não gira.
+3. **Calibre o mouse uma vez.** Arraste 100 pixels para o lado e veja o yaw em `showdebug camera`: precisa mudar 10 graus. O projeto pode multiplicar o mouse antes de entregar (*Project Settings → Input → Axis Config*, 0,07 nos modelos). Se girar 140 graus, o valor chega cru: use `GrausPorUnidade` em 0,1.
+4. Câmera colada na nuca: é o próprio personagem, uma arma ou um item bloqueando o canal *Camera*. No colisor dele, ponha *Camera* em *Ignore*.
+5. Câmera por cima do ombro: `Ombro` em (0, 50, 10).
 
 ## Atrás de um veículo, e de lado
 

@@ -83,7 +83,8 @@ void AProjetilDePiscina::AoBater(UPrimitiveComponent* Meu, AActor* Outro, UPrimi
     if (!Voo.bNoAr) { return; } // dois alvos no mesmo passo
     if (Impacto) { UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Impacto, Batida.ImpactPoint, Batida.ImpactNormal.Rotation(), FVector(1.), true, true, ENCPoolMethod::AutoRelease); }
     if (!HasAuthority()) { SetActorHiddenInGame(true); return; } // no cliente, some na hora; o dano é do servidor
-    if (Outro) { UGameplayStatics::ApplyDamage(Outro, Dano, GetInstigatorController(), this, UDamageType::StaticClass()); }
+    if (Dona.IsValid()) { Dona->Prender(this); } // o dano pode disparar um revide: com a piscina cheia, ele levaria este mesmo projétil
+    if (Outro && Dano > 0.f) { UGameplayStatics::ApplyDamage(Outro, Dano, GetInstigatorController(), this, UDamageType::StaticClass()); }
     Devolver();
 }
 

@@ -2,7 +2,7 @@
 
 // trecho: ligar
 /** Ouvinte que morre com a cena. Use em todo emissor que vive mais do que ela:
- *  registry.events, scale, game.events, sound, outra cena e o próprio this.events. */
+ *  registry.events, scale, game.events, sound, outra cena, o seu EventBus e o próprio this.events. */
 export function ligar(cena, emissor, evento, funcao) {
   emissor.on(evento, funcao, cena);
   cena.events.once('shutdown', () => emissor.off(evento, funcao, cena));

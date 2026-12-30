@@ -1,0 +1,98 @@
+# O servidor que entrega e desfaz a compra
+
+**Prova:** executado no Node 22, contra lojas de mentira: `compras.mjs`, `banco-sqlite.mjs` e `lojas.mjs`, todos com `--teste`. Nomes de método e de campo conferidos em 30/12/2026, com o TypeScript, contra os pacotes oficiais da Google, da Apple e da Stripe. **Nada rodou contra uma loja de verdade:** faça a compra de teste de [lojas.md](lojas.md) antes de confiar.
+
+## Precisa de servidor?
+
+| O jogo | Guarde o saldo |
+|---|---|
+| sozinho, sem ranking que importe, sem conta | no aparelho, com o id da compra junto (`godot.md` e `unity.md` têm o código) |
+| com conta, ranking, troca entre jogadores, dois aparelhos ou assinatura | no servidor |
+
+No aparelho, quem mexe no save ganha gemas, e o reembolso de consumível passa sem ninguém ver. É um risco aceitável em jogo sozinho.
+
+## Os quatro arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| [scripts/compras.mjs](../scripts/compras.mjs) | `LivroDeCompras`: estados, entrega única, reembolso, revisão, gasto |
+| [scripts/banco-sqlite.mjs](../scripts/banco-sqlite.mjs) | as tabelas e as transações, em um arquivo |
+| [scripts/lojas.mjs](../scripts/lojas.mjs) | Google, Apple, Steam e Stripe no mesmo formato |
+| [scripts/loja-falsa.mjs](../scripts/loja-falsa.mjs) | a loja de mentira, para os testes do seu servidor |
+
+Copie os quatro. Se o seu banco é outro, escreva uma classe com `proximo()` e `transacao(fn)`, e as mesmas funções dentro de `t`. Depois passe-a em `provar()`, de `compras.mjs`: são as mesmas provas. Em Postgres, `ler` precisa de `SELECT ... FOR UPDATE`, e `proximo` é uma `SEQUENCE`.
+
+## Ligar
+
+Não executado aqui com contas de verdade; confirme na sua versão. Os tipos dos pacotes `@googleapis/androidpublisher` 42.5.0 e `@apple/app-store-server-library` 4.0.0 (que pede Node 22) aceitam este código:
+
+```js
+import { readFileSync } from 'node:fs';
+import { androidpublisher, auth } from '@googleapis/androidpublisher';
+import { AppStoreServerAPIClient, SignedDataVerifier, Environment } from '@apple/app-store-server-library';
+import { LivroDeCompras } from './compras.mjs';
+import { BancoSqlite } from './banco-sqlite.mjs';
+import { variasLojas, lojaGoogle, lojaGoogleAssinatura, lojaApple } from './lojas.mjs';
+
+const packageName = 'br.estudio.jogo', { APPLE_KEY, APPLE_KEY_ID, APPLE_ISSUER, APPLE_APP_ID } = process.env;
+const api = androidpublisher({ version: 'v3', auth: new auth.GoogleAuth({ scopes: ['https://www.googleapis.com/auth/androidpublisher'] }) });
+const raizes = [readFileSync('AppleRootCA-G3.cer')]; // de apple.com/certificateauthority
+const ambientes = [Environment.PRODUCTION, Environment.SANDBOX].map((ambiente) => ({
+  cliente: new AppStoreServerAPIClient(APPLE_KEY, APPLE_KEY_ID, APPLE_ISSUER, packageName, ambiente),
+  verificador: new SignedDataVerifier(raizes, true, ambiente, packageName, ambiente === Environment.PRODUCTION ? Number(APPLE_APP_ID) : undefined),
+}));
+
+export const banco = new BancoSqlite('compras.db');
+export const livro = new LivroDeCompras({ banco, catalogo: JSON.parse(readFileSync('catalogo.json', 'utf8')), loja: variasLojas({
+  google: lojaGoogle({ api, packageName, anuladas: banco.anuladas }),
+  google_assinatura: lojaGoogleAssinatura({ api, packageName }),
+  apple: lojaApple({ ambientes }),
+}) });
+setInterval(async () => { const r = await livro.revisar(); if (r.falhas.length || r.emRisco.length) avisarUmaPessoa(r); }, 3600e3);
+```
+
+A chave da Google é uma conta de serviço com acesso no Play Console, em `GOOGLE_APPLICATION_CREDENTIALS`. A da Apple sai de *Users and Access > Integrations > In-App Purchase*. As duas ficam só no servidor.
+
+## As rotas
+
+| Rota | Quem chama | Confira antes | Faça | Responda |
+|---|---|---|---|---|
+| `POST /compras` | o jogo, com a sessão | a sessão é válida; no máximo umas 20 chaves por pedido | `livro.processar('google:' + token, conta)` | o `estado`, `minha` e o saldo novo. O jogo só confirma na loja com `entregue` ou `confirmada` |
+| `POST /avisos/google` | Pub/Sub, por push | o token de autenticação do push | `avisoDaGoogle(corpo.message, { anuladas: banco.anuladas })` e depois `livro.aviso()` | 200 no fim; 500 se deu erro |
+| `POST /avisos/apple` | App Store Server Notifications V2 | a assinatura (quem confere é `avisoDaApple`, com o verificador do ambiente) | `livro.aviso()` | 200 no fim; 500 se deu erro |
+| `POST /avisos/stripe` | Stripe | `stripe.webhooks.constructEvent`, com o corpo **cru**, antes de virar JSON | veja [web.md](web.md) | 200 no fim; 500 se deu erro |
+| `POST /gastar` | o jogo, com a sessão | o preço vem do **seu** catálogo | `livro.gastar(conta, 'gemas', preco, pedido)` | `true` ou `false`, e o saldo |
+
+**Responder 200 antes de terminar é como se perde compra:** a loja entende que você recebeu e não repete. A Apple tenta de novo cinco vezes, 1, 12, 24, 48 e 72 horas depois da anterior, [e só em produção](https://developer.apple.com/documentation/appstoreservernotifications/responding-to-app-store-server-notifications) (aberta em 30/12/2026).
+
+## Ligar os avisos
+
+- **Google:** crie o tópico no Pub/Sub e informe-o no Play Console. Marque **assinaturas, compras anuladas e todos os produtos avulsos**: a compra avulsa [não avisa por padrão](https://developer.android.com/google/play/billing/lifecycle/one-time) (aberta em 30/12/2026). Dá para mandar as compras de teste a [outro tópico](https://developer.android.com/google/play/billing/rtdn-reference).
+- **Apple:** em App Store Connect, uma URL para produção e outra para sandbox, com a **versão 2**. Peça um aviso `TEST` pela API e veja a resposta ([passos](https://developer.apple.com/documentation/appstoreservernotifications/enabling-app-store-server-notifications), aberta em 30/12/2026).
+- O aviso repete, chega fora de ordem e às vezes se perde. Por isso ele nunca é a prova: ele só diz qual compra consultar.
+
+## As tabelas (testadas em `banco-sqlite.mjs`)
+
+```js scripts/banco-sqlite.mjs#tabelas
+```
+
+## Reembolso: decida antes
+
+O livro tira o que foi dado, e o saldo pode ficar negativo. É o que a [página de fraude da Google](https://developer.android.com/google/play/billing/security) (aberta em 30/12/2026) sugere: com saldo negativo, a pessoa não gasta até voltar ao zero. O que fazer além disso é decisão sua:
+
+- **Uma vez:** só explique na tela, sem acusar. Pode ter sido a mãe, o banco ou um engano.
+- **Várias vezes, sempre depois de gastar:** desligue a compra para a conta e olhe com uma pessoa.
+- **Item que já foi trocado com outro jogador:** tirar de quem comprou de boa-fé é pior que o prejuízo. Segure a troca do que acabou de ser comprado; a Steam pede [72 horas](https://partner.steamgames.com/doc/features/microtransactions) (aberta em 30/12/2026).
+
+A Apple pode [desfazer um reembolso](https://developer.apple.com/documentation/appstoreservernotifications/notificationtype) (`REFUND_REVERSED`, aberta em 30/12/2026), e o item precisa voltar. O livro já faz isso: ele olha a situação de agora, e não o nome do aviso.
+
+Na Google, devolver dinheiro por gentileza e deixar o item com a pessoa é `orders.refund` **sem** `revoke`. Para tirar o item, `revoke=true`, e chega aviso.
+
+## Só do servidor
+
+- **Compra recusada por fraude:** não deixe os 3 dias correrem. A Google pede [reembolso na hora](https://developer.android.com/google/play/billing/integrate) (aberta em 30/12/2026), com `orders.refund` e `revoke=true`: o prazo que vence parece falha sua.
+- **`emRisco` na revisão** é alarme de verdade: falta menos de um dia para a Google devolver o dinheiro e tirar o item. As causas comuns são credencial vencida, produto criado na loja e esquecido no catálogo, e compra sem conta.
+- **Use `purchaseToken`, e nunca `orderId`, como chave.** Compra com código promocional [não tem `orderId`](https://developer.android.com/google/play/billing/security) (aberta em 30/12/2026).
+- **Compra de teste na produção:** TestFlight compra sempre no sandbox, e quem revisa o app também (esta segunda parte é conhecimento). Bloquear reprova o app; liberar para todos dá gema de graça a quem está no TestFlight. Passe `aceitaTeste: (conta) => ...` com a conta que você deu à revisão e as da equipe.
+- **Mudou o pacote de 100 para 120 gemas?** O reembolso da compra antiga tira 100. O livro guarda o que cada compra valia no dia.
+- **A mesma pessoa em duas contas do jogo.** A compra fica com a primeira. Tenha um jeito de o suporte transferir, com registro de quem pediu.
