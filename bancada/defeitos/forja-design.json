@@ -428,5 +428,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N69",
+    "skill": "level-design",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "fase.mjs dava por impossível fase que se atravessa soltando ou invertendo a direção no meio do pulo: em 250 fases sorteadas, errou 15.",
+    "correcao": "Antes de se queixar, ele tenta de novo com passinho, meio pulo e freio no ar. Erra 1 em 250, e o texto diz.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/fase.mjs",
+        "caso": "foi dado por impossível",
+        "desfazer": [
+          {
+            "arquivo": "scripts/fase.mjs",
+            "de": "return bom(r) ? r : explorar(fase, bloco, corpo, controle, a, TODAS);",
+            "para": "return r;"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -287,5 +287,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N70",
+    "skill": "sprite-animation-2d",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No Godot, morros.gd usava o y do chão como altura do degradê do céu: com o chão em y = 0, comum em fase nova, a engine imprimia erro a cada fase.",
+    "correcao": "O degradê tem altura fixa e estica na tela.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "com o chão em y = 0, o céu ficou sem degradê",
+        "desfazer": [
+          {
+            "arquivo": "demo/morros.gd",
+            "de": "_degrade(p.ceu, 256.0)",
+            "para": "_degrade(p.ceu, chao)"
+          }
+        ]
+      }
+    ]
   }
 ]

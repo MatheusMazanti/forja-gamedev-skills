@@ -896,5 +896,161 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N63",
+    "skill": "vehicle-handling",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "largar() começava andou em 0 em qualquer lugar da pista. Com a fila de largada, quem saía 10 m à frente empatava com quem estava atrás, a colocação saía trocada, e a volta fechava fora da linha.",
+    "correcao": "andou conta desde a linha de chegada, e quem larga atrás dela começa negativo. A ficha de corrida manda usar andou no lugar de volta × comprimento + s.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/pista.mjs",
+        "caso": "quem larga 10 m depois e 10 m antes da linha deveria começar com 10 e -10",
+        "desfazer": [
+          {
+            "arquivo": "scripts/pista.mjs",
+            "de": "andou: onde.s > pista.total / 2 ? onde.s - pista.total : onde.s }",
+            "para": "andou: 0 }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N64",
+    "skill": "vehicle-handling",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "pilotar() não dá ré, e nada avisava: empurrado de frente para o muro, o rival ficava parado ali até o fim da corrida (a 90 e a 120 graus, preso em 144 de 144 largadas).",
+    "correcao": "desencalhar(), chamado a cada passo do rival, o devolve à linha ideal depois de 2 s quase parado, sem mexer em andou. O laço publicado usa.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/pista.mjs",
+        "caso": "o rival de frente para o muro não voltou à pista",
+        "desfazer": [
+          {
+            "arquivo": "scripts/pista.mjs",
+            "de": "  if (c.parado < espera) return false;\n",
+            "para": "  return false;\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N65",
+    "skill": "vehicle-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O desvio que o texto mandava usar para ultrapassar somava 3 m à linha ideal, que já passa rente à beira: com habilidade 0,9, o rival ficava de 32 a 59 s fora do asfalto em duas voltas.",
+    "correcao": "pilotar() segura a linha ideal mais o desvio a 1,7 m da beira. O mesmo teste dá até 1,3 s.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/pista.mjs",
+        "caso": "3 m fora da linha ideal, o rival saiu do asfalto",
+        "desfazer": [
+          {
+            "arquivo": "scripts/pista.mjs",
+            "de": "cabe = em(pista, pista.meia, s) - 1.7;",
+            "para": "cabe = 99;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N66",
+    "skill": "vehicle-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Em batida e rodada, a câmera, 6 m atrás do carro, passava até 3,4 m para trás do muro, e a proteção tapava o carro.",
+    "correcao": "paraDentro(pista, cam, c.i) traz a câmera para 2 m do asfalto, entre perseguir e enquadrar.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/pista.mjs",
+        "caso": "a câmera além do muro deveria voltar para 2 m do asfalto",
+        "desfazer": [
+          {
+            "arquivo": "scripts/pista.mjs",
+            "de": "onde.z -= Math.cos(p.ang) * sobra;",
+            "para": "onde.z += Math.cos(p.ang) * sobra;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N67",
+    "skill": "camera-systems",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A mira e o FOV da câmera de veículo saíam da velocidade crua. Na batida ela muda em um quadro, e a câmera virava de 12 a 21 graus de uma vez, na web, na Unity e na Unreal.",
+    "correcao": "A velocidade que a mira e o FOV usam passa por uma mola de 0,1 s (pancada). O pior giro caiu para 2,4 graus por quadro.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/camera.mjs",
+        "caso": "na batida, a câmera virou de uma vez",
+        "desfazer": [
+          {
+            "arquivo": "scripts/camera.mjs",
+            "de": "cam.molaVz, pancada, dt)",
+            "para": "cam.molaVz, 1e-4, dt)"
+          }
+        ]
+      },
+      {
+        "tipo": "unity",
+        "arquivo": "demo/unity/CameraTestes.cs",
+        "caso": "graus que a câmera vira em um quadro, na batida",
+        "desfazer": [
+          {
+            "arquivo": "demo/unity/Perseguicao.cs",
+            "de": "ref vSuave, pancada,",
+            "para": "ref vSuave, 1e-4f,"
+          }
+        ]
+      },
+      {
+        "tipo": "unreal",
+        "arquivo": "demo/unreal/CameraTestes.cpp",
+        "caso": "na batida, a câmera virou de uma vez",
+        "desfazer": [
+          {
+            "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+            "de": "MolaY.Passo(Suave.Y, Velocidade.Y, Pancada, Dt)",
+            "para": "Velocidade.Y"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N68",
+    "skill": "game-feel",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "No Godot, as lascas do golpe nasciam como filhas do inimigo. No golpe que mata, ele saía da cena e as levava junto: 0 pixels na tela. Com o inimigo virado por scale.x = -1, elas iam para o lado errado.",
+    "correcao": "_soltar_lascas() sobe da peça até a raiz da cena, ou até o palco, e as põe lá.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "o inimigo morreu no golpe e levou as lascas",
+        "desfazer": [
+          {
+            "arquivo": "demo/impacto.gd",
+            "de": "\twhile lugar is CanvasItem and",
+            "para": "\twhile false and"
+          }
+        ]
+      }
+    ]
   }
 ]
