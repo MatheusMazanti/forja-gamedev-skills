@@ -17,7 +17,10 @@ async function abrir(tela, preparar = () => {}) {
   return { p, erros, andar: (ms) => p.clock.runFor(ms), ler: (f, x) => p.evaluate(f, x) };
 }
 const pronto = (p) => p.waitForFunction(() => window.__jogo?.game.scene.isActive('Jogo') && window.__jogo.estado().noChao, null, { timeout: 15000 });
-const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 100); // daqui em diante, o tempo só anda com runFor
+/** Daqui em diante, o tempo só anda com runFor. */
+async function parar(p) {
+  for (let folga = 100; ; folga *= 5) try { return await p.clock.pauseAt(await p.evaluate(() => Date.now()) + folga); } catch (e) { if (folga > 1000 || !e.message.includes('to the past')) throw e; } // máquina ocupada: entre ler e parar, o relógio passou do ponto
+}
 
 { // teclado, física, câmera, moeda, HUD, som, recomeço e troca de cena
   const { p, erros, andar, ler } = await abrir({ viewport: { width: 1280, height: 720 } });
