@@ -1,6 +1,6 @@
 # Volumetric light no three.js
 
-**Prova:** executado no three.js 0.188, na demo (`demo/demo.js`): a névoa no material e o facho de malha, com a estrada de [demo/barata.jpg](../demo/barata.jpg), e o raymarch, com a sombra do poste.
+**Prova:** executado no three.js 0.188, na demo (`demo/demo.js`): a névoa no material e o facho de malha, na estrada de [demo/barata.jpg](../demo/barata.jpg), e o raymarch, com a sombra do poste.
 
 Comece pelas duas primeiras seções: elas não têm passe de tela e cabem em celular. O raymarch fica para quando o poste precisa cortar o facho.
 
@@ -45,7 +45,7 @@ const ar = nevoaPorAltura(THREE, { altura: ALTURA, cor: CEU.horizonte, corSol: C
 scene.fog = new THREE.FogExp2(0xffffff, DENSIDADE); // a cor daqui não é usada; a densidade, por metro, pode mudar a cada quadro
 ```
 
-- **`cor`, `corSol` e `direcao` são as do céu.** Com o céu por código de `hdri-sky`, repita `horizonte`, `corSol` e `direcao`. Com um arquivo `.hdr`, use a cor linear do céu 1° acima do horizonte, longe do sol, e em `corSol` o que falta para ela chegar à cor do lado do sol. Na demo, o chão ao longe fica a 7 níveis do céu atrás dele; com `FogExp2` de cor única, a 47 do lado do sol.
+- **`cor`, `corSol` e `direcao` são as do céu,** aqui guardadas em `CEU` e `SOL`. Com o céu por código de `hdri-sky`, repita `horizonte`, `corSol` e `direcao`. Com um arquivo `.hdr`, use a cor linear do céu 1° acima do horizonte, longe do sol, e em `corSol` o que falta para ela chegar à cor do lado do sol. Na demo, o chão ao longe fica a 7 níveis do céu atrás dele; com `FogExp2` de cor única, a 47 do lado do sol.
 - **`scene.fog.color` deixa de valer.** O three.js a entrega em sRGB quando desenha direto na tela e em linear dentro de um composer. Para mudar a hora do dia, mexa no que a função devolve:
 
 ```js demo/barata.js#hora

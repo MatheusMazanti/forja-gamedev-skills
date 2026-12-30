@@ -151,12 +151,13 @@ func medir_ceu(metodo: String, env: Environment) -> void:
 	root.add_child(sol)
 	var alto := Vector3(500, 60, -60)
 	var ceu: Array[Color] = []
-	for caso: Array in [[false, 0.0], [true, 0.0], [true, 1.0]]:
+	var ensinado := env.fog_sky_affect
+	for caso: Array in [[false, ensinado], [true, ensinado], [true, 1.0]]:
 		env.fog_enabled = caso[0]
 		env.fog_sky_affect = caso[1]
 		await olhar(Vector3(500, 1, 0), alto)
 		ceu.append(cor(alto))
-	env.fog_sky_affect = 0.0
+	env.fog_sky_affect = ensinado
 	var lados: Array[float] = []
 	for z: float in [400.0, -400.0]: # duas placas pretas tão longe que só sobra a cor da névoa
 		var longe := placa(Vector3(500, 1, z), Vector3(80, 80, 1), Color.BLACK)

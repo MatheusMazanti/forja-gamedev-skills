@@ -8,6 +8,7 @@ html, body { height: 100%; overflow: hidden; background: var(--noite); color: va
 body::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 58%, rgb(20 8 26 / .42)); }
 /* vinheta de graça: não gasta passe na placa */
 [hidden] { display: none !important; }
+body[data-modo="carregando"] :is(.acoes, .opcoes) { animation: espera .8s ease-in-out infinite alternate; } @keyframes espera { from { opacity: .15; } to { opacity: .45; } }
 
 /* Painel: o que é urgente fica perto do carro, o resto na borda. */
 #painel { position: fixed; inset: calc(18 * var(--u) + var(--t)) calc(22 * var(--u) + var(--r)) calc(18 * var(--u) + var(--b)) calc(22 * var(--u) + var(--l)); pointer-events: none;

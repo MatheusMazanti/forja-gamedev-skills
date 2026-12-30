@@ -136,8 +136,8 @@ export function measure({ THREE, scene, camera, renderer, width: w, height: h, u
   r.ondulacao = 2 * Math.sqrt(desvios.reduce((a, d) => a + (d - media) ** 2, 0) / desvios.length); r.maiorOnda = Math.max(...desvios.map(Math.abs));
   pista.visible = true; posicao.dispose(); branca.dispose();
   outros.forEach((o) => { o.visible = true; });
-  camera.position.copy(guardado[3]); camera.quaternion.copy(guardado[4]); camera.updateMatrixWorld(); scene.background = guardado[2]; u.mascara.value = util.textura(4, () => 1);
-  Object.assign(r, medirForma({ THREE, scene, camera, renderer }, poca, ler), medirCamadas({ THREE, scene, camera, renderer }, poca, ler)); alvo.dispose();
+  camera.position.copy(guardado[3]); camera.quaternion.copy(guardado[4]); camera.updateMatrixWorld(); scene.background = guardado[2]; u.mascara.value = guardado[0];
+  Object.assign(r, medirForma({ THREE, scene, camera, renderer }, poca, ler)); u.mascara.value = util.textura(4, () => 1); Object.assign(r, medirCamadas({ THREE, scene, camera, renderer }, poca, ler)); alvo.dispose();
   [u.mascara.value, u.ondas.value, scene.background] = guardado; camera.position.copy(guardado[3]); camera.quaternion.copy(guardado[4]); camera.updateMatrixWorld();
   return r;
 }

@@ -63,14 +63,15 @@ export async function medirBarata(ctx) {
   };
 
   const a = palco(ctx); a.scene.fog = new THREE.FogExp2(new THREE.Color(...CEU.horizonte), 0.004);
-  r.nativa = conferir(a); const fotoNativa = copiar(a); a.renderer.dispose();
+  r.nativa = conferir(a); const fotoNativa = copiar(a), antesDaTroca = lerTela(a);
 
   const b = palco(ctx), { scene, camera, renderer } = b;
   // trecho: uso-nevoa
-  const ar = nevoaPorAltura(THREE, { altura: ALTURA, cor: CEU.horizonte, corSol: CEU.corSol, direcao: SOL }); // antes do primeiro render
-  scene.fog = new THREE.FogExp2(0xffffff, DENSIDADE); // a cor daqui não é usada; a densidade, por metro, pode mudar a cada quadro
+  const ar = nevoaPorAltura(THREE, { altura: 12, cor: CEU.horizonte, corSol: CEU.corSol, direcao: SOL }); // antes do primeiro render
+  scene.fog = new THREE.FogExp2(0xffffff, 0.012); // a cor daqui não é usada; a densidade, por metro, pode mudar a cada quadro
   // fim: uso-nevoa
-  direto(b); // compila os materiais com a cor certa
+  a.scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); const depoisDaTroca = direto(a); a.renderer.dispose(); // material já compilado não vê a troca, nem assim
+  r.mudouTarde = depoisDaTroca.reduce((m, x, i) => Math.max(m, Math.abs(x - antesDaTroca[i])), 0);
   const mudarAHora = () => {
     // trecho: hora
     ar.nevoaCor.value.set([0.05, 0.07, 0.16]); // de noite: vale já no próximo quadro, em todos os materiais
@@ -80,6 +81,7 @@ export async function medirBarata(ctx) {
   r.porAltura = conferir(b); Object.assign(r, medirTransmissao(THREE, renderer, mudarAHora)); ar.nevoaCor.value.set(CEU.horizonte); ar.nevoaCorSol.value.set(CEU.corSol);
   Object.assign(r, medirFacho(THREE, renderer, w, h));
   const semFacho = [direto(b), comComposer(b)], antes = (direto(b), renderer.info.render.calls); acender(THREE, scene, b.carro, b.postes); direto(b); r.chamadasDoFacho = renderer.info.render.calls - antes;
+  r.luzNosPostes = Math.min(...b.postes.slice(0, 4).map(([x, y, z]) => { const q = v(x, y - 1, z).project(camera), i = [(q.x + 1) / 2 * w, (q.y + 1) / 2 * h]; return cor(lerTela(b), ...i)[0] - cor(semFacho[0], ...i)[0]; }));
   const somou = (px, base) => px.reduce((m, x, i) => i % 4 === 3 ? m : m + x - base[i], 0); r.forcaSemComposer = somou(direto(b), semFacho[0]) / somou(comComposer(b), semFacho[1]); direto(b);
   const p = document.createElement('canvas'); p.width = w * 2 + 4; p.height = h; const g = p.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, p.width, h); g.drawImage(fotoNativa, 0, 0); g.drawImage(renderer.domElement, w + 4, 0);
   r.paineis = { barata: p.toDataURL('image/jpeg', 0.85) };

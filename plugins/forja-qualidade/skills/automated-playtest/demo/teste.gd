@@ -68,6 +68,12 @@ func testar_mao() -> void:
 	placa.text = "PLACA"
 	placa.position = Vector2(520, 320)
 	mundo.add_child(placa)
+	var peca := Area2D.new() # a unidade de um tabuleiro
+	var forma := CollisionShape2D.new()
+	forma.shape = CircleShape2D.new()
+	peca.add_child(forma)
+	peca.position = Vector2(420, 260)
+	mundo.add_child(peca)
 	var camada := CanvasLayer.new()
 	root.add_child(camada)
 	var menu := VBoxContainer.new()
@@ -86,15 +92,21 @@ func testar_mao() -> void:
 	for b: Button in menu.get_children() + [placa]:
 		conta[b.text] = 0
 		b.pressed.connect(func() -> void: conta[b.text] += 1)
+	conta.PECA = 0
+	peca.input_event.connect(func(_viewport: Node, e: InputEvent, _forma: int) -> void: conta.PECA += int(e is InputEventMouseButton and e.pressed))
 	await process_frame
 	var mao := Mao.new(root)
 	var acusou := PackedStringArray()
 	mao.acusar = func(motivo: String) -> void: acusou.append(motivo)
 	var jogar := mao.botao("JOGAR")
 	await mao.clicar(jogar)
-	exigir(conta == {JOGAR = 1, OPCOES = 0, SAIR = 0, PLACA = 0}, "o clique aperta o botão pedido, com a tela esticada", str(conta))
+	exigir(conta == {JOGAR = 1, OPCOES = 0, SAIR = 0, PLACA = 0, PECA = 0}, "o clique aperta o botão pedido, com a tela esticada", str(conta))
 	await mao.clicar(placa)
 	exigir(conta.PLACA == 1, "o clique acha o botão que está no mundo, sob a câmera", str(mao.onde(placa)))
+	await mao.clicar(peca)
+	await physics_frame # a física entrega o clique no passo dela
+	await physics_frame
+	exigir(conta.PECA == 1, "o clique acha a peça do tabuleiro", str(conta))
 	await mao.tocar(jogar)
 	exigir(conta.JOGAR == 2, "o toque aperta o botão", str(conta))
 	await mao.tocar(alvo)

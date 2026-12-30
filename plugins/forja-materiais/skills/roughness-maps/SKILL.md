@@ -38,6 +38,15 @@ Roughness controla o quanto o reflexo se espalha, de espelho (0) a giz (1). Um n
 `altura` e `grao` são funções `(u, v) => 0 a 1` que se repetem. Se você já tem o height map da pista, leia dele; senão, estas servem:
 
 ```js demo/demo.js#ruido
+/** Ruído que se repete sem emenda: u e v de 0 a 1, celulas inteiro, saída de 0 a 1. */
+export function ruido(u, v, celulas, semente = 1) {
+  const sorte = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(semente, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const x = u * celulas, y = v * celulas, i = Math.floor(x), j = Math.floor(y), suave = (t) => t * t * (3 - 2 * t), a = suave(x - i), b = suave(y - j);
+  const canto = (di, dj) => sorte((i + di) % celulas, (j + dj) % celulas); // a última célula olha para a primeira: é o que fecha a emenda
+  return (canto(0, 0) * (1 - a) + canto(1, 0) * a) * (1 - b) + (canto(0, 1) * (1 - a) + canto(1, 1) * a) * b;
+}
+/** Cinco oitavas dele: manchas grandes de borda irregular. Serve de altura para a poça. */
+export const relevo = (u, v) => [0, 1, 2, 3, 4].reduce((s, o) => s + ruido(u, v, 4 << o, 11 + o) * 0.5 ** o, 0) / 1.9375;
 ```
 
 ```js demo/demo.js#pocas
@@ -63,6 +72,8 @@ export function mapaDePocas(THREE, altura, grao, n = 512) {
 ```
 
 ```js demo/demo.js#uso
+const mapa = mapaDePocas(THREE, relevo, (u, v) => ruido(u, v, 96));
+mapa.repeat.set(2, 4); // quantas vezes o mapa cabe na pista: o mesmo da cor, senão a água sai do lugar
 material.roughnessMap = mapa;
 material.roughness = 1; // multiplica o mapa; deixar em 0,5 corta tudo pela metade
 material.needsUpdate = true;
@@ -81,9 +92,21 @@ Vista de longe, a água reflete muito e reflete o horizonte, que é claro. De pe
 | 40° | 2,6 m | 0,78 | 1,95 | 3,56 |
 
 ```js demo/demo.js#agua-visivel
+/** Faz a água refletir mais do que a de verdade, para a poça ser vista também de perto. forca: a fração refletida de frente; a física é 0,04. */
+export function clarearAgua(material, forca = 0.2) {
+  const anterior = material.onBeforeCompile, chave = `${material.customProgramCacheKey()} água ${forca}`;
+  material.onBeforeCompile = (sh, renderer) => {
+    anterior.call(material, sh, renderer); // mantém o que outra técnica já injetou neste material
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      material.specularColor = material.specularColorBlended = mix(material.specularColor, vec3(${forca.toFixed(3)}), 1. - smoothstep(.1, .5, roughnessFactor)); // só onde o mapa diz água`);
+  };
+  material.customProgramCacheKey = () => chave; // sem isto, dois materiais diferentes dividem o mesmo shader
+  material.needsUpdate = true;
+}
 ```
 
 ```js demo/demo.js#uso-agua
+clarearAgua(material, 0.2); // uma vez, depois de pôr o roughnessMap
 ```
 
 Comece em 0,2 e suba até 0,42 se o alto do céu for quase preto. A função acha a água pela própria roughness e não toca no seco. O antes e o depois estão em [demo/poca-de-perto.jpg](demo/poca-de-perto.jpg). Com `planar-reflections` por cima, ela é dispensável: o shader de lá já soma uma parte fixa ao reflexo.
@@ -103,6 +126,15 @@ No teste, com sol e céu, a faixa de água fica 1,5 vez mais clara que o asfalto
 A poça de perto escurece do mesmo jeito: com céu de entardecer e o olhar a 40° do chão, ela fica com 0,7 a 0,8 da luz do asfalto. `metallic_specular` não resolve, porque vale para o material inteiro: em 1, o asfalto clareou 1,7 vez e a poça sumiu mais. O que resolve cabe nas texturas:
 
 ```gdscript demo/teste_render.gd#agua-visivel
+# Poça que se vê também de perto. Na água, o material vira metal, e a cor passa a ser a força do reflexo em qualquer ângulo.
+# cor: a textura de cor, com cinza 0,68 na água (0,42 em linear). orm: roughness no verde; no azul, 1 na água e 0 no seco
+func clarear_agua(material: StandardMaterial3D, cor: Texture2D, orm: Texture2D) -> void:
+	aplicar_roughness(material, orm)
+	material.albedo_texture = cor
+	material.albedo_color = Color.WHITE # multiplica a textura
+	material.metallic = 1.0             # idem
+	material.metallic_texture = orm
+	material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 ```
 
 Assim a poça passou a 1,3 vez a luz do asfalto, que não mudou. O mesmo truque de metal serve em qualquer engine com ORM.

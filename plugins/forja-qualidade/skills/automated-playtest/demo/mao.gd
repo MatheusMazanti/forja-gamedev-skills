@@ -1,4 +1,3 @@
-# trecho: mao
 extends RefCounted
 # A mão do teste: clica, toca, arrasta e aperta pela fila de entrada da engine, como gente. Chame tudo com await.
 # botao.pressed.emit() funciona até com o botão coberto, desligado ou fora da tela. Isto não.
@@ -22,7 +21,8 @@ func onde(no: CanvasItem) -> Vector2:
 	var meio: Vector2 = no.size / 2.0 if no is Control else Vector2.ZERO
 	return janela.get_final_transform() * (no.get_global_transform_with_canvas() * meio)
 
-func clicar(no: Control) -> void:
+## no: um botão, ou um nó 2D do mundo, como a unidade do tabuleiro.
+func clicar(no: CanvasItem) -> void:
 	if not _da_para(no):
 		return
 	var p := onde(no)
@@ -30,7 +30,7 @@ func clicar(no: Control) -> void:
 	anda.relative = Vector2.RIGHT
 	await enviar(anda, p) # o botão só aceita o clique depois de ver o mouse entrar
 	var por_cima := janela.gui_get_hovered_control()
-	if por_cima != no and not (por_cima and no.is_ancestor_of(por_cima)):
+	if no is Control and por_cima != no and not (por_cima and no.is_ancestor_of(por_cima)):
 		return acusar.call("%s está coberto por %s" % [no.name, por_cima.name if por_cima else "nada: ele ignora o mouse"])
 	for aperta in [true, false]:
 		var e := InputEventMouseButton.new()
@@ -39,11 +39,11 @@ func clicar(no: Control) -> void:
 		e.pressed = aperta
 		await enviar(e, p)
 
-func tocar(no: Control, dedo := 0) -> void:
+func tocar(no: CanvasItem, dedo := 0) -> void:
 	await arrastar(no, Vector2.ZERO, dedo)
 
 ## quanto: em pixels da janela.
-func arrastar(no: Control, quanto: Vector2, dedo := 0) -> void:
+func arrastar(no: CanvasItem, quanto: Vector2, dedo := 0) -> void:
 	if not _da_para(no):
 		return
 	var p := onde(no)
@@ -85,7 +85,7 @@ func _toque(encosta: bool, dedo: int) -> InputEventScreenTouch:
 	e.pressed = encosta
 	return e
 
-func _da_para(no: Control) -> bool:
+func _da_para(no: CanvasItem) -> bool:
 	if not is_instance_valid(no) or not no.is_visible_in_tree():
 		acusar.call("o alvo do clique não existe ou está escondido")
 	elif not Rect2(Vector2.ZERO, janela.size).has_point(onde(no)):
@@ -93,9 +93,7 @@ func _da_para(no: Control) -> bool:
 	else:
 		return true
 	return false
-# fim: mao
 
-# trecho: foto
 ## Desenha a tela agora e grava em PNG. Partícula, TAA e SDFGI só andam em quadro desenhado: para eles, peça uns 30 quadros.
 func foto(arquivo: String, quadros := 2) -> Image:
 	if DisplayServer.get_name() == "headless":
@@ -113,4 +111,3 @@ func foto(arquivo: String, quadros := 2) -> Image:
 		FileAccess.open(pasta.path_join(".gdignore"), FileAccess.WRITE).close() # sem ele, a foto é importada e vai no jogo exportado
 	imagem.save_png(arquivo)
 	return imagem
-# fim: foto

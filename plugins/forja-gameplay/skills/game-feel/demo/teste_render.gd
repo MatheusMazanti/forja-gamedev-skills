@@ -1,0 +1,104 @@
+# render: gl_compatibility
+extends SceneTree
+# mede: pixels
+# Quantas lascas aparecem e para que lado vão, e o tremor de um jogo de interface, que a câmera não alcança.
+
+const Impacto := preload("impacto.gd")
+var falhas: Array[String] = []
+
+func exigir(ok: bool, caso: String) -> void:
+	if not ok:
+		falhas.append(caso)
+
+func foto() -> Image:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+# Pixels claros à esquerda e à direita da coluna x.
+func contar(x: int) -> Vector2i:
+	var img: Image = await foto()
+	var lados := Vector2i.ZERO
+	for i in img.get_width():
+		for j in img.get_height():
+			if img.get_pixel(i, j).g > 0.5:
+				lados[int(i >= x)] += 1
+	return lados
+
+func esperar(segundos: float) -> void: # no relógio de verdade
+	await create_timer(segundos, true, false, true).timeout
+
+func _initialize() -> void:
+	root.size = Vector2i(640, 360)
+	RenderingServer.set_default_clear_color(Color.BLACK)
+	var camera := Camera2D.new()
+	camera.position = Vector2(320, 180)
+	root.add_child(camera)
+	var alvo := Node2D.new()
+	alvo.position = Vector2(320, 180)
+	root.add_child(alvo)
+	var no := Impacto.new()
+	no.camera = camera
+	no.forca = 0.0
+	root.add_child(no)
+	await process_frame
+	seed(7) # as partículas usam a sorte global
+	no.impacto(0, alvo)
+	await esperar(0.2)
+	exigir(await contar(320) == Vector2i.ZERO, "sem direção, o golpe não deveria soltar lascas")
+	var claros: Array[Vector2i] = []
+	for nivel in 3:
+		no.impacto(nivel, alvo, Vector2.RIGHT)
+		await esperar(0.3)
+		claros.append(await contar(320))
+		await esperar(1.0)
+	print("pixels de lasca à esquerda e à direita, por nível: ", claros)
+	exigir(claros[2].y > 200 and claros[2].y > claros[1].y and claros[1].y > claros[0].y and claros[0].y > 0, "as lascas não aparecem, ou não crescem com o nível: %s" % [claros])
+	exigir(claros[2].x * 5 < claros[2].y, "as lascas não foram para o lado do golpe: %s" % claros[2])
+	exigir(await contar(320) == Vector2i.ZERO and not root.get_children().any(func(n): return n is CPUParticles2D), "as lascas ficaram na tela, ou o nó delas na memória")
+	no.impacto(2, alvo, Vector2.LEFT, Vector2(100, 100))
+	await esperar(0.25)
+	var do_ponto: Vector2i = await contar(110)
+	exigir(do_ponto.x > 50 and do_ponto.x > do_ponto.y * 5, "as lascas não saíram do ponto do golpe: %s" % do_ponto)
+	await esperar(1.0)
+
+	# Uma mesa de cartas, em um CanvasLayer.
+	var camada := CanvasLayer.new()
+	var palco := Control.new()
+	palco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var carta := ColorRect.new()
+	carta.position = Vector2(300, 100)
+	carta.size = Vector2(40, 60)
+	carta.pivot_offset = Vector2(20, 60)
+	palco.add_child(carta)
+	camada.add_child(palco)
+	root.add_child(camada)
+	no.palco = palco
+	no.forca = 1.0
+	var borda := func() -> int: # a coluna em que a carta começa
+		var img: Image = await foto()
+		for x in 640:
+			if img.get_pixel(x, 150).g > 0.5:
+				return x
+		return -1
+	var andou: Array[int] = []
+	for quem_treme: Camera2D in [camera, null]:
+		no.camera = quem_treme
+		no.impacto(2, alvo)
+		var maior := 0
+		for i in 20:
+			maior = maxi(maior, absi(await borda.call() - 300))
+		andou.append(maior)
+		await esperar(0.8)
+	print("a carta andou %d px com a câmera, e %d px com o palco" % andou)
+	exigir(andou[0] == 0, "a câmera passou a mexer no CanvasLayer: palco ficou sobrando")
+	exigir(andou[1] >= 2 and andou[1] <= 7, "com palco, a mesa não tremeu o que a tabela diz: %d px" % andou[1])
+	exigir(await borda.call() == 300, "a mesa não voltou para o lugar")
+	no.impacto(2, carta)
+	await esperar(0.08)
+	exigir(carta.scale.y < 0.9 and carta.scale.x > 1.05, "o golpe não achatou a carta, que é um Control: %s" % carta.scale)
+	no.free()
+	for f in falhas:
+		print("FALHOU: ", f)
+	print("OK" if falhas.is_empty() else "%d falha(s)" % falhas.size())
+	quit(0 if falhas.is_empty() else 1)

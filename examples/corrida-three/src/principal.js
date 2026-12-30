@@ -17,6 +17,7 @@ if (matchMedia('(pointer: coarse)').matches) document.body.dataset.aparelho = 't
 const som = new Som(), telas = new Telas(opcoes, agir), entrada = new Entrada(pedir);
 entrada.aparelho = document.body.dataset.aparelho;
 let cena;
+await new Promise((pronto) => requestAnimationFrame(() => setTimeout(pronto))); // o título aparece antes de a serra ser montada, e não uma página vazia
 try { cena = new Cena(document.getElementById('tela')); } catch (erro) { // sem WebGL 2: diz o motivo no lugar da página preta
   document.querySelector('#titulo .acoes').textContent = telas.t('semWebgl'); document.body.dataset.modo = 'titulo'; throw erro;
 }
@@ -32,6 +33,7 @@ function mudar(m) { modo = m; telas.modo(m); }
 
 /** O que vem do teclado, do controle e da janela. */
 function pedir(acao) {
+  if (!cena) return;
   if (acao === 'aparelho') telas.ajuda();
   if (acao === 'saiu' || acao === 'voltou') som.parar(acao === 'saiu'); // com a janela atrás de outra, silêncio
   if (modo === 'correndo') {
@@ -45,6 +47,7 @@ function pedir(acao) {
 }
 /** O que vem dos botões da página, pelo data-acao. */
 function agir(acao) {
+  if (!cena) return;
   som.ligar(); som.sentir({ tipo: 'botao' });
   if (acao === 'pausa') pedir('pausa');
   if (acao === 'continuar') mudar('correndo');

@@ -60,15 +60,15 @@ Diferença média da imagem em relação ao quadro anterior, medida pela demo em
 | 3 | HDRI sky | 11,8% |
 | 3 | soft shadows | 0,8% |
 | 4 | contato: `ambient-occlusion` | sem quadro na demo |
-| 5 | clear coat + planar reflection | 2,5% |
+| 5 | clear coat + planar reflection | 2,8% |
 | 6 | distance fog | 4,3% |
 | 7 | vida: partículas, pele, animação | sem quadro na demo |
-| 8 | emissive bloom + ACES | 10,1% |
-| 8 | color grading | 3,5% |
+| 8 | emissive bloom + ACES | 10,2% |
+| 8 | color grading | 3,4% |
 
 O número mede quanto a imagem mudou, não quanto melhorou. A sombra muda pouco em pixels e muito em leitura: é ela que põe o carro no chão.
 
-A demo cobre uma parte de cada degrau. Os degraus 4 e 7 ficaram de fora, assim como `normal-maps`, `pbr-textures`, `roughness-maps` e `motion-blur`: para esses, veja a demo da skill citada. A névoa daqui é a barata, por distância (`FogExp2`). Facho de luz visível no ar é outra técnica, em `volumetric-light`.
+A demo cobre uma parte de cada degrau. Os degraus 4 e 7 ficaram de fora, assim como `normal-maps`, `pbr-textures`, `roughness-maps` e `motion-blur`: para esses, veja a demo da skill citada. A névoa daqui é a do three.js, por distância e de cor única (`FogExp2`). A que afina com a altura e tem a cor do céu, e os fachos de luz, estão em `volumetric-light`.
 
 ## Verifique
 
@@ -85,13 +85,14 @@ npm --prefix bancada install && npx --prefix bancada playwright install chromium
 node bancada/visual.mjs visual-upgrade-ladder
 ```
 
-Só com o plugin, leia `demo/demo.js`, um bloco por degrau, e `demo/pecas.js`, com os shaders e a malha que ele usa.
+Só com o plugin, leia `demo/demo.js`, um bloco por degrau, e `demo/pecas.js`, com tudo que os degraus usam: o céu por código, o ruído, os shaders e a malha do carro. Da bancada vem só a cena de partida, com o carro de caixas e os pinheiros.
 
 ## Armadilhas
 
 - **Começar pelo pós.** Bloom e grade em cena sem luz dão a cara de filtro que denuncia projeto amador.
 - **Pular a comparação.** Depois de cinco mudanças, ninguém lembra como era.
 - **Bloom com sol na tela** lava tudo. Na demo foi preciso limitar o brilho do disco solar e subir o threshold para 2,2.
+- **A névoa muda de cor quando o pós liga.** No three.js ela entra depois do tone mapping, e o composer do degrau 8 inverte a ordem. Use desde o degrau 6 a `nevoaPorAltura`, de `volumetric-light`, que sai igual nos dois casos.
 - **Perder a leitura do jogo:** inimigo escuro em cena escura. A arte serve à jogabilidade.
 
 ## Skills vizinhas

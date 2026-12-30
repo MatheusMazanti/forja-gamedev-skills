@@ -17,7 +17,7 @@ export function ceuPorCodigo(THREE, { direcao = [0.55, 0.16, -0.8], topo = [0.16
     const brilho = 0.8 * perto ** 24 + sol * THREE.MathUtils.clamp((perto - 0.9965) / 0.0025, 0, 1); // halo largo mais o disco
     for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = (v.y < 0 ? chao[k] : THREE.MathUtils.lerp(horizonte[k], topo[k], subida)) + corSol[k] * brilho;
   }
-  const dados = tipo === THREE.HalfFloatType ? Uint16Array.from(px, (x) => THREE.DataUtils.toHalfFloat(x)) : px;
+  const dados = tipo === THREE.HalfFloatType ? new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x))) : px;
   const ceu = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, tipo);
   ceu.magFilter = ceu.minFilter = THREE.LinearFilter;
   ceu.mapping = THREE.EquirectangularReflectionMapping; ceu.needsUpdate = true;
