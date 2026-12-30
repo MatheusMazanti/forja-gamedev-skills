@@ -65,7 +65,7 @@ Luz e atmosfera: céu HDRI, sombras suaves, oclusão, reflexos planares e luz vo
 | [`ambient-occlusion`](../plugins/forja-iluminacao/skills/ambient-occlusion/SKILL.md) | Escurece cantos, frestas e o encontro entre objetos, onde a luz ambiente chega menos, por SSAO na tela ou assado em textura. | vídeo: turbo, rally | demo, Godot |
 | [`hdri-sky`](../plugins/forja-iluminacao/skills/hdri-sky/SKILL.md) | Ilumina a cena com um céu HDR, que dá luz ambiente, reflexo e hora do dia de uma vez, e alinha o sol da engine com o sol do céu. | vídeo: rally, turbo | demo, Godot, C# |
 | [`planar-reflections`](../plugins/forja-iluminacao/skills/planar-reflections/SKILL.md) | Reflete o cenário em piso molhado, lago, gelo ou espelho, com máscara de poça, ondulação e reforço em ângulo raso. | vídeo: turbo, hover, rally | demo, Godot |
-| [`soft-shadows`](../plugins/forja-iluminacao/skills/soft-shadows/SKILL.md) | Prende os objetos ao chão com sombra direcional de borda macia, sol baixo e shadow map bem enquadrado. | vídeo: turbo, rally | demo, Godot |
+| [`soft-shadows`](../plugins/forja-iluminacao/skills/soft-shadows/SKILL.md) | Prende os objetos ao chão com sombra direcional de borda macia, sol baixo e shadow map bem enquadrado. | vídeo: turbo, rally | demo, Godot, C# |
 | [`volumetric-light`](../plugins/forja-iluminacao/skills/volumetric-light/SKILL.md) | Torna visível a luz no ar com névoa baixa, facho de farol, raio de sol entre árvores e profundidade atmosférica. | vídeo: turbo, hover, rally | demo, Godot |
 
 ## forja-efeitos
@@ -212,7 +212,7 @@ Calculada a partir dos blocos de código de cada skill:
 - orientação: diz o que fazer na engine, sem código;
 - vazio: nada sobre ela.
 
-Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado, 0 compila, 1 código, 5 orientação · Unity: 0 executado, 8 compila, 0 código, 41 orientação · Unreal: 0 executado, 0 compila, 1 código, 37 orientação.
+Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado, 0 compila, 1 código, 5 orientação · Unity: 0 executado, 10 compila, 0 código, 40 orientação · Unreal: 0 executado, 0 compila, 1 código, 37 orientação.
 
 | Skill | Godot | Web | Unity | Unreal |
 |---|---|---|---|---|
@@ -231,9 +231,9 @@ Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado,
 | `lighting-2d` | **executado** | **executado** | orientação |  |
 | `tilemaps` | **executado** | orientação | orientação |  |
 | `ambient-occlusion` | **executado** | **executado** | orientação | orientação |
-| `hdri-sky` | **executado** | **executado** | orientação |  |
+| `hdri-sky` | **executado** | **executado** | **compila** |  |
 | `planar-reflections` | **executado** | **executado** |  | orientação |
-| `soft-shadows` | **executado** | **executado** |  |  |
+| `soft-shadows` | **executado** | **executado** | **compila** |  |
 | `volumetric-light` | **executado** | **executado** | orientação | orientação |
 | `color-grading` | **executado** | **executado** | orientação | orientação |
 | `custom-shaders` | **executado** | **executado** | orientação | orientação |
