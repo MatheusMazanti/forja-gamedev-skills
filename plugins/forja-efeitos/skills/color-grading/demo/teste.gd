@@ -8,7 +8,7 @@ func _initialize() -> void:
 	var rampa := GradientTexture1D.new()
 	rampa.gradient = g
 	env.adjustment_enabled = true
-	env.adjustment_color_correction = rampa
+	env.adjustment_color_correction = rampa  # GradientTexture1D: uma curva por canal
 	env.adjustment_saturation = 1.05
 	# Também aceita LUT 3D.
 	var fatias: Array[Image] = []

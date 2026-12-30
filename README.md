@@ -85,12 +85,13 @@ Lista completa, com origem e prova de cada uma: [docs/CATALOGO.md](docs/CATALOGO
 
 ## Ferramentas que vêm junto
 
-28 scripts sem dependências, para o agente ou para você. Todos aceitam `--help` e `--teste`. Alguns:
+32 scripts sem dependências, para o agente ou para você. Todos aceitam `--help` e `--teste`. Alguns:
 
 | Script | Faz |
 |---|---|
 | `automated-playtest/scripts/bot.mjs` | joga milhares de partidas e devolve a semente de cada defeito |
 | `difficulty-balance/scripts/encontros.py` | simula iniciante, médio e experiente e acha saltos de dificuldade |
+| `game-architecture/scripts/partida.mjs` | jogo mínimo com simulação separada do visual, para copiar a estrutura |
 | `vehicle-handling/scripts/carro.mjs` | mede 0 a 100, freada e drift do carro em cada piso |
 | `asset-pipeline-3d/scripts/validar_glb.py` | reprova modelo gigante, deitado, pesado ou sem UV |
 | `audio-synthesis/scripts/gerar_som.py` | cria efeitos e um loop musical em WAV |
@@ -105,7 +106,7 @@ Cada skill declara de onde vem a confiança:
 - **Lido na fonte:** código, pacote ou repositório oficial, com a data.
 - **Prática:** conselho da área, sem prova executável.
 
-Trechos de **Unity e Unreal não foram executados** e estão marcados assim. Prazos e regras da Steam e do itch.io vieram de busca: confirme na página oficial. Os números são pontos de partida, para ajustar no seu jogo.
+Trechos de **Unity e Unreal não foram executados** e estão marcados assim. Os prazos da Steam foram lidos nas páginas da Valve em 29/12/2026, e as regras do itch.io vieram de busca. Os dois mudam: confirme na página oficial. Os números são pontos de partida, para ajustar no seu jogo.
 
 ## De onde veio
 
@@ -116,13 +117,14 @@ A biblioteca nasceu de sete vídeos curtos sobre jogos e IA. Cada dica foi trans
 ```bash
 npm --prefix bancada install && npx --prefix bancada playwright install chromium
 python3 scripts/validar.py                     # estrutura, links e índice
-node bancada/visual.mjs --todas                # 28 demos, antes e depois
+node bancada/visual.mjs --todas                # demos, antes e depois
 node bancada/visual.mjs --todas --mutante      # as demos reprovam sem a técnica?
-node bancada/scripts.mjs --todas               # 28 scripts
-GODOT=/caminho/godot node bancada/godot.mjs --todas  # 30 testes no Godot 4.8
+node bancada/scripts.mjs --todas               # autoteste dos scripts
+GODOT=/caminho/godot node bancada/godot.mjs --todas  # Godot 4.8, com e sem janela
+node bancada/defeitos.mjs --desfazer           # cada defeito corrigido ainda é pego pelo teste?
 ```
 
-Como tudo se encaixa: [ARCHITECTURE.md](ARCHITECTURE.md). Como escrever uma skill: [docs/PADRAO-DE-SKILL.md](docs/PADRAO-DE-SKILL.md).
+Os defeitos já corrigidos, com o teste de cada um: [docs/DEFEITOS.md](docs/DEFEITOS.md). Como tudo se encaixa: [ARCHITECTURE.md](ARCHITECTURE.md). Como escrever uma skill: [docs/PADRAO-DE-SKILL.md](docs/PADRAO-DE-SKILL.md).
 
 ## Licença
 

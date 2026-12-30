@@ -2,28 +2,44 @@
 """Lê eventos do jogo e mostra onde as pessoas param e onde morrem.
 
 Uso:
-  python3 funil.py eventos.jsonl --etapas inicio,fase_1,fase_2,chefe,fim
+  python3 funil.py eventos.jsonl --etapas inicio,fase_1,fase_2,chefe,fim [--versao 0.4.1]
   python3 funil.py --teste
 
-eventos.jsonl, uma linha por evento: {"sessao":"ab12","t":13.2,"evento":"etapa","nome":"fase_1"}
-                                     {"sessao":"ab12","t":40.0,"evento":"morte","nome":"espinho","x":120,"y":40}
+eventos.jsonl, uma linha por evento:
+  {"sessao":"ab12","t":13.2,"evento":"etapa","nome":"fase_1","versao":"0.4.1"}
+  {"sessao":"ab12","t":40.0,"evento":"morte","nome":"espinho","x":120,"y":40,"versao":"0.4.1"}
+
+Versões diferentes nunca são somadas: sem --versao, sai um funil para cada uma.
 """
 import argparse
+import contextlib
+import io
 import json
+import re
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
 
-def analisar(linhas, etapas):
-    sess = defaultdict(list)
-    ruins = 0
+SEM_VERSAO = "sem versão"
+
+
+def ler(linhas):
+    """Devolve ({versão: {sessão: [(t, evento, nome)]}}, quantas linhas não deu para ler)."""
+    versoes, ruins = defaultdict(lambda: defaultdict(list)), 0
     for l in linhas:
         try:
             e = json.loads(l)
-            sess[e["sessao"]].append((float(e["t"]), e["evento"], e.get("nome", "")))
-        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+            sessao, evento = e["sessao"], (float(e["t"]), e["evento"], e.get("nome", ""))
+            versoes[str(e.get("versao") or SEM_VERSAO)][sessao].append(evento)
+        except (AttributeError, KeyError, TypeError, ValueError):
             ruins += bool(l.strip())
+    # 0.10 vem depois de 0.9
+    return dict(sorted(versoes.items(), key=lambda v: ([int(n) for n in re.findall(r"\d+", v[0])], v[0]))), ruins
+
+
+def analisar(sess, etapas):
     chegou, tempo, mortes, parou = Counter(), defaultdict(list), Counter(), Counter()
     for ev in sess.values():
         ev.sort()
@@ -38,7 +54,7 @@ def analisar(linhas, etapas):
             parou[feitas[-1]] += 1
         mortes.update(n for _, k, n in ev if k == "morte")
     med = {e: sorted(v)[len(v) // 2] for e, v in tempo.items()}
-    return dict(sessoes=len(sess), chegou=chegou, tempo=med, mortes=mortes, parou=parou, ruins=ruins)
+    return dict(sessoes=len(sess), chegou=chegou, tempo=med, mortes=mortes, parou=parou)
 
 
 def pior_etapa(r, etapas):
@@ -46,44 +62,80 @@ def pior_etapa(r, etapas):
     return max(perdas) if perdas else None
 
 
-def testar():
-    ls = []
-    for i in range(100):
-        ls.append(json.dumps(dict(sessao=str(i), t=0, evento="etapa", nome="inicio")))
-        if i < 90:
-            ls.append(json.dumps(dict(sessao=str(i), t=60, evento="etapa", nome="f1")))
-        if i < 40:
-            ls += [json.dumps(dict(sessao=str(i), t=100, evento="morte", nome="serra")), json.dumps(dict(sessao=str(i), t=200, evento="etapa", nome="fim"))]
-    ls += ["lixo", ""]
-    r = analisar(ls, ["inicio", "f1", "fim"])
-    assert r["sessoes"] == 100 and r["chegou"]["f1"] == 90 and r["tempo"]["f1"] == 140 and r["ruins"] == 1, r
-    assert pior_etapa(r, ["inicio", "f1", "fim"])[1:] == ("f1", "fim") and r["parou"]["f1"] == 50 and r["mortes"]["serra"] == 40
-    print("ok")
-
-
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("arquivo", nargs="?")
-    p.add_argument("--etapas", default="")
-    p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
-    if a.teste:
-        return testar()
-    et = [e for e in a.etapas.split(",") if e]
-    if not a.arquivo or len(et) < 2:
-        p.error("informe o arquivo e --etapas com pelo menos duas etapas")
-    r = analisar(Path(a.arquivo).read_text(encoding="utf-8").splitlines(), et)
-    base = r["chegou"][et[0]] or 1
-    print(f"{r['sessoes']} sessões" + (f", {r['ruins']} linhas ignoradas" if r["ruins"] else ""))
-    for e in et:
+def mostrar(r, etapas):
+    base = r["chegou"][etapas[0]] or 1
+    for e in etapas:
         n = r["chegou"][e]
         print(f"{e:16}{n:6d} {n / base:6.0%} {'#' * round(30 * n / base):30}" + (f" {r['tempo'][e]:.0f} s até a próxima" if e in r["tempo"] else ""))
-    if (x := pior_etapa(r, et)):
+    if (x := pior_etapa(r, etapas)):
         print(f"! maior perda: {x[1]} -> {x[2]}, {x[0]:.0%} desistem")
     if r["mortes"]:
         print("mortes:", ", ".join(f"{k} {v}" for k, v in r["mortes"].most_common(5)))
     if r["sessoes"] < 30:
         print("! menos de 30 sessões: trate como pista, não como prova")
+
+
+def testar():
+    def sessoes(prefixo, versao, total, f1, fim):
+        ls = []
+        for i in range(total):
+            ev = [dict(t=0, evento="etapa", nome="inicio")]
+            if i < f1:
+                ev.append(dict(t=60, evento="etapa", nome="f1"))
+            if i < fim:
+                ev += [dict(t=100, evento="morte", nome="serra"), dict(t=200, evento="etapa", nome="fim")]
+            ls += [json.dumps(dict(e, sessao=f"{prefixo}{i}", **({"versao": versao} if versao else {}))) for e in ev]
+        return ls
+
+    etapas = ["inicio", "f1", "fim"]
+    v, ruins = ler([*sessoes("a", "0.4.1", 100, 90, 40), "lixo", "[1]", ""])
+    r = analisar(next(iter(v.values())), etapas)
+    assert ruins == 2 and r["sessoes"] == 100 and r["chegou"]["f1"] == 90 and r["tempo"]["f1"] == 140, r
+    assert pior_etapa(r, etapas)[1:] == ("f1", "fim") and r["parou"]["f1"] == 50 and r["mortes"]["serra"] == 40
+
+    with tempfile.TemporaryDirectory() as d:
+        arq = Path(d) / "e.jsonl"
+        arq.write_text("\n".join([*sessoes("n", "0.10.0", 50, 50, 50), *sessoes("a", "0.9.0", 100, 20, 0), *sessoes("s", None, 5, 5, 5)]), encoding="utf-8")
+
+        def saida(*op):
+            with contextlib.redirect_stdout(io.StringIO()) as s:
+                codigo = main([str(arq), "--etapas", ",".join(etapas), *op])
+            return codigo, s.getvalue()
+
+        codigo, tudo = saida()
+        titulos = [l for l in tudo.splitlines() if l.startswith("versão") or l.startswith(SEM_VERSAO)]
+        assert titulos == ["sem versão: 5 sessões", "versão 0.9.0: 100 sessões", "versão 0.10.0: 50 sessões"], f"versões diferentes foram somadas: {titulos}"
+        assert "155 sessões" not in tudo and "f1                  20    20%" in tudo and codigo == 0, tudo
+        codigo, uma = saida("--versao", "0.10.0")
+        assert "50 sessões" in uma and "0.9.0" not in uma and codigo == 0, "--versao não filtrou"
+        assert saida("--versao", "1.0")[0] == 1, "versão que não existe deveria sair com erro"
+    print("ok")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("arquivo", nargs="?")
+    p.add_argument("--etapas", default="")
+    p.add_argument("--versao", help="analisa só esta versão do jogo")
+    p.add_argument("--teste", action="store_true")
+    a = p.parse_args(argv)
+    if a.teste:
+        return testar()
+    et = [e for e in a.etapas.split(",") if e]
+    if not a.arquivo or len(et) < 2:
+        p.error("informe o arquivo e --etapas com pelo menos duas etapas")
+    versoes, ruins = ler(Path(a.arquivo).read_text(encoding="utf-8").splitlines())
+    if ruins:
+        print(f"{ruins} linhas ignoradas")
+    if a.versao and a.versao not in versoes:
+        print(f"nenhum evento da versão {a.versao}; o arquivo tem: {', '.join(versoes) or 'nada'}")
+        return 1
+    for v in [a.versao] if a.versao else versoes:
+        r = analisar(versoes[v], et)
+        print(f"{'' if v == SEM_VERSAO else 'versão '}{v}: {r['sessoes']} sessões")
+        mostrar(r, et)
+        print()
+    return 0
 
 
 if __name__ == "__main__":

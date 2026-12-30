@@ -1,51 +1,112 @@
 #!/usr/bin/env node
-// Modelo de carro arcade: motor com curva, aderência lateral que satura e derrapagem controlável.
+// Modelo de carro arcade: motor com curva, pneu com um limite só para acelerar, frear e virar, e derrapagem controlável.
 // Uso: node carro.mjs --tabela [aderencia=1.1 ...]   |   node carro.mjs --teste
 
-export const PADRAO = { massa: 1200, potencia: 260000, tracaoMax: 13000, arrasto: 0.9, rolamento: 180, freio: 16000, entreEixos: 2.6, centroFrente: 1.25, inercia: 1700, aderencia: 1.15, rigidez: 13, rigidezTras: 17, estercoMax: 0.6, estercoRapido: 0.1, vRef: 55, freioMao: 0.35 };
+export const PADRAO = { massa: 1200, potencia: 260000, tracaoMax: 13000, tracaoTras: 0.6, arrasto: 0.9, rolamento: 180, freio: 16000, freioFrente: 0.6, freioMao: 0.15,
+  entreEixos: 2.6, centroFrente: 1.25, inercia: 1700, aderencia: 1.15, sobra: 0.35, firmezaFrente: 0.85, rigidez: 13, rigidezTras: 17, estercoMax: 0.6, estercoRapido: 0.1, vRef: 55, ajuda: 0.7, alinha: 0.25 };
 export const novo = () => ({ x: 0, z: 0, ang: 0, vx: 0, vz: 0, giro: 0, esterco: 0 }); // vx: para a frente, vz: para o lado, no referencial do carro
+const limitar = (v, m) => Math.max(-m, Math.min(m, v));
+/** Quanto a traseira escorrega: ângulo entre a frente do carro e o movimento do eixo de trás, em graus. Em manobra lenta dá quase zero; medido no centro do carro, qualquer curva fechada pareceria drift. */
+export const deriva = (c, p = PADRAO) => (Math.hypot(c.vx, c.vz) < 1 ? 0 : (Math.atan2(c.vz - (p.entreEixos - p.centroFrente) * c.giro, Math.abs(c.vx)) * 180) / Math.PI);
+/** O mesmo estado com vx e vz nos eixos do mundo, que é o que a câmera e o resto do jogo esperam. */
+export const noMundo = (c) => ({ ...c, vx: Math.cos(c.ang) * c.vx - Math.sin(c.ang) * c.vz, vz: Math.sin(c.ang) * c.vx + Math.cos(c.ang) * c.vz });
 
-/** Força lateral: cresce com o ângulo de escorregamento, chega ao pico e cai pouco. A queda suave é o que deixa o drift controlável. */
-export const curvaPneu = (alfa, rig) => { const s = alfa * rig; return Math.sin(1.45 * Math.atan(s)); };
+/** Fração da força lateral: cresce com o ângulo de escorregamento, chega ao pico e cai pouco. A queda suave é o que deixa o drift controlável. */
+export const curvaPneu = (alfa, rig) => Math.sin(1.45 * Math.atan(alfa * rig));
+/** O pneu tem um limite só (círculo de aderência): o que ele gasta em fx, acelerando ou freando, falta para segurar de lado. */
+export const lateral = (alfa, rig, fx, limite) => -curvaPneu(alfa, rig) * Math.sqrt(limite * limite - fx * fx);
 
 /** entrada: { gas: 0..1, freio: 0..1, direcao: -1..1, mao: bool }. dt fixo, de 1/60 ou menor. */
 export function passo(c, e, p = PADRAO, dt = 1 / 60) {
-  const v = Math.abs(c.vx), alvo = e.direcao * (p.estercoMax + (p.estercoRapido - p.estercoMax) * Math.min(1, v / p.vRef)); // menos esterço em alta: estabilidade
-  c.esterco += Math.max(-3.2 * dt, Math.min(3.2 * dt, alvo - c.esterco));
-  const a = p.centroFrente, b = p.entreEixos - a, vx = Math.max(v, 2.5) * (c.vx < 0 ? -1 : 1);
-  const af = Math.atan2(c.vz + a * c.giro, Math.abs(vx)) - c.esterco * Math.sign(vx), at = Math.atan2(c.vz - b * c.giro, Math.abs(vx));
-  const peso = (p.massa * 9.81) / p.entreEixos, limite = p.aderencia * p.massa * 9.81; // o pneu limita também acelerar e frear
-  const motor = e.gas * Math.min(p.tracaoMax, p.potencia / Math.max(v, 1), limite * 0.75), freio = Math.min(e.freio * p.freio, limite);
-  const lf = -curvaPneu(af, p.rigidez) * p.aderencia * peso * b, lt = -curvaPneu(at, p.rigidezTras) * p.aderencia * peso * a * (e.mao ? p.freioMao : 1);
-  const f = motor - Math.sign(c.vx) * (p.arrasto * v * v + p.rolamento + freio + (e.mao ? 2500 : 0));
-  let ax = (f - lf * Math.sin(c.esterco)) / p.massa + c.vz * c.giro; const az = (lf * Math.cos(c.esterco) + lt) / p.massa - c.vx * c.giro;
-  if (!e.gas && v < Math.abs(ax) * dt) { ax = 0; c.vx = 0; }
-  c.vx += ax * dt; c.vz += az * dt; c.giro += ((a * lf * Math.cos(c.esterco) - b * lt) / p.inercia) * dt;
-  if (v < 1) { c.vz *= 0.8; c.giro *= 0.8; }                 // em baixa, as fórmulas de pneu tremem
+  const v = Math.abs(c.vx), rapidez = Math.hypot(c.vx, c.vz), sentido = Math.sign(c.vx), a = p.centroFrente, b = p.entreEixos - a, desvio = (deriva(c, p) * Math.PI) / 180;
+  // Menos esterço em alta, para ter estabilidade; e as rodas já viram sozinhas para onde a traseira desliza (contraesterço automático).
+  const alvo = e.direcao * (p.estercoMax + (p.estercoRapido - p.estercoMax) * Math.min(1, v / p.vRef)) + p.ajuda * desvio;
+  c.esterco += limitar(alvo - c.esterco, 3.2 * dt);
+  // Quanto cada eixo segura, em newtons. sobra é a parte lateral que resta com a roda no limite: em zero, frear fundo tira toda a direção.
+  const peso = (p.massa * 9.81) / p.entreEixos, limF = p.aderencia * peso * b, limT = p.aderencia * peso * a, uso = Math.sqrt(1 - p.sobra ** 2);
+  const motor = e.gas * Math.min(p.tracaoMax, p.potencia / Math.max(v, 1), uso * limT / p.tracaoTras, uso * limF / (1 - p.tracaoTras));
+  const xf = limitar(motor * (1 - p.tracaoTras) - sentido * e.freio * p.freio * p.freioFrente, uso * limF);
+  const xt = limitar(motor * p.tracaoTras - sentido * (e.freio * p.freio * (1 - p.freioFrente) + (e.mao ? 2500 : 0)), uso * limT);
+  const vm = Math.max(v, 2.5), af = Math.atan2(c.vz + a * c.giro, vm) - c.esterco * (sentido || 1), at = Math.atan2(c.vz - b * c.giro, vm);
+  const pega = Math.min(1, rapidez); // pneu parado não empurra de lado: sem isto, virar o volante gira o carro parado
+  const lf = lateral(af, p.rigidez, xf, limF) * p.firmezaFrente * pega;
+  const lt = lateral(at, p.rigidezTras, xt, limT) * (e.mao ? p.freioMao : 1) * pega;
+  const cos = Math.cos(c.esterco), sen = Math.sin(c.esterco), zf = xf * sen + lf * cos; // a roda da frente puxa para onde aponta
+  let ax = (xf * cos - lf * sen + xt - sentido * (p.arrasto * v * v + p.rolamento)) / p.massa + c.vz * c.giro;
+  const az = (zf + lt) / p.massa - c.vx * c.giro;
+  // Alinhamento: leva a frente para onde o carro anda e segura a abertura do ângulo. Sem ele, gás total em curva termina em rodada.
+  const alinhar = p.alinha * p.aderencia * p.massa * 9.81 * (Math.sin(desvio) + 0.6 * az / Math.max(v, 5));
+  if (!e.gas && rapidez < Math.abs(ax) * dt) { ax = 0; c.vx = 0; }
+  c.vx += ax * dt; c.vz += az * dt; c.giro += ((a * zf - b * lt + alinhar) / p.inercia) * dt;
+  if (rapidez < 1) { c.vz *= 0.8; c.giro *= 0.8; }           // em baixa, as fórmulas de pneu tremem
   c.ang += c.giro * dt;
-  c.x += (Math.cos(c.ang) * c.vx - Math.sin(c.ang) * c.vz) * dt; c.z += (Math.sin(c.ang) * c.vx + Math.cos(c.ang) * c.vz) * dt;
+  const m = noMundo(c); c.x += m.vx * dt; c.z += m.vz * dt;
   return c;
 }
-export const deriva = (c) => (Math.hypot(c.vx, c.vz) < 1 ? 0 : (Math.atan2(c.vz, Math.abs(c.vx)) * 180) / Math.PI);
 
+const NADA = { gas: 0, freio: 0, direcao: 0, mao: false };
+/** Roda a mesma entrada por alguns segundos e devolve o maior ângulo e quando ele passou de 15°. */
+function girar(p, v0, entrada, segundos = 3) {
+  const c = { ...novo(), vx: v0 }; let pico = 0, aos15 = Infinity;
+  for (let i = 1; i <= segundos * 60; i++) { passo(c, { ...NADA, ...entrada }, p); pico = Math.max(pico, Math.abs(deriva(c, p))); if (pico > 15) aos15 = Math.min(aos15, i / 60); }
+  return { c, pico, aos15 };
+}
+/** Gás no fundo até a traseira soltar; depois, 4 s com o volante contra o giro, mirando 25°. Devolve a faixa do ângulo nos últimos 3 s. */
+function segurarDrift(p, v0 = 15) {
+  const c = { ...novo(), vx: v0 }; let antes = 0, min = 90, max = 0;
+  for (let i = 0; i < 180 && Math.abs(deriva(c, p)) < 15; i++) { antes = deriva(c, p); passo(c, { ...NADA, gas: 1, direcao: 1 }, p); }
+  for (let i = 0; i < 240; i++) {
+    const d = deriva(c, p), direcao = limitar((d + 25 + 0.4 * (d - antes) * 60) / 20, 1); antes = d;
+    passo(c, { ...NADA, gas: 1, direcao }, p); if (i >= 60) { min = Math.min(min, Math.abs(deriva(c, p))); max = Math.max(max, Math.abs(deriva(c, p))); }
+  }
+  return { min, max };
+}
+/** O pior caso de um iniciante: gás total e volante parado por 10 s, em várias velocidades. */
+const abusar = (p) => Math.max(...[12, 15, 20, 25, 30].flatMap((v0) => [0.1, 0.3, 0.6, 1].map((direcao) => girar(p, v0, { gas: 1, direcao }, 10).pico)));
 export function medir(p = PADRAO) {
-  const nada = { gas: 0, freio: 0, direcao: 0, mao: false }, r = {}; let c = novo(), t = 0;
-  while (c.vx < 100 / 3.6 && t < 60) { passo(c, { ...nada, gas: 1 }, p); t += 1 / 60; } r.zeroCem = t;
-  for (let i = 0; i < 60 * 60; i++) passo(c, { ...nada, gas: 1 }, p); r.maxKmh = c.vx * 3.6;
-  c = { ...novo(), vx: 100 / 3.6 }; const x0 = c.x; for (let i = 0; i < 1200 && c.vx > 0.1; i++) passo(c, { ...nada, freio: 1 }, p); r.frenagem = c.x - x0;
-  c = { ...novo(), vx: 22 }; for (let i = 0; i < 240; i++) passo(c, { ...nada, gas: 0.45, direcao: 0.6 }, p); r.raio80 = Math.hypot(c.vx, c.vz) / Math.abs(c.giro); r.derivaNormal = Math.abs(deriva(c));
-  c = { ...novo(), vx: 25 }; let pico = 0; for (let i = 0; i < 40; i++) { passo(c, { ...nada, direcao: 1, mao: true }, p); pico = Math.max(pico, Math.abs(deriva(c))); } r.derivaMao = pico;
-  let volta = 0; for (; volta < 300 && Math.abs(deriva(c)) > 3; volta++) passo(c, { ...nada, gas: 0.4, direcao: Math.max(-1, Math.min(1, -deriva(c) / -20)) }, p); r.recupera = volta / 60; r.finito = Object.values(c).every(Number.isFinite);
+  const r = {}; let c = novo(), t = 0;
+  while (c.vx < 100 / 3.6 && t < 60) { passo(c, { ...NADA, gas: 1 }, p); t += 1 / 60; } r.zeroCem = t;
+  for (let i = 0; i < 60 * 60; i++) passo(c, { ...NADA, gas: 1 }, p); r.maxKmh = c.vx * 3.6;
+  c = { ...novo(), vx: 100 / 3.6 }; for (let i = 0; i < 1200 && c.vx > 0.1; i++) passo(c, { ...NADA, freio: 1 }, p); r.frenagem = c.x;
+  r.derivaNormal = girar(p, 22, { gas: 0.45, direcao: 0.6 }, 4).pico;                          // contornar uma curva com meio gás
+  r.derivaSemGas = girar(p, 15, { direcao: 1 }).pico; r.soltaNoGas = girar(p, 15, { gas: 1, direcao: 1 }).aos15; r.abuso = abusar(p); r.drift = segurarDrift(p);
+  const solto = girar(p, 25, { direcao: 1, mao: true }, 40 / 60); c = solto.c; r.derivaMao = solto.pico;
+  let volta = 0; for (; volta < 300 && Math.abs(deriva(c, p)) > 3; volta++) passo(c, { ...NADA, gas: 0.4, direcao: limitar(deriva(c, p) / 20, 1) }, p);
+  r.recupera = volta / 60; r.finito = Object.values(c).every(Number.isFinite);
   return r;
 }
-const linha = (n, r) => `${n.padEnd(18)} 0-100 ${r.zeroCem.toFixed(1)} s | máx ${r.maxKmh.toFixed(0)} km/h | freia em ${r.frenagem.toFixed(0)} m | raio após 4 s ${r.raio80.toFixed(0)} m | drift ${r.derivaMao.toFixed(0)}° | recupera em ${r.recupera.toFixed(1)} s`;
+const linha = (n, r) => `${n.padEnd(13)} 0-100 ${r.zeroCem.toFixed(1)} s | máx ${r.maxKmh.toFixed(0)} km/h | freia em ${r.frenagem.toFixed(0)} m | freio de mão ${r.derivaMao.toFixed(0)}°, volta em ${r.recupera.toFixed(1)} s | gás total solta em ${r.soltaNoGas.toFixed(1)} s e chega a ${r.abuso.toFixed(0)}° | contraesterço segura de ${r.drift.min.toFixed(0)}° a ${r.drift.max.toFixed(0)}°`;
 
+/** Maior aceleração que os pneus produzem, em g, medida pela mudança de velocidade no mundo e sem o ar. Começa já no meio da curva, com os pneus carregados, e também com o carro atravessado. */
+function maiorG(entrada, p) {
+  const q = { ...p, arrasto: 0, rolamento: 0 }, partidas = [15, 22, 28, 40].map((vx) => ({ ...novo(), vx })); let maior = 0;
+  for (const c of partidas) for (let i = 0; i < 36; i++) passo(c, { ...NADA, gas: 0.4, direcao: entrada.direcao }, q);
+  for (const c of [...partidas, { ...novo(), vz: 20 }, { ...novo(), vx: 0.5, vz: 20, giro: 2 }]) for (let i = 0; i < 90 && Math.hypot(c.vx, c.vz) > 3; i++) { const antes = noMundo(c), { vx, vz } = noMundo(passo(c, { ...NADA, ...entrada }, q)); maior = Math.max(maior, Math.hypot(vx - antes.vx, vz - antes.vz) * 60 / 9.81); }
+  return maior;
+}
 function testar() {
-  const certo = (c, m) => { if (!c) throw new Error(m); }, r = medir();
-  certo(r.finito, 'a simulação explodiu'); certo(r.zeroCem > 2.5 && r.zeroCem < 7, `0-100 em ${r.zeroCem}`); certo(r.maxKmh > 180 && r.maxKmh < 280, `máxima ${r.maxKmh}`);
-  certo(r.derivaNormal < 8, `derrapa sozinho: ${r.derivaNormal}°`); certo(r.derivaMao > 12, `freio de mão não solta a traseira: ${r.derivaMao}°`); certo(r.recupera < 3, 'não recupera do drift');
-  const gelo = medir({ ...PADRAO, aderencia: 0.35 }); certo(gelo.raio80 > r.raio80 * 1.3 && gelo.frenagem > r.frenagem * 2, 'gelo deveria abrir a curva e alongar a freada');
-  const c = { ...novo(), vx: 60 }; for (let i = 0; i < 600; i++) passo(c, { gas: 1, freio: 0, direcao: 0, mao: false }); certo(Math.abs(c.z) < 1e-6, 'não anda reto');
+  const falhas = [], certo = (c, m) => { if (!c) falhas.push(m); }, perto = (v, alvo, m) => certo(Math.abs(v / alvo - 1) < 0.05, `${m}: ${v.toFixed(2)}, na tabela ${alvo}`);
+  const r = medir(), neve = medir({ ...PADRAO, aderencia: 0.5 }), gelo = medir({ ...PADRAO, aderencia: 0.3 });
+  certo(r.finito && neve.finito && gelo.finito, 'a simulação explodiu');
+  // Os números da tabela do SKILL.md. Mudou o modelo? Rode --tabela e atualize os dois lugares.
+  perto(r.zeroCem, 3.4, '0 a 100'); perto(r.maxKmh, 234, 'máxima'); perto(r.frenagem, 35, 'freada'); perto(r.derivaMao, 31, 'freio de mão'); perto(r.abuso, 54, 'gás total em curva'); perto(neve.zeroCem, 8.3, '0 a 100 na neve'); perto(neve.frenagem, 76, 'freada na neve'); perto(neve.derivaMao, 18, 'freio de mão na neve'); perto(neve.abuso, 63, 'gás total em curva na neve');
+  certo(r.recupera < 1.05 && neve.recupera < 1.05, `não recupera do drift: ${r.recupera} e ${neve.recupera} s`);
+  for (const [piso, m] of [['asfalto', r], ['neve', neve]]) {
+    certo(m.derivaNormal < 8 && m.derivaSemGas < 8, `derrapa sozinho no piso ${piso}: ${m.derivaNormal.toFixed(1)}° e ${m.derivaSemGas.toFixed(1)}°`);
+    certo(m.soltaNoGas < 1.2, `gás total em curva não solta a traseira no piso ${piso}`);
+    certo(m.abuso < 75, `gás total com volante parado termina em rodada no piso ${piso}: ${m.abuso.toFixed(0)}°`);
+  }
+  certo(neve.drift.min > 20 && neve.drift.max < 30, `o contraesterço não segura o drift na neve: de ${neve.drift.min.toFixed(0)}° a ${neve.drift.max.toFixed(0)}°`);
+  const g = Math.max(...[0, 0.5, 1].flatMap((freio) => [0, 1].flatMap((gas) => [0.3, 0.6, 1].map((direcao) => maiorG({ freio, gas, direcao }, PADRAO)))));
+  certo(g < PADRAO.aderencia * 1.02, `frear ou acelerar na curva somou mais do que o pneu segura: ${g.toFixed(2)} g com aderência ${PADRAO.aderencia}`);
+  const virou = (freio) => girar(PADRAO, 28, { freio, direcao: 0.6 }, 1).c.ang; certo(virou(1) < virou(0) * 0.6, `frear fundo no meio da curva não custa nada: virou ${virou(1).toFixed(2)} contra ${virou(0).toFixed(2)} rad`);
+  // Manobra de estacionar: volante no fundo a 15 km/h. A roda para no batente e a traseira não escorrega.
+  let c = { ...novo(), vx: 15 / 3.6 }, roda = 0, solta = 0; for (let i = 0; i < 600; i++) { passo(c, { ...NADA, direcao: 1, gas: Math.max(0, (15 / 3.6 - c.vx) / 3) }); roda = Math.max(roda, Math.abs(c.esterco)); solta = Math.max(solta, Math.abs(deriva(c))); }
+  certo(c.vx > 3 && roda <= PADRAO.estercoMax && solta < 5, `em manobra lenta a ajuda virou a roda além do batente ou acusou drift: roda a ${roda.toFixed(2)} rad, traseira a ${solta.toFixed(0)}°`);
+  c = novo(); for (let i = 0; i < 300; i++) passo(c, { ...NADA, direcao: 1, freio: 1 }); certo(Math.abs(c.ang) < 1e-6 && Math.hypot(c.x, c.z) < 1e-6, `o carro parado girou ${(c.ang * 180 / Math.PI).toFixed(0)}° só com o volante`);
+  const m = noMundo({ ...novo(), ang: Math.PI / 2, vx: 10, vz: 2 }); certo(Math.abs(m.vx + 2) < 1e-9 && Math.abs(m.vz - 10) < 1e-9, `virado 90°, a velocidade no mundo saiu errada: ${m.vx.toFixed(1)} e ${m.vz.toFixed(1)}`);
+  c = { ...novo(), vx: 60 }; for (let i = 0; i < 600; i++) passo(c, { ...NADA, gas: 1 }); certo(Math.abs(c.z) < 1e-6, 'não anda reto');
+  if (falhas.length) throw new Error(falhas.join('\n'));
   console.log(`ok\n${linha('asfalto', r)}`);
 }
 const args = process.argv.slice(2);

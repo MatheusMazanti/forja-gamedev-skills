@@ -52,9 +52,11 @@ bpy.ops.export_scene.gltf(filepath="assets/lobo.glb", export_format="GLB",
 python3 scripts/validar_glb.py assets/lobo.glb --altura 0.9 --tris 15000 --textura 1024
 ```
 
-O script confere triângulos, dimensões reais com a hierarquia aplicada, base no chão, UV, normais, tangentes, texturas e nomes. Ele reconhece dois erros clássicos: modelo em centímetros e eixo Z para cima.
+O script confere triângulos, dimensões reais com a hierarquia aplicada, base no chão, UV, normais, tangentes, texturas e nomes. Ele reconhece dois erros clássicos: modelo em centímetros e eixo Z para cima. Em personagem com esqueleto, mede a malha na posição que as juntas dão a ela, como a engine desenha.
 
-4. **Otimize:** `gltf-transform` ou `gltfpack` (veja `mesh-quantization`).
+4. **Otimize** com `gltf-transform` ou `gltfpack` (veja `mesh-quantization`) **e valide de novo.** O script lê posições quantizadas e conta as cópias instanciadas, que o `optimize` do `gltf-transform` cria sozinho a partir de 5 peças iguais. Testamos com a saída do `gltf-transform` 4.5.1 (`quantize`, `meshopt`, `optimize`) e do `gltfpack` 1.3.0: um boneco de 1,80 m continua com 1,80 m, e 6 caixotes de 12 triângulos continuam valendo 72.
+
+   Em dois casos os números ficam ilegíveis sem o decodificador, e o script avisa que não conferiu as dimensões: personagem com esqueleto comprimido em meshopt ou Draco, e cópias instanciadas comprimidas em meshopt, que é o padrão do `optimize`. Neles, vale a medida do passo 3. Para medir também depois, rode o `optimize` com `--compress quantize`.
 5. **Coloque no CI:** o build falha se um asset reprovar.
 
 O trecho do Blender usa parâmetros do exportador glTF oficial; confirme na sua versão com `help(bpy.ops.export_scene.gltf)`.
@@ -65,7 +67,7 @@ Costumam vir com 100 mil a 1 milhão de triângulos em uma casca só, luz pintad
 
 ## Verifique
 
-- O validador passa sem ERRO.
+- O validador passa sem ERRO, antes e depois de otimizar, com a mesma altura nos dois. Se depois ele disser "dimensões não conferidas", vale a altura de antes.
 - Ao lado de uma caixa de 1,8 m, a escala convence.
 - Gire a luz: nenhuma face preta (normal invertida) ou sombra fixa (luz pintada).
 - Reimportar o arquivo não desfaz ajustes feitos na engine.
@@ -74,6 +76,7 @@ Costumam vir com 100 mil a 1 milhão de triângulos em uma casca só, luz pintad
 
 - **Escala negativa** por espelhamento inverte as faces na engine.
 - **Corrigir a escala na engine,** objeto por objeto. Corrija no arquivo.
+- **Medir personagem pelo nó da malha.** Em malha com esqueleto, o glTF manda ignorar a posição e a escala do nó dela; valem as juntas. Um personagem com nó em escala 0,01 pode estar com o tamanho certo.
 - **Ajuste manual dentro da cena importada** some na próxima importação. Herde a cena e altere a filha.
 
 ## Skills vizinhas

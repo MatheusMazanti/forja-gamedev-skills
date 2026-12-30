@@ -34,7 +34,7 @@ Em jogo, a história mais forte é a que o jogador conta depois: "fiquei sem mun
 ## Script
 
 ```bash
-python3 scripts/dialogo.py cena.json --max 90 --marcas tem_chave
+python3 scripts/dialogo.py cena.json --max 90
 ```
 
 ```json
@@ -42,11 +42,20 @@ python3 scripts/dialogo.py cena.json --max 90 --marcas tem_chave
   "a": { "quem": "Lia", "texto": "Essa peça tem dono.", "opcoes": [
     { "texto": "Comprei.", "vai": "b", "marca": "mentiu" },
     { "texto": "Você quer ou não?", "vai": "c" } ] },
-  "b": { "quem": "Lia", "texto": "Claro que comprou.", "vai": "fim" },
-  "c": { "quem": "Lia", "texto": "Quero. Fecha a porta.", "vai": "fim" } } }
+  "b": { "quem": "Lia", "texto": "Claro que comprou.", "vai": "d" },
+  "c": { "quem": "Lia", "texto": "Quero. Fecha a porta.", "vai": "d" },
+  "d": { "quem": "Lia", "texto": "Mais alguma coisa?", "opcoes": [
+    { "texto": "Eu menti. Não comprei.", "vai": "e", "se": "mentiu" },
+    { "texto": "Não. Até amanhã.", "vai": "fim" } ] },
+  "e": { "quem": "Lia", "texto": "Eu sei. Obrigada por dizer.", "vai": "fim" } } }
 ```
 
-Ele acusa beco sem saída, fala inalcançável, laço sem fim, condição que ninguém ativa, cena em que todas as opções podem sumir e texto longo.
+A escolha do começo liga a marca `mentiu`, os caminhos se reúnem em `d`, e a marca abre uma opção lá. `"se": "!mentiu"` pede a marca desligada.
+
+- **ERRO:** beco sem saída, fala inalcançável, laço sem fim, condição que ninguém ativa antes daquela fala e cena em que todas as opções podem sumir. Um par oposto (`chave` e `!chave`) está certo: sempre sobra uma.
+- **AVISO:** texto longo, marca que ninguém lê depois de gravada e escolha falsa, com duas opções que dão no mesmo.
+
+Marca que vem do jogo, ou de uma conversa anterior, entra em `--marcas tem_chave`. Marca do diálogo que só o jogo lê, como a que muda o preço da loja, entra em `--lidas mentiu`.
 
 ## Escrever com IA
 
@@ -57,10 +66,10 @@ Ele acusa beco sem saída, fala inalcançável, laço sem fim, condição que ni
 
 ## Verifique
 
-- O validador passa sem ERRO.
+- O validador passa com 0 erro e 0 aviso.
 - Peça a alguém que resuma a história depois de jogar, sem ler nada extra.
 - Pule todos os diálogos: o jogo ainda se entende?
-- Cada escolha aparece de novo pelo menos uma vez.
+- Cada escolha aparece de novo pelo menos uma vez. O validador confere se cada marca é lida em uma fala que vem depois; o tom da resposta, só você.
 
 ## Armadilhas
 

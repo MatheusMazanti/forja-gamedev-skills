@@ -30,7 +30,7 @@ Em uma foto de carro em alta velocidade, o fundo corre e o carro está nítido. 
 4. **Impeça o vazamento.** Ao borrar o asfalto, ignore amostras que caem sobre o carro, senão aparece um fantasma azul no chão.
 5. **Limite o comprimento** a uns 6% da tela.
 6. **Zere nos cortes.** Em teleporte ou troca de câmera, copie a matriz atual para a anterior.
-7. **Normalize pelo tempo.** A 30 FPS o deslocamento entre quadros é o dobro do de 60. Multiplique por `(1/60) / dt` para o borrão não variar.
+7. **Normalize pelo tempo.** A 30 FPS o deslocamento entre quadros é o dobro do de 60. Multiplique por `exposição / dt`, com exposição fixa de 1/60 s, para o borrão não variar com o FPS.
 
 ## Código
 
@@ -40,30 +40,36 @@ Os addons da 0.188 trazem `tsl/display/MotionBlur.js` para o `WebGPURenderer`. P
 
 ```glsl
 vec4 mundo = invVP * vec4(vec3(vUv, texture2D(prof, vUv).r) * 2. - 1., 1.); mundo /= mundo.w;
-vec4 ant = vpAnterior * mundo;                       // onde este ponto estava
-vec2 vel = (vUv - (ant.xy / ant.w * .5 + .5)) * obturador;
-vel *= min(1., .06 / max(1e-5, length(vel)));        // teto de 6% da tela
+vec4 ant = vpAnterior * mundo;                                   // onde este ponto estava no quadro anterior
+vec2 vel = (vUv - (ant.xy / ant.w * .5 + .5)) * obturador;       // obturador = exposição / dt
+vel *= min(1., .06 / max(1e-5, length(vel)));                    // teto de 6% da tela
 for (int i = 0; i < 12; i++) {
   vec2 uv = vUv + vel * ((float(i) + .5 + j) / 12. - .5);
-  float w = 1. - texture2D(mascara, uv).r;           // ignora o carro
+  float w = 1. - texture2D(mascara, uv).r;                       // o carro não vaza para o asfalto
   soma += texture2D(cor, uv).rgb * w; peso += w;
 }
 ```
 
-`vpAnterior` é `projectionMatrix * matrixWorldInverse` guardada no fim do quadro anterior. `obturador` de 0,5 equivale ao obturador de 180° do cinema; a demo usa 1.
+`vpAnterior` é `projectionMatrix * matrixWorldInverse` guardada no fim do quadro anterior. O `obturador` muda a cada quadro, com o `dt` real dele:
+
+```js
+p.uniforms.obturador.value = dt > 0 ? EXPOSICAO / dt : 0; // sem isto, a 30 FPS o borrão dobra; jogo pausado tem dt 0
+```
+
+`EXPOSICAO` é o tempo de obturador aberto, em segundos. A demo usa 1/60; o cinema, a 24 quadros com obturador de 180°, usa 1/48. A opção de intensidade do jogador multiplica esse valor.
 
 ### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Godot 4.8** não tem motion blur nativo. Faça com um `CompositorEffect` ou com um shader de tela que leia a profundidade e receba a matriz anterior por uniform.
 - **Unity URP:** *Motion Blur* no *Volume*. O modo *Camera and Objects* usa vetores de movimento e trata objetos que se mexem.
-- **Unreal:** já vem ligado. Ajuste *Motion Blur Amount* e *Max* no *Post Process Volume*. Para excluir o carro, desligue *Motion Vectors* na malha dele.
+- **Unreal:** já vem ligado. Ajuste [*Amount*, *Max*, *Target FPS* e *Per Object Size*](https://dev.epicgames.com/documentation/en-us/unreal-engine/post-process-effects-in-unreal-engine) no *Post Process Volume* (documentação da 5.9, aberta em 29/12/2026). O carro que a câmera segue fica nítido porque anda junto com ela: quase não se move na tela, e o mapa de velocidade registra isso. Por isso ele precisa **continuar** nesse mapa. Se sair, a engine o trata como cenário parado e o borra. *Per Object Size* tira do mapa os objetos com raio na tela menor que 4% da largura: baixe o valor se um carro distante borrar errado.
 
 ## Verifique
 
 - Na demo, a nitidez do chão cai a um terço (de 10,2 para 3,3) e a do carro não cai. Meça assim no seu jogo também.
 - Pare o carro. O borrão precisa ser zero.
 - Troque de câmera e capture o primeiro quadro. Ele não pode sair borrado.
-- Compare 30 e 60 FPS lado a lado. O borrão deve ter o mesmo tamanho.
+- Compare 30, 60 e 120 FPS na mesma velocidade. O borrão deve ter o mesmo tamanho. Meça devagar: em alta velocidade tudo bate no teto de 6% e o erro se esconde. Na demo, a 40 km/h, a nitidez do chão dá 4,6 a 30 FPS e 4,5 a 60 e a 120. Sem o passo 7, dá 3,4, 4,5 e 6,0.
 
 Demo: `node bancada/visual.mjs motion-blur`.
 

@@ -57,6 +57,7 @@ Nas engines (não executado aqui; confirme na sua versão):
 
 - **Sem interpolação** a 144 Hz, o jogo treme e parece bug de câmera.
 - **Interpolar teleporte** risca o personagem pela tela. Iguale o estado anterior ao atual.
+- **Evento que some.** Com dois ou mais passos no quadro, o som emitido no primeiro se perde se o passo seguinte limpar a lista. Só quem desenha esvazia a fila, uma vez por quadro (`game-architecture`).
 - **Temporizador com `setTimeout` ou relógio** foge do passo. Conte passos.
 - **Determinismo entre máquinas** também depende de ordem de iteração, semente e contas de ponto flutuante iguais.
 

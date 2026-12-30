@@ -27,7 +27,7 @@ Névoa e facho são o mesmo fenômeno: partículas no ar desviam luz para a câm
 1. **Comece pela névoa barata.** Névoa por distância e altura no próprio material custa quase nada e resolve a profundidade. Só faça raymarch se precisar de facho.
 2. **Tire a cor da névoa do céu** na direção do horizonte. Névoa cinza neutra parece defeito.
 3. **Concentre-a no chão.** Densidade que cai com a altura deixa o céu limpo.
-4. **Escolha o facho:** cone de malha aditivo (barato, some se a câmera entra nele), raymarch (custo por pixel, correto) ou raio radial em tela a partir do sol (barato, só com o sol visível).
+4. **Escolha o facho:** cone de malha aditivo (barato, some se a câmera entra nele), raymarch (custo por pixel, correto) ou raio radial em tela a partir do sol (barato, só com o sol visível). No raymarch, multiplique cada luz pela função de fase e pela sombra.
 5. **Sorteie o início do raio** por pixel. Com 32 passos regulares aparecem faixas; com sorteio aparece grão fino, que o olho aceita.
 6. **Atenue pelo caminho** (Beer-Lambert), em vez de só somar luz. Senão o fundo atravessa a névoa.
 7. **Confira a leitura do jogo.** Inimigo escondido por névoa é decisão de design, não de clima.
@@ -39,24 +39,36 @@ Névoa e facho são o mesmo fenômeno: partículas no ar desviam luz para a câm
 Desenhe a cena em um alvo HDR com `depthTexture` e percorra o raio até a profundidade. O passe completo está em [demo/demo.js](demo/demo.js), na constante `NEVOA`. O laço:
 
 ```glsl
-float t = passo * ign(gl_FragCoord.xy);                 // início sorteado
+float t = passo * ign(gl_FragCoord.xy);                    // início sorteado troca faixas por grão fino
 for (int i = 0; i < N; i++, t += passo) {
   vec3 p = camPos + d * t;
-  float dens = densidade * exp(-max(0., p.y) / altura);
+  float dens = densidade * exp(-max(0., p.y) / altura);    // mais densa perto do chão
   vec3 l = corNevoa;
-  for (int k = 0; k < 2; k++) {                         // cada farol
-    vec3 v = p - farol[k]; float r = length(v);
-    float cone = smoothstep(cosCone, mix(cosCone, 1., .5), dot(v / r, dirFarol));
-    l += corLuz * cone / (1. + r * r * .12);
+  for (int k = 0; k < 2; k++) {                            // cada farol
+    vec3 v = p - farol[k]; float r = length(v); v /= r;
+    float cone = smoothstep(cosCone, mix(cosCone, 1., .5), dot(v, dirFarol));
+    l += corLuz * cone * fase(dot(v, -d)) * livre(k, p) / (1. + r * r * .12);
   }
   float a = 1. - exp(-dens * passo);
-  luz += transm * a * l;                                // luz que chega à câmera
-  transm *= 1. - a;                                     // o que sobra do fundo
+  luz += transm * a * l;                                   // luz que chega à câmera
+  transm *= 1. - a;                                        // o que sobra do fundo (Beer-Lambert)
 }
-cor_final = cor_cena * transm + luz;
+gl_FragColor = vec4(texture2D(cor, vUv).rgb * transm + luz, 1.);
 ```
 
-O facho da demo não é bloqueado por objetos. Para o tronco cortar a luz, consulte o shadow map do farol em cada passo. No `WebGPURenderer`, `three/addons/tsl/display/GodraysNode.js` já faz isso.
+As duas funções que o laço chama. `fase` deixa o facho forte contra a luz e fraco de costas para ela; `livre` faz o poste cortar o facho:
+
+```glsl
+// Henyey-Greenstein: a névoa desvia mais luz para a frente do que para os lados. g = 0 espalha igual em toda direção.
+float fase(float cosAng) { const float g = .6; return (1. - g * g) / pow(1. + g * g - 2. * g * cosAng, 1.5); }
+uniform sampler2DShadow sombra0, sombra1; uniform mat4 matSombra[2];
+// Shadow map do farol k: 1 se a luz chega ao ponto p, 0 se algo está no caminho.
+float livre(int k, vec3 p) { vec4 s = matSombra[k] * vec4(p, 1.); s.xyz /= s.w; return k == 0 ? texture(sombra0, s.xyz) : texture(sombra1, s.xyz); }
+```
+
+`livre` lê o shadow map, que vem desligado. Ligue `renderer.shadowMap.enabled = true` e ponha `castShadow = true` nos faróis e em cada objeto que corta o facho. Sem isso, `farol.shadow.map` é `null` e o código para com erro. Mantenha o tipo `PCFShadowMap`, o padrão: com outro, o `sampler2DShadow` não funciona e a tela sai preta. Passe `farol.shadow.matrix` em `matSombra` e `farol.shadow.map.depthTexture` em `sombra0` e `sombra1`. O mapa só existe depois do primeiro render, então atribua a cada quadro, logo depois de desenhar a cena.
+
+No `WebGPURenderer`, `three/addons/tsl/display/GodraysNode.js` traz o raymarch com sombra pronto, mas só aceita luz direcional e pontual (lido no arquivo da 0.188). Serve para o sol entre as árvores ou para uma lâmpada. O farol é `SpotLight`: use o laço acima.
 
 Só profundidade, sem facho: `scene.fog = new THREE.FogExp2(cor, 0.02)`.
 
@@ -94,7 +106,8 @@ Para névoa só em um vale ou beco, use um nó `FogVolume`.
 ## Verifique
 
 - Meça o contraste de um objeto a 10 m e outro a 60 m. O distante deve ter menos.
-- Gire a câmera para o lado oposto ao farol. O facho enfraquece, mas não some de repente.
+- Olhe o facho de frente para o farol e depois de costas para ele. De costas ele enfraquece muito, mas não some de repente. Na demo, o mesmo trecho somou 0,67 de luz de frente e 0,03 de costas. Se os dois valores forem iguais, falta a função de fase.
+- Ponha um poste na frente do farol. O ar atrás dele fica escuro.
 - Procure faixas concêntricas no céu escuro. Se houver, faltou o sorteio.
 - Pixels estourados continuam abaixo de 2%.
 

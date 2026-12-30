@@ -21,7 +21,7 @@ Som é uma lista de números, e uma função pode calculá-la. Para efeitos curt
 
 ## Peça assim
 
-> Gere os efeitos **[pulo, pouso, moeda, tiro, dano, explosão]** e um loop de 8 compassos em **[lá menor, 132 BPM]** com `scripts/gerar_som.py`. Faça **[4]** variações dos que tocam em sequência. Pico em −2 dB, sem estalo no início, no fim ou na emenda do loop. Ligue cada som ao evento do jogo e sorteie a variação. Diga o tamanho total.
+> Gere os efeitos **[pulo, pouso, moeda, tiro, dano, explosão]** e um loop de 8 compassos em **[lá menor, 132 BPM]** com `scripts/gerar_som.py`. Faça **[4]** variações dos que tocam em sequência, cada uma em outra altura. Mesmo volume médio em todos, com pico de até −2 dB, sem estalo no início, no fim ou na emenda do loop. Ligue cada som ao evento do jogo e sorteie a variação. Diga o tamanho total.
 
 ## Como fazer
 
@@ -31,7 +31,7 @@ Som é uma lista de números, e uma função pode calculá-la. Para efeitos curt
 4. **Acumule a fase** ao deslizar a frequência. `sin(2πf(t)·t)` desafina; o certo é somar `f/taxa` a cada amostra.
 5. **Varie de 3 a 10%** a altura a cada disparo. Repetição idêntica irrita em segundos.
 6. **Feche o loop** fazendo a cauda das notas dar a volta para o início.
-7. **Comprima para entregar.** WAV é formato de trabalho. No jogo, use OGG ou M4A para música e WAV curto para efeito.
+7. **Comprima para entregar.** WAV é formato de trabalho. No jogo, use OGG ou M4A para música e WAV curto para efeito. No Godot, a música que troca no compasso precisa ser OGG com BPM (`adaptive-music`).
 
 ## Script
 
@@ -41,7 +41,9 @@ python3 scripts/gerar_som.py pulo pouso moeda tiro --variacoes 4 -o sons/
 python3 scripts/gerar_som.py musica --bpm 132 --semente 7 -o sons/
 ```
 
-Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador inteiro tem menos de 10 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
+`--variacoes 4` grava quatro alturas, de −5% a +5%, em passos de 3,3%. No `passo`, que é só ruído, muda o timbre. O script iguala o **volume médio** em −18 dB, e o pico de −2 dB é só o teto: com o mesmo pico, a moeda (onda quadrada) fica 7 dB acima do pouso (ruído). O teto segura dois sons abaixo do alvo: a música, de 0,6 a 2,7 dB, com as lentas mais longe, e o `passo`, até 3,4 dB (medido em 42 músicas de 60 a 180 BPM e em 200 passos). Compense no volume do grupo.
+
+Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador, sem o autoteste, tem menos de 8 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
 
 ## Web Audio em tempo real
 
@@ -63,18 +65,18 @@ function pulo(volume = 0.3) {
 }
 ```
 
-Este trecho segue a especificação do Web Audio e não passou pela bancada, que não tem saída de som. Para ruído (tiro, explosão), preencha um `AudioBuffer` uma vez e toque com `AudioBufferSourceNode` por um filtro passa-baixa. No Godot, `AudioStreamGenerator` cumpre o papel, mas GDScript por amostra é lento; prefira gerar os WAV.
+Este trecho segue a especificação do Web Audio e não passou pela bancada. Para ruído (tiro, explosão), preencha um `AudioBuffer` uma vez e toque com `AudioBufferSourceNode` por um filtro passa-baixa. No Godot, `AudioStreamGenerator` cumpre o papel, mas GDScript por amostra é lento; prefira gerar os WAV.
 
 ## Verifique
 
-- `python3 scripts/gerar_som.py --teste` confere pico, estalo, afinação e emenda do loop.
+- `python3 scripts/gerar_som.py --teste` confere, em cada efeito, a altura das variações, o volume contra o do conjunto e o estalo nas pontas. Confere também a afinação, a emenda do loop e o comando com `--variacoes`.
 - Toque o mesmo efeito 10 vezes seguidas. Se irritar, faltam variações.
 - Ouça em celular e em fone. Grave abaixo de 100 Hz some no celular: o impacto precisa de corpo médio.
 - Feche os olhos e identifique cada evento.
 
 ## Armadilhas
 
-- **Onda quadrada no volume do resto** fura a mixagem. Ela soa mais alta que um seno de mesmo pico; reduza de 6 a 9 dB.
+- **Igualar sons pelo pico** deixa a onda quadrada furando a mixagem: ela tem de 5 a 7 dB a mais de volume médio que os outros efeitos. O script já compensa; na síntese em tempo real, baixe o `volume` dela.
 - **`Math.random()` em ruído a cada disparo** cria lixo na memória. Reaproveite o buffer.
 - **Música gerada enjoa** depois de alguns minutos. Trate como provisória ou como base para um compositor.
 

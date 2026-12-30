@@ -12,15 +12,16 @@ void main(){
   // Usa o vizinho mais próximo em cada eixo: evita normal errada na silhueta.
   vec3 l = p - vista(vUv - vec2(px.x, 0.)), r = vista(vUv + vec2(px.x, 0.)) - p, b = p - vista(vUv - vec2(0., px.y)), t = vista(vUv + vec2(0., px.y)) - p;
   vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(t.z) ? b : t));
+  vec3 u = normalize(abs(n.y) < .99 ? cross(n, vec3(0, 1, 0)) : vec3(1, 0, 0)), v = cross(n, u);
   float giro = ign(gl_FragCoord.xy) * 6.2831853, oc = 0.;
   for (int i = 0; i < 16; i++) {
-    float k = (float(i) + .5) / 16., a = float(i) * 2.399963 + giro, z = sqrt(1. - k);
-    vec3 d = vec3(cos(a) * sqrt(k), sin(a) * sqrt(k), z);
-    vec3 u = normalize(abs(n.y) < .99 ? cross(n, vec3(0,1,0)) : vec3(1,0,0)), v = cross(n, u);
+    float k = (float(i) + .5) / 16., a = float(i) * 2.399963 + giro;    // giro por pixel: troca faixas por grão
+    vec3 d = vec3(cos(a) * sqrt(k), sin(a) * sqrt(k), sqrt(1. - k));    // direção no hemisfério da normal
     vec3 q = p + n * .02 + (u * d.x + v * d.y + n * d.z) * raio * mix(.1, 1., k * k);
-    vec4 c = proj * vec4(q, 1.); vec2 uv = c.xy / c.w * .5 + .5;
-    float cena = vista(uv).z;
-    oc += step(q.z + .02, cena) * smoothstep(0., 1., raio / max(1e-4, abs(p.z - cena))); // ignora objeto muito à frente
+    vec4 c = proj * vec4(q, 1.);
+    float cena = vista(c.xy / c.w * .5 + .5).z;                         // superfície visível naquele pixel
+    float perto = 1. - smoothstep(raio, 2. * raio, abs(p.z - cena));    // o que está longe deste ponto não o cerca
+    oc += step(q.z + .02, cena) * perto;                                // a amostra está atrás da superfície?
   }
   gl_FragColor = vec4(vec3(1. - oc / 16.), 1.);
 }`;
@@ -62,9 +63,13 @@ export function apply(ctx) {
   };
 }
 
-export function check({ antes, depois, dif }) {
+// Parede logo acima do teto do carro, que está mais de 2 m à frente dela: ali não há canto nenhum.
+const claridade = (px, w, x0, x1, y0, y1) => { let s = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let k = 0; k < 3; k++) s += px[(y * w + x) * 4 + k]; return s; };
+export function check({ antes, depois, dif, pxAntes, pxDepois, width: w, height: h }) {
+  const parede = [w, (w * 0.28) | 0, (w * 0.34) | 0, (h * 0.37) | 0, (h * 0.405) | 0], halo = 1 - claridade(pxDepois, ...parede) / claridade(pxAntes, ...parede);
   return [
     { nome: 'os cantos escureceram', ok: depois.luzMedia < antes.luzMedia - 0.01 && dif.fracMudou > 0.15, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels` },
+    { nome: 'sem halo escuro na parede atrás do carro', ok: Math.abs(halo) < 0.02, detalhe: `parede ${(halo * 100).toFixed(1)}% mais escura junto à silhueta` },
     { nome: 'o resto da imagem ficou parecido', ok: dif.media < 0.12, detalhe: `diferença média ${(dif.media * 100).toFixed(1)}%` },
     { nome: 'a cena é desenhada uma vez, mais 2 passes de tela', ok: depois.chamadas === antes.chamadas + 2, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
   ];

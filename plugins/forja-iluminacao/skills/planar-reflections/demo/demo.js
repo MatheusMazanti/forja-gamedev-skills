@@ -3,6 +3,7 @@ export const meta = { titulo: 'Planar reflections', legendaAntes: 'poça sem ref
 
 export const SHADER_POCA = {
   name: 'PocaRefletora',
+  // color, tDiffuse e textureMatrix são preenchidos pelo Reflector e precisam existir
   uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, mascara: { value: null }, ondas: { value: null } },
   vertexShader: /* glsl */`
     uniform mat4 textureMatrix; varying vec4 vProj; varying vec2 vUv2; varying vec3 vMundo;
@@ -33,22 +34,58 @@ export function setup({ THREE, scene, camera, rng, util }) {
   scene.add(util.floresta(60, rng, { largura: 7, espalha: 14, cor: 0x3a3a34 }));
   const a = util.carro(0x1f55d0); a.position.set(0, 0, 0.8); const b = util.carro(0xe0b020); b.position.set(-2, 0, -7); scene.add(a, b);
   camera.position.set(0.6, 1.7, 7.2); camera.lookAt(0, 0.6, -2);
-  return { mascara };
+  return { mascara, pista };
 }
 
-export async function apply({ THREE, scene, width, height, addon, util }, { mascara }) {
-  const { Reflector } = await addon('objects/Reflector.js');
+export async function apply({ THREE, scene, width, height, addon, util }, estado) {
+  const { Reflector } = await addon('objects/Reflector.js'), { mascara } = estado;
+  const ondas = util.textura(128, (u, v) => [util.ruido(u, v, 8, 3), util.ruido(u, v, 8, 4), 0]);
   const poca = new Reflector(new THREE.PlaneGeometry(12, 24), { textureWidth: width, textureHeight: height, clipBias: 0.003, shader: SHADER_POCA });
-  poca.material.transparent = true;
-  poca.material.uniforms.mascara.value = mascara;
-  poca.material.uniforms.ondas.value = util.textura(128, (u, v) => [util.ruido(u, v, 8, 3), util.ruido(u, v, 8, 4), 0]);
-  poca.rotation.x = -Math.PI / 2; poca.position.set(0, 0.012, -6);
-  scene.add(poca);
+  poca.material.transparent = true;                // o Reflector cria o material opaco
+  poca.material.uniforms.mascara.value = mascara;  // atribua depois: o construtor clona os uniforms
+  poca.material.uniforms.ondas.value = ondas;
+  poca.rotation.x = -Math.PI / 2;                  // a normal local precisa ser +Z
+  poca.position.set(0, 0.012, -6);                 // 1 cm acima da pista
+  scene.add(poca); estado.poca = poca;
+}
+
+// Mede o reflexo com a poça cobrindo a pista toda e sem ondas, para sobrar só a geometria e o Fresnel.
+export function measure({ THREE, scene, camera, renderer, width: w, height: h, util }, { poca, pista }) {
+  if (!poca) return {};
+  const u = poca.material.uniforms, guardado = [u.mascara.value, u.ondas.value, scene.background, camera.position.clone(), camera.quaternion.clone()];
+  u.mascara.value = util.textura(4, () => 1); u.ondas.value = util.textura(4, () => 0.5);
+  const alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), ler = () => {
+    const px = new Float32Array(w * h * 4); renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); return px;
+  };
+  const pixel = (p) => { const q = p.clone().project(camera); return [(q.x + 1) / 2 * w, (q.y + 1) / 2 * h]; }, r = {};
+  // Uma bola a 50 cm do chão. O reflexo certo aparece onde estaria uma bola 50 cm abaixo dele.
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(20, 0, 20) })); bola.position.set(1.6, 0.5, 2);
+  const sem = ler(); scene.add(bola); const com = ler(); scene.remove(bola);
+  const [bx, chao] = pixel(new THREE.Vector3(1.6, 0, 2)), [certoX, certoY] = pixel(new THREE.Vector3(1.6, -0.5, 2));
+  let somaX = 0, somaY = 0, peso = 0;
+  for (let y = 0; y < Math.floor(chao); y++) for (let x = Math.floor(bx - 40); x < bx + 40; x++) { const i = (y * w + x) * 4, d = Math.abs(com[i] - sem[i]); if (d > 0.05) { somaX += (x + 0.5) * d; somaY += (y + 0.5) * d; peso += d; } }
+  r.erroDoReflexo = peso ? Math.hypot(somaX / peso - certoX, somaY / peso - certoY) : null;
+  // Sozinha sob um céu branco, a poça mostra direto quanto reflete em cada ângulo.
+  scene.background = new THREE.Color(1, 1, 1);
+  const outros = scene.children.filter((o) => o !== poca && o !== pista && !o.isLight && o.visible); outros.forEach((o) => { o.visible = false; });
+  for (const [nome, graus] of [['reflexoDeCima', 70], ['reflexoDeRaspao', 8]]) {
+    const g = graus * Math.PI / 180, centro = new THREE.Vector3(0, 0, -6), i = (Math.floor(h / 2) * w + Math.floor(w / 2)) * 4;
+    camera.position.set(0, Math.sin(g) * 5, -6 + Math.cos(g) * 5); camera.lookAt(centro);
+    const c = ler()[i]; poca.visible = false; const s = ler()[i]; poca.visible = true;
+    r[nome] = (c - s) / (1 - s);
+  }
+  outros.forEach((o) => { o.visible = true; }); alvo.dispose();
+  [u.mascara.value, u.ondas.value, scene.background] = guardado; camera.position.copy(guardado[3]); camera.quaternion.copy(guardado[4]); camera.updateMatrixWorld();
+  return r;
 }
 
 export function check({ antes, depois, dif }) {
+  const { erroDoReflexo: erro, reflexoDeCima: cima, reflexoDeRaspao: raspao } = depois;
   return [
     { nome: 'o cenário aparece refletido', ok: dif.fracMudou > 0.1 && dif.fracMudou < 0.6, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels, só nas poças` },
+    { nome: 'o reflexo encosta no objeto', ok: erro != null && erro < 4, detalhe: erro == null ? 'nenhum reflexo abaixo do objeto' : `reflexo a ${erro.toFixed(1)} px do lugar certo` },
+    { nome: 'reflete pouco de cima e muito de raspão', ok: cima < 0.25 && raspao > 0.7, detalhe: `${(cima * 100).toFixed(0)}% a 70° do chão, ${(raspao * 100).toFixed(0)}% a 8°` },
     { nome: 'custo: a cena é desenhada duas vezes', ok: depois.chamadas >= antes.chamadas * 1.8, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
   ];
 }

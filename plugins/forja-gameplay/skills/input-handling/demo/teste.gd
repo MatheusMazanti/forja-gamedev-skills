@@ -1,48 +1,231 @@
 extends SceneTree
-# Cria ações por código, simula teclado e controle, confere zona morta e grava um remapeamento.
+# Manda eventos de teclado, controle e toque pela fila de entrada da engine e confere o que o jogo recebe.
+
+const Controles := preload("res://demo/controles.gd")
+const BotaoGuardado := preload("res://demo/botao_guardado.gd")
+const Toque := preload("res://demo/toque.gd")
+
+var falhas: Array[String] = []
+var pulo := BotaoGuardado.new()
+
+var esperando := &"" # ação em que o jogador clicou para trocar a tecla; vazio quando não há troca em curso
+var aviso := "" # texto da tela
+
+func _input(evento: InputEvent) -> void:
+	if esperando == &"" or not evento.is_pressed():
+		return
+	aviso = "" # senão a recusa anterior continua na tela depois da tecla aceita
+	get_viewport().set_input_as_handled() # senão Espaço também aperta o botão que está com o foco
+	if evento is InputEventKey and evento.physical_keycode == KEY_ESCAPE:
+		esperando = &"" # desistiu
+	elif Controles.conflito(esperando, evento) != &"":
+		aviso = "Já usado em: %s" % Controles.conflito(esperando, evento)
+	elif Controles.remapear(esperando, evento):
+		Controles.salvar()
+		esperando = &""
+
+func mover() -> Vector2:
+	return Input.get_vector("esquerda", "direita", "cima", "baixo", 0.2) # zona morta radial e reescala prontas
+
+func pulou(no_chao: bool) -> bool: # chame uma vez por _physics_process, com is_on_floor()
+	pulo.passo(Input.is_action_just_pressed("pular"))
+	return no_chao and pulo.consumir()
+
+func get_viewport() -> Window:
+	return root
 
 func _initialize() -> void:
-	for nome in ["esquerda", "direita", "cima", "baixo", "pular"]:
-		InputMap.add_action(nome, 0.2)
-	_tecla("direita", KEY_D)
-	_tecla("pular", KEY_SPACE)
-	for par in [["esquerda", -1.0], ["direita", 1.0]]:
-		var eixo := InputEventJoypadMotion.new()
-		eixo.axis = JOY_AXIS_LEFT_X
-		eixo.axis_value = par[1]
-		InputMap.action_add_event(par[0], eixo)
-	await process_frame
-	var ok := true
-	_mover(0.12)
-	await process_frame
-	ok = ok and Input.get_vector("esquerda", "direita", "cima", "baixo", 0.2) == Vector2.ZERO # folga do analógico
-	_mover(0.6)
-	await process_frame
-	var v := Input.get_vector("esquerda", "direita", "cima", "baixo", 0.2)
-	ok = ok and v.x > 0.45 and v.x < 0.55 # reescalado: (0,6 - 0,2) / 0,8
-	_mover(0.0)
-	# Remapear: usa a posição física, para WASD funcionar em teclado AZERTY.
-	var nova := InputEventKey.new()
-	nova.physical_keycode = KEY_J
-	InputMap.action_erase_events("pular")
-	InputMap.action_add_event("pular", nova)
-	var cfg := ConfigFile.new()
-	cfg.set_value("teclas", "pular", InputMap.action_get_events("pular"))
-	ok = ok and cfg.save("user://controles.cfg") == OK
-	var lido := ConfigFile.new()
-	lido.load("user://controles.cfg")
-	var evento: InputEventKey = lido.get_value("teclas", "pular")[0]
-	ok = ok and evento.physical_keycode == KEY_J
-	print("OK" if ok else "FALHOU: %s" % v)
-	quit(0 if ok else 1)
+	acoes_do_projeto()
+	root.window_input.connect(_input)
+	var args := OS.get_cmdline_user_args()
+	if args.has("--reaberto"): # segunda abertura do jogo, em outro processo
+		Controles.arquivo = args[1]
+		Controles.carregar()
+		await conferir_remapeado("depois de fechar e abrir")
+		Controles.remapear(&"cima", tecla(KEY_I))
+		Controles.salvar() # a próxima abertura precisa lembrar desta troca e das anteriores
+		return encerrar()
+	Controles.arquivo = "user://controles_%d.cfg" % OS.get_process_id() # user:// é o mesmo para testes em paralelo
+	await zona_morta()
+	await memoria_do_botao()
+	await toque_curto()
+	await toque_na_tela()
+	await remapear()
+	encerrar()
 
-func _tecla(acao: String, tecla: Key) -> void:
+func zona_morta() -> void:
+	await mandar(eixo(JOY_AXIS_LEFT_X, 0.12))
+	conferir(mover() == Vector2.ZERO, "a folga do analógico moveu o personagem: %s" % mover())
+	await mandar(eixo(JOY_AXIS_LEFT_X, 0.6))
+	conferir(absf(mover().x - 0.5) < 0.01, "0,6 deveria virar (0,6 - 0,2) / 0,8 = 0,5, e virou %s" % mover())
+	await mandar(eixo(JOY_AXIS_LEFT_X, 0.0))
+
+func memoria_do_botao() -> void:
+	conferir(await contar_pulos(4, 12) == 1, "apertar 4 passos antes de pousar deveria dar um pulo só")
+	conferir(await contar_pulos(0, 12) == 1, "um aperto no chão deveria dar um pulo só")
+	conferir(await contar_pulos(9, 12) == 0, "o aperto de 9 passos antes não pode valer")
+
+## Aperta pulo, fica passos_no_ar sem chão, pousa, e conta os pulos dos passos seguintes.
+func contar_pulos(passos_no_ar: int, passos_no_chao: int) -> int:
+	var n := 0
+	Input.parse_input_event(tecla(KEY_SPACE))
+	for i in passos_no_ar + passos_no_chao:
+		await physics_frame
+		n += int(pulou(i >= passos_no_ar))
+	await mandar(tecla(KEY_SPACE, false))
+	return n
+
+## Aperta e solta em um quadro, com a tela oito vezes mais rápida que a física: quase todo toque cabe entre dois passos.
+func toque_curto() -> void:
+	Engine.physics_ticks_per_second = 30
+	Engine.max_fps = 240
+	var visto := [0, 0]
+	var olhar := func() -> void:
+		visto[0] += int(Input.is_action_just_pressed("pular"))
+		visto[1] += int(Input.is_action_pressed("pular"))
+	physics_frame.connect(olhar)
+	for i in 20:
+		await mandar(tecla(KEY_SPACE))
+		await mandar(tecla(KEY_SPACE, false))
+		for j in 12: await process_frame
+	physics_frame.disconnect(olhar)
+	Engine.physics_ticks_per_second = 60
+	Engine.max_fps = 0
+	print("física 30, tela 240, 20 toques de um quadro: is_action_just_pressed viu %d, is_action_pressed viu %d" % visto)
+	conferir(visto[0] == 20, "is_action_just_pressed no passo fixo perdeu toque curto: viu %d de 20" % visto[0])
+
+func toque_na_tela() -> void:
+	root.size = Vector2i(1280, 720)
+	var na_tela := Toque.new()
+	root.add_child(na_tela)
+	await process_frame
+	await mandar(dedo(0, Vector2(300, 400)))
+	conferir(mover() == Vector2.ZERO, "o analógico deveria nascer embaixo do dedo, parado: %s" % mover())
+	conferir(not Input.is_action_pressed("atacar"), "encostar no analógico disparou o ataque do mouse")
+	var arrasto := InputEventScreenDrag.new()
+	arrasto.position = Vector2(300 + 0.6 * 108, 400) # 60% do raio
+	await mandar(arrasto)
+	conferir(absf(mover().x - 0.5) < 0.01, "arrastar o dedo não moveu o personagem: %s" % mover())
+	await mandar(dedo(1, Vector2(1280 - 144, 576)))
+	conferir(Input.is_action_pressed("pular"), "o segundo dedo não acionou o pulo")
+	await mandar(dedo(1, Vector2(1280 - 144, 576), false))
+	conferir(not Input.is_action_pressed("pular") and mover().x > 0.4, "soltar o pulo soltou o analógico, ou o pulo ficou preso")
+	await mandar(dedo(1, Vector2(1280 - 144 - 60, 576)))
+	conferir(Input.is_action_pressed("pular"), "tocar a 60 px do centro do botão não acionou o pulo")
+	await mandar(dedo(1, Vector2(1280 - 144 - 60, 576), false))
+	await mandar(dedo(0, arrasto.position, false))
+	conferir(mover() == Vector2.ZERO, "o personagem continuou andando sem dedo na tela")
+	na_tela.free()
+
+func remapear() -> void:
+	esperando = &"pular"
+	await mandar(tecla(KEY_D))
+	conferir(aviso == "Já usado em: direita" and esperando == &"pular", "aceitou uma tecla que já é de outra ação")
+	await mandar(tecla(KEY_D, false))
+	var j := tecla(KEY_J)
+	j.keycode = KEY_K # outro teclado: a posição do J tem outra letra
+	j.shift_pressed = true
+	await mandar(j)
+	conferir(esperando == &"", "não aceitou uma tecla livre")
+	conferir(aviso == "", "o aviso de recusa continuou depois da tecla aceita")
+	await mandar(tecla(KEY_J, false))
+	esperando = &"atacar"
+	await mandar(botao(JOY_BUTTON_A))
+	conferir(aviso == "Já usado em: pular" and esperando == &"atacar", "aceitou um botão do controle que já é de outra ação")
+	await mandar(botao(JOY_BUTTON_A, false))
+	await mandar(botao(JOY_BUTTON_X))
+	await mandar(botao(JOY_BUTTON_X, false))
+	for jogador in 2: # os dois escolhem o mesmo botão, cada um no seu controle
+		esperando = ["p1_item", "p2_item"][jogador]
+		await mandar(botao(JOY_BUTTON_LEFT_SHOULDER, true, jogador))
+		await mandar(botao(JOY_BUTTON_LEFT_SHOULDER, false, jogador))
+		conferir(esperando == &"", "o botão de um jogador impediu o outro de usar o mesmo")
+	await conferir_remapeado("logo depois de remapear")
+	for vez in 2:
+		var saida := []
+		var codigo := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://demo/teste.gd", "--", "--reaberto", Controles.arquivo], saida, true)
+		conferir(codigo == 0, "o remapeamento se perdeu ao reabrir o jogo (abertura %d): %s" % [vez + 2, saida[0].get_slice("FALHOU: ", 1).strip_edges()])
+	Controles.restaurar()
+	Controles.carregar()
+	conferir(await aciona(tecla(KEY_SPACE), "pular") and not await aciona(tecla(KEY_J), "pular"), "restaurar não voltou às teclas do projeto")
+	# Como em um arquivo de outra versão do jogo: ação que não existe mais e entrada em outro formato.
+	Controles.trocas.set_value("teclado", "acao_que_saiu", "tecla:74")
+	Controles.trocas.set_value("teclado", "pular", [tecla(KEY_J)])
+	Controles.salvar()
+	Controles.carregar()
+	conferir(await aciona(tecla(KEY_SPACE), "pular"), "um arquivo de outra versão do jogo tirou o pulo do teclado")
+	DirAccess.remove_absolute(Controles.arquivo)
+
+func conferir_remapeado(quando: String) -> void:
+	conferir(await aciona(tecla(KEY_J), "pular"), "a tecla nova não pula, %s" % quando)
+	conferir(not await aciona(tecla(KEY_SPACE), "pular"), "a tecla antiga ainda pula, %s" % quando)
+	conferir(await aciona(botao(JOY_BUTTON_A), "pular"), "remapear o teclado apagou o botão do controle, %s" % quando)
+	conferir(await aciona(botao(JOY_BUTTON_A, true, 1), "pular"), "o segundo controle não pula, %s" % quando)
+	conferir(await aciona(botao(JOY_BUTTON_X), "atacar") and not await aciona(botao(JOY_BUTTON_B), "atacar"), "o botão novo do ataque não vale, %s" % quando)
+	conferir(await aciona(tecla(KEY_F), "atacar"), "remapear o controle mexeu no teclado, %s" % quando)
+	for jogador in 2:
+		var item := botao(JOY_BUTTON_LEFT_SHOULDER, true, jogador)
+		conferir(await aciona(item, "p1_item") == (jogador == 0) and await aciona(item, "p2_item") == (jogador == 1), "o controle de um jogador agiu pelo outro, %s" % quando)
+	conferir(await aciona(tecla(KEY_S, true, true), "salvar_rapido") and not await aciona(tecla(KEY_S), "salvar_rapido"), "uma ação que ninguém remapeou mudou, %s" % quando)
+
+func aciona(evento: InputEvent, acao: StringName) -> bool:
+	await mandar(evento)
+	var sim := Input.is_action_pressed(acao)
+	var solto := evento.duplicate()
+	solto.pressed = false
+	await mandar(solto)
+	return sim
+
+func mandar(evento: InputEvent) -> void:
+	Input.parse_input_event(evento)
+	await process_frame
+
+func tecla(qual: Key, apertou := true, com_ctrl := false) -> InputEventKey:
 	var e := InputEventKey.new()
-	e.physical_keycode = tecla
-	InputMap.action_add_event(acao, e)
+	e.physical_keycode = qual
+	e.ctrl_pressed = com_ctrl
+	e.pressed = apertou
+	return e
 
-func _mover(valor: float) -> void:
+func botao(qual: JoyButton, apertou := true, controle := 0) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.button_index = qual
+	e.pressed = apertou
+	e.device = controle
+	return e
+
+func eixo(qual: JoyAxis, valor: float, controle := 0) -> InputEventJoypadMotion:
 	var e := InputEventJoypadMotion.new()
-	e.axis = JOY_AXIS_LEFT_X
+	e.axis = qual
 	e.axis_value = valor
-	Input.parse_input_event(e)
+	e.device = controle
+	return e
+
+func dedo(qual: int, onde: Vector2, encostou := true) -> InputEventScreenTouch:
+	var e := InputEventScreenTouch.new()
+	e.index = qual
+	e.position = onde
+	e.pressed = encostou
+	return e
+
+## O que em um jogo fica em Projeto > Mapa de Entrada.
+func acoes_do_projeto() -> void:
+	const TODOS := -1 # "Todos os dispositivos", como o editor grava
+	var clique := InputEventMouseButton.new()
+	clique.button_index = MOUSE_BUTTON_LEFT
+	clique.device = InputEvent.DEVICE_ID_MOUSE # "Todos os dispositivos" aceitaria também o clique que o Godot emula a partir do toque
+	var padrao := {
+		"esquerda": [tecla(KEY_A), eixo(JOY_AXIS_LEFT_X, -1, TODOS)], "direita": [tecla(KEY_D), eixo(JOY_AXIS_LEFT_X, 1, TODOS)],
+		"cima": [tecla(KEY_W), eixo(JOY_AXIS_LEFT_Y, -1, TODOS)], "baixo": [tecla(KEY_S), eixo(JOY_AXIS_LEFT_Y, 1, TODOS)],
+		"pular": [tecla(KEY_SPACE), botao(JOY_BUTTON_A, true, TODOS)], "atacar": [tecla(KEY_F), botao(JOY_BUTTON_B, true, TODOS), clique],
+		"salvar_rapido": [tecla(KEY_S, true, true)], "p1_item": [botao(JOY_BUTTON_Y, true, 0)], "p2_item": [botao(JOY_BUTTON_Y, true, 1)]}
+	for acao in padrao:
+		ProjectSettings.set_setting("input/" + acao, {"deadzone": 0.2, "events": padrao[acao]})
+	InputMap.load_from_project_settings()
+
+func conferir(ok: bool, falha: String) -> void:
+	if not ok: falhas.append(falha)
+
+func encerrar() -> void:
+	print("OK" if falhas.is_empty() else "FALHOU: %s" % "; ".join(falhas))
+	quit(0 if falhas.is_empty() else 1)

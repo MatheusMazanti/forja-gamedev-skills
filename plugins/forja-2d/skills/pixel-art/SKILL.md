@@ -41,7 +41,28 @@ Pixel art é uma restrição: poucos pixels, poucas cores, todos do mesmo tamanh
 python3 scripts/conferir_pixel.py arte/*.png --cores 24 --grade 16
 ```
 
-Ele encontra sprite salvo ampliado (e diz o tamanho verdadeiro), cores demais, borda semitransparente e tamanho fora da grade.
+Ele encontra sprite salvo ampliado (e diz o tamanho verdadeiro), cores demais, borda semitransparente e tamanho fora da grade. Lê PNG de 1 a 16 bits, com ou sem paleta.
+
+| Resultado | O que fazer |
+|---|---|
+| `ERRO ampliada 4x` | Salve no tamanho verdadeiro e deixe a engine ampliar |
+| `ERRO ampliada 1.5x` | Escala quebrada: os pixels têm tamanhos diferentes. Volte ao arquivo original |
+| `AVISO pode estar ampliada 1.33x; confira` | Amplie na tela e olhe. Se for desenho que se repete e as peças são iguais, está certo: não mexa |
+
+**Por que tijolo dá só aviso.** Um azulejo de 8 px é igual, pixel por pixel, a um azulejo de 6 px ampliado 1,33×. A prova de ampliação vem do contorno irregular, e o que se repete fica de fora dela.
+
+Medido com desenhos gerados por código (padrões, molduras, bonecos de 8 a 64 px) e 118 imagens de dois jogos abertos (BrowserQuest e Shattered Pixel Dungeon):
+
+- **Em tamanho real,** 22.753 desenhos: nenhum ERRO falso. O AVISO saiu em 31% dos que se repetem (tijolo, grade, cerca, janelas) e em 9 dos 7.026 irregulares.
+- **Ampliados,** 4.599 casos: 99 dessas imagens e 120 bonecos, em 7 escalas, com o sprite no arquivo inteiro, com margem em volta e recortado rente. A escala apontada no ERRO estava sempre certa:
+
+| Escala | ERRO | AVISO | Escapou |
+|---|---|---|---|
+| 1,25× | 51% | 25% | 24% |
+| 1,5× | 74% | 19% | 7% |
+| 1,75× a 4× | 95% | 4% | menos de 1% |
+
+Escapa mais o que é pequeno ou liso, com poucas trocas de cor: 17% dos sprites de até 16 px, contra 2% dos que passam de 24 px. Com margem ou recortado, só são testadas escalas simples, como 1,4 e 2,25. A medida é do arquivo inteiro: um sprite ampliado no meio de uma folha em tamanho real passa.
 
 ## Sprites de IA
 

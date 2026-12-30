@@ -11,7 +11,9 @@ fase.json: { "jogador": {"vida":100,"dps":25}, "cura_entre": 0.3,
 """
 import argparse
 import json
+import math
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -63,7 +65,7 @@ def simular(fase, partidas=2000, semente=1):
 
 
 def avisos(fase, res):
-    a, m = [], res["médio"]
+    a, m, ini = [], res["médio"], res["iniciante"]
     for k, e in enumerate(fase["encontros"]):
         v = m[k]["vence"]
         if v is None:
@@ -72,9 +74,30 @@ def avisos(fase, res):
             a.append(f"{e['nome']}: o jogador médio vence só {v:.0%}")
         if k and v is not None and m[k - 1]["vence"] and m[k - 1]["vence"] - v > 0.35:
             a.append(f"{e['nome']}: salto de dificuldade ({m[k - 1]['vence']:.0%} para {v:.0%})")
-    if all((x["vence"] or 0) > 0.98 for x in res["iniciante"]):
+    # A média esconde quem desiste primeiro: o iniciante tem avisos só dele.
+    muro = next((k for k, x in enumerate(ini) if (x["vence"] or 0) < 0.05), None)
+    if muro is not None:
+        a.append(f"{fase['encontros'][muro]['nome']}: o iniciante trava aqui (vence {ini[muro]['vence'] or 0:.0%})")
+    chega = math.prod(x["vence"] or 0 for x in ini[:len(ini) // 2])
+    if chega < 0.5:
+        a.append(f"só {chega:.0%} dos iniciantes chegam ao meio da fase")
+    if all((x["vence"] or 0) > 0.98 for x in ini):
         a.append("até o iniciante quase nunca perde: falta tensão")
     return a
+
+
+def conferir_tabela(skill):
+    """Compara a tabela e os avisos de exemplo do SKILL.md com o que o simulador dá hoje."""
+    res = simular(EXEMPLO)
+    linhas = re.findall(r"^\| (.+?) \| (\d+)% \| (\d+)% \| (\d+)% \|$", skill, re.M)
+    certo = [(e["nome"], *(f"{x[k]['vence'] or 0:.0%}"[:-1] for x in res.values())) for k, e in enumerate(EXEMPLO["encontros"])]
+    assert linhas == certo, f"a tabela do SKILL.md difere do simulador: {linhas} e {certo}"
+    assert "\n".join(f"! {x}" for x in avisos(EXEMPLO, res)) in skill, f"os avisos do SKILL.md diferem do simulador: {avisos(EXEMPLO, res)}"
+    menos, cura = json.loads(json.dumps(EXEMPLO)), dict(EXEMPLO, cura_entre=1)
+    menos["encontros"][1]["juntos"] = menos["encontros"][2]["juntos"] = 1
+    r = simular(menos)
+    for v, onde in ((r["iniciante"][2], "da sala 3"), (r["médio"][3], "do chefe"), (simular(cura)["iniciante"][2], "da sala 3")):
+        assert f"{v['vence']:.0%} {onde}" in skill, f"o SKILL.md não traz o conserto medido: {v['vence']:.0%} {onde}"
 
 
 def testar():
@@ -86,6 +109,15 @@ def testar():
     duro = json.loads(json.dumps(EXEMPLO))
     duro["encontros"][1]["inimigos"] = [{"vida": 200, "dano": 40, "intervalo": 0.8}] * 4
     assert any("sala 2" in x for x in avisos(duro, simular(duro, 200)))
+    normal = avisos(EXEMPLO, simular(EXEMPLO, 400))
+    assert any("sala 3" in x and "iniciante trava" in x for x in normal), "sala que nenhum iniciante vence passou sem aviso"
+    apertado = {"jogador": EXEMPLO["jogador"], "cura_entre": 1, "encontros": [{"nome": n, "juntos": 2, "inimigos": [{"vida": 40, "dano": 10, "intervalo": 1.4}] * 4} for n in "abcd"]}
+    res = simular(apertado, 400)
+    assert all(x["vence"] > 0.05 for x in res["iniciante"]), "o caso de teste precisa de salas difíceis, não impossíveis"
+    assert any("chegam ao meio" in x for x in avisos(apertado, res)), "poucos iniciantes chegam ao meio e ninguém avisou"
+    skill = Path(__file__).resolve().parent.parent / "SKILL.md"
+    if skill.exists():
+        conferir_tabela(skill.read_text(encoding="utf-8"))
     facil = json.loads(json.dumps(EXEMPLO))
     facil["jogador"]["vida"] = 9999
     assert any("tensão" in x for x in avisos(facil, simular(facil, 100)))

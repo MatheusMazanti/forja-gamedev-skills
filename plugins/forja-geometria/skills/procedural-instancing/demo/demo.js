@@ -8,10 +8,16 @@ export function criarLote(THREE, geo, material) {
     por(x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, c = 0xffffff) { itens.push([x, y, z, sx, sy, sz, ry, c]); },
     total: () => itens.length,
     construir() {
-      const m = new THREE.InstancedMesh(geo, material, itens.length);
-      itens.forEach(([x, y, z, sx, sy, sz, ry, c], i) => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, cor.set(c)); });
-      m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere();
-      return m;
+      const lote = new THREE.InstancedMesh(geo, material, itens.length);
+      itens.forEach(([x, y, z, sx, sy, sz, ry, c], i) => {
+        o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry;
+        o.updateMatrix();                // Object3D fora da cena não se atualiza sozinho
+        lote.setMatrixAt(i, o.matrix);
+        lote.setColorAt(i, cor.set(c));  // multiplica a cor do material: deixe-o branco
+      });
+      lote.instanceMatrix.needsUpdate = true;
+      lote.computeBoundingSphere();      // refaça sempre que mover instâncias
+      return lote;
     },
   };
 }

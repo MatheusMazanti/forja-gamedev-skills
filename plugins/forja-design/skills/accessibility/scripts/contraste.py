@@ -2,11 +2,14 @@
 """Mede contraste de texto e confere se as cores do jogo continuam distintas para quem tem daltonismo.
 
 Uso:
-  python3 contraste.py --texto "#ffffff" --fundo "#3a6ea5"
+  python3 contraste.py --texto "#ffffff" --fundo "#3a6ea5"            exige 4,5:1; com --grande (texto grande ou ícone), 3:1
   python3 contraste.py --paleta inimigo=#d03030 aliado=#30a040 item=#e0b020 fundo=#404850
   python3 contraste.py --teste
+Sai com 1 se alguma cor reprovar.
 """
 import argparse
+import contextlib
+import io
 import itertools
 import sys
 
@@ -75,23 +78,32 @@ def testar():
     assert any("verde" in r[2] or "vermelho" in r[2] for r in verde_vermelho), "não viu a confusão entre vermelho e verde"
     assert not any(r[2] == "visão comum" for r in verde_vermelho)
     assert not conferir({"a": ler("#ff8c1a"), "b": ler("#1a4dff")}), "laranja e azul são seguros"
+    # O código de saída é o que um portão de CI lê. #888 sobre branco dá 3,54: ruim para texto, bom para ícone.
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert main(["--texto", "#888888", "--fundo", "#ffffff"]) == 1, "texto ilegível saiu com código 0"
+        assert main(["--texto", "#888888", "--fundo", "#ffffff", "--grande"]) == 0, "3,54 basta para texto grande e ícone"
+        assert main(["--texto", "#aaaaaa", "--fundo", "#ffffff", "--grande"]) == 1, "2,32 não serve nem para ícone"
+        assert main(["--texto", "#ffffff", "--fundo", "#3a6ea5"]) == 0, "o exemplo do SKILL.md precisa passar"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--texto")
     p.add_argument("--fundo")
+    p.add_argument("--grande", action="store_true", help="texto grande ou ícone: aceita 3:1")
     p.add_argument("--paleta", nargs="+", metavar="nome=#cor")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     falhou = False
     if a.texto and a.fundo:
-        c = contraste(ler(a.texto), ler(a.fundo))
-        print(f"contraste {c:.2f}:1  texto comum (4,5): {'ok' if c >= 4.5 else 'FALHA'}  texto grande e ícone (3,0): {'ok' if c >= 3 else 'FALHA'}")
-        falhou = c < 3
+        c, minimo = contraste(ler(a.texto), ler(a.fundo)), 3.0 if a.grande else 4.5
+        falhou = c < minimo
+        print(f"{'FALHA' if falhou else 'ok'}: contraste {c:.2f}:1, mínimo {minimo:g}:1 para {'texto grande e ícone' if a.grande else 'texto comum'}")
+        if falhou and c >= 3 and not a.grande:
+            print("serve só para texto grande e ícone (--grande)")
     if a.paleta:
         ruins = conferir({k: ler(v) for k, v in (x.split("=") for x in a.paleta)})
         for n1, n2, tipo, d in ruins:

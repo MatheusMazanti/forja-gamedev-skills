@@ -20,7 +20,7 @@ Roughness controla o quanto o reflexo se espalha, de espelho (0) a giz (1). Um n
 
 ## Peça assim
 
-> Crie um roughness map para **[pista]** em **[arquivo]**. Áreas molhadas em **[0,06]**, secas entre **[0,78]** e **[0,92]**, com transição estreita, de **[5 cm]**, seguindo os pontos baixos do height map. A cor não muda. Confirme que existe environment map na cena, senão o molhado fica preto. Mostre antes e depois contra a luz.
+> Crie um roughness map para **[pista]** em **[arquivo]**. Áreas molhadas em **[0,06]**, secas entre **[0,78]** e **[0,92]**, com transição estreita, de **[5 cm]**, seguindo os pontos baixos do height map. Só no molhado, escureça a cor para **[0,6]** do valor; no seco, a cor não muda. Confirme que existe environment map na cena, senão o molhado fica preto. Mostre antes e depois contra a luz.
 
 ## Como fazer
 
@@ -36,16 +36,34 @@ Roughness controla o quanto o reflexo se espalha, de espelho (0) a giz (1). Um n
 ### Three.js (testado na demo)
 
 ```js
-// baixo: 0 nos pontos fundos, 1 nos altos. Transição de 0,06 entre molhado e seco.
-const seco = THREE.MathUtils.smoothstep(baixo, 0.47, 0.53);
-const r = 0.06 + (0.78 + 0.14 * grao) * seco;
-pixels.set([0, r * 255, 0, 255], i);    // o three.js lê roughness do canal VERDE
+const LIMITE = 0.47, BORDA = 0.06; // altura em que a água para e largura da transição
+// altura e grao: funções (u, v) => 0 a 1. A poça fica onde a altura é baixa.
+export function mapaDePocas(THREE, altura, grao, n = 512) {
+  const px = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const seco = THREE.MathUtils.clamp((altura(x / n, y / n) - LIMITE) / BORDA, 0, 1); // 0 na água, 1 no asfalto
+    const r = 0.06 + (0.72 + 0.14 * grao(x / n, y / n)) * seco; // água 0,06; asfalto de 0,78 a 0,92
+    px.set([0, r * 255, 0, 255], (y * n + x) * 4); // o three.js lê roughness do canal VERDE
+  }
+  const mapa = new THREE.DataTexture(px, n, n);
+  mapa.colorSpace = THREE.NoColorSpace; // é dado, não cor
+  mapa.wrapS = mapa.wrapT = THREE.RepeatWrapping;
+  mapa.magFilter = THREE.LinearFilter;
+  mapa.minFilter = THREE.LinearMipmapLinearFilter;
+  mapa.generateMipmaps = true;
+  mapa.anisotropy = 8;
+  mapa.needsUpdate = true;
+  return mapa;
+}
+```
 
-mapa.colorSpace = THREE.NoColorSpace;
+```js
 material.roughnessMap = mapa;
-material.roughness = 1;                 // multiplica o mapa; deixar em 0,5 corta tudo pela metade
+material.roughness = 1; // multiplica o mapa; deixar em 0,5 corta tudo pela metade
 material.needsUpdate = true;
 ```
+
+A demo muda só a roughness, para a diferença ser toda dela. Para aplicar os passos 4 e 5, use o mesmo valor `seco` como máscara na cor e na normal.
 
 ### Godot 4 (testado em `demo/teste.gd`)
 
@@ -70,8 +88,11 @@ material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 | Asfalto seco, concreto | 0,75 a 0,95 |
 | Borracha, tecido | 0,85 a 1,0 |
 
+São pontos de partida. O three.js trata qualquer valor abaixo de 0,045 como 0,045 (`lights_physical_fragment.glsl.js`, na 0.188), então 0,02 e 0,04 dão a mesma imagem nele.
+
 ## Verifique
 
+- Compare um ponto dentro da poça e outro no seco, antes e depois, olhando contra a luz. A poça clareia, porque reflete o céu, e o seco quase não muda (na demo, 1,47 e 0,92 vez a luz de antes). Se for o seco que clareia, o mapa está invertido.
 - Veja o mapa sozinho, em tons de cinza. Se ele não conta onde está molhado ou gasto, a cena final também não vai contar.
 - Olhe contra a luz e a favor dela. A diferença deve gritar contra a luz e quase sumir a favor.
 - Procure pixels pretos nas áreas lisas: é sinal de environment map ausente.
@@ -82,8 +103,8 @@ Demo: `node bancada/visual.mjs roughness-maps`.
 
 - **Mapa salvo como sRGB:** 0,5 vira 0,21 e tudo fica brilhante demais.
 - **Mapa da Unity usado como roughness:** o seco brilha e o molhado fica fosco. Inverta.
-- **Cintilação em superfície lisa com normal forte:** ligue mipmaps e suba a roughness mínima para 0,05.
-- **`roughness = 0` cravado:** a luz pontual vira um ponto menor que um pixel e pisca.
+- **Cintilação em superfície lisa com normal forte:** ligue primeiro os mipmaps do normal map. Se sobrar, reduza o `normalScale` ou suba a roughness mínima para 0,1 a 0,2. Medido em uma esfera de metal girando devagar: ao longe, 8,6% dos pixels piscam sem mipmaps e nenhum com eles; de perto, os 0,06% que sobram caem para 0,01% com 0,1 e somem com 0,2. No three.js, 0,05 não resolve, porque ele já segura em 0,045.
+- **`roughness = 0` cravado** em engine sem limite mínimo: a luz pontual vira um ponto menor que um pixel e pisca. O three.js já segura em 0,045.
 
 ## Skills vizinhas
 

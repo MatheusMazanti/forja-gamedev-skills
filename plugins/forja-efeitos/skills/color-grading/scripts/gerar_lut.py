@@ -3,7 +3,7 @@
 
 Uso:
   python3 gerar_lut.py --preset entardecer -o entardecer.cube
-  python3 gerar_lut.py --sombra 0.8,0.98,1.22 --luz 1.14,1,0.8 --contraste 0.35 --saturacao 1.12 --preto 0.02 -o minha.cube
+  python3 gerar_lut.py --sombra 0.8,0.98,1.22 --luz 1.14,1,0.8 --pivo 0.64 --contraste 0.35 --saturacao 1.12 --preto 0.02 -o minha.cube
   python3 gerar_lut.py --teste
 
 A entrada e a saída da LUT são sRGB de 0 a 1: aplique DEPOIS do tone mapping.
@@ -14,11 +14,11 @@ import tempfile
 from pathlib import Path
 
 PRESETS = {
-    "neutra": dict(sombra=(1, 1, 1), luz=(1, 1, 1), contraste=0.0, saturacao=1.0, preto=0.0),
-    "entardecer": dict(sombra=(0.80, 0.98, 1.22), luz=(1.14, 1.0, 0.80), contraste=0.35, saturacao=1.12, preto=0.02),
-    "cyberpunk": dict(sombra=(0.75, 0.95, 1.30), luz=(1.12, 0.95, 1.08), contraste=0.45, saturacao=1.20, preto=0.01),
-    "neve": dict(sombra=(0.88, 0.98, 1.14), luz=(1.03, 1.0, 0.97), contraste=0.20, saturacao=0.95, preto=0.03),
-    "terror": dict(sombra=(0.85, 1.02, 1.00), luz=(0.98, 1.03, 0.92), contraste=0.50, saturacao=0.65, preto=0.0),
+    "neutra": dict(sombra=(1, 1, 1), luz=(1, 1, 1), contraste=0.0, saturacao=1.0, preto=0.0, pivo=0.64),
+    "entardecer": dict(sombra=(0.80, 0.98, 1.22), luz=(1.14, 1.0, 0.80), contraste=0.35, saturacao=1.12, preto=0.02, pivo=0.64),
+    "cyberpunk": dict(sombra=(0.75, 0.95, 1.30), luz=(1.12, 0.95, 1.08), contraste=0.45, saturacao=1.20, preto=0.01, pivo=0.64),
+    "neve": dict(sombra=(0.88, 0.98, 1.14), luz=(1.03, 1.0, 0.97), contraste=0.20, saturacao=0.95, preto=0.03, pivo=0.64),
+    "terror": dict(sombra=(0.85, 1.02, 1.00), luz=(0.98, 1.03, 0.92), contraste=0.50, saturacao=0.65, preto=0.0, pivo=0.64),
 }
 
 
@@ -30,10 +30,11 @@ def limitar(x):
     return min(1.0, max(0.0, x))
 
 
-def aplicar(rgb, sombra, luz, contraste, saturacao, preto):
+def aplicar(rgb, sombra, luz, contraste, saturacao, preto, pivo):
     c = [misturar(x, x * x * (3 - 2 * x), contraste) for x in rgb]  # curva em S
     y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-    c = [x * misturar(sombra[i], luz[i], limitar(y * 1.25)) for i, x in enumerate(c)]  # tom por brilho
+    claro = limitar(0.5 + (y - pivo) / 0.6)  # 0 = tom de sombra, 1 = tom de luz, com passagem gradual em torno do pivô
+    c = [x * misturar(sombra[i], luz[i], claro) for i, x in enumerate(c)]
     c = [misturar(y, x, saturacao) for x in c]
     return [limitar(preto + x * (1 - preto)) for x in c]
 
@@ -62,6 +63,9 @@ def testar():
     e = PRESETS["entardecer"]
     s, l = aplicar((0.15,) * 3, **e), aplicar((0.85,) * 3, **e)
     assert s[2] > s[0] and l[0] > l[2], "entardecer deveria ter sombra fria e luz quente"
+    for y in (0.4, 0.5, 0.6):  # a sombra que um objeto projeta no chão claro costuma cair nesta faixa
+        r, _, b = aplicar((y,) * 3, **e)
+        assert b > r, f"a sombra projetada esquenta no entardecer (cinza {y}: R {r:.2f}, B {b:.2f})"
     print("ok")
 
 
@@ -71,6 +75,7 @@ def main():
     p.add_argument("--preset", choices=sorted(PRESETS), default="neutra")
     p.add_argument("--sombra", type=trio, help="multiplicador R,G,B nas áreas escuras")
     p.add_argument("--luz", type=trio, help="multiplicador R,G,B nas áreas claras")
+    p.add_argument("--pivo", type=float, help="luminância na tela que separa sombra de luz, de 0 a 1 (padrão 0.64)")
     p.add_argument("--contraste", type=float)
     p.add_argument("--saturacao", type=float)
     p.add_argument("--preto", type=float, help="quanto erguer o preto (0 a 0.05)")

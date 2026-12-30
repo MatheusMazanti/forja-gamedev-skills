@@ -54,11 +54,11 @@ node scripts/cidade.mjs --teste                # 500 sementes, determinismo e li
 O sorteio por célula, para portar para qualquer linguagem com inteiros de 32 bits:
 
 ```js
-function sorteio(semente, x, y, canal = 0) {
+export function sorteio(semente, x, y, canal = 0) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul((semente | 0) + 1013 * canal, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   h = Math.imul(h ^ (h >>> 16), 2246822519);
-  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;   // [0, 1)
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
 ```
 

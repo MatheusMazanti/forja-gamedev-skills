@@ -1,4 +1,4 @@
-// 900 objetos de 3 formatos e 6 cores. Antes: 900 malhas. Depois: um BatchedMesh.
+// 900 objetos de 3 formatos e 6 cores. Antes: 900 malhas. Depois: um BatchedMesh, que começa com 256 lugares e cresce.
 export const meta = { titulo: 'Draw call batching', legendaAntes: '900 malhas', legendaDepois: '1 BatchedMesh' };
 
 export function setup({ THREE, scene, camera, rng }) {
@@ -11,17 +11,33 @@ export function setup({ THREE, scene, camera, rng }) {
   return { geos, malhas };
 }
 
-export function apply({ THREE, scene }, { geos, malhas }) {
-  const vert = geos.reduce((s, g) => s + g.attributes.position.count, 0), ind = geos.reduce((s, g) => s + g.index.count, 0);
-  const lote = new THREE.BatchedMesh(malhas.length, vert, ind, new THREE.MeshStandardMaterial({ roughness: 0.7 })); // capacidade fixa: objetos, vértices, índices
-  const ids = geos.map((g) => lote.addGeometry(g));
-  for (const m of malhas) { m.updateMatrix(); const i = lote.addInstance(ids[m.userData.g]); lote.setMatrixAt(i, m.matrix); lote.setColorAt(i, m.material.color); scene.remove(m); }
+export function apply({ THREE, scene }, estado) {
+  const { geos, malhas: objetos } = estado, material = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+  const vert = (lista) => lista.reduce((s, g) => s + g.attributes.position.count, 0);
+  const ind = (lista) => lista.reduce((s, g) => s + g.index.count, 0);
+  const [caixa, cilindro, cone] = geos;
+  const lote = new THREE.BatchedMesh(256, vert([caixa, cilindro]), ind([caixa, cilindro]), material); // capacidade inicial: objetos, vértices, índices
+  const ids = [caixa, cilindro].map((g) => lote.addGeometry(g)); // cada formato entra uma vez
+  lote.setGeometrySize(vert(geos), ind(geos));                   // chegou um formato novo: abra espaço antes de adicionar
+  ids.push(lote.addGeometry(cone));
+  for (const o of objetos) {
+    if (lote.instanceCount === lote.maxInstanceCount) lote.setInstanceCount(lote.maxInstanceCount * 2); // não cresce sozinho: addInstance daria erro
+    o.updateMatrix();
+    const i = lote.addInstance(ids[o.userData.g]);               // cada objeto aponta para um formato
+    lote.setMatrixAt(i, o.matrix);
+    lote.setColorAt(i, o.material.color);
+    scene.remove(o);
+  }
   scene.add(lote);
+  estado.lote = lote;
 }
+
+export function measure(ctx, { lote }) { return { instancias: lote?.instanceCount ?? 0, capacidade: lote?.maxInstanceCount ?? 0 }; }
 
 export function check({ antes, depois, dif }) {
   return [
     { nome: 'uma chamada no lugar de centenas', ok: depois.chamadas <= 3 && antes.chamadas > 500, detalhe: `${antes.chamadas} → ${depois.chamadas}` },
+    { nome: 'o lote cresce de 256 até caber os 900 objetos', ok: depois.instancias === 900 && depois.capacidade >= 900, detalhe: `${depois.instancias} objetos, capacidade ${depois.capacidade}` },
     { nome: 'a imagem é a mesma', ok: dif.media < 0.003, detalhe: `diferença média ${(dif.media * 100).toFixed(3)}%` },
   ];
 }

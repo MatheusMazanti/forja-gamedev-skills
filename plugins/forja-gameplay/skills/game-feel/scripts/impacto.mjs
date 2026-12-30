@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Peças de impacto: tremor por trauma, pausa no golpe e mola de escala.   Uso: node impacto.mjs --teste
+// Peças de impacto: tremor por trauma, pausa no golpe, mola de escala e a ligação entre elas.   Uso: node impacto.mjs --teste
 
 /** Tremor: some trauma por evento; o deslocamento usa o quadrado, então batida pequena quase não treme. */
 export class Tremor {
@@ -23,6 +23,24 @@ export class Mola {
   chute(v) { this.v += v; }
   passo(dt) { const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; for (let i = 0; i < n; i++) { this.v += (-this.rigidez * (this.x - 1) - this.amortece * this.v) * h; this.x += this.v * h; } const y = Math.min(1.6, Math.max(0.5, this.x)); return { y, xz: 1 / Math.sqrt(y) }; }
 }
+/** Liga as peças. simular(dt) avança o jogo; moverBase(base, dt) leva a base, que é onde a câmera estaria sem tremor. Em câmera fixa, não passe moverBase. Cada alvo tem scale e mola = new Mola(). */
+export function criarImpacto({ camera, alvos, simular, moverBase = () => {} }) {
+  const tremor = new Tremor(), pausa = new Pausa(), base = { x: camera.position.x, y: camera.position.y };
+  function impacto(nivel, alvo) {
+    tremor.bater([0.1, 0.3, 0.7][nivel]); pausa.bater([0, 0.06, 0.12][nivel]);
+    alvo.mola.chute([-2, -5, -9][nivel]);
+  }
+  function quadro(dtReal) { // todo quadro, com o tempo real
+    simular(dtReal * pausa.escala(dtReal));
+    moverBase(base, dtReal);
+    const t = tremor.passo(dtReal);
+    // Atribui, nunca +=: somado sobre si mesmo, o tremor empurra a câmera a cada golpe.
+    camera.position.x = base.x + t.x; camera.position.y = base.y + t.y;
+    camera.rotation.z = t.giro;
+    for (const alvo of alvos) { const m = alvo.mola.passo(dtReal); alvo.scale.set(m.xz, m.y, m.xz); } // conserva o volume
+  }
+  return { impacto, quadro };
+}
 
 function testar() {
   const certo = (c, m) => { if (!c) throw new Error(m); };
@@ -31,6 +49,16 @@ function testar() {
   const p = new Pausa(); p.bater(0.08); let parado = 0; for (let i = 0; i < 120; i++) { if (i === 2) p.bater(0.08); if (p.escala(1 / 60) < 1) parado++; } certo(parado >= 6 && parado <= 8, `pausas somaram: ${parado} quadros`); certo(p.escala(1 / 60) === 1, 'o tempo não voltou ao normal');
   const rodar = (fps) => { const m = new Mola(); m.chute(-6); let min = 1; for (let i = 0; i < fps; i++) min = Math.min(min, m.passo(1 / fps).y); return [min, m.x]; };
   const [a, fa] = rodar(30), [b, fb] = rodar(144); certo(a < 0.9 && Math.abs(a - b) < 0.02, `a mola depende do FPS: ${a} e ${b}`); certo(Math.abs(fa - 1) < 0.01 && Math.abs(fb - 1) < 0.01, 'não voltou ao repouso');
+  // A ligação: a câmera volta exatamente para a base, em posição e giro, e o tremor nunca passa do máximo. moverBase soma na base, em vez de reescrevê-la, para um resto somado nela aparecer.
+  for (const [nome, vel] of [['fixa', 0], ['em movimento', 5]]) for (const nivel of [1, 2]) {
+    const camera = { position: { x: 3, y: 1 }, rotation: { z: 0 } }, alvo = { mola: new Mola(), scale: { set(x, y) { baixo = Math.min(baixo, y); } } }; let onde = 3, longe = 0, jogo = 0, baixo = 1;
+    const { impacto, quadro } = criarImpacto({ camera, alvos: [alvo], simular(dt) { jogo += dt; }, moverBase: vel ? (base, dt) => { onde += vel * dt; base.x += vel * dt; } : undefined });
+    for (let golpe = 0; golpe < 20; golpe++) { impacto(nivel, alvo); for (let i = 0; i < 60; i++) { quadro(1 / 60); longe = Math.max(longe, Math.abs(camera.position.x - onde)); } }
+    const sobra = Math.hypot(camera.position.x - onde, camera.position.y - 1, camera.rotation.z);
+    certo(sobra < 1e-9, `a câmera ${nome} saiu do lugar depois de 20 golpes: sobra ${sobra.toFixed(3)}, com golpes de nível ${nivel}`);
+    certo(longe > 0.01 && longe <= 0.35, `o tremor da câmera ${nome} passou do máximo: ${longe.toFixed(3)}`);
+    certo(jogo < 19 && baixo < 0.95, `o golpe não chegou ao jogo ou ao alvo: ${jogo.toFixed(1)} de 20 s e altura mínima ${baixo.toFixed(2)}`);
+  }
   console.log('ok');
 }
 if (process.argv.includes('--teste')) testar(); else if (process.argv[1]?.endsWith('impacto.mjs')) console.log('node impacto.mjs --teste');

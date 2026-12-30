@@ -4,12 +4,12 @@ description: Diz se vale adotar a Talos Engine, engine em Rust para agentes de I
 metadata:
   forja-origem: reel
   forja-fontes: talos
-  forja-verificacao: fonte
+  forja-verificacao: conhecimento
 ---
 
 # Talos Engine
 
-A Talos foi anunciada em 15/12/2026 por Sean Pinnock como engine feita para agentes criarem e testarem jogos. A ideia é boa e o acesso é fechado. O mais útil do vídeo é a lista de qualidades que ajudam um agente, e quase todas estão disponíveis hoje, de graça.
+A Talos foi anunciada em 15/12/2026 por Sean Pinnock como engine feita para agentes criarem e testarem jogos. A ideia é boa e o acesso é fechado. O que segue sobre ela vem de três sites de notícia, lidos por busca; o site oficial e os termos não foram abertos. O mais útil do vídeo é a lista de qualidades que ajudam um agente, e quase todas estão disponíveis hoje, de graça.
 
 ## Quando usar
 
@@ -40,21 +40,20 @@ A Talos foi anunciada em 15/12/2026 por Sean Pinnock como engine feita para agen
 
 O que torna uma engine boa para agentes, e como obter agora:
 
-| Qualidade | No Godot 4.8 (medido aqui) |
+| Qualidade | No Godot 4.8 |
 |---|---|
-| Abre rápido | `godot --headless --quit` em 0,04 s; o executável tem 133 MB |
-| Simula mais rápido que o relógio | 20 s de física com 60 corpos em 0,46 s, com `--fixed-fps 60` |
-| Mesmo resultado sempre | duas execuções com a mesma semente deram o mesmo resumo dos corpos |
-| Várias em paralelo | 4 simulações de 20 s em 0,58 s no total, em 4 núcleos |
+| Abre rápido | `godot --headless --path . --quit` em 0,03 s, medido aqui em 29/12/2026; o executável tem 133 MB |
+| Simula mais rápido que o relógio | `--fixed-fps 60` solta a simulação do relógio; o teste de `godot-workflow` prova isso |
+| Mesmo resultado sempre | passo fixo e semente; confira comparando dois resumos |
+| Várias em paralelo | um processo por semente |
 | Tudo em texto | cenas `.tscn`, scripts `.gd` e `project.godot` são texto |
 
 O tempo de abertura é o da engine sem janela. O editor completo demora mais, e a comparação com o número do vídeo não é direta.
 
-1. **Rode sem janela com passo fixo.** Sem `--fixed-fps`, 20 s de jogo levam 20 s.
+1. **Rode sem janela com passo fixo.** Sem `--fixed-fps`, 20 s de jogo levam 20 s. O arquivo de teste é seu. Use como modelo o `demo/teste.gd` de `godot-workflow`, que roda sem janela e sai com 0 ou 1; a semente e o resumo do estado são os passos 2 e 3:
 
 ```bash
-godot --headless --path . --script res://testes/simular.gd -- 5              # tempo real: 20 s
-godot --headless --fixed-fps 60 --path . --script res://testes/simular.gd -- 5  # 0,46 s
+godot --headless --fixed-fps 60 --path . --script <seu_teste.gd> -- <semente>
 ```
 
 2. **Passe a semente por argumento** e leia com `OS.get_cmdline_user_args()`.
@@ -80,4 +79,4 @@ Em three.js, o equivalente é Chromium sem janela com passo fixo (veja `automate
 
 `automated-playtest` constrói os testes. `fixed-timestep` garante o determinismo. `engine-choice` compara as opções.
 
-Fontes: vídeo enviado; [AIGamer](https://www.aigamer.gg/news/talos-engine-rust-game-engine-ai-agents), [Gamemeca](https://www.gamemeca.com/en/view.php?gid=1785791) e [Digg](https://digg.com/ai/7iiwkwzh), consultadas por busca em 27/12/2026; medições próprias no Godot 4.8.
+Fontes: vídeo enviado; [AIGamer](https://www.aigamer.gg/news/talos-engine-rust-game-engine-ai-agents), [Gamemeca](https://www.gamemeca.com/en/view.php?gid=1785791) e [Digg](https://digg.com/ai/7iiwkwzh), consultadas por busca em 27/12/2026.

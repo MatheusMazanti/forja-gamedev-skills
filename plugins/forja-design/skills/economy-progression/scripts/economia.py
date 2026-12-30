@@ -8,9 +8,13 @@ Uso:
 
 economia.json: { "ganho_por_min": 40, "itens": [ {"nome":"espada","custo":100,"cresce":1.35,"ganho":1.12,"max":10} ] }
   cresce: o custo é multiplicado a cada nível. ganho: a renda é multiplicada a cada compra (1 = item sem efeito na renda).
+  max: quantas vezes dá para comprar. Sem max, não há limite.
+Sai com 1 se a economia tem ganho infinito, mesmo com max, quando ele é alto demais para segurar a conta.
 """
 import argparse
 import json
+import math
+import re
 import sys
 from pathlib import Path
 
@@ -20,12 +24,35 @@ EXEMPLO = {"ganho_por_min": 40, "itens": [
     {"nome": "bolsa", "custo": 150, "cresce": 1.8, "ganho": 1.3, "max": 6}]}
 
 
+def forca(itens):
+    """Soma de log(ganho) / log(cresce). Quem compra o mais barato mantém os preços parecidos, então a renda cresce como o
+    custo elevado a essa soma. Abaixo de 1, a espera (custo / renda) aumenta; acima de 1, encolhe até zero."""
+    return sum(math.log(i["ganho"]) / math.log(i["cresce"]) for i in itens if i["cresce"] > 1)
+
+
+def dispara(itens):
+    """Sem 'max' para segurar, estes itens dão ganho infinito: preço que cai, preço parado que rende, ou renda que cresce mais que o custo."""
+    return any(i["cresce"] < 1 or (i["cresce"] == 1 and i["ganho"] > 1) for i in itens) or forca(itens) > 1
+
+
+def disparou(e, compras, renda):
+    """A conta estourou na simulação: 50 compras que rendem em 6 segundos. Acontece também com 'max', se ele for alto demais para segurar."""
+    return renda > 1e100 or (bool(compras) and compras[-1]["rendem"] >= 50 and dispara(e["itens"]))
+
+
+def infinito(e, compras, renda):
+    return disparou(e, compras, renda) or dispara([i for i in e["itens"] if "max" not in i])
+
+
 def simular(e, minutos=180):
-    """Compra sempre o item mais barato que couber, como faz a maioria dos jogadores. Passos de 0,1 min."""
+    """Compra sempre o item mais barato que couber, como faz a maioria dos jogadores. Passos de 0,1 min,
+    com até 100 compras em cada um: ninguém aperta o botão mais que isso em 6 segundos. Para quando a conta dispara."""
+    if any(i["custo"] <= 0 or i["cresce"] <= 0 or i["ganho"] <= 0 for i in e["itens"]):
+        raise SystemExit("custo, cresce e ganho precisam ser maiores que zero")
     renda, saldo, nivel, compras = float(e["ganho_por_min"]), 0.0, [0] * len(e["itens"]), []
     for passo in range(int(minutos * 10)):
-        saldo += renda / 10
-        while True:
+        saldo, antes, rendem = saldo + renda / 10, len(compras), 0
+        while len(compras) - antes < 100 and not disparou(e, compras, renda):
             op = [(i["custo"] * i["cresce"] ** nivel[k], k) for k, i in enumerate(e["itens"]) if nivel[k] < i.get("max", 10 ** 9)]
             if not op or min(op)[0] > saldo:
                 break
@@ -33,7 +60,10 @@ def simular(e, minutos=180):
             saldo -= custo
             nivel[k] += 1
             renda *= e["itens"][k]["ganho"]
-            compras.append(dict(min=passo / 10, item=e["itens"][k]["nome"], nivel=nivel[k], custo=custo, renda=renda))
+            rendem += e["itens"][k]["ganho"] > 1 or e["itens"][k]["cresce"] < 1  # poção não rende: comprar muitas é só dinheiro sobrando
+            compras.append(dict(min=passo / 10, item=e["itens"][k]["nome"], nivel=nivel[k], custo=custo, renda=renda, rendem=rendem))
+        if disparou(e, compras, renda):
+            break
     return compras, saldo, renda
 
 
@@ -41,6 +71,9 @@ def avisos(e, compras, saldo, renda, minutos):
     a = []
     if not compras:
         return ["nada é comprado: tudo custa caro demais"]
+    if infinito(e, compras, renda):
+        quando = f"aos {compras[-1]['min']:.0f} min" if disparou(e, compras, renda) else f"depois de {minutos} min"
+        return [f"ganho infinito: a renda cresce mais rápido que o custo e dispara {quando}. Ponha 'max', baixe o que já existe ou aumente 'cresce'"]
     if compras[0]["min"] > 5:
         a.append(f"a primeira compra só vem aos {compras[0]['min']:.0f} min")
     esperas = [(b["min"] - x["min"], x["min"]) for x, b in zip(compras, compras[1:])]
@@ -55,6 +88,16 @@ def avisos(e, compras, saldo, renda, minutos):
     return a
 
 
+ITEM = {"nome": "x", "custo": 60000, "cresce": 1.45, "ganho": 1.18}  # caro, para o passo de 0,1 min não atrapalhar a medida
+
+
+def espera_por_rodada(n):
+    """Simula n itens iguais que se revezam e mede quanto a espera muda de uma rodada para a outra."""
+    c, _, _ = simular({"ganho_por_min": 40, "itens": [dict(ITEM, max=8) for _ in range(n)]}, 40000)
+    espera = [b["min"] - a["min"] for a, b in zip(c, c[1:])]
+    return (espera[4 * n - 1] / espera[n - 1]) ** (1 / 3)
+
+
 def testar():
     c, s, r = simular(EXEMPLO, 60)
     assert c and all(x["min"] <= y["min"] for x, y in zip(c, c[1:]))
@@ -65,6 +108,34 @@ def testar():
     solto = {"ganho_por_min": 1000, "itens": [{"nome": "x", "custo": 10, "cresce": 1.0, "ganho": 1, "max": 3}]}
     m = " ".join(avisos(solto, *simular(solto, 60), 60))
     assert "sem uso" in m and "tudo comprado" in m, m
+    for item in ({"cresce": 1.05, "ganho": 1.2}, {"cresce": 1.0, "ganho": 1.3}, {"cresce": 0.9, "ganho": 1.0}):
+        mina = {"ganho_por_min": 100, "itens": [{"nome": "mina", "custo": 50, **item}]}
+        assert any("ganho infinito" in x for x in avisos(mina, *simular(mina, 120), 120)), f"ganho infinito passou sem aviso: {item}"
+    for item in ({"cresce": 1.1, "ganho": 1.2, "max": 10000}, {"cresce": 1.05, "ganho": 1.2, "max": 1000}):
+        mina = {"ganho_por_min": 100, "itens": [{"nome": "mina", "custo": 50, **item}]}
+        try:
+            a = avisos(mina, *simular(mina, 120), 120)
+        except OverflowError as erro:
+            raise AssertionError(f"'max' alto demais passou por limite: o simulador quebrou com {item}") from erro
+        assert any("ganho infinito" in x for x in a), f"'max' alto demais passou por limite: {item} deu {a}"
+    preso = {"ganho_por_min": 100, "itens": [{"nome": "mina", "custo": 50, "cresce": 1.05, "ganho": 1.2, "max": 20}]}
+    assert not any("infinito" in x for x in avisos(preso, *simular(preso, 120), 120)), "com 'max', a renda para de crescer"
+    feira = {"ganho_por_min": 1000, "itens": [{"nome": "arma", "custo": 1, "cresce": 1.05, "ganho": 1.2, "max": 5}, {"nome": "poção", "custo": 1, "cresce": 1, "ganho": 1}]}
+    assert not any("infinito" in x for x in avisos(feira, *simular(feira, 5), 5)), "comprar 100 poções de uma vez não é ganho infinito"
+    # Custo x 1,45 com renda x 1,18, comprando um item, dois ou três que se revezam: quanto a espera muda por rodada?
+    medido = [espera_por_rodada(n) for n in (1, 2, 3)]
+    for n, m in zip((1, 2, 3), medido):
+        assert abs(m - 1.45 / 1.18 ** n) < 0.01, f"a simulação discorda da conta com {n} itens: {m:.3f}"
+    skill = Path(__file__).resolve().parent.parent / "SKILL.md"
+    if skill.exists():
+        texto = skill.read_text(encoding="utf-8")
+        dito = re.search(r"custo × 1,45 e renda × 1,18 já faz a espera crescer (\d+)% por compra", texto)
+        assert dito and int(dito[1]) == round((medido[0] - 1) * 100), f"o SKILL.md não diz que custo x 1,45 com renda x 1,18 faz a espera crescer {medido[0] - 1:.0%} por compra"
+        for n, m in zip((1, 2, 3), medido):
+            linha = f"| {n} | {forca([ITEM] * n):.2f} | {'+' if m > 1 else '−'}{abs(m - 1):.0%} |".replace(".", ",")
+            assert linha in texto, f"o SKILL.md não traz a espera medida: {linha}"
+        c, s, _ = simular(EXEMPLO, 120)
+        assert f"aos {c[-1]['min']:.0f} minutos e {s / 1000:.0f} mil" in texto, f"o SKILL.md não traz o resultado do exemplo: {c[-1]['min']:.0f} min, {s:.0f}"
     muro = {"ganho_por_min": 10, "itens": [{"nome": "x", "custo": 10, "cresce": 4, "ganho": 1.0}]}
     assert any("espera" in x for x in avisos(muro, *simular(muro, 180), 180))
     print("ok")
@@ -87,8 +158,10 @@ def main():
     c, s, r = simular(e, a.minutos)
     for x in c:
         print(f"{x['min']:7.1f} min  {x['item']:12} nível {x['nivel']:<3} custo {x['custo']:9.0f}  renda {x['renda']:8.0f}/min")
+    print(f"força da renda: {forca(e['itens']):.2f}  (abaixo de 1 a espera cresce; acima de 1 ela encolhe)")
     for x in avisos(e, c, s, r, a.minutos):
         print("!", x)
+    return 1 if infinito(e, c, r) else 0
 
 
 if __name__ == "__main__":

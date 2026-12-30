@@ -1,6 +1,25 @@
 // Cena HDR com sol, metal e chamas muito acima de 1,0. Sem curva, tudo que passa de 1 vira branco chapado.
 export const meta = { titulo: 'Tone mapping', legendaAntes: 'corte em 1,0', legendaDepois: 'ACES filmic' };
 
+/** Exposição que faz um cartão cinza de 18%, virado para o sol, aparecer com 46% na tela. */
+export function calibrarExposicao({ THREE, renderer, scene }, sol, curva) {
+  const cartao = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.18, 0.18, 0.18), roughness: 1 }));
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 5), frente = sol.position.clone().sub(sol.target.position).normalize();
+  cartao.position.set(0, 500, 0); cam.position.copy(cartao.position).add(frente); // longe da cena, com a mesma luz
+  cartao.lookAt(cam.position); cam.lookAt(cartao.position); scene.add(cartao);
+  const gl = renderer.getContext(), px = new Uint8Array(4), tela = renderer.getDrawingBufferSize(new THREE.Vector2());
+  renderer.toneMapping = curva;
+  let min = 0.01, max = 100;
+  for (let i = 0; i < 16; i++) { // busca binária: 16 fotos do cartão, uma vez por fase
+    renderer.toneMappingExposure = Math.sqrt(min * max); renderer.render(scene, cam);
+    gl.readPixels(tela.x >> 1, tela.y >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const claro = 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2] > 0.46 * 255;
+    if (claro) max = renderer.toneMappingExposure; else min = renderer.toneMappingExposure;
+  }
+  scene.remove(cartao);
+  return renderer.toneMappingExposure;
+}
+
 export function setup({ THREE, scene, camera, renderer, rng, util }) {
   renderer.toneMapping = THREE.NoToneMapping;
   scene.background = scene.environment = util.ceuHDR({ direcao: [0.25, 0.14, -1], sol: 60, topo: [0.35, 0.4, 0.8], horizonte: [2.6, 1.3, 0.55], corSol: [3, 1.8, 0.8], w: 512, h: 256 });
@@ -13,31 +32,45 @@ export function setup({ THREE, scene, camera, renderer, rng, util }) {
     m.rotation.x = Math.PI / 2; m.position.set(x, 0.5, 2.8 - i * 0.18 + i * 0.001); m.renderOrder = i; m.material.depthTest = i === 0; scene.add(m);
   }
   camera.position.set(1.2, 2, 7); camera.lookAt(0, 1, -2);
+  return { sol };
 }
 
-export function apply({ THREE, renderer }) {
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.8;
+export function apply(ctx, { sol }) {
+  const { THREE, renderer } = ctx;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; // ou AgXToneMapping, NeutralToneMapping
+  renderer.toneMappingExposure = calibrarExposicao(ctx, sol, renderer.toneMapping);
 }
 
-// Mede as três curvas mais usadas na mesma cena, para a tabela da skill.
-export function measure({ THREE, renderer, scene, camera, width, height }) {
-  const antes = [renderer.toneMapping, renderer.toneMappingExposure], c = document.createElement('canvas'); c.width = width; c.height = height;
-  const g = c.getContext('2d', { willReadFrequently: true }), r = {};
-  for (const [nome, tipo] of [['Corte', THREE.NoToneMapping], ['ACES', THREE.ACESFilmicToneMapping], ['AgX', THREE.AgXToneMapping], ['Neutral', THREE.NeutralToneMapping]]) {
-    renderer.toneMapping = tipo; renderer.toneMappingExposure = 0.8; renderer.render(scene, camera); g.drawImage(renderer.domElement, 0, 0);
-    const p = g.getImageData(0, 0, width, height).data; let e = 0, s = 0; const n = p.length / 4;
-    for (let i = 0; i < p.length; i += 4) { const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]); if (mx >= 254) e++; s += mx ? (mx - mn) / mx : 0; }
-    r[`canalEstourado${nome}`] = +(e / n * 100).toFixed(1); r[`saturacao${nome}`] = +(s / n).toFixed(3);
+// Mede as curvas na mesma cena, cada uma com a exposição que ela pede, para a tabela da skill.
+export async function measure(ctx, { sol }) {
+  const { THREE, renderer, scene, camera, width: w, height: h, addon } = ctx, r = {};
+  const antes = [renderer.toneMapping, renderer.toneMappingExposure], c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }), foto = () => { g.drawImage(renderer.domElement, 0, 0); return g.getImageData(0, 0, w, h).data; };
+  const estourado = (p) => { let e = 0; for (let i = 0; i < p.length; i += 4) if (Math.max(p[i], p[i + 1], p[i + 2]) >= 254) e++; return +(e / p.length * 400).toFixed(1); };
+  for (const [nome, tipo] of [['Corte', THREE.LinearToneMapping], ['ACES', THREE.ACESFilmicToneMapping], ['AgX', THREE.AgXToneMapping], ['Neutral', THREE.NeutralToneMapping]]) {
+    calibrarExposicao(ctx, sol, tipo); renderer.render(scene, camera);
+    r[`exposicao${nome}`] = +renderer.toneMappingExposure.toFixed(2); // a que valeu na foto
+    const p = foto(); let s = 0; for (let i = 0; i < p.length; i += 4) { const mx = Math.max(p[i], p[i + 1], p[i + 2]); s += mx ? (mx - Math.min(p[i], p[i + 1], p[i + 2])) / mx : 0; }
+    r[`canalEstourado${nome}`] = estourado(p); r[`saturacao${nome}`] = +(s / p.length * 4).toFixed(3);
   }
+  // A mesma curva com composer: o renderer não a aplica no alvo interno, e o OutputPass a aplica uma vez.
+  const [{ EffectComposer }, { RenderPass }, { OutputPass }] = await Promise.all(['EffectComposer', 'RenderPass', 'OutputPass'].map((n) => addon(`postprocessing/${n}.js`)));
+  calibrarExposicao(ctx, sol, THREE.ACESFilmicToneMapping); renderer.render(scene, camera); const direto = foto();
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new OutputPass()); // aplica renderer.toneMapping e converte para sRGB
+  const mudou = () => { composer.render(0); const p = foto(); let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - direto[i]) + Math.abs(p[i + 1] - direto[i + 1]) + Math.abs(p[i + 2] - direto[i + 2]) > 15) n++; return n / p.length * 4; };
+  r.composerMudou = mudou(); composer.addPass(new OutputPass()); r.doisOutputMudou = mudou();
   [renderer.toneMapping, renderer.toneMappingExposure] = antes; renderer.render(scene, camera);
   return r;
 }
 
 export function check({ antes, depois }) {
+  const linha = (n) => `${n} ${depois[`exposicao${n}`]}: ${depois[`canalEstourado${n}`]}% / ${depois[`saturacao${n}`]}`;
   return [
     { nome: 'a imagem final perdeu o branco chapado', ok: depois.fracEstourada < antes.fracEstourada * 0.6, detalhe: `${(antes.fracEstourada * 100).toFixed(1)}% → ${(depois.fracEstourada * 100).toFixed(1)}% dos pixels` },
-    { nome: 'sobra detalhe onde antes era branco', ok: depois.canalEstouradoACES < depois.canalEstouradoCorte * 0.5, detalhe: `canal no máximo: corte ${depois.canalEstouradoCorte}%, ACES ${depois.canalEstouradoACES}%, AgX ${depois.canalEstouradoAgX}%, Neutral ${depois.canalEstouradoNeutral}%` },
-    { nome: 'saturação por curva', ok: depois.saturacaoAgX < depois.saturacaoACES, detalhe: `ACES ${depois.saturacaoACES}, AgX ${depois.saturacaoAgX}, Neutral ${depois.saturacaoNeutral}` },
+    { nome: 'cada curva foi medida com a exposição dela', ok: new Set(['Corte', 'ACES', 'AgX', 'Neutral'].map((n) => depois[`exposicao${n}`])).size === 4, detalhe: `exposição: canal no máximo / saturação. ${['Corte', 'ACES', 'AgX', 'Neutral'].map(linha).join('; ')}` },
+    { nome: 'sobra detalhe onde antes era branco', ok: depois.canalEstouradoACES < depois.canalEstouradoCorte * 0.5, detalhe: `corte ${depois.canalEstouradoCorte}%, ACES ${depois.canalEstouradoACES}%` },
+    { nome: 'com composer e OutputPass, a curva entra uma vez só', ok: depois.composerMudou < 0.03 && depois.doisOutputMudou > 0.5, detalhe: `diferem do render direto: ${(depois.composerMudou * 100).toFixed(1)}% dos pixels; com um segundo OutputPass, ${(depois.doisOutputMudou * 100).toFixed(0)}%` },
   ];
 }

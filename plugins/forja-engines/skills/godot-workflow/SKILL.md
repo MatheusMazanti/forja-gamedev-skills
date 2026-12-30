@@ -40,7 +40,7 @@ O Godot pode sair com código 0 mesmo com erro em script. Falhe também se a sa�
 print(ClassDB.class_exists("Trail3D"), ClassDB.class_get_method_list("Node3D", true).map(func(m): return m.name))
 ```
 
-3. **Crie cenas por código** e salve com `PackedScene`. Todo nó precisa de `owner = raiz`, senão some ao salvar, sem aviso. O teste desta skill demonstra isso.
+3. **Crie cenas por código** e salve com `PackedScene`. Todo nó precisa de `owner = raiz`, senão some ao salvar, sem aviso.
 4. **Use tipos** em variáveis e funções. O erro aparece na compilação e não no meio do jogo.
 5. **Ligue sinais por código:** `botao.pressed.connect(_ao_apertar)`.
 6. **Separe regras de nós** (`game-architecture`), para testar sem cena.
@@ -60,20 +60,27 @@ print(ClassDB.class_exists("Trail3D"), ClassDB.class_get_method_list("Node3D", t
 
 ## O que cada renderizador não faz
 
-Mensagens do próprio Godot 4.8:
+Medido no Godot 4.8: `demo/teste_render.gd` liga um recurso por vez nos três métodos e conta os pixels que mudam. Onde não há suporte, a imagem fica idêntica.
 
 | Recurso | Só funciona em |
 |---|---|
-| SSR, SSIL, SDFGI, névoa volumétrica, subsurface, TAA | Forward+ |
+| SSR, SSIL, SDFGI, VoxelGI, névoa volumétrica, subsurface, TAA | Forward+ |
 | SSAO | Forward+ e Compatibility |
 | Trilhas e subemissores de partícula, FXAA/SMAA, desfoque de campo | Forward+ e Mobile |
-| VoxelGI | Forward+ e Mobile |
+
+Quase todos avisam no console quando são ignorados. O VoxelGI não: no Mobile o `bake()` roda até o fim, sem erro, e a luz não aparece. A [documentação da classe](https://github.com/godotengine/godot/blob/4.8-stable/doc/classes/VoxelGI.xml) confirma que ele é só do Forward+ (lida em 29/12/2026).
 
 A exportação para web usa o Compatibility. Escolha o renderizador antes de escolher os efeitos.
 
 ## Novidades do 4.8 que mudam o trabalho
 
-Lançado em 10/12/2026. `Trail3D` faz rastros sem addon. C# agora exige .NET 10. Há streaming de textura no Forward+ e no Mobile. Renomear símbolos em GDScript é experimental; confira o resultado.
+Lançado em 10/12/2026. `Trail3D` faz rastros sem addon. C# agora exige .NET 10. Há streaming de textura no Forward+ e no Mobile, desligado de fábrica (`rendering/textures/streaming/enabled`). Renomear símbolos em GDScript é experimental, e o próprio editor avisa que pode perder dados: faça commit antes.
+
+## O que foi executado aqui
+
+- **Sem janela, em `demo/teste.gd`:** cena montada por código, sinais, `queue_free`, os comandos `--import`, `--check-only` e `--fixed-fps`, a saída 0 com script quebrado e a tabela de Godot 3 para 4. Da linha do `TileMap`, só que a classe nova existe.
+- **Com janela, em `demo/teste_render.gd`:** a tabela de renderizadores.
+- **Não executado:** a exportação, que pede os modelos da mesma versão, e C#. As novidades do 4.8 vêm do [changelog oficial](https://github.com/godotengine/godot/blob/4.8-stable/CHANGELOG.md), lido em 29/12/2026, e dos avisos do editor.
 
 ## Verifique
 
@@ -86,7 +93,14 @@ Lançado em 10/12/2026. `Trail3D` faz rastros sem addon. C# agora exige .NET 10.
 - **Versionar `.godot/`.** Não versione. Versione os arquivos `.import` e `.uid`.
 - **`get_node` em `_init`:** os filhos ainda não existem. Use `@onready`.
 - **Física padrão:** em projeto criado à mão, `DEFAULT` não é Jolt. Veja `jolt-physics`.
-- **`queue_free()` e usar no mesmo quadro:** cheque `is_instance_valid(no)`.
+- **`queue_free()` e usar no mesmo quadro:** o nó só some no fim do quadro. Até lá, `is_instance_valid(no)` devolve `true`, e o inimigo morto ainda leva tiro. Cheque as duas coisas:
+
+```gdscript
+func vivo(no) -> bool:
+	return is_instance_valid(no) and not no.is_queued_for_deletion()
+```
+
+  Teste o nó que recebeu o `queue_free()`: a marca não desce para os filhos, e a área de dano do inimigo removido ainda conta como viva. Se a colisão entrega a área, teste o inimigo, com `vivo(area.get_parent())`.
 
 ## Skills vizinhas
 

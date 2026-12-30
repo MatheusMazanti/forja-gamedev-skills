@@ -9,7 +9,9 @@ metadata:
 
 # Recast Navigation
 
-O Recast transforma o cenário em uma malha de área caminhável; o Detour, da mesma biblioteca, acha caminhos nela e desvia agentes entre si. A licença é livre (zlib). O repositório oficial diz que ele está por trás da navegação de Unity, Unreal e Godot, então nessas engines você já o tem: o trabalho é configurar, não instalar.
+O Recast transforma o cenário em uma malha de área caminhável, o navmesh. A licença é livre (zlib). O repositório oficial diz que ele está por trás da navegação de Unity, Unreal e Godot, então nessas engines você já o tem: o trabalho é configurar, não instalar.
+
+O que vem depois do navmesh muda por engine. A biblioteca traz também o Detour, que acha caminhos e desvia agentes, mas o Godot embute só o Recast: lá a busca de caminho é código da própria engine e o desvio usa a biblioteca RVO2. Tutorial e ajuste de Detour não se aplicam ao Godot.
 
 ## Quando usar
 
@@ -20,7 +22,7 @@ O Recast transforma o cenário em uma malha de área caminhável; o Detour, da m
 
 ## Peça assim
 
-> Configure navegação para **[inimigos]** com raio de **[0,5 m]**, altura **[1,75 m]**, degrau de **[25 cm]** e rampa de até **[45°]**. Asse o navmesh a partir das formas de colisão. Os agentes recalculam o caminho no máximo **[4]** vezes por segundo, em quadros alternados, e desviam entre si. Teste sem janela: um agente contorna uma parede de 12 m e chega ao alvo. Trate alvo inalcançável.
+> Configure navegação para **[inimigos]** com raio de **[0,5 m]**, altura **[1,75 m]**, degrau de **[25 cm]** e rampa de até **[45°]**. Asse o navmesh a partir das formas de colisão. Os agentes recalculam o caminho no máximo **[4]** vezes por segundo, em quadros alternados, e desviam entre si. O corpo tem gravidade e anda com os pés no piso. Teste sem janela: ele contorna uma parede de 12 m, sobe uma rampa e chega ao alvo. Trate alvo inalcançável.
 
 ## Como fazer
 
@@ -36,28 +38,64 @@ O Recast transforma o cenário em uma malha de área caminhável; o Detour, da m
 
 ### Godot 4.8 (testado em `demo/teste.gd`)
 
-```gdscript
-var nav := NavigationMesh.new()
-nav.agent_radius = 0.5
-nav.agent_height = 1.75      # múltiplo de cell_height; outro valor é arredondado, com aviso
-nav.agent_max_climb = 0.25
-nav.agent_max_slope = 45.0
-nav.cell_size = 0.25
-nav.cell_height = 0.25       # precisa bater com navigation/3d/default_cell_height
-NavigationServer3D.bake_from_source_geometry_data(nav, geometria)
-regiao.navigation_mesh = nav # NavigationRegion3D
+O navmesh, assado a partir das formas de colisão dentro do nó `cenario`, que já precisa estar na árvore. A região entra como filha dele porque o navmesh sai no espaço local do cenário: pendurada em outro nó, ela só fica no lugar certo se o cenário estiver na origem, e nada avisa. Para refazer, apague a região antiga antes de chamar de novo.
 
-# Agente: NavigationAgent3D como filho do corpo
-await get_tree().physics_frame          # o mapa só fica pronto depois do primeiro passo
-agente.target_position = alvo
-func _physics_process(_d):
-	if agente.is_navigation_finished(): return
-	var direcao := global_position.direction_to(agente.get_next_path_position())
-	velocity = direcao * velocidade
+```gdscript
+func assar(cenario: Node3D) -> NavigationRegion3D:
+	var nav := NavigationMesh.new()
+	nav.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nav.agent_radius = 0.5
+	nav.agent_height = 1.75      # múltiplo de cell_height; outro valor é arredondado, com aviso
+	nav.agent_max_climb = 0.25
+	nav.agent_max_slope = 45.0
+	nav.cell_size = 0.25
+	nav.cell_height = 0.25       # precisa bater com navigation/3d/default_cell_height
+	var geometria := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nav, geometria, cenario)
+	NavigationServer3D.bake_from_source_geometry_data(nav, geometria)
+	var regiao := NavigationRegion3D.new()
+	regiao.navigation_mesh = nav
+	cenario.add_child(regiao)    # o navmesh sai no espaço do cenário: em outro pai, fica fora do lugar
+	return regiao
+```
+
+O agente, filho do corpo:
+
+```gdscript
+func criar_agente() -> NavigationAgent3D:
+	var agente := NavigationAgent3D.new()
+	agente.name = "Agente"
+	agente.path_height_offset = 0.4      # desconta a folga entre o navmesh e o piso
+	agente.path_desired_distance = 0.4   # medida em 3D: precisa ser maior que a folga que sobrar
+	agente.target_desired_distance = 0.6
+	return agente
+```
+
+O corpo ([demo/inimigo.gd](demo/inimigo.gd)). O caminho decide só para onde ir no plano; a altura é da gravidade e do piso:
+
+```gdscript
+extends CharacterBody3D
+# Origem do corpo nos pés. Precisa de um CollisionShape3D e de um NavigationAgent3D chamado "Agente".
+
+@export var velocidade := 4.0
+@onready var agente: NavigationAgent3D = $Agente
+
+func _physics_process(delta: float) -> void:
+	var rumo := Vector3.ZERO
+	if not agente.is_navigation_finished():
+		rumo = agente.get_next_path_position() - global_position
+		rumo.y = 0.0                  # o navmesh fica acima do piso: seguir a altura dele faz o corpo flutuar
+		rumo = rumo.normalized() * velocidade
+	velocity.x = rumo.x
+	velocity.z = rumo.z
+	if not is_on_floor():
+		velocity += get_gravity() * delta # a altura é da gravidade e do piso
 	move_and_slide()
 ```
 
-Para o desvio, ligue `avoidance_enabled`, atribua `agente.velocity = velocidade_desejada` e mova o corpo no sinal `velocity_computed`, com a velocidade que ele devolver.
+Antes do primeiro `target_position`, espere dois `await get_tree().physics_frame`. O mapa ainda leva alguns passos para ficar pronto: no teste, o primeiro caminho saiu de 4 a 6 passos de física depois de assar. O agente refaz o pedido sozinho quando o mapa muda.
+
+Para o desvio (não entrou no teste), ligue `avoidance_enabled`, atribua a velocidade desejada a `agente.velocity` e mova o corpo no sinal `velocity_computed`, com a velocidade que ele devolver. Troque só X e Z, e mantenha o Y da gravidade.
 
 ### Web (pacote conferido no npm, não executado)
 
@@ -70,15 +108,19 @@ Para o desvio, ligue `avoidance_enabled`, atribua `agente.velocity = velocidade_
 
 ## Verifique
 
-- `node bancada/godot.mjs recast-navigation`: o agente desvia mais de 6,1 m de lado e chega.
+- `node bancada/godot.mjs recast-navigation`: em um cenário fora da origem, um `CharacterBody3D` cai no chão, contorna a parede, sobe uma rampa de 18° e para no alvo. Depois da queda, nenhum quadro no ar.
+- `is_on_floor()` é verdadeiro enquanto o inimigo anda. Se for sempre falso, ele está flutuando.
 - Veja o navmesh em jogo (*Debug → Visible Navigation*). Ilhas soltas indicam degrau ou raio errado.
 - Solte 50 agentes para o mesmo alvo e meça o quadro. Eles param em volta, não no mesmo ponto.
 - Ponha o alvo em cima de um telhado sem acesso. Nada trava.
 
 ## Armadilhas
 
-- **Primeiro caminho vazio:** pedido antes do primeiro passo de física.
-- **Agente corta a quina e raspa na parede:** `path_desired_distance` alto. No teste, com 0,5, ele passou 20 cm mais perto do que o caminho calculado.
+- **Primeiro caminho vazio:** o mapa ainda não ficou pronto. Não trate como alvo inalcançável nos primeiros passos.
+- **Inimigo flutua, anda no ar ou não cai da plataforma:** o código copiou o Y do próximo ponto para a velocidade, ou trocou `velocity` inteiro. No teste, isso deixa o corpo até 24 cm acima do piso, e até 64 cm sem `path_height_offset`.
+- **Agente vibra no meio do caminho e não avança:** o navmesh fica acima do piso, e a distância até o ponto é medida em 3D. Se a folga passa de `path_desired_distance`, o ponto nunca conta como alcançado. Use `path_height_offset`. Na cena do teste, com `cell_height` de 0,25, a folga vai de 41 a 66 cm (medida em todos os triângulos do navmesh); em um piso plano sozinho, 30 cm. Mudou a célula, meça de novo.
+- **Agente corta a quina e prende na parede:** `path_desired_distance` alto. No teste, com 0,4 ele passa a 6,6 m do centro, para uma parede que vai até 6 m; com 2,0 ele trava nela.
+- **Corpo parado na borda de um degrau:** `agent_max_climb` deixa o navmesh passar por cima, mas `CharacterBody3D` não sobe degrau sozinho. Use só a altura que o seu controlador vence (`character-controller`).
 - **Agente vibra no destino:** `target_desired_distance` menor que o passo por quadro.
 - **Navmesh sobe na mesa:** `agent_max_climb` maior que a altura dela.
 - **Ler malha visual durante o jogo** para assar trava o render, e o próprio Godot avisa.
@@ -87,4 +129,4 @@ Para o desvio, ligue `avoidance_enabled`, atribua `agente.velocity = velocidade_
 
 `enemy-ai` decide o alvo. `performance-triage` quando há centenas de agentes. `level-design` mantém passagens com 2 vezes o raio ou mais.
 
-Fontes: [recastnavigation](https://github.com/recastnavigation/recastnavigation) e execução no Godot 4.8.
+Fontes: [recastnavigation](https://github.com/recastnavigation/recastnavigation), [bibliotecas embutidas no Godot 4.8](https://github.com/godotengine/godot/blob/4.8-stable/thirdparty/README.md) (lidas em 29/12/2026) e execução no Godot 4.8.

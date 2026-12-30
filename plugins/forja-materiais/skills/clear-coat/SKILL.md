@@ -4,7 +4,7 @@ description: Adiciona a camada de verniz transparente sobre a tinta, com reflexo
 metadata:
   forja-origem: reel
   forja-fontes: turbo
-  forja-verificacao: demo, godot
+  forja-verificacao: demo, godot, fonte
 ---
 
 # Clear coat
@@ -20,7 +20,7 @@ Pintura automotiva tem duas camadas: tinta com flocos embaixo e verniz liso em c
 
 ## Peça assim
 
-> Aplique clear coat na pintura de **[veículo]**, em **[arquivo ou nó]**. Base: cor **[azul]**, metalness **[0,55]**, roughness **[0,5]**, com flocos finos por normal map. Verniz: clearcoat 1,0 e clearcoat roughness **[0,04]**, sem os flocos. Use um ambiente com fontes de luz nítidas para refletir. Vidro, borracha e plástico ficam de fora.
+> Aplique clear coat na pintura de **[veículo]**, em **[arquivo ou nó]**. Base: cor **[azul]**, metalness **[0,55]**, roughness **[0,5]**, com flocos finos por normal map. Verniz: clearcoat 1,0 e clearcoat roughness **[0,05]**, sem os flocos. Use um ambiente com fontes de luz nítidas para refletir. Vidro, borracha e plástico ficam de fora.
 
 ## Como fazer
 
@@ -29,7 +29,7 @@ Pintura automotiva tem duas camadas: tinta com flocos embaixo e verniz liso em c
 3. **Ajuste a base sem verniz.** Tinta metálica fica entre 0,4 e 0,6 de roughness. Se a base já for lisa, o verniz não acrescenta nada.
 4. **Coloque os flocos na normal da base, não na do verniz.** O verniz real é liso por cima dos flocos.
 5. **Ligue o verniz** e compare com a mesma câmera.
-6. **Suje.** Poeira nas partes baixas sobe a `clearcoatRoughness`; carro inteiro em 0,0 parece render de catálogo.
+6. **Suje.** Poeira nas partes baixas sobe a `clearcoatRoughness`; carro inteiro sem poeira parece render de catálogo.
 
 ## Código
 
@@ -38,12 +38,14 @@ Pintura automotiva tem duas camadas: tinta com flocos embaixo e verniz liso em c
 ```js
 const tinta = new THREE.MeshPhysicalMaterial({ // MeshStandardMaterial não tem clearcoat
   color: 0x0b3fc4, metalness: 0.55, roughness: 0.5,
-  normalMap: flocos,            // só na base
+  normalMap: flocos, // só na base; o verniz teria o clearcoatNormalMap dele
 });
+```
+
+```js
 tinta.clearcoat = 1;
-tinta.clearcoatRoughness = 0.04;
-// tinta.clearcoatNormalMap = cascaDeLaranja; // opcional: ondulação leve do verniz
-tinta.needsUpdate = true;       // passar de 0 para mais que 0 recompila o shader
+tinta.clearcoatRoughness = 0.05;
+tinta.needsUpdate = true; // passar de 0 para mais que 0 recompila o shader
 ```
 
 ### Godot 4 (testado em `demo/teste.gd`)
@@ -53,26 +55,32 @@ material.metallic = 0.55
 material.roughness = 0.5
 material.clearcoat_enabled = true
 material.clearcoat = 1.0
-material.clearcoat_roughness = 0.04
+material.clearcoat_roughness = 0.015 # escala própria: equivale a 0,05
 ```
+
+O Godot espreme de 0 a 1 em uma faixa só de brilho nítido. Para usar um valor `r` da tabela abaixo, calcule `(r² − 0,001) ÷ 0,099`: 0,05 vira 0,015; 0,1 vira 0,09; 0,2 vira 0,39 (conta tirada do [shader da 4.8](https://github.com/godotengine/godot/blob/4.8-stable/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl#L212), lido em 29/12/2026).
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
-- **Unity URP:** shader *Complex Lit*, opção *Clear Coat*. O *Lit* comum não tem a camada.
-- **Unreal:** *Shading Model = Clear Coat*, que libera as entradas *Clear Coat* e *Clear Coat Roughness*.
+- **Unity URP:** shader *Complex Lit*, opção *Clear Coat*. O *Lit* comum não tem a camada. O [Complex Lit](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/shader-complex-lit.html) só traz máscara e *Smoothness* para o verniz: a normal da base vale para as duas camadas, e os flocos aparecem também no verniz. Deixe os flocos fracos, ou ponha o brilho deles na cor e na *Smoothness* da base.
+- **Unreal:** *Shading Model = Clear Coat*, que libera as entradas *Clear Coat* e *Clear Coat Roughness*. Por padrão, a normal também vale para as duas camadas. Para separar, ligue [*Clear Coat Enable Second Normal*](https://dev.epicgames.com/documentation/en-us/unreal-engine/rendering-settings-in-the-unreal-engine-project-settings) nas configurações do projeto, ligue os flocos no nó *ClearCoatBottomNormal* e deixe a entrada *Normal* para o verniz.
+
+Páginas abertas em 29/12/2026. O nome do nó *ClearCoatBottomNormal* é de memória: confira na busca do editor de materiais.
 
 ## Valores de partida
 
 | Acabamento | Metalness | Roughness | Clearcoat | Roughness do verniz |
 |---|---|---|---|---|
-| Tinta metálica | 0,5 a 0,7 | 0,4 a 0,55 | 1,0 | 0,03 a 0,06 |
-| Tinta sólida | 0 | 0,5 a 0,7 | 1,0 | 0,03 a 0,06 |
-| Fibra de carbono | 0 | 0,5 | 1,0 | 0,02 |
+| Tinta metálica | 0,5 a 0,7 | 0,4 a 0,55 | 1,0 | 0,05 a 0,1 |
+| Tinta sólida | 0 | 0,5 a 0,7 | 1,0 | 0,05 a 0,1 |
+| Fibra de carbono | 0 | 0,5 | 1,0 | 0,05 |
 | Madeira envernizada | 0 | 0,6 | 0,6 a 1,0 | 0,1 a 0,2 |
+
+São pontos de partida. O three.js trata qualquer `clearcoatRoughness` abaixo de 0,045 como 0,045: na demo, 0 e 0,045 dão imagens idênticas, e ir de 0,05 a 0,1 e de 0,1 a 0,2 muda 6% e 48% da lataria.
 
 ## Verifique
 
-- Na mesma imagem, precisa haver dois brilhos: um largo e colorido, da tinta, e um estreito e branco, do verniz.
+- Na mesma imagem, precisa haver dois brilhos: um largo e colorido, da tinta, e um estreito e branco, do verniz. Clarear o ambiente não cria o segundo: na demo, o ponto mais branco da lataria vai de 120 (de 255) a 149 com o ambiente 60% mais forte, e a 255 com o verniz.
 - Gire o carro devagar. O reflexo deve correr contínuo pelo painel. Se quebrar em facetas, o problema é a malha ou as normais.
 - Compare as chamadas de desenho: não mudam. O custo está no shader.
 

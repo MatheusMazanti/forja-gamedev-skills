@@ -6,6 +6,7 @@ Uso:
   python3 combate.py --teste
 
 CSV com cabeçalho: nome,dano,preparo,ativo,recuperacao,atordoa   (tempos em quadros de 60 FPS)
+Coluna opcional: alcance, na unidade do jogo. Sem ela, todos os golpes alcançam o mesmo.
 """
 import argparse
 import csv
@@ -14,11 +15,32 @@ import math
 import sys
 
 REACAO = 15  # 250 ms: tempo de reação visual comum, em quadros
+FOLGA = 3  # quadros de tolerância no preparo: ser 1 quadro mais rápido não justifica um golpe fraco. Ponto de partida
+FOLGA_DANO = 1.15  # tirar até 15% a mais em uma brecha também não justifica o golpe. Ponto de partida
+JANELA = 180  # quadros: compara o dano em qualquer brecha de até 3 s
+DPS_DISPARADO = 1.5  # com DPS 1,5 vez maior, a vantagem em quadros do outro golpe deixa de ser motivo. Ponto de partida
 
 
 def dano_final(dano, armadura):
     """Redução que nunca chega a 100% e em que cada ponto de armadura vale o mesmo em vida efetiva."""
     return dano * 100 / (100 + armadura)
+
+
+def dano_ate(g, quadros):
+    """Dano de quem repete o golpe desde o quadro zero e para no quadro pedido."""
+    if quadros < g["preparo"]:
+        return 0
+    return g["dano"] * (1 + (quadros - g["preparo"]) // (g["preparo"] + g["ativo"] + g["recuperacao"]))
+
+
+def substitui(a, b):
+    """a cobre todos os motivos para usar b, com as folgas acima: alcance, dano em qualquer brecha e vantagem em quadros."""
+    ga, gb = a["golpe"], b["golpe"]
+    if ga.get("alcance", 0) < gb.get("alcance", 0) or a["dps"] < b["dps"]:
+        return False
+    if any(FOLGA_DANO * dano_ate(ga, q + FOLGA) < dano_ate(gb, q) for q in range(JANELA)):
+        return False
+    return a["vantagem"] >= b["vantagem"] - FOLGA or a["dps"] >= DPS_DISPARADO * b["dps"]
 
 
 def analisar(golpes, vida, armadura):
@@ -35,12 +57,15 @@ def analisar(golpes, vida, armadura):
             avisos.append("mata em até 2 golpes sem dar tempo de reagir")
         if vantagem > g["preparo"]:
             avisos.append("prende o alvo para sempre: atordoa mais do que dura")
-        saida.append(dict(nome=g["nome"], dano=d, acertos=acertos, tempo=tempo, dps=d * 60 / total, vantagem=vantagem, avisos=avisos))
-    melhor = max(s["dps"] for s in saida)
-    if len(saida) > 2:
-        for s, g in zip(saida, golpes):
-            if s["dps"] == melhor and g["preparo"] == min(x["preparo"] for x in golpes):
-                s["avisos"].append("é o mais rápido e o mais forte: os outros perdem o sentido")
+        saida.append(dict(nome=g["nome"], dano=d, acertos=acertos, tempo=tempo, dps=d * 60 / total, vantagem=vantagem, avisos=avisos, golpe=g))
+    for s in saida:
+        # Se os dois se substituem, são quase iguais, e nenhum domina o outro.
+        vencidos = [o["nome"] for o in saida if o is not s and substitui(s, o) and not substitui(o, s)]
+        for o in saida:
+            if o["nome"] in vencidos:
+                o["avisos"].append(f"nunca vale a pena: {s['nome']} cobre qualquer brecha em que ele serviria")
+        if len(saida) > 2 and len(vencidos) == len(saida) - 1:
+            s["avisos"].append("é dominante: os outros golpes perdem o sentido")
     return saida
 
 
@@ -57,7 +82,24 @@ def testar():
     assert dano_final(100, 100) == 50 and dano_final(50, 0) == 50
     assert "sem dar tempo" in analisar(ler(base + "x,60,5,3,10,5\n"), 100, 0)[0]["avisos"][0]
     assert "para sempre" in analisar(ler(base + "x,5,4,2,6,20\n"), 100, 0)[0]["avisos"][0]
-    assert any("perdem o sentido" in a for x in analisar(ler(base + "a,20,4,2,8,5\nb,10,9,2,20,5\nc,15,12,2,20,5\n"), 100, 0) for a in x["avisos"])
+    # Domínio, golpe a golpe: avisos(tabela)[nome] junta os avisos de cada um.
+    avisos = lambda linhas, cab=base: {x["nome"]: " / ".join(x["avisos"]) for x in analisar(ler(cab + linhas), 100, 0)}
+    assert "dominante" in avisos("a,20,4,2,8,5\nb,10,9,2,20,5\nc,15,12,2,20,5\n")["a"]
+    # corte tem 86 de DPS contra 36, 12 e 6; toque é inútil e só 1 quadro mais rápido.
+    corte = "corte,30,6,3,12,5\npesado,30,20,4,26,30\nmedio,8,12,3,25,10\ntoque,1,5,2,3,5\n"
+    assert "dominante" in avisos(corte)["corte"], "golpe dominante passou sem aviso porque outro golpe era 1 quadro mais rápido"
+    assert all("nunca vale a pena: corte" in avisos(corte)[n] for n in ("pesado", "medio", "toque")), avisos(corte)
+    # Com 1 ponto a mais, o pesado só ganha nas brechas de 20 a 23 quadros. Com 36, tira 20% a mais ali, e isso já é motivo.
+    quase = "corte,30,6,3,12,5\npesado,31,20,4,26,30\nmedio,8,12,3,25,10\n"
+    assert "dominante" in avisos(quase)["corte"] and "nunca" in avisos(quase)["pesado"], "golpe dominante calado porque outro tira 1 ponto a mais em uma brecha curta"
+    assert not avisos(quase.replace("31", "36"))["pesado"], "o pesado tira 20% a mais em uma brecha curta"
+    # Quem tem um motivo não leva aviso: alcance, dano em uma brecha curta ou vantagem para continuar o combo.
+    com_alcance = "nome,dano,preparo,ativo,recuperacao,atordoa,alcance\n"
+    assert "nunca" in avisos("leve,10,6,3,12,14,1\ninvestida,10,14,4,22,14,1\n", com_alcance)["investida"]
+    assert not any(avisos("leve,10,6,3,12,14,1\ninvestida,10,14,4,22,14,4\n", com_alcance).values()), "a investida alcança mais longe"
+    assert not any(avisos("leve,10,6,3,12,14\npesado,40,20,4,56,30\n").values()), "o pesado tira mais em uma brecha curta"
+    assert not any(avisos("forte,14,6,3,18,10\nabre,12,6,3,15,20\n").values()), "o golpe que abre o combo tem motivo"
+    assert not any(avisos("um,10,6,3,12,14\ndois,10,7,3,11,14\n").values()), "golpes quase iguais não dominam um ao outro"
     print("ok")
 
 

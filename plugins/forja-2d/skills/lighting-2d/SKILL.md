@@ -3,7 +3,7 @@ name: lighting-2d
 description: Dá clima e profundidade a jogo 2D com luz pontual, sombra projetada, normal map em sprite, parallax e cor por hora do dia. Use quando o jogo 2D parece chapado, a caverna é clara demais, falta clima, ou quando pedirem "luz 2D", "tocha", "parallax", "noite", "atmosfera" ou "sombra em 2D".
 metadata:
   forja-origem: complementar
-  forja-verificacao: godot
+  forja-verificacao: demo, godot
 ---
 
 # Lighting 2D
@@ -34,36 +34,124 @@ As ideias dos vídeos 3D valem em 2D: luz com direção, planos separados pelo a
 
 ## Código
 
-### Godot 4.8 (testado em `demo/teste.gd`)
+### Godot 4.8 (testado em `demo/teste_render.gd`)
+
+O teste abre uma janela, fotografa a cena e mede os pixels no Forward+ e no Compatibility: a luz fica centrada na tocha, acaba no alcance pedido, a parede faz sombra, o relevo acende o lado virado para a tocha, e duas tochas tremulam cada uma no seu ritmo. O nó fica em `demo/caverna.gd`.
 
 ```gdscript
-var noite := CanvasModulate.new()                # um por cena
-noite.color = Color(0.22, 0.26, 0.42)
+extends Node2D
+# Clima de caverna: cena escura e fria, tocha quente que tremula, parede que faz sombra e relevo no sprite.
 
-var tocha := PointLight2D.new()
-tocha.texture = degrade_radial                   # GradientTexture2D, FILL_RADIAL; sem textura não há luz
-tocha.color = Color(1.0, 0.75, 0.45)
-tocha.energy = 1.4
-tocha.height = 24.0                              # altura para o normal map
-tocha.shadow_enabled = true
-tocha.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+func escurecer(cor := Color(0.22, 0.26, 0.42)) -> void: # azul frio, nunca preto; um por cena
+	var noite := CanvasModulate.new()
+	noite.color = cor
+	add_child(noite)
 
-var parede := LightOccluder2D.new()              # ou camada de oclusão no TileSet
-parede.occluder = poligono
+## Alcance em pixels: é onde a luz chega a zero.
+func criar_tocha(alcance: float) -> PointLight2D:
+	var brilho := GradientTexture2D.new()
+	brilho.width = 256
+	brilho.height = 256
+	brilho.fill = GradientTexture2D.FILL_RADIAL
+	brilho.fill_from = Vector2(0.5, 0.5) # o padrão é (0, 0): a luz sairia do canto da textura
+	brilho.fill_to = Vector2(1.0, 0.5) # o raio vai do centro até a borda
+	brilho.gradient = Gradient.new()
+	brilho.gradient.set_color(0, Color.WHITE)
+	brilho.gradient.set_color(1, Color.TRANSPARENT)
+	var tocha := PointLight2D.new()
+	tocha.texture = brilho
+	tocha.texture_scale = alcance / 128.0 # metade da textura é o raio
+	tocha.color = Color(1.0, 0.75, 0.45)
+	tocha.energy = 1.4
+	tocha.height = 24.0 # com 0, o padrão, sprite com normal map fica no escuro
+	tocha.shadow_enabled = true
+	tocha.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+	tocha.add_to_group(&"tocha")
+	add_child(tocha)
+	return tocha
 
-var arte := CanvasTexture.new()                  # cor e normal no mesmo sprite
-arte.diffuse_texture = cor
-arte.normal_texture = normal
+## Faz sombra, inclusive sobre o próprio desenho. Em mapa de blocos, use a camada de oclusão do TileSet.
+func criar_parede(area: Rect2) -> void:
+	var parede := LightOccluder2D.new()
+	parede.occluder = OccluderPolygon2D.new()
+	parede.occluder.polygon = PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)])
+	add_child(parede)
 
-func _process(_d):                               # tremor contínuo, sem sorteio por quadro
-	tocha.energy = 1.4 + 0.1 * sin(Time.get_ticks_msec() * 0.007) + 0.05 * sin(Time.get_ticks_msec() * 0.019)
+## Junta cor e relevo em uma textura só, para usar em qualquer Sprite2D.
+func com_relevo(cor: Texture2D, normal: Texture2D) -> CanvasTexture:
+	var arte := CanvasTexture.new()
+	arte.diffuse_texture = cor
+	arte.normal_texture = normal
+	return arte
+
+func _process(_delta: float) -> void: # tremor contínuo: soma de senos, sem sorteio por quadro
+	for tocha: PointLight2D in get_tree().get_nodes_in_group(&"tocha"):
+		var t := Time.get_ticks_msec() * 0.001 + tocha.get_index() * 0.37 # cada uma fora de compasso com a vizinha
+		tocha.energy = 1.4 + 0.1 * sin(t * 7.0) + 0.05 * sin(t * 19.0)
 ```
 
-Parallax no 4.x: nó `Parallax2D`, com `scroll_scale` e `repeat_size`.
+O alcance da luz é metade do lado da textura vezes `texture_scale`: `criar_tocha(160)` faz essa conta. Parallax no 4.x: nó `Parallax2D`, com `scroll_scale` e `repeat_size`.
+
+### Canvas 2D, em qualquer jogo web (testado em `demo/demo.js`)
+
+O código desenha as luzes em um canvas menor e o multiplica sobre o jogo. Em `paredes` entram os pilares, o piso e as plataformas, alguns pixels menores que o desenho. O arquivo é `demo/luz2d.js`, e o resultado está em `demo/antes-depois.jpg`.
+
+```js
+/**
+ * Escurece a cena e acende as luzes. Chame depois de desenhar o jogo e antes do HUD, que precisa ficar de fora.
+ * luzes: [{ x, y, alcance, cor }], paredes: [{ x, y, w, h }], tudo em pixels da tela. Luz dentro de uma parede não ilumina nada.
+ */
+export function criarLuz2D(tela, { noite = '#38426b', escala = 0.5 } = {}) {
+  const novo = () => {
+    const c = document.createElement('canvas'); // metade da resolução: luz é suave, e isto roda todo quadro
+    c.width = tela.width * escala; c.height = tela.height * escala;
+    return c.getContext('2d');
+  };
+  const soma = novo(), uma = novo();
+  for (const g of [soma, uma]) g.scale(escala, escala);
+
+  /** Pinta de preto a parede e o que ela esconde da luz: cada aresta é esticada para longe. */
+  function sombrear(g, luz, p) {
+    const cantos = [[p.x, p.y], [p.x + p.w, p.y], [p.x + p.w, p.y + p.h], [p.x, p.y + p.h]];
+    const longe = ([x, y]) => {
+      const d = Math.hypot(x - luz.x, y - luz.y) || 1, k = luz.alcance * 2 / d;
+      return [x + (x - luz.x) * k, y + (y - luz.y) * k];
+    };
+    const entre = (v, a, b) => Math.max(Math.min(a, b), Math.min(v, Math.max(a, b)));
+    g.fillRect(p.x, p.y, p.w, p.h);
+    cantos.forEach((a, i) => {
+      const b = cantos[(i + 1) % 4];
+      const pe = [entre(luz.x, a[0], b[0]), entre(luz.y, a[1], b[1])]; // o ponto da aresta mais perto da luz: sem ele, um piso largo cortaria a sombra dentro do alcance
+      g.beginPath();
+      for (const q of [a, b, longe(b), longe(pe), longe(a)]) g.lineTo(...q);
+      g.fill();
+    });
+  }
+
+  return function iluminar(ctx, luzes, paredes) {
+    soma.globalCompositeOperation = 'source-over';
+    soma.fillStyle = noite; soma.fillRect(0, 0, tela.width, tela.height);
+    soma.globalCompositeOperation = 'lighter'; // as luzes se somam
+    for (const luz of luzes) {
+      const brilho = uma.createRadialGradient(luz.x, luz.y, 0, luz.x, luz.y, luz.alcance);
+      brilho.addColorStop(0, luz.cor); brilho.addColorStop(1, '#000');
+      uma.fillStyle = brilho; uma.fillRect(0, 0, tela.width, tela.height);
+      uma.fillStyle = '#000';
+      for (const p of paredes) sombrear(uma, luz, p);
+      soma.drawImage(uma.canvas, 0, 0, tela.width, tela.height);
+    }
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(soma.canvas, 0, 0, tela.width, tela.height);
+    ctx.globalCompositeOperation = 'source-over';
+  };
+}
+```
 
 ### Outras engines
 
-- **Web:** desenhe as luzes em um canvas menor e misture com `globalCompositeOperation = 'multiply'`. No Phaser, `Light2D` ou máscara.
+Não executado aqui; confirme na sua versão.
+
+- **Phaser 4:** `this.lights.enable()` na cena, `this.lights.addLight(x, y, raio)` e `sprite.setLighting(true)` em cada objeto. Só funciona em WebGL (conferido no código do pacote 4.3.0). No Phaser 3, o objeto usa `setPipeline('Light2D')`, que o 4 removeu.
 - **Unity:** URP com *2D Renderer* e *Light 2D*; mapas de normal em *Secondary Textures*.
 
 ## Verifique
@@ -76,6 +164,9 @@ Parallax no 4.x: nó `Parallax2D`, com `scroll_scale` e `repeat_size`.
 ## Armadilhas
 
 - **Luz sem textura** no `PointLight2D` não aparece, e não há aviso.
+- **Luz fora do centro:** `GradientTexture2D` radial nasce com `fill_from` em (0, 0), o canto da textura. Ponha o centro em (0,5, 0,5) e `fill_to` na borda.
+- **Sprite com normal map no escuro:** a `height` da luz é 0 por padrão. Medido ao lado da tocha: com 0, o sprite fica igual à cena sem luz.
+- **Parede toda preta:** o oclusor também faz sombra sobre o próprio desenho. Faça-o alguns pixels menor, para a face virada para a luz acender.
 - **Interface escurecida** pelo `CanvasModulate`. Ponha o HUD em um `CanvasLayer` separado.
 - **Parallax com imagem mais estreita que a tela** mostra buraco em ultrawide.
 - **Tudo com luz colorida** perde o foco. Uma cor dominante e um destaque.

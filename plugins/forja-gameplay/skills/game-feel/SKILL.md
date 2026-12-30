@@ -40,21 +40,37 @@ O mesmo dano parece um tapa ou uma marretada, dependendo do que acontece nos 100
 
 ## Script
 
-[scripts/impacto.mjs](scripts/impacto.mjs) traz `Tremor`, `Pausa` e `Mola`, testadas:
+[scripts/impacto.mjs](scripts/impacto.mjs) traz `Tremor`, `Pausa` e `Mola`, e esta função, que liga as três:
 
 ```js
-function impacto(nivel, alvo) {
-  tremor.bater([0.1, 0.3, 0.7][nivel]); pausa.bater([0, 0.06, 0.12][nivel]);
-  alvo.mola.chute([-2, -5, -9][nivel]);
+export function criarImpacto({ camera, alvos, simular, moverBase = () => {} }) {
+  const tremor = new Tremor(), pausa = new Pausa(), base = { x: camera.position.x, y: camera.position.y };
+  function impacto(nivel, alvo) {
+    tremor.bater([0.1, 0.3, 0.7][nivel]); pausa.bater([0, 0.06, 0.12][nivel]);
+    alvo.mola.chute([-2, -5, -9][nivel]);
+  }
+  function quadro(dtReal) { // todo quadro, com o tempo real
+    simular(dtReal * pausa.escala(dtReal));
+    moverBase(base, dtReal);
+    const t = tremor.passo(dtReal);
+    // Atribui, nunca +=: somado sobre si mesmo, o tremor empurra a câmera a cada golpe.
+    camera.position.x = base.x + t.x; camera.position.y = base.y + t.y;
+    camera.rotation.z = t.giro;
+    for (const alvo of alvos) { const m = alvo.mola.passo(dtReal); alvo.scale.set(m.xz, m.y, m.xz); } // conserva o volume
+  }
+  return { impacto, quadro };
 }
-// todo quadro, com o tempo real
-const escala = pausa.escala(dtReal), t = tremor.passo(dtReal), m = alvo.mola.passo(dtReal);
-simular(dtReal * escala);
-camera.position.x += t.x; camera.rotation.z = t.giro;  // some sobre a posição do seguimento
-alvo.scale.set(m.xz, m.y, m.xz);                       // conserva o volume
 ```
 
-O teste confere que golpes seguidos não somam pausas, que o tempo volta a 1 e que a mola dá o mesmo resultado a 30 e 144 FPS.
+Crie uma vez, `const { impacto, quadro } = criarImpacto({ camera, alvos, simular, moverBase })`. Chame `impacto(nivel, alvo)` no acerto, com nível 0, 1 ou 2, e `quadro(dtReal)` uma vez por quadro, antes de desenhar. Você passa:
+
+- `alvos`: o que deforma ao apanhar. Cada um tem `scale`, como os objetos do three.js, e `mola = new Mola()`.
+- `simular(dt)`: a sua função que avança o jogo. Na pausa do golpe, ela recebe 5% do tempo.
+- `moverBase(base, dt)`: a sua função que leva `base.x` e `base.y` para onde a câmera deve estar. Em câmera fixa, não passe. Com a mola de `camera-systems`, é `base.x = seguir(base.x, jogador.x, mola, 0.2, dt)`.
+
+`base` é onde a câmera estaria sem tremor. Leia e mova a base, nunca `camera.position`, que já tem o tremor. A função move a câmera em x e y, como em jogo 2D ou visto de lado. Em câmera que gira para seguir, use dois nós: o pai segue e aponta, e a câmera, filha dele, vai para `criarImpacto` sem `moverBase`. No three.js, comece com `camera.rotation.y = Math.PI`: o `lookAt` de um grupo aponta o +Z, e a câmera olha para −Z.
+
+O teste confere que golpes seguidos não somam pausas, que o tempo volta a 1, que a mola dá o mesmo resultado a 30 e 144 FPS e que a câmera volta exatamente para a base, em posição e giro, depois de 20 golpes.
 
 ## Verifique
 
@@ -65,6 +81,7 @@ O teste confere que golpes seguidos não somam pausas, que o tempo volta a 1 e q
 
 ## Armadilhas
 
+- **Tremor somado na própria posição** (`camera.position.x += t.x`). Em câmera fixa ou em nó filho, cada golpe deixa um resto: depois de 20 golpes fortes, a câmera parou a 0,30 unidade do lugar. Atribua `base + tremor` a cada quadro.
 - **Escala de tempo com dois donos** (pausa do menu e pausa do golpe) deixa o jogo congelado. Um lugar só controla.
 - **Escalar a forma de colisão** junto com o desenho. Escale só o visual.
 - **Pausa em multiplayer** desincroniza. Congele a animação local, não a simulação.

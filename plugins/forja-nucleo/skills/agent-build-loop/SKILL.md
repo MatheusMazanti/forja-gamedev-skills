@@ -41,14 +41,22 @@ Código de jogo que compila não quer dizer jogo que funciona. O personagem pode
 | Godot, imagem | rodar com janela (ou Xvfb) e salvar `get_viewport().get_texture().get_image()` |
 | Unity | `-batchmode -runTests` para lógica; captura em Play Mode com `ScreenCapture` |
 
-Exponha um gancho de teste no jogo, só no modo de desenvolvimento: avançar quadros, ler o estado, ir a um ponto.
+Exponha um gancho de teste no jogo: avançar quadros, ler o estado, ir a um ponto. Ele precisa existir no build de teste e sumir do build publicado. Com Vite:
 
 ```js
-if (import.meta.env.DEV) window.__jogo = {
+if (import.meta.env.MODE !== 'production') window.__jogo = {
   avancar: (n) => { for (let i = 0; i < n; i++) atualizar(1 / 60); desenhar(); },
   estado: () => ({ pos: jogador.pos.toArray(), noChao: jogador.noChao, vida: jogador.vida }),
 };
 ```
+
+| Comando | Para quê | `window.__jogo` |
+|---|---|---|
+| `npx vite` | desenvolver | existe |
+| `npx vite build --mode teste` | testar o código minificado, com `automated-playtest` | existe |
+| `npx vite build` | publicar | não existe: a condição vira `false` e o trecho sai do arquivo |
+
+Conferido no Vite 8.4.6, abrindo os dois builds no Chromium. Não troque a condição por `import.meta.env.DEV`: ela é falsa em todo build, e o teste do pacote final fica sem gancho.
 
 ## Regras que evitam estrago
 

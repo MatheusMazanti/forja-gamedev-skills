@@ -9,7 +9,7 @@ metadata:
 
 # Visual upgrade ladder
 
-Os três vídeos de corrida fazem a mesma coisa: sobem uma cena simples por uma sequência de técnicas, uma por vez, comparando. Reproduzimos o processo em [demo/demo.js](demo/demo.js), com código próprio e nenhum arquivo de imagem ou modelo. O resultado está em [demo/antes-depois.jpg](demo/antes-depois.jpg).
+Os três vídeos de corrida fazem a mesma coisa: sobem uma cena simples por uma sequência de técnicas, uma por vez, comparando. Reproduzimos o processo em [demo/demo.js](demo/demo.js), na ordem da tabela abaixo, com código próprio e nenhum arquivo de imagem ou modelo. O resultado está em [demo/antes-depois.jpg](demo/antes-depois.jpg).
 
 ## Quando usar
 
@@ -36,7 +36,7 @@ Os três vídeos de corrida fazem a mesma coisa: sobem uma cena simples por uma 
 | 7 | Vida | `particles`, `subsurface-scattering`, `character-animation` | movimento e material especial |
 | 8 | Câmera e pós | `emissive-bloom`, `motion-blur`, `tone-mapping`, `color-grading` | nessa ordem; antes disso, disfarçam problemas |
 
-Os vídeos variam a ordem do meio para contar uma história. A regra que não muda: **forma, superfície, luz, reflexo, ar, pós**.
+Os vídeos variam a ordem do meio para contar uma história. A regra que não muda, e que a demo segue: **forma, superfície, luz, reflexo, ar, pós**.
 
 ## Como fazer
 
@@ -51,20 +51,24 @@ Os vídeos variam a ordem do meio para contar uma história. A regra que não mu
 
 ## O que cada degrau mudou na demo
 
-Diferença média da imagem em relação ao degrau anterior:
+Diferença média da imagem em relação ao quadro anterior, medida pela demo em 640×360:
 
-| Degrau | Mudança |
-|---|---|
-| Procedural noise | 4,5% |
-| HDRI sky | cerca de 12% |
-| Soft shadows | 0,8% |
-| High-poly e clear coat | 1,4% |
-| Roughness e reflexo | 2,2% |
-| Névoa | 4,3% |
-| Bloom e ACES | maior mudança do pós |
-| Color grading | 4,4% |
+| Degrau | Quadro | Mudança |
+|---|---|---|
+| 1 | high-poly hero | 1,3% |
+| 2 | procedural noise | 4,5% |
+| 3 | HDRI sky | 11,8% |
+| 3 | soft shadows | 0,8% |
+| 4 | contato: `ambient-occlusion` | sem quadro na demo |
+| 5 | clear coat + planar reflection | 2,5% |
+| 6 | distance fog | 4,3% |
+| 7 | vida: partículas, pele, animação | sem quadro na demo |
+| 8 | emissive bloom + ACES | 10,1% |
+| 8 | color grading | 3,5% |
 
 O número mede quanto a imagem mudou, não quanto melhorou. A sombra muda pouco em pixels e muito em leitura: é ela que põe o carro no chão.
+
+A demo cobre uma parte de cada degrau. Os degraus 4 e 7 ficaram de fora, assim como `normal-maps`, `pbr-textures`, `roughness-maps` e `motion-blur`: para esses, veja a demo da skill citada. A névoa daqui é a barata, por distância (`FogExp2`). Facho de luz visível no ar é outra técnica, em `volumetric-light`.
 
 ## Verifique
 
@@ -73,7 +77,15 @@ O número mede quanto a imagem mudou, não quanto melhorou. A sombra muda pouco 
 - Reduza a imagem final a 200 px de largura. O jogador, o caminho e o perigo ainda se destacam.
 - O orçamento de quadro foi respeitado no aparelho alvo.
 
-Demo: `node bancada/visual.mjs visual-upgrade-ladder`.
+A demo roda na bancada, que fica no repositório da Forja e não vem no plugin instalado:
+
+```bash
+git clone https://github.com/MatheusMazanti/forja-gamedev-skills && cd forja-gamedev-skills
+npm --prefix bancada install && npx --prefix bancada playwright install chromium
+node bancada/visual.mjs visual-upgrade-ladder
+```
+
+Só com o plugin, leia `demo/demo.js`, um bloco por degrau, e `demo/pecas.js`, com os shaders e a malha que ele usa.
 
 ## Armadilhas
 

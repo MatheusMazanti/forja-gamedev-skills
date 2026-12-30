@@ -26,7 +26,7 @@ Um céu HDR guarda valores de luz acima de 1,0, então o sol da imagem é de fat
 
 1. **Escolha o céu pela altura do sol.** Sol a 5 a 15° dá sombra longa e cor quente. Sol a pino achata tudo.
 2. **Remova a luz ambiente fixa.** Somada ao céu, ela lava as sombras. É o esquecimento mais comum.
-3. **Alinhe a luz direcional.** O céu não projeta sombra nítida; a luz direcional projeta. Se as duas discordam, a sombra cai para o lado errado e o olho percebe.
+3. **Alinhe a luz direcional.** O céu não projeta sombra nítida; a luz direcional projeta. Se as duas discordam, a sombra cai para o lado errado e o olho percebe. Ache o pixel mais claro e tire a média só da mancha em volta dele: na demo, usar só o pixel errou 2°, e a média errou 0,1°. Somar o céu inteiro também erra, porque um brilho na água ou uma nuvem clara puxa a média para longe do sol.
 4. **Ajuste a proporção** entre `environmentIntensity` e a luz direcional. Uma sombra externa em dia claro tem de 1/5 a 1/10 da luz do sol.
 5. **Use tone mapping.** Sem ele, o céu HDR estoura.
 6. **Cuide do peso.** Um HDRI 2K em `.hdr` tem por volta de 6 MB. Para iluminar, 256 a 512 px bastam; a resolução alta só importa no fundo. Outra saída é gerar o céu por código, como na demo.
@@ -36,25 +36,33 @@ Um céu HDR guarda valores de luz acima de 1,0, então o sol da imagem é de fat
 ### Three.js (testado na demo)
 
 ```js
-// Direção do pixel mais claro, na convenção de equiretangular do three.js.
-function direcaoDoSol(THREE, textura) {
+/** Direção do sol em um equiretangular float, na convenção do three.js: o meio da mancha em volta do pixel mais claro. */
+export function direcaoDoSol(THREE, textura) {
   const { data, width: w, height: h } = textura.image; // precisa ser FloatType
-  let max = -1, ix = 0, iy = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = (y * w + x) * 4, l = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-    if (l > max) { max = l; ix = x; iy = y; }
+  const luz = (n) => 0.2126 * data[n * 4] + 0.7152 * data[n * 4 + 1] + 0.0722 * data[n * 4 + 2];
+  let claro = 0;
+  for (let n = 1; n < w * h; n++) if (luz(n) > luz(claro)) claro = n;
+  const minimo = luz(claro) / 2, fila = [claro], visto = new Uint8Array(w * h), soma = new THREE.Vector3(), p = new THREE.Vector3();
+  while (fila.length) { // anda de vizinho em vizinho: nuvem, janela ou brilho na água, longe do sol, ficam de fora
+    const n = fila.pop(), x = n % w, v = (Math.floor(n / w) + 0.5) / h;
+    if (visto[n] || !(luz(n) > minimo)) continue;
+    visto[n] = 1; fila.push(n - w, n + w, n - x + (x + 1) % w, n - x + (x + w - 1) % w); // a imagem emenda nos lados
+    const fi = ((x + 0.5) / w) * 2 * Math.PI - Math.PI, lat = ((textura.flipY ? 1 - v : v) - 0.5) * Math.PI; // .hdr carregado vem com flipY
+    soma.addScaledVector(p.set(Math.cos(lat) * Math.cos(fi), Math.sin(lat), Math.cos(lat) * Math.sin(fi)), Math.cos(lat));
   }
-  const fi = ((ix + 0.5) / w) * 2 * Math.PI - Math.PI, v = (iy + 0.5) / h, lat = ((textura.flipY ? 1 - v : v) - 0.5) * Math.PI; // .hdr carregado vem com flipY
-  return new THREE.Vector3(Math.cos(lat) * Math.cos(fi), Math.sin(lat), Math.cos(lat) * Math.sin(fi));
+  return soma.normalize();
 }
-
-ceu.mapping = THREE.EquirectangularReflectionMapping; // sem isto a imagem vira papel de parede plano
-scene.background = scene.environment = ceu;           // o renderer gera o PMREM sozinho
-scene.remove(luzAmbiente);
-sol.position.copy(direcaoDoSol(THREE, ceu)).multiplyScalar(30);
 ```
 
-Para arquivo, use `HDRLoader` (`three/addons/loaders/HDRLoader.js`; `RGBELoader` é o nome antigo, já marcado como obsoleto). Para ler os pixels com a função acima, carregue com `.setDataType(THREE.FloatType)`: o padrão é half float, e os números sairiam codificados.
+```js
+ceu.mapping = THREE.EquirectangularReflectionMapping; // sem isto a imagem vira papel de parede plano
+scene.background = scene.environment = ceu;           // o renderer gera o PMREM sozinho
+scene.remove(ambiente);                               // o céu substitui a luz ambiente fixa
+luz.position.copy(direcaoDoSol(THREE, ceu)).multiplyScalar(30);
+luz.color.set(0xffb066); luz.intensity = 3;
+```
+
+Para arquivo, use `HDRLoader` (`three/addons/loaders/HDRLoader.js`; `RGBELoader` é o nome antigo, já marcado como obsoleto). Para ler os pixels com a função acima, carregue com `.setDataType(THREE.FloatType)`: o padrão é half float, e os números sairiam codificados. Em céu encoberto não há sol para achar: escolha a direção à mão. Se o arquivo corta o sol no mesmo valor de uma nuvem, confira com a esfera espelhada.
 
 ### Godot 4 (testado em `demo/teste.gd`)
 
@@ -73,6 +81,7 @@ Com `PhysicalSkyMaterial` ou `ProceduralSkyMaterial`, o sol do céu acompanha a 
 
 ## Verifique
 
+- Olhe para onde a luz direcional vem. O sol do céu precisa estar ali, a menos de 1°. A demo mede isso.
 - A esfera espelhada mostra o sol no mesmo lado em que a sombra **não** cai.
 - A esfera cinza fosca tem um lado quente e um lado frio. Se está uniforme, sobrou luz ambiente fixa.
 - Desligue a luz direcional. A cena ainda deve ter volume, só sem sombra nítida.

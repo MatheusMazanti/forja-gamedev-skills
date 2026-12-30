@@ -7,7 +7,10 @@ export async function setup({ THREE, scene, camera, renderer, util, addon }) {
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.01).texture;
   scene.background = new THREE.Color(0x30343a);
   const flocos = util.normalDe(256, (u, v) => util.ruido(u, v, 128, 5), 0.6); flocos.repeat.set(6, 6);
-  const tinta = new THREE.MeshPhysicalMaterial({ color: 0x0b3fc4, metalness: 0.55, roughness: 0.5, normalMap: flocos });
+  const tinta = new THREE.MeshPhysicalMaterial({ // MeshStandardMaterial não tem clearcoat
+    color: 0x0b3fc4, metalness: 0.55, roughness: 0.5,
+    normalMap: flocos, // só na base; o verniz teria o clearcoatNormalMap dele
+  });
   const s = new THREE.Shape();
   s.moveTo(-2.1, 0.35); s.bezierCurveTo(-2.25, 0.8, -1.9, 0.98, -1.3, 1.02); s.bezierCurveTo(-0.8, 1.08, -0.6, 1.5, 0.1, 1.52);
   s.bezierCurveTo(0.9, 1.52, 1.2, 1.12, 1.6, 1.02); s.bezierCurveTo(2.1, 0.92, 2.2, 0.7, 2.1, 0.35); s.lineTo(-2.1, 0.35);
@@ -22,18 +25,52 @@ export async function setup({ THREE, scene, camera, renderer, util, addon }) {
     r.rotation.x = Math.PI / 2; r.position.set(x, 0.42, 0.9); scene.add(r);
   }
   camera.position.set(-2.6, 1.9, 4.4); camera.lookAt(0, 0.8, 0);
-  return { tinta };
+  return { tinta, corpo };
 }
 
-export function apply(_, { tinta }) {
+export function apply(ctx, { tinta }) {
   tinta.clearcoat = 1;
-  tinta.clearcoatRoughness = 0.04;
-  tinta.needsUpdate = true; // clearcoat de 0 para >0 muda o shader
+  tinta.clearcoatRoughness = 0.05;
+  tinta.needsUpdate = true; // passar de 0 para mais que 0 recompila o shader
+}
+
+export const ROUGHNESS_DO_VERNIZ = [0.05, 0.1, 0.2]; // os valores da tabela da skill
+
+// Mede só os pixels da lataria: o ponto mais branco, a borda mais dura do brilho e o azul da tinta por baixo.
+export function measure({ THREE, renderer, scene, camera, width, height, render }, { tinta, corpo }) {
+  const gl = renderer.getContext(), ler = () => { const p = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
+  const px = ler(), silhueta = new THREE.Scene(), pintar = (c) => new THREE.MeshBasicMaterial({ color: c });
+  scene.traverse((o) => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, pintar(o === corpo ? 0xffffff : 0)); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); silhueta.add(m); });
+  renderer.render(silhueta, camera);
+  const mascara = ler(), lataria = [];
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) { const i = y * width + x; if ([i, i - 1, i + 1, i - width, i + width].every((k) => mascara[k * 4] === 255)) lataria.push(i * 4); }
+  let branco = 0, borda = 0;
+  const azul = [];
+  for (const i of lataria) {
+    branco = Math.max(branco, Math.min(px[i], px[i + 1], px[i + 2]));
+    borda = Math.max(borda, Math.abs(px[i + 4] - px[i]), Math.abs(px[i + width * 4] - px[i]));
+    azul.push(px[i + 2]);
+  }
+  const m = { branco, borda, azul: azul.sort((a, b) => a - b)[azul.length >> 1] };
+  if (!tinta.clearcoat) return m;
+  // Mesma cena com cada roughness de verniz: quantos pixels da lataria mudam de um valor para o outro.
+  const original = tinta.clearcoatRoughness, foto = (r) => { tinta.clearcoatRoughness = r; render(); return ler(); };
+  const mudou = (a, b) => lataria.filter((i) => [0, 1, 2].some((k) => Math.abs(a[i + k] - b[i + k]) > 1)).length / lataria.length;
+  const fotos = ROUGHNESS_DO_VERNIZ.map(foto);
+  m.passosDaTabela = fotos.slice(1).map((f, k) => mudou(fotos[k], f));
+  m.abaixoDoMinimo = mudou(foto(0), foto(0.045));
+  tinta.clearcoatRoughness = original; render();
+  return m;
 }
 
 export function check({ antes, depois, dif }) {
+  const pct = (x) => `${(x * 100).toFixed(1)}%`, { passosDaTabela = [0], abaixoDoMinimo = 1 } = depois;
   return [
     { nome: 'reflexo nítido apareceu sobre a tinta', ok: dif.fracMudou > 0.1 && depois.luzMax > antes.luzMax, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels mudaram` },
+    { nome: 'há um brilho estreito e branco sobre um largo e azul', ok: depois.branco > 230 && depois.borda > 2 * antes.borda && Math.abs(depois.azul / antes.azul - 1) < 0.08,
+      detalhe: `ponto mais branco ${antes.branco} → ${depois.branco}, borda mais dura ${antes.borda} → ${depois.borda}, azul da tinta ${antes.azul} → ${depois.azul}` },
+    { nome: 'cada roughness de verniz da tabela muda a imagem', ok: passosDaTabela.every((x) => x > 0.01) && abaixoDoMinimo === 0,
+      detalhe: `${ROUGHNESS_DO_VERNIZ.join(' → ')} muda ${passosDaTabela.map(pct).join(' e ')} da lataria; de 0 a 0.045, ${pct(abaixoDoMinimo)}` },
     { nome: 'nenhuma textura ou malha nova', ok: antes.texturas === depois.texturas && antes.triangulos === depois.triangulos },
   ];
 }

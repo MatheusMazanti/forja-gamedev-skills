@@ -44,9 +44,19 @@ Saída do exemplo (vence, resumida):
 | sala 1 | 100% | 100% | 100% |
 | sala 2 | 98% | 100% | 100% |
 | sala 3 | 0% | 94% | 100% |
-| chefe | 0% | 23% | 100% |
+| chefe | 0% | 25% | 100% |
 
-O script acusou o salto do chefe (94% para 23%). Repare no que a média esconde: o iniciante não passa da sala 3, porque termina a sala 2 com 28% da vida. O conserto está na sala 2 ou na cura, não na 3.
+Abaixo da tabela vêm os avisos:
+
+```text
+! chefe: o jogador médio vence só 25%
+! chefe: salto de dificuldade (94% para 25%)
+! sala 3: o iniciante trava aqui (vence 0%)
+```
+
+O último é o que a média esconde. O script também avisa quando menos da metade dos iniciantes chega ao meio da fase.
+
+O conserto segue a ordem do passo 3. Com um atacante por vez nas salas 2 e 3 (`"juntos": 1`), o iniciante vence 70% da sala 3, e o médio vence 45% do chefe. Encher a vida entre as salas não resolve: com `"cura_entre": 1`, o iniciante vence só 2% da sala 3. Se apenas o chefe ainda trava o iniciante, use as opções do passo 6.
 
 O modelo é simples: chance de esquiva, precisão, dano por segundo e fila de atacantes. Não conhece espaço, item nem pânico. Use para comparar versões, não como previsão exata.
 

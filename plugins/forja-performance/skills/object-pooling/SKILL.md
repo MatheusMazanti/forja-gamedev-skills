@@ -4,7 +4,7 @@ description: Reaproveita balas, faíscas, inimigos e textos de dano em vez de cr
 metadata:
   forja-origem: reel
   forja-fontes: lag
-  forja-verificacao: script
+  forja-verificacao: script, godot
 ---
 
 # Object pooling
@@ -20,7 +20,7 @@ Criar um inimigo no meio da ação aloca memória, monta componentes e, mais tar
 
 ## Peça assim
 
-> Crie uma piscina para **[faíscas]** com **[300]** objetos, criados no carregamento. Função de limpeza que zera todo o estado: posição, velocidade, vida, alvo, cor, temporizadores e sinais. Devolver duas vezes deve dar erro em desenvolvimento. Registre o pico de uso e quantas vezes a piscina faltou. Mostre os engasgos antes e depois, no mesmo teste.
+> Crie uma piscina para **[faíscas]** com **[300]** objetos, criados no carregamento. Função de limpeza que zera todo o estado: posição, velocidade, vida, alvo, cor, temporizadores e sinais. Devolver duas vezes não pode guardar o mesmo objeto em dobro. Registre o pico de uso e quantas vezes a piscina faltou. Mostre os engasgos antes e depois, no mesmo teste.
 
 ## Como fazer
 
@@ -29,7 +29,7 @@ Criar um inimigo no meio da ação aloca memória, monta componentes e, mais tar
 3. **Escreva a limpeza primeiro.** Quase todo defeito de piscina é estado antigo: inimigo que nasce com a vida ou o alvo do anterior.
 4. **Desative de verdade:** fora da física, do desenho e da atualização.
 5. **Decida a falta:** crescer (e registrar), recusar ou reciclar o mais antigo. Para faísca, reciclar é invisível. Para inimigo, cresça.
-6. **Confirme o ganho.** Em objeto pequeno, a linguagem já é rápida.
+6. **Confirme o ganho.** Em objeto pequeno, a linguagem já é rápida. Multiplique os nascimentos por quadro pelo custo de cada um antes de escrever a piscina.
 
 ## Script
 
@@ -51,10 +51,61 @@ const f = faiscas.pegar();
 faiscas.devolver(f); // depois disto, ninguém mais pode guardar referência a f
 ```
 
-### Nas engines (não executado aqui; confirme na sua versão)
+### Godot 4 (testado em `demo/teste.gd`)
+
+GDScript não tem coleta de lixo: o custo é instanciar a cena. Medido no 4.8, com o jogo rodando sem janela, em um Xeon de 2,3 GHz. São 500 objetos por rodada, e a conta inclui nascer e morrer:
+
+| Cena | Instanciar e liberar | Pegar e devolver |
+|---|---|---|
+| Bala de 3 nós | 15 µs | 5 µs |
+| Inimigo de 10 nós | 90 µs | 12 µs |
+
+Faça a conta da sua cena: nascimentos por quadro × diferença. Trezentos inimigos por segundo são 5 por quadro, e a piscina economiza 0,4 ms: raramente vale o trabalho. Duzentos no mesmo quadro levam 10 ms só para nascer, contra menos de 2 ms com a piscina, e aí o engasgo some. Em celular, tudo isso custa mais: meça lá.
+
+```gdscript
+class Piscina:
+	var livres: Array[Node2D] = []
+	var criados := 0
+	var _cena: PackedScene
+	var _pai: Node
+
+	func _init(cena: PackedScene, pai: Node, tamanho: int) -> void:
+		_cena = cena
+		_pai = pai
+		for i in tamanho:
+			_guardar(_criar())  # tudo no carregamento, não no meio da ação
+
+	func _criar() -> Node2D:
+		criados += 1
+		var no: Node2D = _cena.instantiate()
+		_pai.add_child(no)
+		return no
+
+	func pegar(onde: Vector2) -> Node2D:
+		var no: Node2D = _criar() if livres.is_empty() else livres.pop_back()  # se criados subir em jogo, aumente o tamanho
+		no.position = onde
+		no.show()
+		no.process_mode = Node.PROCESS_MODE_INHERIT
+		return no
+
+	func devolver(no: Node2D) -> void:
+		_guardar.call_deferred(no)  # só no fim do quadro: em um sinal de colisão, o Godot se recusa a tirar o corpo da física
+
+	func _guardar(no: Node2D) -> void:
+		if no.process_mode == Node.PROCESS_MODE_DISABLED:
+			return  # já guardado: a bala tocou dois alvos no mesmo quadro
+		no.hide()
+		no.process_mode = Node.PROCESS_MODE_DISABLED  # interrompe scripts, timers e animação, e tira o corpo da física
+		livres.append(no)
+```
+
+- Chame `devolver` de qualquer lugar, inclusive no `area_entered` ou `body_entered` da bala: ela só é guardada no fim do quadro. Mudar `process_mode` direto nesses sinais dá erro no Godot, e a bala some da tela mas continua acertando.
+- Guardado, o objeto sai da física sozinho, porque `disable_mode` vem em `DISABLE_MODE_REMOVE`. Não precisa mexer no `disabled` da colisão.
+- A classe não conhece o seu estado: ao pegar, zere vida, alvo e velocidade.
+
+### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** `UnityEngine.Pool.ObjectPool<T>`, com `collectionCheck` ligado em desenvolvimento.
-- **Godot:** não há coleta de lixo em GDScript; o custo é instanciar a cena. Guarde os nós, use `hide()`, `process_mode = PROCESS_MODE_DISABLED` e `set_deferred("disabled", true)` na colisão. Só vale para centenas por segundo.
 - **Unreal:** atores são caros. Prefira componentes instanciados ou Niagara; se precisar de ator, desative colisão, tick e visibilidade.
 
 ## Verifique

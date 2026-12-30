@@ -1,0 +1,151 @@
+extends SceneTree
+# Grava o que sai do Master e mede o volume de cada grupo pela frequência do tom que ele toca.
+
+const Mixagem := preload("mixagem.gd")
+
+var falhas := PackedStringArray()
+var captura := AudioEffectCapture.new()
+var som := PackedFloat32Array()
+var taxa := 0.0
+
+func exigir(ok: bool, caso: String, detalhe: String) -> void:
+	print("%s %s (%s)" % ["ok  " if ok else "FALHOU:", caso, detalhe])
+	if not ok:
+		falhas.append(caso)
+
+func tom(hz: float, segundos: float, laco := false, amplitude := 3000.0) -> AudioStreamWAV:
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = 44100
+	var n := int(44100 * segundos)
+	var b := PackedByteArray()
+	b.resize(n * 2)
+	for i in n:
+		b.encode_s16(i * 2, int(sin(TAU * hz * i / 44100.0) * amplitude))
+	w.data = b
+	if laco:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_end = n
+	return w
+
+func gravar(segundos: float) -> void:
+	captura.clear_buffer()
+	som.clear()
+	while som.size() < segundos * taxa:
+		await process_frame
+		for quadro in captura.get_buffer(captura.get_frames_available()):
+			som.append(quadro.x)
+
+## Volume de uma frequência, em dB, nos últimos 50 ms gravados.
+func nivel(hz: float) -> float:
+	var a := 0.0
+	var b := 0.0
+	var n := int(taxa * 0.05)
+	for i in n:
+		var x := som[som.size() - n + i]
+		a += x * cos(TAU * hz * i / taxa)
+		b += x * sin(TAU * hz * i / taxa)
+	return linear_to_db(maxf(sqrt(a * a + b * b) * 2.0 / n, 1e-6))
+
+func _initialize() -> void:
+	captura.buffer_length = 2.0
+	taxa = AudioServer.get_mix_rate()
+	await process_frame # em _initialize a árvore ainda não está ativa
+	var mix := Mixagem.new()
+	root.add_child(mix)
+	AudioServer.add_bus_effect(0, captura) # depois do limitador: é o que o jogador ouve
+	var original := linear_to_db(3000.0 / 32768.0)
+
+	var medidos := {}
+	for grupo in Mixagem.GRUPOS:
+		var t := AudioStreamPlayer.new()
+		t.stream = tom(400, 1.0, true)
+		t.bus = grupo
+		root.add_child(t)
+		t.play()
+		await gravar(0.15)
+		medidos[grupo] = snappedf(nivel(400) - original, 0.1)
+		t.free()
+		await gravar(0.1)
+	var certo := medidos.keys().all(func(g): return absf(medidos[g] - Mixagem.GRUPOS[g]) < 0.5)
+	exigir(certo, "cada grupo sai no volume dele", str(medidos))
+
+	var musica := AudioStreamPlayer.new()
+	musica.stream = tom(200, 1.0, true)
+	musica.bus = &"Musica"
+	root.add_child(musica)
+	musica.play()
+	await gravar(0.2)
+	var antes := nivel(200)
+	mix.falar(tom(1000, 0.6))
+	await gravar(0.4)
+	var durante := nivel(200)
+	await gravar(1.0)
+	var depois := nivel(200)
+	exigir(absf(durante - antes + 8.0) < 0.5, "a voz abaixa a música em 8 dB", "%.1f dB" % (durante - antes))
+	exigir(absf(depois - antes) < 0.5, "a música volta quando a voz acaba", "%.1f dB" % (depois - antes))
+	mix.falar(tom(1000, 0.3))
+	await gravar(0.45)
+	mix.falar(tom(1000, 0.8)) # a música ainda está voltando da fala anterior
+	await gravar(0.7)
+	exigir(absf(nivel(200) - antes + 8.0) < 0.5, "uma fala logo depois da outra mantém a música baixa", "%.1f dB no fim da segunda" % (nivel(200) - antes))
+	await gravar(0.8)
+	mix.volume_do_jogador(&"Musica", 0.5)
+	await gravar(0.2)
+	exigir(absf(nivel(200) - antes + 6.0) < 0.5, "o volume do jogador vale para o grupo", "metade do controle: %.1f dB" % (nivel(200) - antes))
+
+	# A fase recarrega no meio de uma fala, e o nó nasce de novo.
+	antes = nivel(200)
+	var barramentos := [AudioServer.bus_count, AudioServer.get_bus_effect_count(0)]
+	mix.falar(tom(1000, 5.0))
+	await gravar(0.3)
+	mix.free()
+	mix = Mixagem.new()
+	root.add_child(mix)
+	await gravar(0.3)
+	var agora := [AudioServer.bus_count, AudioServer.get_bus_effect_count(0)]
+	exigir(agora == barramentos, "criar o nó de novo não duplica os grupos", "barramentos e efeitos do Master: %s e %s" % [barramentos, agora])
+	exigir(absf(nivel(200) - antes) < 0.5, "a fala cortada pela troca de cena não deixa a música baixa", "%.1f dB" % (nivel(200) - antes))
+	mix.falar(tom(1000, 0.6))
+	await gravar(0.4)
+	exigir(absf(nivel(200) - antes + 8.0) < 0.5, "a voz abaixa a música em 8 dB também no nó novo", "%.1f dB" % (nivel(200) - antes))
+	await gravar(0.3)
+	musica.free()
+
+	var moeda := tom(600, 0.5)
+	mix.efeito(moeda)
+	await gravar(0.15)
+	var uma := nivel(600)
+	await gravar(0.5)
+	for i in 10:
+		mix.efeito(moeda)
+	await gravar(0.15)
+	exigir(absf(nivel(600) - uma - linear_to_db(3)) < 0.5, "dez disparos tocam só três cópias", "+%.1f dB; dez cópias dariam +20" % (nivel(600) - uma))
+
+	await gravar(0.6)
+	var gravacoes: Array[AudioStream] = [tom(600, 0.5), tom(600, 0.5), tom(600, 0.5), tom(600, 0.5)]
+	var sorteio := AudioStreamRandomizer.new()
+	for gravacao in gravacoes:
+		sorteio.add_stream(-1, gravacao)
+	for i in 10:
+		mix.efeito(sorteio)
+	await gravar(0.15)
+	exigir(absf(nivel(600) - uma - linear_to_db(3)) < 0.5, "quatro gravações da mesma moeda dividem o limite", "+%.1f dB; um limite por arquivo daria +20" % (nivel(600) - uma))
+
+	for i in 3:
+		var alto := AudioStreamPlayer.new()
+		alto.stream = tom(300, 0.4, false, 30000.0)
+		alto.bus = &"Voz"
+		root.add_child(alto)
+		alto.play()
+	await gravar(0.3)
+	var pico := 0.0
+	for x in som:
+		pico = maxf(pico, absf(x))
+	exigir(pico > 0.5 and pico <= 1.0, "o limitador segura a saída em 0 dB", "pico de %.2f; a soma passa de 2,7" % pico)
+	await gravar(0.2)
+
+	mix.free()
+	await create_timer(0.1).timeout # o servidor de áudio ainda solta o que tocava
+	print("FALHOU: " + ", ".join(falhas) if falhas else "OK")
+	quit(1 if falhas else 0)

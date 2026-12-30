@@ -36,20 +36,25 @@ Longe o bastante, uma árvore e a foto dela são a mesma coisa. O impostor é es
 
 ### Three.js (testado na demo)
 
-O `Impostor` e o `ImpostorAtlas` dos addons da 0.188 funcionam só com `WebGPURenderer` e são experimentais. Para `WebGLRenderer`, [demo/demo.js](demo/demo.js) traz a captura (`capturarAtlas`) e o desenho. O centro do shader:
+O `Impostor` e o `ImpostorAtlas` dos addons da 0.188 funcionam só com `WebGPURenderer` e são experimentais. Para `WebGLRenderer`, [demo/demo.js](demo/demo.js) traz as duas funções completas: `capturarAtlas` fotografa e `criarImpostores` monta o lote. O centro do vertex shader, com `ANG` valendo 8.0 e `pos.w` como escala:
 
 ```glsl
 vec2 paraCam = cameraPosition.xz - pos.xz; float a = atan(paraCam.x, paraCam.y);
-vec3 lado = vec3(cos(a), 0., -sin(a));                                    // gira só no eixo vertical
-vec3 p = pos.xyz + (lado * position.x + vec3(0., position.y, 0.)) * pos.w; // pos.w é a escala
-float quadro = mod(floor((a - giro) / 6.2831853 * 8. + .5), 8.);           // foto do ângulo mais próximo
-vUv = vec2((quadro + uv.x) / 8., uv.y);
+vec3 lado = vec3(cos(a), 0., -sin(a)); // gira só no eixo vertical
+vec3 p = pos.xyz + (lado * position.x + vec3(0., position.y, 0.)) * pos.w;
+float quadro = mod(floor((a - giro) / 6.2831853 * ANG + .5), ANG); // foto mais próxima do ângulo de visão
+vUv = vec2((quadro + uv.x) / ANG, uv.y);
 ```
+
+E o fragment shader. Os três `#include` do fim aplicam a mesma curva, a mesma conversão de cor e a mesma névoa dos outros objetos:
 
 ```glsl
 vec4 c = texture2D(atlas, vUv);
-if (c.a < .5) discard;
-gl_FragColor = vec4(c.rgb / c.a, 1.); // desfaz a mistura com o fundo na borda
+if (c.a < .5) discard; // recorte: não precisa ordenar
+gl_FragColor = vec4(c.rgb / c.a, 1.); // na borda, a cor vem misturada com o fundo preto na proporção do alfa; dividir desfaz
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
 ```
 
 ### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
@@ -63,13 +68,13 @@ gl_FragColor = vec4(c.rgb / c.a, 1.); // desfaz a mistura com o fundo na borda
 - Dê uma volta em torno de um impostor. A troca de foto pode ser notada, mas não pode saltar.
 - Olhe do alto. Se a cena tem visão aérea, 8 ângulos horizontais não bastam: use atlas octaédrico.
 - Compare a cor lado a lado com o modelo real, na mesma luz.
-- Procure contorno escuro ou claro na borda do recorte.
+- Procure contorno escuro na borda do recorte. Teste com uma bola de cor lisa: sobre um fundo da mesma cor ela precisa sumir, e sobre outro fundo precisa aparecer inteira.
 
 Demo: `node bancada/visual.mjs billboard-impostors`.
 
 ## Armadilhas
 
-- **Borda preta:** a cor de fundo da captura vazou nos mipmaps. Limpe com uma cor parecida com a folhagem, como na demo.
+- **Borda escura:** no contorno, o pixel do atlas mistura o objeto com o fundo vazio, que é preto. Divida a cor pelo alfa no shader, como acima; sem a divisão, a borda ficou até 48% mais escura no teste da demo. Trocar a cor de limpeza não ajuda: o three.js a multiplica pelo alfa, e com alfa 0 qualquer cor vira preto.
 - **Cor diferente do modelo:** tone mapping ou sRGB aplicado na captura e de novo na tela. Capture em linear, sem curva.
 - **Sombra do impostor** gira junto com a câmera. Desligue a sombra deles ou use a malha simples só para sombra.
 - **Atlas borrado:** 128 px bastam para objeto de até 60 px na tela. Acima disso, aumente.

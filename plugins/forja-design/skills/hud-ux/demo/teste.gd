@@ -1,0 +1,137 @@
+extends SceneTree
+# HUD em três telas, com letra e texto 40% maiores, e menu percorrido só com botões de controle.
+
+const Hud := preload("res://demo/hud.gd")
+const Telas := preload("res://demo/telas.gd")
+const OBJETIVO := "Colete a bateria e volte ao carro antes da tempestade"
+var falhas := 0
+
+func confere(ok: bool, caso: String, detalhe := "") -> void:
+	if not ok:
+		falhas += 1
+		print("FALHOU: %s (%s)" % [caso, detalhe])
+
+func _initialize() -> void:
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	root.content_scale_size = Vector2i(1280, 720)
+	await process_frame # a janela sem tela só aceita o tamanho depois do primeiro quadro
+	await testar_hud()
+	await testar_telas()
+	print("OK" if falhas == 0 else "%d falha(s)" % falhas)
+	quit(1 if falhas else 0)
+
+func testar_hud() -> void:
+	var camada := CanvasLayer.new()
+	root.add_child(camada)
+	var hud := Hud.new()
+	camada.add_child(hud)
+	var vida: Label = hud.texto(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN)
+	var municao: Label = hud.texto(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END)
+	var objetivo: Label = hud.texto(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END, 360.0)
+	vida.text = "Vida 100"
+	municao.text = "12 / 90"
+	for janela: Vector2i in [Vector2i(1280, 720), Vector2i(3440, 1440), Vector2i(844, 390)]:
+		root.size = janela
+		var letra := {}
+		for fator: float in [1.0, 1.4]:
+			hud.aumentar_letra(fator)
+			objetivo.text = OBJETIVO + (" e chame a equipe pelo rádio" if fator > 1.0 else "") # +50%: outro idioma
+			await process_frame
+			await process_frame
+			letra[fator] = vida.size.y
+			var tela := root.get_visible_rect()
+			var segura := tela.grow_individual(-tela.size.x * 0.05 + 1, -tela.size.y * 0.05 + 1, -tela.size.x * 0.05 + 1, -tela.size.y * 0.05 + 1)
+			var onde := "%s, letra x%.1f" % [janela, fator]
+			for l: Label in [vida, municao, objetivo]:
+				confere(segura.encloses(l.get_global_rect()), "texto do HUD fora da área segura", "%s: %s em %s" % [onde, l.text.left(12), l.get_global_rect()])
+				confere(l.get_visible_line_count() == l.get_line_count(), "texto cortado", "%s: %s" % [onde, l.text.left(12)])
+			confere(absf(municao.get_global_rect().end.x - segura.end.x) < 3.0, "munição longe do canto da tela", "%s: %s" % [onde, municao.get_global_rect()])
+			confere(not objetivo.get_global_rect().intersects(municao.get_global_rect()), "dois textos do HUD um por cima do outro", onde)
+		confere(letra[1.4] > letra[1.0] * 1.35, "a opção de letra maior não aumentou a letra", "%s: linha de %.0f para %.0f" % [janela, letra[1.0], letra[1.4]])
+	# Celular deitado, com recorte de 59 pixels de um lado e 60 embaixo: maiores que os 5% da tela.
+	for segura: Rect2 in [Rect2(59, 0, 785, 330), Rect2(0, 0, 785, 330)]:
+		hud.afastar_das_bordas(Rect2(0, 0, 844, 390), segura)
+		await process_frame
+		var escala := 844.0 / root.get_visible_rect().size.x # volta para pixels do aparelho
+		for l: Label in [vida, municao, objetivo]:
+			var px := Rect2(l.get_global_rect().position * escala, l.get_global_rect().size * escala)
+			confere(segura.grow(0.5).encloses(px), "HUD embaixo do recorte do celular", "%s em %s, área livre %s" % [l.text.left(12), px, segura])
+	camada.free()
+	var solto := Control.new()
+	root.add_child(solto)
+	solto.set_anchors_preset(Control.PRESET_FULL_RECT)
+	confere(solto.size == Vector2.ZERO, "set_anchors_preset passou a mudar o tamanho: atualize a armadilha do SKILL.md", str(solto.size))
+	solto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	confere(solto.size == root.get_visible_rect().size, "set_anchors_and_offsets_preset não encheu a tela", str(solto.size))
+	solto.free()
+
+func menu(textos: Array) -> VBoxContainer:
+	var caixa := VBoxContainer.new()
+	for t: String in textos:
+		var b := Button.new()
+		b.name = t
+		b.text = t
+		caixa.add_child(b)
+	caixa.hide()
+	return caixa
+
+func apertar(botao: JoyButton) -> void:
+	for apertado in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = botao
+		e.pressed = apertado
+		Input.parse_input_event(e)
+		await process_frame
+
+func focado() -> String:
+	var no := root.gui_get_focus_owner()
+	return String(no.name) if no else "nada"
+
+func testar_telas() -> void:
+	var telas := Telas.new()
+	root.add_child(telas)
+	var titulo := menu(["Jogar", "Ajustes", "Sair"])
+	var ajustes := menu(["Som", "Tela"])
+	telas.add_child(titulo)
+	telas.add_child(ajustes)
+	titulo.get_node("Ajustes").pressed.connect(func(): telas.abrir(ajustes))
+	telas.abrir(titulo)
+	confere(focado() == "Jogar", "a tela abriu sem foco", focado())
+	await apertar(JOY_BUTTON_DPAD_DOWN)
+	confere(focado() == "Ajustes", "o direcional não anda no menu", focado())
+	await apertar(JOY_BUTTON_A)
+	confere(ajustes.visible and not titulo.visible and focado() == "Som", "o botão A do controle não confirma", focado())
+	await apertar(JOY_BUTTON_DPAD_DOWN)
+	await apertar(JOY_BUTTON_B)
+	confere(titulo.visible and not ajustes.visible and focado() == "Ajustes", "voltar não devolveu o foco ao botão de origem", focado())
+	await apertar(JOY_BUTTON_B)
+	confere(titulo.visible and focado() == "Ajustes", "voltar na primeira tela fechou o menu", focado())
+	root.gui_release_focus() # quem usa o mouse não tem foco para guardar
+	telas.abrir(ajustes)
+	telas.voltar()
+	confere(focado() == "Jogar", "voltar sem foco guardado deixou o controle sem saída", focado())
+	# Créditos: tela sem botão nenhum. B volta.
+	var creditos := Label.new()
+	creditos.hide()
+	telas.add_child(creditos)
+	telas.abrir(creditos)
+	await apertar(JOY_BUTTON_B)
+	confere(titulo.visible and not creditos.visible and focado() == "Jogar", "tela só de texto travou o menu", focado())
+	# Loja: a compra apaga a linha do item no mesmo quadro em que a tela fecha.
+	var loja := VBoxContainer.new()
+	for item in ["Espada", "Escudo"]:
+		var linha := menu([item])
+		linha.name = "Linha" + item
+		linha.show()
+		loja.add_child(linha)
+	var recibo := menu(["Fechar"])
+	telas.add_child(loja)
+	telas.add_child(recibo)
+	telas.abrir(loja)
+	telas.abrir(recibo)
+	loja.get_node("LinhaEspada").queue_free()
+	telas.voltar()
+	await process_frame
+	await process_frame
+	confere(focado() == "Escudo", "voltar focou um botão que estava sendo apagado", focado())

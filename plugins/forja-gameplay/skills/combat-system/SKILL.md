@@ -18,7 +18,7 @@ Combate é uma conversa com turnos muito curtos: alguém se expõe, o outro resp
 
 ## Peça assim
 
-> Monte a tabela de golpes de **[espada]**: leve, médio, pesado e investida, com dano, preparo, ativo, recuperação e atordoamento em quadros de 60 FPS. Vida do inimigo **[100]**, para morrer em **[4 a 7 s]**. Rode `scripts/combate.py` e corrija até não haver golpe dominante nem prisão infinita. Diga em uma frase quando usar cada golpe.
+> Monte a tabela de golpes de **[espada]**: leve, médio, pesado e investida, com dano, alcance e, em quadros de 60 FPS, preparo, ativo, recuperação e atordoamento. Vida do inimigo **[100]**, para morrer em **[4 a 7 s]**. Rode `scripts/combate.py` e corrija até não haver golpe dominante nem prisão infinita. Diga em uma frase quando usar cada golpe.
 
 ## Como fazer
 
@@ -43,7 +43,23 @@ leve,10,6,3,12,14
 pesado,30,20,4,26,30
 ```
 
-Ele calcula acertos e segundos para matar, dano por segundo e vantagem em quadros, e avisa três problemas: morte sem tempo de reação, atordoamento que prende para sempre e um golpe que é o mais rápido e o mais forte.
+Se os golpes alcançam distâncias diferentes, acrescente a coluna `alcance`: ela é o que justifica a investida.
+
+O script calcula acertos e segundos para matar, dano por segundo (DPS) e vantagem em quadros, e avisa quatro problemas:
+
+| Aviso | Quando sai |
+|---|---|
+| mata sem dar tempo de reagir | menos de 15 quadros de preparo e até 2 acertos para matar |
+| prende o alvo para sempre | a vantagem em quadros é maior que o preparo do próprio golpe |
+| nunca vale a pena | outro golpe alcança igual ou mais, tem DPS igual ou maior e causa o mesmo dano, ou quase, em qualquer brecha de até 3 s |
+| é dominante | em tabela com três golpes ou mais, um deles torna todos os outros inúteis pela regra acima |
+
+Brecha é o tempo que o alvo fica aberto. A comparação é golpe a golpe e tem folga, porque diferença mínima não é motivo para usar um golpe pior:
+
+- **Ser até 3 quadros mais rápido não conta.** Já uma vantagem em quadros mais de 3 acima da do outro conta, porque continua o combo, a menos que o outro tenha 1,5 vez o DPS.
+- **Tirar até 15% a mais em uma brecha não conta.** Acima disso o golpe lento tem motivo, que é punir uma abertura longa, e sai sem aviso.
+
+Os três números são ponto de partida e ficam no alto do script.
 
 ## Fluxo de um acerto
 
@@ -55,7 +71,7 @@ golpe ativo → sobrepõe forma do alvo? → já acertou este alvo? → defesa o
 
 ## Verifique
 
-- O analisador não acusa nada, ou o aviso foi aceito por escrito.
+- `python3 scripts/combate.py golpes.csv` não acusa nada, ou o aviso foi aceito por escrito. Um golpe pode ter um motivo que a tabela não mostra, como quebrar defesa.
 - Grave 10 lutas: todos os golpes são usados.
 - Pause no instante do acerto com as formas visíveis. O contato parece justo?
 - Quem morreu sabe dizer por quê.

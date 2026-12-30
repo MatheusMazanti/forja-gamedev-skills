@@ -9,7 +9,7 @@ metadata:
 
 # Emissive bloom
 
-Uma tela não emite mais que branco. O bloom simula o excesso espalhando luz em volta do que é forte demais. Só funciona se a engine souber o que é forte demais, e por isso são duas metades: emissivo com valor acima de 1,0 e um limite (threshold) perto de 1,0. Sem a primeira metade, o bloom borra a parede branca junto com o neon.
+Uma tela não emite mais que branco. O bloom simula o excesso espalhando luz em volta do que é forte demais. São duas metades: um emissivo bem mais forte que qualquer superfície iluminada, e um limite (threshold) entre os dois. O limite não é um número fixo: uma parede branca sob sol forte passa de 1,0 e ganha halo junto com o neon.
 
 ## Quando usar
 
@@ -20,70 +20,103 @@ Uma tela não emite mais que branco. O bloom simula o excesso espalhando luz em 
 
 ## Peça assim
 
-> Dê brilho aos **[letreiros]** de **[cena]**: emissivo na cor do letreiro com intensidade **[4]**, e bloom com threshold **[1,0]**, força **[0,35]** e raio **[0,15]**. Renderize em HDR (half float), com o tone mapping depois do bloom. Paredes, chão e HUD não podem ganhar halo. Crie uma opção para reduzir o brilho.
+> Dê brilho aos **[letreiros]** de **[cena]**: meça a luminância do branco mais iluminado da cena e ponha o threshold do bloom **[20%]** acima dela, nunca abaixo de 1,0. O emissivo de cada letreiro deve ter **[1,2 vez]** a luminância do threshold, e cor quase pura, como azul ou vermelho, ganha um pouco de branco antes. Bloom com força **[0,35]** e raio **[0,15]**. Renderize em HDR (half float), com o tone mapping depois do bloom. Paredes, chão e HUD não podem ganhar halo. Crie uma opção para reduzir o brilho.
 
 ## Como fazer
 
 1. **Renderize em HDR.** Em buffer de 8 bits todo valor é cortado em 1,0, e nada passa do limite.
-2. **Suba a intensidade só do que emite**, entre 2 e 10. Deixe a cor saturada; o brilho forte já empurra o centro para o branco.
-3. **Threshold em 1,0.** Assim o material comum, por mais claro que seja, fica de fora.
-4. **Comece com pouca força e raio curto.** Raio alto soma as versões mais borradas e cobre a tela com névoa colorida.
-5. **Respeite a ordem:** cena HDR, bloom, tone mapping, conversão para sRGB, LUT. Bloom depois do tone mapping perde o que era mais forte.
-6. **Dê contexto.** Um letreiro convence mais quando pinta a parede ao lado. Uma luz pontual fraca ou uma mancha assada resolve.
+2. **Meça o branco mais iluminado antes de escolher o threshold.** Renderize com os emissivos apagados e leia a maior luminância. O threshold fica uns 20% acima dela, e nunca abaixo de 1,0. Na demo, o sol leva a parede branca a 1,67, e o threshold fica em 2,0. Com 1,0, a parede ganharia um halo de até 230 níveis de 255. Meça de novo quando a força do sol mudar.
+3. **Suba só o que emite, contando a cor.** O three.js compara luminância, e azul, roxo e vermelho puros têm pouca. Com a mesma intensidade 4 para todos, o letreiro roxo da demo fica em 0,89 e nunca brilha. Divida pela luminância da cor e fique perto de 1,2 vez o threshold: força a mais não acende melhor, só engorda o halo.
+4. **Clareie a cor quase pura antes de subir.** Azul puro pediria intensidade 33 na demo, e o halo leva a cor toda, não só a luminância: a rua inteira fica azul. Misture branco até a luminância da cor chegar a 0,35. São 30% de branco no azul puro e 17% no vermelho, e a intensidade cai para 6,9. O halo continua colorido.
+5. **Comece com pouca força e raio curto.** Raio alto soma as versões mais borradas e cobre a tela com névoa colorida.
+6. **Respeite a ordem:** cena HDR, bloom, tone mapping, conversão para sRGB, LUT. Bloom depois do tone mapping perde o que era mais forte.
+7. **Dê contexto.** Um letreiro convence mais quando pinta a parede ao lado. Uma luz pontual fraca ou uma mancha assada resolve.
 
 ## Código
 
 ### Three.js 0.188 (testado na demo)
 
+`EffectComposer`, `RenderPass`, `UnrealBloomPass` e `OutputPass` vêm de `three/addons/postprocessing/`. Primeiro, a medida e a força de cada letreiro:
+
 ```js
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+const luminancia = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-letreiro.material.emissive.set(0x18e0ff);
-letreiro.material.emissiveIntensity = 4;
+/** Luminância do ponto mais claro que não emite luz. É acima dela que o threshold do bloom precisa ficar. */
+export function brancoMaisClaro({ THREE, renderer, scene, camera }, emissivos) {
+  const w = 160, h = 90, alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(w * h * 4);
+  const fundo = scene.background, acesos = emissivos.map((m) => m.emissiveIntensity);
+  scene.background = null; for (const m of emissivos) m.emissiveIntensity = 0; // sobra só o que o sol e o céu iluminam
+  renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); alvo.dispose();
+  scene.background = fundo; emissivos.forEach((m, i) => { m.emissiveIntensity = acesos[i]; });
+  let max = 0;
+  for (let i = 0; i < px.length; i += 4) max = Math.max(max, luminancia(px[i], px[i + 1], px[i + 2]));
+  return max;
+}
 
-renderer.toneMapping = THREE.AgXToneMapping;   // o OutputPass aplica
-const composer = new EffectComposer(renderer); // alvos internos já são half float
-composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.35, 0.15, 1.0)); // força, raio, threshold
-composer.addPass(new OutputPass());            // tone mapping e sRGB, por último
-// no laço: composer.render(dt), no lugar de renderer.render(...)
-// ao redimensionar: composer.setSize(w, h)
+/** Acende um letreiro 20% acima do threshold. Cor quase pura ganha branco antes: azul puro pediria tanta força que o halo pintaria a rua. */
+export function acender(m, limite) {
+  const l = luminancia(m.emissive.r, m.emissive.g, m.emissive.b), minimo = 0.35;
+  if (l < minimo) m.emissive.lerp({ r: 1, g: 1, b: 1 }, (minimo - l) / (1 - l)); // só o branco que falta para chegar ao mínimo
+  m.emissiveIntensity = 1.2 * limite / Math.max(l, minimo);
+}
 ```
+
+`brancoMaisClaro` só vê o que a câmera vê: aponte-a para a superfície mais ensolarada. Ela lê pixels da GPU e trava o quadro, então chame ao carregar a fase e quando a luz mudar, nunca a cada quadro. Em `acender`, parta de uma cor com um canal em 255: quem dá a força é a intensidade, e cor escura receberia branco demais. Depois, o bloom, em que `letreiros` é a lista dos materiais emissivos:
+
+```js
+const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx, letreiros)); // 20% acima da parede branca ao sol
+for (const m of letreiros) acender(m, limite);
+
+const composer = new EffectComposer(renderer); // alvos internos já são half float e guardam valores acima de 1
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.35, 0.15, limite); // força, raio, threshold
+composer.addPass(bloom);
+composer.addPass(new OutputPass());            // tone mapping e sRGB, por último
+ctx.render = (dt) => composer.render(dt);      // no lugar de renderer.render(...)
+```
+
+`ctx` reúne `THREE`, `renderer`, `scene` e `camera`. A curva escolhida em `renderer.toneMapping` é aplicada pelo `OutputPass`. Ao redimensionar, chame `composer.setSize(w, h)`.
 
 No `WebGPURenderer`, use `bloom()` de `three/addons/tsl/display/BloomNode.js`.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`, nos três renderizadores)
 
 ```gdscript
+# O branco de frente para o sol brilha tanto quanto a energia dele, mais o ambiente. O limite fica 20% acima disso.
+var limite := 1.2 * (sol.light_energy + env.ambient_light_energy)
 material.emission_enabled = true
 material.emission = Color(0.1, 0.88, 1.0)
-material.emission_energy_multiplier = 4.0
+material.emission_energy_multiplier = 2.5 * limite
 env.glow_enabled = true
-env.glow_hdr_threshold = 1.0
+env.glow_hdr_threshold = limite
 env.glow_intensity = 0.4
 env.glow_bloom = 0.0   # acima de 0, a tela inteira brilha, não só o que passou do limite
 ```
+
+O Godot compara o canal mais forte, e não a luminância, então o azul puro não precisa de compensação. O glow cresce aos poucos do limite até limite + `glow_hdr_scale` (2,0). No teste, com sol de energia 2, o limite de 1,0 somou 0,53 de brilho em volta da parede; com o cálculo acima, somou zero.
+
+No renderizador Mobile o brilho é cortado em 2,0. Com sol de energia 2, parede e letreiro saturam iguais e nenhum limite separa os dois. Mantenha sol mais ambiente até uns 1,2.
 
 Em jogo 2D, ative *Project Settings → Rendering → Viewport → HDR 2D* e use `modulate` acima de 1.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
-- **Unity URP:** HDR ligado no *URP Asset*, *Post Processing* ligado na câmera, *Bloom* no *Volume* com *Threshold* 1. A cor de emissão precisa ser do tipo HDR.
-- **Unreal:** multiplique a cor em *Emissive Color* por 5 a 20. O bloom padrão tem *Threshold* −1, que inclui tudo; suba para 1 se quiser controle por emissivo.
+- **Unity URP:** HDR ligado no *URP Asset*, *Post Processing* ligado na câmera, *Bloom* no *Volume* com *Threshold* acima do branco mais iluminado. A cor de emissão precisa ser do tipo HDR.
+- **Unreal:** multiplique a cor em *Emissive Color* por 5 a 20. O bloom padrão tem *Threshold* −1, que inclui tudo. Para brilhar só o emissivo, suba até passar do branco mais iluminado.
 
 ## Verifique
 
-- Ponha uma parede branca bem iluminada ao lado do letreiro. Ela não pode ter halo.
-- Meça o chão longe dos letreiros. Na demo ele ganhou 0,024 de luz, contra 0,25 na faixa dos letreiros.
+- Ponha uma parede branca sob o sol mais forte do jogo e apague os letreiros. Ligar e desligar o bloom não pode mudar nenhum pixel. A demo confere isso.
+- Meça o chão longe dos letreiros. Na demo ele ganhou 0,02 de luz, contra 0,19 na faixa dos letreiros.
+- Repita com todos os letreiros em azul puro e olhe canal por canal: o azul pesa só 7% na luminância, e a média esconde a névoa. Na demo, o azul do alto da imagem sobe 37 de 255; sem o passo 4, subiria 95.
 - Desligue o bloom. O letreiro ainda deve parecer aceso. Se morrer, falta emissivo.
 
 Demo: `node bancada/visual.mjs emissive-bloom`.
 
 ## Armadilhas
 
+- **Parede, neve ou camisa branca com halo de dia:** o threshold ficou abaixo do branco iluminado. Volte ao passo 2. Baixar a força só esconde.
 - **Tela inteira esverdeada ou amarelada:** raio alto com um letreiro grande perto da câmera. Foi o que reprovou a primeira versão desta demo, com raio 0,6.
 - **Pixels piscando:** ponto especular minúsculo passa do limite em um quadro e não no outro. Suba a roughness mínima ou limite o valor máximo.
 - **Flash forte repetido** é gatilho de epilepsia fotossensível. Veja `accessibility`.

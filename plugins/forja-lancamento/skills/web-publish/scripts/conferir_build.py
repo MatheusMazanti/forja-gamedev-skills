@@ -2,21 +2,85 @@
 """Confere uma pasta de build web antes de publicar: arquivos, tamanhos, caminhos e o que falta.
 
 Uso:
-  python3 conferir_build.py dist/ [--itch] [--inicial-mb 10]
+  python3 conferir_build.py dist/ [--itch] [--inicial-mb 10] [--ignorar "/api/*.json"]
   python3 conferir_build.py --teste
 """
 import argparse
+import fnmatch
 import gzip
+import posixpath
 import re
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 
 COMPRIME = {".js", ".mjs", ".css", ".html", ".json", ".wasm", ".glb", ".gltf", ".pck", ".svg", ".data"}
 ITCH = dict(arquivos=1000, total=500, maior=200, caminho=240)
 
+MAIOR_TEXTO = 40_000_000  # bytes; acima disso o arquivo não é lido, e o relatório avisa
 
-def conferir(pasta, itch=False, inicial_mb=10):
+# Caminho que termina em extensão de asset. Sem espaço, vírgula nem ${...}: isso é frase ou caminho montado na hora.
+CAMINHO = (r"""([^"'`\s<>{}|\\^$*,;()]*[\w%-]\.(?:png|jpe?g|webp|avif|gif|svg|ktx2?|basis|hdr|exr|glb|gltf|bin|fbx|obj|mp3|ogg|wav|m4a|flac|mp4|webm"""
+           r"""|woff2?|ttf|otf|wasm|json|atlas|fnt|tmj|ldtk|pck|data|m?js|css))(?:[?#][^"'`\s)]*)?""")
+EM_JS = re.compile(r"""(["'`])""" + CAMINHO + r"""\1|\burl\(\\?["']?""" + CAMINHO + r"""\\?["']?\)""", re.I)
+EM_CSS = re.compile(r"""url\(\s*["']?([^"')#?]+)""")
+EM_HTML = re.compile(r"""(?:src|href)=["']([^"'#?]+)""")
+ESTILO = re.compile(r"""<style\b[^>]*>(.*?)</style>|\bstyle=(["'])(.*?)\2""", re.S | re.I)
+CODIGO = re.compile(r"<script\b[^>]*>(.*?)</script>", re.S | re.I)
+COMENTARIO = re.compile(r"(?:^|(?<=\s))/\*.*?\*/|^\s*//[^\n]*", re.S | re.M)
+# String que começa com "/". O (?=) não consome o texto: em f("x"/2,"/y.png"), a aspa que fecha "x" não esconde a que abre o caminho.
+ABSOLUTA = re.compile(r"""(["'`])/(?!/)(?=([^"'`\\\n]*)\1)""")
+MUDA_PASTA = re.compile(r"\bset\w*(?:Path|URL)\(\s*$")  # setPath e setBaseURL do Phaser; setPath, setDecoderPath e setTranscoderPath do three.js
+SOMADO = re.compile(r"(?:\+|\bconcat\([^()]*)\s*$")  # base + "/x.png": a barra é só a emenda
+SEGREDO = re.compile(r"(?<![A-Za-z0-9+/])(?:sk-[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16}(?![A-Za-z0-9+/]))|-----BEGIN [A-Z ]*PRIVATE KEY")  # solto: no meio de um wasm em base64 aparece por acaso
+DECODIFICADOR = re.compile(r"(?:^|/)(?:basis_transcoder|draco_)[\w.]*$")  # three.js, drei e PixiJS citam os dois mesmo sem usar
+CARREGA = re.compile(r"(?:\b(?:load\w*|fetch|Audio|Worker|image|audio|video|atlas|spritesheet|tilemap\w*|json)\((?:[^()]*,)?\s*\[?|\bsrc\s*=)\s*$")
+
+
+def caminhos_no_js(texto, nomes, minusculos):
+    """Procura os caminhos escritos no código. Devolve (erros, avisos), cada um com o caminho e o motivo.
+
+    Só é erro o que dá para provar: o arquivo existe no build, mas o caminho não chega nele. Caminho sem arquivo é aviso,
+    porque biblioteca também traz nome de exemplo. Um nome sozinho, sem pasta, só conta se estiver em uma chamada que carrega.
+    """
+    erros, avisos, vistos = [], [], set()
+    pastas = {p.as_posix() for n in nomes for p in PurePosixPath(n).parents}  # a raiz é "."
+    absoluto = lambda r: (r, f", caminho absoluto que quebra fora da raiz do domínio. O base do Vite não muda texto dentro do código: escreva import.meta.env.BASE_URL + '{r[1:]}'")
+    for m in ABSOLUTA.finditer(texto):  # começa com "/" e existe no build: é erro com qualquer extensão, espaço ou parêntese
+        r, antes = "/" + unquote(re.split(r"[?#]", m[2])[0]), texto[max(0, m.start() - 120):m.start()]
+        n = posixpath.normpath(r.strip("/") or ".")
+        if r in vistos or SOMADO.search(antes):
+            continue
+        if n in nomes or (n in pastas and MUDA_PASTA.search(antes)):
+            erros.append(absoluto(r))
+        elif n in pastas and n != ".":
+            avisos.append((r, ", pasta do build a partir da raiz do domínio; se for para carregar arquivo, some import.meta.env.BASE_URL"))
+        else:
+            continue
+        vistos.add(r)
+    for m in EM_JS.finditer(texto):
+        r, antes = unquote(m[2] or m[3]), texto[max(0, m.start() - 120):m.start()]
+        if r in vistos or r.startswith("//") or re.match(r"[a-z][\w+.-]*:", r, re.I):
+            continue
+        n = re.sub(r"^(\.\./)+", "", posixpath.normpath(r.lstrip("/")))
+        somado = SOMADO.search(antes)
+        # setPath() e new URL(x, import.meta.url) mudam o ponto de partida, então basta o fim do caminho bater.
+        igual = next((a for a in nomes if a == n or a.endswith("/" + n)), None)
+        outra = None if igual else next((a for b, a in minusculos.items() if b == n.lower() or b.endswith("/" + n.lower())), None)
+        if outra:
+            erros.append((r, f", mas o arquivo se chama '{outra}': maiúscula importa no servidor"))
+        elif r.startswith("/") and not somado and n in nomes:
+            erros.append(absoluto(r))
+        elif not igual and not somado and ("/" in n or m[3] or CARREGA.search(antes)) and not DECODIFICADOR.search(n):
+            avisos.append((r, ", que não está no build"))
+        else:
+            continue
+        vistos.add(r)
+    return erros, avisos
+
+
+def conferir(pasta, itch=False, inicial_mb=10, ignorar=()):
     pasta, erros, avisos = Path(pasta), [], []
     arqs = [f for f in pasta.rglob("*") if f.is_file()]
     if not (pasta / "index.html").exists():
@@ -24,12 +88,25 @@ def conferir(pasta, itch=False, inicial_mb=10):
     total = sum(f.stat().st_size for f in arqs)
     nomes = {f.relative_to(pasta).as_posix() for f in arqs}
     minusculos = {n.lower(): n for n in nomes}
+    ignorado = lambda r: any(fnmatch.fnmatchcase(r, i) for i in ignorar)
     for f in arqs:
-        if f.suffix not in (".html", ".css", ".js", ".mjs") or f.stat().st_size > 5_000_000:
+        if f.suffix not in (".html", ".css", ".js", ".mjs"):
             continue
-        rel, t = f.relative_to(pasta).as_posix(), f.read_text(encoding="utf-8", errors="ignore")
-        refs = re.findall(r'(?:src|href)=["\']([^"\'#?]+)', t) if f.suffix == ".html" else re.findall(r'url\(["\']?([^"\')#?]+)', t) if f.suffix == ".css" else []
-        for r in refs:
+        rel = f.relative_to(pasta).as_posix()
+        if f.stat().st_size > MAIOR_TEXTO:
+            avisos.append(f"{rel} é grande demais e não foi lido")
+            continue
+        t = f.read_text(encoding="utf-8", errors="ignore")
+        limpo = COMENTARIO.sub("", t)
+        if f.suffix == ".html":
+            refs, codigo = EM_HTML.findall(t) + EM_CSS.findall("\n".join(a or b for a, _, b in ESTILO.findall(t))), "\n".join(CODIGO.findall(limpo))
+        else:
+            refs, codigo = (EM_CSS.findall(limpo), "") if f.suffix == ".css" else ([], limpo)
+        for lista, achados in zip((erros, avisos), caminhos_no_js(codigo, nomes, minusculos)):
+            lista += [f"{rel} pede '{r}' no código{motivo}" for r, motivo in achados if not ignorado(r)]
+        for r in dict.fromkeys(refs):
+            if ignorado(r) or r.startswith("%23"):  # url(%23id) é o degradê de um SVG embutido, não um arquivo
+                continue
             if re.match(r"(https?:|data:|//|mailto:|blob:)", r):
                 if r.startswith("http"):
                     avisos.append(f"{rel} depende de {r.split('/')[2]}: quebra se o site cair ou bloquear")
@@ -37,7 +114,7 @@ def conferir(pasta, itch=False, inicial_mb=10):
             if r.startswith("/"):
                 erros.append(f"{rel} usa caminho absoluto '{r}': quebra fora da raiz do domínio (no Vite, base: './')")
                 continue
-            alvo = (f.parent / r).resolve()
+            alvo = (f.parent / unquote(r)).resolve()
             try:
                 a = alvo.relative_to(pasta.resolve()).as_posix()
             except ValueError:
@@ -48,7 +125,7 @@ def conferir(pasta, itch=False, inicial_mb=10):
                 erros.append(f"{rel} pede '{r}'" + (f", mas o arquivo se chama '{m}': maiúscula importa no servidor" if m else ", que não existe"))
         if re.search(r"localhost|127\.0\.0\.1", t):
             avisos.append(f"{rel} contém localhost")
-        if re.search(r"(sk-[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY)", t):
+        if SEGREDO.search(t):
             erros.append(f"{rel} parece conter um segredo")
     mapas = [n for n in nomes if n.endswith(".map")]
     if mapas:
@@ -85,6 +162,39 @@ def testar():
         (d / "assets" / "Jogo.js").write_text("fetch('http://localhost:3000'); const k='AKIA" + "A" * 16 + "'")
         r = conferir(d)
         assert any("segredo" in e for e in r["erros"]) and any("localhost" in e for e in r["avisos"])
+
+        # O código como o Vite entrega: minificado, com crases, e com nomes de exemplo que vêm dentro das bibliotecas.
+        for n in ("modelos/heroi.glb", "som/tiro.ogg", "assets/logo-BWZg8yiI.png", "Build/jogo.data", "modelos/meu heroi.glb", "img/fundo (1).png", "fases/1.txt"):
+            (d / n).parent.mkdir(exist_ok=True)
+            (d / n).write_bytes(b"x")
+        (d / "index.html").write_text("<script>var u='Build';var c={dataUrl:u+'/jogo.data'}</script>")
+
+        def com_js(js, **op):
+            (d / "assets" / "Jogo.js").write_text(js)
+            return conferir(d, **op)
+
+        bom = ("var l=new URL(`logo-BWZg8yiI.png`,import.meta.url).href;t.load(`./modelos/heroi.glb`);t.setPath(`modelos/`).load(`heroi.glb`,e=>e);t.load(`fase${n}.json`);"
+               "s=(t===void 0&&(t=`file.json`));q=[`/px.png`,`/nx.png`];z.load(`basis_transcoder.wasm`);i=`image/*`;this.repo+`/profiles/lista.json`;f=`//cdn.x.com/a.gif`;b+`/fases/1.txt`;h.push(`/`);w='" + "A" * 30 + "AKIA" + "B" * 40 + "'")
+        r = com_js(bom)
+        assert not r["erros"] and not r["avisos"], f"acusou build correto: {r['erros'] + r['avisos']}"
+        for js, esperado, falha in [("t.load(`/modelos/heroi.glb`)", "caminho absoluto", "caminho absoluto dentro do JavaScript passou sem erro"),
+                                    ("e.style.background='url(/assets/logo-BWZg8yiI.png)'", "caminho absoluto", "url() absoluta dentro do JavaScript passou sem erro"),
+                                    ("t.load('modelos/Heroi.glb')", "maiúscula", "maiúscula trocada dentro do JavaScript passou sem erro")]:
+            assert any(esperado in e for e in com_js(js)["erros"]), falha
+        for js in ("t.load('/modelos/meu heroi.glb')", "f('x'/2,'/img/fundo (1).png')", "fetch(`/fases/1.txt?v=2`)"):
+            assert any("caminho absoluto" in e for e in com_js(js)["erros"]), f"arquivo do build pedido com / passou por causa da extensão, do espaço ou do parêntese: {js}"
+        for js in ("t.setPath(`/modelos/`).load(`heroi.glb`)", "this.load.setPath('/modelos')", "d.setDecoderPath('/modelos/')", "this.load.setBaseURL('/')"):
+            assert any("caminho absoluto" in e for e in com_js(js)["erros"]), f"pasta absoluta em setPath passou sem erro: {js}"
+        r = com_js("c={loader:{path:'/modelos'}}")
+        assert not r["erros"] and any("pasta do build" in a for a in r["avisos"]), "pasta absoluta fora de setPath não foi avisada"
+        for js in ("t.load(`modelos/chefe.glb`)", "this.load.image(`nave`,`nave.png`)", "this.load.audio('a',['a.ogg'])"):
+            r = com_js(js)
+            assert not r["erros"] and any("não está no build" in a for a in r["avisos"]), f"arquivo que falta não foi avisado: {js}"
+        assert not com_js("t.load(`/modelos/heroi.glb`)", ignorar=["/modelos/*"])["erros"], "--ignorar não ignorou"
+        (d / "assets" / "a.css").write_text(""".a{background:url("data:image/svg+xml,%3csvg%20fill='url(%23a)'/%3e")} /* url(velho.png) */""")
+        assert not com_js("")["erros"], "acusou SVG embutido ou comentário do CSS"
+        (d / "index.html").write_text("<style>body{background:url(/som/x.png)}</style><script>new Audio('/som/tiro.ogg')</script>")
+        assert len([e for e in conferir(d)["erros"] if "absoluto" in e]) == 2, "caminho absoluto em <style> ou <script> do index.html passou sem erro"
     print("ok")
 
 
@@ -93,13 +203,14 @@ def main():
     p.add_argument("pasta", nargs="?")
     p.add_argument("--itch", action="store_true", help="aplica os limites do itch.io")
     p.add_argument("--inicial-mb", type=float, default=10)
+    p.add_argument("--ignorar", action="append", default=[], metavar="CAMINHO", help="não reclama deste caminho; aceita * e pode repetir")
     p.add_argument("--teste", action="store_true")
     a = p.parse_args()
     if a.teste:
         return testar()
     if not a.pasta or not Path(a.pasta).is_dir():
         p.error("informe a pasta do build")
-    r = conferir(a.pasta, a.itch, a.inicial_mb)
+    r = conferir(a.pasta, a.itch, a.inicial_mb, a.ignorar)
     print(f"{r['arquivos']} arquivos, {r['total'] / 1048576:.1f} MB, cerca de {r['compactado'] / 1048576:.1f} MB com gzip")
     for e in r["erros"]:
         print("ERRO ", e)

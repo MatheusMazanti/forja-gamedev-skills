@@ -36,10 +36,13 @@ Com um agente escrevendo código, o critério muda. Além de gráficos e platafo
 | | Godot 4.8 | three.js | Unity 6 | Unreal 5 |
 |---|---|---|---|---|
 | Cena em texto legível | sim (`.tscn`) | é o código | YAML com GUID, frágil | binário (`.uasset`) |
-| Rodar sem janela | rápido, um comando | Chromium | sim, minutos por ciclo | sim, pesado |
-| Precisa do editor aberto | raramente | não | quase sempre para a cena | sim |
+| Rodar sem janela | sim, `--headless` | sim, em Chromium | sim, `-batchmode` | sim, `-nullrhi` |
+| Tempo de um ciclo | abre e fecha em 0,03 s; o teste de `godot-workflow`, com 10 aberturas e uma importação, leva 5 s | abre o Chromium, desenha a demo de `normal-maps` e captura em 1 s | não medido aqui | não medido aqui |
+| Precisa do editor aberto | não | não | não para código, teste e script de editor; sim para montar cena à mão | sim para Blueprint e mapa |
 | Controle por MCP | comunidade | desnecessário | oficial e comunidade | oficial da Epic, experimental |
 | Custo | grátis | grátis | por assento acima de certo faturamento | royalty acima de certo faturamento |
+
+Os tempos foram medidos em 29/12/2026, em Linux com 4 núcleos e sem placa de vídeo. Unity e Unreal não rodam na bancada da Forja: meça o ciclo delas no teste de 1 dia, com o seu projeto, antes de comparar.
 
 Os limites de faturamento de Unity e Unreal mudam. Leia a página oficial de preços no dia da decisão.
 

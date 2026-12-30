@@ -20,14 +20,14 @@ Sem sombra, o cérebro não sabe a que altura o objeto está, e ele flutua. Um s
 
 ## Peça assim
 
-> Ative sombras da luz direcional em **[cena]**, com o sol a **[25°]** do horizonte, vindo de **[lado esquerdo, atrás]**. Shadow map de **[2048]**, com a câmera de sombra cobrindo só **[36 m]** em volta do jogador e acompanhando-o. Penumbra de uns **[7 cm]**. Sem listras e sem sombra descolada das rodas. Diga quantas chamadas de desenho a sombra acrescentou.
+> Ative sombras da luz direcional em **[cena]**, com o sol a **[25°]** do horizonte, vindo de **[lado esquerdo, atrás]**. Shadow map de **[2048]**, com a câmera de sombra cobrindo só **[36 m]** em volta do jogador e acompanhando-o. Penumbra de uns **[10 cm]**. Sem listras e sem sombra descolada das rodas. Diga quantas chamadas de desenho a sombra acrescentou.
 
 ## Como fazer
 
 1. **Baixe o sol** para 15 a 35°. A pino, a sombra se esconde embaixo do objeto.
 2. **Enquadre.** Tamanho do texel = largura coberta ÷ resolução. Cobrir 36 m com 2048 dá 1,8 cm por texel; cobrir 500 m dá 24 cm, e a sombra vira escada.
-3. **Siga o jogador em passos inteiros de texel.** Mover a câmera de sombra livremente faz a borda tremer.
-4. **Corrija as listras com `normalBias`** antes de usar `bias`. O `normalBias` desloca pela normal e descola menos.
+3. **Siga o jogador em passos inteiros de texel**, medidos nos eixos direita e cima da câmera de sombra. Mover a câmera de sombra livremente faz a borda tremer.
+4. **Corrija as listras com `normalBias`** antes de usar `bias`. O `normalBias` desloca pela normal e descola menos. Comece em (raio + 1) × texel: borda mais larga pede mais. Cada centímetro também encurta a sombra, então não passe disso.
 5. **Defina a penumbra** pelo raio em texels. Pequena para sol forte, maior para céu encoberto.
 6. **Mundo grande usa cascatas:** um mapa detalhado perto e outros mais grossos longe.
 7. **Escolha quem projeta sombra.** Cada objeto com `castShadow` é desenhado de novo. Pedrinha e grama não precisam.
@@ -40,25 +40,39 @@ Sem sombra, o cérebro não sabe a que altura o objeto está, e ele flutua. Um s
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap foi removido; o PCF atual já é suave
 sol.castShadow = true;
+for (const o of objetos) o.traverse((m) => { m.castShadow = m.receiveShadow = true; }); // em cada malha: marcar só o grupo não vale
+chao.receiveShadow = true;     // sem estas duas linhas não aparece sombra nenhuma, e sem aviso
 sol.shadow.mapSize.set(2048, 2048);
-Object.assign(sol.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 50 });
+Object.assign(sol.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 60 });
 sol.shadow.camera.updateProjectionMatrix();   // esquecer isto mantém o enquadramento antigo
-sol.shadow.radius = 4;         // em texels: 4 × 1,8 cm ≈ 7 cm
-sol.shadow.normalBias = 0.03;  // em metros
-objeto.castShadow = true;
-chao.receiveShadow = true;
+sol.shadow.radius = 4;         // em texels de 1,8 cm: a borda medida tem 10 cm
+sol.shadow.normalBias = 0.08;  // em metros: perto de (radius + 1) × texel
+scene.add(sol.target);         // sem isto, mover o alvo não tem efeito
+const paraOSol = sol.position.clone().normalize();
+acompanhar(THREE, sol, jogador.position, paraOSol); // repita a cada quadro
 ```
 
-Para acompanhar o jogador sem tremer:
+`sol` é a `DirectionalLight`, com `position` na direção do sol. `objetos` é a lista do que faz sombra, `chao` só recebe, e `jogador` é quem a câmera de sombra segue.
+
+Para acompanhar o jogador sem tremer, arredonde a posição nos eixos da câmera de sombra e chame a função a cada quadro:
 
 ```js
-const texel = 36 / 2048;
-const passo = (v) => Math.round(v / texel) * texel;
-sol.target.position.set(passo(jogador.x), 0, passo(jogador.z));
-sol.position.copy(sol.target.position).add(direcaoDoSol); // sol.target precisa estar na cena
+/** Leva a câmera de sombra até o jogador em passos inteiros de texel, medidos nos eixos dela. paraOSol é unitário. */
+export function acompanhar(THREE, sol, jogador, paraOSol, distancia = 30) {
+  const cam = sol.shadow.camera, texel = (cam.right - cam.left) / sol.shadow.mapSize.width;
+  const direita = new THREE.Vector3(0, 1, 0).cross(paraOSol).normalize(), cima = paraOSol.clone().cross(direita);
+  const alvo = new THREE.Vector3(); // a grade de texels fica presa ao mundo, e a borda da sombra não muda de texel
+  for (const eixo of [direita, cima, paraOSol]) alvo.addScaledVector(eixo, Math.round(jogador.dot(eixo) / texel) * texel);
+  sol.target.position.copy(alvo);
+  sol.position.copy(alvo).addScaledVector(paraOSol, distancia);
+}
 ```
 
-O arredondamento correto é nos eixos da câmera de sombra. Nos eixos do mundo, como acima, o tremor diminui muito, mas não zera. Para mundo aberto, prefira `SunLight` (`three/addons/lights/SunLight.js`), que já traz cascatas; ela não serve para cena pequena.
+Arredondar nos eixos X e Z do mundo não resolve, porque o texel da sombra está inclinado com o sol. Medido na demo, com a câmera do jogo parada: nos eixos do mundo a borda desvia até 0,5 texel e 1.055 pixels piscam por quadro; nos eixos da luz o desvio é 0,00 a 5 e a 20 m/s, e só mudam 55 pixels, todos na beira do mapa. Com o sol exatamente a pino a conta falha: incline-o 1°.
+
+A `distancia` precisa pôr a câmera de sombra atrás dos objetos altos do lado do sol, com `far` no dobro dela. Curta demais, o `near` corta a copa de uma árvore, e a sombra dela pisca no meio da pista enquanto o jogador anda. Na demo, com pinheiros de até 11 m, 20 m é pouco e 30 m basta.
+
+Para mundo aberto, prefira `SunLight` (`three/addons/lights/SunLight.js`), que já traz cascatas; ela não serve para cena pequena.
 
 ### Godot 4 (testado em `demo/teste.gd`)
 
@@ -83,8 +97,9 @@ sol.light_angular_distance = 0.5            # tamanho aparente do sol: penumbra 
 ## Verifique
 
 - Olhe o ponto de contato: a sombra encosta na roda. Se há um vão, o bias está alto.
-- Procure listras em parede quase paralela à luz. Se houver, o bias está baixo.
-- Ande com a câmera devagar e veja a borda da sombra. Ela não pode tremer.
+- Meça a sombra de um caixote de 1 m. Ela deve ter altura ÷ tangente do ângulo do sol. Na demo são 2,06 m contra 2,26 m calculados, e a diferença é o preço do `normalBias`.
+- Procure listras no terreno e em folhas. Se houver, o bias está baixo.
+- Pare a câmera do jogo e ande só com a de sombra. A borda não pode tremer.
 - Compare as chamadas de desenho. Na demo foram de 20 para 39: a cena é desenhada de novo do ponto de vista do sol.
 
 Demo: `node bancada/visual.mjs soft-shadows`.
@@ -92,6 +107,7 @@ Demo: `node bancada/visual.mjs soft-shadows`.
 ## Armadilhas
 
 - **Sombra cortada em linha reta:** o objeto saiu da câmera de sombra. Visualize com `THREE.CameraHelper(sol.shadow.camera)`.
+- **Listras só no terreno, na folha ou no tecido:** com material de um lado só, o three.js desenha no mapa as faces de trás, e objeto fechado não ganha listra. Com `DoubleSide`, ganha. Na demo, um terreno assim ficou 92% listrado com `normalBias` de 3 cm e limpo com 8 cm.
 - **`near` e `far` exagerados** reduzem a precisão e trazem as listras de volta.
 - **Folha ou cerca com transparência projeta um retângulo:** use `alphaTest` no material.
 - **Sombra 100% preta:** falta luz ambiente. Resolva com `hdri-sky`, não clareando a sombra.

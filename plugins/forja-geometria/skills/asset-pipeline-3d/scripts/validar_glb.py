@@ -51,6 +51,13 @@ def mult(a, b):
     return [sum(a[k * 4 + l] * b[c * 4 + k] for k in range(4)) for c in range(4) for l in range(4)]
 
 
+IDENTIDADE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+
+
+def aplicar(m, v):
+    return [m[k] * v[0] + m[4 + k] * v[1] + m[8 + k] * v[2] + m[12 + k] for k in range(3)]
+
+
 def matriz(no):
     if "matrix" in no:
         return no["matrix"]
@@ -62,55 +69,119 @@ def matriz(no):
             2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, *t, 1]
 
 
+# componentType do glTF: letra do struct e valor inteiro que representa 1,0 quando o acessor é normalizado
+TIPOS = {5120: ("b", 127), 5121: ("B", 255), 5122: ("h", 32767), 5123: ("H", 65535), 5125: ("I", 4294967295), 5126: ("f", 1)}
+COMPONENTES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+
+def decodificar(acessor, valores):
+    """min e max de um acessor normalizado vêm em inteiros crus: -32767 a 32767 significa -1 a 1."""
+    if not acessor.get("normalized"):
+        return valores
+    maximo = TIPOS[acessor["componentType"]][1]
+    return [max(v / maximo, -1) for v in valores]
+
+
+def ler_acessor(doc, binario, i):
+    """Todos os valores de um acessor, ou None quando estão comprimidos (meshopt, Draco) ou esparsos."""
+    a = doc["accessors"][i]
+    if "bufferView" not in a or "sparse" in a or "extensions" in doc["bufferViews"][a["bufferView"]]:
+        return None
+    bv = doc["bufferViews"][a["bufferView"]]
+    formato = f"<{COMPONENTES[a['type']]}{TIPOS[a['componentType']][0]}"
+    passo, ini = bv.get("byteStride", struct.calcsize(formato)), bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+    return [decodificar(a, struct.unpack_from(formato, binario, ini + k * passo)) for k in range(a["count"])]
+
+
+def pontos_com_esqueleto(doc, binario, atributos, pele, mundo):
+    """Vértices na pose do arquivo. Com esqueleto, quem posiciona a malha são as juntas: o glTF manda ignorar o nó dela."""
+    lidos = [ler_acessor(doc, binario, atributos[n]) if n in atributos else None for n in ("POSITION", "JOINTS_0", "WEIGHTS_0")]
+    inversas = ler_acessor(doc, binario, pele["inverseBindMatrices"]) if "inverseBindMatrices" in pele else [IDENTIDADE] * len(pele["joints"])
+    if None in lidos or inversas is None:
+        return None
+    juntas = [mult(mundo.get(j, IDENTIDADE), inv) for j, inv in zip(pele["joints"], inversas)]
+    pontos = []
+    for v, js, ps in zip(*lidos):
+        soma = sum(ps) or 1
+        pontos.append([sum(p / soma * aplicar(juntas[j], v)[k] for j, p in zip(js, ps) if p) for k in range(3)])
+    return pontos
+
+
+def copias_do_no(doc, binario, no):
+    """Quantas vezes o nó é desenhado e a matriz de cada cópia (None se os dados estão comprimidos).
+
+    O EXT_mesh_gpu_instancing guarda as cópias em acessores. O optimize do gltf-transform o liga sozinho a partir de 5 peças iguais.
+    """
+    atributos = no.get("extensions", {}).get("EXT_mesh_gpu_instancing", {}).get("attributes")
+    if not atributos:
+        return 1, [IDENTIDADE]
+    n = doc["accessors"][next(iter(atributos.values()))]["count"]
+    lidos = {c: ler_acessor(doc, binario, atributos[c.upper()]) for c in ("translation", "rotation", "scale") if c.upper() in atributos}
+    if None in lidos.values():
+        return n, None
+    return n, [matriz({c: valores[i] for c, valores in lidos.items()}) for i in range(n)]
+
+
 def analisar(caminho, tris=30000, altura=None, textura=2048, mb=10):
     doc, binario, bytes_ = abrir(caminho)
     erros, avisos = [], []
     acc, malhas, nos = doc.get("accessors", []), doc.get("meshes", []), doc.get("nodes", [])
     total = primitivas = 0
-    mn, mx = [1e30] * 3, [-1e30] * 3
-    ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    mn, mx, mundo, sem_medida = [1e30] * 3, [-1e30] * 3, {}, []
 
     def visitar(i, pai):
-        nonlocal total, primitivas
-        no, m = nos[i], mult(pai, matriz(nos[i]))
-        if "mesh" in no:
-            for p in malhas[no["mesh"]]["primitives"]:
-                primitivas += 1
-                a = p["attributes"]
-                pos = acc[a["POSITION"]]
-                if p.get("mode", 4) == 4:
-                    total += (acc[p["indices"]]["count"] if "indices" in p else pos["count"]) // 3
-                if "NORMAL" not in a:
-                    avisos.append(f"{no.get('name', i)}: sem normais, a engine vai sombrear em facetas")
-                mat = doc.get("materials", [{}])[p["material"]] if "material" in p else {}
-                if "normalTexture" in mat and "TANGENT" not in a:
-                    avisos.append(f"{no.get('name', i)}: tem normal map e não tem tangentes")
-                if mat and "TEXCOORD_0" not in a and "baseColorTexture" in mat.get("pbrMetallicRoughness", {}):
-                    erros.append(f"{no.get('name', i)}: tem textura e não tem UV")
-                lo, hi = pos.get("min"), pos.get("max")
-                if lo and hi:
-                    for c in range(8):
-                        v = [(hi if c >> k & 1 else lo)[k] for k in range(3)]
-                        for k in range(3):
-                            w = m[k] * v[0] + m[4 + k] * v[1] + m[8 + k] * v[2] + m[12 + k]
-                            mn[k], mx[k] = min(mn[k], w), max(mx[k], w)
-        for f in no.get("children", []):
-            visitar(f, m)
+        mundo[i] = mult(pai, matriz(nos[i]))
+        for f in nos[i].get("children", []):
+            visitar(f, mundo[i])
 
     for i in doc.get("scenes", [{"nodes": []}])[doc.get("scene", 0)].get("nodes", []):
-        visitar(i, ident)
+        visitar(i, IDENTIDADE)
+    for i, m in mundo.items():
+        no = nos[i]
+        copias, matrizes = copias_do_no(doc, binario, no)
+        for p in malhas[no["mesh"]]["primitives"] if "mesh" in no else []:
+            primitivas += 1
+            a, onde = p["attributes"], no.get("name") or malhas[no["mesh"]].get("name") or f"nó {i}"
+            pos = acc[a["POSITION"]]
+            if p.get("mode", 4) == 4:
+                total += copias * ((acc[p["indices"]]["count"] if "indices" in p else pos["count"]) // 3)
+            if "NORMAL" not in a:
+                avisos.append(f"{onde}: sem normais, a engine vai sombrear em facetas")
+            mat = doc.get("materials", [{}])[p["material"]] if "material" in p else {}
+            if "normalTexture" in mat and "TANGENT" not in a:
+                avisos.append(f"{onde}: tem normal map e não tem tangentes")
+            if mat and "TEXCOORD_0" not in a and "baseColorTexture" in mat.get("pbrMetallicRoughness", {}):
+                erros.append(f"{onde}: tem textura e não tem UV")
+            pontos = []
+            if "skin" in no:
+                pontos = pontos_com_esqueleto(doc, binario, a, doc["skins"][no["skin"]], mundo)
+            elif matrizes is None:
+                pontos = None
+            elif "min" in pos and "max" in pos:
+                lo, hi = decodificar(pos, pos["min"]), decodificar(pos, pos["max"])
+                cantos = [[(hi if c >> k & 1 else lo)[k] for k in range(3)] for c in range(8)]
+                pontos = [aplicar(mult(m, copia), c) for copia in matrizes for c in cantos]
+            if pontos is None:
+                sem_medida.append(onde)
+                continue
+            for w in pontos:
+                for k in range(3):
+                    mn[k], mx[k] = min(mn[k], w[k]), max(mx[k], w[k])
     if not primitivas:
         erros.append("nenhuma malha na cena")
         return dict(erros=erros, avisos=avisos, tris=0, tamanho=[0, 0, 0], primitivas=0, mb=bytes_ / 1048576)
-    dim = [b - a for a, b in zip(mn, mx)]
+    if sem_medida:
+        avisos.append(f"dimensões não conferidas em {', '.join(dict.fromkeys(sem_medida))}: esqueleto ou cópias instanciadas com dados comprimidos. Valide o arquivo antes de comprimir")
+    medido = not sem_medida and mn[0] <= mx[0]
+    dim = [b - a for a, b in zip(mn, mx)] if medido else None
     if total > tris:
         erros.append(f"{total} triângulos, limite {tris}")
     if bytes_ > mb * 1048576:
         erros.append(f"{bytes_ / 1048576:.1f} MB, limite {mb} MB")
-    if altura and not 0.8 <= dim[1] / altura <= 1.25:
+    if altura and medido and not 0.8 <= dim[1] / altura <= 1.25:
         dica = " (parece Z para cima)" if 0.8 <= dim[2] / altura <= 1.25 else " (parece estar em centímetros)" if 60 < dim[1] / altura < 160 else ""
         erros.append(f"altura de {dim[1]:.2f} m, esperado {altura} m{dica}")
-    if abs(mn[1]) > 0.05 * max(dim):
+    if medido and abs(mn[1]) > 0.05 * max(dim):
         avisos.append(f"a base está em y={mn[1]:.2f}; pivô no chão facilita posicionar")
     if primitivas > 20:
         avisos.append(f"{primitivas} primitivas, uma chamada de desenho cada; junte materiais")
@@ -129,21 +200,74 @@ def analisar(caminho, tris=30000, altura=None, textura=2048, mb=10):
     return dict(erros=erros, avisos=avisos, tris=total, tamanho=dim, primitivas=primitivas, mb=bytes_ / 1048576)
 
 
-def criar_glb(caminho, escala=1.0, nome="Caixote", eixo_z=False):
-    """Caixa mínima de 1 x 2 x 0,5 m com a base no chão, para o autoteste."""
+def escrever_glb(caminho, doc, blocos, extra):
+    """Junta os blocos no binário, um bufferView por bloco (bytes, byteStride ou None)."""
+    corpo, doc["bufferViews"] = b"", []
+    for dados, passo in blocos:
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(corpo), "byteLength": len(dados), **({"byteStride": passo} if passo else {}), **extra})
+        corpo += dados + b"\0" * (-len(dados) % 4)
+    doc["buffers"] = [{"byteLength": len(corpo)}]
+    j = json.dumps(doc).encode()
+    j += b" " * (-len(j) % 4)
+    tudo = struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", len(corpo), b"BIN\0") + corpo
+    Path(caminho).write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(tudo)) + tudo)
+
+
+def criar_glb(caminho, escala=1.0, nome="Caixote", eixo_z=False, quantizado=None, pele=False, peito=1.0, comprimido=False, copias=0):
+    """Caixa mínima de 1 x 2 x 0,5 m com a base no chão, para o autoteste.
+
+    quantizado é a letra do struct (b, B, h ou H) e imita o gltf-transform: posição inteira e normalizada, com a medida real no transform do nó.
+    copias imita o EXT_mesh_gpu_instancing: caixas a cada 2 m em x, giradas 90 graus em y, com a medida real no transform de cada cópia.
+    pele imita o Mixamo: juntas em centímetros sob um nó com escala 0,01. A metade de cima segue a junta "peito".
+    """
     a, b = [-0.5, 0.0, -0.25], [0.5, 2.0, 0.25]
     if eixo_z:
         a, b = [-0.5, -0.25, 0.0], [0.5, 0.25, 2.0]
-    v = b"".join(struct.pack("<3f", *[(b if c >> k & 1 else a)[k] for k in range(3)]) for c in range(8))
+    cantos = [[(b if c >> k & 1 else a)[k] for k in range(3)] for c in range(8)]
     ind = struct.pack("<36H", 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5)
-    doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": nome, "scale": [escala] * 3}],
+    caixa = {"mesh": 0, "name": nome, "scale": [escala] * 3}
+    pos = {"bufferView": 0, "componentType": 5126, "count": 8, "type": "VEC3", "min": a, "max": b}
+    blocos = [(b"".join(struct.pack("<3f", *c) for c in cantos), None), (ind, None)]
+    # Volta do espaço quantizado (-1 a 1) para metros: centro e metade do tamanho
+    centro, meio = [(x + y) / 2 for x, y in zip(a, b)], [(y - x) / 2 for x, y in zip(a, b)]
+    if quantizado:
+        if quantizado.isupper():  # sem sinal, vai de 0 a 1, e não de -1 a 1
+            centro, meio = a, [y - x for x, y in zip(a, b)]
+        # O limite sai do número de bits, e não de TIPOS: usar a mesma tabela para escrever e ler esconderia um erro nela
+        limite = 2 ** (8 * struct.calcsize(quantizado) - quantizado.islower()) - 1
+        q = [[round((v - c) / m * limite) for v, c, m in zip(p, centro, meio)] for p in cantos]
+        blocos[0] = (b"".join(struct.pack(f"<4{quantizado}", *p, 0) for p in q), struct.calcsize(f"4{quantizado}"))
+        pos |= {"componentType": {"b": 5120, "B": 5121, "h": 5122, "H": 5123}[quantizado], "normalized": True,
+                "min": [min(v) for v in zip(*q)], "max": [max(v) for v in zip(*q)]}
+        if not copias:
+            caixa |= {"translation": centro, "scale": [m * escala for m in meio]}
+    doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [caixa],
            "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 0}, "indices": 1}]}],
-           "accessors": [{"bufferView": 0, "componentType": 5126, "count": 8, "type": "VEC3", "min": a, "max": b}, {"bufferView": 1, "componentType": 5123, "count": 36, "type": "SCALAR"}],
-           "bufferViews": [{"buffer": 0, "byteLength": 96}, {"buffer": 0, "byteOffset": 96, "byteLength": 72}], "buffers": [{"byteLength": 168}]}
-    j = json.dumps(doc).encode()
-    j += b" " * (-len(j) % 4)
-    corpo = struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", 168, b"BIN\0") + v + ind
-    Path(caminho).write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(corpo)) + corpo)
+           "accessors": [pos, {"bufferView": 1, "componentType": 5123, "count": 36, "type": "SCALAR"}]}
+    if copias:
+        base, medida = (centro, meio) if quantizado else ([0, 0, 0], [1, 1, 1])
+        base = [base[2], base[1], -base[0]]  # o centro também gira 90 graus em y
+        blocos += [(b"".join(struct.pack("<3f", base[0] + 2 * i, *base[1:]) for i in range(copias)), None),
+                   (struct.pack("<4h", 0, 23170, 0, 23170) * copias, None), (struct.pack("<3f", *medida) * copias, None)]
+        doc["accessors"] += [{"bufferView": 2, "componentType": 5126, "count": copias, "type": "VEC3"},
+                             {"bufferView": 3, "componentType": 5122, "normalized": True, "count": copias, "type": "VEC4"},
+                             {"bufferView": 4, "componentType": 5126, "count": copias, "type": "VEC3"}]
+        caixa["extensions"] = {"EXT_mesh_gpu_instancing": {"attributes": {"TRANSLATION": 2, "ROTATION": 3, "SCALE": 4}}}
+    if pele:
+        inversas = b""
+        for y in (0.5, 1.0):  # leva da malha para a junta, já desfazendo a escala 0,01
+            volta = [meio[0], 0, 0, 0, 0, meio[1], 0, 0, 0, 0, meio[2], 0, *centro, 1] if quantizado else IDENTIDADE
+            inversas += struct.pack("<16f", *mult([100, 0, 0, 0, 0, 100, 0, 0, 0, 0, 100, 0, 0, -100 * y, 0, 1], volta))
+        blocos += [(b"".join(struct.pack("<4B", c[1] > 1, 0, 0, 0) for c in cantos), None), (struct.pack("<4B", 255, 0, 0, 0) * 8, None), (inversas, None)]
+        doc["accessors"] += [{"bufferView": 2, "componentType": 5121, "count": 8, "type": "VEC4"},
+                             {"bufferView": 3, "componentType": 5121, "normalized": True, "count": 8, "type": "VEC4"},
+                             {"bufferView": 4, "componentType": 5126, "count": 2, "type": "MAT4"}]
+        doc["meshes"][0]["primitives"][0]["attributes"] |= {"JOINTS_0": 2, "WEIGHTS_0": 3}
+        doc["skins"] = [{"joints": [2, 3], "inverseBindMatrices": 4}]
+        doc["nodes"] = [{"name": "Armature", "scale": [0.01] * 3, "children": [1, 2]}, {"mesh": 0, "skin": 0, "name": nome},
+                        {"name": "quadril", "translation": [0, 50, 0], "children": [3]}, {"name": "peito", "translation": [0, 100 * peito - 50, 0]}]
+    # O meshopt marca cada bufferView: sem o decodificador, os números deixam de ser legíveis
+    escrever_glb(caminho, doc, blocos, {"extensions": {"EXT_meshopt_compression": {}}} if comprimido else {})
 
 
 def testar():
@@ -160,6 +284,28 @@ def testar():
         assert "Z para cima" in analisar(g, altura=2.0)["erros"][0]
         criar_glb(g, nome="Cube.001")
         assert "genérico" in analisar(g)["avisos"][0]
+        for q in "bBhH":
+            criar_glb(g, quantizado=q)
+            r = analisar(g, altura=2.0)
+            assert not r["erros"] and abs(r["tamanho"][1] - 2) < 1e-3, f"posição quantizada lida sem converter ({q}): {r}"
+        for q in (None, "h"):
+            criar_glb(g, copias=6, quantizado=q, escala=0.5)  # a escala do nó vale para a caixa e para a distância entre as cópias
+            r = analisar(g, altura=1.0)
+            certo = r["tris"] == 72 and all(abs(x - y) < 1e-3 for x, y in zip(r["tamanho"], (5.25, 1, 0.5)))
+            assert certo and not r["erros"], f"cópias instanciadas fora da conta: {r}"
+        criar_glb(g, copias=6, quantizado="h", comprimido=True)
+        r = analisar(g, altura=2.0)
+        assert r["tris"] == 72 and r["tamanho"] is None and not r["erros"] and "não conferidas" in r["avisos"][0], f"cópias comprimidas com medida inventada: {r}"
+        for q in (None, "h"):
+            criar_glb(g, pele=True, quantizado=q)
+            r = analisar(g, altura=2.0)
+            assert not r["erros"] and not r["avisos"] and abs(r["tamanho"][1] - 2) < 1e-3, f"malha com esqueleto medida pelo nó, e não pelas juntas: {r}"
+        criar_glb(g, pele=True, peito=2.0)  # a junta de cima sobe 1 m, e só os vértices dela vão junto
+        assert abs(analisar(g)["tamanho"][1] - 3) < 1e-3, "os pesos das juntas não foram usados"
+        criar_glb(g, pele=True, comprimido=True)
+        r = analisar(g, altura=2.0)
+        assert r["tamanho"] is None and not r["erros"] and "não conferidas" in r["avisos"][0], r
+        criar_glb(g)
         g.write_bytes(g.read_bytes()[:-4])
         try:
             analisar(g)
@@ -190,7 +336,8 @@ def main():
             print(f"{arq}\n  ERRO  {e}")
             falhou = True
             continue
-        print(f"{arq}\n  {r['tris']} triângulos, {r['primitivas']} primitivas, {' x '.join(f'{x:.2f}' for x in r['tamanho'])} m, {r['mb']:.2f} MB")
+        tamanho = " x ".join(f"{x:.2f}" for x in r["tamanho"]) + " m" if r["tamanho"] else "dimensões não conferidas"
+        print(f"{arq}\n  {r['tris']} triângulos, {r['primitivas']} primitivas, {tamanho}, {r['mb']:.2f} MB")
         for e in r["erros"]:
             print(f"  ERRO  {e}")
         for e in r["avisos"]:

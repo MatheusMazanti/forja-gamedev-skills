@@ -27,15 +27,17 @@ A cena calculada vai de 0,01 na sombra a 300 no sol; a tela vai de 0 a 1. Sem um
 1. **Confirme que o render é HDR** até este ponto. A curva não recupera o que o buffer de 8 bits já cortou.
 2. **Escolha a curva pelo jogo**, não pela moda:
 
-| Curva | Comportamento | Boa para | Medido na demo: canal no máximo / saturação |
-|---|---|---|---|
-| Sem curva | corta em 1,0 | pixel art, UI | 47,9% / – |
-| ACES | contraste alto; luz forte muda de matiz | ação, cinema | 3,2% / 0,246 |
-| AgX | suave, cor forte vai para o branco sem virar neon | luz natural, realismo | 1,3% / 0,220 |
-| Neutral | preserva a cor base | estilizado, produto, marca | 4,1% / 0,413 |
+| Curva | Comportamento | Boa para | Exposição calibrada na demo | Canal no máximo / saturação |
+|---|---|---|---|---|
+| Sem curva | corta em 1,0 | pixel art, UI | 0,49 | 27% / 0,322 |
+| ACES | contraste alto; luz forte muda de matiz | ação, cinema | 0,43 | 1,4% / 0,331 |
+| AgX | suave, cor forte vai para o branco sem virar neon | luz natural, realismo | 0,40 | 1,1% / 0,285 |
+| Neutral | preserva a cor base | estilizado, produto, marca | 0,60 | 3,0% / 0,448 |
 
-3. **Calibre a exposição** com uma esfera cinza de 18% na luz principal. Trocar de curva pede nova exposição: comparar com o mesmo número é injusto.
-4. **Aplique uma vez só.** Renderer e composer ligados juntos aplicam duas.
+Cada linha foi medida com a exposição em que o cinza de 18% ao sol aparece com 46%. A exposição depende da sua luz: calibre de novo, não copie o número. A linha sem curva usa `LinearToneMapping`; com `NoToneMapping`, o three.js ignora a exposição, então não há o que calibrar.
+
+3. **Calibre a exposição** com um cartão ou esfera cinza de 18% na luz principal. Trocar de curva pede nova exposição: comparar com o mesmo número é injusto.
+4. **Aplique uma vez só.** No three.js, deixe a curva em `renderer.toneMapping`, com ou sem composer. O renderer só a aplica ao desenhar direto na tela; com `EffectComposer`, quem a aplica é o `OutputPass`, que lê esse mesmo campo. Desligá-la no renderer deixa a imagem sem curva nenhuma.
 5. **Deixe a interface de fora.** Texto branco com tone mapping vira cinza.
 
 Os vídeos recomendam ACES. É uma escolha válida para corrida ao pôr do sol, mas não um padrão universal: azul puxa para o roxo e laranja forte para o amarelo. Para cor de marca ou visual estilizado, comece por Neutral ou AgX.
@@ -45,11 +47,40 @@ Os vídeos recomendam ACES. É uma escolha válida para corrida ao pôr do sol, 
 ### Three.js (testado na demo)
 
 ```js
-renderer.toneMapping = THREE.ACESFilmicToneMapping; // ou AgXToneMapping, NeutralToneMapping
-renderer.toneMappingExposure = 0.8;
+/** Exposição que faz um cartão cinza de 18%, virado para o sol, aparecer com 46% na tela. */
+export function calibrarExposicao({ THREE, renderer, scene }, sol, curva) {
+  const cartao = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.18, 0.18, 0.18), roughness: 1 }));
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 5), frente = sol.position.clone().sub(sol.target.position).normalize();
+  cartao.position.set(0, 500, 0); cam.position.copy(cartao.position).add(frente); // longe da cena, com a mesma luz
+  cartao.lookAt(cam.position); cam.lookAt(cartao.position); scene.add(cartao);
+  const gl = renderer.getContext(), px = new Uint8Array(4), tela = renderer.getDrawingBufferSize(new THREE.Vector2());
+  renderer.toneMapping = curva;
+  let min = 0.01, max = 100;
+  for (let i = 0; i < 16; i++) { // busca binária: 16 fotos do cartão, uma vez por fase
+    renderer.toneMappingExposure = Math.sqrt(min * max); renderer.render(scene, cam);
+    gl.readPixels(tela.x >> 1, tela.y >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const claro = 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2] > 0.46 * 255;
+    if (claro) max = renderer.toneMappingExposure; else min = renderer.toneMappingExposure;
+  }
+  scene.remove(cartao);
+  return renderer.toneMappingExposure;
+}
 ```
 
-Direto na tela, cada material aplica a curva. Com `EffectComposer`, a curva só entra no `OutputPass`; sem ele, a imagem sai escura e crua. Para excluir um material, use `material.toneMapped = false`.
+```js
+renderer.toneMapping = THREE.ACESFilmicToneMapping; // ou AgXToneMapping, NeutralToneMapping
+renderer.toneMappingExposure = calibrarExposicao(ctx, sol, renderer.toneMapping);
+```
+
+Com `EffectComposer`, a curva só entra no `OutputPass`; sem ele, a imagem sai escura e crua:
+
+```js
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new OutputPass()); // aplica renderer.toneMapping e converte para sRGB
+```
+
+Para excluir um material, use `material.toneMapped = false`. Isso só vale ao desenhar direto na tela: o `OutputPass` age na imagem inteira.
 
 ### Godot 4 (testado em `demo/teste.gd`)
 
@@ -71,13 +102,14 @@ O Godot não tem a curva Neutral. A interface em `CanvasLayer` já fica fora do 
 
 - Conte os pixels com algum canal em 254 ou mais. Acima de 5% fora do disco do sol, há perda de detalhe.
 - Olhe as chamas: o miolo é claro, mas a borda ainda tem cor.
-- Fotografe a esfera de 18% de cinza. Ela deve aparecer como cinza médio.
+- Fotografe o cartão cinza de 18%. Ele deve aparecer com 46%, ou 118 de 255.
+- Com composer, compare com o render direto na mesma câmera. Na demo, só 1,4% dos pixels diferem, nas bordas serrilhadas.
 
 Demo: `node bancada/visual.mjs tone-mapping` imprime a tabela acima.
 
 ## Armadilhas
 
-- **Imagem lavada:** curva aplicada duas vezes, ou sRGB convertido duas vezes.
+- **Imagem lavada:** curva ou sRGB aplicados duas vezes. Acontece com dois `OutputPass`, ou com um passe seu depois dele que inclui `tonemapping_fragment`. Na demo, o segundo `OutputPass` mudou 99% dos pixels.
 - **Preto acinzentado no AgX:** é o normal da curva. Devolva contraste no `color-grading`.
 - **Textura de céu LDR** passa pela curva e escurece. Marque `toneMapped = false` ou use céu HDR.
 

@@ -27,21 +27,26 @@ export function update(_, { grupo, dados, spray }, t) {
 }
 
 export function apply({ THREE, scene, rng }, estado) {
-  const N = 1600, base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
-  geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
-  const a = new Float32Array(N * 4), b = new Float32Array(N * 4);
+  const N = 1600, a = new Float32Array(N * 4), b = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) { const d = particula(rng, i, N); a.set([d.x, d.vx, d.vy, d.vz], i * 4); b.set([d.nasce, d.tam, d.giro, rng()], i * 4); }
-  geo.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4)); geo.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4)); geo.instanceCount = N;
+  const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.setAttribute('position', base.attributes.position);
+  geo.setAttribute('uv', base.attributes.uv);
+  geo.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4)); // x inicial, vx, vy, vz
+  geo.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4)); // nascimento, tamanho, giro, sorteio
+  geo.instanceCount = N;
   const material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tempo: { value: 0 }, vida: { value: VIDA }, g: { value: G }, luz: { value: new THREE.Color(1, 0.96, 0.9) }, sombra: { value: new THREE.Color(0.62, 0.7, 0.85) } },
     vertexShader: /* glsl */`
       attribute vec4 a, b; uniform float tempo, vida, g; varying vec2 vUv; varying float vAlfa;
       void main(){
-        float t = mod(tempo + vida - b.x, vida), k = t / vida;
+        float t = mod(tempo + vida - b.x, vida), k = t / vida;                           // idade em segundos e de 0 a 1
         vec3 p = vec3(a.x + a.y * t, max(.03, .15 + a.z * t - g * t * t * .5), 1.4 + a.w * t);
         float s = b.y * (1. + 2.2 * k), c = cos(b.z + t * 2.), n = sin(b.z + t * 2.);   // cresce e gira
         vec4 v = viewMatrix * modelMatrix * vec4(p, 1.);
         v.xy += mat2(c, n, -n, c) * position.xy * s;                                     // sempre de frente para a câmera
-        vUv = uv; vAlfa = smoothstep(0., .08, k) * pow(1. - k, 1.5) * mix(1., .35, step(.16, b.y));
+        vAlfa = smoothstep(0., .08, k) * pow(1. - k, 1.5) * mix(1., .35, step(.16, b.y)); // as grandes são mais fracas
+        vUv = uv;
         gl_Position = projectionMatrix * v;
       }`,
     fragmentShader: /* glsl */`
@@ -51,7 +56,8 @@ export function apply({ THREE, scene, rng }, estado) {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
-  const spray = new THREE.Mesh(geo, material); spray.frustumCulled = false; // a geometria-base é 1×1; a caixa real é outra
+  const spray = new THREE.Mesh(geo, material); // material com transparent: true e depthWrite: false
+  spray.frustumCulled = false;                 // a caixa calculada é a do retângulo 1×1
   scene.remove(estado.grupo); scene.add(spray); estado.spray = spray;
 }
 

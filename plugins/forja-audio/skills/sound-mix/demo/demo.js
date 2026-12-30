@@ -1,0 +1,121 @@
+// O mesmo trecho de jogo renderizado duas vezes com OfflineAudioContext: música o tempo todo, duas falas emendadas com um grito curto no
+// meio da segunda, duas rajadas de 10 moedas, sorteadas entre 4 gravações, e uma moeda sozinha.
+import { criarMixagem } from './mixagem.js';
+
+export const meta = { legendaAntes: 'tudo no volume do arquivo', legendaDepois: 'grupos, voz abaixa a música, 3 cópias' };
+
+const TAXA = 44100, DURA = 3, FALAS = [[1.05, 0], [1.5, 0], [1.9, 1]], RAJADAS = [0.35, 2.45], SOZINHA = 1.6;
+const TRILHAS = [['música', '#5aa9ff'], ['voz', '#ffb454'], ['moedas', '#ffe066'], ['o que sai', '#cfd6df']];
+
+const criarSom = (segundos, f) => {
+  const b = new AudioBuffer({ length: Math.round(segundos * TAXA), sampleRate: TAXA });
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = f(i / TAXA) * Math.min(1, i / 200, (d.length - i) / 200);
+  return b;
+};
+const onda = (hz, t) => Math.sin(2 * Math.PI * hz * t);
+
+const semMixagem = (ctx, s) => {
+  const tocar = (som, t) => { const f = new AudioBufferSourceNode(ctx, { buffer: som }); f.connect(ctx.destination); f.start(t); };
+  tocar(s.musica[0], 0);
+  for (const [t, qual] of FALAS) tocar(s.voz[qual], t);
+  for (const [t, qual] of s.instantes) tocar(s.moeda[qual], t);
+};
+const comMixagem = (ctx, s) => {
+  const mix = criarMixagem(ctx);
+  mix.tocar(s.musica[0], 'musica', 0);
+  for (const [t, qual] of FALAS) mix.falar(s.voz[qual], t);
+  for (const [t, qual] of s.instantes) mix.efeito('moeda', s.moeda[qual], t);
+};
+
+/** Renderiza uma trilha por vez, calando as outras, e por fim todas juntas. */
+async function renderizar(montar, sons) {
+  const mudo = (b) => new AudioBuffer({ length: b.length, sampleRate: TAXA });
+  const saida = [];
+  for (const so of ['musica', 'voz', 'moeda', null]) {
+    const ctx = new OfflineAudioContext(1, DURA * TAXA, TAXA);
+    const ouvidos = { ...sons };
+    for (const k of ['musica', 'voz', 'moeda']) if (so && so !== k) ouvidos[k] = sons[k].map(mudo);
+    montar(ctx, ouvidos);
+    saida.push((await ctx.startRendering()).getChannelData(0));
+  }
+  return saida;
+}
+
+function desenhar(estado) {
+  const g = estado.tela.getContext('2d'), W = 640, H = 360, topo = 44, alto = (H - topo) / 4;
+  g.fillStyle = '#12161d'; g.fillRect(0, 0, W, H);
+  estado.som.forEach((s, k) => {
+    const meio = topo + alto * (k + 0.5), cabe = alto * 0.36, larg = W - 90;
+    g.strokeStyle = '#3a4452'; g.setLineDash([4, 4]);
+    for (const y of [-cabe, cabe]) { g.beginPath(); g.moveTo(90, meio + y); g.lineTo(W, meio + y); g.stroke(); }
+    g.fillStyle = TRILHAS[k][1]; g.font = 'bold 15px sans-serif'; g.fillText(TRILHAS[k][0], 8, meio + 5);
+    for (let x = 0; x < larg; x++) {
+      let pico = 0;
+      for (let i = Math.floor(x * s.length / larg); i < (x + 1) * s.length / larg; i++) pico = Math.max(pico, Math.abs(s[i] ?? 0));
+      const h = Math.min(pico * cabe, alto / 2);
+      g.fillStyle = TRILHAS[k][1]; g.fillRect(90 + x, meio - Math.min(h, cabe), 1, 2 * Math.min(h, cabe));
+      if (h > cabe) { g.fillStyle = '#ff3b3b'; g.fillRect(90 + x, meio - h, 1, h - cabe); g.fillRect(90 + x, meio + cabe, 1, h - cabe); } // passou do máximo: distorce
+    }
+  });
+  estado.textura.needsUpdate = true;
+}
+
+export async function setup(ctx) {
+  const { THREE, scene } = ctx;
+  const sons = {
+    musica: [criarSom(DURA, (t) => (onda(220, t) + onda(277, t) + onda(330, t)) * 0.27 * (0.75 + 0.25 * onda(4, t)))],
+    voz: [0.65, 0.12].map((dura) => criarSom(dura, (t) => ((2 * ((150 * t) % 1) - 1) * 0.6 + onda(450, t) * 0.4) * 0.8 * (0.55 + 0.45 * onda(5, t)))),
+    moeda: [0.95, 0.98, 1.02, 1.05].map((altura) => criarSom(0.35, (t) => Math.sign(onda(1319 * altura, t)) * 0.4 * Math.exp(-9 * t))),
+    // um punhado coletado de uma vez: dez moedas espalhadas em 0,1 s, cada uma com uma das 4 gravações
+    instantes: [...RAJADAS.flatMap((t) => Array.from({ length: 10 }, () => [t + ctx.rng() * 0.1, Math.floor(ctx.rng() * 4)])), [SOZINHA, 0]].sort((a, b) => a[0] - b[0]),
+  };
+  const tela = document.createElement('canvas');
+  tela.width = 640; tela.height = 360;
+  const textura = new THREE.CanvasTexture(tela);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: textura })));
+  ctx.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+  const estado = { sons, tela, textura, som: await renderizar(semMixagem, sons) };
+  desenhar(estado);
+  return estado;
+}
+
+export async function apply(ctx, estado) {
+  estado.som = await renderizar(comMixagem, estado.sons);
+  estado.atraso = 0.006; // o DynamicsCompressorNode atrasa o som em 6 ms, e as janelas de medida são curtas
+  desenhar(estado);
+}
+
+/** Volume médio, em dB, de um intervalo. */
+const volume = (s, de, ate) => {
+  let e = 0;
+  const a = Math.round(de * TAXA), b = Math.round(ate * TAXA);
+  for (let i = a; i < b; i++) e += s[i] * s[i];
+  return 10 * Math.log10(Math.max(1e-12, e / (b - a)));
+};
+
+export function measure(ctx, { som: [musica, voz, moedas, tudo], atraso = 0 }) {
+  const nivel = (s, de, ate) => volume(s, de + atraso, ate + atraso);
+  return {
+    musica: { solo: nivel(musica, 0.5, 1), fala: nivel(musica, 1.3, 1.5), segunda: nivel(musica, 1.8, 1.9), grito: nivel(musica, 2.08, 2.15), fim: nivel(musica, 2.74, 2.99) },
+    vozNaFala: nivel(voz, 1.3, 1.5),
+    rajada: Math.max(...RAJADAS.map((t) => nivel(moedas, t + 0.1, t + 0.3))) - nivel(moedas, SOZINHA, SOZINHA + 0.2),
+    fracEstourou: tudo.reduce((n, x) => n + (Math.abs(x) > 1), 0) / tudo.length,
+  };
+}
+
+export function check({ antes, depois }) {
+  const f = (x) => x.toFixed(1);
+  /** Quanto a música baixou em um intervalo, descontado o que a melodia já varia sozinha. */
+  const queda = (k) => depois.musica[k] - antes.musica[k] - (depois.musica.solo - antes.musica.solo);
+  return [
+    { nome: 'a voz abaixa a música em 8 dB', ok: Math.abs(queda('fala') + 8) < 0.5, detalhe: `${f(queda('fala'))} dB` },
+    { nome: 'a música espera a segunda fala acabar', ok: Math.abs(queda('segunda') + 8) < 0.5, detalhe: `${f(queda('segunda'))} dB depois que a primeira acabou` },
+    { nome: 'um grito curto não traz a música de volta no meio da fala longa', ok: Math.abs(queda('grito') + 8) < 0.5, detalhe: `${f(queda('grito'))} dB depois do grito` },
+    { nome: 'a música volta depois da fala', ok: Math.abs(queda('fim')) < 0.5, detalhe: `${f(queda('fim'))} dB` },
+    { nome: 'a voz fica bem acima da música', ok: depois.vozNaFala - depois.musica.fala > 15, detalhe: `${f(antes.vozNaFala - antes.musica.fala)} -> ${f(depois.vozNaFala - depois.musica.fala)} dB` },
+    { nome: 'dez moedas tocam no máximo três cópias', ok: antes.rajada > 7.5 && depois.rajada < 5, detalhe: `volume da rajada, de 4 gravações, sobre o de uma moeda: ${f(antes.rajada)} -> ${f(depois.rajada)} dB` },
+    { nome: 'a saída não estoura', ok: antes.fracEstourou > 0.001 && depois.fracEstourou === 0, detalhe: `${(antes.fracEstourou * 100).toFixed(2)}% -> ${(depois.fracEstourou * 100).toFixed(2)}% das amostras` },
+  ];
+}

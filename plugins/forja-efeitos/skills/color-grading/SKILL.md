@@ -25,7 +25,7 @@ metadata:
 ## Como fazer
 
 1. **Escreva a intenção em uma frase:** "frio e hostil fora, quente dentro". A LUT serve à frase.
-2. **Separe sombra e luz.** Tons opostos (sombra fria, luz quente) dão profundidade porque imitam o céu e o sol. Tingir tudo da mesma cor achata.
+2. **Separe sombra e luz pelo pivô.** Tons opostos (sombra fria, luz quente) dão profundidade porque imitam o céu e o sol. O pivô é a luminância, na tela, em que um tom passa para o outro. Ele precisa ficar entre a sombra projetada e o chão ao sol: com pivô baixo, a sombra do carro no chão claro fica bege junto com a luz. Meça os dois na sua imagem e passe em `--pivo`.
 3. **Gere a LUT** com o script e parta de um preset (`entardecer`, `cyberpunk`, `neve`, `terror`).
 4. **Aplique depois do tone mapping e do sRGB.** A tabela espera valores de 0 a 1 como aparecem na tela.
 5. **Deixe a intensidade entre 0,5 e 1** e faça transições de 1 a 2 s ao trocar de clima.
@@ -37,22 +37,22 @@ metadata:
 
 ```bash
 python3 scripts/gerar_lut.py --preset entardecer -o entardecer.cube
-python3 scripts/gerar_lut.py --sombra 0.8,0.98,1.22 --luz 1.14,1,0.8 --contraste 0.35 -o minha.cube
+python3 scripts/gerar_lut.py --sombra 0.8,0.98,1.22 --luz 1.14,1,0.8 --pivo 0.64 --contraste 0.35 -o minha.cube
 ```
 
 ### Three.js (testado na demo)
 
-```js
-import { LUTPass } from 'three/addons/postprocessing/LUTPass.js';
-import { LUTCubeLoader } from 'three/addons/loaders/LUTCubeLoader.js';
+`LUTPass` vem de `three/addons/postprocessing/LUTPass.js`, e `LUTCubeLoader`, de `three/addons/loaders/LUTCubeLoader.js`.
 
-const { texture3D } = await new LUTCubeLoader().loadAsync('entardecer.cube');
+```js
+const { texture3D } = new LUTCubeLoader().parse(textoCube);      // de um arquivo: await new LUTCubeLoader().loadAsync('entardecer.cube')
+const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new OutputPass());                                // tone mapping e sRGB primeiro
-composer.addPass(new LUTPass({ lut: texture3D, intensity: 0.9 })); // depois a LUT
+composer.addPass(new OutputPass());                              // tone mapping e sRGB primeiro
+composer.addPass(new LUTPass({ lut: texture3D, intensity: 1 })); // depois a LUT, que espera valores de 0 a 1 em sRGB
 ```
 
-A demo monta a mesma tabela em um `Data3DTexture`, sem arquivo, para rodar sem rede.
+A demo monta o texto do `.cube` no código, para rodar sem rede.
 
 ### Godot 4 (testado em `demo/teste.gd`)
 
@@ -71,7 +71,7 @@ env.adjustment_saturation = 1.05
 
 ## Verifique
 
-- Compare R menos B nas sombras e nas luzes. Na demo as sombras foram de 9 para 1 e as luzes de 0 para 58.
+- Compare vermelho menos azul em três lugares: áreas escuras, sombra projetada no chão claro e luzes. Na demo foram de 9 para −7, de −14 para −27 e de 0 para 19 (em 255). A sombra projetada é a que mais engana: ela é meio-tom, não preto.
 - Faça um degradê de cinza passar pela LUT. Não pode haver inversão nem degrau. O `--teste` do script confere isso.
 - Simule daltonismo e confira se o inimigo ainda se destaca.
 
@@ -79,6 +79,7 @@ Demo: `node bancada/visual.mjs color-grading`.
 
 ## Armadilhas
 
+- **Sombra bege em preset de sombra fria:** o pivô está abaixo da luminância da sombra projetada. Suba `--pivo`.
 - **Faixas no céu:** LUT pequena (16³) ou 8 bits sem dithering. Use 33³.
 - **Cor errada em tudo:** a textura da LUT foi importada com compressão, mipmap ou sRGB.
 - **LUT de filme baixada da internet** costuma esperar entrada em LOG. Em imagem sRGB, ela estoura o contraste.

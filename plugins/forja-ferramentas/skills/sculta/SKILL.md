@@ -24,7 +24,7 @@ O Sculta troca o script longo de Blender por uma linha encadeada (`box | bevel |
 
 ## O que o vídeo diz e o que encontramos
 
-Lido no repositório oficial em 27/12/2026, versão 0.5.1. Nada foi executado aqui.
+Lido no repositório oficial em 27/12/2026, versão 0.5.1. Os números da tabela são do vídeo e do projeto; o que executamos aqui está em *Exemplo*.
 
 | Alegação do vídeo | Situação |
 |---|---|
@@ -36,7 +36,7 @@ Lido no repositório oficial em 27/12/2026, versão 0.5.1. Nada foi executado aq
 | Grátis | Sim, com licença **GPL-3.0 ou posterior**, que o vídeo não cita. |
 | 18 mil estrelas em 10 dias | Não confirmada. |
 
-Todos os testes de desempenho são do próprio autor. Trate como promissores, não como provados.
+Os testes de desempenho da tabela são do próprio autor. Trate como promissores, não como provados.
 
 **Licença.** Usar a ferramenta para gerar modelos é uso comum de programa GPL. Colocar o motor (binário ou WASM) dentro de um jogo fechado é outra coisa e pode obrigar a abrir o código. Se for esse o plano, consulte alguém da área jurídica.
 
@@ -48,11 +48,11 @@ Todos os testes de desempenho são do próprio autor. Trate como promissores, n�
 4. **Não peça ao agente para executar o instalador direto da internet** (`curl | sh`). Baixe, leia e só então rode.
 5. **Descreva em peças reais**, com medidas, material por peça e nome.
 6. **Repita olhando.** Malha fechada não quer dizer bonita: renderize, veja, corrija.
-7. **Confira o eixo.** O Sculta usa Z para cima; Godot e three.js usam Y.
+7. **Confira o eixo pelo formato.** O Sculta modela com Z para cima. O GLB já sai convertido para Y para cima, como Godot e three.js esperam: não gire a peça. O OBJ e o STL saem com Z para cima e precisam de conversão.
 
 ## Exemplo
 
-Um caixote aberto, escrito com a sintaxe da documentação (não executado aqui):
+Um caixote aberto, em `caixote.sculta`:
 
 ```text
 caixote = box(1.2, 0.6, 0.5, z0=0)
@@ -60,6 +60,24 @@ caixote = box(1.2, 0.6, 0.5, z0=0)
   | shell(0.02, open_top=true)
   | mat("madeira_pintada", color=(0.30, 0.36, 0.22), metallic=0.0, roughness=0.8)
 ```
+
+```bash
+npx -y -p sculta-3d@0.5.1 sculta eval --scene --out caixote.glb --render caixote.png caixote.sculta
+```
+
+Executado aqui em 29/12/2026, com o pacote 0.5.1 do npm (WebAssembly) e Node 22, em Linux:
+
+| Medida | Resultado |
+|---|---|
+| Instalar o pacote | 0,4 s, 3,4 MB em disco |
+| Gerar o GLB | 0,10 s, mediana de 11 execuções; com o PNG de 4 vistas, 0,40 s |
+| Malha | fechada (`WT=ok`), 92 triângulos, 7,9 kB |
+| Tamanho no GLB | 1,20 m em X, 0,50 m em Y (altura) e 0,60 m em Z, com a base em Y = 0 |
+| Tamanho no OBJ e no STL | altura em Z |
+
+São tempos de uma peça pequena em uma máquina só. Eles provam que o exemplo funciona, não a comparação com o Blender.
+
+Para o agente chamar a ferramenta sem linha de comando, use o servidor MCP. Aqui ele respondeu com as ferramentas `eval`, `inspect`, `tx` e `export`, e recusou gravar fora da pasta de `--root`. Crie a pasta antes: sem ela, o servidor não abre.
 
 ```json
 { "mcpServers": { "sculta": { "command": "npx",
@@ -75,7 +93,7 @@ Regras que a documentação destaca: faça o `bevel` antes do `shell`; o cortado
 
 ## Verifique
 
-- Dimensões do GLB na engine iguais às pedidas, em metros.
+- Dimensões do GLB na engine iguais às pedidas, em metros, com a altura em Y.
 - Malha fechada, com as normais para fora, e contagem de triângulos dentro do orçamento.
 - UV: se a peça vai receber textura desenhada, confira antes de aprovar.
 - O modelo não é uma pilha de primitivas: compare a silhueta com uma foto de referência.

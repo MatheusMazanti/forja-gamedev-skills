@@ -3,8 +3,13 @@ extends RefCounted
 ## Save em JSON com versão, gravação atômica, cópia de segurança e migração.
 
 const VERSAO := 3
+enum Estado { PRONTO, NAO_EXISTE, CORROMPIDO, VERSAO_NOVA }
 
+## Devolve OK, ou o erro. Recusa com ERR_FILE_UNRECOGNIZED quando o save, ou a cópia dele, veio de uma versão mais nova do jogo.
 static func gravar(caminho: String, dados: Dictionary) -> Error:
+	# Quem voltou para uma versão antiga do jogo perderia o progresso em dois autosaves: o primeiro empurra o save novo para a cópia, e o segundo apaga a cópia.
+	if ler(caminho).estado == Estado.VERSAO_NOVA:
+		return ERR_FILE_UNRECOGNIZED
 	var texto := JSON.stringify({"versao": VERSAO, "dados": dados})
 	var pacote := JSON.stringify({"soma": texto.sha256_text(), "conteudo": texto})
 	var tmp := caminho + ".tmp"
@@ -13,40 +18,50 @@ static func gravar(caminho: String, dados: Dictionary) -> Error:
 		return FileAccess.get_open_error()
 	f.store_string(pacote)
 	f.close() # só depois de fechado o arquivo está completo no disco
-	if _ler_um(tmp).is_empty():
+	if _ler_um(tmp).estado != Estado.PRONTO:
 		return ERR_FILE_CORRUPT
-	if FileAccess.file_exists(caminho) and not _ler_um(caminho).is_empty():
+	if _ler_um(caminho).estado == Estado.PRONTO:
 		DirAccess.rename_absolute(caminho, caminho + ".bak") # guarda o último que funcionava
 	return DirAccess.rename_absolute(tmp, caminho) # troca de uma vez: nunca existe meio arquivo
 
+## Devolve {"estado": Estado, "dados": Dictionary}. Só há dados quando o estado é PRONTO.
 static func ler(caminho: String) -> Dictionary:
-	for c in [caminho, caminho + ".bak"]:
-		var d := _ler_um(c)
-		if not d.is_empty():
-			return migrar(d)
-	return {}
+	var principal := _ler_um(caminho)
+	var copia := _ler_um(caminho + ".bak")
+	for s in [principal, copia]: # vem antes da cópia boa: carregar a cópia antiga em silêncio faria o jogador achar que perdeu horas
+		if s.estado == Estado.VERSAO_NOVA:
+			return s
+	for s in [principal, copia]:
+		if s.estado == Estado.PRONTO:
+			return {"estado": Estado.PRONTO, "dados": migrar(s.versao, s.dados)}
+	var nenhum: bool = principal.estado == Estado.NAO_EXISTE and copia.estado == Estado.NAO_EXISTE
+	return {"estado": Estado.NAO_EXISTE if nenhum else Estado.CORROMPIDO, "dados": {}}
 
 static func _ler_um(caminho: String) -> Dictionary:
 	if not FileAccess.file_exists(caminho):
-		return {}
+		return {"estado": Estado.NAO_EXISTE, "dados": {}}
+	var ruim := {"estado": Estado.CORROMPIDO, "dados": {}}
 	var leitor := JSON.new()
 	if leitor.parse(FileAccess.get_file_as_string(caminho)) != OK or not leitor.data is Dictionary:
-		return {}
+		return ruim
 	var pacote: Dictionary = leitor.data
-	if not pacote.has("conteudo") or String(pacote.conteudo).sha256_text() != pacote.get("soma"):
-		return {}
-	return JSON.parse_string(pacote.conteudo)
+	if not pacote.get("conteudo") is String or pacote.conteudo.sha256_text() != pacote.get("soma"):
+		return ruim
+	if leitor.parse(pacote.conteudo) != OK or not leitor.data is Dictionary or not leitor.data.get("versao") is float:
+		return ruim
+	var salvo: Dictionary = leitor.data
+	if int(salvo.versao) > VERSAO:
+		return {"estado": Estado.VERSAO_NOVA, "dados": {}}
+	if not salvo.get("dados") is Dictionary:
+		return ruim
+	return {"estado": Estado.PRONTO, "versao": int(salvo.versao), "dados": salvo.dados}
 
 ## Um degrau por versão. Nunca edite um degrau publicado: acrescente o próximo.
-static func migrar(salvo: Dictionary) -> Dictionary:
-	var v := int(salvo.versao)
-	var d: Dictionary = salvo.dados
-	if v > VERSAO:
-		return {} # save de versão mais nova: melhor recusar que estragar
-	if v < 2:
+static func migrar(versao: int, d: Dictionary) -> Dictionary:
+	if versao < 2:
 		d["moedas"] = d.get("ouro", 0)
 		d.erase("ouro")
-	if v < 3:
+	if versao < 3:
 		d["fases"] = {"1": true} if d.get("passou_fase_1", false) else {}
 		d.erase("passou_fase_1")
 	return d

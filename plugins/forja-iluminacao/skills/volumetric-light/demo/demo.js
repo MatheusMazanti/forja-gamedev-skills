@@ -1,27 +1,35 @@
-// Entardecer na floresta: névoa baixa e o facho dos faróis visto no ar.
+// Entardecer na floresta: névoa baixa e o facho dos faróis visto no ar, cortado pelo poste que está na frente.
 export const meta = { titulo: 'Volumetric light', legendaAntes: 'ar vazio', legendaDepois: 'névoa + facho dos faróis' };
 
 export const NEVOA = /* glsl */`
 varying vec2 vUv; uniform sampler2D cor, prof; uniform mat4 projInv, camMundo; uniform vec3 camPos, corNevoa, corLuz;
 uniform vec3 farol[2]; uniform vec3 dirFarol; uniform float densidade, altura, cosCone;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+
+// Henyey-Greenstein: a névoa desvia mais luz para a frente do que para os lados. g = 0 espalha igual em toda direção.
+float fase(float cosAng) { const float g = .6; return (1. - g * g) / pow(1. + g * g - 2. * g * cosAng, 1.5); }
+uniform sampler2DShadow sombra0, sombra1; uniform mat4 matSombra[2];
+// Shadow map do farol k: 1 se a luz chega ao ponto p, 0 se algo está no caminho.
+float livre(int k, vec3 p) { vec4 s = matSombra[k] * vec4(p, 1.); s.xyz /= s.w; return k == 0 ? texture(sombra0, s.xyz) : texture(sombra1, s.xyz); }
+
 void main(){
   vec4 c = projInv * vec4(vec3(vUv, texture2D(prof, vUv).r) * 2. - 1., 1.);
   vec3 alvo = (camMundo * vec4(c.xyz / c.w, 1.)).xyz, raio = alvo - camPos;
   float dist = min(length(raio), 60.); vec3 d = normalize(raio);
   const int N = 32; float passo = dist / float(N), transm = 1.; vec3 luz = vec3(0.);
-  float t = passo * ign(gl_FragCoord.xy);                      // início sorteado troca faixas por grão fino
+  float t = passo * ign(gl_FragCoord.xy);                    // início sorteado troca faixas por grão fino
   for (int i = 0; i < N; i++, t += passo) {
     vec3 p = camPos + d * t;
-    float dens = densidade * exp(-max(0., p.y) / altura);      // mais densa perto do chão
+    float dens = densidade * exp(-max(0., p.y) / altura);    // mais densa perto do chão
     vec3 l = corNevoa;
-    for (int k = 0; k < 2; k++) {
-      vec3 v = p - farol[k]; float r = length(v);
-      float cone = smoothstep(cosCone, mix(cosCone, 1., .5), dot(v / r, dirFarol));
-      l += corLuz * cone / (1. + r * r * .12);
+    for (int k = 0; k < 2; k++) {                            // cada farol
+      vec3 v = p - farol[k]; float r = length(v); v /= r;
+      float cone = smoothstep(cosCone, mix(cosCone, 1., .5), dot(v, dirFarol));
+      l += corLuz * cone * fase(dot(v, -d)) * livre(k, p) / (1. + r * r * .12);
     }
     float a = 1. - exp(-dens * passo);
-    luz += transm * a * l; transm *= 1. - a;                   // Beer-Lambert: o que está longe chega atenuado
+    luz += transm * a * l;                                   // luz que chega à câmera
+    transm *= 1. - a;                                        // o que sobra do fundo (Beer-Lambert)
   }
   gl_FragColor = vec4(texture2D(cor, vUv).rgb * transm + luz, 1.);
   #include <tonemapping_fragment>
@@ -30,31 +38,67 @@ void main(){
 
 export function setup({ THREE, scene, camera, renderer, rng, util }) {
   renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.shadowMap.enabled = true;
   scene.background = new THREE.Color(0x5b6d92);
   scene.add(new THREE.HemisphereLight(0x8fa6d6, 0x39404e, 1.6));
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0xaab3c4, roughness: 0.95 }));
-  chao.rotation.x = -Math.PI / 2; scene.add(chao, util.floresta(110, rng, { largura: 4.2, espalha: 16, cor: 0x24332f }));
-  const c = util.carro(0xb8461a); scene.add(c);
-  for (const x of [-0.6, 0.6]) { // a luz sólida dos faróis já existe; falta a luz no ar
-    const s = new THREE.SpotLight(0xffe0b0, 90, 40, 0.32, 0.6); s.position.set(x, 0.7, -2.1); s.target.position.set(x, 0.2, -14); scene.add(s, s.target);
-  }
-  camera.position.set(2.4, 2.5, 7); camera.lookAt(-0.3, 0.8, -5);
+  chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao, util.floresta(110, rng, { largura: 4.2, espalha: 16, cor: 0x24332f }));
+  scene.add(util.carro(0xb8461a));
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.5, 16), new THREE.MeshStandardMaterial({ color: 0x2a2d33 }));
+  poste.position.set(0.6, 0.75, -4.1); poste.castShadow = true; scene.add(poste);
+  const farois = [-0.6, 0.6].map((x) => { // a luz sólida dos faróis já existe, com sombra; falta a luz no ar
+    const s = new THREE.SpotLight(0xffe0b0, 90, 40, 0.32, 0.6); s.position.set(x, 0.7, -2.1); s.target.position.set(x, 0.2, -14); s.castShadow = true;
+    scene.add(s, s.target); return s;
+  });
+  camera.position.set(6, 2.2, -9.5); camera.lookAt(-0.6, 0.6, -4);
+  return { farois, poste };
 }
 
-export function apply(ctx) {
-  const { THREE, scene, camera, renderer, width: w, height: h, util } = ctx;
+export function apply(ctx, estado) {
+  const { THREE, scene, camera, renderer, width: w, height: h, util } = ctx, { farois } = estado;
   const cena = util.alvo(w, h, { profundidade: true });
   const n = util.passe(renderer, NEVOA, {
     cor: { value: cena.texture }, prof: { value: cena.depthTexture }, projInv: { value: camera.projectionMatrixInverse }, camMundo: { value: camera.matrixWorld }, camPos: { value: camera.position },
     corNevoa: { value: new THREE.Color(0x6f83b0) }, corLuz: { value: new THREE.Color(14, 10, 6) },
-    farol: { value: [new THREE.Vector3(-0.6, 0.7, -2.1), new THREE.Vector3(0.6, 0.7, -2.1)] }, dirFarol: { value: new THREE.Vector3(0, -0.03, -1).normalize() },
+    farol: { value: farois.map((s) => s.position) }, dirFarol: { value: new THREE.Vector3(0, -0.03, -1).normalize() },
+    sombra0: { value: null }, sombra1: { value: null }, matSombra: { value: farois.map((s) => s.shadow.matrix) },
     densidade: { value: 0.028 }, altura: { value: 2.5 }, cosCone: { value: Math.cos(0.2) } });
-  ctx.render = () => { renderer.setRenderTarget(cena); renderer.render(scene, camera); n.desenhar(); };
+  estado.desenhar = (alvo = null) => {
+    renderer.setRenderTarget(cena); renderer.render(scene, camera);
+    farois.forEach((s, k) => { n.uniforms[`sombra${k}`].value = s.shadow.map.depthTexture; }); // o mapa só existe depois do primeiro render
+    n.desenhar(alvo);
+  };
+  estado.corLuz = n.uniforms.corLuz.value;
+  ctx.render = () => estado.desenhar();
+}
+// Quanto os faróis somam no ar, visto de uma câmera: a imagem com os faróis menos a imagem sem eles, em luz linear.
+export function measure({ THREE, camera, renderer, width: w, height: h }, { desenhar, corLuz, poste }) {
+  if (!desenhar) return {};
+  const alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(7 * 7 * 4), cor = corLuz.clone(), lugar = camera.position.clone(), giro = camera.quaternion.clone();
+  const facho = (olho, ponto) => {
+    if (olho) { camera.position.copy(olho); camera.lookAt(ponto); }
+    camera.updateMatrixWorld();
+    const p = ponto.clone().project(camera), x = Math.round((p.x + 1) / 2 * w), y = Math.round((p.y + 1) / 2 * h);
+    const luz = () => { desenhar(alvo); renderer.readRenderTargetPixels(alvo, x - 3, y - 3, 7, 7, px); return px.reduce((s, v, i) => i % 4 === 3 ? s : s + v / 147, 0); };
+    const com = luz(); corLuz.setRGB(0, 0, 0); const sem = luz(); corLuz.copy(cor);
+    return com - sem;
+  };
+  const v = (x, y, z) => new THREE.Vector3(x, y, z), r = { facho: facho(null, v(-0.6, 0.65, -6)), foraDoFacho: facho(null, v(-0.6, 0.65, 1)) };
+  // O mesmo trecho do facho, a 4 m, com a câmera de frente para o farol e de costas para ele.
+  r.contraLuz = facho(v(-0.6, 2.6, -9.5), v(-0.6, 0.65, -6)); r.aFavorDaLuz = facho(v(-0.6, 2.6, -2.5), v(-0.6, 0.65, -6));
+  // De cima, 1 m atrás do poste, com e sem ele.
+  r.atrasDoPoste = facho(v(0.6, 5, -5.2), v(0.6, 0.65, -5.1)); poste.visible = false; r.semPoste = facho(v(0.6, 5, -5.2), v(0.6, 0.65, -5.1)); poste.visible = true;
+  camera.position.copy(lugar); camera.quaternion.copy(giro); camera.updateMatrixWorld(); alvo.dispose(); desenhar();
+  return r;
 }
 
 export function check({ antes, depois, dif }) {
+  const { facho, foraDoFacho, contraLuz, aFavorDaLuz, atrasDoPoste, semPoste } = depois;
   return [
-    { nome: 'há luz visível no ar', ok: dif.fracMudou > 0.4 && depois.luzMedia > antes.luzMedia, detalhe: `luz média ${antes.luzMedia.toFixed(3)} → ${depois.luzMedia.toFixed(3)}` },
+    { nome: 'há névoa no ar', ok: dif.fracMudou > 0.4 && depois.luzMedia > antes.luzMedia, detalhe: `luz média ${antes.luzMedia.toFixed(3)} → ${depois.luzMedia.toFixed(3)}` },
+    { nome: 'o facho do farol aparece no ar', ok: facho > 0.03 && facho > foraDoFacho * 5, detalhe: `luz somada: ${facho?.toFixed(3)} no facho, ${foraDoFacho?.toFixed(3)} fora dele` },
+    { nome: 'o facho enfraquece de costas para o farol', ok: contraLuz > aFavorDaLuz * 3, detalhe: `${contraLuz?.toFixed(3)} de frente, ${aFavorDaLuz?.toFixed(3)} de costas` },
+    { nome: 'o poste corta o facho', ok: atrasDoPoste < semPoste * 0.2, detalhe: `atrás do poste ${atrasDoPoste?.toFixed(3)}, sem o poste ${semPoste?.toFixed(3)}` },
     { nome: 'não lavou a imagem', ok: depois.fracEstourada < 0.02 && depois.luzDesvio > antes.luzDesvio * 0.6, detalhe: `${(depois.fracEstourada * 100).toFixed(1)}% estourado` },
     { nome: 'um passe de tela a mais', ok: depois.chamadas === antes.chamadas + 1, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
   ];

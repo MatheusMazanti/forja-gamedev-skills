@@ -5,22 +5,34 @@ const RUIDO = 'float h(vec3 p){ p = fract(p*.3183+.1); p *= 17.; return fract(p.
 
 /** Dissolve com borda em brasa, sem perder luz e sombra do material. quanto: 0 inteiro, 1 sumiu. */
 export function dissolver(material, uniforms) {
-  material.onBeforeCompile = (sh) => {
+  const anterior = material.onBeforeCompile, chave = `${material.customProgramCacheKey()} dissolver`;
+  material.onBeforeCompile = (sh, renderer) => {
+    anterior.call(material, sh, renderer); // outra técnica pode usar o mesmo material
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLocal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vLocal; uniform float quanto; uniform vec3 brasa;\n${RUIDO}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float d = n3(vLocal * 5.) * .7 + n3(vLocal * 13.) * .3 - quanto; if (d < 0.) discard;
-        totalEmissiveRadiance += brasa * smoothstep(.07, 0., d);`);
+        float d = n3(vLocal * 5.) * .7 + n3(vLocal * 13.) * .3 - quanto;
+        if (d < 0.) discard;
+        totalEmissiveRadiance += brasa * smoothstep(.07, 0., d); // borda acesa
+        `);
   };
-  material.customProgramCacheKey = () => 'dissolver'; material.needsUpdate = true;
+  material.customProgramCacheKey = () => chave; material.needsUpdate = true;
 }
 
-/** Contorno: a mesma malha, inflada pela normal e vista por dentro. A espessura fica constante em pixels. */
+/** Contorno: a mesma malha, inflada pela normal e vista por dentro. px é a espessura em pixels, igual em toda direção. */
 export function contorno(THREE, malha, px, altura, cor = 0x10131a) {
   const m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { cor: { value: new THREE.Color(cor) }, px: { value: px / altura } },
-    vertexShader: 'uniform float px; void main(){ vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.); vec2 n = normalize((projectionMatrix * vec4(normalMatrix * normal, 0.)).xy); c.xy += n * px * 2. * c.w; gl_Position = c; }',
+    vertexShader: /* glsl */`
+      uniform float px;
+      void main(){
+        vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        vec2 aspecto = vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.);              // largura da tela dividida pela altura
+        vec2 n = normalize((projectionMatrix * vec4(normalMatrix * normal, 0.)).xy * aspecto); // direção da normal em pixels
+        c.xy += n / aspecto * px * 2. * c.w;                                                   // sem a divisão, o contorno engorda nas laterais
+        gl_Position = c;
+      }`,
     fragmentShader: 'uniform vec3 cor; void main(){ gl_FragColor = vec4(cor, 1.);\n#include <colorspace_fragment>\n}' });
   const casca = new THREE.Mesh(malha.geometry, m); malha.add(casca); return casca;
 }
@@ -47,20 +59,49 @@ export function apply(ctx, { a, b, agua, areia }) {
     fragmentShader: `#include <packing>
       uniform sampler2D prof; uniform vec2 tela; uniform float near, far, t; varying vec3 vM; varying float vZ; ${RUIDO}
       void main(){
-        float fundo = -perspectiveDepthToViewZ(texture2D(prof, gl_FragCoord.xy / tela).r, near, far), agua = max(0., fundo - vZ);   // metros de água na linha de visão
-        float onda = n3(vec3(vM.xz * 3., t * .6)), espuma = step(agua, .16 + .34 * onda) * step(.32, n3(vec3(vM.xz * 7., t)) + .25);
-        vec3 c = mix(vec3(.36,.78,.76), vec3(.03,.22,.38), 1. - exp(-agua * 1.1)); c = mix(c + .10 * smoothstep(.62,.7,onda), vec3(1.), espuma);
+        float onda = n3(vec3(vM.xz * 3., t * .6));
+        float fundo = -perspectiveDepthToViewZ(texture2D(prof, gl_FragCoord.xy / tela).r, near, far);
+        float agua = max(0., fundo - vZ);                                                // metros de água na linha de visão
+        float espuma = step(agua, .16 + .34 * onda);                                     // só onde a água é rasa, com borda irregular
+        vec3 c = mix(vec3(.36, .78, .76), vec3(.03, .22, .38), 1. - exp(-agua * 1.1));   // rasa clara, funda escura
+        espuma *= step(.07, n3(vec3(vM.xz * 7., t))); c = mix(c + .10 * smoothstep(.62, .7, onda), vec3(1.), espuma);
         gl_FragColor = vec4(c, mix(clamp(.25 + agua * .7, 0., .94), 1., espuma));
         #include <colorspace_fragment>
       }` });
   ctx.render = () => { agua.visible = false; renderer.setRenderTarget(fundo); renderer.render(scene, camera); renderer.setRenderTarget(null); agua.visible = true; renderer.render(scene, camera); };
 }
 
-export function check({ dif, pxDepois }) {
-  let brancos = 0, brasas = 0; for (let i = 0; i < pxDepois.length; i += 4) { if (pxDepois[i] > 245 && pxDepois[i + 1] > 245 && pxDepois[i + 2] > 245) brancos++; if (pxDepois[i] > 230 && pxDepois[i + 2] < 160 && pxDepois[i + 1] > 90 && pxDepois[i + 1] < 235) brasas++; }
+// Onde cada objeto aparece na tela, para o check olhar um shader por vez.
+export function measure({ THREE, camera, width: w, height: h }, { a, b }) {
+  const lugar = (o, raio) => { const c = o.position.clone().project(camera), r = o.position.clone().add(new THREE.Vector3(0, raio, 0)).project(camera); return [Math.round((c.x + 1) / 2 * w), Math.round((1 - c.y) / 2 * h), Math.ceil((r.y - c.y) / 2 * h)]; };
+  return { no: lugar(a, 1.1), esfera: lugar(b, 0.9) };
+}
+
+// Pixels de contorno do centro da esfera para fora. O pixel misturado da borda conta pela parte coberta.
+function espessura(px, w, [cx, cy, raio], dx, dy) {
+  const v = (k) => { const i = ((cy + dy * k) * w + cx + dx * k) * 4; return px[i] + px[i + 1] + px[i + 2]; }, tinta = 0x10 + 0x13 + 0x1a;
+  let k = raio - 8, n = 0; while (k < raio + 14 && v(k) > tinta + 9) k++;
+  if (k === raio + 14) return 0;
+  const parte = (borda, vizinho) => Math.min(1, Math.max(0, (v(vizinho) - v(borda)) / (v(vizinho) - tinta)));
+  n += parte(k - 1, k - 2); while (v(k) <= tinta + 9) { n++; k++; }
+  return n + parte(k, k + 1);
+}
+
+export function check({ dif, pxAntes, pxDepois, width: w, height: h, depois }) {
+  const { no: [nx, ny, nr], esfera } = depois; let espuma = 0, roxo = 0, furos = 0, brasa = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, [r, g, b] = pxDepois.subarray(i, i + 3), eraNo = pxAntes[i + 2] - pxAntes[i + 1] > 30 && pxAntes[i] > pxAntes[i + 1];
+    if (r > 245 && g > 245 && b > 245 && y > ny + nr) espuma++;
+    if (Math.abs(x - nx) > nr * 1.2 || Math.abs(y - ny) > nr || !eraNo) continue;
+    roxo++; if (r > 230 && g > 90 && b < 200) brasa++; else if (b > r + 10 && !(b - g > 30 && r > g)) furos++; // furo de verdade mostra o céu ou a água de trás
+  }
+  const lados = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => espessura(pxDepois, w, esfera, dx, dy)), maior = Math.max(...lados), menor = Math.min(...lados);
   return [
     { nome: 'a imagem mudou', ok: dif.fracMudou > 0.15, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels` },
-    { nome: 'há espuma na margem', ok: brancos > 300, detalhe: `${brancos} pixels brancos` },
-    { nome: 'há brasa na borda dissolvida', ok: brasas > 100, detalhe: `${brasas} pixels` },
+    { nome: 'o dissolver fura o nó', ok: furos > roxo * 0.1, detalhe: `por ${(furos / roxo * 100).toFixed(0)}% do nó se vê o céu ou a água` },
+    { nome: 'há brasa na borda do furo', ok: brasa > 100, detalhe: `${brasa} pixels, só dentro do nó` },
+    { nome: 'a esfera ganhou contorno', ok: menor > 2, detalhe: `pelo menos ${menor.toFixed(1)} px em volta` },
+    { nome: 'o contorno tem a mesma espessura em X e em Y', ok: maior - menor < 0.7, detalhe: `esquerda, direita, cima e baixo: ${lados.map((n) => n.toFixed(1)).join(', ')} px` },
+    { nome: 'há espuma na margem', ok: espuma > 300, detalhe: `${espuma} pixels brancos abaixo dos objetos` },
   ];
 }

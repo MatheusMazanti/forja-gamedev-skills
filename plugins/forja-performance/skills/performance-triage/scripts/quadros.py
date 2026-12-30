@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lê tempos de quadro e diz se o problema é lentidão constante, engasgo ou queda gradual.
+"""Lê tempos de quadro e diz se o problema é lentidão constante, parte dos quadros, engasgo ou queda gradual.
 
 Uso:
   python3 quadros.py tempos.csv --alvo 60     (um tempo em ms por linha, ou a primeira coluna numérica do CSV)
@@ -9,6 +9,11 @@ import argparse
 import re
 import sys
 from pathlib import Path
+
+# Monitor de 59 ou 59,94 Hz e navegador que arredonda o relógio para 1 ms passam do orçamento sem perder quadro.
+TOLERANCIA_MS = 0.5
+# Com VSync, cada quadro oscila em volta da batida do monitor. Em 895 quadros do Chromium a 60 Hz, o p99 ficou 2,4 ms acima dela.
+OSCILACAO_MS = 3.5
 
 
 def ler(caminho):
@@ -31,21 +36,34 @@ def analisar(ms, alvo=60):
     orc = 1000 / alvo
     o = sorted(ms)
     p50, p95, p99 = (percentil(o, p) for p in (50, 95, 99))
-    engasgos = [i for i, x in enumerate(ms) if x > max(2 * p50, orc * 1.5)]
+    # 1,8 e não 2: com VSync, perder um quadro dá exatamente o dobro da mediana, ou um arredondamento a menos.
+    engasgos = [i for i, x in enumerate(ms) if x > max(1.8 * p50, orc * 1.5)]
     quarto = max(1, len(ms) // 4)
     inicio, fim = sorted(ms[:quarto])[quarto // 2], sorted(ms[-quarto:])[quarto // 2]
-    r = dict(quadros=len(ms), orcamento=orc, p50=p50, p95=p95, p99=p99, engasgos=len(engasgos), deriva=fim / inicio)
-    r["diagnostico"] = []
+    colada = abs(p50 - orc) <= TOLERANCIA_MS
+    # Na oscilação, um quadro atrasado é seguido de um adiantado e a média (sem os quadros perdidos) fica na batida. Média acima dela é trabalho a mais.
+    inteiros = [x for x in ms if x <= orc * 1.5] or [p50]
+    oscila = colada and sum(inteiros) / len(inteiros) - max(p50, orc) <= 0.1
+    limite = orc + (OSCILACAO_MS if oscila else TOLERANCIA_MS)
+    acima = sum(x > limite for x in ms) / len(ms)
+    r = dict(quadros=len(ms), orcamento=orc, p50=p50, p95=p95, p99=p99, acima=acima, engasgos=len(engasgos), deriva=fim / inicio)
+    d = r["diagnostico"] = []
     if fim > inicio * 1.25:
-        r["diagnostico"].append("piora com o tempo: vazamento, objetos que não somem ou aquecimento do aparelho")
-    if p50 > orc:
-        r["diagnostico"].append(f"lento o tempo todo: falta cortar {p50 - orc:.1f} ms por quadro (separe CPU e GPU)")
+        d.append("piora com o tempo: vazamento, objetos que não somem ou aquecimento do aparelho")
+    if p50 > orc + TOLERANCIA_MS:
+        d.append(f"lento o tempo todo: falta cortar {p50 - orc:.1f} ms por quadro (separe CPU e GPU)")
+    elif p95 > limite:
+        d.append(f"lento em parte do tempo: {acima:.0%} dos quadros passam do orçamento e o p95 é {p95:.1f} ms; ache a cena ou a ação em que isso acontece")
+    elif p99 > limite:
+        d.append(f"picos: {acima:.1%} dos quadros passam do orçamento e o p99 é {p99:.1f} ms")
     if engasgos:
         dist = [b - a for a, b in zip(engasgos, engasgos[1:])]
         ritmo = len(dist) >= 3 and max(dist) - min(dist) <= 0.2 * (sum(dist) / len(dist))
-        r["diagnostico"].append("engasgos em intervalo regular: coleta de lixo ou tarefa periódica" if ritmo else "engasgos irregulares: carregamento, compilação de shader ou criação de objetos")
-    if not r["diagnostico"]:
-        r["diagnostico"].append("dentro do orçamento")
+        d.append("engasgos em intervalo regular: coleta de lixo ou tarefa periódica" if ritmo else "engasgos irregulares: carregamento, compilação de shader ou criação de objetos")
+    if not d:
+        d.append("dentro do orçamento")
+    if colada:
+        d.append("mediana colada no orçamento: VSync ligado ou nenhuma folga; estes tempos não dizem qual, meça sem VSync ou no profiler")
     return r
 
 
@@ -53,13 +71,38 @@ def testar():
     import random
     r = random.Random(1)
     base = [r.uniform(12, 14) for _ in range(1200)]
-    assert analisar(base)["diagnostico"] == ["dentro do orçamento"]
-    gc = [x + (30 if i % 120 == 60 else 0) for i, x in enumerate(base)]
-    assert "regular" in analisar(gc)["diagnostico"][0] and "irregular" not in analisar(gc)["diagnostico"][0]
-    carga = [x + (40 if i in (50, 77, 600, 1100) else 0) for i, x in enumerate(base)]
-    assert "irregulares" in analisar(carga)["diagnostico"][0]
-    assert "lento" in analisar([x * 2 for x in base])["diagnostico"][0]
-    assert "piora" in analisar([x * (1 + i / 1200) for i, x in enumerate(base)])["diagnostico"][0]
+    diz = lambda ms, alvo=60: " | ".join(analisar(ms, alvo)["diagnostico"])
+    assert diz(base) == "dentro do orçamento"
+    gc = diz([x + (30 if i % 120 == 60 else 0) for i, x in enumerate(base)])
+    assert "engasgos em intervalo regular" in gc, gc
+    assert "engasgos irregulares" in diz([x + (40 if i in (50, 77, 600, 1100) else 0) for i, x in enumerate(base)])
+    assert "lento o tempo todo" in diz([x * 2 for x in base])
+    assert "piora" in diz([x * (1 + i / 1200) for i, x in enumerate(base)])
+
+    # Tempos reais com VSync: o instante de cada quadro oscila em volta da batida do monitor.
+    def vsync(hz, tremor=0.0, casas=2):
+        t = [round(i * 1000 / hz + r.gauss(0, tremor), casas) for i in range(1801)]
+        return [b - a for a, b in zip(t, t[1:])]
+    for hz, alvo, tremor, casas in ((60, 60, 0, 2), (59.94, 60, 0.5, 2), (60, 60, 0.3, 0), (120, 120, 0, 0), (30, 30, 0.5, 2)):
+        saida = diz(vsync(hz, tremor, casas), alvo)
+        assert saida.startswith("dentro do orçamento") and "VSync" in saida, f"{alvo} FPS cravados com VSync não é lentidão: {saida}"
+    assert "lento o tempo todo: falta cortar 16.7" in diz(vsync(30)), "30 FPS travados com alvo 60 é lentidão"
+
+    # A mediana está boa em todos os casos; quem denuncia é a cauda.
+    for nome, ms, espera in (
+        ("8% dos quadros a 24 ms", [24 if i % 25 < 2 else x for i, x in enumerate(base)], "lento em parte do tempo: 8%"),
+        ("2% dos quadros a 24 ms", [24 if i % 50 == 7 else x for i, x in enumerate(base)], "picos: 2.0%"),
+        ("40% dos quadros a 20 ms, sem VSync", [20 if i % 5 < 2 else 16.4 for i in range(1200)], "lento em parte do tempo: 40%"),
+        ("10% perdem o VSync", [33.33 if i % 10 == 7 else 16.67 for i in range(1200)], "lento em parte do tempo: 10%"),
+        ("2% perdem o VSync", [33.33 if i % 50 == 7 else 16.67 for i in range(1200)], "picos: 2.0%"),
+    ):
+        assert espera in diz(ms), f"p95 e p99 acima do orçamento entram no diagnóstico: {nome} deu {diz(ms)}"
+    # Jogo limitado a 60 ou 30 FPS que passa do orçamento sem chegar a perder um quadro inteiro.
+    for uma_em, lento, alvo, espera in ((16, 24, 60, "lento em parte do tempo: 6%"), (12, 22, 60, "lento em parte do tempo: 8%"), (10, 20, 60, "lento em parte do tempo: 10%"),
+                                        (5, 18.5, 60, "lento em parte do tempo: 20%"), (60, 24, 60, "picos: 1.7%"), (25, 45, 30, "picos: 4.0%")):
+        saida = diz([lento if i % uma_em == 3 else round(1000 / alvo, 2) for i in range(1200)], alvo)
+        assert espera in saida, f"cauda lenta com a mediana colada no orçamento: 1 em {uma_em} a {lento} ms com alvo {alvo} deu {saida}"
+    assert "engasgos em intervalo regular" in diz([33.33 if i % 200 == 7 else 16.67 for i in range(1200)]), "um quadro perdido no VSync é engasgo"
     print("ok")
 
 
@@ -78,7 +121,7 @@ def main():
         sys.exit(f"só {len(ms)} quadros; grave pelo menos 100 (o ideal são 30 s de jogo)")
     r = analisar(ms, a.alvo)
     print(f"{r['quadros']} quadros, orçamento de {r['orcamento']:.1f} ms")
-    print(f"p50 {r['p50']:.1f} ms | p95 {r['p95']:.1f} ms | p99 {r['p99']:.1f} ms | engasgos {r['engasgos']} | fim/início {r['deriva']:.2f}x")
+    print(f"p50 {r['p50']:.1f} ms | p95 {r['p95']:.1f} ms | p99 {r['p99']:.1f} ms | acima do orçamento {r['acima']:.1%} | engasgos {r['engasgos']} | fim/início {r['deriva']:.2f}x")
     for d in r["diagnostico"]:
         print(f"- {d}")
 

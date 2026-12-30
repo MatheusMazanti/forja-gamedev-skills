@@ -4,15 +4,18 @@
 Uso:
   python3 gerar_som.py --lista
   python3 gerar_som.py pulo moeda explosao -o sons/            (um WAV por nome)
-  python3 gerar_som.py pulo --variacoes 5 -o sons/             (pulo_1.wav ... pulo_5.wav)
+  python3 gerar_som.py pulo --variacoes 5 -o sons/             (pulo_1.wav ... pulo_5.wav, cada um em outra altura)
   python3 gerar_som.py musica --bpm 132 --semente 7 -o sons/   (loop de 8 compassos)
   python3 gerar_som.py --teste
 """
 import argparse
 import array
+import contextlib
+import io
 import math
 import random
 import sys
+import tempfile
 import wave
 from pathlib import Path
 
@@ -69,28 +72,42 @@ def somar(*camadas):
     return saida
 
 
-def normalizar(s, pico=0.8):
-    m = max(1e-9, max(abs(x) for x in s))
-    return [x * pico / m for x in s]
+def volume(s):
+    """Volume médio dos trechos com som, em dB. É a mesma conta do volume.py da skill sound-mix."""
+    b = int(TAXA * 0.05)
+    pot = [sum(x * x for x in s[i:i + b]) / len(s[i:i + b]) for i in range(0, len(s), b)]
+    alto = [p for p in pot if p > max(pot) * 0.01] or pot
+    return 10 * math.log10(max(1e-12, sum(alto) / len(alto)))
+
+
+def normalizar(s, alvo=-18.0, pico=0.8):
+    """Iguala pelo volume médio, porque a onda quadrada soa muito mais alta que o ruído de mesmo pico. O pico é só o teto."""
+    ganho = min(10 ** ((alvo - volume(s)) / 20), pico / max(1e-9, max(abs(x) for x in s)))
+    return [x * ganho for x in s]
 
 
 def nota(midi):
     return 440.0 * 2 ** ((midi - 69) / 12)
 
 
-# Cada efeito recebe um Random e sorteia um pouco de altura: sons repetidos idênticos cansam.
+# Cada efeito recebe um Random, para o ruído, e a afinação 'a', que multiplica todas as alturas.
 EFEITOS = {
-    "pulo": lambda r: varrer(0.22, 240 * r.uniform(0.95, 1.05), 620, "quadrada", 3),
-    "pouso": lambda r: somar((ruido(0.14, 900, 120, r, 6), 1, 0), (varrer(0.12, 130, 55, "seno", 5), 0.9, 0)),
-    "moeda": lambda r: somar((varrer(0.08, nota(83), nota(83), "quadrada", 1), 0.6, 0), (varrer(0.38, nota(88), nota(88), "quadrada", 5), 0.6, 0.07)),
-    "tiro": lambda r: somar((varrer(0.16, 1500 * r.uniform(0.9, 1.1), 140, "serra", 5, 0.5), 0.7, 0), (ruido(0.1, 7000, 800, r, 7), 0.6, 0)),
-    "impacto": lambda r: somar((ruido(0.18, 3500, 200, r, 8), 0.8, 0), (varrer(0.2, 190, 45, "seno", 6), 1, 0)),
-    "explosao": lambda r: somar((ruido(1.3, 2600, 70, r, 5), 1, 0), (varrer(0.9, 95, 28, "seno", 4), 0.9, 0), (ruido(0.05, 9000, 3000, r, 3), 0.5, 0)),
-    "dano": lambda r: varrer(0.28, 420, 110, "serra", 4, 1, 0.12),
-    "powerup": lambda r: somar(*[(varrer(0.13, nota(n), nota(n), "quadrada", 2), 0.5, i * 0.07) for i, n in enumerate((60, 64, 67, 72, 76))]),
-    "clique": lambda r: varrer(0.045, 1100, 800, "triangular", 4),
-    "passo": lambda r: ruido(0.09, 1400 * r.uniform(0.7, 1.3), 250, r, 8),
+    "pulo": lambda r, a: varrer(0.22, 240 * a, 620 * a, "quadrada", 3),
+    "pouso": lambda r, a: somar((ruido(0.14, 900 * a, 120 * a, r, 6), 1, 0), (varrer(0.12, 130 * a, 55 * a, "seno", 5), 0.9, 0)),
+    "moeda": lambda r, a: somar((varrer(0.08, nota(83) * a, nota(83) * a, "quadrada", 1), 0.6, 0), (varrer(0.38, nota(88) * a, nota(88) * a, "quadrada", 5), 0.6, 0.07)),
+    "tiro": lambda r, a: somar((varrer(0.16, 1500 * a, 140 * a, "serra", 5, 0.5), 0.7, 0), (ruido(0.1, 7000 * a, 800 * a, r, 7), 0.6, 0)),
+    "impacto": lambda r, a: somar((ruido(0.18, 3500 * a, 200 * a, r, 8), 0.8, 0), (varrer(0.2, 190 * a, 45 * a, "seno", 6), 1, 0)),
+    "explosao": lambda r, a: somar((ruido(1.3, 2600 * a, 70 * a, r, 5), 1, 0), (varrer(0.9, 95 * a, 28 * a, "seno", 4), 0.9, 0), (ruido(0.05, 9000 * a, 3000 * a, r, 3), 0.5, 0)),
+    "dano": lambda r, a: varrer(0.28, 420 * a, 110 * a, "serra", 4, 1, 0.12),
+    "powerup": lambda r, a: somar(*[(varrer(0.13, nota(n) * a, nota(n) * a, "quadrada", 2), 0.5, i * 0.07) for i, n in enumerate((60, 64, 67, 72, 76))]),
+    "clique": lambda r, a: varrer(0.045, 1100 * a, 800 * a, "triangular", 4),
+    "passo": lambda r, a: ruido(0.09, 1400 * a * r.uniform(0.7, 1.3), 250 * a, r, 8),
 }
+
+
+def efeito(nome, r, v=1, n=1):
+    """Variação v de n. A altura vai de -5% a +5% em passos iguais: se fosse sorteada, duas poderiam sair quase iguais."""
+    return EFEITOS[nome](r, 0.95 + 0.1 * (v - 1) / (n - 1) if n > 1 else r.uniform(0.95, 1.05))
 
 
 def musica(semente=7, bpm=132, compassos=8):
@@ -140,27 +157,50 @@ def gravar(caminho, sinal):
     return Path(caminho).stat().st_size
 
 
+class SemChiado(random.Random):
+    """Cala o ruído, para o teste medir só a altura da parte afinada."""
+
+    def uniform(self, a, b):
+        return 0.0 if (a, b) == (-1, 1) else super().uniform(a, b)
+
+
+def altura(s):
+    """Frequência média dos 5 primeiros ciclos, em Hz."""
+    subidas = [i for i, (x, y) in enumerate(zip(s, s[1:])) if x <= 0 < y][:6]
+    return 5 * TAXA / (subidas[5] - subidas[0])
+
+
 def testar():
-    for nome, f in EFEITOS.items():
-        s = normalizar(f(random.Random(1)))
+    for nome in EFEITOS:
+        s = normalizar(efeito(nome, random.Random(1)))
         assert 0.03 < len(s) / TAXA < 2, f"{nome}: duração estranha"
-        assert abs(max(map(abs, s)) - 0.8) < 1e-6, f"{nome}: pico errado"
+        assert max(map(abs, s)) < 0.8 + 1e-6, f"{nome}: pico acima do teto"
+        assert abs(volume(s) + 18) < 2, f"{nome}: volume longe do conjunto, {volume(s):.1f} dB"
         assert abs(s[0]) < 0.05 and abs(s[-1]) < 0.02, f"{nome}: estala no começo ou no fim"
-        assert f(random.Random(3)) == f(random.Random(3)), f"{nome}: não é determinístico"
-    a = EFEITOS["pulo"](random.Random(1)), EFEITOS["pulo"](random.Random(2))
-    assert a[0] != a[1], "as variações saíram iguais"
+        assert efeito(nome, random.Random(3)) == efeito(nome, random.Random(3)), f"{nome}: não é determinístico"
+        assert efeito(nome, random.Random(3)) != efeito(nome, random.Random(4)), f"{nome}: outra semente deu o mesmo som"
+        if nome != "passo":  # é só ruído: não tem altura para medir
+            h = [altura(efeito(nome, SemChiado(v), v, 4)) for v in (1, 2, 3, 4)]
+            assert all(1.02 < y / x < 1.10 for x, y in zip(h, h[1:])), f"{nome}: variações com a mesma altura, {h}"
     # Confere a afinação contando cruzamentos por zero em 1 s de lá 440.
     s = varrer(1.0, 440, 440, "seno", 0)
     zeros = sum(1 for x, y in zip(s, s[1:]) if x < 0 <= y)
     assert abs(zeros - 440) <= 2, f"desafinado: {zeros} Hz"
     m = normalizar(musica(7, 160, 2))
-    salto = abs(m[0] - m[-1])
-    tipico = max(abs(x - y) for x, y in zip(m, m[1:]))
-    assert salto <= tipico, "o loop estala na emenda"
+    assert len(m) == 3 * TAXA, "o loop não fecha em compassos inteiros"  # 2 compassos de 4 batidas a 160 BPM
+    # Com o loop fechado, o degrau é de 0,000004. Com a cauda das notas cortada em vez de dar a volta, é de 0,006.
+    assert abs(m[0] - m[-1]) < 0.0005, f"o loop estala na emenda, com degrau de {abs(m[0] - m[-1]):.4f}"
+    assert abs(volume(m) + 18) < 2, f"musica: volume longe do conjunto, {volume(m):.1f} dB"
+    lenta = volume(normalizar(musica(7, 60, 2)))  # sobra silêncio entre as batidas, e o pico chega ao teto antes do volume médio
+    assert -21 < lenta < -17.9, f"musica lenta: volume longe do conjunto, {lenta:.1f} dB"
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):  # o que a pessoa roda é o comando, e não a função
+        main(["moeda", "--variacoes", "4", "-o", d])
+        arquivos = sorted(Path(d).glob("*.wav"))
+        assert len(arquivos) == 4 and len({a.read_bytes() for a in arquivos}) == 4, "o comando gravou variações iguais"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("nomes", nargs="*")
     p.add_argument("-o", "--pasta", default=".")
@@ -169,7 +209,7 @@ def main():
     p.add_argument("--bpm", type=float, default=132)
     p.add_argument("--lista", action="store_true")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if a.lista or not a.nomes:
@@ -181,7 +221,7 @@ def main():
         if nome != "musica" and nome not in EFEITOS:
             p.error(f"som desconhecido: {nome}. Use --lista.")
         for v in range(1, a.variacoes + 1):
-            sinal = musica(a.semente + v - 1, a.bpm) if nome == "musica" else EFEITOS[nome](random.Random(a.semente + v))
+            sinal = musica(a.semente + v - 1, a.bpm) if nome == "musica" else efeito(nome, random.Random(a.semente + v), v, a.variacoes)
             arq = pasta / (f"{nome}.wav" if a.variacoes == 1 else f"{nome}_{v}.wav")
             print(f"{arq}  {gravar(arq, sinal) / 1024:.0f} KB  {len(sinal) / TAXA:.2f} s")
 

@@ -38,6 +38,15 @@ Para protótipo, comece pela GDExtension. Misturar as duas no mesmo projeto caus
 4. **Adicione um `VoxelViewer`** à câmera ou ao jogador. Sem ele, nada carrega em jogo.
 5. **Edite com `VoxelTool`** e confira antes se a área está carregada.
 6. **Salve as diferenças** com um `VoxelStream` (por exemplo, SQLite), não o mundo inteiro.
+7. **Decida cedo como os inimigos acham caminho.** Não há solução pronta de navegação para terreno que muda; veja a tabela abaixo.
+
+| Situação | Caminho |
+|---|---|
+| Blocos, personagem de 1 bloco de largura por 2 de altura | `VoxelAStarGrid3D`, do próprio Voxel Tools, com `VoxelTerrain`: busca na grade e pula 1 bloco. Limite a área: segundo a documentação, 50 voxels de lado já pesam |
+| Terreno liso, poucos inimigos por perto | pontos soltos espalhados por raycast e ligados com `AStar3D`, mais desvio local; é barato e menos preciso |
+| Navmesh (`NavigationRegion3D`) | sem suporte pronto. Cada escavação e cada pedaço carregado pede nova malha, e parte desse trabalho roda na thread principal e pode engasgar o jogo |
+
+A documentação do projeto chama quase tudo isso de experimental. Se inimigos em terreno liso são o centro do jogo, faça esse protótipo antes de todo o resto.
 
 ## Código
 
@@ -60,18 +69,20 @@ Com `VoxelLodTerrain`, só o nível mais próximo pode ser editado. Cavar algo d
 
 - Cave, afaste-se, volte: o buraco continua lá.
 - Feche e abra o jogo: o buraco foi salvo, e o arquivo é pequeno.
+- Com um inimigo perseguindo o jogador, cave o chão entre os dois. Ele acha outro caminho ou desiste; não anda no ar.
 - Cave sem parar por 10 s e olhe o p99 do quadro com `quadros.py`, de `performance-triage`.
 - Exporte cedo. A GDExtension cobre Windows, Linux, macOS, Android e iOS; a web não aparece na lista do projeto.
 
 ## Armadilhas
 
 - **Personagem afunda** no instante da edição: a colisão nova chega alguns quadros depois. Empurre-o para cima ou edite fora dos pés.
-- **Inimigos com caminho antigo:** a navegação precisa ser refeita na área mexida.
+- **Inimigo que anda pelo buraco novo ou para diante dele:** o caminho foi calculado antes da escavação. Recalcule os caminhos que passam pela área mexida, e só eles.
+- **Refazer o navmesh a cada escavação** pode travar quadros. Se insistir nele, junte várias edições em um pedido só e meça o p99 enquanto alguém cava.
 - **Multiplayer** é listado pelo projeto como área em desenvolvimento. Prototipe isso primeiro se o jogo depende disso.
 - **Objetos flutuando** depois de cavar embaixo: teste o apoio ao editar.
 
 ## Skills vizinhas
 
-`terrain3d` para mundo sem escavação. `recast-navigation` refaz caminhos. `save-system` guarda as diferenças. `procedural-generation` define o gerador.
+`terrain3d` para mundo sem escavação. `recast-navigation` explica o navmesh e como refazê-lo. `save-system` guarda as diferenças. `procedural-generation` define o gerador.
 
-Fonte: [github.com/Zylann/godot_voxel](https://github.com/Zylann/godot_voxel), lido em 27/12/2026.
+Fontes: [github.com/Zylann/godot_voxel](https://github.com/Zylann/godot_voxel), lido em 27/12/2026, e a página de [navegação](https://github.com/Zylann/godot_voxel/blob/master/doc/source/navigation.md), lida em 29/12/2026.

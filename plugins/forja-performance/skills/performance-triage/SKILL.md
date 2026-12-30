@@ -26,7 +26,7 @@ metadata:
 1. **Fixe o cenário:** mesmo aparelho, build de lançamento, mesma cena, mesmo caminho de câmera. Medir no editor engana.
 2. **Trabalhe em milissegundos.** 60 FPS são 16,7 ms por quadro; 30 FPS são 33,3 ms. Ir de 60 para 50 FPS custa 3,3 ms; de 20 para 15 custa 16,7 ms.
 3. **Olhe o p99, não a média.** Média de 60 FPS com engasgos parece pior que 40 constantes.
-4. **Rode o script** nos tempos gravados para separar lentidão, engasgo e piora gradual.
+4. **Rode o script** nos tempos gravados. Ele separa cinco casos: lento o tempo todo (mediana acima do orçamento), lento em parte do tempo (p95), picos (p99), engasgos e piora gradual.
 5. **Descubra quem segura o quadro** com testes que levam segundos:
 
 | Teste | Se o tempo cair muito | Gargalo |
@@ -75,7 +75,7 @@ renderer.setAnimationLoop((t) => {
 python3 scripts/quadros.py tempos.csv --alvo 60
 ```
 
-Com VSync, os tempos vêm em múltiplos de 16,7 ms: o passo do degrau aparece, a folga não. Para medir a folga, use o profiler da engine.
+Com VSync, os tempos vêm em múltiplos do intervalo do monitor (16,7 ms a 60 Hz): o quadro perdido aparece, a folga não. O script aceita 0,5 ms acima do orçamento, para não chamar de lento um jogo cravado em 60 FPS. Se a mediana e a média estão as duas coladas no orçamento, ele aceita 3,5 ms, porque é a oscilação normal do VSync: um quadro atrasado é seguido de um adiantado (em 895 quadros do Chromium a 60 Hz, o p99 ficou 2,4 ms acima). Com a mediana colada, o script avisa que não dá para ver a folga: meça-a no profiler da engine.
 
 - **Godot:** *Debugger → Profiler* e *Monitors*, ou `Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)`.
 - **Unity:** Profiler em build de desenvolvimento no aparelho e Frame Debugger para as chamadas.

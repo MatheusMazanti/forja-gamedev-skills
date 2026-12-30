@@ -3,14 +3,14 @@ name: unity-workflow
 description: Orienta o agente em projetos Unity 6, com o que editar por texto, o que fazer pelo editor, testes em batchmode, cuidados com GUID e arquivos .meta. Use em qualquer projeto Unity ou C# de jogo, com "Missing script", referência perdida, NullReferenceException, compilação lenta ou teste que não roda no CI.
 metadata:
   forja-origem: complementar
-  forja-verificacao: conhecimento
+  forja-verificacao: conhecimento, fonte
 ---
 
 # Unity workflow
 
 Na Unity, o agente escreve C# muito bem e estraga cenas com facilidade. Cenas e prefabs são YAML ligados por GUID, e uma linha errada vira "Missing Script". A regra é dividir: código por texto, cena pelo editor ou por script de editor.
 
-A Forja não executa Unity. Os comandos de teste seguem o manual oficial, consultado por busca; o resto é prática da área. Confirme na sua versão.
+A Forja não executa Unity. Os comandos de teste seguem o manual oficial, consultado por busca. Na tabela de APIs, as linhas de busca de objeto e de identificador foram lidas no código de referência da Unity. O resto é prática da área. Confirme na sua versão.
 
 ## Quando usar
 
@@ -47,9 +47,13 @@ Não use `-quit` com `-runTests`: a documentação diz que não é suportado dur
 | Memória velha | Unity 6 |
 |---|---|
 | `rb.velocity`, `rb.drag` | `rb.linearVelocity`, `rb.linearDamping` |
-| `FindObjectOfType<T>()` | `FindFirstObjectByType<T>()` ou `FindAnyObjectByType<T>()` |
+| `FindObjectOfType<T>()` | `FindAnyObjectByType<T>()`. O `FindFirstObjectByType` dá aviso de obsoleto desde a 6.4 |
+| `FindObjectsOfType<T>()` | `FindObjectsByType<T>()` a partir da 6.4; na 6.3, `FindObjectsByType<T>(FindObjectsSortMode.None)` |
+| `GetInstanceID()` | `GetEntityId()`, que já existe na 6.3 e devolve `EntityId`, não `int`. O antigo dá aviso na 6.4 e **erro de compilação a partir da 6.5** |
 | `CinemachineVirtualCamera` | `CinemachineCamera` (Cinemachine 3) |
 | `Physics.autoSimulation` | `Physics.simulationMode` |
+
+`FindAnyObjectByType` não promete qual objeto devolve. Se há mais de um na cena, guarde a referência com `[SerializeField]` em vez de procurar.
 
 ## Verifique
 
@@ -70,4 +74,4 @@ Não use `-quit` com `-runTests`: a documentação diz que não é suportado dur
 
 `game-architecture` separa lógica e cena. `ci-builds` automatiza. `engine-mcp` dá olhos ao agente dentro do editor.
 
-Fontes: [testes por linha de comando](https://docs.unity3d.com/6000.3/Documentation/Manual/test-framework/run-tests-from-command-line.html) e [referência](https://docs.unity3d.com/6000.5/Documentation/Manual/test-framework/reference-command-line.html).
+Fontes: [testes por linha de comando](https://docs.unity3d.com/6000.3/Documentation/Manual/test-framework/run-tests-from-command-line.html) e [referência](https://docs.unity3d.com/6000.5/Documentation/Manual/test-framework/reference-command-line.html), por busca; `UnityEngineObject.bindings.cs` nas versões [6.3](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.3/Runtime/Export/Scripting/UnityEngineObject.bindings.cs), [6.4](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.4/Runtime/Export/Scripting/UnityEngineObject.bindings.cs) e [6.5](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.5/Runtime/Export/Scripting/UnityEngineObject.bindings.cs), lido em 29/12/2026.

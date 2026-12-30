@@ -4,7 +4,7 @@ description: Remove do build web o código que o jogo não usa, com números med
 metadata:
   forja-origem: reel
   forja-fontes: lag
-  forja-verificacao: fonte
+  forja-verificacao: script, fonte
 ---
 
 # Tree shaking
@@ -20,32 +20,40 @@ O bundler segue os `import` e deixa fora o que ninguém chama. Em jogo com three
 
 ## Peça assim
 
-> Analise o bundle de produção de **[projeto]** e liste os 10 maiores módulos, em KB comprimidos. Aponte o que entrou sem uso e por quê (CommonJS, efeito colateral, namespace guardado em variável). Corrija um por vez, medindo. Separe em arquivo próprio o que só é usado depois do menu. Não troque de biblioteca sem me perguntar.
+> Analise o bundle de produção de **[projeto]** com `scripts/medir_bundle.mjs --mapa` e liste os 10 maiores módulos, em KB. Aponte o que entrou sem uso e por quê (CommonJS, efeito colateral, namespace guardado em variável). Corrija um por vez, medindo. Separe em arquivo próprio o que só é usado depois do menu. Não troque de biblioteca sem me perguntar.
 
 ## O que foi medido
 
-Vite 8.4.6, three.js 0.188, cena mínima com um cubo, em 27/12/2026:
+Vite 8.4.6, three.js 0.188, cena mínima com um cubo, em 29/12/2026. Tabela gerada por `node scripts/medir_bundle.mjs --casos`; para outra versão, acrescente `--three <versão>`:
 
-| Forma de importar | Minificado | gzip |
-|---|---|---|
-| `import { Scene, ... } from 'three'` | 534 KB | 129 KB |
-| `import * as THREE` usando `THREE.Scene` | 534 KB | 129 KB |
-| `import * as THREE` e `window.THREE = THREE` | 752 KB | 186 KB |
-| `require('three')` (CommonJS) | 755 KB | 188 KB |
-| `OrbitControls` por `three/addons/controls/...` | 557 KB | 134 KB |
-| `OrbitControls` por `three/addons` (arquivo que reexporta tudo) | 557 KB | 134 KB |
-| Só `Vector3`, sem renderer | 84 KB | 23 KB |
+| Forma de importar | Minificado | gzip | Pasta dist inteira |
+|---|---|---|---|
+| `import { Scene, ... } from 'three'` | 534 KB | 131 KB | 534 KB |
+| `import * as THREE` usando `THREE.Scene` | 534 KB | 131 KB | 534 KB |
+| `import * as THREE` e `window.THREE = THREE` | 753 KB | 188 KB | 753 KB |
+| `require('three')` (CommonJS) | 756 KB | 190 KB | 756 KB |
+| `OrbitControls` por `three/addons/controls/...` | 557 KB | 136 KB | 557 KB |
+| `OrbitControls` por `three/addons` (arquivo que reexporta tudo) | 557 KB | 136 KB | 2.457 KB |
+| Só `Vector3`, sem renderer | 85 KB | 24 KB | 85 KB |
 
-Três conclusões:
+Quatro conclusões:
 
 - **`import * as THREE` não atrapalha.** É um mito, desde que o objeto não escape para uma variável, `window` ou acesso por texto calculado.
 - **CommonJS e namespace vazado custam 40% a mais.**
+- **Importe addon pelo caminho completo.** Por `three/addons`, o JavaScript inicial é o mesmo, mas a pasta ganha 1,9 MB de decodificadores que o jogo não pediu. Pesa em portal com limite de envio.
 - **O piso com `WebGLRenderer` é de cerca de 130 KB comprimidos.** Abaixo disso, só com outra biblioteca.
 
 ## Como fazer
 
 1. **Meça o build de produção**, comprimido. O modo de desenvolvimento não corta nada.
-2. **Veja o mapa** com `rollup-plugin-visualizer` ou `npx source-map-explorer dist/assets/*.js`.
+2. **Veja o mapa.** `node scripts/medir_bundle.mjs --mapa <pasta do projeto>` faz um build com source map em uma pasta temporária e lista os 10 maiores módulos. Para ver em gráfico:
+
+   ```bash
+   npx vite build --sourcemap hidden
+   npx source-map-explorer 'dist/assets/*.js' --no-border-checks
+   ```
+
+   O build comum do Vite não grava source map, e sem ele a ferramenta para com "Unable to find a source map". As aspas e o `--no-border-checks` também são necessários com o Vite 8 (testado com source-map-explorer 2.5.3). `hidden` grava o mapa sem anunciá-lo no JavaScript: apague os `.map` antes de publicar.
 3. **Procure duplicatas.** Duas versões do three (`npm ls three`) dobram o tamanho e ainda quebram `instanceof`. Fixe com `resolve.dedupe: ['three']`.
 4. **Elimine CommonJS.** Prefira a versão ESM da dependência.
 5. **Declare `"sideEffects": false`** no `package.json` do seu pacote, listando as exceções, como CSS e arquivos que registram algo ao carregar.
@@ -54,7 +62,7 @@ Três conclusões:
 
 ## Verifique
 
-- Compare o tamanho comprimido antes e depois, com o mesmo comando.
+- Compare o tamanho com gzip antes e depois, com o mesmo comando (`--mapa` mostra os dois).
 - Procure no arquivo final um texto que só existe no módulo removido. Ele não pode aparecer.
 - Jogue o build de produção inteiro. Código com efeito colateral removido por engano só falha ali.
 - Ponha um limite no CI: o build falha se passar do orçamento.

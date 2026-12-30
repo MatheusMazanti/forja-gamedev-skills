@@ -24,9 +24,9 @@ Build manual é o que atrasa o lançamento na véspera. Automatizado, o jogo pro
 ## Modelos
 
 - [assets/web.yml](assets/web.yml): jogo com Vite. Instala, testa, constrói e guarda o resultado.
-- [assets/godot.yml](assets/godot.yml): baixa Godot e modelos de exportação da mesma versão, importa, testa e exporta.
+- [assets/godot.yml](assets/godot.yml): instala o Godot e os modelos de exportação da mesma versão, importa, testa e exporta para a web. O pacote de modelos tem 1,35 GB. Ele só é baixado de novo se a versão ou a lista mudar, ou se o cache ficar [mais de 7 dias sem uso](https://github.com/github/docs/blob/main/content/actions/reference/workflows-and-actions/dependency-caching.md), quando o GitHub o apaga (lido em 30/12/2026). Dele ficam guardados os dois modelos da web, que com o Godot somam 151 MB. Para outra plataforma, acrescente o modelo dela em `MODELOS`.
 
-Copie para `.github/workflows/` e ajuste. São pontos de partida: conferimos a sintaxe, não a execução no seu projeto.
+Copie para `.github/workflows/` e ajuste. Rodamos os comandos do `godot.yml` três vezes em um projeto mínimo com Godot 4.8. Só a primeira baixou, mesmo terminando com um teste vermelho, e as outras exportaram o jogo. O cache e o envio do resultado são ações do GitHub e só rodam lá.
 
 ## Como fazer
 

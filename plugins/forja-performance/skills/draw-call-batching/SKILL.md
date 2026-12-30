@@ -4,7 +4,7 @@ description: Junta centenas de objetos em poucas chamadas de desenho com Batched
 metadata:
   forja-origem: reel
   forja-fontes: lag
-  forja-verificacao: demo
+  forja-verificacao: demo, godot
 ---
 
 # Draw call batching
@@ -30,8 +30,8 @@ Cada chamada de desenho tem um custo fixo na CPU, não importa se são 10 ou 10 
 
 | Situação | Técnica | O que se perde |
 |---|---|---|
-| Mesma malha, muitas cópias | instancing | culling por cópia |
-| Malhas diferentes, mesmo material, podem se mover | `BatchedMesh` | capacidade fixa na criação |
+| Mesma malha, muitas cópias | instancing (`InstancedMesh`, `MultiMesh`) | culling por cópia |
+| Malhas diferentes, mesmo material, podem se mover | `BatchedMesh` | não cresce sozinho; redimensione com `setInstanceCount` e `setGeometrySize` |
 | Cenário parado, mesmo material | fundir malhas | mover ou esconder uma peça |
 | Sprites 2D | atlas de textura | tamanho máximo do atlas |
 
@@ -43,27 +43,62 @@ Cada chamada de desenho tem um custo fixo na CPU, não importa se são 10 ou 10 
 ### Three.js (testado na demo)
 
 ```js
-const vert = geos.reduce((s, g) => s + g.attributes.position.count, 0);
-const ind = geos.reduce((s, g) => s + g.index.count, 0);
-const lote = new THREE.BatchedMesh(objetos.length, vert, ind, material); // capacidade: objetos, vértices, índices
-const ids = geos.map((g) => lote.addGeometry(g));    // cada formato entra uma vez
+const vert = (lista) => lista.reduce((s, g) => s + g.attributes.position.count, 0);
+const ind = (lista) => lista.reduce((s, g) => s + g.index.count, 0);
+const [caixa, cilindro, cone] = geos;
+const lote = new THREE.BatchedMesh(256, vert([caixa, cilindro]), ind([caixa, cilindro]), material); // capacidade inicial: objetos, vértices, índices
+const ids = [caixa, cilindro].map((g) => lote.addGeometry(g)); // cada formato entra uma vez
+lote.setGeometrySize(vert(geos), ind(geos));                   // chegou um formato novo: abra espaço antes de adicionar
+ids.push(lote.addGeometry(cone));
 for (const o of objetos) {
+  if (lote.instanceCount === lote.maxInstanceCount) lote.setInstanceCount(lote.maxInstanceCount * 2); // não cresce sozinho: addInstance daria erro
   o.updateMatrix();
-  const i = lote.addInstance(ids[o.userData.g]);     // cada objeto aponta para um formato
+  const i = lote.addInstance(ids[o.userData.g]);               // cada objeto aponta para um formato
   lote.setMatrixAt(i, o.matrix);
   lote.setColorAt(i, o.material.color);
+  scene.remove(o);
 }
 scene.add(lote);
-// depois: lote.setVisibleAt(i, false), lote.setMatrixAt(i, m), lote.deleteInstance(i)
 ```
 
-Na demo, 784 chamadas viraram 2, com imagem idêntica. Todas as geometrias precisam ter os mesmos atributos. O `BatchedMesh` usa a extensão `WEBGL_multi_draw`; onde ela falta, o navegador volta a fazer uma chamada por item.
+Na demo, 784 chamadas viraram 2, com imagem idêntica, e o lote cresceu de 256 para 1.024 lugares. Redimensionar copia os dados para um espaço novo: dobre a capacidade em vez de crescer de um em um, e já crie com o tamanho certo quando souber a conta. Todas as geometrias precisam ter os mesmos atributos. O `BatchedMesh` usa a extensão `WEBGL_multi_draw`; onde ela falta, o navegador volta a fazer uma chamada por item.
+
+Depois: `lote.setMatrixAt(i, m)` move, `lote.setVisibleAt(i, false)` esconde e `lote.deleteInstance(i)` libera o lugar.
 
 Cenário parado: `mergeGeometries(listaDeGeometrias)` de `three/addons/utils/BufferGeometryUtils.js`, com `applyMatrix4` antes.
 
-### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
+### Godot 4 (testado em `demo/teste_render.gd`)
 
-- **Godot 4.8:** o Forward+ e o Mobile agrupam sozinhos malhas idênticas com o mesmo material; em 2D, itens que dividem textura são agrupados. Compartilhe `Mesh` e `Material` como recurso, sem duplicar por nó. Para o resto, `MultiMesh`.
+Só o Forward+ agrupa sozinho malhas iguais. No Mobile e no Compatibility, que são os de celular e web, use `MultiMesh`. Medido no 4.8 com 200 cubos da mesma `Mesh` e do mesmo `Material`:
+
+| Método de render | 200 `MeshInstance3D` | 1 `MultiMesh` |
+|---|---|---|
+| Forward+ | 1 chamada | 1 |
+| Mobile | 200 chamadas | 1 |
+| Compatibility | 200 chamadas | 1 |
+
+```gdscript
+func agrupar(nos: Array[MeshInstance3D]) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D  # antes de instance_count
+	mm.mesh = nos[0].mesh.duplicate()
+	for s in mm.mesh.get_surface_count():
+		mm.mesh.surface_set_material(s, nos[0].get_active_material(s))  # o MultiMesh não enxerga o material posto no nó
+	mm.instance_count = nos.size()
+	for i in nos.size():
+		mm.set_instance_transform(i, nos[i].global_transform)
+		nos[i].queue_free()
+	var lote := MultiMeshInstance3D.new()
+	lote.multimesh = mm
+	return lote
+```
+
+Passe só nós com a mesma `Mesh` e o mesmo material: o lote inteiro sai com a malha e o material do primeiro, estejam eles na malha ou no nó. A função apaga os nós e devolve o lote; ponha-o na cena com `add_child`, em um pai na origem.
+
+Compartilhe `Mesh` e `Material` como recurso: com um material duplicado por nó, nem o Forward+ agrupa (200 chamadas no mesmo teste). Em 2D, os três métodos agrupam sozinhos sprites da mesma textura.
+
+### Unity e Unreal (não executado aqui; confirme na sua versão)
+
 - **Unity URP:** o SRP Batcher agrupa por shader, não por material, e barateia cada chamada em vez de reduzir o número. Usar `MaterialPropertyBlock` tira o objeto dele. *Static Batching* funde o que está marcado como estático.
 - **Unreal:** *Merge Actors* e instâncias; com Nanite, o problema quase some para malhas estáticas.
 

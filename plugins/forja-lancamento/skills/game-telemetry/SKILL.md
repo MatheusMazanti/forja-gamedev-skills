@@ -18,7 +18,7 @@ Observar cinco pessoas diz por quê. Medir quinhentas diz onde. Com quatro tipos
 
 ## Peça assim
 
-> Acrescente telemetria mínima a **[demo web]**: sessão anônima e aleatória, etapas **[inicio, fase_1, fase_2, chefe, fim]**, morte com causa e posição, e erro. Sem nome, e-mail, IP guardado ou identificador do aparelho. Pergunte antes, e o jogo funciona igual se a pessoa recusar. Envie em lote, sem travar o jogo se a rede cair. Depois rode `scripts/funil.py`.
+> Acrescente telemetria mínima a **[demo web]**: sessão anônima e aleatória, etapas **[inicio, fase_1, fase_2, chefe, fim]**, morte com causa e posição, e erro, tudo com a versão do jogo. Sem nome, e-mail, IP guardado ou identificador do aparelho. Pergunte antes, e o jogo funciona igual se a pessoa recusar. Envie em lote, sem travar o jogo se a rede cair. Depois rode `scripts/funil.py`.
 
 ## Como fazer
 
@@ -31,16 +31,16 @@ Observar cinco pessoas diz por quê. Medir quinhentas diz onde. Com quatro tipos
 ```
 
 4. **Envie em lote** a cada 20 s e ao fechar (`navigator.sendBeacon` no navegador). Falhou, descarte.
-5. **Marque a versão.** Dado de versões misturadas não responde nada.
+5. **Marque a versão** em todo evento. Dado de versões misturadas não responde nada.
 6. **Analise:**
 
 ```bash
 python3 scripts/funil.py eventos.jsonl --etapas inicio,fase_1,fase_2,chefe,fim
 ```
 
-Mostra quantos chegam a cada etapa, o tempo entre elas, a maior perda e as causas de morte mais comuns.
+Mostra quantos chegam a cada etapa, o tempo entre elas, a maior perda e as causas de morte mais comuns. Sai um funil por versão do jogo, da mais antiga para a mais nova; `--versao 0.4.1` mostra só uma.
 
-7. **Mude uma coisa e compare** com a versão anterior.
+7. **Mude uma coisa e compare** o funil da versão nova com o da anterior.
 8. **Desenhe as mortes no mapa.** Um amontoado em um ponto só é defeito de fase.
 
 ## Privacidade

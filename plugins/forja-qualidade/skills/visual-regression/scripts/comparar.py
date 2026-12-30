@@ -2,13 +2,17 @@
 """Compara capturas de tela com as de referência e aponta onde a imagem mudou. Só biblioteca padrão.
 
 Uso:
-  python3 comparar.py referencia/ atual/ [--saida diferencas/] [--limite 0.5] [--tolerancia 12]
+  python3 comparar.py referencia/ atual/ [--saida diferencas/] [--pixels 20] [--tolerancia 4]
+  python3 comparar.py referencia-3d/ atual-3d/ --limite 0.5 --tolerancia 12
   python3 comparar.py a.png b.png
   python3 comparar.py --teste
 
---limite: porcentagem máxima de pixels diferentes. --tolerancia: diferença por canal (0 a 255) ignorada.
+--pixels: quantos pixels podem mudar (padrão: 20). --limite: o mesmo em porcentagem da imagem, no lugar de --pixels.
+--tolerancia: diferença por canal (0 a 255) ignorada (padrão: 4).
 """
 import argparse
+import contextlib
+import io
 import struct
 import sys
 import tempfile
@@ -77,11 +81,11 @@ def gravar_png(caminho, w, h, px):
     Path(caminho).write_bytes(b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + bloco(b"IDAT", zlib.compress(cru, 6)) + bloco(b"IEND", b""))
 
 
-def comparar(a, b, tolerancia=12, saida=None):
-    """Devolve dict com a porcentagem de pixels que mudaram e a caixa que os contém."""
+def comparar(a, b, tolerancia=4, saida=None):
+    """Devolve dict com quantos pixels mudaram, a porcentagem e a caixa que os contém."""
     (w, h, p), (w2, h2, q) = ler_png(a), ler_png(b)
     if (w, h) != (w2, h2):
-        return dict(mudou=100.0, motivo=f"tamanho {w}x{h} virou {w2}x{h2}", caixa=None)
+        return dict(pixels=w * h, mudou=100.0, motivo=f"tamanho {w}x{h} virou {w2}x{h2}", caixa=None)
     n, x0, y0, x1, y1 = 0, w, h, -1, -1
     mapa = bytearray(len(p)) if saida else None
     for y in range(h):
@@ -102,7 +106,7 @@ def comparar(a, b, tolerancia=12, saida=None):
                 mapa[o:o + 4] = bytes((min(255, c),) * 3 + (255,))
     if saida and n:
         gravar_png(saida, w, h, bytes(mapa))
-    return dict(mudou=100 * n / (w * h), motivo=None, caixa=(x0, y0, x1, y1) if n else None)
+    return dict(pixels=n, mudou=100 * n / (w * h), motivo=None, caixa=(x0, y0, x1, y1) if n else None)
 
 
 def testar():
@@ -113,7 +117,7 @@ def testar():
         gravar_png(d / "a.png", w, h, bytes(base))
         assert ler_png(d / "a.png") == (w, h, bytes(base)), "leitura e gravação não batem"
         assert comparar(d / "a.png", d / "a.png")["mudou"] == 0
-        ruido = bytes(min(255, v + 5) if i % 4 != 3 else v for i, v in enumerate(base))
+        ruido = bytes(min(255, v + 3) if i % 4 != 3 else v for i, v in enumerate(base))
         gravar_png(d / "r.png", w, h, ruido)
         assert comparar(d / "a.png", d / "r.png")["mudou"] == 0, "deveria tolerar ruído pequeno"
         for y in range(10, 16):
@@ -137,22 +141,46 @@ def testar():
         (d / "f.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bl(b"IHDR", struct.pack(">IIBBBBB", 4, 5, 8, 2, 0, 0, 0)) + bl(b"IDAT", zlib.compress(linhas)) + bl(b"IEND", b""))
         lido = ler_png(d / "f.png")[2]
         assert all(lido[(y * 4 + x) * 4 + k] == cru[y][x * 3 + k] for y in range(5) for x in range(4) for k in range(3)), "filtro de PNG errado"
+        # Os defeitos que uma pessoa vê e a porcentagem esconde, em 1280x720 e com os limites padrão.
+        W, H, fundo = 1280, 720, b"\x1d\x27\x33\xff"
+
+        def tela(nome, *caixas):
+            px = bytearray(fundo * (W * H))
+            for x, y, larg, alt, cor in caixas:
+                for l in range(y, y + alt):
+                    px[(l * W + x) * 4:(l * W + x + larg) * 4] = cor * larg
+            gravar_png(d / nome, W, H, bytes(px))
+            return str(d / nome)
+
+        azul, cinza, vermelho = b"\x2f\x4a\x68\xff", b"\x23\x2e\x3b\xff", b"\xcc\x33\x33\xff"
+        botao, sutil, icone = (600, 430, 160, 44, azul), (800, 600, 120, 36, cinza), (100, 20, 24, 24, vermelho)
+        certa = tela("certa.png", botao, sutil, icone)
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert main([certa, tela("igual.png", botao, sutil, icone)]) == 0, "acusou tela igual"
+            assert main([certa, tela("b3.png", (603, *botao[1:]), sutil, icone)]) == 1, "botão liso movido 3 px passou no limite padrão"
+            assert main([certa, tela("s3.png", botao, (803, *sutil[1:]), icone)]) == 1, "botão quase da cor do fundo passou no limite padrão"
+            assert main([certa, tela("i3.png", botao, sutil, (103, *icone[1:]))]) == 1, "ícone pequeno movido 3 px passou no limite padrão"
+            assert main([certa, tela("i0.png", botao, sutil)]) == 1, "ícone pequeno que sumiu passou no limite padrão"
+            assert main([certa, str(d / "i0.png"), "--limite", "0.5"]) == 0, "--limite deveria trocar pixels por porcentagem"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("referencia", nargs="?")
     p.add_argument("atual", nargs="?")
     p.add_argument("--saida")
-    p.add_argument("--limite", type=float, default=0.5)
-    p.add_argument("--tolerancia", type=int, default=12)
+    p.add_argument("--pixels", type=int)
+    p.add_argument("--limite", type=float)
+    p.add_argument("--tolerancia", type=int, default=4)
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if not a.atual:
         p.error("informe referência e atual (arquivos ou pastas)")
+    if a.pixels is None and a.limite is None:
+        a.pixels = 20  # um botão de 44 px de altura movido 1 px muda 88; a mesma tela capturada de novo muda 0
     r, t = Path(a.referencia), Path(a.atual)
     pares = [(f, t / f.name) for f in sorted(r.glob("*.png"))] if r.is_dir() else [(r, t)]
     if not pares:
@@ -166,9 +194,9 @@ def main():
             falhas += 1
             continue
         x = comparar(ref, atual, a.tolerancia, Path(a.saida) / ref.name if a.saida else None)
-        ruim = x["mudou"] > a.limite
+        ruim = (a.pixels is not None and x["pixels"] > a.pixels) or (a.limite is not None and x["mudou"] > a.limite)
         falhas += ruim
-        print(f"{'FALHA' if ruim else 'ok   '} {ref.name}: {x['mudou']:.2f}% mudou" + (f", região {x['caixa']}" if x["caixa"] else "") + (f" ({x['motivo']})" if x["motivo"] else ""))
+        print(f"{'FALHA' if ruim else 'ok   '} {ref.name}: {x['pixels']} pixels mudaram ({x['mudou']:.2f}%)" + (f", região {x['caixa']}" if x["caixa"] else "") + (f" ({x['motivo']})" if x["motivo"] else ""))
     return 1 if falhas else 0
 
 

@@ -35,22 +35,27 @@ Jolt é um motor de corpos rígidos em C++, livre (licença MIT). O vídeo diz q
 
 ### Godot 4.8 (testado em `demo/teste.gd`)
 
+No `project.godot`:
+
 ```ini
-; project.godot
 [physics]
 3d/physics_engine="Jolt Physics"
 ```
 
-```gdscript
-# Confirma o motor que está de fato rodando (depois do primeiro passo de física)
-var motor := PhysicsServer3D.body_get_direct_state(corpo.get_rid()).get_class()
-# JoltPhysicsDirectBodyState3D com Jolt; GodotPhysicsDirectBodyState3D com o motor antigo
+No jogo ou no teste:
 
-bala.continuous_cd = true
-bala.linear_velocity = Vector3(200, 0, 0)
+```gdscript
+func motor_ativo(corpo: PhysicsBody3D) -> String:
+	# Chame depois do primeiro passo de física. O nome da classe entrega o motor:
+	# JoltPhysicsDirectBodyState3D com o Jolt, GodotPhysicsDirectBodyState3D com o motor antigo.
+	return PhysicsServer3D.body_get_direct_state(corpo.get_rid()).get_class()
+
+func disparar(bala: RigidBody3D, velocidade: Vector3) -> void:
+	bala.continuous_cd = true # a 200 m/s são 3,3 m por passo: sem CCD ela atravessa a parede de 10 cm
+	bala.linear_velocity = velocidade
 ```
 
-O teste da pilha e do projétil passa nos dois motores. Ele serve para pegar erro de configuração do seu jogo, não para provar que um é melhor.
+A pilha e o projétil passam nos dois motores. Por isso o teste lê o nome da classe e reprova se o motor ativo não for o Jolt. Na bancada, quem liga o Jolt é `demo/override.cfg`, um arquivo que o Godot lê por cima do `project.godot`.
 
 ### Web (pacote conferido no npm, não executado)
 
@@ -62,8 +67,8 @@ Já têm motor próprio (PhysX e Chaos). Trocar por Jolt pede plugin de terceiro
 
 ## Verifique
 
-- O nome da classe do estado contém `Jolt`.
-- `node bancada/godot.mjs jolt-physics` passa.
+- `motor_ativo` devolve um nome que começa com `Jolt`. Ler só o ajuste do projeto não prova nada.
+- `node bancada/godot.mjs jolt-physics` passa. Troque o motor em `demo/override.cfg` e ele reprova.
 - Rode o teste da pilha 10 vezes: o resultado é o mesmo.
 - Com o número máximo de corpos do jogo, o tempo de física fica abaixo de 4 ms no aparelho alvo.
 

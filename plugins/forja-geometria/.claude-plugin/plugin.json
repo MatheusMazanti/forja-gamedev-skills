@@ -1,6 +1,6 @@
 {
   "name": "forja-geometria",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Modelos e mundo: malha de destaque, instancing, geração procedural, animação e pipeline de assets 3D.",
   "author": {
     "name": "Matheus Mazanti"

@@ -1,6 +1,6 @@
 {
   "name": "forja-design",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa e acessibilidade.",
   "author": {
     "name": "Matheus Mazanti"

@@ -27,7 +27,7 @@ Three.js, Godot, Unity e Unreal já descartam objetos fora da câmera. Pedir par
 
 1. **Meça girando.** Registre triângulos em 4 direções. Se são quase iguais, o culling não está funcionando.
 2. **Divida em células.** Pequena demais gera chamadas; grande demais não descarta nada. Comece com 1/4 a 1/6 da distância de visão.
-3. **Confira os limites.** Quem se deforma no shader (bandeira, água, vento) ou é animado por ossos sai da caixa original. Aumente a caixa em vez de desligar o culling.
+3. **Confira os limites.** Quem se deforma no shader (bandeira, água, vento) ou é animado por ossos sai da caixa original. Aumente a caixa, com o maior deslocamento em metros, em vez de desligar o culling.
 4. **Lembre das outras câmeras.** Sombra e reflexo têm o próprio frustum. Um objeto fora da tela ainda pode projetar sombra nela.
 5. **Combine com distância máxima** para objetos pequenos.
 
@@ -36,28 +36,60 @@ Three.js, Godot, Unity e Unreal já descartam objetos fora da câmera. Pedir par
 ### Three.js (testado na demo)
 
 ```js
-const CELULA = 25, celulas = new Map();
-for (const p of itens) {
-  const k = `${Math.floor(p.x / CELULA)},${Math.floor(p.z / CELULA)}`;
-  (celulas.get(k) ?? celulas.set(k, []).get(k)).push(p);
+function criarLote(THREE, geo, mat, lista) {
+  const im = new THREE.InstancedMesh(geo, mat, lista.length);
+  lista.forEach((p, i) => { im.setMatrixAt(i, p.m); im.setColorAt(i, p.c); });
+  im.computeBoundingSphere(); // depois de posicionar as instâncias, e a cada mudança
+  return im;
 }
-for (const lista of celulas.values()) scene.add(criarLote(lista)); // um InstancedMesh por célula
 
-lote.computeBoundingSphere();               // depois de posicionar as instâncias, e a cada mudança
-malhaComVento.geometry.boundingSphere.radius *= 1.3; // folga para deslocamento no shader
+function dividirEmCelulas(itens, lado) {
+  const celulas = new Map();
+  for (const p of itens) {
+    const k = `${Math.floor(p.x / lado)},${Math.floor(p.z / lado)}`;
+    (celulas.get(k) ?? celulas.set(k, []).get(k)).push(p);
+  }
+  return [...celulas.values()];
+}
+
+/** Aumenta o limite de uma malha que o shader desloca até `metros` para fora da forma original. */
+function darFolga(geometry, metros) {
+  geometry.computeBoundingSphere(); // em geometria nova o limite é null até alguém calcular
+  geometry.boundingSphere.radius += metros;
+}
 ```
 
-Na demo, com 6 mil pedras: 1.080.002 triângulos viraram 297.902, as chamadas foram de 2 para 41 e nenhum pixel mudou. `BatchedMesh` já faz isso por instância, com `perObjectFrustumCulled` ligado por padrão.
+Use assim: `for (const lista of dividirEmCelulas(itens, 25)) scene.add(criarLote(THREE, geo, mat, lista));`. Cada item guarda posição (`x`, `z`), matriz (`m`) e cor (`c`). Para a bandeira que o vento leva até 7 m para o lado, `darFolga(bandeira.geometry, 7)`.
 
-### Godot 4 (testado em `demo/teste.gd`)
+Na demo, com 6 mil pedras e uma bandeira: 1.080.386 triângulos viraram 298.286, as chamadas foram de 3 para 42 e nenhum pixel mudou. A bandeira, presa fora da tela, continua aparecendo de frente e deixa de ser desenhada de costas. `BatchedMesh` já faz o culling por instância, com `perObjectFrustumCulled` ligado por padrão.
+
+### Godot 4 (testado em `demo/teste_render.gd`)
 
 ```gdscript
-# Um MultiMeshInstance3D por célula. Limites manuais para quem é deformado no shader:
-no.custom_aabb = AABB(Vector3(-13, 0, -13), Vector3(26, 6, 26))
-no.extra_cull_margin = 2.0
-no.visibility_range_end = 120.0          # some depois de 120 m
-no.visibility_range_end_margin = 10.0    # folga contra piscar na fronteira
+func dividir_em_celulas(malha: Mesh, pontos: Array) -> Array[MultiMeshInstance3D]:
+	var celulas := {}
+	for p: Vector3 in pontos:
+		celulas.get_or_add(Vector2i(floori(p.x / CELULA), floori(p.z / CELULA)), []).append(p)
+	var lotes: Array[MultiMeshInstance3D] = []
+	for lista: Array in celulas.values():
+		lotes.append(criar_lote(malha, lista))  # cada célula ganha a própria caixa, e o culling pode descartá-la
+	return lotes
 ```
+
+`CELULA` é o lado em metros (25.0 no teste), e `criar_lote`, que está no mesmo arquivo, monta um `MultiMeshInstance3D` com os pontos da lista. Com 2 mil caixas em volta da câmera, 24.000 triângulos viraram 9.228, e zero olhando para o céu.
+
+Malha deformada no shader e objeto pequeno ao longe:
+
+```gdscript
+bandeira.custom_aabb = AABB(Vector3(-0.5, -0.5, -0.5), Vector3(13, 1, 1))  # a forma original mais 12 m em X
+```
+
+```gdscript
+no.visibility_range_end = 120.0          # distância máxima
+no.visibility_range_end_margin = 10.0    # some a 130 m e volta a 110 m, sem piscar na fronteira
+```
+
+`extra_cull_margin` aumenta a caixa por igual em todos os lados, quando você não sabe a direção do deslocamento.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -76,7 +108,7 @@ Demo: `node bancada/visual.mjs frustum-culling`.
 
 - **`frustumCulled = false`** usado um dia para "consertar" objeto que sumia. O defeito era a caixa.
 - **Céu, água infinita e partículas no shader** têm caixa falsa. Nesses casos, desligar é correto.
-- **Células altas demais em número:** 2 mil células com 3 pedras trocam um problema de GPU por um de CPU.
+- **Células demais:** 2 mil células com 3 pedras trocam um problema de GPU por um de CPU.
 
 ## Skills vizinhas
 

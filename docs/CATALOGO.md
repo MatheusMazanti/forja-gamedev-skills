@@ -2,7 +2,7 @@
 
 Arquivo gerado por `scripts/gerar_catalogo.py`. Não edite à mão.
 
-89 skills: 39 vieram dos vídeos e 50 completam a biblioteca. 63 têm código executado nos testes.
+89 skills: 39 vieram dos vídeos e 50 completam a biblioteca. 67 têm código executado nos testes.
 
 **Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* passa em teste no Godot 4.8; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.
 
@@ -16,7 +16,7 @@ Comece aqui: roteador que escolhe a skill certa, tradução de pedido vago em t�
 | [`forja`](../plugins/forja-nucleo/skills/forja/SKILL.md) | Porta de entrada da Forja. | complementar | prática |
 | [`game-brief`](../plugins/forja-nucleo/skills/game-brief/SKILL.md) | Transforma uma ideia solta de jogo em um documento de uma página com fantasia, ciclo, pilares, escopo e o que fica de fora. | complementar | prática |
 | [`name-the-technique`](../plugins/forja-nucleo/skills/name-the-technique/SKILL.md) | Traduz pedido vago ("deixa realista", "tá feio", "corrige o lag", "deixa mais divertido") no termo técnico que resolve, com alvo, número e prova. | vídeo: turbo, lag, hover, rally | prática |
-| [`project-memory`](../plugins/forja-nucleo/skills/project-memory/SKILL.md) | Mantém o agente coerente entre sessões com um arquivo de contexto do jogo, contendo comandos, convenções, valores ajustados e decisões tomadas. | complementar | prática |
+| [`project-memory`](../plugins/forja-nucleo/skills/project-memory/SKILL.md) | Mantém o agente coerente entre sessões com um arquivo de contexto do jogo, contendo comandos, convenções, valores ajustados e decisões tomadas. | complementar | prática, fonte |
 | [`vertical-slice`](../plugins/forja-nucleo/skills/vertical-slice/SKILL.md) | Planeja o projeto em marcos jogáveis, do protótipo cinza ao lançamento, com critério de corte e de parada em cada um. | complementar | prática |
 | [`visual-upgrade-ladder`](../plugins/forja-nucleo/skills/visual-upgrade-ladder/SKILL.md) | Leva uma cena 3D de "cara de protótipo" a visual de jogo pronto em degraus, na ordem que evita retrabalho, com captura a cada passo. | vídeo: turbo, hover, rally | demo |
 
@@ -26,7 +26,7 @@ Superfícies convincentes: ruído procedural, normal, roughness, PBR, verniz, su
 
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
-| [`clear-coat`](../plugins/forja-materiais/skills/clear-coat/SKILL.md) | Adiciona a camada de verniz transparente sobre a tinta, com reflexo nítido por cima de uma base fosca ou metálica. | vídeo: turbo | demo, Godot |
+| [`clear-coat`](../plugins/forja-materiais/skills/clear-coat/SKILL.md) | Adiciona a camada de verniz transparente sobre a tinta, com reflexo nítido por cima de uma base fosca ou metálica. | vídeo: turbo | demo, Godot, fonte |
 | [`normal-maps`](../plugins/forja-materiais/skills/normal-maps/SKILL.md) | Cria relevo fino (rachaduras, sulcos de pneu, poros, costuras) sem adicionar polígonos, gerando e aplicando normal maps. | vídeo: turbo, rally | demo, Godot |
 | [`pbr-textures`](../plugins/forja-materiais/skills/pbr-textures/SKILL.md) | Monta um conjunto coerente de mapas PBR (cor, normal, roughness, metal, oclusão) para tijolo, ferrugem, concreto, madeira ou metal riscado, com espaço de cor certo e empacotamento ORM. | vídeo: hover | demo, Godot |
 | [`procedural-noise`](../plugins/forja-materiais/skills/procedural-noise/SKILL.md) | Quebra superfícies de cor chapada com ruído em várias escalas, calculado no shader ou assado em textura, sem baixar nenhuma imagem. | vídeo: turbo, rally | demo, Godot |
@@ -41,7 +41,7 @@ Modelos e mundo: malha de destaque, instancing, geração procedural, animação
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`asset-pipeline-3d`](../plugins/forja-geometria/skills/asset-pipeline-3d/SKILL.md) | Leva modelos 3D do Blender, de loja ou de gerador de IA até a engine com escala, eixo, pivô, nomes e peso certos, e traz um script que reprova GLB com defeito. | complementar | script |
-| [`character-animation`](../plugins/forja-geometria/skills/character-animation/SKILL.md) | Faz personagens se moverem com peso, com máquina de estados, transições, pés que não patinam, IK em rampa e animação procedural quando não há clipes. | complementar | script |
+| [`character-animation`](../plugins/forja-geometria/skills/character-animation/SKILL.md) | Faz personagens se moverem com peso, com máquina de estados, transições, pés que não patinam, IK em rampa e animação procedural quando não há clipes. | complementar | script, Godot |
 | [`high-poly-hero`](../plugins/forja-geometria/skills/high-poly-hero/SKILL.md) | Gasta polígonos onde o olho está, na silhueta, nos chanfros e no recorte de peças do objeto principal, com orçamento por tamanho na tela. | vídeo: turbo | demo |
 | [`procedural-generation`](../plugins/forja-geometria/skills/procedural-generation/SKILL.md) | Gera mapas, cidades, masmorras e fases a partir de uma semente, com regras, validação automática de que dá para jogar e o mesmo resultado em qualquer máquina. | vídeo: lag | demo, script |
 | [`procedural-instancing`](../plugins/forja-geometria/skills/procedural-instancing/SKILL.md) | Povoa ruas, florestas e fachadas com milhares de peças variadas em poucas chamadas de desenho, usando InstancedMesh ou MultiMesh e regras de distribuição. | vídeo: hover | demo, Godot |
@@ -52,7 +52,7 @@ Jogos 2D: pixel art, fases em blocos e luz com clima.
 
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
-| [`lighting-2d`](../plugins/forja-2d/skills/lighting-2d/SKILL.md) | Dá clima e profundidade a jogo 2D com luz pontual, sombra projetada, normal map em sprite, parallax e cor por hora do dia. | complementar | Godot |
+| [`lighting-2d`](../plugins/forja-2d/skills/lighting-2d/SKILL.md) | Dá clima e profundidade a jogo 2D com luz pontual, sombra projetada, normal map em sprite, parallax e cor por hora do dia. | complementar | demo, Godot |
 | [`pixel-art`](../plugins/forja-2d/skills/pixel-art/SKILL.md) | Cria e prepara pixel art nítida, com paleta limitada, tamanho único de pixel, escala inteira e limpeza de sprite gerado por IA, com um verificador de PNG. | complementar | script |
 | [`tilemaps`](../plugins/forja-2d/skills/tilemaps/SKILL.md) | Monta fases 2D em blocos com camadas, colisão, autotile e mapas em texto que o agente lê e escreve, com código de Godot testado. | complementar | Godot |
 
@@ -88,16 +88,16 @@ Mais FPS e build menor: diagnóstico, culling, batching, LOD, impostors, baking,
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`billboard-impostors`](../plugins/forja-performance/skills/billboard-impostors/SKILL.md) | Substitui árvores, prédios e plateia distantes por retângulos com fotos do objeto em vários ângulos, cortando mais de 95% dos triângulos. | vídeo: lag | demo |
-| [`draw-call-batching`](../plugins/forja-performance/skills/draw-call-batching/SKILL.md) | Junta centenas de objetos em poucas chamadas de desenho com BatchedMesh, instancing, fusão de malhas e material compartilhado. | vídeo: lag | demo |
+| [`draw-call-batching`](../plugins/forja-performance/skills/draw-call-batching/SKILL.md) | Junta centenas de objetos em poucas chamadas de desenho com BatchedMesh, instancing, fusão de malhas e material compartilhado. | vídeo: lag | demo, Godot |
 | [`frustum-culling`](../plugins/forja-performance/skills/frustum-culling/SKILL.md) | Evita desenhar o que está fora do campo de visão, corrigindo os casos em que o culling automático falha, como lote instanciado gigante, malha única e bounding box errada. | vídeo: lag | demo, Godot |
 | [`level-of-detail`](../plugins/forja-performance/skills/level-of-detail/SKILL.md) | Troca modelos distantes por versões mais simples com base no tamanho em pixels, sem salto visível. | vídeo: lag | demo, Godot |
 | [`light-baking`](../plugins/forja-performance/skills/light-baking/SKILL.md) | Calcula a luz do cenário uma vez e guarda em textura, trocando dezenas de luzes dinâmicas por nenhuma. | vídeo: lag | demo, Godot |
 | [`mesh-quantization`](../plugins/forja-performance/skills/mesh-quantization/SKILL.md) | Reduz o peso das malhas trocando números de 32 bits por inteiros de 8 e 16 bits e aplicando meshopt, com erro medido em milímetros. | vídeo: lag | script, fonte |
-| [`object-pooling`](../plugins/forja-performance/skills/object-pooling/SKILL.md) | Reaproveita balas, faíscas, inimigos e textos de dano em vez de criar e destruir, eliminando engasgos de coleta de lixo e de instanciação. | vídeo: lag | script |
+| [`object-pooling`](../plugins/forja-performance/skills/object-pooling/SKILL.md) | Reaproveita balas, faíscas, inimigos e textos de dano em vez de criar e destruir, eliminando engasgos de coleta de lixo e de instanciação. | vídeo: lag | script, Godot |
 | [`occlusion-culling`](../plugins/forja-performance/skills/occlusion-culling/SKILL.md) | Deixa de desenhar o que está escondido atrás de paredes e prédios, com PVS calculado antes, portais ou oclusores da engine. | vídeo: lag | demo, Godot |
 | [`performance-triage`](../plugins/forja-performance/skills/performance-triage/SKILL.md) | Descobre por que o jogo está lento antes de otimizar, separando CPU, GPU, memória, engasgos e tamanho de build, e aponta a técnica certa. | complementar | script |
-| [`texture-compression`](../plugins/forja-performance/skills/texture-compression/SKILL.md) | Reduz a memória de vídeo e o download das texturas escolhendo entre KTX2, BC7, ASTC, ETC2 e WebP conforme a plataforma. | complementar | script, fonte |
-| [`tree-shaking`](../plugins/forja-performance/skills/tree-shaking/SKILL.md) | Remove do build web o código que o jogo não usa, com números medidos em three.js 0.188 e as causas reais de o bundler não conseguir cortar. | vídeo: lag | fonte |
+| [`texture-compression`](../plugins/forja-performance/skills/texture-compression/SKILL.md) | Reduz a memória de vídeo e o download das texturas escolhendo entre KTX2, BC7, ASTC, ETC2 e WebP conforme a plataforma. | complementar | demo, script, fonte |
+| [`tree-shaking`](../plugins/forja-performance/skills/tree-shaking/SKILL.md) | Remove do build web o código que o jogo não usa, com números medidos em three.js 0.188 e as causas reais de o bundler não conseguir cortar. | vídeo: lag | script, fonte |
 
 ## forja-ferramentas
 
@@ -121,9 +121,9 @@ Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity, Unrea
 |---|---|---|---|
 | [`engine-choice`](../plugins/forja-engines/skills/engine-choice/SKILL.md) | Escolhe a engine ou biblioteca do jogo (Godot, Unity, Unreal, three.js, Phaser ou outra) pelo tipo de jogo, plataforma, licença e pelo quanto um agente consegue trabalhar nela. | complementar | prática |
 | [`godot-workflow`](../plugins/forja-engines/skills/godot-workflow/SKILL.md) | Mostra como um agente cria, roda e testa jogos no Godot 4 pela linha de comando, sem quebrar cenas e sem inventar API antiga. | complementar | Godot, fonte |
-| [`talos-engine`](../plugins/forja-engines/skills/talos-engine/SKILL.md) | Diz se vale adotar a Talos Engine, engine em Rust para agentes de IA, e como ter hoje em engines livres o que ela promete, com abertura rápida, simulação determinística e testes em paralelo. | vídeo: talos | fonte |
+| [`talos-engine`](../plugins/forja-engines/skills/talos-engine/SKILL.md) | Diz se vale adotar a Talos Engine, engine em Rust para agentes de IA, e como ter hoje em engines livres o que ela promete, com abertura rápida, simulação determinística e testes em paralelo. | vídeo: talos | prática |
 | [`threejs-workflow`](../plugins/forja-engines/skills/threejs-workflow/SKILL.md) | Mostra como um agente estrutura, roda e confere jogos three.js no navegador, com a API da versão instalada, laço de passo fixo, descarte de memória e captura por Playwright. | complementar | fonte |
-| [`unity-workflow`](../plugins/forja-engines/skills/unity-workflow/SKILL.md) | Orienta o agente em projetos Unity 6, com o que editar por texto, o que fazer pelo editor, testes em batchmode, cuidados com GUID e arquivos .meta. | complementar | prática |
+| [`unity-workflow`](../plugins/forja-engines/skills/unity-workflow/SKILL.md) | Orienta o agente em projetos Unity 6, com o que editar por texto, o que fazer pelo editor, testes em batchmode, cuidados com GUID e arquivos .meta. | complementar | prática, fonte |
 | [`unreal-workflow`](../plugins/forja-engines/skills/unreal-workflow/SKILL.md) | Orienta o agente em projetos Unreal Engine 5, com divisão entre C++ e Blueprint, macros de reflexão, testes por linha de comando e a integração oficial da Epic com agentes. | complementar | prática, fonte |
 
 ## forja-design
@@ -133,10 +133,10 @@ Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrat
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`accessibility`](../plugins/forja-design/skills/accessibility/SKILL.md) | Torna o jogo jogável para mais gente, com contraste, daltonismo, legendas, remapeamento, redução de movimento e flashes, e traz um verificador de cores. | complementar | script |
-| [`core-loop`](../plugins/forja-design/skills/core-loop/SKILL.md) | Projeta e testa o ciclo principal do jogo (agir, ver consequência, decidir, repetir) antes de gastar com arte e conteúdo. | complementar | prática |
+| [`core-loop`](../plugins/forja-design/skills/core-loop/SKILL.md) | Projeta e testa o ciclo principal do jogo (agir, ver consequência, decidir, repetir) antes de gastar com arte e conteúdo. | complementar | prática, script |
 | [`difficulty-balance`](../plugins/forja-design/skills/difficulty-balance/SKILL.md) | Ajusta a curva de dificuldade com simulação de jogadores iniciante, médio e experiente, achando saltos e trechos sem tensão antes do teste com pessoas. | complementar | script |
 | [`economy-progression`](../plugins/forja-design/skills/economy-progression/SKILL.md) | Projeta moedas, preços, níveis e desbloqueios com simulação do tempo entre recompensas, sem muro no meio nem dinheiro sobrando no fim. | complementar | script |
-| [`hud-ux`](../plugins/forja-design/skills/hud-ux/SKILL.md) | Projeta HUD, menus e fluxo de telas que se leem de relance e funcionam com controle, toque e teclado em qualquer resolução. | complementar | prática |
+| [`hud-ux`](../plugins/forja-design/skills/hud-ux/SKILL.md) | Projeta HUD, menus e fluxo de telas que se leem de relance e funcionam com controle, toque e teclado em qualquer resolução. | complementar | Godot, prática |
 | [`level-design`](../plugins/forja-design/skills/level-design/SKILL.md) | Projeta fases com medidas tiradas do personagem, ensino sem texto, ritmo de tensão e descanso e caminho legível, com um script que calcula vãos e alturas possíveis. | complementar | script |
 | [`narrative-design`](../plugins/forja-design/skills/narrative-design/SKILL.md) | Conta história pelo que o jogador faz, com premissa curta, diálogo enxuto e ramificação que cabe no orçamento, e traz um validador de diálogos. | complementar | script |
 | [`onboarding-tutorial`](../plugins/forja-design/skills/onboarding-tutorial/SKILL.md) | Ensina o jogo jogando, com a primeira ação em segundos, uma regra por vez e sem parede de texto. | complementar | prática |
@@ -152,9 +152,9 @@ Sistemas de jogo: arquitetura, tempo fixo, input, personagem, câmera, veículo,
 | [`combat-system`](../plugins/forja-gameplay/skills/combat-system/SKILL.md) | Estrutura combate com quadros de preparo, ativo e recuperação, dano, defesa e atordoamento, e traz um analisador que aponta golpe sem resposta ou dominante. | complementar | script |
 | [`enemy-ai`](../plugins/forja-gameplay/skills/enemy-ai/SKILL.md) | Cria inimigos que parecem espertos e são justos, com percepção gradual, aviso antes do golpe, vez de atacar em grupo e estados testados sem tela. | complementar | script |
 | [`fixed-timestep`](../plugins/forja-gameplay/skills/fixed-timestep/SKILL.md) | Faz o jogo se comportar igual a 30, 60 ou 144 FPS, com passo de simulação fixo, interpolação no desenho e proteção contra travadas. | complementar | script |
-| [`game-architecture`](../plugins/forja-gameplay/skills/game-architecture/SKILL.md) | Organiza o código do jogo separando simulação de desenho, com estados claros, eventos e dados fora do código, para o agente testar sem abrir o jogo. | complementar | prática |
+| [`game-architecture`](../plugins/forja-gameplay/skills/game-architecture/SKILL.md) | Organiza o código do jogo separando simulação de desenho, com estados claros, eventos e dados fora do código, para o agente testar sem abrir o jogo. | complementar | script |
 | [`game-feel`](../plugins/forja-gameplay/skills/game-feel/SKILL.md) | Dá peso às ações com pausa no golpe, tremor de câmera controlado, mola de escala, som e partículas no mesmo quadro, na dose certa. | complementar | script |
-| [`input-handling`](../plugins/forja-gameplay/skills/input-handling/SKILL.md) | Trata teclado, mouse, controle e toque como ações, com zona morta, botão guardado, remapeamento e troca automática de dispositivo. | complementar | Godot |
+| [`input-handling`](../plugins/forja-gameplay/skills/input-handling/SKILL.md) | Trata teclado, mouse, controle e toque como ações, com zona morta, botão guardado, remapeamento e troca automática de dispositivo. | complementar | Godot, script |
 | [`multiplayer-netcode`](../plugins/forja-gameplay/skills/multiplayer-netcode/SKILL.md) | Escolhe e implementa o modelo de rede do jogo, com servidor que manda, previsão no cliente, reconciliação e interpolação, e traz um simulador de ping e perda. | complementar | script |
 | [`save-system`](../plugins/forja-gameplay/skills/save-system/SKILL.md) | Salva o progresso sem corromper, com gravação atômica, cópia de segurança, versão e migração entre atualizações, em código de Godot testado. | complementar | Godot |
 | [`vehicle-handling`](../plugins/forja-gameplay/skills/vehicle-handling/SKILL.md) | Faz carro, moto ou nave ter dirigibilidade boa, com curva de aderência, direção que endurece em alta velocidade, derrapagem controlável e pisos diferentes, com um simulador que mede tudo. | complementar | script |
@@ -167,7 +167,7 @@ Som: síntese por código, música adaptativa e mixagem.
 |---|---|---|---|
 | [`adaptive-music`](../plugins/forja-audio/skills/adaptive-music/SKILL.md) | Faz a trilha acompanhar o jogo com camadas sincronizadas e trocas no compasso, sem corte brusco nem loop cansativo. | complementar | Godot |
 | [`audio-synthesis`](../plugins/forja-audio/skills/audio-synthesis/SKILL.md) | Cria efeitos sonoros e música em loop por código, sem banco de sons, com um script que gera WAV ou síntese em tempo real no navegador. | vídeo: lag | script |
-| [`sound-mix`](../plugins/forja-audio/skills/sound-mix/SKILL.md) | Equilibra música, efeitos, voz e ambiente para o jogador ouvir o que importa, com grupos, prioridade, abafamento automático e medição dos arquivos. | complementar | script |
+| [`sound-mix`](../plugins/forja-audio/skills/sound-mix/SKILL.md) | Equilibra música, efeitos, voz e ambiente para o jogador ouvir o que importa, com grupos, prioridade, abafamento automático e medição dos arquivos. | complementar | script, Godot, demo |
 
 ## forja-qualidade
 
@@ -189,6 +189,6 @@ Do projeto à loja: build automático, web, Steam, página de loja, licenças e 
 | [`asset-licensing`](../plugins/forja-lancamento/skills/asset-licensing/SKILL.md) | Controla a origem de cada imagem, som, fonte, modelo e conteúdo de IA, aponta licença incompatível e gera os créditos do jogo. | complementar | script, prática |
 | [`ci-builds`](../plugins/forja-lancamento/skills/ci-builds/SKILL.md) | Automatiza teste, exportação e entrega do jogo a cada envio, com modelos de GitHub Actions para web e Godot e orientação para Unity e Unreal. | complementar | prática |
 | [`game-telemetry`](../plugins/forja-lancamento/skills/game-telemetry/SKILL.md) | Mede onde os jogadores param, morrem e desistem com poucos eventos, respeitando privacidade, e traz um analisador de funil. | complementar | script |
-| [`steam-release`](../plugins/forja-lancamento/skills/steam-release/SKILL.md) | Conduz o lançamento na Steam com prazos, página, envio do build, revisão, demo e lista final, contando os períodos obrigatórios de trás para a frente. | complementar | prática |
+| [`steam-release`](../plugins/forja-lancamento/skills/steam-release/SKILL.md) | Conduz o lançamento na Steam com prazos, página, envio do build, revisão, demo e lista final, contando os períodos obrigatórios de trás para a frente. | complementar | fonte |
 | [`store-page-trailer`](../plugins/forja-lancamento/skills/store-page-trailer/SKILL.md) | Prepara página de loja, capsule, capturas e trailer que mostram o jogo em segundos, com os tamanhos aceitos pela Steam. | complementar | prática |
 | [`web-publish`](../plugins/forja-lancamento/skills/web-publish/SKILL.md) | Publica jogo no navegador, em itch.io ou site próprio, com build que abre rápido, caminhos certos, compressão, tela de carregamento e verificação automática. | complementar | script, prática |

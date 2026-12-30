@@ -22,14 +22,23 @@ No navegador, o concorrente é o botão de fechar a aba. Cada segundo antes da p
 
 ## Como fazer
 
-1. **Caminhos relativos.** No Vite, `base: './'`. Em portal, o jogo roda dentro de uma subpasta.
+1. **Caminhos relativos.** Em portal, o jogo roda dentro de uma subpasta, e `/modelos/heroi.glb` vira erro 404. No Vite, `base: './'` conserta HTML, CSS e `import`, mas não muda texto dentro do código. Ali, some a base:
+
+```js
+loader.load(import.meta.env.BASE_URL + 'modelos/heroi.glb', aoCarregar); // e não '/modelos/heroi.glb'
+```
+
 2. **Confira o build:**
 
 ```bash
 python3 scripts/conferir_build.py dist --itch
 ```
 
-O script acusa `index.html` fora da raiz, caminho absoluto, arquivo que não existe, maiúscula trocada, limites do itch.io, dependência de outro site, `localhost` esquecido, mapa de código e chave secreta.
+O script lê HTML, CSS e JavaScript, mesmo minificado. Sai com erro por `index.html` fora da raiz, caminho absoluto, maiúscula trocada, limite do itch.io e chave secreta. Avisa sobre dependência de outro site, `localhost` esquecido e mapa de código. Arquivo que falta é erro no HTML e no CSS, e aviso no JavaScript, porque bibliotecas trazem nomes de exemplo; confira cada aviso. Se um caminho estiver certo por outro motivo, use `--ignorar "/caminho/*"`.
+
+No JavaScript, a barra no começo é erro quando o resto é um arquivo do build, com qualquer extensão, ou uma pasta passada a `setPath`, `setDecoderPath` ou `setBaseURL`. Pasta escrita em outro lugar, como `loader: { path: '/modelos' }`, sai como aviso.
+
+O que ele não vê ali: caminho montado na hora, como `` `modelos/${nome}.glb` ``; nome sozinho em uma lista; e caminho sem a barra que tenha espaço, parêntese ou extensão menos comum, como `.txt` e `.vrm`. Por isso, abra também o build em uma subpasta e procure 404 na aba de rede: `npx vite preview --base /teste/`.
 
 3. **Separe o carregamento.** O mínimo para o menu primeiro; o resto enquanto a pessoa lê.
 4. **Comece com um toque.** Ele libera o som e a tela cheia, que o navegador bloqueia sem gesto.
@@ -52,7 +61,7 @@ Limites relatados por guias de 2026, que não confirmamos na página oficial: 1.
 
 ## Verifique
 
-- O script passa sem ERRO.
+- O script passa sem ERRO. Ponha uma `/` no começo de um caminho de modelo e refaça o build: ele reprova.
 - Primeira ação em menos de 10 segundos em rede 4G comum.
 - Trocar de aba pausa jogo e som. Voltar funciona.
 - Girar o celular não corta a tela. No iPhone, o som sai.

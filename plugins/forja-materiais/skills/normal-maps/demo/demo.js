@@ -24,9 +24,10 @@ export function gerarAltura(n, rng, sulcos = true) {
   return h;
 }
 
-export function normalDeAltura(THREE, altura, n, forca = 4) {
+// altura: Float32Array n×n, de 0 (fundo) a 1 (topo). forca: calcule com forcaDoRelevo.
+export function normalDeAltura(THREE, altura, n, forca) {
   const px = new Uint8Array(n * n * 4);
-  const h = (x, y) => altura[((y + n) % n) * n + ((x + n) % n)];
+  const h = (x, y) => altura[((y + n) % n) * n + ((x + n) % n)]; // % n faz o mapa repetir sem emenda
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const dx = (h(x - 1, y) - h(x + 1, y)) * forca;
     const dy = (h(x, y - 1) - h(x, y + 1)) * forca;
@@ -38,7 +39,7 @@ export function normalDeAltura(THREE, altura, n, forca = 4) {
     px[i + 3] = 255;
   }
   const t = new THREE.DataTexture(px, n, n);
-  t.colorSpace = THREE.NoColorSpace;
+  t.colorSpace = THREE.NoColorSpace; // é dado, não cor
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -48,6 +49,9 @@ export function normalDeAltura(THREE, altura, n, forca = 4) {
   return t;
 }
 
+// Força que dá ao relevo a profundidade real. metros: tamanho de uma repetição. O 2 vem dos dois texels da diferença central.
+export const forcaDoRelevo = (profundidade, metros, n) => profundidade * n / (2 * metros);
+
 export function setup({ THREE, scene, camera }) {
   scene.background = new THREE.Color(0xd9a27a);
   scene.add(new THREE.HemisphereLight(0xffd9b8, 0x4a4038, 0.9));
@@ -55,7 +59,8 @@ export function setup({ THREE, scene, camera }) {
   sol.position.set(-8, 2.2, -3); // cerca de 15° do horizonte
   scene.add(sol);
   const material = new THREE.MeshStandardMaterial({ color: 0x8a8683, roughness: 0.75 });
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(8, 12), material);
+  const largura = 8, comprimento = 12;
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(largura, comprimento), material);
   chao.rotation.x = -Math.PI / 2;
   scene.add(chao);
   const rocha = new THREE.Mesh(new THREE.SphereGeometry(0.9, 48, 32), material.clone());
@@ -63,24 +68,71 @@ export function setup({ THREE, scene, camera }) {
   scene.add(rocha);
   camera.position.set(0, 1.9, 4.2);
   camera.lookAt(0, -0.1, 0.2);
-  return { material, rocha };
+  return { material, rocha, largura, comprimento };
 }
 
-export function apply({ THREE, rng }, { material, rocha }) {
-  const n = 512, mapa = normalDeAltura(THREE, gerarAltura(n, rng), n, 5);
-  mapa.repeat.set(3, 4);
+export function apply({ THREE, rng }, estado) {
+  const { material, rocha, largura, comprimento } = estado;
+  const n = 512, metros = 2, profundidade = 0.012; // 12 mm do fundo ao topo, a cada 2 m
+  const altura = gerarAltura(n, rng);
+  const mapa = normalDeAltura(THREE, altura, n, forcaDoRelevo(profundidade, metros, n));
+  mapa.repeat.set(largura / metros, comprimento / metros);
   material.normalMap = mapa;
-  material.needsUpdate = true;
-  const daRocha = normalDeAltura(THREE, gerarAltura(n, rng, false), n, 5);
-  daRocha.repeat.set(2, 1);
+  material.needsUpdate = true; // o shader precisa ser recompilado ao ganhar o primeiro normalMap
+  const daRocha = normalDeAltura(THREE, gerarAltura(n, rng, false), n, forcaDoRelevo(0.02, metros, n));
+  daRocha.repeat.set(3, 1.5); // volta de 5,7 m e meia-volta de 2,8 m na esfera de 90 cm de raio
   rocha.material.normalMap = daRocha;
-  rocha.material.normalScale.set(0.8, 0.8);
   rocha.material.needsUpdate = true;
+  Object.assign(estado, { altura, profundidade });
+}
+
+// Profundidade que o mapa aplicado no chão representa, nas direções U e V: compara a inclinação gravada em cada pixel com a do height map, em metros.
+function profundidadeDoMapa({ material, largura, comprimento, altura }) {
+  const { image: { data, width: n }, repeat } = material.normalMap, h = (x, y) => altura[(y % n) * n + x % n];
+  return [0, 1].map((c) => { // 0: vermelho, direção U; 1: verde, direção V
+    const texel = (c ? comprimento / repeat.y : largura / repeat.x) / n, escala = c ? material.normalScale.y : material.normalScale.x;
+    let sg = 0, gg = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4, sobe = (c ? h(x, y + 1) - h(x, y + n - 1) : h(x + 1, y) - h(x + n - 1, y)) / (2 * texel);
+      const inclinacao = -escala * (data[i + c] - 127) / (data[i + 2] - 127); // tangente do ângulo: -x / z ou -y / z da normal
+      sg += inclinacao * sobe; gg += sobe * sobe;
+    }
+    return 1000 * sg / gg;
+  });
+}
+
+// Cúpula conhecida vista de frente, com o sol vindo de um lado. Mais de 1: o lado voltado para o sol é o claro.
+function ladoDoSol({ THREE, renderer }, material, [sx, sy]) {
+  const n = 64, r = (x, y) => Math.hypot(x / n - 0.5, y / n - 0.5) / 0.35;
+  const cupula = Float32Array.from({ length: n * n }, (_, i) => Math.max(0, 1 - r(i % n, Math.floor(i / n)) ** 2));
+  const m = material.clone(); m.normalMap = normalDeAltura(THREE, cupula, n, 4); // o clone herda o normalScale da cena
+  const cena = new THREE.Scene(), sol = new THREE.DirectionalLight(0xffffff, 3), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+  sol.position.set(sx, sy, 0.4); cena.add(sol, quad);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2), alvo = new THREE.WebGLRenderTarget(n, n), px = new Uint8Array(n * n * 4);
+  camera.position.z = 1;
+  renderer.setRenderTarget(alvo); renderer.render(cena, camera); renderer.setRenderTarget(null);
+  renderer.readRenderTargetPixels(alvo, 0, 0, n, n, px); // a primeira linha é a de baixo, como no V da textura
+  for (const x of [alvo, m.normalMap, m, quad.geometry]) x.dispose();
+  let perto = 0, longe = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (r(x, y) < 1) {
+    const lado = (x / n - 0.5) * sx + (y / n - 0.5) * sy;
+    if (lado > 0.05) perto += px[(y * n + x) * 4 + 1]; else if (lado < -0.05) longe += px[(y * n + x) * 4 + 1];
+  }
+  return perto / Math.max(1, longe);
+}
+
+export function measure(ctx, estado) {
+  if (!estado.material.normalMap) return {};
+  return { profundidadeMm: profundidadeDoMapa(estado), profundidadePedidaMm: 1000 * estado.profundidade,
+    solDaDireita: ladoDoSol(ctx, estado.material, [1, 0]), solDeCima: ladoDoSol(ctx, estado.material, [0, 1]) };
 }
 
 export function check({ antes, depois, dif }) {
+  const { profundidadeMm: mm = [0, 0], profundidadePedidaMm: pedida, solDaDireita = 0, solDeCima = 0 } = depois;
   return [
-    { nome: 'o relevo aparece na luz', ok: dif.fracMudou > 0.3 && depois.luzDesvio > antes.luzDesvio, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels mudaram` },
+    { nome: 'o relevo aparece na luz', ok: dif.fracMudou > 0.1 && depois.luzDesvio > antes.luzDesvio, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels mudaram` },
+    { nome: 'o relevo tem a profundidade pedida', ok: mm.every((x) => Math.abs(x / pedida - 1) < 0.1), detalhe: `no mapa do chão, ${mm[0].toFixed(1)} mm em U e ${mm[1].toFixed(1)} mm em V` },
+    { nome: 'o lado da saliência voltado para o sol é o claro', ok: solDaDireita > 1.3 && solDeCima > 1.3, detalhe: `claro ÷ escuro: ${solDaDireita.toFixed(1)} com sol da direita, ${solDeCima.toFixed(1)} com sol de cima` },
     { nome: 'a malha continua igual', ok: antes.triangulos === depois.triangulos, detalhe: `${depois.triangulos} triângulos` },
     { nome: 'o brilho médio não disparou', ok: Math.abs(antes.luzMedia - depois.luzMedia) < 0.12, detalhe: `${antes.luzMedia.toFixed(2)} → ${depois.luzMedia.toFixed(2)}` },
   ];

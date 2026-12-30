@@ -9,7 +9,7 @@ metadata:
 
 # Occlusion culling
 
-O frustum culling remove o que está fora da tela. Em uma rua, quase tudo que sobra está atrás da primeira fileira de prédios: a GPU desenha a cidade inteira para mostrar vinte fachadas. Na demo, 222 chamadas viraram 25 com a mesma imagem.
+O frustum culling remove o que está fora da tela. Em uma rua, quase tudo que sobra está atrás da primeira fileira de prédios: a GPU desenha a cidade inteira para mostrar vinte fachadas. Na demo, 222 chamadas viraram 43 com a mesma imagem.
 
 ## Quando usar
 
@@ -20,7 +20,7 @@ O frustum culling remove o que está fora da tela. Em uma rua, quase tudo que so
 
 ## Peça assim
 
-> A fase **[rua]** desenha **[222]** objetos com a câmera no chão, e a maioria está atrás de prédios. Calcule a visibilidade por célula de **[10 m]** do caminho do jogador, renderizando códigos de cor em 4 direções a partir de **[5]** pontos por célula, e salve a lista por célula. Em jogo, mostre só os objetos da célula atual. Limite: nenhum objeto visível pode sumir. Mostre a diferença de imagem.
+> A fase **[rua]** desenha **[222]** objetos com a câmera no chão, e a maioria está atrás de prédios. Calcule a visibilidade por célula de **[10 m]** do caminho do jogador, renderizando códigos de cor em 4 direções a partir de **[5]** pontos por célula, e salve a lista por célula. Em jogo, mostre só os objetos da célula atual e das vizinhas. Limite: nenhum objeto visível pode sumir. Percorra **[50 m]** girando a câmera e mostre a pior diferença de imagem.
 
 ## Como fazer
 
@@ -35,38 +35,89 @@ O frustum culling remove o que está fora da tela. Em uma rua, quase tudo que so
 
 2. **Divida o espaço em células** por onde a câmera passa.
 3. **Amostre vários pontos por célula**, inclusive as quinas. Um ponto só esquece o que aparece ao dar um passo para o lado.
-4. **Una as listas das células vizinhas** à atual. Resolve a transição sem piscar.
+4. **Una as listas das células vizinhas** à atual. Resolve a transição sem piscar. Na demo, a união levou a pior foto do passeio de 0,06% para 0,00% de pixels errados e custou 37% a mais de chamadas.
 5. **Mantenha sombras em mente:** o prédio escondido ainda pode projetar sombra visível.
 
 ## Código
 
 ### Three.js: PVS por cor-código (testado na demo)
 
-O three.js não traz occlusion culling. A função `calcularPVS`, completa em [demo/demo.js](demo/demo.js), pinta cada objeto com o próprio número em RGB e lê a imagem:
+O three.js não traz occlusion culling. `calcularPVS` pinta cada objeto com o próprio número em RGB, renderiza em 4 direções e lê a imagem. Rode no build da fase, nunca em jogo: `readRenderTargetPixels` espera a GPU e trava o quadro.
 
 ```js
-// id = índice + 1, para que 0 seja o fundo
-uniforms: { c: { value: new THREE.Vector3((id & 255) / 255, ((id >> 8) & 255) / 255, ((id >> 16) & 255) / 255) } }
-// alvo de render em 8 bits, sem antialias: misturar cores criaria ids falsos
-renderer.readRenderTargetPixels(alvo, 0, 0, px, px, buf);
-const id = buf[i] | (buf[i + 1] << 8) | (buf[i + 2] << 16);
-
-// em jogo
-objetos.forEach((o, i) => { o.visible = pvs[celulaAtual].has(i); });
+export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
+  const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(100, 1, 0.1, 500);
+  cena.background = new THREE.Color(0); // 0 é o fundo, por isso o código de cada objeto é índice + 1
+  const alvo = new THREE.WebGLRenderTarget(px, px); // 8 bits e sem antialias: misturar cores criaria códigos falsos
+  const buf = new Uint8Array(px * px * 4), visiveis = new Set();
+  objetos.forEach((o, i) => {
+    const id = i + 1, codigo = new THREE.Vector3(id & 255, (id >> 8) & 255, (id >> 16) & 255).divideScalar(255);
+    const copia = new THREE.Mesh(o.geometry, new THREE.ShaderMaterial({ uniforms: { codigo: { value: codigo } },
+      vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform vec3 codigo; void main(){ gl_FragColor = vec4(codigo, 1.); }' }));
+    o.updateWorldMatrix(true, false); copia.matrixAutoUpdate = false; copia.matrix.copy(o.matrixWorld);
+    cena.add(copia);
+  });
+  for (const p of pontos) for (let d = 0; d < 4; d++) {
+    cam.position.copy(p); cam.rotation.set(0, (d * Math.PI) / 2, 0);
+    renderer.setRenderTarget(alvo); renderer.render(cena, cam);
+    renderer.readRenderTargetPixels(alvo, 0, 0, px, px, buf);
+    for (let i = 0; i < buf.length; i += 4) { const id = buf[i] | (buf[i + 1] << 8) | (buf[i + 2] << 16); if (id) visiveis.add(id - 1); }
+  }
+  renderer.setRenderTarget(null); alvo.dispose(); cena.traverse((o) => o.material?.dispose());
+  return visiveis;
+}
 ```
 
-Calcule no build da fase e guarde a lista. Rodar isso em jogo trava, porque `readRenderTargetPixels` espera a GPU.
+Asse a lista de cada célula e grave em JSON:
 
-### Godot 4 (testado em `demo/teste.gd`)
+```js
+const LADO = 10; // metros por célula; o centro da célula 0,0 fica em (0, 0)
+const indice = (p) => [Math.round(p.x / LADO), Math.round(p.z / LADO)];
+
+/** Assa a lista de cada célula por onde o jogador passa. Amostra o centro e a borda, onde a visão muda mais. */
+export function assarCelulas(THREE, renderer, objetos, celulas, altura, folga) {
+  const pvs = {}, borda = LADO / 2;
+  for (const [cx, cz] of celulas) {
+    const pontos = [[0, 0], [folga, borda], [-folga, borda], [folga, -borda], [-folga, -borda]].map(([x, z]) => new THREE.Vector3(cx * LADO + x, altura, cz * LADO + z));
+    pvs[`${cx},${cz}`] = [...calcularPVS(THREE, renderer, objetos, pontos)]; // vetor, e não Set, para caber em JSON
+  }
+  return pvs;
+}
+```
+
+`folga` é o quanto o jogador se afasta do meio da rua (1,2 m na demo): os pontos de amostra não podem cair dentro de um prédio. Em jogo, carregue o JSON e chame `mostrarVisiveis` quando a câmera mudar de célula:
+
+```js
+/** Objetos da célula atual e das 8 vizinhas, ou null se o jogador saiu das células assadas. */
+export function visiveisDe(pvs, posicao) {
+  const [cx, cz] = indice(posicao), uniao = new Set();
+  if (!pvs[`${cx},${cz}`]) return null;
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const i of pvs[`${cx + dx},${cz + dz}`] ?? []) uniao.add(i);
+  return uniao;
+}
+
+export function mostrarVisiveis(pvs, posicao, objetos) {
+  const v = visiveisDe(pvs, posicao);
+  objetos.forEach((o, i) => { o.visible = !v || v.has(i); }); // fora do mapa assado, mostra tudo: lento é melhor que buraco
+}
+```
+
+A ordem de `objetos` precisa ser a mesma no build e no jogo, porque a lista guarda índices. Se a fase é gerada, grave um nome fixo por objeto.
+
+### Godot 4 (testado em `demo/teste_render.gd`)
+
+Ligue primeiro `rendering/occlusion_culling/use_occlusion_culling` em *Project Settings*. Vem desligado, e sem isso o oclusor não faz nada.
 
 ```gdscript
-# Project Settings: rendering/occlusion_culling/use_occlusion_culling = true
 var oclusor := OccluderInstance3D.new()
 var caixa := BoxOccluder3D.new()
-caixa.size = Vector3(7, 12, 7)   # um pouco menor que o prédio
+caixa.size = Vector3(7, 12, 7)  # um pouco menor que o prédio
 oclusor.occluder = caixa
 predio.add_child(oclusor)
 ```
+
+No teste, um prédio na frente de 100 caixas: 101 objetos desenhados sem o oclusor, 1 com ele. Criado por código, o oclusor levou cerca de 10 quadros para começar a valer.
 
 O editor também gera oclusores a partir das malhas (*Bake Occluders* no `OccluderInstance3D`). O teste roda na CPU; muitos oclusores pequenos custam mais do que economizam.
 
@@ -77,8 +128,7 @@ O editor também gera oclusores a partir das malhas (*Bake Occluders* no `Occlud
 
 ## Verifique
 
-- Percorra o caminho do jogador gravando a imagem com e sem a técnica. A diferença deve ser quase zero em todos os quadros (0,06% dos pixels na demo).
-- Pare em cada esquina e gire 360°. É onde a amostragem falha.
+- Percorra o caminho do jogador comparando a imagem com e sem a técnica, e gire 360° em cada esquina, onde a amostragem falha. A diferença deve ser quase zero em todos os quadros. A demo faz isso em 60 fotos ao longo de 49 m: a pior teve 0,00% dos pixels diferentes. Com a lista da primeira célula usada no passeio inteiro, a pior teve 11%.
 - Compare o total: as chamadas caíram mais do que custou o teste?
 
 Demo: `node bancada/visual.mjs occlusion-culling`.
@@ -86,6 +136,7 @@ Demo: `node bancada/visual.mjs occlusion-culling`.
 ## Armadilhas
 
 - **Objeto aparece do nada ao virar a esquina:** poucos pontos por célula, ou faltou unir as vizinhas.
+- **Some uma fresta de prédio ao longe:** a captura tem menos pixels por grau que a tela do jogo. Na demo, com 256 px em 100° a pior foto errou 0,22% dos pixels; com 512 px, 0,00%.
 - **Oclusor maior que a malha** esconde o que deveria ser visto. Faça-o menor.
 - **Vidro e grade não são oclusores.**
 - **Porta que abre:** trate como portal, com a lista mudando com o estado.

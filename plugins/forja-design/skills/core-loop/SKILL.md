@@ -3,7 +3,7 @@ name: core-loop
 description: Projeta e testa o ciclo principal do jogo (agir, ver consequência, decidir, repetir) antes de gastar com arte e conteúdo. Use quando o jogo "não é divertido", "falta alguma coisa", a pessoa para de jogar em 3 minutos, ou quando pedirem "core loop", "mecânica principal", "game design" ou "o que faz o jogador voltar".
 metadata:
   forja-origem: complementar
-  forja-verificacao: conhecimento
+  forja-verificacao: conhecimento, script
 ---
 
 # Core loop
@@ -24,7 +24,7 @@ metadata:
 ## Como fazer
 
 1. **Escreva o ciclo com verbos e segundos:** mirar (1 s) → atirar (0,2 s) → recuar sem munição (2 s) → escolher entre recarregar e correr.
-2. **Ache a decisão.** Precisa haver pelo menos duas opções boas, dependendo da situação. Se há sempre uma melhor, é tarefa, não jogo.
+2. **Ache a decisão.** Precisa haver pelo menos duas opções boas, dependendo da situação. Se há sempre uma melhor, é tarefa, não jogo. O script abaixo faz essa conta.
 3. **Encaixe três ritmos:** segundos (a ação), minutos (a fase, a luta) e horas (o que muda para sempre).
 4. **Faça o risco aumentar a recompensa.** Coletar perto do perigo vale mais.
 5. **Deixe a consequência visível em menos de 1 segundo.**
@@ -47,8 +47,30 @@ metadata:
 - Decisão: cortar pela pedra economiza 3 s e custa a suspensão.
 - Variações: (a) dano só visual; (b) dano muda a direção; (c) reparo custa tempo parado. A (b) e a (c) mudam o jeito de dirigir, e a (a) não muda nada.
 
+## Script
+
+Anote quanto cada escolha rende em cada situação, na mesma unidade e já com o custo que vem depois. Os números saem do protótipo: jogue ou simule cada caso.
+
+```bash
+python3 scripts/dominancia.py --exemplo > escolhas.json
+python3 scripts/dominancia.py escolhas.json
+```
+
+O exemplo é a variação (b), em segundos ganhos, com números inventados. Com o carro inteiro, cortar pela pedra rende 2: os 3 s da linha reta menos 1 s de direção pior depois. Com a suspensão gasta, rende −2. A saída:
+
+```text
+sempre 'cortar pela pedra': 4
+sempre 'contornar': 0
+escolhendo conforme a situação: 6  (decidir vale 2)
+```
+
+Na variação (a) a pedra não custa nada. Troque os dois valores por 3 e o script sai com erro: `tarefa, não decisão: 'cortar pela pedra' é a melhor em toda situação`. Ele também aponta a opção que nunca é a melhor.
+
+A conta não mede diversão. Ela só elimina a falsa escolha antes de você gastar um teste com pessoas.
+
 ## Verifique
 
+- `scripts/dominancia.py` passa nas escolhas principais, com valores tirados do protótipo.
 - Pelo menos 3 de 5 pessoas jogam de novo sem ninguém pedir.
 - Duas pessoas jogam de jeitos diferentes e as duas vão bem.
 - Ao tirar qualquer regra, algo piora. Se nada piora, a regra sobra.
@@ -61,4 +83,4 @@ metadata:
 
 ## Skills vizinhas
 
-`game-feel` depois que o ciclo segura. `human-playtest` ensina a observar. `vertical-slice` proíbe conteúdo antes disto.
+`game-feel` depois que o ciclo segura. `human-playtest` ensina a observar. `vertical-slice` proíbe conteúdo antes disto. `automated-playtest` joga milhares de partidas e ajuda a medir quanto cada escolha rende.
