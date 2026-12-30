@@ -80,9 +80,10 @@ func _initialize() -> void:
 	var paradas := brancos("3.png")
 	RenderingServer.render_loop_enabled = true
 	var com := await passar(60)
+	await create_timer(1.5).timeout  # o mesmo tempo que passou sem desenhar: máquina rápida desenha 60 quadros antes de a partícula nascer
 	await dedos.foto("res://capturas/4.png")
 	exigir(com > sem * 5, "esperar com o desenho desligado é bem mais rápido", "60 quadros em %.1f ms sem desenhar e %d ms desenhando" % [sem / 1000.0, com / 1000.0])
 	exigir(not viu_sem and aviso.is_on_screen(), "sem desenho, o VisibleOnScreenNotifier não acorda", "%s, e %s com o desenho" % [viu_sem, aviso.is_on_screen()])
-	exigir(paradas == 0 and brancos("4.png") > 5, "sem desenho, a partícula não anda", "%d pixels depois de 1,5 s sem desenhar, %d depois de 60 quadros desenhados" % [paradas, brancos("4.png")])
+	exigir(paradas == 0 and brancos("4.png") > 5, "sem desenho, a partícula não anda", "%d pixels depois de 1,5 s sem desenhar, %d depois de 1,5 s desenhando" % [paradas, brancos("4.png")])
 	print("OK" if falhas == 0 else "%d falha(s)" % falhas)
 	quit(1 if falhas else 0)

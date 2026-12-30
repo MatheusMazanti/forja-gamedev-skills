@@ -760,5 +760,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N56",
+    "skill": "input-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O navegador de teste respondia 404 ao ícone que o Chrome completo pede sozinho: no computador de quem usa, os testes de input-handling e de game-ui acusavam erro no console sem defeito nenhum.",
+    "correcao": "O servidor do teste responde 204 a /favicon.ico.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/navegador.mjs",
+        "caso": "o ícone que o Chrome completo pede sozinho virou erro no console",
+        "desfazer": [
+          {
+            "arquivo": "scripts/navegador.mjs",
+            "de": "    if (q.url === '/favicon.ico') return void r.writeHead(204).end();                                             // o Chrome completo pede sozinho, e o 404 viraria erro no console\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
   }
 ]

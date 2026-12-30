@@ -29,6 +29,7 @@ export async function servir(raiz, html) {
   const servidor = createServer((q, r) => {
     const caminho = normalize(join(raiz, decodeURIComponent(q.url.split('?')[0])));
     if (paginas[q.url]) return void r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(paginas[q.url]);
+    if (q.url === '/favicon.ico') return void r.writeHead(204).end();                                             // o Chrome completo pede sozinho, e o 404 viraria erro no console
     if (!caminho.startsWith(raiz + sep) || !existsSync(caminho)) return void r.writeHead(404).end();
     r.writeHead(200, { 'content-type': TIPOS[extname(caminho)] ?? 'application/octet-stream', 'access-control-allow-origin': '*' }).end(readFileSync(caminho));
   });
@@ -192,7 +193,7 @@ async function testar() {
   const falhas = [], certo = (ok, caso) => { if (!ok) throw new Error(caso); }, skill = '/input-handling/', site = await servir(fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, ''),
     `<!doctype html><meta name="viewport" content="width=device-width"><body style="margin: 0; height: 3000px"><canvas></canvas><button id="menu">menu</button><input id="campo"><script type="module" src="${skill}assets/laco.mjs"></script>`);
   const p = await abrir(site.url);
-  try { await testarMemorias(certo); await jogar(p, certo); } catch (e) { falhas.push(e.message); }                // para na primeira: o resto do roteiro só esperaria à toa
+  try { certo((await fetch(`${site.url}favicon.ico`)).status === 204, 'o ícone que o Chrome completo pede sozinho virou erro no console'); await testarMemorias(certo); await jogar(p, certo); } catch (e) { falhas.push(e.message); }                // para na primeira: o resto do roteiro só esperaria à toa
   for (const e of p.erros) falhas.push(`erro na página: ${e}`);
   await p.fechar(site); site.fechar();
   if (falhas.length) { console.error(falhas.map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; } else console.log('ok: teclado, dois dedos, dedo que escorrega, tela girada, toque cancelado e controle que conecta depois, no Chromium');
