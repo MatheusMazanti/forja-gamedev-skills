@@ -1277,5 +1277,148 @@
         "para": "  if (false) throw new Error"
       }
     ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "300 vivos mais 20%",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "vivos + (vivos + 4) / 5",
+        "para": "vivos"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "pico de uso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "Pico = Math.Max(Pico, emUso.Count);",
+        "para": "Pico = emUso.Count + 1;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "a falta não foi contada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "        Faltas++;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "passou do limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "if (quandoFalta == Falta.ReciclarMaisAntigo) devolverAntes",
+        "para": "if (quandoFalta == Falta.Recusar) devolverAntes"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "recusar devolve nulo, e reciclar nunca",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "return quandoFalta != Falta.Recusar;",
+        "para": "return quandoFalta == Falta.Crescer;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "reciclou o objeto errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "emUso.First.Value",
+        "para": "emUso.Last.Value"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "aceitou a segunda devolução",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "if (ficha.lugar.List == null) return false;",
+        "para": "if (ficha.lugar.List == null) return true;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "guardado, ainda valia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "f.lugar.List != null && f.vez == vez",
+        "para": "f.vez == vez"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "renasceu como outro, e a referência velha valia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "f.lugar.List != null && f.vez == vez",
+        "para": "f.lugar.List != null"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "o objeto destruído ainda ocupa a vaga",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "{ Voltou(objeto); fichas.Remove(objeto); }",
+        "para": "{ fichas.Remove(objeto); }"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "bytes de lixo em 10 mil empréstimos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "emUso.AddLast(ficha.lugar);",
+        "para": "emUso.AddLast(ficha.lugar = new LinkedListNode<T>(objeto));"
+      }
+    ]
   }
 ]

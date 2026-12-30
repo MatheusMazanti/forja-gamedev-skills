@@ -9,9 +9,9 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | Etapa | Situação |
 |---|---|
 | 1. Corrigir o que está errado | **pronta** em 30/12/2026 (commits `6cc50d5`, `4486df8`, `34db6da`; CI passou) |
-| 2. Fazer os testes provarem o que o texto ensina | **pronta** em 30/12/2026: revisão independente feita, com os 87 achados tratados; falta só o CI da branch confirmar |
+| 2. Fazer os testes provarem o que o texto ensina | **pronta** em 30/12/2026: revisão independente feita, com os 87 achados tratados; CI verde (commit `db6ad9c`) |
 | 3. Abrir espaço para todas as engines | feita, falta a bateria final e a revisão |
-| 4. Unity | **em andamento**: plugin `forja-unity` e 4 das 12 skills com C# prontos; 8 rodando |
+| 4. Unity | **em andamento**: plugin `forja-unity` e 8 das 12 skills com C# prontos; faltam camera-systems, input-handling, save-system e enemy-ai, que estão rodando |
 | 5. O que falta para todo mundo | **primeira leva em andamento** |
 | 6. Unreal | a fazer |
 | 7. Outras engines e plataformas | a fazer |
