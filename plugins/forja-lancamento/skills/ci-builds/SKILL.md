@@ -54,7 +54,7 @@ Copie para o repositório do jogo os scripts que usar.
 ## Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** as ações da comunidade GameCI são o caminho comum. O fluxo pronto, com testes, licença e cache da pasta `Library`, está em `unity-tests-ci`.
-- **Unreal:** exige máquina própria, com a engine instalada e centenas de GB livres. Use `RunUAT BuildCookRun` (`unreal-workflow`).
+- **Unreal:** exige máquina própria, com a engine instalada e centenas de GB livres. Use `RunUAT BuildCookRun`. Os comandos e o portão que reprova "zero testes" (`conferir_unreal.py testes`) estão em `unreal-workflow`.
 
 ## Verifique
 

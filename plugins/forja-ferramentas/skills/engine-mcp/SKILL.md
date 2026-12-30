@@ -29,7 +29,7 @@ Consultado em 27/12/2026. Confira o repositório antes de instalar; este mercado
 
 | Ferramenta | Oficial | Comunidade |
 |---|---|---|
-| Unreal | plugin da Epic, `EpicGames/unreal-engine-skills-for-claude-code-plugin`, descrito como experimental | várias |
+| Unreal | [Unreal MCP](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-mcp-in-unreal-editor) (página aberta em 30/12/2026), que vem com a 5.9, já ligado e ainda experimental. O repositório `EpicGames/unreal-engine-skills-for-claude-code-plugin` traz só skills | várias |
 | Unity | `unity mcp`, da [Unity CLI](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli) (página aberta em 30/12/2026). Substitui o servidor do pacote *AI Assistant*, que foi descontinuado | `CoplayDev/unity-mcp` (MIT, versão 10.4.0 de 27/12/2026) |
 | Blender | servidor do Blender Lab, relatado para o Blender 5.1 ou mais novo | `ahujasid/mcp-for-blender`, antes `blender-mcp` (GPL-3.0) |
 | Godot | não encontramos um oficial | `Coding-Solo/godot-mcp` (MIT), `hi-godot/godot-ai` |
@@ -69,7 +69,7 @@ O servidor sozinho não basta: ele conversa com algo que roda dentro do editor.
 
 | Engine | Antes, no editor |
 |---|---|
-| Unreal | Ligue os plugins `ModelContextProtocol` e `AllToolsets` no `.uproject`. No console do editor, `ModelContextProtocol.StartServer` abre o servidor e `ModelContextProtocol.GenerateClientConfig ClaudeCode` escreve o `.mcp.json`. |
+| Unreal | Na 5.9, ligue o plugin *All Toolsets* e reinicie: o servidor sobe sozinho. No console do editor, `ModelContextProtocol.GenerateClientConfig ClaudeCode` escreve o `.mcp.json`, na raiz do projeto ou, com a engine compilada do código, na raiz dela. `ModelContextProtocol.StartServer` só é preciso na 5.8 ou com o início automático desligado. Não há senha: deixe só em `127.0.0.1`. O resto está em `unreal-workflow`. |
 | Unity | Instale Python 3.10 ou mais novo e o `uv`. No Package Manager, adicione por URL do Git `https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.4.0`: a versão fica fixa aqui. Inicie o servidor em *Window → MCP for Unity*. |
 | Blender | Instale o `uv`. Rode `uvx mcp-for-blender@2.7.1 install-addon` e ative o complemento em *Preferences → Add-ons*. |
 | Godot | Nada: ele chama o executável de `GODOT_PATH`. |
