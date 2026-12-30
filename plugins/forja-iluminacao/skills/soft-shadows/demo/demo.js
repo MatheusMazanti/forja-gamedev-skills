@@ -1,6 +1,7 @@
 // Carros flutuando contra carros no chão. Sol baixo projeta a floresta na pista.
 export const meta = { titulo: 'Soft shadows', legendaAntes: 'sem sombra', legendaDepois: 'sombra suave, sol baixo' };
 
+// trecho: acompanhar
 /** Leva a câmera de sombra até o jogador em passos inteiros de texel, medidos nos eixos dela. paraOSol é unitário. */
 export function acompanhar(THREE, sol, jogador, paraOSol, distancia = 30) {
   const { camera: cam, mapSize } = sol.shadow, largo = (cam.right - cam.left) / mapSize.width, alto = (cam.top - cam.bottom) / mapSize.height;
@@ -10,6 +11,7 @@ export function acompanhar(THREE, sol, jogador, paraOSol, distancia = 30) {
   sol.target.position.copy(alvo);
   sol.position.copy(alvo).addScaledVector(paraOSol, distancia);
 }
+// fim: acompanhar
 
 export function setup({ THREE, scene, camera, rng, util }) {
   scene.background = new THREE.Color(0xe9c9a6);
@@ -28,8 +30,8 @@ export function setup({ THREE, scene, camera, rng, util }) {
 }
 
 export function apply({ THREE, scene, renderer }, { sol, jogador, chao, objetos }) {
+  // trecho: sombra
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap foi removido; o PCF atual já é suave
   sol.castShadow = true;
   for (const o of objetos) o.traverse((m) => { m.castShadow = m.receiveShadow = true; }); // em cada malha: marcar só o grupo não vale
   chao.receiveShadow = true;     // sem estas duas linhas não aparece sombra nenhuma, e sem aviso
@@ -41,6 +43,7 @@ export function apply({ THREE, scene, renderer }, { sol, jogador, chao, objetos 
   scene.add(sol.target);         // sem isto, mover o alvo não tem efeito
   const paraOSol = sol.position.clone().normalize();
   acompanhar(THREE, sol, jogador.position, paraOSol); // repita a cada quadro
+  // fim: sombra
 }
 
 // Anda 2 s com o jogador. Devolve o maior desvio de um ponto parado do mundo dentro do texel da sombra e a maior distância entre o jogador e o alvo.

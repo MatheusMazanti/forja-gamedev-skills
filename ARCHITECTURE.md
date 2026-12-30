@@ -78,8 +78,11 @@ Python 3.10+ e Node 20+, só com a biblioteca padrão. O agente executa no proje
 | Executor | O que faz | Reprova quando |
 |---|---|---|
 | `visual.mjs` | serve o repositório, abre Chromium sem janela, monta a cena, captura antes e depois | um `check` falha, há erro no console ou de shader, ou a demo não tem `check` |
-| `scripts.mjs` | roda cada script com `--teste` | código de saída diferente de zero, ou mais de 60 s |
+| `scripts.mjs` | roda cada script com `--teste` | código de saída diferente de zero, mais de 60 s, ou trecho publicado que não rodou |
 | `godot.mjs` | copia a demo para um projeto limpo e roda `teste.gd` (sem janela) e `teste_render.gd` (com janela, para contar pixels e chamadas de desenho) | saída diferente de zero, qualquer linha `ERROR:` da engine ou erro de sintaxe |
+| `estragar.mjs`, e `--mutante` em `godot.mjs` e `scripts.mjs` | estragam o código em uma cópia, com as trocas de `bancada/mutantes/` | o teste passa com o código estragado, ou reprova por outro motivo |
+| `ativacao.mjs` | confere os pedidos em português de `bancada/ativacao/` e monta a medição às cegas ou no `claude plugin eval` | uma skill tem menos de três pedidos, ou um pedido copia a descrição |
+| `instalar.mjs` | instala cada plugin em uma pasta de usuário vazia e roda os scripts de lá | falta skill, o plugin não valida, ou um script não roda fora do repositório |
 | `defeitos.mjs` | confere o registro de defeitos em `bancada/defeitos/`; com `--desfazer`, recoloca cada um em uma cópia do repositório | um defeito não tem teste nem motivo, ou o teste passa com o defeito de volta |
 
 ```mermaid
@@ -100,7 +103,7 @@ Regras que mantêm o resultado estável: sorteio sempre com semente, um quadro d
 
 ## Integração contínua
 
-`.github/workflows/ci.yml` roda em cada envio à `main`, em cada pull request e à mão: validador, catálogo em dia, scripts, registro de defeitos, testes da própria bancada, Godot (com e sem janela) e demos (com o modo mutante). O `--desfazer` leva alguns minutos e fica fora: rode antes de publicar. As imagens geradas ficam guardadas por 14 dias, para comparar a olho.
+`.github/workflows/ci.yml` roda em cada envio à `main`, em cada pull request e à mão: validador, catálogo em dia, scripts, registro de defeitos, testes da própria bancada, Godot (com e sem janela), demos, mutantes, scripts no Windows e instalação limpa dos plugins. Toda segunda-feira confere também links e versões. As imagens geradas ficam guardadas por 14 dias, para comparar a olho.
 
 ## Como mudar
 

@@ -128,7 +128,7 @@ Todo `teste.gd`, `teste_render.gd` e script precisa de pelo menos um **mutante**
   "desfazer": [{ "arquivo": "demo/spray.gd", "de": "p.draw_pass_1 = malha", "para": "pass" }] }
 ```
 
-O `caso` é o texto que aparece no arquivo do teste e na linha de falha. Em cada trecho de Godot publicado, ao menos um mutante mexe dentro dele. `godot.mjs --mutante` e `scripts.mjs --mutante` provam todos em uma cópia do repositório; nas demos, `visual.mjs --mutante` desliga a técnica.
+O `caso` é o texto que aparece no arquivo do teste e na linha de falha. Em cada trecho de Godot publicado, ao menos um mutante mexe dentro dele. `godot.mjs --mutante` e `scripts.mjs --mutante` provam todos em uma cópia do repositório; nas demos, `visual.mjs --mutante` desliga a técnica inteira e `estragar.mjs` prova as trocas registradas.
 
 ## Defeito corrigido
 

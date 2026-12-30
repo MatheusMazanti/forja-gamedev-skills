@@ -65,7 +65,7 @@ Saída do script com `--tamanho 4`; o erro por eixo é até metade do passo. As 
 
 ## Carregar
 
-```js
+```js bancada
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // sem isto, o arquivo com meshopt não abre

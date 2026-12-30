@@ -118,6 +118,21 @@ func _initialize() -> void:
 	var listradas := listras()
 	print("%s, borda no pé e longe com light_angular_distance em 2: %d e %d cm. Com 0, longe: %d cm; com shadow_blur em 3: %d cm; com 400 m de alcance: %d cm; sem cascatas: %d cm. Com shadow_normal_bias em 1: %.0f%% de listras" % [metodo, nublado[0], nublado[1], fixa, borrada, esticada, sem_cascata, listradas])
 
+	var pcss := metodo == "forward_plus"
+	exigir(sem > 0.95 and com < 0.1, "a placa projeta sombra no chão")
+	exigir(fim > 6.2 and fim < 6.6, "a sombra encosta no pé e acaba onde a altura do sol manda")
+	exigir(limpas < 1.0, "não há listras no chão ao sol")
+	exigir(longe < 9, "com 80 m de alcance a borda longe do pé é nítida")
+	exigir(esticada > fixa * 2 and sem_cascata > fixa * 2, "alcance de 400 m ou uma cascata só deixam a borda mais larga")
+	if pcss:
+		exigir(longe > perto * 2, "a borda abre com a distância")
+	else:
+		exigir(absi(nublado[1] - fixa) < 2, "fora do Forward+ o tamanho do sol não muda a borda")
+	if metodo == "gl_compatibility":
+		exigir(borrada == fixa, "no Compatibility o shadow_blur não muda a borda")
+		exigir(listradas > 20.0, "no Compatibility, shadow_normal_bias em 1 traz listras")
+	else:
+		exigir(borrada > fixa * 1.5, "o shadow_blur alarga a borda")
 	for f in falhas:
 		print("FALHOU: ", f)
 	if falhas.is_empty():

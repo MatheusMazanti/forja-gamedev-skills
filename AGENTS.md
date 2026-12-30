@@ -6,10 +6,14 @@ Biblioteca de skills de criação de jogos. Leia `ARCHITECTURE.md` antes de muda
 
 - Estrutura: `python3 scripts/validar.py`
 - Catálogo: `python3 scripts/gerar_catalogo.py` (rode ao criar skill ou mudar descrição)
+- Plano e ponto em que o trabalho está: `docs/ETAPAS.md`
 - Uma demo: `node bancada/visual.mjs <skill> --gravar`, e depois olhe `bancada/saida/<skill>/antes-depois.jpg`
 - Todas: `node bancada/visual.mjs --todas` (cerca de 30 s), com `--mutante` para conferir os testes
 - Scripts: `node bancada/scripts.mjs --todas`
 - Godot: `GODOT=/caminho/godot node bancada/godot.mjs --todas`
+- Trechos: `python3 scripts/trechos.py` copia para o `SKILL.md` o código marcado na demo ou no teste
+- Teste do teste: `--mutante` em `scripts.mjs`, `godot.mjs` e `visual.mjs`; `node bancada/estragar.mjs --todas` para as demos
+- Ativação: `node bancada/ativacao.mjs` confere os pedidos que medem se a skill certa abre
 - Defeitos: `node bancada/defeitos.mjs` confere o registro, e `--desfazer D01` prova que o teste pega o defeito
 
 ## Regras

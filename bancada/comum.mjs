@@ -85,6 +85,14 @@ export function rodar(cmd, args, ms, opcoes = {}) {
   });
 }
 
+/** Fica com uma parte da lista: "2/3" é a segunda de três. Serve para dividir uma prova longa entre máquinas ou comandos. */
+export function parteDe(lista, parte) {
+  if (!parte) return lista;
+  const [, i, n] = /^(\d+)\/(\d+)$/.exec(parte) ?? [];
+  if (!n || +i < 1 || +i > +n) { console.error(`--parte precisa ser como 1/3, e veio ${parte}`); process.exit(2); }
+  return lista.filter((_, k) => k % +n === +i - 1);
+}
+
 /** Filtra as skills pedidas e falha alto quando um nome não existe. */
 export function selecionar(nomes, op, temAlvo) {
   const todas = listarSkills();

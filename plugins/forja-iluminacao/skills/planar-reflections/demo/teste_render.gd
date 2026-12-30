@@ -121,7 +121,8 @@ func _initialize() -> void:
 	else:
 		exigir(ssr == 999.0, "fora do Forward+ não há SSR")
 	exigir(ssr_fora == 999.0, "o SSR não mostra o que está fora da tela")
-	exigir(sem_sonda == 999.0 and com_sonda < 6.0, "a sonda mostra o painel no lugar certo, mesmo fora da tela")
+	# Certa, erra até 1,7 px; com a sonda na altura do piso, 4,6.
+	exigir(sem_sonda == 999.0 and com_sonda < 3.0, "a sonda mostra o painel no lugar certo, mesmo fora da tela")
 	exigir(folgada > 12.0, "caixa maior que a sala desloca o reflexo")
 	for f in falhas:
 		print("FALHOU: ", f)
