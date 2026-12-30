@@ -35,9 +35,9 @@ plugins/
       scripts/                    ferramentas executáveis, com --teste
       assets/                     modelos para copiar
   forja-completa/                 sem skills: só depende de todos os outros
-bancada/                          executa e confere demos, scripts e testes de Godot
+bancada/                          executa e confere demos, scripts, testes de Godot e o registro de defeitos
 scripts/                          validador e gerador do catálogo
-docs/                             padrão de escrita, fontes e catálogo
+docs/                             padrão de escrita, fontes, catálogo e defeitos
 ```
 
 ## Decisões
@@ -79,7 +79,8 @@ Python 3.10+ e Node 20+, só com a biblioteca padrão. O agente executa no proje
 |---|---|---|
 | `visual.mjs` | serve o repositório, abre Chromium sem janela, monta a cena, captura antes e depois | um `check` falha, há erro no console ou de shader, ou a demo não tem `check` |
 | `scripts.mjs` | roda cada script com `--teste` | código de saída diferente de zero, ou mais de 60 s |
-| `godot.mjs` | copia a demo para um projeto limpo e roda `teste.gd` | saída diferente de zero, `SCRIPT ERROR`, `SHADER ERROR` ou erro de sintaxe |
+| `godot.mjs` | copia a demo para um projeto limpo e roda `teste.gd` (sem janela) e `teste_render.gd` (com janela, para contar pixels e chamadas de desenho) | saída diferente de zero, qualquer linha `ERROR:` da engine ou erro de sintaxe |
+| `defeitos.mjs` | confere o registro de defeitos em `bancada/defeitos/`; com `--desfazer`, recoloca cada um em uma cópia do repositório | um defeito não tem teste nem motivo, ou o teste passa com o defeito de volta |
 
 ```mermaid
 sequenceDiagram
@@ -99,7 +100,7 @@ Regras que mantêm o resultado estável: sorteio sempre com semente, um quadro d
 
 ## Integração contínua
 
-`.github/workflows/ci.yml` roda a cada envio: validador, catálogo em dia, scripts, Godot e demos (com o modo mutante). As imagens geradas ficam guardadas por 14 dias, para comparar a olho.
+`.github/workflows/ci.yml` roda a cada envio: validador, catálogo em dia, scripts, registro de defeitos, Godot e demos (com o modo mutante). As imagens geradas ficam guardadas por 14 dias, para comparar a olho.
 
 ## Como mudar
 

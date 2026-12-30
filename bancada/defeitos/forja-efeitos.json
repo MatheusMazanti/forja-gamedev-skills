@@ -1,0 +1,443 @@
+[
+  {
+    "id": "D09",
+    "skill": "particles",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O trecho de Godot marcado como testado não desenhava nada: faltava a malha das partículas, e a tela ficava vazia sem nenhum aviso.",
+    "correcao": "O trecho traz as três peças (emissor, movimento, malha com material macio), virou demo/spray.gd e pinta de 33 mil a 43 mil pixels nos três renderizadores. O original pintava zero.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "as partículas aparecem na tela",
+        "desfazer": [
+          {
+            "arquivo": "demo/spray.gd",
+            "de": "\tp.draw_pass_1 = quad\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "p\\.draw_pass_1 = quad",
+          "material\\.vertex_color_use_as_albedo = true",
+          "carro\\.add_child\\(p\\)"
+        ],
+        "naoTem": [
+          "material_do_quad\\.billboard_mode"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D12",
+    "skill": "emissive-bloom",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A skill prometia que, com threshold 1,0, material comum nunca brilha. Uma parede branca sob sol forte passa de 1,0 e ganha halo junto com o neon.",
+    "correcao": "A skill ensina a medir o branco mais iluminado e a pôr o threshold 20% acima. Na parede branca ao sol, o halo caiu de até 230 níveis de 255 para 0 no three.js, e de 0,53 para 0,00 no Godot.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a parede branca ao sol não ganha halo",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx, letreiros));",
+            "para": "const limite = 1;"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a parede branca ao sol não ganha halo",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "env.glow_hdr_threshold = limite",
+            "para": "env.glow_hdr_threshold = 1.0"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Meça o branco mais iluminado antes de escolher o threshold"
+        ],
+        "naoTem": [
+          "Threshold em 1,0\\.\\*\\* Assim o material comum"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D93",
+    "skill": "color-grading",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O preset de sombra fria e luz quente deixava a sombra projetada bege, porque tratava meio-tom como luz.",
+    "correcao": "O ponto que separa sombra de luz virou o parâmetro --pivo (0,64). Na sombra do carro, vermelho menos azul vai de -14 para -27; antes ia para +15.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a sombra projetada esfriou",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "const claro = limite(0.5 + (l - pivo) / 0.6);",
+            "para": "const claro = limite(l * 1.25);"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_lut.py",
+        "caso": "a sombra projetada esquenta no entardecer",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_lut.py",
+            "de": "claro = limitar(0.5 + (y - pivo) / 0.6)",
+            "para": "claro = limitar(y * 1.25)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D94",
+    "skill": "emissive-bloom",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O caso difícil, uma parede clara bem iluminada ao lado do neon, era citado no texto mas não era testado.",
+    "correcao": "A demo e o teste de Godot têm a parede branca ao sol ao lado dos letreiros e medem o que o bloom soma com os letreiros apagados. O teste também achou letreiros roxos e vermelhos que nunca brilhavam: a intensidade agora conta a cor, e cor quase pura ganha um pouco de branco antes, para o halo não tingir a rua.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a parede branca ao sol não ganha halo",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "0.35, 0.15, limite);",
+            "para": "0.35, 0.15, 1.0);"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "todo letreiro passa do threshold, até o azul e o vermelho",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "1.2 * limite / Math.max(l, minimo);",
+            "para": "4;"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "azul puro ou vermelho puro não tinge a rua",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  if (l < minimo) m.emissive.lerp({ r: 1, g: 1, b: 1 }, (minimo - l) / (1 - l)); // só o branco que falta para chegar ao mínimo\n",
+            "para": ""
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "1.2 * limite / Math.max(l, minimo);",
+            "para": "2 * limite / l;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D95",
+    "skill": "tone-mapping",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill dizia que renderer e composer ligados juntos aplicam a curva duas vezes. No three.js 0.188 isso não ocorre, e quem desligasse a curva no renderer ficaria sem nenhuma.",
+    "correcao": "O texto manda deixar a curva em renderer.toneMapping, com ou sem composer. A demo prova: com OutputPass, só 1,4% dos pixels diferem do render direto, nas bordas; desligando no renderer, 99%. A mesma frase errada saiu de planar-reflections.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "com composer e OutputPass, a curva entra uma vez só",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  composer.addPass(new RenderPass(scene, camera));\n",
+            "para": "  composer.addPass(new RenderPass(scene, camera)); renderer.toneMapping = THREE.NoToneMapping;\n"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "quem a aplica é o `OutputPass`, que lê esse mesmo campo"
+        ],
+        "naoTem": [
+          "Renderer e composer ligados juntos aplicam duas"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/plugins/forja-iluminacao/skills/planar-reflections/SKILL.md",
+        "tem": [
+          "dentro de um render target eles não fazem nada"
+        ],
+        "naoTem": [
+          "Com composer, tire o `tonemapping_fragment`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D96",
+    "skill": "tone-mapping",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A tabela das curvas foi medida com a mesma exposição para todas, sem avisar, comparação que o próprio texto chama de injusta.",
+    "correcao": "Cada curva é medida com a exposição em que o cinza de 18% aparece com 46%, e a tabela mostra essa exposição (0,43 no ACES, 0,40 no AgX, 0,60 no Neutral).",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "cada curva foi medida com a exposição dela",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "    calibrarExposicao(ctx, sol, tipo); renderer.render(scene, camera);\n",
+            "para": "    renderer.toneMapping = tipo; renderer.toneMappingExposure = 0.8; renderer.render(scene, camera);\n"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "cada curva foi medida com a exposição dela",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "calibrarExposicao(ctx, sol, tipo); renderer.render(",
+            "para": "calibrarExposicao(ctx, sol, tipo); renderer.toneMappingExposure = 0.8; renderer.render("
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Exposição calibrada na demo",
+          "\\| 0,43 \\| 1,4% / 0,331 \\|",
+          "com `NoToneMapping`, o three\\.js ignora a exposição"
+        ],
+        "naoTem": [
+          "3,2% / 0,246"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D98",
+    "skill": "motion-blur",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava normalizar o borrão pelo tempo, mas o código não fazia isso: quem copiava tinha o dobro de borrão a 30 FPS.",
+    "correcao": "O obturador é calculado a cada quadro como exposição dividida pelo dt. A 40 km/h, a nitidez do chão fica em 4,6 a 30 FPS e 4,5 a 60 e a 120; antes dava 3,4, 4,5 e 6,0.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o borrão é igual a 30, 60 e 120 FPS",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "dt > 0 ? EXPOSICAO / dt : 0;",
+            "para": "1;"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "obturador\\.value = dt > 0 \\? EXPOSICAO / dt : 0"
+        ],
+        "naoTem": [
+          "a demo usa 1\\.\\n"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D99",
+    "skill": "particles",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste de Godot conferia só propriedades e passava com o efeito invisível.",
+    "correcao": "teste_render.gd abre uma janela, conta os pixels pintados e as chamadas de desenho e confere que, sem derrapagem, nada sai. O teste antigo saiu.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "todas as partículas saem em uma chamada de desenho",
+        "desfazer": [
+          {
+            "arquivo": "demo/spray.gd",
+            "de": "\tp.draw_pass_1 = quad\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "as partículas têm borda macia e somem no fim",
+        "desfazer": [
+          {
+            "arquivo": "demo/spray.gd",
+            "de": "\tmaterial.vertex_color_use_as_albedo = true       # sem isto, color_ramp é ignorado\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "sem derrapagem, nada é emitido",
+        "desfazer": [
+          {
+            "arquivo": "demo/spray.gd",
+            "de": "p.amount_ratio = clampf(derrapagem, 0.0, 1.0)",
+            "para": "p.amount_ratio = 1.0"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D100",
+    "skill": "custom-shaders",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste não protegia dois dos três shaders: sem o dissolver ou sem o contorno, a demo continuava aprovada, porque contava pixels da areia como brasa.",
+    "correcao": "Cada shader tem o próprio teste, na região da tela onde o objeto aparece: furos e brasa só no nó, contorno só na esfera, espuma só na margem.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o dissolver fura o nó",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  dissolver(a.material, {",
+            "para": "  if (false) dissolver(a.material, {"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o dissolver fura o nó",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "        if (d < 0.) discard;\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "há brasa na borda do furo",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "        totalEmissiveRadiance += brasa * smoothstep(.07, 0., d); // borda acesa\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a esfera ganhou contorno",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  contorno(THREE, b, 3, h);\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D101",
+    "skill": "custom-shaders",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O contorno anunciado com espessura constante saía quase duas vezes mais grosso nas laterais do que em cima e embaixo.",
+    "correcao": "O deslocamento leva em conta a proporção da tela. A espessura mede 3,0 pixels nos quatro lados; antes media 5,5 e 5,2 nas laterais e 3,0 em cima e embaixo.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o contorno tem a mesma espessura em X e em Y",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "vec2 aspecto = vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.);",
+            "para": "vec2 aspecto = vec2(1.);"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "c\\.xy \\+= n / aspecto \\* px"
+        ],
+        "naoTem": [
+          "n \\* \\(pixels / alturaDaTela\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D97",
+    "skill": "motion-blur",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Para a Unreal, a skill mandava desligar uma opção que não existe lá e que borraria justamente o carro seguido pela câmera.",
+    "correcao": "O texto explica que o carro fica nítido por estar no mapa de velocidade, manda mantê-lo lá e cita os ajustes que a documentação da Unreal lista.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "ele precisa \\*\\*continuar\\*\\* nesse mapa",
+          "\\*Per Object Size\\*",
+          "raio na tela menor que 4% da largura"
+        ],
+        "naoTem": [
+          "desligue \\*Motion Vectors\\*"
+        ]
+      }
+    ]
+  }
+]

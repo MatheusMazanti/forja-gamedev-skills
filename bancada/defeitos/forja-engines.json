@@ -1,0 +1,221 @@
+[
+  {
+    "id": "D48",
+    "skill": "godot-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava usar is_instance_valid depois de queue_free, mas no mesmo quadro essa checagem ainda diz que o objeto está vivo.",
+    "correcao": "O texto traz uma função que soma is_queued_for_deletion, a mesma que o teste executa.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "nó na fila do queue_free ainda contou como vivo",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\treturn is_instance_valid(no) and not no.is_queued_for_deletion()\n",
+            "para": "\treturn is_instance_valid(no)\n"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "return is_instance_valid\\(no\\) and not no\\.is_queued_for_deletion\\(\\)"
+        ],
+        "naoTem": [
+          "mesmo quadro:\\*\\* cheque `is_instance_valid\\(no\\)`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D49",
+    "skill": "godot-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill dizia que a luz VoxelGI funciona no renderizador Mobile. No Mobile ela não muda nenhum pixel e nem avisa.",
+    "correcao": "VoxelGI passou para a linha só Forward+, com a prova por pixels nos três renderizadores e o link da documentação.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a tabela de renderizadores erra em",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "[\"VoxelGI\", SO_FORWARD,",
+            "para": "[\"VoxelGI\", MOBILE,"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\| SSR, SSIL, SDFGI, VoxelGI, [^|\\n]*\\| Forward\\+ \\|"
+        ],
+        "naoTem": [
+          "VoxelGI \\| Forward\\+ e Mobile"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D50",
+    "skill": "godot-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste só montava uma cena, mas o selo valia para sinais, importação, renderizadores e a troca de Godot 3 para 4.",
+    "correcao": "O teste cobre sinais, remoção, importação, comandos e a tabela de migração, e um teste com janela cobre os renderizadores. O texto diz o que não foi executado: exportação e C#.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "sinal ligado por código não disparou",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\tbotao.pressed.connect(ao_apertar)\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a imagem não abriu depois do --import",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\trodar([\"--import\"])\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a sintaxe de Godot 3 passou no --check-only",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\"export var\": \"export var a = 1\"",
+            "para": "\"export var\": \"@export var a = 1\""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a coluna Atual cita classe que não existe",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "[\"CharacterBody3D\", \"Node3D\", \"TileMapLayer\", \"Trail3D\"]",
+            "para": "[\"KinematicBody\", \"Node3D\", \"TileMapLayer\", \"Trail3D\"]"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\*\\*Não executado:\\*\\* a exportação"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D51",
+    "skill": "engine-choice",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A tabela comparava o tempo de trabalho em Unity e Unreal com palavras como pesado e minutos por ciclo, sem ter medido.",
+    "correcao": "Os tempos de Godot e three.js trazem número, comando e data. Unity e Unreal dizem não medido aqui.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "abre e fecha em 0,03 s[^\\n]*\\| não medido aqui \\| não medido aqui \\|",
+          "medidos em 29/12/2026"
+        ],
+        "naoTem": [
+          "minutos por ciclo",
+          "sim, pesado",
+          "quase sempre para a cena"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D52",
+    "skill": "talos-engine",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill se dizia conferida na fonte oficial, mas só leu três sites de notícia, por busca.",
+    "correcao": "O selo passou a conhecimento, e a abertura diz de onde vêm as informações.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "forja-verificacao: conhecimento\\n",
+          "o site oficial e os termos não foram abertos"
+        ],
+        "naoTem": [
+          "forja-verificacao: [^\\n]*fonte"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D53",
+    "skill": "talos-engine",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Os comandos chamavam um arquivo de teste que não existe no repositório, e as medidas feitas com ele não podiam ser repetidas.",
+    "correcao": "A referência e as medidas saíram. O que ficou pode ser repetido com o comando citado ou com o teste de godot-workflow.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "--script <seu_teste\\.gd>",
+          "`demo/teste\\.gd` de `godot-workflow`"
+        ],
+        "naoTem": [
+          "simular\\.gd",
+          "0,46 s",
+          "0,58 s",
+          "`automated-playtest` mostra como montá-lo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D54",
+    "skill": "unity-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A tabela oferecia uma função que a Unity marcou como obsoleta na 6.4 e não avisava de outra que impede a compilação a partir da 6.5.",
+    "correcao": "A tabela recomenda FindAnyObjectByType e mostra a troca de GetInstanceID por GetEntityId, lidas no código de referência da Unity, com link e data.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "`FindObjectOfType<T>\\(\\)` \\| `FindAnyObjectByType<T>\\(\\)`",
+          "`GetInstanceID\\(\\)` \\| `GetEntityId\\(\\)`[^\\n]*erro de compilação a partir da 6\\.5",
+          "UnityCsReference/blob/6000\\.5"
+        ],
+        "naoTem": [
+          "`FindFirstObjectByType<T>\\(\\)` ou"
+        ]
+      }
+    ]
+  }
+]

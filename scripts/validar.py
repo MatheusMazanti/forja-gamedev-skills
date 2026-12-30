@@ -98,7 +98,7 @@ def validar_skill(arq, nomes):
     d = arq.parent
     provas = {
         "demo": (d / "demo" / "demo.js").exists(),
-        "godot": (d / "demo" / "teste.gd").exists(),
+        "godot": (d / "demo" / "teste.gd").exists() or (d / "demo" / "teste_render.gd").exists(),
         "script": any((d / "scripts").glob("*.py")) or any((d / "scripts").glob("*.mjs")),
     }
     for tipo, existe in provas.items():

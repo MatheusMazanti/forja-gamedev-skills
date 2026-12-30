@@ -1,0 +1,344 @@
+[
+  {
+    "id": "D27",
+    "skill": "difficulty-balance",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O simulador não avisava quando nenhum iniciante passava de uma sala: só o jogador médio gerava aviso.",
+    "correcao": "Há dois avisos para o iniciante: a sala em que ele trava e quantos chegam ao meio da fase. A tabela e o conserto do texto são conferidos contra o simulador.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/encontros.py",
+        "caso": "sala que nenhum iniciante vence passou sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/encontros.py",
+            "de": "    if muro is not None:\n",
+            "para": "    if False:\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/encontros.py",
+        "caso": "poucos iniciantes chegam ao meio e ninguém avisou",
+        "desfazer": [
+          {
+            "arquivo": "scripts/encontros.py",
+            "de": "    if chega < 0.5:\n",
+            "para": "    if False:\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D28",
+    "skill": "core-loop",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill diz que, se uma escolha é sempre a melhor, não há decisão, mas não dava como conferir isso.",
+    "correcao": "scripts/dominancia.py compara repetir sempre a mesma opção com escolher conforme a situação, e sai com erro quando uma vence sempre.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/dominancia.py",
+        "caso": "opção que vence em toda situação passou por decisão",
+        "desfazer": [
+          {
+            "arquivo": "scripts/dominancia.py",
+            "de": "    if sempre:\n",
+            "para": "    if False:\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D29",
+    "skill": "narrative-design",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O validador reprovava o diálogo mais comum: uma opção para quem tem a chave e outra para quem não tem.",
+    "correcao": "Um par de condições opostas conta como saída garantida. Condições de marcas diferentes continuam reprovando.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/dialogo.py",
+        "caso": "condições opostas reprovadas, mas sempre sobra uma opção",
+        "desfazer": [
+          {
+            "arquivo": "scripts/dialogo.py",
+            "de": "if nos[n].get(\"opcoes\") and not sempre_sobra(nos[n][\"opcoes\"]):",
+            "para": "if nos[n].get(\"opcoes\") and all(\"se\" in o for o in nos[n][\"opcoes\"]):"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D30",
+    "skill": "narrative-design",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill pede que toda escolha volte a aparecer, mas o validador não percebia escolha esquecida nem duas opções que dão no mesmo. O próprio exemplo tinha esse defeito.",
+    "correcao": "O validador avisa sobre marca que ninguém lê depois de gravada, reprova opção que pede uma marca gravada só mais tarde e avisa sobre escolha falsa. O exemplo do texto usa a marca e é conferido pelo teste.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/dialogo.py",
+        "caso": "marca que ninguém lê passou sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/dialogo.py",
+            "de": "for n, m, depois in gravadas if m not in",
+            "para": "for n, m, depois in [] if m not in"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/dialogo.py",
+        "caso": "duas opções que dão no mesmo passaram sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/dialogo.py",
+            "de": "            if juntas and (",
+            "para": "            if False and ("
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/dialogo.py",
+        "caso": "o exemplo do SKILL.md não passa no validador",
+        "desfazer": [
+          {
+            "arquivo": "SKILL.md",
+            "de": "\"vai\": \"e\", \"se\": \"mentiu\" }",
+            "para": "\"vai\": \"e\" }"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/dialogo.py",
+        "caso": "marca lida só antes da escolha passou sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/dialogo.py",
+            "de": "any(c == m and x in depois for x, c in lidas)",
+            "para": "any(c == m for x, c in lidas)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/dialogo.py",
+        "caso": "opção que pede marca gravada só depois passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/dialogo.py",
+            "de": "any(c == m and n in depois for _, m, depois in gravadas)",
+            "para": "any(c == m for _, m, depois in gravadas)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D31",
+    "skill": "accessibility",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Texto difícil de ler imprimia FALHA, mas o comando saía como se estivesse tudo certo, e um teste automático aprovava.",
+    "correcao": "O comando sai com 1 abaixo de 4,5:1. Texto grande e ícone usam --grande, que exige 3:1.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/contraste.py",
+        "caso": "texto ilegível saiu com código 0",
+        "desfazer": [
+          {
+            "arquivo": "scripts/contraste.py",
+            "de": "        falhou = c < minimo\n",
+            "para": "        falhou = c < 3\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D32",
+    "skill": "economy-progression",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Com uma economia de ganho infinito, justamente o defeito a procurar, o simulador quebrava com um erro de Python.",
+    "correcao": "O simulador reconhece o ganho infinito, também quando o item tem um limite alto demais para segurar, diz em que minuto a conta dispara e sai com código 1.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/economia.py",
+        "caso": "ganho infinito passou sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/economia.py",
+            "de": "    return renda > 1e100 or (bool(compras) and compras[-1][\"rendem\"] >= 50 and dispara(e[\"itens\"]))\n",
+            "para": "    return False\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/economia.py",
+        "caso": "'max' alto demais passou por limite",
+        "desfazer": [
+          {
+            "arquivo": "scripts/economia.py",
+            "de": "    return renda > 1e100 or (bool(compras) and compras[-1][\"rendem\"] >= 50 and dispara(e[\"itens\"]))\n",
+            "para": "    return bool(compras) and compras[-1][\"rendem\"] >= 50 and dispara([i for i in e[\"itens\"] if \"max\" not in i])\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D33",
+    "skill": "economy-progression",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A regra de preço ensinada para segurar o ritmo faz a espera crescer 23% a cada compra e cria o muro que a skill promete evitar.",
+    "correcao": "O texto ensina a somar a força dos itens, com a tabela medida para 1, 2 e 3 itens, e o teste compara o texto com a simulação.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/economia.py",
+        "caso": "o SKILL.md não diz que custo x 1,45 com renda x 1,18 faz a espera crescer",
+        "desfazer": [
+          {
+            "arquivo": "SKILL.md",
+            "de": "Um item sozinho com custo × 1,45 e renda × 1,18 já faz a espera crescer 23% por compra, e vira muro.",
+            "para": "Custo × 1,45 com renda × 1,18 segura o ritmo."
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\| 1 \\| 0,45 \\| \\+23% \\|"
+        ],
+        "naoTem": [
+          "renda × 1,18 segura o ritmo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D34",
+    "skill": "hud-ux",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill de interface não tinha nenhum código, e é uma das partes em que o agente mais erra.",
+    "correcao": "HUD com área segura e pilha de telas com foco, em Godot, testados em três telas, com letra e texto 40% maiores, com o recorte do celular dos dois lados e só com botões de controle.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "texto do HUD fora da área segura",
+        "desfazer": [
+          {
+            "arquivo": "demo/hud.gd",
+            "de": "\t\tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "munição longe do canto da tela",
+        "desfazer": [
+          {
+            "arquivo": "demo/hud.gd",
+            "de": "\tset_anchors_and_offsets_preset(PRESET_FULL_RECT)\n",
+            "para": "\tsize = Vector2(1280, 720)\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "HUD embaixo do recorte do celular",
+        "desfazer": [
+          {
+            "arquivo": "demo/hud.gd",
+            "de": "((livre.position - janela.position) * escala).max(tela * 0.05)",
+            "para": "tela * 0.05"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o botão A do controle não confirma",
+        "desfazer": [
+          {
+            "arquivo": "demo/telas.gd",
+            "de": "\t\tInputMap.action_add_event(par[0], botao)\n",
+            "para": "\t\tpass\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "voltar não devolveu o foco ao botão de origem",
+        "desfazer": [
+          {
+            "arquivo": "demo/telas.gd",
+            "de": "\t_focar(_pilha.back(), _foco[_pilha.back()])\n",
+            "para": "\t_focar(_pilha.back())\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a opção de letra maior não aumentou a letra",
+        "desfazer": [
+          {
+            "arquivo": "demo/hud.gd",
+            "de": "\ttheme.default_font_size = roundi(LETRA * fator)\n",
+            "para": "\tpass\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "HUD embaixo do recorte do celular",
+        "desfazer": [
+          {
+            "arquivo": "demo/hud.gd",
+            "de": "((janela.end - livre.end) * escala).max(tela * 0.05)",
+            "para": "tela * 0.05"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "voltar focou um botão que estava sendo apagado",
+        "desfazer": [
+          {
+            "arquivo": "demo/telas.gd",
+            "de": "\t\tif _vivo(no) and",
+            "para": "\t\tif is_instance_valid(no) and"
+          }
+        ]
+      }
+    ]
+  }
+]

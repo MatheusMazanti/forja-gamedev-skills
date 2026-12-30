@@ -3,12 +3,13 @@
 // Uso: node bancada/visual.mjs <skill>... | --todas  [--saida DIR] [--tamanho 640x360] [--gravar] [--json]
 //   --gravar atualiza demo/antes-depois.jpg dentro da skill (imagem versionada).
 //   --mutante desliga a técnica e exige que o check reprove: é o teste do teste.
+//   CHROMIUM=/caminho usa um navegador já instalado no lugar do que o Playwright baixa.
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname, normalize, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { RAIZ, BANCADA, lerArgs, selecionar, emParalelo } from './comum.mjs';
+import { RAIZ, BANCADA, lerArgs, selecionar, emParalelo, contaComoErro } from './comum.mjs';
 
 const { nomes, op } = lerArgs(process.argv.slice(2), ['saida', 'tamanho']);
 const [largura, altura] = (op.tamanho ?? '640x360').split('x').map(Number);
@@ -30,13 +31,13 @@ await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${servidor.address().port}`;
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const navegador = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const navegador = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const resumo = await emParalelo(alvo, 3, async (s) => {
   const linhas = [];
   const pagina = await navegador.newPage({ viewport: { width: largura, height: altura } });
   const erros = [];
   pagina.on('pageerror', (e) => erros.push(e.message));
-  pagina.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) erros.push(m.text()); });
+  pagina.on('console', (m) => { if (contaComoErro(m)) erros.push(m.text()); });
   let r;
   try {
     await pagina.goto(`${base}/bancada/pagina.html`);

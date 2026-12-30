@@ -1,0 +1,16 @@
+[
+  {
+    "id": "G04", "gravidade": "geral", "estado": "corrigido",
+    "problema": "O teste do Jolt rodava no motor de física antigo, porque a bancada não ligava o Jolt.",
+    "correcao": "A skill pode trazer demo/override.cfg, que a bancada copia para a raiz do projeto. O teste do Jolt agora reprova se o motor ativo não for o Jolt (D60 e D61).",
+    "testes": [{ "tipo": "bancada", "arquivo": "/bancada/testes/bancada.test.mjs", "caso": "G04: os ajustes de projeto da skill chegam à raiz do projeto de Godot",
+      "desfazer": [{ "arquivo": "/bancada/comum.mjs", "de": "if (existsSync(ajustes)) copyFileSync(ajustes, join(proj, 'override.cfg'));", "para": "" }] }]
+  },
+  {
+    "id": "G05", "gravidade": "geral", "estado": "corrigido",
+    "problema": "O filtro do favicon.ico olhava o texto da mensagem, que não cita o arquivo. Com o Chromium completo, demos falhavam à toa.",
+    "correcao": "O filtro olha o endereço em location().url. CHROMIUM=/caminho permite rodar com o navegador completo.",
+    "testes": [{ "tipo": "bancada", "arquivo": "/bancada/testes/bancada.test.mjs", "caso": "G05: o favicon.ico que o Chromium pede sozinho não reprova a demo",
+      "desfazer": [{ "arquivo": "/bancada/comum.mjs", "de": "!/\\/favicon\\.ico$/.test(m.location()?.url ?? '')", "para": "!m.text().includes('favicon')" }] }]
+  }
+]

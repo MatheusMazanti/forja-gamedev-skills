@@ -1,0 +1,350 @@
+[
+  {
+    "id": "D84",
+    "skill": "ambient-occlusion",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O limite por diferença de profundidade, que evita o halo escuro em volta dos objetos, podia ser apagado e a demo continuava aprovada.",
+    "correcao": "A demo mede a parede atrás do carro e reprova se ela escurecer mais de 2% junto à silhueta. O limite ficou mais firme: o halo caiu de 14% sem ele, e de 2,7% com a fórmula antiga, para 0%.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "sem halo escuro na parede atrás do carro",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "oc += step(q.z + .02, cena) * perto;",
+            "para": "oc += step(q.z + .02, cena);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D85",
+    "skill": "ambient-occlusion",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de Godot só confirmava que a propriedade aceitava o valor: com a intensidade em zero, sem efeito nenhum, ele ainda aprovava.",
+    "correcao": "teste_render.gd compara os pixels com o SSAO ligado e desligado: o canto precisa escurecer mais de 5% (mede 10%) e o chão aberto não pode mudar. O teste antigo saiu.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "o canto do muro escurece com o SSAO",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "env.ssao_intensity = 2.0",
+            "para": "env.ssao_intensity = 0.0"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\*\\*Compatibility:\\*\\* é outro efeito"
+        ],
+        "naoTem": [
+          "só funciona nos renderizadores Forward\\+ e Compatibility"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D86",
+    "skill": "hdri-sky",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Nenhum teste comparava a direção da luz com a do sol desenhado no céu: a demo passava com a luz parada no lugar antigo ou a 90° do sol.",
+    "correcao": "A demo aponta uma câmera para onde a luz vem e mede o desvio até o sol que aparece no céu. O teste achou 2° de erro no próprio código ensinado, que passou a usar o meio da mancha do sol e agora erra 0,1°, mesmo com um brilho forte na água.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a luz vem do sol que aparece no céu",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  luz.position.copy(direcaoDoSol(THREE, ceu)).multiplyScalar(30);\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a luz vem do sol que aparece no céu",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "if (visto[n] || !(luz(n) > minimo)) continue;",
+            "para": "if (n !== claro) continue;"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "um brilho forte na água não desvia o sol",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "fila = [claro]",
+            "para": "fila = Array.from({ length: w * h }, (_, n) => n).filter((n) => luz(n) > minimo)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D87",
+    "skill": "volumetric-light",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill indicava o GodraysNode para o tronco cortar o facho do farol, mas esse nó só aceita luz direcional e pontual, e farol é SpotLight.",
+    "correcao": "O texto diz para que o GodraysNode serve, e o laço ensinado agora lê o shadow map do farol: na demo, um poste corta o facho.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "GodraysNode\\.js`[^\\n]*só aceita luz direcional e pontual",
+          "O farol é `SpotLight`",
+          "renderer\\.shadowMap\\.enabled = true"
+        ],
+        "naoTem": [
+          "consulte o shadow map do farol em cada passo\\. No `WebGPURenderer`, `[^`]*GodraysNode\\.js` já faz isso"
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o poste corta o facho",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": " * livre(k, p)",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D88",
+    "skill": "volumetric-light",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill mandava conferir se o facho enfraquece de costas para o farol, mas o shader ensinado não fazia isso.",
+    "correcao": "O laço ganhou a função de fase de Henyey-Greenstein. O mesmo trecho do facho soma 0,67 de luz de frente para o farol e 0,03 de costas; sem ela, 0,19 e 0,16.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o facho enfraquece de costas para o farol",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": " * fase(dot(v, -d))",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D89",
+    "skill": "volumetric-light",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O facho do farol podia sumir por completo e a demo aprovava, porque só a névoa era medida.",
+    "correcao": "A demo mede a luz que os faróis somam no ar, dentro e fora do facho. A câmera foi para a lateral, onde o facho aparece na imagem.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o facho do farol aparece no ar",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "corLuz: { value: new THREE.Color(14, 10, 6) }",
+            "para": "corLuz: { value: new THREE.Color(0, 0, 0) }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D90",
+    "skill": "planar-reflections",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A demo aceitava reflexo errado: com o plano 40 cm acima do chão, ou refletindo igual em qualquer ângulo, ela passava.",
+    "correcao": "A demo mede onde cai o reflexo de uma bola conhecida, na vertical e na horizontal (1,8 pixel de erro, com limite de 4), e quanto a poça reflete de cima e de raspão (15% e 90%).",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o reflexo encosta no objeto",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "poca.position.set(0, 0.012, -6);",
+            "para": "poca.position.set(0, 0.4, -6);"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o reflexo encosta no objeto",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "vProj.xy / vProj.w + onda)",
+            "para": "vProj.xy / vProj.w + onda + vec2(.05, 0.))"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o reflexo encosta no objeto",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": ".rg - .5) * .02;",
+            "para": ".rg) * .02;"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "reflete pouco de cima e muito de raspão",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "float fresnel = .02 + .98 * pow(1. - cosV, 5.);",
+            "para": "float fresnel = .5;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D91",
+    "skill": "soft-shadows",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O código para a sombra seguir o jogador sem tremer arredondava nos eixos do mundo, e a borda continuava tremendo em velocidade de jogo.",
+    "correcao": "A função acompanhar arredonda nos eixos da câmera de sombra. O desvio caiu de até 0,50 para 0,00 texel a 5 e a 20 m/s, e os pixels que piscam por quadro, de 1.055 para 55, todos na beira do mapa. A demo também confere que a câmera de sombra acompanha o jogador.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a borda não treme quando a câmera de sombra segue o jogador",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "for (const eixo of [direita, cima, paraOSol])",
+            "para": "for (const eixo of [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1)])"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a câmera de sombra acompanha o jogador",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  for (const eixo of [direita, cima, paraOSol]) alvo.addScaledVector(eixo, Math.round(jogador.dot(eixo) / texel) * texel);\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "nenhuma sombra pisca no meio do mapa",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "distancia = 30",
+            "para": "distancia = 20"
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "far: 60",
+            "para": "far: 50"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "nos eixos da câmera de sombra"
+        ],
+        "naoTem": [
+          "o tremor diminui muito, mas não zera"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D92",
+    "skill": "soft-shadows",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste não via o que dá nome à skill: passava com borda dura, sem correção de listras e com a sombra descolada 1 metro.",
+    "correcao": "A demo mede a largura da borda (9,6 cm), o comprimento da sombra de um caixote de 1 m e as listras em um terreno que projeta sombra. O terreno mostrou que o normalBias de 3 cm era pouco; agora são 8 cm, com a regra para calcular.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a borda da sombra é macia",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "sol.shadow.radius = 4; ",
+            "para": "sol.shadow.radius = 0; "
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "sol.shadow.normalBias = 0.08;",
+            "para": "sol.shadow.normalBias = 0;"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "não há listras no terreno",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "sol.shadow.normalBias = 0.08;",
+            "para": "sol.shadow.normalBias = 0;"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a sombra não descolou",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "sol.shadow.normalBias = 0.08;",
+            "para": "sol.shadow.normalBias = 1;"
+          }
+        ]
+      }
+    ]
+  }
+]

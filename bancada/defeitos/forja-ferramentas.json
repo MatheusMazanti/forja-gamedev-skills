@@ -1,0 +1,223 @@
+[
+  {
+    "id": "D07",
+    "skill": "recast-navigation",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O código do inimigo copiava a altura do caminho e não tinha gravidade: o personagem andava flutuando, até 50 cm acima do chão.",
+    "correcao": "O caminho agora decide só a direção no plano. A gravidade e o piso cuidam da altura, e path_height_offset desconta a folga entre o navmesh e o chão.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o inimigo anda com os pés no piso",
+        "desfazer": [
+          {
+            "arquivo": "demo/inimigo.gd",
+            "de": "\tvar rumo := Vector3.ZERO\n\tif not agente.is_navigation_finished():\n\t\trumo = agente.get_next_path_position() - global_position\n\t\trumo.y = 0.0                  # o navmesh fica acima do piso: seguir a altura dele faz o corpo flutuar\n\t\trumo = rumo.normalized() * velocidade\n\tvelocity.x = rumo.x\n\tvelocity.z = rumo.z\n\tif not is_on_floor():\n\t\tvelocity += get_gravity() * delta # a altura é da gravidade e do piso\n\tmove_and_slide()",
+            "para": "\tif agente.is_navigation_finished(): return\n\tvar direcao := global_position.direction_to(agente.get_next_path_position())\n\tvelocity = direcao * velocidade\n\tmove_and_slide()"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D55",
+    "skill": "sculta",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O texto mandava conferir o eixo sem dizer que o GLB já sai com Y para cima, e o agente podia girar a peça à toa.",
+    "correcao": "O texto diz que o GLB já sai convertido e que só OBJ e STL precisam de conversão. Os três formatos foram gerados e medidos.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "O GLB já sai convertido para Y para cima[^\\n]*não gire a peça[^\\n]*O OBJ e o STL saem com Z para cima"
+        ],
+        "naoTem": [
+          "O Sculta usa Z para cima; Godot e three\\.js usam Y\\."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D56",
+    "skill": "sculta",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O exemplo nunca tinha sido executado, embora a ferramenta instale em menos de um segundo.",
+    "correcao": "O exemplo foi executado com o pacote 0.5.1 do npm. A skill traz o comando, o tempo, os triângulos e as dimensões medidos. O pacote não entra na bancada, que não baixa ferramenta de terceiros.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Executado aqui em 29/12/2026, com o pacote 0\\.5\\.1",
+          "sculta eval --scene --out caixote\\.glb --render caixote\\.png caixote\\.sculta",
+          "92 triângulos"
+        ],
+        "naoTem": [
+          "Nada foi executado aqui",
+          "\\(não executado aqui\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D57",
+    "skill": "engine-mcp",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A configuração de exemplo usava um pacote inventado com uma opção que nenhum dos servidores listados tem. Copiada, não funcionava com nenhum.",
+    "correcao": "O exemplo traz a entrada real de cada engine, com versão fixa, e o que ligar antes no editor. Os servidores de Unity, Blender e Godot foram abertos aqui com essa configuração.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\"type\": \"http\", \"url\": \"http://127\\.0\\.0\\.1:8000/mcp\"",
+          "\"type\": \"http\", \"url\": \"http://localhost:8080/mcp\"",
+          "\"mcpforunityserver==10\\.4\\.0\", \"mcp-for-unity\"",
+          "\"mcp-for-blender@2\\.7\\.1\"",
+          "\"@coding-solo/godot-mcp@0\\.1\\.1\"",
+          "ModelContextProtocol\\.StartServer"
+        ],
+        "naoTem": [
+          "pacote@1\\.2\\.3",
+          "\"--root\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D58",
+    "skill": "recast-navigation",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O texto dava a entender que o Detour, que acha caminhos, vem junto no Godot. Lá só o Recast está embutido.",
+    "correcao": "O texto diz que o Godot embute só o Recast, busca o caminho com código próprio e desvia agentes com a biblioteca RVO2.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "o Godot embute só o Recast[^\\n]*RVO2"
+        ],
+        "naoTem": [
+          "o Detour, da mesma biblioteca, acha caminhos nela e desvia agentes entre si\\. A licença"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D59",
+    "skill": "recast-navigation",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste movia um nó sem física, mas o texto dizia que o código do personagem estava testado.",
+    "correcao": "O teste conduz um CharacterBody3D com gravidade, em chão e rampa, com o mesmo código publicado na skill.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o corpo chega ao destino pela física",
+        "desfazer": [
+          {
+            "arquivo": "demo/inimigo.gd",
+            "de": "\tmove_and_slide()",
+            "para": "\tglobal_position = global_position.move_toward(agente.get_next_path_position(), velocidade * delta)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D60",
+    "skill": "jolt-physics",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste da skill de Jolt rodava com o motor de física antigo, porque o projeto de teste não dizia qual motor usar.",
+    "correcao": "A demo traz um override.cfg que liga o Jolt, e o teste confirma que é ele que está rodando.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o motor ativo não é o Jolt",
+        "desfazer": [
+          {
+            "arquivo": "demo/override.cfg",
+            "de": "3d/physics_engine=\"Jolt Physics\"",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D61",
+    "skill": "jolt-physics",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste imprimia o nome do motor ativo, mas dizia OK mesmo quando não era o Jolt.",
+    "correcao": "O teste reprova quando o nome da classe do motor ativo não começa com Jolt, mesmo que a pilha e o projétil passem.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o motor ativo não é o Jolt",
+        "desfazer": [
+          {
+            "arquivo": "demo/override.cfg",
+            "de": "3d/physics_engine=\"Jolt Physics\"",
+            "para": "3d/physics_engine=\"GodotPhysics3D\""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D62",
+    "skill": "voxel-tools",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto tratava a navegação dos inimigos como algo simples de refazer depois de cavar. A documentação diz que não há solução pronta e que refazer o navmesh pode travar o jogo.",
+    "correcao": "A skill diz que não há solução pronta, compara as três saídas e indica VoxelAStarGrid3D para mundo de blocos.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Não há solução pronta de navegação para terreno que muda",
+          "Blocos, personagem de 1 bloco de largura por 2 de altura \\| `VoxelAStarGrid3D`",
+          "Navmesh[^\\n]*sem suporte pronto[^\\n]*thread principal"
+        ],
+        "naoTem": [
+          "a navegação precisa ser refeita na área mexida"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D63",
+    "skill": "effekseer",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O código nunca tinha sido executado. Rodando, ele tocava o efeito duas vezes, porque o emissor já começa sozinho.",
+    "correcao": "O código foi executado no Godot 4.8 com o plugin 1.80.7, em três métodos de render. A skill desliga o autoplay e traz as medidas. O plugin não entra na bancada, que não baixa ferramenta de terceiros.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "executado no Godot 4\\.8, em Linux",
+          "emissor\\.autoplay = false",
+          "\\| Chamadas de desenho \\| 6 com `autoplay` desligado; 12"
+        ],
+        "naoTem": [
+          "API lida no código do plugin, não executada"
+        ]
+      }
+    ]
+  }
+]

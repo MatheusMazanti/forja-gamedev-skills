@@ -1,0 +1,327 @@
+[
+  {
+    "id": "D06",
+    "skill": "game-architecture",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O exemplo limpava os eventos no começo de cada passo. Com mais de um passo por quadro, som e partícula sumiam; com quadro sem passo, repetiam.",
+    "correcao": "A simulação só acrescenta eventos em uma fila, e quem desenha a esvazia uma vez por quadro. O jogo mínimo confere que cada evento é ouvido uma vez a 20, 60 e 144 FPS.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/partida.mjs",
+        "caso": "evento perdido ou repetido",
+        "desfazer": [
+          {
+            "arquivo": "scripts/partida.mjs",
+            "de": "  if (e.fim) return e;\n  e.tempo += dt;",
+            "para": "  if (e.fim) return e;\n  e.eventos.length = 0;\n  e.tempo += dt;"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/partida.mjs",
+        "caso": "evento perdido ou repetido",
+        "desfazer": [
+          {
+            "arquivo": "scripts/partida.mjs",
+            "de": "visual.quadro(estado, estado.eventos.splice(0));",
+            "para": "visual.quadro(estado, estado.eventos);"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "naoTem": [
+          "function passo\\([^)]*\\) \\{\\s*e\\.eventos\\.length = 0"
+        ],
+        "tem": [
+          "Esvazie a fila uma vez por quadro"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D35",
+    "skill": "vehicle-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto mandava soltar a traseira com o acelerador, mas no modelo o acelerador não mexia na aderência de trás: com gás total em curva, o carro não derrapava.",
+    "correcao": "A força de tração agora consome a aderência lateral do eixo. Gás total em curva solta a traseira em 0,6 a 0,8 s, o contraesterço segura o drift na neve em 25°, e as ajudas do modelo impedem a rodada.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/carro.mjs",
+        "caso": "gás total em curva não solta a traseira",
+        "desfazer": [
+          {
+            "arquivo": "scripts/carro.mjs",
+            "de": "lateral(at, p.rigidezTras, xt, limT)",
+            "para": "lateral(at, p.rigidezTras, 0, limT)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D36",
+    "skill": "vehicle-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Acelerar, frear e virar não dividiam o mesmo limite do pneu: freando e virando juntos, o carro chegava a 1,7 g com aderência de 1,15.",
+    "correcao": "Cada eixo tem um limite só (círculo de aderência). Nenhuma combinação de gás, freio e volante passa de 1,15 g, nem quando começa no meio da curva, e frear fundo ali tira a direção.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/carro.mjs",
+        "caso": "frear ou acelerar na curva somou mais do que o pneu segura",
+        "desfazer": [
+          {
+            "arquivo": "scripts/carro.mjs",
+            "de": "Math.sqrt(limite * limite - fx * fx)",
+            "para": "limite"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/carro.mjs",
+        "caso": "frear ou acelerar na curva somou mais do que o pneu segura",
+        "desfazer": [
+          {
+            "arquivo": "scripts/carro.mjs",
+            "de": "lateral(at, p.rigidezTras, xt, limT)",
+            "para": "lateral(at, p.rigidezTras, e.gas ? xt : 0, limT)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D37",
+    "skill": "character-controller",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O pulo não alcançava a altura pedida e mudava com a taxa de física: com 72 px pedidos, 65,5 px a 30 Hz e 71,2 px a 240 Hz.",
+    "correcao": "A gravidade entra metade antes de mover e metade depois. A altura fica em 72 px a 30, 60 e 240 Hz, com subida e queda no tempo pedido.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a altura do pulo muda com a taxa de física",
+        "desfazer": [
+          {
+            "arquivo": "demo/jogador.gd",
+            "de": "else g_queda) * dt * 0.5",
+            "para": "else g_queda) * dt"
+          },
+          {
+            "arquivo": "demo/jogador.gd",
+            "de": "\tmove_and_slide()\n\tif not is_on_floor():\n\t\tvelocity.y = minf(velocity.y + meio_passo, queda_maxima)",
+            "para": "\tmove_and_slide()"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D38",
+    "skill": "character-controller",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto mandava virar mais rápido do que arrancar, e o código fazia o contrário: inverter a direção levava 0,20 s, o dobro da arrancada.",
+    "correcao": "O controlador ganhou tempo_para_virar, com taxa própria. A virada leva 0,08 s e a arrancada, 0,10 s.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "virar demora mais do que arrancar",
+        "desfazer": [
+          {
+            "arquivo": "demo/jogador.gd",
+            "de": "taxa = 2.0 * velocidade / tempo_para_virar",
+            "para": "taxa = velocidade / tempo_ate_maxima"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D39",
+    "skill": "game-feel",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O exemplo somava o tremor na própria posição da câmera. Com câmera fixa, ela saía 0,30 unidade do lugar depois de 20 golpes fortes.",
+    "correcao": "A câmera recebe sempre base + tremor. O script traz a ligação completa e confere que ela volta exatamente para a base, em posição e giro, parada ou andando.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/impacto.mjs",
+        "caso": "saiu do lugar depois de 20 golpes",
+        "desfazer": [
+          {
+            "arquivo": "scripts/impacto.mjs",
+            "de": "camera.position.x = base.x + t.x;",
+            "para": "camera.position.x += t.x;"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/impacto.mjs",
+        "caso": "saiu do lugar depois de 20 golpes",
+        "desfazer": [
+          {
+            "arquivo": "scripts/impacto.mjs",
+            "de": "camera.position.x = base.x + t.x;",
+            "para": "base.x += t.x; camera.position.x = base.x;"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/impacto.mjs",
+        "caso": "saiu do lugar depois de 20 golpes",
+        "desfazer": [
+          {
+            "arquivo": "scripts/impacto.mjs",
+            "de": "camera.rotation.z = t.giro;",
+            "para": "camera.rotation.z += t.giro;"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/plugins/forja-gameplay/skills/camera-systems/SKILL.md",
+        "tem": [
+          "tremor no filho[^\\n]*atribuída[^\\n]*nunca somada"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D40",
+    "skill": "camera-systems",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A mola recomendada para corrida, aplicada à posição no mundo, deixava a câmera 15,5 m para trás a 230 km/h.",
+    "correcao": "A receita de corrida amortece o ângulo e o recuo no espaço do carro. A distância fica entre 6 e 7,5 m de 0 a 230 km/h, com curva e freada, a 30, 60 e 240 FPS.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/camera.mjs",
+        "caso": "a câmera ficou para trás em alta velocidade",
+        "desfazer": [
+          {
+            "arquivo": "scripts/camera.mjs",
+            "de": "cam.x = alvo.x - Math.cos(cam.ang) * cam.recuo;",
+            "para": "cam.x = seguir(cam.x, alvo.x - Math.cos(cam.ang) * cam.recuo, cam.molaX ??= { v: 0 }, tempo, dt);"
+          },
+          {
+            "arquivo": "scripts/camera.mjs",
+            "de": "cam.z = alvo.z - Math.sin(cam.ang) * cam.recuo;",
+            "para": "cam.z = seguir(cam.z, alvo.z - Math.sin(cam.ang) * cam.recuo, cam.molaZ ??= { v: 0 }, tempo, dt);"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Em veículo, amorteça só o ângulo e o recuo no espaço do alvo",
+          "\\| Corrida \\| 0,2 a 0,35 s, no ângulo e no recuo \\|"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D41",
+    "skill": "combat-system",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O aviso de golpe dominante exigia também o menor preparo de todos. Um golpe com 86 de DPS contra 36, 12 e 6 passava sem aviso porque outro, inútil, era 1 quadro mais rápido.",
+    "correcao": "A comparação é golpe a golpe, pelo dano em qualquer brecha de até 3 s, com folga no preparo e no dano. O script avisa o golpe dominante e o que nunca vale a pena, e aceita uma coluna de alcance.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/combate.py",
+        "caso": "golpe dominante passou sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/combate.py",
+            "de": "dano_ate(ga, q + FOLGA)",
+            "para": "dano_ate(ga, q)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/combate.py",
+        "caso": "golpe dominante calado porque outro tira 1 ponto a mais em uma brecha curta",
+        "desfazer": [
+          {
+            "arquivo": "scripts/combate.py",
+            "de": "FOLGA_DANO * dano_ate(ga, q + FOLGA)",
+            "para": "dano_ate(ga, q + FOLGA)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D42",
+    "skill": "game-architecture",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de exemplo usava console.assert, que no Node só imprime: a partida falhava e o programa terminava com código 0.",
+    "correcao": "O exemplo usa node:assert, e o autoteste confere que o comando sai com código diferente de zero quando uma partida não termina.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/partida.mjs",
+        "caso": "partida que falhou saiu com código 0",
+        "desfazer": [
+          {
+            "arquivo": "scripts/partida.mjs",
+            "de": "assert.ok(e.fim, `semente",
+            "para": "console.assert(e.fim, `semente"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D43",
+    "skill": "game-architecture",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill não tinha nada que rodasse: o exemplo chamava funções que não existiam, e \"mil partidas em um segundo\" não tinha medida.",
+    "correcao": "scripts/partida.mjs é um jogo mínimo com dados, simulação, entrada e visual separados. O exemplo do SKILL.md é código dele, e o número de partidas por segundo foi medido, com o comando ao lado.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/partida.mjs",
+        "caso": "o exemplo do SKILL.md não é código que roda aqui",
+        "desfazer": [
+          {
+            "arquivo": "SKILL.md",
+            "de": "  if (e.fim) return e;\n  e.tempo += dt;\n  for (const sistema of [nascer, mover, golpear, morder, remover, conferirFim]) sistema(e, intencao, dt);",
+            "para": "  for (const s of [mover, colidir, aplicarDano, remover, conferirVitoria]) s(e, intencoes, dt);"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "naoTem": [
+          "mil partidas em um segundo"
+        ],
+        "tem": [
+          "partidas por segundo[^\\n]*mediana de 10 rodadas"
+        ]
+      }
+    ]
+  }
+]

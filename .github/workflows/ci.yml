@@ -24,9 +24,10 @@ jobs:
       - run: python3 scripts/validar.py
       - run: python3 scripts/gerar_catalogo.py --conferir
       - run: node bancada/scripts.mjs --todas
+      - run: node bancada/defeitos.mjs --conferir
   godot:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       GODOT_VERSAO: 4.8-stable
     steps:
@@ -39,7 +40,9 @@ jobs:
           curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}/Godot_v${GODOT_VERSAO}_linux.x86_64.zip"
           unzip -q godot.zip -d "$RUNNER_TEMP"
           echo "GODOT=$RUNNER_TEMP/Godot_v${GODOT_VERSAO}_linux.x86_64" >> "$GITHUB_ENV"
-      - run: node bancada/godot.mjs --todas
+      - name: Instalar tela virtual e Vulkan por software
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - run: node bancada/godot.mjs --todas --exigir-render
   demos:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -54,6 +57,7 @@ jobs:
         working-directory: bancada
       - run: npx playwright install --with-deps chromium
         working-directory: bancada
+      - run: node --test bancada/testes/*.test.mjs
       - run: node bancada/visual.mjs --todas
       - run: node bancada/visual.mjs --todas --mutante
       - uses: actions/upload-artifact@v7

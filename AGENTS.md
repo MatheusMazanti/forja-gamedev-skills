@@ -10,6 +10,7 @@ Biblioteca de skills de criação de jogos. Leia `ARCHITECTURE.md` antes de muda
 - Todas: `node bancada/visual.mjs --todas` (cerca de 30 s), com `--mutante` para conferir os testes
 - Scripts: `node bancada/scripts.mjs --todas`
 - Godot: `GODOT=/caminho/godot node bancada/godot.mjs --todas`
+- Defeitos: `node bancada/defeitos.mjs` confere o registro, e `--desfazer D01` prova que o teste pega o defeito
 
 ## Regras
 
@@ -19,3 +20,4 @@ Biblioteca de skills de criação de jogos. Leia `ARCHITECTURE.md` antes de muda
 - Demos usam `ctx.rng`, nunca `Math.random()`, e não baixam nada.
 - Scripts só com biblioteca padrão, e com `--teste`.
 - Não copie texto de outras bibliotecas.
+- Defeito corrigido ganha teste e registro em `bancada/defeitos/`.

@@ -1,0 +1,223 @@
+[
+  {
+    "id": "D102",
+    "skill": "pixel-art",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O verificador aprovava sprite ampliado em escala quebrada, como 1,5x e 2,5x, justamente o erro que a skill manda evitar.",
+    "correcao": "O script estima qualquer escala a partir de 1,25x pela posição das trocas de cor, também com margem em volta ou recortado, e diz o tamanho original. A taxa de acerto por escala está no texto.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_pixel.py",
+        "caso": "sprite ampliado passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_pixel.py",
+            "de": "for n in range(1, int(w / 1.25) + 1) if round",
+            "para": "for n in [x for x in range(1, w) if w % x == 0] if round"
+          },
+          {
+            "arquivo": "scripts/conferir_pixel.py",
+            "de": "for q in (5, 4, 3, 2, 1) for p",
+            "para": "for q in (1,) for p"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_pixel.py",
+        "caso": "sprite com margem ou recortado passou",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_pixel.py",
+            "de": "inteiros + sorted(FRACOES.items()):",
+            "para": "inteiros:"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D103",
+    "skill": "pixel-art",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Desenho legítimo era acusado de ampliado: um bloco metade grama e metade terra, com a ordem de salvar em 2x2 pixels, e também tijolo, azulejo e cerca.",
+    "correcao": "Só vira ERRO quando o desenho irregular prova a ampliação. O que se repete ou tem poucas trocas de cor gera no máximo um aviso: nenhum ERRO falso em 22.753 desenhos em tamanho real.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_pixel.py",
+        "caso": "arte legítima acusada de ampliada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_pixel.py",
+            "de": "zip(melhor[4], lados) if not repete(*lado, cheia))",
+            "para": "zip(melhor[4], lados))"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_pixel.py",
+        "caso": "desenho que se repete acusado de ampliada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_pixel.py",
+            "de": "zip(melhor[4], lados) if not repete(*lado, cheia))",
+            "para": "zip(melhor[4], lados) if melhor[0] % 1 or not repete(*lado, cheia))"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D104",
+    "skill": "pixel-art",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O script recusava PNG com paleta de até 16 cores e parava com erro de programa quando o arquivo não existia ou o curinga vinha sem expandir.",
+    "correcao": "O script lê PNG de 1 a 16 bits, expande o curinga e transforma arquivo ausente ou corrompido em ERRO daquele arquivo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_pixel.py",
+        "caso": "PNG de 1, 2 ou 4 bits recusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_pixel.py",
+            "de": "            if entre:",
+            "para": "            if bits != 8 or entre:"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_pixel.py",
+        "caso": "arquivo ausente ou curinga derrubou a conferência",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_pixel.py",
+            "de": "            except FileNotFoundError:",
+            "para": "            except ZeroDivisionError:"
+          },
+          {
+            "arquivo": "scripts/conferir_pixel.py",
+            "de": "            except (OSError, ValueError, ",
+            "para": "            except (ValueError, "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D105",
+    "skill": "lighting-2d",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava usar um degradê radial sem dizer que ele nasce no canto da textura. Quem seguia ganhava uma luz fora do centro da tocha.",
+    "correcao": "O código centra o degradê, calcula o tamanho pelo alcance em pixels e explica o motivo. O teste compara a claridade nos quatro lados da tocha.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a luz fica centrada na tocha",
+        "desfazer": [
+          {
+            "arquivo": "demo/caverna.gd",
+            "de": "\tbrilho.fill_from = Vector2(0.5, 0.5) # o padrão é (0, 0): a luz sairia do canto da textura\n\tbrilho.fill_to = Vector2(1.0, 0.5) # o raio vai do centro até a borda\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "fill_from = Vector2\\(0\\.5, 0\\.5\\)",
+          "nasce com `fill_from` em \\(0, 0\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D106",
+    "skill": "lighting-2d",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill recomendava o Light2D no Phaser, que foi removido no Phaser 4.",
+    "correcao": "O texto usa sprite.setLighting(true) no Phaser 4 e deixa o Light2D só para o Phaser 3. Conferido no pacote 4.3.0.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\*\\*Phaser 4:\\*\\*[^\\n]*`sprite\\.setLighting\\(true\\)`",
+          "No Phaser 3,[^\\n]*Light2D[^\\n]*que o 4 removeu"
+        ],
+        "naoTem": [
+          "No Phaser, `Light2D` ou máscara"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D107",
+    "skill": "lighting-2d",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill é visual, mas não tinha imagem de antes e depois, e o teste só relia os valores que acabava de gravar.",
+    "correcao": "O teste abre uma janela e mede os pixels da luz, do alcance, da sombra e do relevo, em dois métodos de render. Uma demo em canvas 2D mostra o antes e o depois.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a parede projeta sombra",
+        "desfazer": [
+          {
+            "arquivo": "demo/caverna.gd",
+            "de": "\ttocha.shadow_enabled = true\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "o relevo acende o lado virado para a tocha",
+        "desfazer": [
+          {
+            "arquivo": "demo/caverna.gd",
+            "de": "\tarte.normal_texture = normal\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a tocha ilumina onde ela está",
+        "desfazer": [
+          {
+            "arquivo": "demo/caverna.gd",
+            "de": "\ttocha.texture = brilho\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o pilar projeta sombra",
+        "desfazer": [
+          {
+            "arquivo": "demo/luz2d.js",
+            "de": "      for (const p of paredes) sombrear(uma, luz, p);\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  }
+]

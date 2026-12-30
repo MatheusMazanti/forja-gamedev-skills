@@ -15,7 +15,9 @@ plugins/<plugin>/skills/<nome-da-skill>/
 ├── SKILL.md              obrigatório, até 260 linhas
 ├── demo/demo.js          demo visual em three.js, com antes e depois
 ├── demo/antes-depois.jpg gerada por visual.mjs --gravar
-├── demo/teste.gd         teste do código de Godot
+├── demo/teste.gd         teste do código de Godot, sem janela (lógica, física, som, tempo)
+├── demo/teste_render.gd  teste de Godot com janela (pixels, chamadas de desenho)
+├── demo/override.cfg     ajustes de projeto que o teste de Godot precisa
 ├── scripts/*.py|*.mjs    ferramentas que o agente executa; aceitam --teste
 └── references/*.md       detalhe que só interessa a parte dos leitores
 ```
@@ -77,8 +79,17 @@ São obrigatórias, com esse título exato: Quando usar, Peça assim, Como fazer
 - O antes e o depois usam a mesma câmera e a mesma cena. Se duas coisas mudam, a imagem não prova nada.
 - O `check` precisa reprovar se a técnica não funcionar. Teste isso: comente a linha principal do `apply` e veja a falha.
 - Tempo de quadro medido aqui não vale como prova de desempenho, porque a bancada usa GPU por software. Compare chamadas de desenho, triângulos, memória ou bytes.
-- Use `ctx.rng`, nunca `Math.random()`. Não baixe nada da internet: gere texturas e malhas no código.
+- Use `ctx.rng`, nunca `Math.random()`. Não baixe nada da internet: gere texturas e malhas no código. Arquivo binário só quando ele é o assunto (um KTX2, um OGG), pequeno e feito por você.
 - Olhe a imagem gerada. Se a diferença não salta aos olhos, a cena está ruim.
+
+## Testes de Godot
+
+`teste.gd` e `teste_render.gd` estendem `SceneTree`, imprimem `OK` ou `FALHOU: <o quê>` e chamam `quit(0)` ou `quit(1)`. A bancada também reprova se a engine imprimir uma linha `ERROR:`.
+
+- **Meça o efeito**, não a propriedade. Gravar um valor e ler o mesmo valor passa até com o efeito invisível.
+- `teste.gd` roda sem janela e não desenha nada. Use para física, tempo, som, entrada e arquivos.
+- `teste_render.gd` abre uma janela e serve para contar pixels e chamadas de desenho. A primeira linha pode escolher os métodos: `# render: forward_plus, mobile, gl_compatibility`. Sem ela, roda só no Forward+. No Linux sem tela, precisa dos pacotes `xvfb` e `mesa-vulkan-drivers`.
+- Se a técnica depende de um ajuste de projeto, ponha em `demo/override.cfg`. O Godot lê esse arquivo por cima do `project.godot`.
 
 ## Scripts
 
@@ -90,6 +101,10 @@ Biblioteca padrão de Python 3.10+ ou de Node 20+, sem dependências, salvo moti
 - Se uma alegação de vídeo ou de propaganda não foi confirmada, a skill diz isso.
 - Não invente API, opção de linha de comando, link ou estatística. Na dúvida, corte.
 - Escreva com as suas palavras. Não copie texto de outras bibliotecas de skills.
+
+## Defeito corrigido
+
+Todo defeito corrigido ganha um teste que reprova com o defeito de volta. Em `bancada/defeitos/<plugin>.json`, registre o que acontecia, a correção, o caso de teste e, em `desfazer`, a troca de texto que recoloca o erro. `node bancada/defeitos.mjs --desfazer <código>` faz essa troca em uma cópia e exige que o teste reprove.
 
 ## Antes de entregar
 

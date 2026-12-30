@@ -5,6 +5,7 @@ Uso:
   python3 scripts/gerar_catalogo.py              grava o arquivo
   python3 scripts/gerar_catalogo.py --conferir   falha se o arquivo estiver desatualizado (usado no CI)
 """
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -41,8 +42,11 @@ def gerar():
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Gera docs/CATALOGO.md a partir das skills.")
+    ap.add_argument("--conferir", action="store_true", help="falha se o arquivo estiver desatualizado, sem gravar")
+    op = ap.parse_args()
     destino, novo = RAIZ / "docs/CATALOGO.md", gerar()
-    if "--conferir" in sys.argv:
+    if op.conferir:
         if not destino.exists() or destino.read_text(encoding="utf-8") != novo:
             print("docs/CATALOGO.md desatualizado: rode python3 scripts/gerar_catalogo.py")
             return 1
