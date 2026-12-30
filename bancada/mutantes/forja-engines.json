@@ -2779,5 +2779,62 @@
         "para": "x, 0, y"
       }
     ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "/bancada/luau/roblox-falso.luau",
+    "caso": "quem perde a trava é tirado do jogo",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Servidor.server.luau",
+        "de": "jogador:Kick(\"Seus dados foram",
+        "para": "warn(\"Seus dados foram"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "/bancada/luau/roblox-falso.luau",
+    "caso": "no Studio, o DataStore do jogo publicado não é tocado",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Servidor.server.luau",
+        "de": "if RunService:IsStudio() then",
+        "para": "if false then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "/bancada/luau/roblox-falso.luau",
+    "caso": "quem entrou antes de o script rodar também abre os dados",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Servidor.server.luau",
+        "de": "task.spawn(entrou, jogador)",
+        "para": "local _ = jogador"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "/bancada/luau/roblox-falso.luau",
+    "caso": "quantidade negativa não devolve moedas",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Servidor.server.luau",
+        "de": "Pedidos.inteiro(1, 99)",
+        "para": "Pedidos.inteiro(-99, 99)"
+      },
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Vendas.luau",
+        "de": "if not (quantidade >= 1 and quantidade % 1 == 0) then",
+        "para": "if false then"
+      }
+    ]
   }
 ]

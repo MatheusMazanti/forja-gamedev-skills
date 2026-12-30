@@ -35,6 +35,7 @@ func abrir_jogo(arquivo := SAVE, entregar := Callable(), perder: Array[String] =
 	loja.planos = {"vip": "mensal"}
 	loja.espera = 0.02
 	loja.avisar.connect(func(t: String) -> void: avisos.append(t))
+	loja.mudou.connect(func(p: String, e: int) -> void: if e == Loja.Estado.LIVRE and carteira.tem(p): carteira.devolvida(p))
 	cliente = Falso.new(nuvem)
 	cliente.perder = perder
 	root.add_child(loja)
@@ -108,7 +109,6 @@ func _initialize() -> void:
 		sem_rede.append_array(["conectar", "consultar"])
 	await abrir_jogo(SAVE, Callable(), sem_rede)
 	ver(loja.estados.sem_anuncio == E.COMPRADO and cliente.chamadas.size() == 1, "abriu sem internet, e o jogo tirou o item comprado")
-	loja.mudou.connect(func(p: String, e: int) -> void: if p == "sem_anuncio" and e == E.LIVRE: carteira.devolvida(p))
 	cliente.perder = ["consultar", "consultar"] as Array[String]
 	nuvem.erase(nuvem.keys()[0]) # reembolso do permanente
 	loja.notification(Node.NOTIFICATION_APPLICATION_RESUMED)

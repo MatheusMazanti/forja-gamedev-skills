@@ -34,6 +34,8 @@
   "vez": "azul", "rodada": 2, "sorteio": 40277 }
 ```
 
+Na `turn-based-systems`, a cobertura é `mapa.cobertura`: uma lista com um inteiro por casa, em pontos de chance (40, e não 0.4).
+
 - **Alcance de movimento é uma busca com custo** (Dijkstra) a partir da unidade, e não distância em casas. Guarde de onde veio cada casa: é o caminho que a tela desenha.
 - **Ameaça** é a união das casas que o inimigo acerta a partir de cada casa que alcança. Calcule uma vez por turno.
 - **Previsão e golpe usam a mesma função,** com o sorteio como parâmetro. Duas contas separadas, uma hora, prometem 80% e entregam 70%.

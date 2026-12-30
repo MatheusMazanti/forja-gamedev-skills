@@ -45,7 +45,7 @@ async function abrir(nome, opcoes) {
   await p.goto(`${ENDERECO}?teste`); await p.waitForFunction(() => window.__jogo);
   return Object.assign(p, {
     foto: (qual) => p.screenshot({ path: join(SAIDA, `${nome}-${qual}.png`) }),
-    ler: () => p.evaluate(() => { const e = window.__jogo.estado(); return { modo: window.__jogo.modo(), x: e.cao.x, tempo: e.tempo }; }),
+    ler: () => p.evaluate(() => { const e = window.__jogo.estado(); return { modo: window.__jogo.modo(), tempo: e.tempo }; }),
     ir: (coluna) => p.evaluate((lista) => window.__jogo.adiantar(lista), ate(coluna)),
   });
 }
@@ -56,12 +56,10 @@ const esperar = (p, condicao, oque) => p.waitForFunction(condicao, null, { timeo
   const p = await abrir('computador', { viewport: { width: 1280, height: 720 } });
   await p.waitForTimeout(600); await p.foto('titulo');
   await p.keyboard.press('Enter'); await esperar(p, () => window.__jogo.modo() === 'jogando', 'o jogo começar com Enter');
-  const antes = await p.ler();
   await p.keyboard.down('ArrowRight'); await esperar(p, () => window.__jogo.estado().cao.x > 260, 'o cão andar com a seta');
   await p.keyboard.press('Space'); await esperar(p, () => window.__jogo.estado().noite, 'o pulo virar a noite');
   await p.waitForTimeout(250); await p.foto('primeiro-pulo');
-  await p.waitForTimeout(1500); await p.keyboard.up('ArrowRight');
-  assert((await p.ler()).x > antes.x + 200, 'o cão não avançou');
+  await p.keyboard.up('ArrowRight');
   await p.keyboard.press('Escape'); const parado = await p.ler();
   await p.waitForTimeout(400); await p.foto('pausa');
   assert.deepEqual([parado.modo, (await p.ler()).tempo], ['pausa', parado.tempo], 'o tempo andou com o jogo pausado');

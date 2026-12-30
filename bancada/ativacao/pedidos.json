@@ -1181,40 +1181,43 @@
   {
     "id": "nenhum-32",
     "pedido": "Tenho uma folha com 8 desenhos do cavaleiro correndo e 4 dele parado. Como corto e toco isso a 12 quadros por segundo no Phaser, trocando quando solta a tecla?",
-    "espera": null,
-    "tipo": "nenhum",
+    "espera": "sprite-animation-2d",
+    "tipo": "direto",
     "futura": "animação de sprite quadro a quadro",
-    "grupo": "ajuste"
+    "grupo": "ajuste",
+    "aceita": [
+      "phaser-workflow"
+    ]
   },
   {
     "id": "nenhum-33",
     "pedido": "script de placar q aparece do lado no roblox studio, em luau",
-    "espera": null,
-    "tipo": "nenhum",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
     "futura": "Roblox",
     "grupo": "reserva"
   },
   {
     "id": "nenhum-34",
     "pedido": "Jogo de realidade virtual pro Quest 3. Como faço pra pegar, girar e arremessar objetos com as duas mãos, sem controle, só com o rastreamento?",
-    "espera": null,
-    "tipo": "nenhum",
+    "espera": "xr-games",
+    "tipo": "direto",
     "futura": "realidade virtual",
     "grupo": "ajuste"
   },
   {
     "id": "nenhum-35",
     "pedido": "Como implemento a venda de pacote de moedas dentro do app no Android, com o Play Billing e a validação do recibo no meu servidor?",
-    "espera": null,
-    "tipo": "nenhum",
+    "espera": "monetization-iap",
+    "tipo": "direto",
     "futura": "compras dentro do app",
     "grupo": "reserva"
   },
   {
     "id": "nenhum-36",
     "pedido": "bota anuncio do admob no meu joguinho, aquele q a pessoa ve e ganha vida",
-    "espera": null,
-    "tipo": "nenhum",
+    "espera": "monetization-iap",
+    "tipo": "direto",
     "futura": "anúncios em jogo mobile",
     "grupo": "ajuste"
   },
@@ -3981,6 +3984,318 @@
     "pedido": "O SaveGame do meu RPG na Unreal funciona quase sempre. Mais ou menos uma vez em cada vinte o ouro volta com valor antigo, e já consertei três vezes no chute. Quero achar a causa antes de mexer de novo.",
     "espera": "bug-hunting",
     "parece": "unreal-savegame",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-replication-1",
+    "pedido": "Na Unreal, testei com duas janelas. Quando quem criou a partida abre a porta, todo mundo vê. Quando o outro jogador abre, só abre na tela dele.",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-replication-2",
+    "pedido": "UE 5.5 em C++, co-op de quatro. Vida com RepNotify, tiro por Server RPC com validação e mochila num Fast Array. O que mora no PlayerState, no GameState e no PlayerController?",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-replication-3",
+    "pedido": "server rpc so executa no host, no cliente nao chega (unreal)",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-replication-4",
+    "pedido": "Comecei meu jogo da Unreal só pra uma pessoa, tudo em Blueprint, e agora quero que dois amigos joguem juntos. Os bonecos aparecem, mas a vida e os pontos ficam diferentes em cada tela.",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-replication-5",
+    "pedido": "Mapa aberto na Unreal, 60 jogadores, servidor dedicado. A banda passou de 100 KB/s por cliente por causa dos itens largados no chão. Uso dormência e relevância por distância, vou de Replication Graph ou já passo pro Iris?",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-replication-6",
+    "pedido": "Um amigo falou pra eu ir de Unreal, mas a engine vejo depois. Num futebol online de seis contra seis, compensa servidor dedicado ou um dos jogadores hospeda? E como prevejo a bola pra ela não parecer atrasada pra quem tem ping alto?",
+    "espera": "multiplayer-netcode",
+    "parece": "unreal-replication",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-replication-7",
+    "pedido": "Vim da Unreal, onde eu marcava a variável como replicada e pronto. Agora o projeto é na Unity: qual é o equivalente pra vida do jogador chegar em todo mundo e só o servidor poder mudar?",
+    "espera": "unity-netcode",
+    "parece": "unreal-replication",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "phaser-workflow-1",
+    "pedido": "Quero fazer meu primeiro jogo em Phaser e só tenho um index.html em branco. Monta a base com tela de carregar, menu, jogo e fim, e me explica onde vai cada coisa.",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "phaser-workflow-2",
+    "pedido": "Phaser 3 com TypeScript e Vite. Preciso da cena do jogo e da cena do HUD rodando juntas, conversando por evento, e de limpar os listeners no shutdown, porque na segunda partida tudo dispara dobrado.",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "phaser-workflow-3",
+    "pedido": "phaser: Cannot read properties of undefined (reading 'add') dentro do setTimeout",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "phaser-workflow-4",
+    "pedido": "Meu joguinho de navegador usa aquela biblioteca que tem preload, create e update. Quando reinicio a fase, os pontos da partida passada continuam lá e os inimigos vêm em dobro.",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "phaser-workflow-5",
+    "pedido": "meu jogo em phaser abre num quadradinho no canto da pagina, queria q enchesse a tela no pc e no celular sem esticar",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "phaser-workflow-6",
+    "pedido": "Meu projeto em Phaser já está montado, cenas e tudo. Fiz a fase no Tiled, exportei em JSON e o chão aparece direitinho, só que o jogador cai por ele. A camada não colide com nada.",
+    "espera": "tilemaps",
+    "parece": "phaser-workflow",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "phaser-workflow-7",
+    "pedido": "Meu jogo em Phaser roda liso aqui no localhost. Subi a pasta pro itch.io e fica tudo preto, com um monte de 404 nas imagens.",
+    "espera": "web-publish",
+    "parece": "phaser-workflow",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "godot-csharp-1",
+    "pedido": "Vim da Unity e quero continuar no C#, só que no Godot. Meu script não aparece na hora de colocar no nó, e as variáveis públicas não mostram no painel do lado.",
+    "espera": "godot-csharp",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-csharp-2",
+    "pedido": "Godot 4 versão .NET, RPG. Quero sinais em C#, [Export] de Resource customizado e testes em xUnit da lógica sem carregar o motor. Como separo os projetos na solução?",
+    "espera": "godot-csharp",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "godot-csharp-3",
+    "pedido": "erro GD0001 no meu script c# do godot, oq é",
+    "espera": "godot-csharp",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-csharp-4",
+    "pedido": "Meu jogo no Godot roda bem, mas de poucos em poucos segundos dá uma engasgadinha. O código é todo em C# e eu crio um monte de lista e texto novo a cada quadro.",
+    "espera": "godot-csharp",
+    "aceita": [
+      "performance-triage"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-csharp-5",
+    "pedido": "Metade do meu projeto do Godot é GDScript e a outra metade é C#, e um não enxerga direito o que o outro faz. Como chamo função de um lado pro outro? E assim ainda dá pra botar no navegador?",
+    "espera": "godot-csharp",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "godot-csharp-6",
+    "pedido": "Godot 4, tudo em GDScript, e vai continuar assim. Só preciso que o terminal rode os testes e acuse quando uma cena aponta pra um script que não existe mais.",
+    "espera": "godot-workflow",
+    "parece": "godot-csharp",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-csharp-7",
+    "pedido": "C# eu domino, trabalho com isso faz dez anos, mas na Unity eu me perco: pra que serve o MonoBehaviour, quando uso ScriptableObject e por que a referência some quando eu renomeio um campo?",
+    "espera": "unity-workflow",
+    "parece": "godot-csharp",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "roblox-workflow-1",
+    "pedido": "Meu sobrinho quer um daqueles jogos do Roblox em que você vai pulando obstáculo e, se cai, volta do último ponto. Nunca programei lá. Como faço pra guardar até onde cada um chegou?",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roblox-workflow-2",
+    "pedido": "Simulator no Roblox, com Rojo e Luau tipado. Preciso guardar moedas e pets em DataStore sem perder nada quando o servidor fecha, com trava de sessão e nova tentativa quando a chamada falha.",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roblox-workflow-3",
+    "pedido": "RemoteEvent nao chega no server script",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "roblox-workflow-4",
+    "pedido": "Publiquei meu jogo no Roblox e um menino entrou e se deu um milhão de moedas. O script que soma a moeda fica no botão da loja, na tela do jogador. Como impeço isso?",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "roblox-workflow-5",
+    "pedido": "Quero vender um passe que dobra a velocidade e uma poção que a pessoa pode comprar várias vezes, tudo com Robux. Como entrego na hora e garanto que não sai duas vezes?",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roblox-workflow-6",
+    "pedido": "Quero fazer um jogo pra minha filha jogar com as amigas. Fico entre Roblox, Godot e Unity, e nunca programei. Qual combina mais comigo?",
+    "espera": "engine-choice",
+    "parece": "roblox-workflow",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roblox-workflow-7",
+    "pedido": "Meu jogo no Roblox não tem erro nenhum, mas a pessoa fica dois minutos e vai embora. Ela cata moeda, compra um chapéu e acabou. O que faz alguém querer mais uma rodada?",
+    "espera": "core-loop",
+    "parece": "roblox-workflow",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "xr-games-1",
+    "pedido": "Comprei um Quest pra fazer um jogo de arco e flecha. Como faço pra segurar o arco com uma mão e puxar a corda com a outra sem ele ficar atravessando o braço?",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "xr-games-2",
+    "pedido": "Unity 6, XR Interaction Toolkit, Quest 3. Quero teleporte e movimento contínuo como opção, giro em passos, vinheta de conforto e 72 fps cravados.",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "xr-games-3",
+    "pedido": "minha tia passou mal em 2 min de oculos, oq eu mudo no jogo",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "xr-games-4",
+    "pedido": "Queria que a pessoa apontasse o celular pra mesa e o castelo do meu jogo aparecesse em cima dela, parado no lugar enquanto ela anda em volta.",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "xr-games-5",
+    "pedido": "three.js com WebXR. A sessão abre no navegador do headset, mas os controles não aparecem e o chão fica na altura do meu rosto. Qual reference space eu uso e como leio o gatilho?",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "xr-games-6",
+    "pedido": "Terror em primeira pessoa pra monitor comum, nada de óculos. Quem joga reclama de enjoo quando a imagem balança na corrida e quando a visão vira de uma vez.",
+    "espera": "camera-systems",
+    "aceita": [
+      "accessibility"
+    ],
+    "parece": "xr-games",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "xr-games-7",
+    "pedido": "Meu jogo de VR já tem mão, teleporte e tudo. Só que roda a 50 quadros quando precisava de 72, e antes de cortar arte quero saber se quem segura é o processador ou a placa.",
+    "espera": "performance-triage",
+    "parece": "xr-games",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "monetization-iap-1",
+    "pedido": "Meu joguinho de celular é de graça e eu queria ganhar alguma coisa com ele sem irritar quem joga. Ponho propaganda, vendo moeda ou cobro pra tirar a propaganda?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "monetization-iap-2",
+    "pedido": "Unity IAP, Android e iOS. Gemas como consumível, remover anúncios como não consumível e recibo validado no meu servidor. O que faço com compra pendente e com quem trocou de celular?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "monetization-iap-3",
+    "pedido": "cliente pagou e as gema nao caiu na conta dele",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "monetization-iap-4",
+    "pedido": "Quero um plano mensal no meu jogo de palavras: quem paga joga sem limite por dia. Se a pessoa cancela no meio do mês, como o jogo fica sabendo?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "monetization-iap-5",
+    "pedido": "Coloquei AdMob com vídeo premiado e intersticial entre as fases. Quase nunca tem anúncio pra mostrar, e na Europa não vem nenhum. É a mensagem de consentimento que está faltando?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "monetization-iap-6",
+    "pedido": "A compra de gemas no meu jogo já funciona e já está validada. O que não sei é quantas a pessoa devia ganhar só jogando, de graça, pra não empacar no nível 12.",
+    "espera": "economy-progression",
+    "parece": "monetization-iap",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "monetization-iap-7",
+    "pedido": "Meu jogo vai custar um preço só, sem anúncio nem lojinha dentro. Falta colocar na App Store: conta, contrato, imagens e a tal da revisão. Por onde eu vou?",
+    "espera": "mobile-release",
+    "parece": "monetization-iap",
     "tipo": "vizinho",
     "grupo": "reserva"
   }

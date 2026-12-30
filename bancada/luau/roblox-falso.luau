@@ -56,7 +56,7 @@ local function sinal()
 end
 
 local mundo = { valores = {}, foraDoAr = false } -- o DataStore, que sobrevive ao servidor
-local function abrirServidor()
+local function abrirServidor(noStudio, jaDentro) -- jaDentro: o UserId de quem entrou antes de o script rodar
 	local modulos, avisos, ambiente, fechamentos = {}, {}, nil, {}
 	local function carregar(nome)
 		if modulos[nome] == nil then
@@ -84,7 +84,7 @@ local function abrirServidor()
 		Players = jogadores,
 		MarketplaceService = mercado,
 		ReplicatedStorage = { Jogo = { Catalogo = "ReplicatedStorage/Catalogo", Comprar = comprar } },
-		RunService = { IsStudio = function() return false end },
+		RunService = { IsStudio = function() return noStudio == true end },
 		HttpService = { GenerateGUID = function() n += 1 return `{agora}-{n}` end },
 		DataStoreService = {
 			GetDataStore = function()
@@ -115,14 +115,17 @@ local function abrirServidor()
 			return carregar((string.gsub(caminho, "^%./", "ServerScriptService/")))
 		end,
 	}, { __index = getfenv() })
-	carregar("ServerScriptService/Servidor.server")
 
 	local servidor = { avisos = avisos }
-	function servidor.entrar(id)
+	local function novoJogador(id)
 		local jogador = { UserId = id, Parent = jogadores, atributos = {} }
 		function jogador:SetAttribute(nome, valor) self.atributos[nome] = valor end
 		function jogador:Kick(texto) self.expulso = texto servidor.sair(self) end
 		table.insert(jogadores.lista, jogador)
+		return jogador
+	end
+	function servidor.entrar(id)
+		local jogador = novoJogador(id)
 		jogadores.PlayerAdded.disparar(jogador)
 		return jogador
 	end
@@ -146,6 +149,8 @@ local function abrirServidor()
 		end
 		return function() return prontos == #fechamentos end
 	end
+	servidor.dentro = jaDentro and novoJogador(jaDentro)
+	carregar("ServerScriptService/Servidor.server")
 	return servidor
 end
 
@@ -157,6 +162,7 @@ correr(5)
 confere("e é entregue quando eles abrem", cedo[1] == "entregue" and ana.atributos.Moedas == 100)
 confere("a loja do jogo atende pelo remote", a.comprar(ana, "pocao", 3) and ana.atributos.Moedas == 25)
 confere("a loja recusa NaN", not a.comprar(ana, "pocao", 0 / 0) and ana.atributos.Moedas == 25)
+confere("quantidade negativa não devolve moedas", not a.comprar(ana, "pocao", -5) and ana.atributos.Moedas == 25)
 a.sair(ana)
 
 local b = abrirServidor()
@@ -185,6 +191,19 @@ local d = abrirServidor()
 local beto = d.entrar(2)
 correr(400)
 confere("sem os dados, o jogador sai com uma explicação, em vez de começar do zero", beto.expulso ~= nil and mundo.valores.Jogador_2 == nil)
+
+mundo.foraDoAr = false
+local e = abrirServidor(false, 3)
+correr(5)
+confere("quem entrou antes de o script rodar também abre os dados", e.dentro.atributos.Moedas == 0)
+mundo.valores.Jogador_3.trava = { dono = "outro servidor", em = agora }
+correr(70)
+confere("quem perde a trava é tirado do jogo", e.dentro.expulso ~= nil)
+
+local f = abrirServidor(true)
+f.entrar(4)
+correr(5)
+confere("no Studio, o DataStore do jogo publicado não é tocado", mundo.valores.Jogador_4 == nil)
 
 print(if falhas == 0 then "a ligação com os serviços falsos passou" else `{falhas} casos reprovados`)
 if falhas > 0 then

@@ -1199,7 +1199,7 @@
     "skill": "unreal-replication",
     "tipo": "unreal",
     "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
-    "caso": "e o resto é recusado pela cadência",
+    "caso": "quem pede 50 tiros por segundo leva 10, e os da folga",
     "desfazer": [
       {
         "arquivo": "demo/unreal/RegrasDoPedido.h",

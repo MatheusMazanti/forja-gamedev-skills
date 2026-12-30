@@ -1808,6 +1808,19 @@
   },
   {
     "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "fechou no meio",
+    "desfazer": [
+      {
+        "arquivo": "demo/carteira.gd",
+        "de": "\tif valem.has(produto): # consumível: apagar o id deixaria a mesma compra creditar outra vez\n\t\treturn\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
     "tipo": "unity",
     "arquivo": "demo/unity/ComprasTestes.cs",
     "caso": "a compra repetida creditou outra vez",

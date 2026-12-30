@@ -220,7 +220,9 @@ func entregar(compra: Dictionary) -> bool:
 func tem(produto: String) -> bool: # só para permanente e assinatura
 	return produto in dados.compras.values()
 
-func devolvida(produto: String) -> void: # ligue ao sinal mudou, quando um COMPRADO vira LIVRE
+func devolvida(produto: String) -> void: # ligue ao sinal mudou, quando o produto vira LIVRE
+	if valem.has(produto): # consumível: apagar o id deixaria a mesma compra creditar outra vez
+		return
 	for token: String in dados.compras.keys():
 		if dados.compras[token] == produto:
 			dados.compras.erase(token)

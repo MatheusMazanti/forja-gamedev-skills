@@ -456,7 +456,7 @@
         "tipo": "texto",
         "arquivo": "SKILL.md",
         "tem": [
-          "npx vite build --sourcemap hidden\\s+npx source-map-explorer 'dist/assets/\\*\\.js' --no-border-checks"
+          "npx vite build --sourcemap hidden\\s+npx source-map-explorer@2.5.3 'dist/assets/\\*\\.js' --no-border-checks"
         ],
         "naoTem": [
           "npx source-map-explorer dist/assets/\\*\\.js"

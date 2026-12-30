@@ -20,7 +20,7 @@
 | | Sistema | Pronto quando | Skill |
 |---|---|---|---|
 | 1 | Zonas e cópias | toda cópia está em uma zona só, sempre | `turn-based-systems` |
-| 2 | Fila de efeitos | uma carta causa outra sem laço infinito | `turn-based-systems` |
+| 2 | Pilha de efeitos | uma carta causa outra sem laço infinito | `turn-based-systems` |
 | 3 | Curva do baralho | `cartas.mjs` sai sem ERRO, e você sabe responder a cada AVISO | esta ficha |
 | 4 | Intenção do inimigo | a pessoa decide entre bater e se defender | `combat-system` |
 | 5 | Mão, arrastar, prever | dá para ver o dano antes de soltar | `game-ui`, `input-handling` |
@@ -40,7 +40,7 @@
 
 O `cartas.mjs` lê outra coisa, a lista do baralho: `{ "nome", "custo", "copias" }` de cada carta, mais a mão, a compra e a energia. Gere-a das definições. A forma sai com `--exemplo comum` (um ponto por turno) ou `--exemplo construir` (energia fixa).
 
-Um efeito põe outros no fim da fila, e só um lugar a esvazia. Acima de 200 efeitos no mesmo turno, pare e registre: é combinação infinita. De `scripts/cartas.mjs` (o `sorteador` do mesmo arquivo é o `rng`):
+Um efeito põe outros em cima da pilha, e só um lugar a esvazia, de cima para baixo: assim a reação resolve antes do golpe que ela interrompe. Acima de 500 efeitos no mesmo comando, pare e registre: é combinação infinita. É o que a `turn-based-systems` já faz. De `scripts/cartas.mjs` (o `sorteador` do mesmo arquivo é o `rng`):
 
 ```js scripts/cartas.mjs#embaralhar
 /** Fisher-Yates: toda ordem tem a mesma chance. rng.proximo() devolve de 0 a menos de 1, com semente. */
@@ -90,5 +90,5 @@ O AVISO é pergunta, e não defeito. Aqui, a energia que sobra no turno 6 quer d
 ## Teste sozinho
 
 - Bot ao acaso e bot guloso (gasta toda a energia no maior dano), 1.000 lutas com semente em `automated-playtest`. Se o guloso vence tanto quanto você, não há decisão. Para as 5 lutas em sequência, use os alvos por perfil de `difficulty-balance`.
-- `conferir`: soma das cópias em todas as zonas constante, energia nunca negativa, fila vazia no fim do turno.
+- `conferir`: soma das cópias em todas as zonas constante, energia nunca negativa, pilha vazia no fim do turno.
 - Vitórias por carta que entrou no baralho: as extremas são as que mudam. `dominancia.py`, de `core-loop`, compara duas da mesma faixa de custo.
