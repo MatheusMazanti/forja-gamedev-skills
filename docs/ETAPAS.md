@@ -12,12 +12,12 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 2. Fazer os testes provarem o que o texto ensina | **pronta** em 30/12/2026: revisão independente feita, com os 87 achados tratados; CI verde (commit `db6ad9c`) |
 | 3. Abrir espaço para todas as engines | **pronta** em 30/12/2026: revisada junto com a 4 |
 | 4. Unity | **pronta** em 30/12/2026: 17 skills com C#, revisão independente feita, 65 achados consertados |
-| 5. O que falta para todo mundo | as onze skills escritas e revisadas; último conserto rodando |
-| 6. Unreal | tudo escrito; revisão da replicação e consertos rodando |
-| 7. Outras engines e plataformas | **em andamento**: Roblox pronta, três quase prontas, uma a escrever |
-| 8. Vitrine | **em andamento**: como contribuir, modelos de issue e primeiro jogo de exemplo |
+| 5. O que falta para todo mundo | **pronta**: onze skills novas, revisadas e consertadas |
+| 6. Unreal | **pronta**: `forja-unreal`, 14 skills com C++ que compila, três revisões consertadas |
+| 7. Outras engines e plataformas | **em revisão**: cinco skills escritas, quatro em conserto |
+| 8. Vitrine | **em andamento**: READMEs, CHANGELOG, ícones, roteiro de inscrição e o primeiro jogo prontos; dois jogos em construção |
 
-**Agora:** o limite de uso cortou os agentes às 11:58 UTC e voltou às 13:40. A leva `forja-retomada-5-6-7-8` roda tudo nesta pasta: conserta os achados de `turn-based-systems` e `physics-fundamentals` (Etapa 5) e das skills de Unreal (6); revisa e conserta a replicação (6); termina `phaser-workflow`, `godot-csharp`, `xr-games` e `monetization-iap`, e revisa e conserta as cinco da Etapa 7; faz e joga o exemplo `examples/plataforma-web` (8). Já prontos: índice da `forja`, tabela "Outras engines", bancada de Luau (`bancada/luau.mjs`), CONTRIBUTING e modelos de issue. Outra leva, `forja-exemplos-cartas-e-corrida`, faz `examples/cartas-godot` e `examples/corrida-three`. Prontos também: ícones, roteiro de inscrição (`INSCRICAO.md`), README por plugin (gerado de `vitrine.json`), C# de Godot e Phaser na bancada; os modelos dos READMEs e do CHANGELOG, com os números por preencher, estão no README.md da raiz e no scratchpad. A fazer depois: levar para a bancada a simulação do `Partida.cpp` (`e6-cons-save/sim.cpp`, no scratchpad). Quando acabar: pedidos dos agentes, `aplicar_pedidos.py` (os de `bancada/ativacao/proximos.json`), `trechos.py`, catálogo, README (com a tabela "Sua engine" e a seção "Primeira vez"), README em inglês, CHANGELOG, versões, bateria, CI, ativação com o `claude plugin eval` (uma medida só, com teto), ícone dos plugins, inscrição no diretório público, resumos das Etapas 5 a 8, mensagem final. O validador reclama até as skills em escrita entrarem. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
+**Agora:** três levas rodam nesta pasta. `forja-retomada-5-6-7-8` (`wf_4f0ae7a4-0cc`) termina os consertos de `phaser-workflow`, `godot-csharp`, `xr-games` e `monetization-iap`; o resto dela já acabou. `forja-exemplos-cartas-e-corrida` (`wf_409e4636-5d0`) faz `examples/cartas-godot` e `examples/corrida-three`. `forja-faltas-web-2d` fecha nas skills as 20 faltas que o jogo `examples/plataforma-web` mostrou e leva a simulação do save da Unreal para a bancada. Depois: fechar as faltas que os outros dois jogos mostrarem; pedidos dos agentes; juiz às cegas no grupo `ajuste` e descrições; `trechos.py`, `gerar_catalogo.py`; números do README, do README em inglês e do CHANGELOG (`preencher.py` e os modelos no scratchpad, ou à mão); versões dos plugins; bateria; CI; ativação com o `claude plugin eval` no grupo `reserva` (uma medida só, com teto, cerca de US$ 17); jogos de exemplo no README e no CI; resumos das Etapas 5 a 8 e mensagem final. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 
@@ -30,7 +30,10 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 O que aparecer entra aqui, sem travar o resto:
 
 - **Liberar páginas oficiais na rede do ambiente** (pede aprovação na tela, então não dá para fazer sem ela): `support.google.com`, `play.google.com`, `www.planalto.gov.br`, `www.gov.br`, `www.globalratings.com`, `docs.phaser.io` e `www.blender.org`. `developer.android.com` e `developer.apple.com` abrem, e as skills já usam essas páginas. O que depende das outras em `mobile-release` e `age-rating-compliance` (Etapa 5) está marcado como visto em busca. Com a rede liberada, falta abrir cada página, corrigir e trocar o selo para `fonte`.
-- Na Etapa 8, colar a descrição e os tópicos do GitHub.
+- **Colar a descrição e os tópicos do GitHub** e **inscrever os plugins no diretório do Claude**, que pede login: o passo a passo está em [INSCRICAO.md](INSCRICAO.md).
+- **Levar a branch para o `main`** (pull request ou merge), porque o diretório e a instalação leem o `main`.
+- **Jogar e escutar:** os jogos de `examples/` foram jogados por robô e olhados em captura, e o som foi medido, não ouvido.
+- **Testar em aparelho e editor de verdade:** Unity, Unreal, Roblox Studio, celular, headset e compra em loja.
 
 ## Regras do trabalho
 
