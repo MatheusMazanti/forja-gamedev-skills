@@ -584,5 +584,97 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N72",
+    "skill": "audio-synthesis",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Com a velocidade negativa, que é como vehicle-handling entrega a ré e a rodada, o som do carro emudecia o pneu e enchia o console de Volume can't be set to NaN no Godot; no navegador, o motor caía para a marcha lenta.",
+    "correcao": "O som usa o tamanho da velocidade, e o texto diz que ela pode vir negativa.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o pneu chia quando derrapa",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.gd",
+            "de": "\tv = absf(v) # de ré, ou rodando de costas em uma derrapada: volume negativo vira NaN, e o pneu emudece\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/ensaio-continuo.js",
+        "caso": "de costas ou de ré, o carro soa como de frente",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.js",
+            "de": "      v = Math.abs(v); // de ré, ou rodando de costas em uma derrapada\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N73",
+    "skill": "audio-synthesis",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto mandava chamar ctx.resume() em todo gesto e, em adaptive-music, pausar com ctx.suspend(). Juntos, o primeiro clique no menu de pausa trazia a música de volta.",
+    "correcao": "O resume() de todo gesto e o da aba que volta olham antes se o jogo está na pausa.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/ensaio-continuo.js",
+        "caso": "a aba escondida cala o som, e a volta liga de novo",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.js",
+            "de": "pausado?.() || ctx.resume()",
+            "para": "ctx.resume()"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "pausado \\|\\| ctx\\.resume\\(\\)"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/plugins/forja-audio/skills/adaptive-music/references/web.md",
+        "tem": [
+          "pausado \\|\\| ctx\\.resume\\(\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N74",
+    "skill": "sound-mix",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A mixagem do navegador não dava acesso ao GainNode dos grupos: a trilha de adaptive-music, o motor e a moeda de audio-synthesis não tinham onde se ligar, e a voz não abaixava a música.",
+    "correcao": "criarMixagem devolve entrada(grupo), que é o destino do que toca sozinho.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a voz abaixa a música em 8 dB",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.js",
+            "de": "grupo === 'musica' ? abafador : grupos[grupo]",
+            "para": "grupos[grupo]"
+          }
+        ]
+      }
+    ]
   }
 ]

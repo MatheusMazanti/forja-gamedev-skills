@@ -1052,5 +1052,61 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N77",
+    "skill": "turn-based-systems",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Na Tela do Duelo na web, um tocar(fato) que não devolvesse o tempo de algum fato parava a luta para sempre, sem erro. E o conferir dos dados deixava passar a carta que cura o inimigo.",
+    "correcao": "Fato sem tempo vale zero, e o conferir acusa a cura que cai no outro lado, o em desconhecido e a lista vazia no plano.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/duelo.mjs",
+        "caso": "a tela travou em um fato sem tempo",
+        "desfazer": [
+          {
+            "arquivo": "scripts/duelo.mjs",
+            "de": "this.tocar(fato) || 0",
+            "para": "this.tocar(fato)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/duelo.mjs",
+        "caso": "os dados errados passaram",
+        "desfazer": [
+          {
+            "arquivo": "scripts/duelo.mjs",
+            "de": "[undefined, 'eu'].includes(x.em) && (x.tipo !== 'cura' || a.alvo === 'eu' || x.em === 'eu')",
+            "para": "true"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N79",
+    "skill": "turn-based-systems",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, com a pausa aberta pela pilha da game-ui, a tela do Duelo continuava tocando a jogada: a luta acabava, e a tela de prêmio ou de derrota abria por cima da pausa.",
+    "correcao": "A tela não anda com a árvore pausada.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "com a pausa aberta, a luta acabou por baixo dela",
+        "desfazer": [
+          {
+            "arquivo": "demo/duelo_na_tela.gd",
+            "de": "if duelo == null or get_tree().paused:",
+            "para": "if duelo == null:"
+          }
+        ]
+      }
+    ]
   }
 ]

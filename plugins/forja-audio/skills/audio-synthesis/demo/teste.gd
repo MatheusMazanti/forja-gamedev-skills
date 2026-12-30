@@ -114,11 +114,11 @@ func mais_forte(de: float, ate: float, passo: float, pula := 16) -> float:
 		hz += passo
 	return melhor
 
-## A força de 1300 a 1550 Hz, onde o pneu chia a 32 m/s, em dB.
-func chiado() -> float:
+## A força de 1300 a 1550 Hz, onde o pneu chia a 32 m/s, em dB; ou de outra faixa de 250 Hz.
+func chiado(de := 1300.0) -> float:
 	var e := 0.0
 	for k in 26:
-		e += pow(nivel(1300.0 + 10.0 * k), 2.0)
+		e += pow(nivel(de + 10.0 * k), 2.0)
 	return linear_to_db(sqrt(e) + 1e-9)
 
 func amostras(w: AudioStreamWAV) -> PackedFloat32Array:
@@ -218,6 +218,10 @@ func testar_carro() -> void:
 	var carro := Continuo.new()
 	root.add_child(carro)
 	print("     cinco laços de 2 s prontos em %d ms" % (Time.get_ticks_msec() - inicio))
+	som.clear()
+	captura.clear_buffer()
+	await ouvir(0.1)
+	exigir(volume(som) < -60.0, "antes do primeiro quadro(), o carro está calado", "%.0f dB" % volume(som))
 	await dirigir(carro, 0.5, 13.8, 1.0)
 	await dirigir(carro, 0.3, 13.8, 1.0)
 	var antes := mais_forte(60.0, 250.0, 0.5)
@@ -254,6 +258,30 @@ func testar_carro() -> void:
 	await dirigir(carro, 0.3, -32.0, 0.0, 1.0) # rodou, e anda de costas
 	await dirigir(carro, 0.3, -32.0, 0.0, 1.0)
 	exigir(volume(som) - fraco > 2.0 and chiado() - seco > 10.0, "o pneu chia quando derrapa", "%+.1f dB no total, e %+.1f dB de 1300 a 1550 Hz" % [volume(som) - fraco, chiado() - seco])
+	await dirigir(carro, 0.4, 32.0, 0.0, 0.0, 1.0)
+	await dirigir(carro, 0.3, 32.0, 0.0, 0.0, 1.0)
+	var molhada := chiado(5000.0)
+	await dirigir(carro, 0.4, 32.0, 0.0)
+	await dirigir(carro, 0.3, 32.0, 0.0)
+	exigir(molhada - chiado(5000.0) > 10.0, "a água só soa no molhado", "%+.1f dB de 5000 a 5250 Hz" % (molhada - chiado(5000.0)))
+	AudioServer.add_bus(1)
+	AudioServer.set_bus_name(1, &"Efeitos")
+	AudioServer.set_bus_mute(1, true)
+	await dirigir(carro, 0.4, 32.0, 1.0)
+	await dirigir(carro, 0.1, 32.0, 1.0)
+	exigir(volume(som) < -60.0, "o carro sai pelo grupo de efeitos", "com o grupo mudo, %.0f dB" % volume(som))
+	AudioServer.remove_bus(1)
+	carro.solto.stop()
+	carro.cheio.stop() # só com o motor calado dá para medir o vento
+	var ventos := []
+	for v: float in [10.0, 58.0]:
+		await dirigir(carro, 0.4, v, 0.0)
+		await dirigir(carro, 0.3, v, 0.0)
+		ventos.append(volume(som))
+	exigir(ventos[1] > -40.0 and ventos[1] - ventos[0] > 24.0, "o vento cresce com o quadrado da velocidade", "%.0f dB a 10 m/s e %.0f dB a 58; a conta dá 31 a mais" % ventos)
+	carro.solto.play()
+	carro.cheio.play()
+	await dirigir(carro, 0.4, 32.0, 0.0)
 	paused = true # o menu de pausa, sem ninguém chamar quadro()
 	captura.clear_buffer()
 	await ouvir(0.3)

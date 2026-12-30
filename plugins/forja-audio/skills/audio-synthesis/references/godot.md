@@ -183,7 +183,7 @@ Regras que falham em silêncio:
 - **Na tarefa, só conta.** `add_child`, `play` e qualquer nó da cena ficam para `call_deferred`, que roda na linha principal.
 - **Um `RandomNumberGenerator` por tarefa,** com semente: o som sai igual em toda abertura.
 - **`_exit_tree` espera a tarefa.** Sem isso, fechar o jogo no primeiro segundo destrói o nó no meio da conta. Se o nó é seu para apagar, use `queue_free()`: `free()` durante a conta é recusado com `Object is locked and can't be freed`.
-- **`loop_end` precisa apontar para uma amostra que existe.** Com `loop_end` igual ao número de amostras, o Godot lê uma amostra depois do fim, que vale zero, e faz um tic a cada volta: em um seno de 200 Hz, a onda quebra mil vezes mais que o normal (medido). `onda()` grava uma amostra a mais, igual à primeira. O WAV importado com *Loop Mode: Forward* já sai certo, com `loop_end` no penúltimo.
+- **`loop_end` precisa apontar para uma amostra que existe.** Com `loop_end` igual ao número de amostras, o Godot lê uma amostra que não é da onda (perto de zero, ou lixo da memória) e faz um tic a cada volta: em um seno de 200 Hz, a onda quebra mil vezes mais que o normal (medido). `onda()` grava uma amostra a mais, igual à primeira. O WAV importado com *Loop Mode: Forward* já sai certo, com `loop_end` no penúltimo.
 - **Mono de 22.050 Hz basta** para efeito e viola. Chimbal e prato pedem 44.100: troque `TAXA`, e a conta dobra.
 
 ## Exportação web

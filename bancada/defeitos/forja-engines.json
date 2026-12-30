@@ -304,5 +304,39 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N71",
+    "skill": "godot-workflow",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Em projeto com autoload que faz conta em outra linha de execução, como o Som de audio-synthesis, o conferir.gd acusava função que existe (Nonexistent function) e às vezes derrubava o Godot; e o rodar.gd reprovava teste certo e rápido, com Object is locked and can't be freed.",
+    "correcao": "O conferir.gd tira os autoloads com queue_free() antes de recompilar os scripts, e o rodar.gd sai com queue_free() no lugar de free(): os dois esperam a tarefa acabar.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#",
+        "desfazer": [
+          {
+            "arquivo": "demo/conferir.gd",
+            "de": "\t\tautoload.queue_free()\n",
+            "para": "\t\tpass\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o rodar.gd errou o resultado de um teste",
+        "desfazer": [
+          {
+            "arquivo": "demo/rodar.gd",
+            "de": "no.queue_free()",
+            "para": "no.free()"
+          }
+        ]
+      }
+    ]
   }
 ]

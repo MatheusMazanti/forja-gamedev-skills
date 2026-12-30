@@ -1966,5 +1966,70 @@
         "para": "grupos[grupo]"
       }
     ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "antes do primeiro quadro(), o carro está calado",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "\tt.volume_linear = 0.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a água só soa no molhado",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "geral * 0.5 * molhado * minf(1.0, v / 25.0)",
+        "para": "0.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o carro sai pelo grupo de efeitos",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "\tt.bus = bus\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o vento cresce com o quadrado da velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "pow(v / 60.0, 2.0)",
+        "para": "v / 60.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o vento cresce com o quadrado da velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "(v / 60) ** 2 * 0.15",
+        "para": "(v / 60) * 0.15"
+      }
+    ]
   }
 ]

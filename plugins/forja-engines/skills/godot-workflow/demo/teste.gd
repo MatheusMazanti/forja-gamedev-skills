@@ -237,7 +237,7 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 	for nome: String in corpos:
 		escrever("testes/%s.gd" % nome, "extends Node\nfunc testar() -> void:\n" + corpos[nome])
 	var casos: Array[Array] = [["carta", "toca"], ["carta", "acusa"], ["cai"], ["eterno"], ["quebrado"], ["nao_existe"], []]
-	for caso in casos:
+	for caso in casos + range(VEZES - 1).map(func(_i: int) -> Array: return casos[0]): # o primeiro, VEZES vezes: o vazamento do som depende da sorte
 		pedidos.append(rapido + ["--quit-after", "3600", "--script", "res://rodar.gd", "--"] + caso.map(func(n: String) -> String: return "res://testes/%s.gd" % n))
 	var saidas := []
 	saidas.resize(pedidos.size())
@@ -252,7 +252,8 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 		var certo := i == 0
 		confere(r.codigo == (0 if certo else 1) and ("\nOK\n" in r.saida) == certo and ("FALHOU" in r.saida) != certo, "o rodar.gd errou o resultado de um teste", "%s: código %d, %s" % [casos[i], r.codigo, fim(r.saida)])
 	confere("abriu carta" in saidas[0].saida and "abriu menu" in saidas[0].saida, "o teste aberto pelo rodar.gd não usou a classe e o autoload", fim(saidas[0].saida))
-	confere(not "leaked at exit" in saidas[0].saida, "o rodar.gd saiu com som tocando", fim(saidas[0].saida))
+	for r: Dictionary in saidas.slice(casos.size()) + [saidas[0]]:
+		confere(not "leaked at exit" in r.saida, "o rodar.gd saiu com som tocando", fim(r.saida))
 
 ## O fim da saída em uma linha, sem os erros da engine: a bancada contaria "ERROR:" como erro deste teste.
 func fim(saida: String) -> String:

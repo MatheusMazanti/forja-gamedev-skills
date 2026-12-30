@@ -105,7 +105,7 @@ Calcular o número com `fraco` e `exposto` de agora erra: `exposto` com 1 turno 
 
 ## A tela no Godot (testada em `demo/teste.gd`)
 
-Uma cena com um `Label` em cima do inimigo, um `HBoxContainer` para a mão e um `Button` para passar, ligados no Inspector. Vida, bloqueio e energia são seus: desenhe-os em `_desenhar()`, a partir de `visto.heroi` e `visto.monstro`.
+Uma cena com um `Label` em cima do inimigo, um `HBoxContainer` para a mão e um `Button` para passar, ligados no Inspector. Vida, bloqueio e energia são seus: desenhe-os em `_desenhar()`, a partir de `visto.heroi` e `visto.monstro`. Com a árvore pausada, a tela para no meio da jogada e continua de onde estava.
 
 ```gdscript demo/duelo_na_tela.gd#tela
 extends Control
@@ -128,7 +128,7 @@ func comecar(novo_duelo: Duelo) -> void:
 		passar.pressed.connect(_ao_passar)
 
 func _process(dt: float) -> void:
-	if duelo == null:
+	if duelo == null or get_tree().paused: # a pilha de telas da game-ui deixa a mesa em PROCESS_MODE_ALWAYS: sem isto, o golpe final cairia com a pausa aberta
 		return
 	_falta -= dt
 	while _falta <= 0.0 and duelo.fatos:

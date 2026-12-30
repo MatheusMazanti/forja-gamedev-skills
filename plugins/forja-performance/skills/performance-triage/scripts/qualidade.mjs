@@ -52,12 +52,12 @@ function testar() {
   exigir(r.nivel === 0, `com 3 quadros atrasados em cada 10, desce: ${conta(r)}`);
   r = aparelho({ trabalho: [5, 8, 12], atraso: (i) => i % 20 < 3 });
   exigir(r.nivel === 1 && !r.trocas.length, `com 3 quadros atrasados em cada 20, nem sobe nem desce: ${conta(r)}`);
+  r = aparelho({ trabalho: [5, 8, 12], comeco: 2, segundos: 80, atraso: (i) => i > 3600 }); const caiu = r.trocas[0]?.[0] - 60;
+  exigir(r.nivel === 0 && caiu < 4, `depois de um minuto bom, a lentidão ainda aparece em menos de 4 s: ${caiu.toFixed(1)} s`);
   for (const [comeco, atraso] of [[0, (i) => i % 270 >= 180], [1, (i) => i % 270 >= 150 && i % 5 === 0]]) { // a cada duas medidas boas, uma ruim ou uma mais ou menos
     r = aparelho({ trabalho: [5, 8, 12], comeco, atraso });
     exigir(!r.trocas.length, `medidas boas que não são seguidas não fazem subir do nível ${comeco}: ${conta(r)}`);
   }
-  r = aparelho({ trabalho: [5, 8, 12], comeco: 2, segundos: 80, atraso: (i) => i > 3600 }); const caiu = r.trocas[0]?.[0] - 60;
-  exigir(r.nivel === 0 && caiu < 4, `depois de um minuto bom, a lentidão ainda aparece em menos de 4 s: ${caiu.toFixed(1)} s`);
   r = aparelho({ trabalho: [90, 150, 400], comeco: 2, segundos: 20 });
   exigir(r.nivel === 0, `aparelho muito lento, a 2 quadros por segundo, também desce: ${conta(r)}`);
   r = aparelho({ trabalho: [14, 16, 30], comeco: 2, compila: 600 });

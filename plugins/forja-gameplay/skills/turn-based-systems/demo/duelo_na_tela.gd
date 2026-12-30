@@ -22,7 +22,7 @@ func comecar(novo_duelo: Duelo) -> void:
 		passar.pressed.connect(_ao_passar)
 
 func _process(dt: float) -> void:
-	if duelo == null:
+	if duelo == null or get_tree().paused: # a pilha de telas da game-ui deixa a mesa em PROCESS_MODE_ALWAYS: sem isto, o golpe final cairia com a pausa aberta
 		return
 	_falta -= dt
 	while _falta <= 0.0 and duelo.fatos:

@@ -190,5 +190,48 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N75",
+    "skill": "automated-playtest",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O texto deixava arredondar a posição da chave para quase tudo o que se anda em uma jogada. Em corredor de uma casa, a busca dizia que tinha testado tudo e chamava de impossível uma fase simples.",
+    "correcao": "O arredondamento vai até dois terços da jogada, e a mensagem manda cortar o arredondamento pela metade e rodar de novo antes de desconfiar da fase.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "até dois terços do que se anda em uma jogada",
+          "corte o arredondamento pela metade \\(de 0,5 para 0,25\\) e rode de novo"
+        ],
+        "naoTem": [
+          "para menos do que se anda em uma jogada"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N76",
+    "skill": "automated-playtest",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, copiar() dividia lista, dicionário e gerador de sorte com a partida de verdade: a busca mexia nela, e o plano não se repetia.",
+    "correcao": "copiar() duplica lista e dicionário e copia o estado do gerador de sorte.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a cópia não divide lista nem sorteio com o original",
+        "desfazer": [
+          {
+            "arquivo": "demo/plataforma.gd",
+            "de": "v.duplicate(true) if v is Array or v is Dictionary else v",
+            "para": "v"
+          }
+        ]
+      }
+    ]
   }
 ]

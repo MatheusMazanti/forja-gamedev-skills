@@ -24,7 +24,17 @@ export async function dirigir(comTecnica, sorteio) {
     if (t < 7.8) estados.push(carro.quadro(roteiro(t), QUADRO)); else if (t < 7.8 + QUADRO) carro.parar();
     ctx.resume();
   });
-  return { som: (await ctx.startRendering()).getChannelData(0), estados };
+  return { som: (await ctx.startRendering()).getChannelData(0), estados, ventos: comTecnica ? await soVento(sorteio) : [0, 0] };
+}
+/** O volume do vento a 10 e a 58 m/s, com o motor calado para não cobrir. */
+async function soVento(sorteio) {
+  const db = [];
+  for (const v of [10, 58]) {
+    const ctx = new OfflineAudioContext(1, 0.6 * TAXA, TAXA);
+    criarSomDoCarro(ctx, ctx.destination, { sorteio, volume: 0 }).quadro({ v, gas: 0 }, QUADRO);
+    db.push(volume((await ctx.startRendering()).getChannelData(0), 0.4, 0.6));
+  }
+  return db;
 }
 
 const volume = (s, de, ate) => { let e = 0; const a = Math.round(de * TAXA), b = Math.round(ate * TAXA); for (let i = a; i < b; i++) e += s[i] * s[i]; return 10 * Math.log10(Math.max(1e-12, e / (b - a))); };
@@ -67,7 +77,7 @@ function esconderEVoltar() {
   return pedidos.join(' ');
 }
 
-export function medir({ som: s, estados }) {
+export function medir({ som: s, estados, ventos }) {
   const linha = []; for (let t = 0.1; t < 4.4; t += 0.05) linha.push([t, altura(s, t)]);
   const esperado = (t) => explosoes(estados[Math.max(0, Math.round((t - 0.04) / QUADRO))].giro);
   return {
@@ -75,7 +85,7 @@ export function medir({ som: s, estados }) {
     erro: Math.max(...linha.filter(([t]) => [1, 1.5, 2.3, 2.9, 3.6].some((x) => Math.abs(t - x) < 0.01)).map(([t, hz]) => Math.abs(hz / esperado(t) - 1))), // fora das trocas
     troca: altura(s, 2.05, 0.08) / altura(s, 1.7, 0.08), marchas: Math.max(...estados.map((e) => e.marcha)), trocas: trocasNoLimite(), marchasDoFreio: subirEDescer(),
     gas: volume(s, 4.2, 4.5) - volume(s, 4.75, 5), buraco: volume(s, 1.82, 1.9) - volume(s, 1.6, 1.7), estalo: quebra(s, 5, 6) / quebra(s, 4.1, 4.45),
-    pneu: faixa(s, 1300, 1550, 6.4) - faixa(s, 1300, 1550, 4.8), agua: faixa(s, 5000, 5250, 7.2) - faixa(s, 5000, 5250, 4.8), costas: altura(s, 6.75, 0.2) / altura(s, 4.85, 0.2), fim: volume(s, 7.7, 7.8), aba: esconderEVoltar(),
+    pneu: faixa(s, 1300, 1550, 6.4) - faixa(s, 1300, 1550, 4.8), agua: faixa(s, 5000, 5250, 7.2) - faixa(s, 5000, 5250, 4.8), costas: altura(s, 6.75, 0.2) / altura(s, 4.85, 0.2), ventos, fim: volume(s, 7.7, 7.8), aba: esconderEVoltar(),
   };
 }
 
@@ -90,6 +100,7 @@ export function conferir(a, d) {
     { nome: 'na troca de marcha a força some por um instante', ok: d.buraco < -5, detalhe: `${v(d.buraco)} dB` },
     { nome: 'o gás batendo não estala', ok: a.estalo > 5 && d.estalo < 1.2, detalhe: `maior quebra da onda, contra a do motor em gás cheio: ${v(a.estalo)} -> ${v(d.estalo)} vezes` },
     { nome: 'o pneu chia quando derrapa, e a água só no molhado', ok: d.pneu > 10 && d.agua > 10, detalhe: `na faixa de cada um, ${v(d.pneu)} e ${v(d.agua)} dB acima do carro rodando seco` },
+    { nome: 'o vento cresce com o quadrado da velocidade', ok: d.ventos[1] > -50 && d.ventos[1] - d.ventos[0] > 24, detalhe: `${v(d.ventos[0])} dB a 10 m/s e ${v(d.ventos[1])} dB a 58; a conta dá 31 a mais` },
     { nome: 'de costas ou de ré, o carro soa como de frente', ok: Math.abs(d.costas - 1) < 0.02, detalhe: `a -32 m/s, a altura do motor é ${v(d.costas, 2)} da de 32 m/s` },
     { nome: 'a aba escondida cala o som, e a volta liga de novo', ok: d.aba === 'suspend resume suspend', detalhe: `${d.aba}; na segunda volta, o jogo estava na pausa` },
     { nome: 'o motor cala quando desliga', ok: d.fim < -60, detalhe: `${v(d.fim)} dB` },

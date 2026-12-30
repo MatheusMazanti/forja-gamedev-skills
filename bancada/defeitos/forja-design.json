@@ -450,5 +450,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N78",
+    "skill": "difficulty-balance",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No sequencia.py, 'ganha' com um campo que o modelo não sobe, como vida, era ignorado em silêncio, ou caía com KeyError.",
+    "correcao": "O arquivo é recusado, com o nome do campo e os quatro que valem.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/sequencia.py",
+        "caso": "o arquivo errado passou",
+        "desfazer": [
+          {
+            "arquivo": "scripts/sequencia.py",
+            "de": "if k not in (\"acoes\", \"ataque\", \"defesa\", \"mao\") or k not in h]",
+            "para": "if False]"
+          }
+        ]
+      }
+    ]
   }
 ]

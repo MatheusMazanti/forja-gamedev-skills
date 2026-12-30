@@ -584,6 +584,12 @@ func na_mesa_de_cartas(dados: Dictionary) -> void:
 	await process_frame
 	await process_frame
 	conferir(tela.duelo and tela.ocupada() and fim.is_empty(), "depois de dez segundos parada, a tela pulou a jogada inteira")
+	tela.process_mode = Node.PROCESS_MODE_ALWAYS # como a pilha de telas da game-ui a deixa
+	paused = true
+	for i in 30:
+		tela._process(1.0)
+	conferir(tela.ocupada() and fim.is_empty(), "com a pausa aberta, a luta acabou por baixo dela")
+	paused = false
 	await espera.call()
 	conferir(fim == ["monstro"], "a tela não avisou o fim da luta: %s" % [fim])
 	tela.queue_free()

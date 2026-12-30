@@ -270,7 +270,7 @@ static func laco_de_chiado(hz: float, q: float, so_agudo := false) -> AudioStrea
 
 No `_physics_process` do carro: `som.quadro(delta, velocidade, gas, derrapa)`.
 
-- **Os cinco laços levam de 0,2 a 0,5 s para calcular,** na primeira vez, e os outros carros usam os mesmos. Crie o nó na tela de carregar.
+- **Os cinco laços levam de 0,1 a 0,5 s para calcular,** conforme a carga da máquina, na primeira vez, e os outros carros usam os mesmos. Crie o nó na tela de carregar.
 - **Rival em 3D:** troque `AudioStreamPlayer` por `AudioStreamPlayer3D`, que tem as mesmas propriedades, e deixe só o motor.
 - **`get_tree().paused` cala o carro sozinho** (medido). No navegador, passe `ligado: false`.
 - **Há dois laços de motor, um abafado e um aberto,** em vez de um filtro no barramento: o filtro não funciona no som padrão da exportação web, e pediria um barramento por carro.
