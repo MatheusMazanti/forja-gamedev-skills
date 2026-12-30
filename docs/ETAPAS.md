@@ -29,7 +29,7 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 
 O que aparecer entra aqui, sem travar o resto:
 
-- **Liberar páginas oficiais na rede do ambiente** (pede aprovação na tela, então não dá para fazer sem ela): `support.google.com`, `play.google.com`, `www.planalto.gov.br`, `www.gov.br`, `www.globalratings.com`, `docs.phaser.io` e `www.blender.org`. `developer.android.com` e `developer.apple.com` abrem, e as skills já usam essas páginas. O que depende das outras em `mobile-release` e `age-rating-compliance` (Etapa 5) está marcado como visto em busca. Com a rede liberada, falta abrir cada página, corrigir e trocar o selo para `fonte`.
+- **Liberar páginas oficiais na rede do ambiente** (pede aprovação na tela, então não dá para fazer sem ela): `support.google.com`, `play.google.com`, `www.planalto.gov.br`, `www.gov.br`, `www.globalratings.com`, `developers.google.com`, `developer.mozilla.org`, `itch.io`, `docs.phaser.io` e `www.blender.org`. `developer.android.com` e `developer.apple.com` abrem, e as skills já usam essas páginas. O que depende das outras em `mobile-release` e `age-rating-compliance` (Etapa 5) está marcado como visto em busca. Com a rede liberada, falta abrir cada página, corrigir e trocar o selo para `fonte`.
 - **Colar a descrição e os tópicos do GitHub** e **inscrever os plugins no diretório do Claude**, que pede login: o passo a passo está em [INSCRICAO.md](INSCRICAO.md).
 - **Levar a branch para o `main`** (pull request ou merge), porque o diretório e a instalação leem o `main`.
 - **Jogar e escutar:** os jogos de `examples/` foram jogados por robô e olhados em captura, e o som foi medido, não ouvido.
