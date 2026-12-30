@@ -90,7 +90,7 @@ A trajetória é simulada, com 1 mm de tremor. O que ela mostra é a última lin
 | Unity, com XR Interaction Toolkit 3 | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
 | Outra | porte [scripts/xr.mjs](scripts/xr.mjs): arremesso, giro, vinheta, alvo e painel, sem engine | a conta, executada; a ligação com a engine, não executada aqui |
 
-Cada uma tem a sua seção "Testar sem o aparelho", ou o simulador da engine.
+As três dizem como testar sem o aparelho.
 
 ## AR muda quatro coisas
 
@@ -108,7 +108,7 @@ Cada uma tem a sua seção "Testar sem o aparelho", ou o simulador da engine.
 
 ## Verifique
 
-- **Quem escreve na câmera?** Procure no projeto, e cada resultado fora do modo de tela é um defeito: `grep -rnE "camera\w*\.(position|rotation|quaternion|lookAt|transform|fov|fieldOfView|global_transform)" src Assets scripts`
+- **Quem escreve na câmera?** Procure no projeto, e cada resultado fora do modo de tela é um defeito: `grep -rnE "camera\w*\.(position|rotation|quaternion|lookAt|transform|fov|fieldOfView|global_transform)" src Assets scripts 2>/dev/null`
 - Com o aparelho simulado da sua engine: entrar, pegar, arremessar a 3 m/s, girar. Pegar depois de girar e teleportar três vezes é o teste que acha o espaço errado.
 - Ande 1 m pela sala, para o lado, e gire doze passos de 30°: a cabeça termina no mesmo lugar do mundo.
 - Teleporte com algo na mão e solte na hora: ele não sai voando.
@@ -124,6 +124,7 @@ Mudou um número do `AJUSTE`? `node scripts/xr.mjs --teste` aponta o que ficou d
 - **Vinheta desenhada na tela, e não no ângulo.** O centro de cada olho não é o meio da imagem dele. Um círculo no meio sai torto, diferente em cada olho, e incomoda mais do que ajuda.
 - **Vinheta quando a pessoa anda com as próprias pernas.** Só feche no movimento que o controle faz.
 - **Vinheta que não fecha.** Meça em graus: o valor de fábrica de mais de um pacote mal aparece na velocidade de andar.
+- **A cabeça entra na parede,** porque ninguém segura uma pessoa de verdade. Escureça a vista enquanto ela está dentro. Empurrar a câmera de volta é mexer na câmera.
 - **Pose da cabeça atrasada.** Em algumas engines, a câmera guarda a do quadro passado, ou a de um olho só. Use a pose deste quadro para girar e teleportar.
 - **Objeto na mão atualizado no passo da física** fica atrás dela. Ponha a pose no quadro, e deixe a física para quando soltar.
 - **Física em 50 ou 60 Hz** com o aparelho em 72 ou 90 faz tremer o que a mão empurra. Iguale.

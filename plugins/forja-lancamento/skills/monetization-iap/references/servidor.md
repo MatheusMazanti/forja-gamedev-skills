@@ -20,7 +20,7 @@ No aparelho, quem mexe no save ganha gemas, e o reembolso de consumível passa s
 | [scripts/lojas.mjs](../scripts/lojas.mjs) | Google, Apple, Steam e Stripe no mesmo formato |
 | [scripts/loja-falsa.mjs](../scripts/loja-falsa.mjs) | a loja de mentira, para os testes do seu servidor |
 
-Copie os quatro. Se o seu banco é outro, escreva uma classe com `proximo()` e `transacao(fn)`, e as mesmas funções dentro de `t`. Depois passe-a em `provar()`, de `compras.mjs`: são as mesmas provas. Em Postgres, `ler` precisa de `SELECT ... FOR UPDATE`, e `proximo` é uma `SEQUENCE`.
+Copie os quatro. Se o seu banco é outro, escreva uma classe com `proximo()` e `transacao(fn)`, e as mesmas funções dentro de `t`. Depois rode `provar(() => new SeuBanco())`, de `compras.mjs`: são as mesmas provas, e `erros` precisa voltar vazio. Em Postgres, `ler` precisa de `SELECT ... FOR UPDATE`, e `proximo` é uma `SEQUENCE`.
 
 ## Ligar
 
@@ -57,7 +57,7 @@ A chave da Google é uma conta de serviço com acesso no Play Console, em `GOOGL
 
 | Rota | Quem chama | Confira antes | Faça | Responda |
 |---|---|---|---|---|
-| `POST /compras` | o jogo, com a sessão | a sessão é válida; no máximo umas 20 chaves por pedido | `livro.processar('google:' + token, conta)` | o `estado`, `minha` e o saldo novo. O jogo só confirma na loja com `entregue` ou `confirmada` |
+| `POST /compras` | o jogo, com a sessão | a sessão é válida; no máximo 20 chaves por pedido (ponto de partida) | `livro.processar(chave, conta)`. A chave é a loja mais o token: `google:`, `google_assinatura:` ou `apple:` | o `estado`, `minha` e o saldo novo. O jogo só confirma na loja com `entregue` ou `confirmada`. `minha: false` é compra de outra conta do jogo: diga isso na tela |
 | `POST /avisos/google` | Pub/Sub, por push | o token de autenticação do push | `avisoDaGoogle(corpo.message, { anuladas: banco.anuladas })` e depois `livro.aviso()` | 200 no fim; 500 se deu erro |
 | `POST /avisos/apple` | App Store Server Notifications V2 | a assinatura (quem confere é `avisoDaApple`, com o verificador do ambiente) | `livro.aviso()` | 200 no fim; 500 se deu erro |
 | `POST /avisos/stripe` | Stripe | `stripe.webhooks.constructEvent`, com o corpo **cru**, antes de virar JSON | veja [web.md](web.md) | 200 no fim; 500 se deu erro |
@@ -74,6 +74,37 @@ A chave da Google é uma conta de serviço com acesso no Play Console, em `GOOGL
 ## As tabelas (testadas em `banco-sqlite.mjs`)
 
 ```js scripts/banco-sqlite.mjs#tabelas
+const TABELAS = `
+CREATE TABLE IF NOT EXISTS compras (
+  token         TEXT PRIMARY KEY,           -- "google:..." ou "apple:...": é a chave única que impede a entrega dupla
+  conta         TEXT,
+  estado        TEXT NOT NULL,
+  vez           INTEGER NOT NULL,           -- ordem da consulta à loja; resposta com vez menor é velha
+  itens         TEXT NOT NULL,              -- JSON: { produto: { entregue, da } }
+  consumir      INTEGER NOT NULL,
+  confirmada    INTEGER NOT NULL,
+  confirmarAte  INTEGER,                    -- ms; na Google, 3 dias depois do pagamento
+  ate           INTEGER NOT NULL,           -- ms; fim do período pago da assinatura
+  substituida   INTEGER NOT NULL,
+  teste         INTEGER NOT NULL,           -- compra de teste: fora da receita
+  desde         INTEGER NOT NULL            -- ms; depois de 60 dias em aberto, a revisão desiste
+);
+CREATE INDEX IF NOT EXISTS compras_conta ON compras (conta);
+CREATE INDEX IF NOT EXISTS compras_estado ON compras (estado, ate);
+CREATE TABLE IF NOT EXISTS linhas (         -- só se acrescenta: a soma é o saldo, e o histórico explica qualquer reclamação
+  id      INTEGER PRIMARY KEY,
+  conta   TEXT NOT NULL,
+  moeda   TEXT NOT NULL,
+  quanto  INTEGER NOT NULL,                 -- negativo no gasto e no reembolso
+  token   TEXT REFERENCES compras (token) DEFERRABLE INITIALLY DEFERRED,
+  pedido  TEXT UNIQUE,                      -- gasto: o id do toque no botão
+  em      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS linhas_conta ON linhas (conta, moeda);
+CREATE TABLE IF NOT EXISTS avisos (id TEXT PRIMARY KEY, em INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS anuladas (token TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS contador (n INTEGER NOT NULL);
+INSERT INTO contador SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM contador);`;
 ```
 
 ## Reembolso: decida antes

@@ -37,15 +37,15 @@ export function update(ctx, { corpo, esquerda }, t, dt) {
 
 /** Um headset de mentira: o que o renderer.xr entrega ao jogo, posto à mão pelo teste. */
 function aparelho({ sala = new Vector3(0.6, 1.6, -0.4), vira = new Quaternion(), ...opcoes } = {}) {
-  const grupos = {}, dar = (nome) => (i) => (grupos[nome + i] ??= Object.assign(new Group(), { matrixAutoUpdate: false }));
-  const pose = { position: sala, orientation: vira }, xr = { getController: dar('raio'), getControllerGrip: dar('punho'), getReferenceSpace: () => 'local-floor', getFrame: () => ({ getViewerPose: () => ({ transform: pose }) }) };
+  let fechado = false; const grupos = {}, dar = (nome) => (i) => (grupos[nome + i] ??= Object.assign(new Group(), { matrixAutoUpdate: false }));
+  const pose = { position: sala, orientation: vira }, xr = { getController: dar('raio'), getControllerGrip: dar('punho'), getReferenceSpace: () => 'local-floor', getFrame: () => ({ getViewerPose: () => { if (fechado) throw new Error('InvalidStateError: o quadro já acabou'); return { transform: pose }; } }) };
   const cena = new Scene(), piso = new Mesh(new PlaneGeometry(40, 40).rotateX(-Math.PI / 2)), parede = new Mesh(new BoxGeometry(4, 4, 0.2)); parede.position.set(0, 2, -9); cena.add(piso, parede);
   const bola = { malha: new Mesh(new SphereGeometry(0.05)), raio: 0.05, livre: true }; cena.add(bola.malha); cena.updateMatrixWorld(true);
   const corpo = new Corpo({ xr }, new PerspectiveCamera(), cena, { chao: [piso, parede], coisas: [bola], ...opcoes }), fontes = [controle('left'), controle('right')];
   const por = (i, p, q = [0, 0, 0, 1]) => { for (const e of ['raio', 'punho']) { const o = grupos[e + i]; o.position.fromArray(p); o.quaternion.fromArray(q); o.updateMatrix(); o.updateMatrixWorld(true); } };
   const avisar = (i, type, data) => { for (const e of ['raio', 'punho']) grupos[e + i].dispatchEvent({ type, data }); };
   fontes.forEach((f, i) => { por(i, [i, 1, 0]); avisar(i, 'connected', f); });
-  return { corpo, bola, fontes, por, avisar, cena, parede };
+  return { corpo, bola, fontes, por, avisar, cena, parede, fechar: () => { fechado = true; } };
 }
 
 export function measure() {
@@ -71,10 +71,12 @@ export function measure() {
   // Andar: 1,5 m/s para onde a cabeça olha, sem rampa; quem o jogo barra não anda nem fecha a vinheta.
   const e = aparelho({ continuo: true, vira: new Quaternion().setFromEuler(new Euler(0, -Math.PI / 2, 0)) }), de = e.corpo.grupo.position.clone(); e.fontes[0].gamepad.axes[3] = -1; for (let i = 0; i < 90; i++) e.corpo.passo(i / 90, 1 / 90); const andou = e.corpo.grupo.position.clone().sub(de), fechou = e.corpo.vinheta.angulo;
   e.corpo.podeIr = () => false; for (let i = 0; i < 90; i++) e.corpo.passo(1 + i / 90, 1 / 90); const barrado = e.corpo.grupo.position.clone().sub(de).sub(andou).length(), abriu = e.corpo.casca.visible;
+  // Em AR, o analógico não gira nem leva ninguém. E a pose da cabeça continua servindo depois que o quadro acaba.
+  const f = aparelho({ locomocao: false }); f.fontes[1].gamepad.axes[2] = 1; f.corpo.passo(0, 1 / 90); f.fontes[1].gamepad.axes.splice(2, 2, 0, -1); f.corpo.passo(0.1, 1 / 90); f.fechar(); const quieto = f.corpo.grupo.rotation.y === 0 && f.corpo.destino === null && f.corpo.cabeca().p.distanceTo(new Vector3(0.6, 1.6, -0.4)) < 1e-9;
   // Painel.
   const painel = new Mesh(new PlaneGeometry(1.12, 0.6)); e.corpo.mostrar(painel); const olho = e.corpo.cabeca().p, dir = painel.position.clone().sub(olho);
   return { saiu: saiu.v.toArray(), rolou: saiu.w.length(), pegou: destacou && pegou && noAr && avisou === 1, soPinca, veio, largou, girou: graus(antes.frente.angleTo(agora.frente)), direita: agora.frente.x > 0, arrastou: agora.p.distanceTo(antes.p),
-    linha, erroPouso: Math.hypot(pousou.x - alvo.x, pousou.y - 1.6, pousou.z - alvo.z), escuro, clareou: !d.corpo.casca.visible, naParede: naParede !== null || noVazio !== null, ficou, andou: andou.toArray(), fechou, barrado, aberta: !abriu,
+    linha, erroPouso: Math.hypot(pousou.x - alvo.x, pousou.y - 1.6, pousou.z - alvo.z), escuro, clareou: !d.corpo.casca.visible, quieto, naParede: naParede !== null || noVazio !== null, ficou, andou: andou.toArray(), fechou, barrado, aberta: !abriu,
     painel: { distancia: dir.length(), abaixo: graus(Math.asin(-dir.y / dir.length())), torto: graus(dir.clone().negate().angleTo(frente(painel).negate())), largura: emGraus(1.12, dir.length()), noMundo: painel.parent === e.cena } };
 }
 
@@ -93,6 +95,7 @@ export function check({ antes, depois, pxAntes, pxDepois, width, height }) {
     { nome: 'o objeto sai com a velocidade do centro de massa, para o lado certo, com o teleporte no meio do gesto', ok: Math.abs(Math.hypot(...d.saiu) - 6.9) < 0.35 && Math.abs(d.saiu[2]) < 0.05 && d.rolou > 12, detalhe: d.saiu.map((x) => n(x)).join(', ') },
     { nome: 'um empurrão gira 30 graus para a direita, e a cabeça fica no lugar', ok: Math.abs(d.girou - 30) < 0.01 && d.direita && d.arrastou < 1e-6, detalhe: `${n(d.girou)} graus, ${n(d.arrastou * 1000)} mm` },
     { nome: 'o teleporte põe a cabeça em cima do alvo, com a tela preta', ok: d.linha && d.erroPouso < 1e-6 && d.escuro === 1, detalhe: `${n(d.erroPouso * 1000)} mm` },
+    { nome: 'em AR, o corpo não anda, e a cabeça pode ser lida fora do laço', ok: d.quieto, detalhe: '' },
     { nome: 'parede e buraco não são destino', ok: !d.naParede && d.ficou === 0, detalhe: '' },
     { nome: 'anda a 1,5 m/s para onde a cabeça olha, e parada no obstáculo', ok: Math.abs(d.andou[0] - 1.5) < 0.01 && Math.abs(d.andou[2]) < 0.01 && d.fechou === AJUSTE.fechada && d.barrado === 0, detalhe: d.andou.map((x) => n(x)).join(', ') },
     { nome: 'o painel abre a 1,5 m, 10 graus abaixo dos olhos e de frente', ok: Math.abs(d.painel.distancia - 1.5) < 1e-6 && Math.abs(d.painel.abaixo - 10) < 0.01 && d.painel.torto < 0.01 && d.painel.largura < 41.5 && d.painel.noMundo, detalhe: `${n(d.painel.largura, 1)} graus de largura` },

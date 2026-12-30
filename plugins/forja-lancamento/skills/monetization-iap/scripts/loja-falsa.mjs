@@ -6,7 +6,6 @@ import { pathToFileURL } from 'node:url';
 const DIA = 864e5;
 export const sorteio = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-// trecho: loja-falsa
 export class LojaFalsa {
   constructor({ semente = 1, prazo = 3 * DIA, perde = 0, repete = 0, some = 0 } = {}) {
     Object.assign(this, { prazo, perde, repete, some, agora: 0, rng: sorteio(semente), compras: new Map(), fila: [], marcadas: [] });
@@ -63,7 +62,6 @@ export class LojaFalsa {
   avisar(token) { this.fila.push({ id: `av${++this.avisos || (this.avisos = 1)}`, token }); }
   mudar(token, de, novo) { const c = this.ver(token); if (c.situacao !== de) return; Object.assign(c, novo, { mudou: true }); this.avisar(token); }
 }
-// fim: loja-falsa
 
 async function teste() {
   const erros = [], ver = (ok, msg) => { if (!ok) erros.push(msg); };

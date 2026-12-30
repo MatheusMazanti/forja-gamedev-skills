@@ -34,5 +34,14 @@ public sealed class CarteiraNoAparelho : ICarteira
         Dados = novo;
         return Task.FromResult(true);
     }
+
+    /// Reembolso de um permanente. O id da compra fica: se ela aparecer de novo, não credita.
+    public bool Retirar(string produto)
+    {
+        var novo = new DadosDaCarteira { gemas = Dados.gemas, transacoes = Dados.transacoes, permanentes = Dados.permanentes.FindAll(p => p != produto) };
+        if (!gravar(novo) || !gravar(novo)) return false;
+        Dados = novo;
+        return true;
+    }
 }
 // fim: carteira

@@ -22,7 +22,7 @@ let modo = 'titulo', e, antes, sobra = 0, relogioAntes = 0, solto = true, espera
 
 const guardar = () => ({ x: e.cao.x, y: e.cao.y, inimigos: e.inimigos.map((i) => [i.x, i.alto ?? 0]) });
 function comecar() {
-  e = novaPartida(mapa); antes = guardar(); sobra = 0;
+  e = novaPartida(mapa); antes = guardar(); sobra = esperaFinal = 0;
   cena.zerar(); cena.camera.cortar(e.cao); dicas.zerar(); som.hora(false);
 }
 function jogar() { modo = 'jogando'; solto = false; telas.fechar(); som.abaixar(false); }
@@ -35,7 +35,7 @@ function escolher(acao) {
   if (acao === 'recomecar') comecar();
   jogar();
 }
-function aplicar() { cena.suave = opcoes.suave; som.volume('musica', +opcoes.musica); som.volume('efeitos', +opcoes.efeitos); gravar(opcoes); }
+function aplicar() { cena.suave = opcoes.suave; som.volume('musica', +opcoes.musica); som.volume('efeitos', +opcoes.efeitos); }
 function terminar() {
   const recorde = !opcoes.melhor || e.tempo < opcoes.melhor;
   if (recorde) opcoes.melhor = e.tempo;
@@ -43,7 +43,7 @@ function terminar() {
   telas.final({ tempo: e.tempo, melhor: opcoes.melhor, recorde, moedas: e.moedas, total: mapa.moedas.length, sustos: e.sustos });
 }
 
-const telas = new Telas(opcoes, { aoEscolher: escolher, aoMudar: aplicar });
+const telas = new Telas(opcoes, { aoEscolher: escolher, aoMudar() { aplicar(); gravar(opcoes); } });
 const entrada = new Entrada({
   andar: document.getElementById('andar'), pular: document.getElementById('pular'), aoPausar: pausar,
   aoTrocarAparelho(qual) { document.body.dataset.aparelho = qual; },
@@ -57,9 +57,9 @@ new ResizeObserver(() => { cena.medir(); if (e) cena.camera.cortar(e.cao); }).ob
 /** Um passo da simulação. Só o jogo aberto recebe os botões, e só depois que a pessoa soltar o que fechou o menu. */
 function simular() {
   const lida = entrada.intencao();
+  if (!solto) lida.apertou = lida.segura = false;
   if (!entrada.pulando) solto = true;
   antes = guardar();
-  if (!solto) lida.apertou = lida.segura = false;
   passo(e, mapa, modo === 'jogando' ? lida : PARADO, PASSO);
 }
 function avisar(eventos) {
@@ -93,8 +93,8 @@ if (new URLSearchParams(location.search).has('teste')) {                // só c
   window.__jogo = {
     estado: () => e, modo: () => modo, som, cena,
     adiantar(entradas) {
-      comecar(); for (const i of entradas) passo(e, mapa, i, PASSO);
-      e.eventos.length = 0; dicas.pulou = true; antes = guardar(); cena.camera.cortar(e.cao);
+      comecar(); for (const i of entradas) { passo(e, mapa, i, PASSO); cena.camera.quadro(e.cao, PASSO); }
+      e.eventos.length = 0; dicas.pulou = true; antes = guardar();
     },
   };
 }

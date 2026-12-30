@@ -71,18 +71,19 @@ export class Mao {
 // trecho: corpo
 /** O corpo é um grupo com a câmera e as mãos dentro. Locomoção mexe no grupo; a câmera é da cabeça da pessoa, e o código nunca encosta nela. */
 export class Corpo {
-  constructor(renderer, camera, cena, { chao = [], coisas = [], ajuste = AJUSTE, continuo = false, andar = 1.5, comVinheta = true, podeIr = () => true } = {}) {
-    Object.assign(this, { renderer, camera, cena, chao, coisas, ajuste, continuo, andar, comVinheta, podeIr, velocidade: new Vector3(), vinheta: new Vinheta(ajuste), casca: cascaDaVinheta(), destino: null, piscada: 0 });
+  constructor(renderer, camera, cena, { chao = [], coisas = [], ajuste = AJUSTE, locomocao = true, continuo = false, andar = 1.5, comVinheta = true, podeIr = () => true } = {}) {
+    Object.assign(this, { renderer, camera, cena, chao, coisas, ajuste, locomocao, continuo, andar, comVinheta, podeIr, velocidade: new Vector3(), vinheta: new Vinheta(ajuste), casca: cascaDaVinheta(), olhos: { p: new Vector3(), q: new Quaternion() }, destino: null, piscada: 0 });
     this.grupo = new Group(); this.grupo.add(camera); cena.add(this.grupo); camera.add(this.casca);
     this.linha = new Line(new BufferGeometry(), new LineBasicMaterial()); this.linha.frustumCulled = false; this.linha.visible = false; cena.add(this.linha);
-    this.maos = [0, 1].map((i) => new Mao(this, i));
+    this.maos = [0, 1].map((i) => new Mao(this, i)); this.olhar();
   }
-  /** Centro da cabeça, no mundo. Na sessão, camera.position é o olho ESQUERDO, e do quadro passado: leia a pose deste quadro. */
-  cabeca() {
-    const xr = this.renderer.xr, pose = xr.getFrame()?.getViewerPose(xr.getReferenceSpace())?.transform;
-    const q = pose ? new Quaternion().copy(pose.orientation) : this.camera.quaternion;
-    return { p: this.grupo.localToWorld(new Vector3().copy(pose?.position ?? this.camera.position)), frente: new Vector3(0, 0, -1).applyQuaternion(q).applyQuaternion(this.grupo.quaternion).setY(0).normalize() };
+  /** Na sessão, camera.position é o olho ESQUERDO, e do quadro passado. A pose da cabeça só existe dentro do laço: guarde-a para quem perguntar em um evento de botão. */
+  olhar() {
+    const { xr } = this.renderer, quadro = xr.getFrame(), pose = quadro ? quadro.getViewerPose(xr.getReferenceSpace())?.transform : { position: this.camera.position, orientation: this.camera.quaternion };
+    if (pose) { this.olhos.p.copy(pose.position); this.olhos.q.copy(pose.orientation); } // sem pose, o aparelho se perdeu: fica a última
   }
+  /** Centro da cabeça, no mundo, e para onde ela está virada. Serve também dentro de um evento de botão. */
+  cabeca() { return { p: this.grupo.localToWorld(this.olhos.p.clone()), frente: new Vector3(0, 0, -1).applyQuaternion(this.olhos.q).applyQuaternion(this.grupo.quaternion).setY(0).normalize() }; }
   por(p) { this.grupo.position.fromArray(p); this.grupo.updateMatrixWorld(true); }
   girar(graus) { this.por(girarEmVolta(this.grupo.position.toArray(), this.cabeca().p.toArray(), graus)); this.grupo.rotation.y += (graus * Math.PI) / 180; this.grupo.updateMatrixWorld(true); }
   teleportar(p) { this.por(levarCabecaA(this.grupo.position.toArray(), this.cabeca().p.toArray(), p.toArray())); this.piscada = 0.2; }
@@ -98,11 +99,12 @@ export class Corpo {
   }
   /** Uma vez por quadro, antes do render: t e dt em segundos. */
   passo(t, dt) {
-    this.velocidade.set(0, 0, 0);
+    this.velocidade.set(0, 0, 0); this.olhar();
     for (const mao of this.maos) mao.lembrar(t);
     for (const mao of this.maos) {
       const [x, y] = mao.analogico, anda = this.continuo && mao.fonte?.handedness === 'left';
       mao.procurar();
+      if (!this.locomocao) continue;                                        // em AR, a sala é a de verdade: o corpo não anda nem gira
       if (anda) {                                                           // velocidade cheia ou zero: rampa de aceleração enjoa mais
         const n = Math.hypot(x, y), f = this.cabeca().frente;
         if (n > this.ajuste.solta) this.velocidade.set(-f.z * x - f.x * y, 0, f.x * x - f.z * y).multiplyScalar(this.andar / n);

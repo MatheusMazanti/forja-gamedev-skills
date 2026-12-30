@@ -10,7 +10,7 @@ metadata:
 
 Este é o índice da biblioteca. Leia o pedido, ache a linha certa, abra de uma a três skills e trabalhe. Abrir dez de uma vez enche o contexto e piora o resultado.
 
-O código de Godot e de web das skills roda nos testes da biblioteca. O de Unity e Unreal não foi executado no editor: confirme na sua versão.
+O código de Godot e de web das skills roda nos testes da biblioteca. O de Unity e Unreal não foi executado no editor, nem o de Roblox no Studio: confirme na sua versão.
 
 ## Quando usar
 
@@ -89,7 +89,7 @@ Por plataforma:
 | Unity | `unity-workflow` → a skill do sistema, com `references/unity.md` |
 | Unreal | `unreal-workflow` → a skill do sistema, com `references/unreal.md` |
 | Celular | `input-handling` (toque) → `game-ui` (escala e área segura) → `performance-triage` → `mobile-release` |
-| Online com outras pessoas | `multiplayer-netcode` → `fixed-timestep` → `game-architecture` |
+| Online com outras pessoas | `multiplayer-netcode` → na Unity, `unity-netcode`; na Unreal, `unreal-replication` → `fixed-timestep` |
 | Navegador | `threejs-workflow` (3D) ou `phaser-workflow` (2D) → `web-publish` → `tree-shaking` |
 | Roblox | `roblox-workflow` → `monetization-iap` → `age-rating-compliance` |
 | VR e AR | `xr-games` → `performance-triage` → `physics-fundamentals` |

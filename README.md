@@ -80,10 +80,10 @@ npx skills add MatheusMazanti/forja-gamedev-skills --skill forja --skill charact
 
 Conferido em 30/12/2026 com o `skills` 1.13.1, em Claude Code, Cursor e Codex. Sem o Node, copie as pastas de `plugins/<plugin>/skills/` para a pasta de skills do agente.
 
-**Tudo de uma vez.** `/plugin install forja-completa@forja`. As descrições das @N@ skills somam cerca de @T@ mil tokens, e o Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para essa lista: as que não cabem ficam escondidas. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto. Em uma janela de 200 mil tokens, a lista inteira pede uns @J@%:
+**Tudo de uma vez.** `/plugin install forja-completa@forja`. As descrições das @N@ skills ocupam cerca de @T@ mil tokens, medidos com `/context` em 30/12/2026, e o Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para a lista de todas as skills. O que não cabe fica sem descrição, e a skill deixa de abrir sozinha. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto: `0.02` em uma janela de 1 milhão de tokens, `0.08` em uma de 200 mil.
 
 ```json
-{ "skillListingBudgetFraction": 0.0@J@ }
+{ "skillListingBudgetFraction": 0.02 }
 ```
 
 ## Usar

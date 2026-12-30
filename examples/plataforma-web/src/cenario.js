@@ -16,16 +16,16 @@ function topos(mapa, cx0, cx1, cy0, cy1) {
 
 export function pintarCenario(ctx, cam, p, noite, t, virouHa) {
   const { mapa, vista: v } = cam, B = BLOCO, x1 = cam.x + v.l, y1 = cam.y + v.a;
-  const cx0 = Math.floor(cam.x / B) - 1, cx1 = Math.ceil(x1 / B), cy0 = Math.floor(cam.y / B) - 1, cy1 = Math.ceil(y1 / B);
+  const cx0 = Math.floor(cam.x / B) - 3, cx1 = Math.ceil(x1 / B) + 2, cy0 = Math.floor(cam.y / B) - 1, cy1 = Math.ceil(y1 / B);
   const lista = topos(mapa, cx0, cx1, cy0, cy1), perto = (o, folga = 60) => o.x > cam.x - folga && o.x < x1 + folga;
-  for (const c of lista) for (let cx = c.c0; cx <= c.c1; cx++) pintarPlanta(ctx, mapa, cx, c, p, t);
+  for (const { c0, c1, y } of lista) for (let cx = c0; cx <= c1; cx++) pintarPlanta(ctx, mapa, cx, y, p, t);
   if (perto(mapa.fim, 160)) pintarCasa(ctx, mapa.fim.x + 62, mapa.fim.y, p, noite, t);
   for (const s of mapa.postes) if (perto(s)) pintarPoste(ctx, s, p);
   pintarBuracos(ctx, mapa, p, cx0, cx1, y1);
   pintarTerra(ctx, mapa, p, cx0, cx1, cy0, cy1);
   for (const c of lista) pintarCapim(ctx, c, p, t);
   for (const s of mapa.espinhos) if (perto(s)) pintarEspinho(ctx, s, p);
-  for (const f of mapa.plataformas) if (f.x + f.l > cam.x - 20 && f.x < x1 + 20) pintarPlataforma(ctx, f, noite, t, virouHa);
+  for (const f of mapa.plataformas) if (f.x + f.l > cam.x - 20 && f.x < x1 + 20) pintarPlataforma(ctx, f, p, noite, t, virouHa);
 }
 
 /** Onde não há chão, a tela escurece para baixo: buraco tem de parecer buraco, e não paisagem. */
@@ -34,32 +34,37 @@ function pintarBuracos(ctx, mapa, p, cx0, cx1, y1) {
     if (mapa.solido(cx, mapa.linhas - 1)) continue;
     let fim = cx; while (fim < cx1 && !mapa.solido(fim + 1, mapa.linhas - 1)) fim++;
     const topo = chaoDaqui(mapa, cx * BLOCO + 1) + BLOCO * 0.8, g = ctx.createLinearGradient(0, topo, 0, topo + BLOCO * 4);
-    g.addColorStop(0, `${p.contorno}00`); g.addColorStop(1, `${p.contorno}d8`);
+    g.addColorStop(0, `${p.abismo}00`); g.addColorStop(1, `${p.abismo}e6`);
     ctx.fillStyle = g; ctx.fillRect(cx * BLOCO, topo, (fim - cx + 1) * BLOCO, Math.max(0, y1 + 8 - topo));
     cx = fim;
   }
 }
 
 function pintarTerra(ctx, mapa, p, cx0, cx1, cy0, cy1) {
-  const B = BLOCO, onda = (x) => Math.sin(x / 37) * 5 + Math.sin(x / 13) * 2;
-  for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+  const B = BLOCO, onda = (x) => Math.sin(x / 37) * 5 + Math.sin(x / 13) * 2, colunas = [];
+  for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {   // junta cada pilha de blocos em uma coluna só
     if (!mapa.solido(cx, cy)) continue;
-    let fim = cy, topo = cy;                                        // junta a coluna inteira em um retângulo só
+    let fim = cy, topo = cy;
     while (fim < cy1 && mapa.solido(cx, fim + 1)) fim++;
-    while (topo > cy - 4 && mapa.solido(cx, topo - 1)) topo--;      // o começo da coluna pode estar acima da tela
-    const x = cx * B, y = cy * B, a = (fim - cy + 1) * B, fundo = (topo + 2.6) * B;
-    ctx.fillStyle = p.terra; ctx.fillRect(x, y, B + 0.5, a);
-    ctx.fillStyle = p.funda; ctx.beginPath(); ctx.moveTo(x, y + a);
-    for (let k = 0; k <= 4; k++) { const px = x + k * (B + 0.5) / 4; ctx.lineTo(px, Math.min(y + a, Math.max(y, fundo + onda(px)))); }
-    ctx.lineTo(x + B + 0.5, y + a); ctx.fill();
-    ctx.fillStyle = p.pedra;
-    for (let k = cy; k <= fim; k++) {
-      const s = acaso(cx * 31 + k * 17.3); if (s < 0.72) continue;
-      ctx.globalAlpha = 0.55; ctx.beginPath();
-      ctx.ellipse(x + 5 + acaso(s) * 14, k * B + 12 + s * 5, 2 + s * 2.4, 1.4 + acaso(s + 1) * 1.6, s * 3, 0, 7); ctx.fill();
-    }
-    ctx.globalAlpha = 1; cy = fim;
+    while (topo > cy - 4 && mapa.solido(cx, topo - 1)) topo--;                // o começo da pilha pode estar acima da tela
+    colunas.push({ cx, cy, fim, fundo: (topo + 2.6) * B });
+    cy = fim;
   }
+  ctx.fillStyle = p.terra;                                                    // uma camada por vez: coluna por coluna, apareceriam riscos nas emendas
+  for (const { cx, cy, fim } of colunas) ctx.fillRect(cx * B, cy * B, B + 0.5, (fim - cy + 1) * B);
+  ctx.fillStyle = p.funda;
+  for (const { cx, cy, fim, fundo } of colunas) {
+    const y = cy * B, base = (fim + 1) * B;
+    ctx.beginPath(); ctx.moveTo(cx * B, base);
+    for (let k = 0; k <= 4; k++) { const x = cx * B + k * (B + 0.5) / 4; ctx.lineTo(x, Math.min(base, Math.max(y, fundo + onda(x)))); }
+    ctx.lineTo(cx * B + B + 0.5, base); ctx.fill();
+  }
+  ctx.fillStyle = p.pedra; ctx.globalAlpha = 0.55;
+  for (const { cx, cy, fim } of colunas) for (let k = cy; k <= fim; k++) {
+    const s = acaso(cx * 31 + k * 17.3); if (s < 0.72) continue;
+    ctx.beginPath(); ctx.ellipse(cx * B + 5 + acaso(s) * 14, k * B + 12 + s * 5, 2 + s * 2.4, 1.4 + acaso(s + 1) * 1.6, s * 3, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function pintarCapim(ctx, { c0, c1, y }, p, t) {
@@ -69,7 +74,7 @@ function pintarCapim(ctx, { c0, c1, y }, p, t) {
   for (let q = x + 3; q < x + l - 1; q += 8) { ctx.moveTo(q + 4, y + 4); ctx.arc(q, y + 5, 3.4 + acaso(q) * 1.8, 0, Math.PI); }
   ctx.fill();
   ctx.beginPath();
-  for (let q = x + 2; q < x + l - 2; q += 5) {                       // fios que balançam com o vento
+  for (let q = x + 2; q < x + l - 2; q += 6) {                       // fios que balançam. 6 divide o bloco: eles não pulam quando a tela anda
     const s = acaso(q + y), vento = Math.sin(t * 1.6 + q * 0.05) * 1.6;
     if (s > 0.45) { ctx.moveTo(q, y); ctx.lineTo(q + 1.4 + vento, y - 3 - s * 4.5); ctx.lineTo(q + 2.8, y); }
   }
@@ -77,8 +82,9 @@ function pintarCapim(ctx, { c0, c1, y }, p, t) {
   ctx.fillStyle = p.luz; caixa(ctx, x - 2, y - 1.5, l + 4, 2.6, 1.3);
 }
 
-function pintarPlanta(ctx, mapa, cx, { c0, c1, y }, p, t) {
-  const s = acaso(cx * 3.1 + y), x = cx * BLOCO + 12, naBorda = cx - c0 < 1 || c1 - cx < 1;
+function pintarPlanta(ctx, mapa, cx, y, p, t) {
+  const s = acaso(cx * 3.1 + y), x = cx * BLOCO + 12, cy = y / BLOCO;
+  const naBorda = [cx - 1, cx + 1].some((c) => !mapa.solido(c, cy) || mapa.solido(c, cy - 1));
   if (naBorda || mapa.postes.some((q) => Math.abs(q.x - x) < 40) || Math.abs(mapa.fim.x + 62 - x) < 90) return;
   ctx.fillStyle = p.arvore;
   if (s < 0.13) pintarArvore(ctx, x, y, 0.8 + acaso(cx) * 0.5, Math.sin(t * 0.8 + cx) * 1.2, p);
@@ -102,19 +108,20 @@ function pintarArvore(ctx, x, y, k, vento, p) {
 }
 
 /** Acesa: cheia, com brilho e desenho de sol ou de lua. Apagada: só o tracejado, com o mesmo símbolo. A forma informa, e não só a cor. */
-function pintarPlataforma(ctx, { x, y, l, lua }, noite, t, virouHa) {
-  const c = lua ? LUA : SOL, acesa = lua === noite, a = 13;
+function pintarPlataforma(ctx, { x, y, l, lua }, p, noite, t, virouHa) {
+  const c = lua ? LUA : SOL, apagado = lua ? p.luaApagada : SOL.apagado, acesa = lua === noite, a = 13;
   const simbolo = (px, r) => (lua ? crescente(ctx, px, y + a / 2, r) : estrela(ctx, px, y + a / 2, r * 1.15, t * 0.5, 8));
   if (!acesa) {
-    ctx.fillStyle = c.apagado; ctx.globalAlpha = 0.16; caixa(ctx, x + 1, y + 1, l - 2, a - 2, 5);
-    ctx.globalAlpha = 0.9; ctx.strokeStyle = c.apagado; ctx.lineWidth = 1.7; ctx.setLineDash([5, 4]);
+    ctx.fillStyle = apagado; ctx.globalAlpha = 0.16; caixa(ctx, x + 1, y + 1, l - 2, a - 2, 5);
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = apagado; ctx.lineWidth = 1.7; ctx.setLineDash([5, 4]);
     ctx.beginPath(); ctx.roundRect(x + 1, y + 1, l - 2, a - 2, 5); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = c.apagado; simbolo(x + l / 2, 3.6); ctx.globalAlpha = 1;
+    ctx.fillStyle = apagado; simbolo(x + l / 2, 3.6); ctx.globalAlpha = 1;
     return;
   }
   const k = 1 + Math.max(0, 1 - virouHa / 0.22) * 0.1;               // nasce um pouco maior e assenta
   brilhar(ctx, x + l / 2, y + a / 2, l * 0.75, c.cheio, 0.35);
   ctx.save(); ctx.translate(x + l / 2, y + a / 2); ctx.scale(k, 1 + (k - 1) * 3); ctx.translate(-x - l / 2, -y - a / 2);
+  ctx.fillStyle = p.contorno; caixa(ctx, x - 1.3, y - 1.3, l + 2.6, a + 2.6, 6.8);
   ctx.fillStyle = c.borda; caixa(ctx, x, y, l, a, 5.5);
   ctx.fillStyle = c.cheio; caixa(ctx, x, y, l, a - 3, 5);
   ctx.fillStyle = c.claro; caixa(ctx, x + 3, y + 1.2, l - 6, 2, 1);
@@ -124,11 +131,11 @@ function pintarPlataforma(ctx, { x, y, l, lua }, noite, t, virouHa) {
 }
 
 /** De dia ela é ouro com um sol; de noite, prata com uma lua. */
-export function pintarMoeda(ctx, m, noite, t) {
+export function pintarMoeda(ctx, m, p, noite, t) {
   const gira = Math.cos(t * 2.4 + m.x * 0.03), y = m.y + Math.sin(t * 2 + m.x * 0.04) * 2, c = noite ? LUA : SOL;
   brilhar(ctx, m.x, y, 15, c.cheio, 0.4);
   ctx.save(); ctx.translate(m.x, y); ctx.scale(Math.max(0.18, Math.abs(gira)), 1);
-  ctx.fillStyle = c.borda; circulo(ctx, 0, 0, 7); ctx.fillStyle = c.cheio; circulo(ctx, 0, 0, 5.6);
+  ctx.fillStyle = p.contorno; circulo(ctx, 0, 0, 8.2); ctx.fillStyle = c.borda; circulo(ctx, 0, 0, 7); ctx.fillStyle = c.cheio; circulo(ctx, 0, 0, 5.6);
   ctx.fillStyle = c.claro; if (noite) crescente(ctx, -0.6, 0, 3.4); else estrela(ctx, 0, 0, 3.8, 0, 8);
   ctx.restore();
 }

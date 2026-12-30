@@ -72,11 +72,9 @@ func _initialize() -> void:
 	loja.comprar("gemas_100")
 	await quadros(6)
 	ver(nuvem.size() == 1 and carteira.dados.gemas == 300, "o teste não parou no meio da compra: %s" % nuvem)
-	var antes := nuvem.duplicate(true)
 	await abrir_jogo()
 	ver(nuvem.is_empty() and carteira.dados.gemas == 300, "fechou no meio: %s gemas, nuvem %s" % [carteira.dados.gemas, nuvem])
-	nuvem.merge(antes) # agora o arquivo principal também se perdeu, e o jogo abre a cópia de segurança
-	await abrir_jogo(SAVE + ".bak")
+	await abrir_jogo(SAVE + ".bak") # o arquivo principal se perdeu, e a loja já esqueceu a compra consumida
 	ver(carteira.dados.gemas == 300, "a cópia de segurança não conhecia a compra: %s gemas" % carteira.dados.gemas)
 
 	# Disco cheio: não credita, não confirma e tenta depois.
@@ -93,7 +91,8 @@ func _initialize() -> void:
 	loja.comprar("gemas_100")
 	await quadros()
 	ver(carteira.dados.gemas == 400 and loja.estados.gemas_100 == E.ESPERANDO_PAGAMENTO, "entregou compra pendente")
-	nuvem.values()[0].purchase_state = 1
+	for c: Dictionary in nuvem.values():
+		c.purchase_state = 1
 	await abrir_jogo()
 	ver(carteira.dados.gemas == 500 and nuvem.is_empty(), "o pagamento que caiu com o jogo fechado não foi entregue")
 
@@ -104,7 +103,10 @@ func _initialize() -> void:
 	loja.comprar("vip")
 	await quadros()
 	ver(loja.estados.sem_anuncio == E.COMPRADO and loja.estados.vip == E.COMPRADO and cliente.chamadas == ["reconhecer", "reconhecer"], "permanente e assinatura: %s" % [cliente.chamadas])
-	await abrir_jogo(SAVE, Callable(), ["conectar", "consultar", "consultar"])
+	var sem_rede: Array[String] = []
+	for i in 40:
+		sem_rede.append_array(["conectar", "consultar"])
+	await abrir_jogo(SAVE, Callable(), sem_rede)
 	ver(loja.estados.sem_anuncio == E.COMPRADO and cliente.chamadas.size() == 1, "abriu sem internet, e o jogo tirou o item comprado")
 	loja.mudou.connect(func(p: String, e: int) -> void: if p == "sem_anuncio" and e == E.LIVRE: carteira.devolvida(p))
 	cliente.perder = ["consultar", "consultar"] as Array[String]
@@ -120,6 +122,10 @@ func _initialize() -> void:
 	loja.comprar("gemas_100")
 	await quadros()
 	ver(loja.estados.gemas_100 == E.LIVRE and avisos.is_empty(), "cancelar não é erro: %s" % [avisos])
+	loja.comprar("gemas_100")
+	cliente.on_purchase_updated.emit({"response_code": 0, "purchases": [nuvem.values()[0].duplicate()]}) # a assinatura, aprovada em outro aparelho
+	await quadros()
+	ver(loja.estados.gemas_100 == E.LIVRE, "outra compra chegou com a tela da loja aberta, e o botão ficou preso")
 	cliente.resposta = 3
 	loja.comprar("gemas_100")
 	await quadros()

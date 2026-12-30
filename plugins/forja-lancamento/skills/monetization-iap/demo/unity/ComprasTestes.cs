@@ -28,9 +28,9 @@ public class ComprasTestes
     [Test]
     public void ACopiaDeSegurancaTambemConheceACompra()
     {
+        disco.Add(new DadosDaCarteira()); // o save de antes da compra
         Balcao(Carteira()).Entregar("t1", "gemas_100", 1).Wait();
-        var copia = Carteira(disco[disco.Count - 2]); // o arquivo principal se perdeu
-        Assert.That(Balcao(copia).Entregar("t1", "gemas_100", 1).Result && copia.Dados.gemas == 100, Is.True, "a cópia de segurança não conhecia a compra");
+        Assert.That(disco[disco.Count - 2].gemas, Is.EqualTo(100), "a cópia de segurança não conhecia a compra"); // o arquivo principal se perdeu, e a loja já esqueceu a compra consumida
     }
 
     [Test]
@@ -77,7 +77,7 @@ public class ComprasTestes
         Assert.That(balcao.Situacao("gemas_100"), Is.EqualTo(SituacaoDaCompra.EsperandoPagamento), "uma falha de outra compra soltou o botão da que espera pagamento");
         balcao.Entregar("t1", "gemas_100", 1).Wait();
         Assert.That(passos.SequenceEqual(new[] { SituacaoDaCompra.Abrindo, SituacaoDaCompra.EsperandoPagamento, SituacaoDaCompra.Entregando, SituacaoDaCompra.Livre }), Is.True, string.Join(", ", passos));
-        Assert.That(balcao.Entregar("t2", "produto_novo", 1).Result, Is.False, "confirmou um produto que o jogo não conhece");
+        Assert.That(balcao.Conhece("produto_novo") || balcao.Entregar("t2", "produto_novo", 1).Result, Is.False, "confirmou um produto que o jogo não conhece");
     }
 
     [Test]
@@ -87,5 +87,8 @@ public class ComprasTestes
         Assert.That(balcao.Situacao("sem_anuncio"), Is.EqualTo(SituacaoDaCompra.Comprado), "abriu sem internet e perdeu o que comprou");
         balcao.JaTem("gemas_100"); Assert.That(balcao.Abrir("gemas_100"), Is.True, "consumível nunca fica comprado");
         balcao.Devolvida("sem_anuncio"); Assert.That(balcao.Abrir("sem_anuncio"), Is.True, "depois do reembolso, dá para comprar de novo");
+        var carteira = Carteira(); carteira.Creditar("t1", "sem_anuncio", 1).Wait(); carteira.Creditar("t2", "gemas_100", 1).Wait();
+        Assert.That(carteira.Retirar("sem_anuncio") && carteira.Dados.permanentes.Count == 0 && carteira.Dados.gemas == 100 && disco[disco.Count - 1].permanentes.Count == 0, Is.True, "o reembolso não tirou o item do save, ou levou as gemas");
+        carteira.Creditar("t1", "sem_anuncio", 1).Wait(); Assert.That(carteira.Dados.permanentes, Is.Empty, "a compra devolvida voltou a valer");
     }
 }

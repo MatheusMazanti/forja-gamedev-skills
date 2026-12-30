@@ -96,14 +96,20 @@ export class Som {
     limite.connect(ctx.destination);
     this.musica = new GainNode(ctx, { gain: 0 }); this.efeitos = new GainNode(ctx);
     this.musica.connect(limite); this.efeitos.connect(limite);
-    this.nota = (o) => { const k = 0.97 + Math.random() * 0.06; nota(ctx, this.efeitos, { ...o, de: o.de * k, ate: (o.ate ?? o.de) * k }); };
-    this.arpejo = (notas, cada, o) => notas.forEach((n, i) => n && this.nota({ ...o, quando: ctx.currentTime + i * cada, de: hz(n) }));
+    this.nota = (o) => {                                             // cada disparo sai em outra altura, para não cansar
+      const k = 0.97 + Math.random() * 0.06;
+      nota(ctx, this.efeitos, { ...o, de: o.de * k, ate: (o.ate ?? o.de) * k });
+    };
+    this.arpejo = (notas, cada, o) => notas.forEach((n, i) => {      // sem sorteio: aqui a altura precisa combinar com a música
+      if (n) nota(ctx, this.efeitos, { ...o, quando: ctx.currentTime + i * cada, de: hz(n) });
+    });
     this.sopro = (o) => sopro(ctx, this.efeitos, o);
     this.mixar();
     const nomes = Object.keys(CAMADAS), prontas = await Promise.all(nomes.map(renderizar)), quando = ctx.currentTime + 0.1;
     this.camadas = {};
     nomes.forEach((nome, i) => {                                     // as três começam no mesmo instante do relógio do áudio
-      const fonte = new AudioBufferSourceNode(ctx, { buffer: prontas[i], loop: true, loopStart: VOLTA, loopEnd: VOLTA * 2 }), g = this.camadas[nome] = new GainNode(ctx);
+      const fonte = new AudioBufferSourceNode(ctx, { buffer: prontas[i], loop: true, loopStart: VOLTA, loopEnd: VOLTA * 2 });
+      const g = this.camadas[nome] = new GainNode(ctx);
       fonte.connect(g).connect(this.musica); fonte.start(quando, 0);
     });
     this.hora(this.noite, 0.01);

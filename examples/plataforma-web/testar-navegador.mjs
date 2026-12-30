@@ -7,14 +7,17 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PASSO } from './src/ajustes.js';
+import { BLOCO, PASSO } from './src/ajustes.js';
 import { FASE } from './src/fase.js';
 import { lerFase } from './src/mapa.js';
 import { novaPartida, passo } from './src/sim.js';
 import { jogar } from './robo.mjs';
 
 const RAIZ = fileURLToPath(new URL('.', import.meta.url)), SAIDA = join(RAIZ, 'capturas');
-const carregar = () => { for (const de of ['../../bancada/', './']) try { return createRequire(new URL(de, import.meta.url))('playwright'); } catch { /* tenta a próxima */ } throw new Error('instale o playwright: npm i playwright && npx playwright install chromium'); };
+function carregar() {
+  for (const de of ['../../bancada/', './']) try { return createRequire(new URL(de, import.meta.url))('playwright'); } catch { /* tenta a próxima */ }
+  throw new Error('instale o playwright: npm i playwright && npx playwright install chromium');
+}
 const { chromium } = carregar();
 mkdirSync(SAIDA, { recursive: true });
 
@@ -29,7 +32,10 @@ const ENDERECO = `http://localhost:${servidor.address().port}/jogos/vira-lua/`;
 
 const mapa = lerFase(FASE), { entradas } = jogar(mapa);
 /** As entradas do robô até o cão chegar à coluna pedida. */
-function ate(coluna) { const e = novaPartida(mapa); return entradas.slice(0, entradas.findIndex((en) => { passo(e, mapa, en, PASSO); return e.cao.x >= coluna * 24; })); }
+function ate(coluna) {
+  const e = novaPartida(mapa);
+  return entradas.slice(0, entradas.findIndex((en) => { passo(e, mapa, en, PASSO); return e.cao.x >= coluna * BLOCO; }));
+}
 
 const navegador = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), erros = [];
 async function abrir(nome, opcoes) {
@@ -39,7 +45,7 @@ async function abrir(nome, opcoes) {
   await p.goto(`${ENDERECO}?teste`); await p.waitForFunction(() => window.__jogo);
   return Object.assign(p, {
     foto: (qual) => p.screenshot({ path: join(SAIDA, `${nome}-${qual}.png`) }),
-    ler: () => p.evaluate(() => { const e = window.__jogo.estado(); return { modo: window.__jogo.modo(), x: e.cao.x, tempo: e.tempo, noite: e.noite, fim: e.fim }; }),
+    ler: () => p.evaluate(() => { const e = window.__jogo.estado(); return { modo: window.__jogo.modo(), x: e.cao.x, tempo: e.tempo }; }),
     ir: (coluna) => p.evaluate((lista) => window.__jogo.adiantar(lista), ate(coluna)),
   });
 }
@@ -62,21 +68,43 @@ const esperar = (p, condicao, oque) => p.waitForFunction(condicao, null, { timeo
   await p.click('#pausa [data-opcao="idioma"]'); assert.equal(await p.textContent('#pausa .grande'), 'Resume', 'a troca de idioma não refez a tela');
   await p.click('#pausa [data-opcao="idioma"]'); await p.keyboard.press('Escape');
   assert.equal((await p.ler()).modo, 'jogando', 'Esc não fechou a pausa');
-  for (const [coluna, nome] of [[62, 'plataformas'], [150, 'lua'], [184, 'caracois'], [372, 'besouro'], [420, 'subida'], [470, 'tudo-junto']]) { await p.ir(coluna); await p.waitForTimeout(60); await p.foto(nome); }
+  for (const [coluna, nome] of [[62, 'plataformas'], [150, 'lua'], [184, 'caracois'], [372, 'besouro'], [420, 'subida'], [470, 'tudo-junto']]) {
+    await p.ir(coluna); await p.waitForTimeout(60); await p.foto(nome);
+  }
+
+  // Controle de mentira: o analógico anda, A pula, Start pausa, e o A que fecha a pausa não vira pulo.
+  await p.evaluate(() => {
+    const botoes = Array.from({ length: 17 }, () => ({ pressed: false })); window.controle = { axes: [0, 0], buttons: botoes };
+    navigator.getGamepads = () => [window.controle]; window.__jogo.adiantar([]);
+  });
+  const botao = (n, sim) => p.evaluate(([i, v]) => { window.controle.buttons[i].pressed = v; }, [n, sim]);
+  await p.evaluate(() => { window.controle.axes[0] = 1; }); await esperar(p, () => window.__jogo.estado().cao.x > 200, 'o analógico andar');
+  await p.evaluate(() => { window.controle.axes[0] = 0; });
+  await botao(0, true); await esperar(p, () => window.__jogo.estado().noite, 'o botão A pular'); await botao(0, false);
+  await esperar(p, () => window.__jogo.estado().cao.noChao, 'o cão pousar');
+  await botao(9, true); await esperar(p, () => window.__jogo.modo() === 'pausa', 'Start pausar'); await botao(9, false); await p.waitForTimeout(200);
+  await botao(0, true); await esperar(p, () => window.__jogo.modo() === 'jogando', 'A fechar a pausa'); await p.waitForTimeout(300);
+  assert(await p.evaluate(() => window.__jogo.estado().noite && window.__jogo.estado().cao.noChao), 'o A que fechou a pausa fez o cão pular');
+  await botao(0, false); await p.evaluate(() => { navigator.getGamepads = () => []; });
 
   // Os últimos passos, o final, o recorde guardado depois de recarregar.
-  await p.ir(538); await p.keyboard.down('ArrowRight'); await esperar(p, () => window.__jogo.modo() === 'fim', 'a tela final'); await p.keyboard.up('ArrowRight');
-  await p.waitForTimeout(300); await p.foto('final');
+  await p.ir(538); await p.keyboard.down('ArrowRight'); await esperar(p, () => window.__jogo.modo() === 'fim', 'a tela final');
+  await p.keyboard.up('ArrowRight'); await p.waitForTimeout(300); await p.foto('final');
   const melhor = await p.textContent('#r-melhor');
   await p.reload(); await p.waitForFunction(() => window.__jogo);
   assert((await p.textContent('#seu-melhor')).includes(melhor), 'o melhor tempo não ficou guardado');
 
   // A música, sem ouvir: não estoura, não é silêncio, e a emenda do laço não estala.
   const som = await p.evaluate(async () => {
-    const { renderizar, VOLTA } = await import('./src/som.js'), camadas = await Promise.all(['base', 'dia', 'noite'].map(renderizar)), taxa = camadas[0].sampleRate;
-    const medir = (nomes) => { const d = nomes.map((i) => camadas[i].getChannelData(0)); let pico = 0, soma = 0, n = 0; for (let i = Math.round(VOLTA * taxa); i < 2 * VOLTA * taxa; i++, n++) { const v = d.reduce((s, c) => s + c[i], 0); pico = Math.max(pico, Math.abs(v)); soma += v * v; } return { pico, medio: Math.sqrt(soma / n) }; };
-    const emenda = Math.max(...camadas.map((c) => { const d = c.getChannelData(0); return Math.abs(d[Math.round(VOLTA * taxa)] - d[Math.round(2 * VOLTA * taxa)]); }));
-    return { dia: medir([0, 1]), noite: medir([0, 2]), emenda };
+    const { renderizar, VOLTA } = await import('./src/som.js'), prontas = await Promise.all(['base', 'dia', 'noite'].map(renderizar));
+    const taxa = prontas[0].sampleRate, camadas = prontas.map((c) => c.getChannelData(0)), de = Math.round(VOLTA * taxa), fim = Math.round(2 * VOLTA * taxa);
+    const medir = (...quais) => {
+      let pico = 0, soma = 0;
+      for (let i = de; i < fim; i++) { const v = quais.reduce((s, q) => s + camadas[q][i], 0); pico = Math.max(pico, Math.abs(v)); soma += v * v; }
+      return { pico, medio: Math.sqrt(soma / (fim - de)) };
+    };
+    const emenda = Math.max(...camadas.map((c) => Math.abs(c[de] - c[fim])));
+    return { dia: medir(0, 1), noite: medir(0, 2), emenda };
   });
   for (const hora of ['dia', 'noite']) assert(som[hora].pico < 1.2 && som[hora].medio > 0.03, `música de ${hora} fora do volume: ${JSON.stringify(som[hora])}`);
   assert(Math.abs(20 * Math.log10(som.dia.medio / som.noite.medio)) < 3, `dia e noite têm volumes diferentes: ${JSON.stringify(som)}`);
@@ -89,7 +117,8 @@ for (const [nome, width, height] of [['celular', 390, 844], ['celular-deitado', 
   await p.waitForTimeout(600); await p.foto('titulo');
   await p.tap('#titulo .grande'); await esperar(p, () => window.__jogo.modo() === 'jogando', 'o toque começar o jogo');
   const cdp = await p.context().newCDPSession(p), direita = await p.locator('#andar i').last().boundingBox(), pulo = await p.locator('#pular i').boundingBox();
-  const dedo = (b, id) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2, id }), tocar = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const dedo = (b, id) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2, id });
+  const tocar = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await tocar('touchStart', dedo(direita, 1)); await esperar(p, () => window.__jogo.estado().cao.x > 260, 'o cão andar com o dedo');
   await tocar('touchStart', dedo(direita, 1), dedo(pulo, 2)); await esperar(p, () => window.__jogo.estado().noite, 'o segundo dedo pular');
   await p.waitForTimeout(300); await p.foto('jogando');

@@ -1,4 +1,4 @@
-// A câmera olha para a frente e só sobe ou desce quando o cão pousa. A mola é a da skill camera-systems (scripts/camera.mjs).
+// A câmera olha para a frente. Ela só sobe quando o cão pousa mais alto, e desce junto quando ele cai de um lugar. A mola é a da skill camera-systems (scripts/camera.mjs).
 import { CAO } from './ajustes.js';
 import { chaoDaqui } from './mapa.js';
 
@@ -20,7 +20,8 @@ export class Camera {
   /** O lado menor da tela mostra sempre a mesma quantidade de mundo: ninguém enxerga menos por estar no celular. */
   medir(largura, altura) {
     const zoom = Math.min(largura, altura) / 300;
-    this.vista = { zoom, l: largura / zoom, a: altura / zoom, chao: altura > largura ? 0.6 : 0.72 };
+    const chao = altura > largura ? 0.6 : altura < 500 ? 0.66 : 0.72;  // a que altura da tela fica o chão: no celular, os botões cobrem a base
+    this.vista = { zoom, l: largura / zoom, a: altura / zoom, chao };
   }
   prender(x) { return Math.max(BORDA, Math.min(this.mapa.largura - this.vista.l - BORDA, x)); }
   /** Em cima de um pilar, a tela desce um pouco: quem vai pular precisa ver onde cai. */
@@ -34,10 +35,11 @@ export class Camera {
     for (const m of this.molas) m.v = 0;
   }
   quadro(cao, dt) {
-    const pes = cao.y + CAO.corpo;
+    const pes = cao.y + CAO.corpo, caindo = !cao.noChao && pes > this.pes + DEGRAU;
     if (cao.noChao && Math.abs(pes - this.pes) > DEGRAU) this.pes = pes;
+    if (caindo) this.pes = Math.max(this.pes, Math.min(pes, chaoDaqui(this.mapa, cao.x)));   // até o chão da sala: no buraco, ela fica
     this.frente = seguir(this.frente, FRENTE * this.vista.l * (cao.vx / CAO.velocidade || cao.lado * 0.8), this.molas[0], 0.6, dt);
     this.x = this.prender(seguir(this.x, this.prender(cao.x + CAO.largura / 2 + this.frente - this.vista.l / 2), this.molas[1], 0.16, dt));
-    this.y = seguir(this.y, this.altura(cao), this.molas[2], 0.4, dt);
+    this.y = seguir(this.y, this.altura(cao), this.molas[2], caindo ? 0.12 : 0.35, dt);
   }
 }

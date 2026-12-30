@@ -77,7 +77,7 @@ function teste() {
   ver(calcular(ev, { ate: d(6) }).retencao.D7.base === 0, '--ate deveria cortar os dias seguintes');
   ver(calcular(ev.filter((e) => e.evento !== 'instalou')).avisos.some((x) => x.includes('instalou')), 'sem o evento instalou, o jogador antigo vira novo e ninguém avisa');
   for (const ruim of [{ dia: d(0), pessoa: 'x', evento: 'compra' }, { dia: '10/01/2027', pessoa: 'x', evento: 'entrou' }, { dia: d(0), pessoa: 'x', evento: 'pagou' }]) { let caiu = false; try { calcular([ruim]); } catch { caiu = true; } ver(caiu, `evento torto passou calado: ${JSON.stringify(ruim)}`); }
-  ver(relatorio(r).includes('40,0%  (4 de 10; margem 16,8% a 68,7%)'), relatorio(r));
+  ver(relatorio(r).includes('40,0%  (4 de 10; margem 16,8% a 68,7%)'), 'o relatório deveria trazer a margem ao lado da taxa');
   if (erros.length) { console.error(erros.map((e) => `FALHOU ${e}`).join('\n')); process.exit(1); }
   console.log('OK: retenção, conversão, ARPDAU e margens conferem com a conta feita à mão');
 }

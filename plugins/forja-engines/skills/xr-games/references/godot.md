@@ -221,8 +221,6 @@ func esquecer() -> void:
 
 ## Uma vez por quadro, com o objeto na mão. t em segundos.
 func guardar(t: float, p: Vector3, base: Basis) -> void:
-	if not _t.is_empty() and t <= _t[-1]:
-		return
 	_t.push_back(t); _p.push_back(p); _q.push_back(base.get_rotation_quaternion())
 	while t - _t[0] > memoria:
 		_t.pop_front(); _p.pop_front(); _q.pop_front()

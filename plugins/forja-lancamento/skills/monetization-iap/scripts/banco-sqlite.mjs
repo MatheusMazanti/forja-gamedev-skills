@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS compras (
   confirmarAte  INTEGER,                    -- ms; na Google, 3 dias depois do pagamento
   ate           INTEGER NOT NULL,           -- ms; fim do período pago da assinatura
   substituida   INTEGER NOT NULL,
-  teste         INTEGER NOT NULL            -- compra de teste: fora da receita
+  teste         INTEGER NOT NULL,           -- compra de teste: fora da receita
+  desde         INTEGER NOT NULL            -- ms; depois de 60 dias em aberto, a revisão desiste
 );
 CREATE INDEX IF NOT EXISTS compras_conta ON compras (conta);
 CREATE INDEX IF NOT EXISTS compras_estado ON compras (estado, ate);
@@ -41,7 +42,7 @@ CREATE TABLE IF NOT EXISTS contador (n INTEGER NOT NULL);
 INSERT INTO contador SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM contador);`;
 // fim: tabelas
 
-const COLUNAS = ['token', 'conta', 'estado', 'vez', 'itens', 'consumir', 'confirmada', 'confirmarAte', 'ate', 'substituida', 'teste'], BOOL = ['consumir', 'confirmada', 'substituida', 'teste'];
+const COLUNAS = ['token', 'conta', 'estado', 'vez', 'itens', 'consumir', 'confirmada', 'confirmarAte', 'ate', 'substituida', 'teste', 'desde'], BOOL = ['consumir', 'confirmada', 'substituida', 'teste'];
 const abrir = (l) => l && { ...l, itens: JSON.parse(l.itens), ...Object.fromEntries(BOOL.map((b) => [b, Boolean(l[b])])) };
 const fechar = (c) => COLUNAS.map((k) => (k === 'itens' ? JSON.stringify(c.itens) : BOOL.includes(k) ? Number(Boolean(c[k])) : c[k] ?? null));
 
@@ -55,7 +56,7 @@ export class BancoSqlite {
     const q = {
       ler: usar('SELECT * FROM compras WHERE token = ?'), gravar: usar(`INSERT OR REPLACE INTO compras (${COLUNAS}) VALUES (${COLUNAS.map(() => '?')})`),
       lancar: usar('INSERT INTO linhas (conta, moeda, quanto, token, pedido, em) VALUES (?, ?, ?, ?, ?, ?)'), saldo: usar('SELECT COALESCE(SUM(quanto), 0) AS s FROM linhas WHERE conta = ? AND moeda = ?'),
-      abertas: usar(`SELECT token FROM compras WHERE estado IN ('pendente', 'entregue', 'sem_dono', 'desconhecida') OR (ate > 0 AND ate < ?1 AND ate > ?1 - ${60 * 864e5})`),
+      abertas: usar(`SELECT token FROM compras WHERE (estado IN ('pendente', 'entregue', 'sem_dono', 'desconhecida') AND desde > ?1 - ${60 * 864e5}) OR (ate > 0 AND ate < ?1 AND ate > ?1 - ${60 * 864e5})`),
       semConfirmar: usar("SELECT token FROM compras WHERE estado IN ('entregue', 'sem_dono', 'desconhecida') AND confirmarAte < ?"), daConta: usar('SELECT * FROM compras WHERE conta = ?'),
       pedido: usar('SELECT 1 FROM linhas WHERE pedido = ?'), aviso: usar('SELECT 1 FROM avisos WHERE id = ?'), marcar: usar('INSERT OR IGNORE INTO avisos (id, em) VALUES (?, ?)'),
       anulada: usar('SELECT 1 FROM anuladas WHERE token = ?'), anular: usar('INSERT OR IGNORE INTO anuladas (token) VALUES (?)'),
@@ -83,14 +84,20 @@ export class BancoSqlite {
 async function teste() {
   if (!DatabaseSync) { console.log('PULOU: node:sqlite só existe no Node 22.13 ou mais novo'); return; }
   const { provar, LivroDeCompras } = await import('./compras.mjs'), { LojaFalsa } = await import('./loja-falsa.mjs');
-  const compras = await provar(() => new BancoSqlite(':memory:'), 25);
+  const { compras, erros } = await provar(() => new BancoSqlite(':memory:'), 25);
   // O processo morre depois de entregar e antes de confirmar. Outro processo abre o mesmo arquivo e termina.
   const pasta = mkdtempSync(join(tmpdir(), 'forja-compras-')), arquivo = join(pasta, 'compras.db'), loja = new LojaFalsa(), catalogo = { gemas_100: { tipo: 'consumivel', da: { gemas: 100 } } }, agora = () => loja.agora;
   const token = loja.comprar({ produto: 'gemas_100', conta: 'ana' }), antes = new BancoSqlite(arquivo); loja.falhar('confirmar');
   await new LivroDeCompras({ loja, banco: antes, catalogo, agora }).processar(token); const vez = await antes.proximo(); antes.anuladas.add('x'); antes.fechar();
   const depois = new BancoSqlite(arquivo), livro = new LivroDeCompras({ loja, banco: depois, catalogo, agora }); await livro.revisar();
-  const erros = []; if (!loja.confirmada(token) || (await livro.saldo('ana', 'gemas')) !== 100) erros.push('reabriu o arquivo, e a compra entregue não foi confirmada uma vez só');
+  if (!loja.confirmada(token) || (await livro.saldo('ana', 'gemas')) !== 100) erros.push('reabriu o arquivo, e a compra entregue não foi confirmada uma vez só');
   if (!((await depois.proximo()) > vez) || !depois.anuladas.has('x')) erros.push('a ordem das consultas ou a lista de anuladas voltou ao zero');
+  // O que o banco garante sozinho, mesmo com um erro no código de cima.
+  const lanca = (p) => p.then(() => false, () => true), linha = { conta: 'bia', moeda: 'gemas', quanto: 5, pedido: 'p1', em: 0 };
+  await lanca(depois.transacao((t) => { t.lancar({ ...linha, pedido: 'p0' }); throw new Error('caiu'); })); if (await livro.saldo('bia', 'gemas')) erros.push('um erro no meio da transação deixou metade gravada');
+  await depois.transacao((t) => t.lancar(linha)); if (!(await lanca(depois.transacao((t) => t.lancar(linha))))) erros.push('o mesmo pedido entrou duas vezes na tabela');
+  const largada = loja.comprar({ produto: 'gemas_100', conta: 'ana', pendente: true }); await livro.processar(largada); loja.passar(61 * 864e5);
+  if ((await depois.transacao((t) => t.abertas(loja.agora))).length) erros.push('a revisão nunca desiste da compra abandonada');
   depois.fechar(); rmSync(pasta, { recursive: true, force: true });
   if (erros.length) { console.error(erros.map((e) => `FALHOU ${e}`).join('\n')); process.exit(1); }
   console.log(`OK: as mesmas provas de compras.mjs em SQLite (${compras} compras no caos), e o arquivo reaberto termina o que faltou`);

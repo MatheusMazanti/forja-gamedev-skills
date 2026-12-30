@@ -89,8 +89,9 @@ func _ao_receber_produtos(r: Dictionary) -> void:
 func _ao_comprar(r: Dictionary) -> void:
 	match int(r.response_code):
 		OK_LOJA:
-			_abrindo = ""
 			for compra: Dictionary in r.purchases:
+				if _abrindo in compra.product_ids: # pode ser outra, paga agora em outro lugar
+					_abrindo = ""
 				_tratar(compra)
 		JA_TEM:
 			_soltar_botao("")

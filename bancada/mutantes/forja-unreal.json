@@ -588,7 +588,7 @@
     "skill": "unreal-replication",
     "tipo": "unreal",
     "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
-    "caso": "quem pede 50 tiros por segundo leva 10",
+    "caso": "quem pede 50 tiros por segundo leva 10, e os da folga",
     "desfazer": [
       {
         "arquivo": "demo/unreal/RegrasDoPedido.h",
@@ -601,7 +601,7 @@
     "skill": "unreal-replication",
     "tipo": "unreal",
     "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
-    "caso": "um minuto parado não guarda tiro: a rajada rende 2",
+    "caso": "um minuto parado não guarda mais que a folga: a rajada rende até 7",
     "desfazer": [
       {
         "arquivo": "demo/unreal/RegrasDoPedido.h",
@@ -787,8 +787,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unreal/PortaNoTempo.h",
-        "de": "return bAberta ? Fracao : 1. - Fracao;",
-        "para": "return bAberta && Passou < 1. ? Fracao : 1. - Fracao;"
+        "de": "return Aberta() ? Fracao : 1. - Fracao;",
+        "para": "return Aberta() && Passou < 1. ? Fracao : 1. - Fracao;"
       }
     ]
   },
@@ -826,7 +826,7 @@
     "desfazer": [
       {
         "arquivo": "demo/unreal/PortaNoTempo.h",
-        "de": "MudouEm = Agora - Duracao * (bAberta ? Onde : 1. - Onde);",
+        "de": "MudouEm = Agora - Duracao * (Aberta() ? Onde : 1. - Onde);",
         "para": "MudouEm = Agora - Duracao * (Onde - Onde);"
       }
     ]
@@ -839,7 +839,7 @@
     "desfazer": [
       {
         "arquivo": "demo/unreal/PortaNoTempo.h",
-        "de": "(bAberta ? Onde : 1. - Onde)",
+        "de": "(Aberta() ? Onde : 1. - Onde)",
         "para": "Onde"
       }
     ]
@@ -1192,6 +1192,123 @@
         "arquivo": "demo/unreal/PartidaSalva.h",
         "de": "if (De < FVersaoDaPartida::MoedasSoltas) { Moedas *= 10; }",
         "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "e o resto é recusado pela cadência",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "return Cadencia.Passa(Agora) ? ERecusaDeTiro::Nenhuma : ERecusaDeTiro::Cadencia;",
+        "para": "return ERecusaDeTiro::Nenhuma;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "com 200 ms de ping e 5% de perda, a cadência não recusa tiro honesto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "FCadencia Cadencia{0.1, 0.6};",
+        "para": "FCadencia Cadencia{0.1, 0.15};"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "um minuto parado não guarda mais que a folga: a rajada rende até 7",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "FCadencia Cadencia{0.1, 0.6};",
+        "para": "FCadencia Cadencia{0.1, 5.};"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "atirar para o lado não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "double Desvio = 60.;",
+        "para": "double Desvio = 175.;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "parado, 1,5 m do corpo também não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "double Fixa = 60.;",
+        "para": "double Fixa = 199.;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "correndo a 600 cm/s, 3 m não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "double Atraso = 0.2;",
+        "para": "double Atraso = 2.;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaEmRedeTestes.cpp",
+    "caso": "cura negativa não fere",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegraDeVida.h",
+        "de": "Quanto > 0.f && Vida > 0.f ?",
+        "para": "Vida > 0.f ?"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PortaEmRedeTestes.cpp",
+    "caso": "quem entra depois a vê como ela está no servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PortaNoTempo.h",
+        "de": "        Viradas++;",
+        "para": "        bComecaAberta = !bComecaAberta;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PortaEmRedeTestes.cpp",
+    "caso": "a porta da fase pode começar aberta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PortaNoTempo.h",
+        "de": "return bComecaAberta != (Viradas % 2 != 0);",
+        "para": "return Viradas % 2 != 0;"
       }
     ]
   }

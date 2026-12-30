@@ -90,7 +90,7 @@ export class Cena {
       const p = paleta(noite, this.suave);
       naTela(); pintarFundo(ctx, camera, p, noite, t);
       noMundo(); pintarCenario(ctx, camera, p, noite, t, noite === e.noite ? ha : 9);
-      mapa.moedas.forEach((m, i) => { if (!e.pegas[i] && m.x > camera.x - 20 && m.x < camera.x + l + 20) pintarMoeda(ctx, m, noite, t); });
+      mapa.moedas.forEach((m, i) => { if (!e.pegas[i] && m.x > camera.x - 20 && m.x < camera.x + l + 20) pintarMoeda(ctx, m, p, noite, t); });
     };
     if (k >= 1) return pintar(e.noite);
     const raio = 14 + (1 - (1 - k) ** 2) * Math.hypot(l, a), circulo = () => { ctx.beginPath(); ctx.arc(virou.x, virou.y, raio, 0, 7); };

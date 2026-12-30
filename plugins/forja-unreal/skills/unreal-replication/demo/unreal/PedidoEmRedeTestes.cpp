@@ -92,7 +92,7 @@ bool FJulgarTiroTeste::RunTest(const FString& Parameters)
     TestTrue(TEXT("origem que não é número não vale"), JulgarTiro(FVector(0., Nan, 0.), Frente) == ERecusaDeTiro::Origem);
 
     FRegrasDoTiro Regras; const FCorpoNoServidor Corpo{Olhos, Frente, FVector::ZeroVector};
-    Regras.Julgar({Olhos + Frente * 900., Frente}, Corpo, 5.);
+    for (int32 i = 0; i < 20; i++) { Regras.Julgar({Olhos + Frente * 900., Frente}, Corpo, 5.); }
     TestTrue(TEXT("pedido recusado não gasta a vez do próximo"), Regras.Julgar({Olhos, Frente}, Corpo, 5.) == ERecusaDeTiro::Nenhuma);
     TestTrue(TEXT("porta a 3 m, com alcance de 2,5 m e o corpo parado, vale"), FDistanciaPermitida().Vale(300., 250., 0.));
     TestFalse(TEXT("porta a 20 m não vale"), FDistanciaPermitida().Vale(2000., 250., 600.));

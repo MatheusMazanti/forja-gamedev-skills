@@ -2745,6 +2745,19 @@
     "skill": "xr-games",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
+    "caso": "em AR, o corpo não anda, e a cabeça pode ser lida fora do laço",
+    "desfazer": [
+      {
+        "arquivo": "demo/vr.js",
+        "de": "if (!this.locomocao) continue;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "xr-games",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
     "caso": "parede e buraco não são destino",
     "desfazer": [
       {

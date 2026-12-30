@@ -27,6 +27,7 @@ public sealed class BalcaoDeCompras
             linhas[p.Key] = new Linha { consumivel = p.Value, situacao = jaTem != null && jaTem.Contains(p.Key) ? SituacaoDaCompra.Comprado : SituacaoDaCompra.Livre };
     }
 
+    public bool Conhece(string produto) => linhas.ContainsKey(produto);
     public SituacaoDaCompra Situacao(string produto) => linhas.TryGetValue(produto, out var l) ? l.situacao : SituacaoDaCompra.Livre;
 
     /// Chame no toque do botão. false: já há uma compra deste produto em andamento, ou a pessoa já tem.

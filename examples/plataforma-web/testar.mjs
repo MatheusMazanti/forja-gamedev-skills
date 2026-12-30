@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BLOCO, CAO, INIMIGOS, PASSO, SUMIDO } from './src/ajustes.js';
 import { FASE } from './src/fase.js';
 import { lerFase, tocaBloco } from './src/mapa.js';
+import { Camera } from './src/camera.js';
 import { novaPartida, passo } from './src/sim.js';
 import { TEXTOS } from './src/textos.js';
 import { jogar } from './robo.mjs';
@@ -26,8 +27,11 @@ function conferir(e, quando) {
 
 /** O alcance, medido no jogo: a altura do pulo e o maior vão entre dois chãos, por desnível em blocos (positivo é subir). */
 function medirPulo() {
-  const chao = (vao, sobe) => ({ salas: [{ x1: 1e9, chao: 100 * BLOCO }], largura: 1e9, plataformas: [], moedas: [], postes: [], espinhos: [], inimigos: [], inicio: { x: 0, y: 100 * BLOCO }, fim: { x: 1e9 },
-    solido: (cx, cy) => (cx < 10 ? cy >= 100 : cx * BLOCO >= 10 * BLOCO + vao && cy >= 100 - sobe) });
+  const vazio = { plataformas: [], moedas: [], postes: [], espinhos: [], inimigos: [], fim: { x: 1e9 } };
+  const chao = (vao, sobe) => ({                                        // dez blocos de chão, o vão, e chão de novo
+    ...vazio, salas: [{ x1: 1e9, chao: 100 * BLOCO }], inicio: { x: 0, y: 100 * BLOCO },
+    solido: (cx, cy) => (cx < 10 ? cy >= 100 : cx * BLOCO >= 10 * BLOCO + vao && cy >= 100 - sobe),
+  });
   const parado = novaPartida(chao(0, 0)); let topo = Infinity;
   for (let i = 0; i < 60; i++) { passo(parado, chao(0, 0), entrada(0, i === 5, i >= 5), PASSO); topo = Math.min(topo, parado.cao.y); }
   const altura = 100 * BLOCO - CAO.corpo - topo, limites = {};
@@ -48,7 +52,8 @@ function medirPulo() {
 
 /** O caminho mais fácil do começo ao fim, de apoio em apoio (chão, plataforma e besouro), e o pulo mais difícil dele, em fração do alcance. */
 function piorPuloDoCaminho() {
-  const g = 2 * CAO.altura / CAO.queda ** 2, alcance = (sobe) => CAO.largura + CAO.velocidade * (CAO.ateTopo + Math.sqrt(2 * (CAO.altura - sobe) / g));   // o corpo conta: ele sai com a pata de trás e pousa com a da frente
+  const g = 2 * CAO.altura / CAO.queda ** 2;
+  const alcance = (sobe) => CAO.largura + CAO.velocidade * (CAO.ateTopo + Math.sqrt(2 * (CAO.altura - sobe) / g));   // o corpo conta: sai com a pata de trás, pousa com a da frente
   const apoios = mapa.plataformas.map((p) => ({ x0: p.x, x1: p.x + p.l, y: p.y }));
   for (const i of mapa.inimigos) if (i.tipo === 'besouro') apoios.push({ x0: i.x0, x1: i.x0 + INIMIGOS.besouro.largura, y: i.y });
   for (let cx = 0, atual = null; cx < mapa.colunas; cx++) {
@@ -92,13 +97,23 @@ const { e: igual, viradas } = repetir(cuidadoso.entradas);
 assert.deepEqual([igual.cao, igual.tempo, igual.moedas], [cuidadoso.e.cao, cuidadoso.e.tempo, cuidadoso.e.moedas], 'as mesmas entradas deram outra partida');
 console.log(`robô cuidadoso: ${cuidadoso.e.tempo.toFixed(1)} s, ${cuidadoso.e.moedas} moedas, ${viradas} viradas; robô apressado: ${apressado.e.tempo.toFixed(1)} s`);
 
-// 3. Com o pulo 10% pior, a fase ainda fecha: ninguém precisa do pulo perfeito.
+// 3. O cão nunca sai da tela, em computador, celular em pé, celular deitado e monitor largo.
+for (const [l, a] of [[1280, 720], [390, 844], [844, 390], [3440, 1440]]) {
+  const camera = new Camera(mapa), e = novaPartida(mapa); camera.medir(l, a); camera.cortar(e.cao);
+  for (const en of cuidadoso.entradas) {
+    passo(e, mapa, en, PASSO); camera.quadro(e.cao, PASSO);
+    const x = e.cao.x - camera.x, y = e.cao.y - camera.y, { vista } = camera;
+    assert(x > 20 && y > 20 && x < vista.l - 80 && y < vista.a - CAO.corpo, `em ${l}x${a}, o cão saiu da tela em "${achar(e.cao.x)}"`);
+  }
+}
+
+// 4. Com o pulo 10% pior, a fase ainda fecha: ninguém precisa do pulo perfeito.
 const inteiro = { ...CAO };
 Object.assign(CAO, { altura: CAO.altura * 0.9, velocidade: CAO.velocidade * 0.9 });
 const manco = jogar(mapa); Object.assign(CAO, inteiro);
 assert(manco.e.fim, `sem folga: com o pulo 10% menor, o robô travou em "${manco.travou}"`);
 
-// 4. Botões ao acaso, por 40 partidas de 60 s: nada quebra. O sorteio tem semente, então o erro se repete.
+// 5. Botões ao acaso, por 40 partidas de 60 s: nada quebra. O sorteio tem semente, então o erro se repete.
 let sustos = 0;
 for (let semente = 1; semente <= 40; semente++) {
   let s = semente; const sorteio = () => ((s = (s * 48271) % 2147483647) / 2147483647);
@@ -110,14 +125,14 @@ for (let semente = 1; semente <= 40; semente++) {
   sustos += e.sustos;
 }
 
-// 5. Errar custa pouco: do susto ao poste em menos de 1 s.
+// 6. Errar custa pouco: do susto ao poste em menos de 1 s.
 const queda = novaPartida(mapa, mapa.postes[0]); let espera = 0;
 for (let i = 0; i < 600 && !queda.sustos; i++) passo(queda, mapa, entrada(1), PASSO);
 while (queda.sumido > 0) { passo(queda, mapa, entrada(0), PASSO); espera += PASSO; }
 assert(queda.sustos === 1 && queda.cao.x === queda.volta.x && espera <= 1 && SUMIDO < 1, 'a volta ao poste demorou ou não aconteceu');
 console.log(`ao acaso: 40 partidas, ${sustos} sustos, nenhum número estragado; volta ao poste em ${espera.toFixed(2)} s`);
 
-// 6. Os dois idiomas têm as mesmas chaves, e nenhuma vazia.
+// 7. Os dois idiomas têm as mesmas chaves, e nenhuma vazia.
 const [pt, en] = Object.values(TEXTOS);
 assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort(), 'falta texto em um dos idiomas');
 assert([pt, en].every((l) => Object.values(l).every(Boolean)), 'há texto vazio');

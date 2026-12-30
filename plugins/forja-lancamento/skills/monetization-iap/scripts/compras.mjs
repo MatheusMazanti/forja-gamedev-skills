@@ -4,7 +4,6 @@ import { pathToFileURL } from 'node:url';
 
 const HORA = 3600e3, DIA = 24 * HORA;
 
-// trecho: livro
 export class LivroDeCompras {
   /**
    * loja:     { consultar(token), confirmar(token, { consumir, produtos }), async *mudancas() }   prontas em lojas.mjs
@@ -27,7 +26,7 @@ export class LivroDeCompras {
 
   /** Leva a compra ao que a loja diz agora. Repetir não muda nada, e a ordem dos avisos não importa. */
   async acertar(t, token, vista, vez, sessao) {
-    const c = (await t.ler(token)) ?? { token, conta: null, estado: 'nova', vez: 0, itens: {}, ate: 0, confirmada: false, substituida: false };
+    const c = (await t.ler(token)) ?? { token, conta: null, estado: 'nova', vez: 0, itens: {}, ate: 0, confirmada: false, substituida: false, desde: this.agora() };
     if (vez < c.vez) return null;                   // alguém consultou depois e já gravou: pergunte de novo
     const velha = vista.substitui ? await t.ler(vista.substitui) : null;
     Object.assign(c, { vez, confirmarAte: vista.confirmarAte ?? null, teste: Boolean(vista.teste) });
@@ -95,13 +94,19 @@ export class LivroDeCompras {
     });
   }
 
+  /** Prêmio de anúncio ou código de brinde. pedido é o id que veio de fora (o transaction_id do anúncio, o código): vale uma vez. */
+  async premiar(conta, moeda, quanto, pedido) {
+    return this.banco.transacao(async (t) => {
+      if (!(await t.pedidoFeito(pedido))) await t.lancar({ conta, moeda, quanto, pedido, em: this.agora() });
+    });
+  }
+
   /** Permanente comprado, ou assinatura em dia. Cancelar a renovação não corta: quem manda é o fim do período pago. */
   async tem(conta, produto) {
     const compras = await this.banco.transacao((t) => t.daConta(conta));
     return compras.some((c) => produto in c.itens && (c.itens[produto].entregue > 0 || c.ate > this.agora()));
   }
 }
-// fim: livro
 
 const POR_FAZER = ['pendente', 'entregue', 'sem_dono', 'desconhecida'], SEM_CONFIRMAR = POR_FAZER.slice(1);
 
@@ -114,7 +119,7 @@ export class BancoNaMemoria {
       const d = structuredClone(this.dados), todas = () => [...d.compras.values()];
       const saida = await fn({
         ler: (token) => structuredClone(d.compras.get(token) ?? null), gravar: (c) => { d.compras.set(c.token, structuredClone(c)); }, lancar: (l) => { d.linhas.push(l); },
-        abertas: (agora) => todas().filter((c) => POR_FAZER.includes(c.estado) || (c.ate > agora - 60 * DIA && c.ate < agora && c.ate > 0)).map((c) => c.token),
+        abertas: (agora) => todas().filter((c) => (POR_FAZER.includes(c.estado) && c.desde > agora - 60 * DIA) || (c.ate > 0 && c.ate < agora && c.ate > agora - 60 * DIA)).map((c) => c.token), // depois de 60 dias, desiste de perguntar
         semConfirmar: (ate) => todas().filter((c) => SEM_CONFIRMAR.includes(c.estado) && c.confirmarAte && c.confirmarAte < ate).map((c) => c.token),
         daConta: (conta) => todas().filter((c) => c.conta === conta), saldo: (conta, moeda) => d.linhas.reduce((s, l) => s + (l.conta === conta && l.moeda === moeda ? l.quanto : 0), 0),
         pedidoFeito: (id) => d.linhas.some((l) => l.pedido === id), avisoVisto: (id) => d.avisos.has(id), marcarAviso: (id) => { d.avisos.add(id); },
@@ -127,7 +132,7 @@ export class BancoNaMemoria {
   }
 }
 
-/** Todas as provas, contra o banco que criar() devolver. banco-sqlite.mjs roda as mesmas. */
+/** Todas as provas, contra o banco que criar() devolver. Devolve { compras, erros }. banco-sqlite.mjs roda as mesmas. */
 export async function provar(criar, rodadas = 60) {
   const { LojaFalsa, sorteio } = await import('./loja-falsa.mjs');
   const catalogo = { gemas_100: { tipo: 'consumivel', da: { gemas: 100 } }, sem_anuncio: { tipo: 'permanente' }, vip: { tipo: 'assinatura' }, vip_ano: { tipo: 'assinatura' } };
@@ -153,6 +158,8 @@ export async function provar(criar, rodadas = 60) {
     ver((await livro.saldo('ana', 'gemas')) === 100 && loja.situacao(token) === 'paga', 'a compra pendente que foi paga com o jogo fechado não chegou');
     const outra = loja.comprar({ produto: 'gemas_100', conta: 'ana', pendente: true }); await livro.processar(outra); loja.cancelar(outra); await livro.revisar();
     ver((await livro.saldo('ana', 'gemas')) === 100, 'pendente cancelada mexeu no saldo');
+    const largada = loja.comprar({ produto: 'gemas_100', conta: 'ana', pendente: true }); await livro.processar(largada); let perguntas = 0; const consultar = loja.consultar.bind(loja); loja.consultar = (x) => { perguntas += x === largada; return consultar(x); };
+    await livro.revisar(); loja.passar(61 * DIA); await livro.revisar(); ver(perguntas === 1, `a compra abandonada há 60 dias é consultada para sempre: ${perguntas}`);
   }
   { // a loja some, na consulta e na confirmação
     const { loja, livro } = montar(), token = loja.comprar({ produto: 'gemas_100', conta: 'ana' });
@@ -176,6 +183,7 @@ export async function provar(criar, rodadas = 60) {
     livro.catalogo.gemas_100 = { tipo: 'consumivel', da: { gemas: 500 } }; // o pacote mudou depois da compra
     loja.devolver(token, 1); await livro.processar(token); ver((await gemas()) === -50, `reembolso de 1 dos 3 pacotes deveria tirar 100: ${await gemas()}`);
     ver(!(await livro.gastar('ana', 'gemas', 1, 'p2')), 'gastou com saldo negativo');
+    await livro.premiar('ana', 'gemas', 5, 'admob:1'); await livro.premiar('ana', 'gemas', 5, 'admob:1'); ver((await gemas()) === -45, 'o aviso repetido do anúncio pagou o prêmio duas vezes'); await livro.gastar('ana', 'gemas', -1, 'p3'); await livro.premiar('ana', 'gemas', -5, 'ajuste');
     loja.devolver(token); await livro.revisar(); await livro.revisar(); ver((await gemas()) === -250, `reembolso total sem aviso: ${await gemas()}`);
     loja.desfazerDevolucao(token); await livro.processar(token); ver((await gemas()) === 50, 'reembolso desfeito pela loja não devolveu as gemas');
   }
@@ -232,11 +240,13 @@ export async function provar(criar, rodadas = 60) {
     }
     compras += todas.length;
   }
-  if (erros.length) { console.error([...new Set(erros)].slice(0, 12).map((e) => `FALHOU ${e}`).join('\n')); process.exit(1); }
-  return compras;
+  return { compras, erros: [...new Set(erros)].slice(0, 10) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.argv.includes('--teste')) console.log(`OK: entrega única, reembolso, resposta perdida, prazo e assinatura; ${await provar(() => new BancoNaMemoria())} compras em 60 rodadas de caos batem com a loja`);
-  else console.log('Módulo do servidor: import { LivroDeCompras } from "./compras.mjs". Com --teste, enfrenta a loja de mentira de loja-falsa.mjs.');
+  if (process.argv.includes('--teste')) {
+    const { compras, erros } = await provar(() => new BancoNaMemoria());
+    if (erros.length) { console.error(erros.map((e) => `FALHOU ${e}`).join('\n')); process.exit(1); }
+    console.log(`OK: entrega única, reembolso, resposta perdida, prazo e assinatura; ${compras} compras em 60 rodadas de caos batem com a loja`);
+  } else console.log('Módulo do servidor: import { LivroDeCompras } from "./compras.mjs". Com --teste, enfrenta a loja de mentira de loja-falsa.mjs.');
 }

@@ -8,7 +8,6 @@ const DIA = 864e5;
 const traduzir = (tabela, valor, loja) => { if (!(valor in tabela)) throw new Error(`${loja}: situação que este código não conhece: ${valor}`); return tabela[valor]; };
 const nenhuma = async function* () {};
 
-// trecho: rota
 /** Junta as lojas em uma só. A chave da compra vira "google:TOKEN", e um token nunca se confunde com o de outra loja. */
 export function variasLojas(lojas) {
   const rota = (chave) => { const [nome] = chave.split(':', 1), loja = lojas[nome]; if (!loja) throw new Error(`loja desconhecida: ${nome}`); return [loja, chave.slice(nome.length + 1), nome]; };
@@ -22,9 +21,7 @@ export function variasLojas(lojas) {
     },
   };
 }
-// fim: rota
 
-// trecho: google
 /** Resposta de purchases.productsv2.getproductpurchasev2. */
 export function daGoogle(r, anulada = false) {
   const linhas = r.productLineItem ?? [], pago = Date.parse(r.purchaseCompletionTime ?? '');
@@ -82,9 +79,7 @@ export async function avisoDaGoogle(message, { anuladas }) {
   if (d.subscriptionNotification) return { id, token: `google_assinatura:${d.subscriptionNotification.purchaseToken}` };
   return null;
 }
-// fim: google
 
-// trecho: apple
 const daAssinatura = (t) => t.type === 'Auto-Renewable Subscription';
 /** Transação já verificada (JWSTransactionDecodedPayload). fimDaCarencia vem da renovação, quando o cartão falhou e a loja está tentando de novo. */
 export function daApple(t, fimDaCarencia = 0) {
@@ -129,9 +124,7 @@ export async function avisoDaApple(signedPayload, verificador) {
   const t = await verificador.verifyAndDecodeTransaction(n.data.signedTransactionInfo);
   return { id: `apple:${n.notificationUUID}`, token: `apple:${daApple(t).token}` };
 }
-// fim: apple
 
-// trecho: steam
 /** params de ISteamMicroTxn/QueryTxn. Na Steam o token é o orderid que o seu servidor criou. */
 export function daSteam(p, contaDe = String) {
   const situacao = traduzir({ Init: 'pendente', Approved: 'pendente', Succeeded: 'paga', PartialRefund: 'paga', Failed: 'desfeita', Refunded: 'desfeita', Chargedback: 'desfeita', RefundedSuspectedFraud: 'desfeita', RefundedFriendlyFraud: 'desfeita' }, p.status, 'Steam');
@@ -143,18 +136,14 @@ export function daSteam(p, contaDe = String) {
  *  contaDe(steamid) devolve a conta do seu jogo: sem isso, quem joga na Steam e no celular tem duas carteiras. */
 export function lojaSteam({ pedir, appid, contaDe = String, desde = () => new Date(Date.now() - 7 * DIA).toISOString().replace(/\.\d+Z$/, 'Z') }) {
   const params = (r) => { if (r.result !== 'OK') throw new Error(`Steam ${r.error?.errorcode}: ${r.error?.errordesc}`); return r.params; };
-  const ver = async (orderid) => params(await pedir('GET', 'QueryTxn/v3', { appid, orderid }));
   return {
-    async consultar(orderid) {
-      let p = await ver(orderid);
-      if (p.status === 'Approved') { await pedir('POST', 'FinalizeTxn/v2', { appid, orderid }); p = await ver(orderid); } // a pessoa aprovou, e quem cobra é você
-      return daSteam(p, contaDe);
-    },
+    /** Quem cobra é você. Chame quando o jogo avisar que a pessoa aprovou no overlay, e depois processar(). Sem resposta daqui, processar() descobre se cobrou. */
+    async cobrar(orderid) { params(await pedir('POST', 'FinalizeTxn/v2', { appid, orderid })); },
+    async consultar(orderid) { return daSteam(params(await pedir('GET', 'QueryTxn/v3', { appid, orderid })), contaDe); },
     async confirmar() {}, // entregou, acabou: a Steam não espera confirmação
     async *mudancas() { for (const o of params(await pedir('GET', 'GetReport/v5', { appid, type: 'CHARGEBACK', time: desde() })).orders ?? []) yield String(o.orderid); },
   };
 }
-// fim: steam
 
 // trecho: stripe
 /** Checkout Session com expand: ['line_items', 'payment_intent.latest_charge']. O produto é a lookup_key do preço. */
@@ -171,7 +160,7 @@ export const lojaStripe = ({ stripe, agora = Date.now }) => ({
   async consultar(id) { return daStripe(await stripe.checkout.sessions.retrieve(id, { expand: ['line_items', 'payment_intent.latest_charge'] })); },
   async confirmar() {},
   async *mudancas() {
-    for await (const r of stripe.refunds.list({ created: { gte: Math.floor((agora() - 7 * DIA) / 1000) }, limit: 100 }))
+    for await (const r of stripe.refunds.list({ created: { gte: Math.floor(agora() / 1000) - 7 * 86400 }, limit: 100 }))
       for (const s of (await stripe.checkout.sessions.list({ payment_intent: String(r.payment_intent) })).data) yield s.id;
   },
 });
@@ -217,14 +206,15 @@ async function teste() {
   const sessao = { id: 'cs_1', status: 'complete', payment_status: 'unpaid', client_reference_id: 'caio', livemode: true, line_items: { data: [{ quantity: 2, price: { lookup_key: 'gemas_100' } }] }, payment_intent: { status: 'processing', latest_charge: { refunded: false } } };
   const stripe = { checkout: { sessions: { retrieve: async () => sessao, list: async () => ({ data: [sessao] }) } }, refunds: { list: async function* () { yield { payment_intent: 'pi_1' }; } } };
 
+  const steam = lojaSteam({ pedir, appid: 480, contaDe: (id) => (id === '7656' ? 'davi' : null) });
   const loja = variasLojas({ google: lojaGoogle({ api, packageName: 'br.estudio.jogo', anuladas }), google_assinatura: lojaGoogleAssinatura({ api, packageName: 'br.estudio.jogo' }),
-    apple: lojaApple({ ambientes: [{ cliente: cliente(['5', '6']), verificador: abrirJws }, { cliente: cliente(['1']), verificador: abrirJws }] }), steam: lojaSteam({ pedir, appid: 480, contaDe: (id) => (id === '7656' ? 'davi' : null) }), web: lojaStripe({ stripe }) });
+    apple: lojaApple({ ambientes: [{ cliente: cliente(['5', '6']), verificador: abrirJws }, { cliente: cliente(['1']), verificador: abrirJws }] }), steam, web: lojaStripe({ stripe }) });
   const livro = new LivroDeCompras({ loja, banco: new BancoNaMemoria(), catalogo: { gemas_100: { tipo: 'consumivel', da: { gemas: 100 } }, 12: { tipo: 'consumivel', da: { gemas: 10 } }, sem_anuncio: { tipo: 'permanente' }, vip: { tipo: 'assinatura' } } });
   await livro.processar('google:tk1'); await livro.processar('google:tk2'); await livro.processar('google_assinatura:s1'); await livro.processar('apple:1'); await livro.processar('apple:6'); await livro.processar('apple:5');
   igual(chamadas.sort(), ['acknowledge sem_anuncio', 'acknowledge vip', 'consume gemas_100', 'finish 1', 'finish 5'], 'consumível se consome, o resto se confirma, e a compra do sandbox é achada no segundo ambiente');
   ver((await livro.saldo('ana', 'gemas')) === 400 && (await livro.tem('ana', 'sem_anuncio')) && (await livro.tem('ana', 'vip')), `Google e Apple na mesma conta: ${await livro.saldo('ana', 'gemas')}`); ver(await livro.tem('bia', 'vip'), 'na carência da Apple, a assinatura ainda vale');
   naApple[6].revocationDate = Date.now(); await livro.processar('apple:5'); ver(!(await livro.tem('bia', 'vip')), 'as renovações da Apple viraram assinaturas separadas, e o reembolso só derrubou uma'); delete naApple[6].revocationDate;
-  try { await livro.processar('steam:77'); } catch { /* a resposta do FinalizeTxn se perdeu, mas a Steam cobrou */ } await livro.processar('steam:77');
+  ver((await livro.processar('steam:77')).estado === 'pendente' && !chamadas.includes('finalize'), 'consultar não pode cobrar a pessoa'); await steam.cobrar('77').catch(() => { /* a resposta se perdeu, mas a Steam cobrou */ }); await livro.processar('steam:77');
   ver((await livro.saldo('davi', 'gemas')) === 20 && chamadas.filter((c) => c === 'finalize').length === 1, `item repetido em duas linhas, ou cobrança dupla na Steam: ${await livro.saldo('davi', 'gemas')}`);
   ver((await livro.processar('web:cs_1')).estado === 'pendente', 'boleto em aberto não é compra paga'); Object.assign(sessao, { payment_status: 'paid' }); await livro.processar('web:cs_1'); ver((await livro.saldo('caio', 'gemas')) === 200, 'boleto pago deveria entregar');
   nuvem.tk1 = g({}, { refundableQuantity: 2 }); naSteam = { ...naSteam, status: 'PartialRefund', items: [{ itemid: '12', qty: '1', itemstatus: 'Refunded' }, { itemid: '12', qty: '1', itemstatus: 'Succeeded' }] }; sessao.payment_intent.latest_charge.refunded = true;

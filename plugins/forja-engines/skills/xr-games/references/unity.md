@@ -9,7 +9,7 @@ O XRI já faz locomoção, pegar, raio e vinheta. O seu trabalho é ligar, troca
 1. *Package Manager*: `com.unity.xr.interaction.toolkit` 3.7, `com.unity.xr.openxr` 1.18 e, para dedos, `com.unity.xr.hands`. Em AR, `com.unity.xr.arfoundation` 6.
 2. *Project Settings > XR Plug-in Management*: marque **OpenXR** na aba de cada plataforma. Em *OpenXR*, acrescente os *Interaction Profiles* dos controles que você aceita: sem o perfil, o botão não chega. Resolva tudo o que o *Project Validation* acusar.
 3. No XRI, importe os *Samples*: **Starter Assets** (o prefab **XR Origin (XR Rig)** e as ações) e **XR Interaction Simulator**.
-4. Troque a câmera da cena pelo **XR Origin (XR Rig)**. *Tracking Origin Mode* em **Floor**: em *Device*, a altura vem de um número fixo, e não da pessoa.
+4. Troque a câmera da cena pelo **XR Origin (XR Rig)**. *Tracking Origin Mode* em **Floor**: o prefab vem em *Not Specified*, e em *Device* a altura é um número fixo (1,36 m), e não a da pessoa.
 5. O prefab não traz a vinheta: ponha o **TunnelingVignette**, dos Starter Assets, como filho da *Main Camera*, e acrescente à lista dele cada *provider* que move ou gira.
 6. *Render Mode* em **Single Pass Instanced / Multi-view**, ou a cena inteira é desenhada duas vezes. Shader seu precisa das macros `UNITY_VERTEX_INPUT_INSTANCE_ID` e `UNITY_VERTEX_OUTPUT_STEREO`: sem elas, aparece em um olho só.
 
@@ -21,7 +21,7 @@ O XRI já faz locomoção, pegar, raio e vinheta. O seu trabalho é ligar, troca
 | `XRGrabInteractable`, *Throw Velocity Scale* | 1,5 | 1 | os dois juntos fazem o arremesso mudar com a taxa: 3,2 m/s a 72 Hz e 5,4 a 120 Hz, para a mesma mão a 6 m/s |
 | `SnapTurnProvider`, *Turn Amount* | 45° | 30° | número desta skill; 45° também é usual |
 | `SnapTurnProvider`, *Enable Turn Around* | ligado | desligado, se o analógico para trás fizer outra coisa | puxar para trás vira 180° |
-| `ContinuousMoveProvider`, *Move Speed* | 1 m/s | 1,5 | passo de gente |
+| `ContinuousMoveProvider`, *Move Speed* | 2,5 m/s no prefab | 1,5 | passo de gente |
 | `TunnelingVignette`, *Aperture Size* | 0,7 | 0,5 | pela conta do shader, a abertura é o seno da metade do ângulo: 0,7 dá 44°, e 0,5 dá 30° |
 | *Project Settings > Time > Fixed Timestep* | 0,02 | 1 / taxa do aparelho | a 50 Hz, o que a mão empurra treme; o `ConfortoXR` faz isso |
 
@@ -29,7 +29,7 @@ As velocidades da segunda linha saem de `node scripts/xr.mjs --arremesso`, que r
 
 ## Arremesso certo
 
-`ArremessoXR.cs` é a conta. `PegavelXR.cs` entra no lugar do *XR Grab Interactable*, com os mesmos campos.
+`ArremessoXR.cs` é a conta. `PegavelXR.cs` entra no lugar do *XR Grab Interactable*. Para não perder os valores, troque o campo *Script* com o Inspector em modo Debug.
 
 ```csharp demo/unity/ArremessoXR.cs#arremesso
 using System.Collections.Generic;
@@ -50,7 +50,6 @@ public sealed class ArremessoXR
     /// Uma vez por quadro, com o objeto na mão. t em segundos.
     public void Guardar(double t, Vector3 p, Quaternion q)
     {
-        if (amostras.Count > 0 && t <= amostras[amostras.Count - 1].t) return; // o mesmo quadro duas vezes dividiria por zero
         amostras.Add(new Amostra { t = t, p = p, q = q });
         while (t - amostras[0].t > memoria) amostras.RemoveAt(0);
     }
