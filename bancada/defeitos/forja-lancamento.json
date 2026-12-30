@@ -60,8 +60,8 @@
         "desfazer": [
           {
             "arquivo": "scripts/conferir_build.py",
-            "de": " or r.startswith(\"%23\"):",
-            "para": ":"
+            "de": "    return [\"\".join(m).strip() for m in EM_CSS.findall(css)]",
+            "para": "    return re.findall(r\"\"\"url\\(\\s*[\"']?([^\"')#?]+)\"\"\", css)"
           }
         ]
       },

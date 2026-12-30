@@ -42,7 +42,7 @@ O jogador olha para o centro da tela e percebe o resto de canto de olho. Uma boa
 
 ### Godot 4 (testado em `demo/teste.gd`)
 
-O teste mede o HUD em 1280×720, 3440×1440 e 844×390, com a letra e o texto 40% maiores e com o recorte do celular de cada lado. Depois percorre o menu só com botões de controle.
+O teste mede o HUD em 1280×720, 3440×1440 e 844×390, com a letra e o texto 40% maiores, com o recorte do celular de cada lado e com a área segura de outro monitor. Depois percorre o menu só com botões de controle.
 
 HUD, em `demo/hud.gd`. Ponha o nó dentro de um `CanvasLayer`:
 
@@ -81,7 +81,9 @@ func _ajustar() -> void:
 # 5% da tela de cada lado, ou o recorte do aparelho quando ele for maior.
 func afastar_das_bordas(janela: Rect2, segura: Rect2) -> void:
 	var tela := get_viewport_rect().size
-	var livre := segura.intersection(janela) if segura.has_area() else janela
+	var livre := segura.intersection(janela)
+	if livre.get_area() < janela.get_area() * 0.7: # o recorte do celular deixa perto de 80% livres; menos que 70% é a área de outro monitor, ou nenhuma
+		livre = janela
 	var escala := tela / janela.size # a área segura vem em pixels; a margem, em unidades da interface
 	var antes := ((livre.position - janela.position) * escala).max(tela * 0.05)
 	var depois := ((janela.end - livre.end) * escala).max(tela * 0.05)

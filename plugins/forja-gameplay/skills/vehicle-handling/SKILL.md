@@ -82,14 +82,15 @@ A frente do carro é (cos `ang`, sen `ang`) no plano x, z. Atenção: no estado,
 
 ## Verifique
 
-- `node scripts/carro.mjs --teste`: anda reto, não derrapa sozinho com meio gás, solta com freio de mão e com gás total, não termina em rodada, recupera, manobra a 15 km/h sem acusar drift, não gira parado, e nunca soma mais de 1,15 g de freio, gás e curva, nem atravessado.
+- `node scripts/carro.mjs --teste`: anda reto, não derrapa sozinho com meio gás, solta com freio de mão e com gás total, não termina em rodada, recupera, manobra a 15 km/h sem acusar drift, sai do lugar com o volante no fundo e 10% de gás, para de vez quando freia em curva, não gira parado, e nunca soma mais de 1,15 g de freio, gás e curva, nem atravessado.
 - Um iniciante completa uma volta sem rodar mais de 2 vezes.
 - Um jogador bom fica pelo menos 5% mais rápido usando drift.
 - A mesma pista dá tempos diferentes no seco e na neve.
 
 ## Armadilhas
 
-- **Fórmula de pneu em baixa velocidade** divide por quase zero, treme e gira o carro parado quando se vira o volante. Abaixo de 1 m/s, o script leva a força lateral a zero junto com a velocidade e amortece o que sobra.
+- **Fórmula de pneu em baixa velocidade** divide por quase zero, treme e gira o carro parado quando se vira o volante. O script mede quanto cada roda anda de lado em relação a ela mesma e divide por pelo menos 4 m/s: roda parada não empurra, e devagar o carro segue o arco das rodas da frente. Com aderência acima de 1,5 e o resto no padrão, o passo de 1/60 s volta a tremer; use 1/120 s.
+- **Freio que empurra para trás.** Na parada, a força de um passo inteiro inverte a velocidade, e o carro fica indo e voltando no lugar. Quando isso for acontecer, zere velocidade e giro.
 - **Centro de massa alto** capota em qualquer curva. Baixe-o para perto do eixo.
 - **Girar o carro direto no eixo Y** ("tanque"): simples e sem vida, sem peso na entrada da curva.
 - **Ajustar com a câmera errada.** Câmera alta faz tudo parecer lento.

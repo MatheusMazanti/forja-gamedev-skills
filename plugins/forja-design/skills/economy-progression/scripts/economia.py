@@ -110,7 +110,11 @@ def testar():
     assert "sem uso" in m and "tudo comprado" in m, m
     for item in ({"cresce": 1.05, "ganho": 1.2}, {"cresce": 1.0, "ganho": 1.3}, {"cresce": 0.9, "ganho": 1.0}):
         mina = {"ganho_por_min": 100, "itens": [{"nome": "mina", "custo": 50, **item}]}
-        assert any("ganho infinito" in x for x in avisos(mina, *simular(mina, 120), 120)), f"ganho infinito passou sem aviso: {item}"
+        try:
+            achou = any("ganho infinito" in x for x in avisos(mina, *simular(mina, 120), 120))
+        except ArithmeticError:  # a conta estourou: também é não avisar
+            achou = False
+        assert achou, f"ganho infinito passou sem aviso: {item}"
     for item in ({"cresce": 1.1, "ganho": 1.2, "max": 10000}, {"cresce": 1.05, "ganho": 1.2, "max": 1000}):
         mina = {"ganho_por_min": 100, "itens": [{"nome": "mina", "custo": 50, **item}]}
         try:

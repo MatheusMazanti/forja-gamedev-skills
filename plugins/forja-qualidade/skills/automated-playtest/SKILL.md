@@ -59,7 +59,7 @@ A saída agrupa problemas iguais e mostra o caso mais curto, com bot, semente e 
 | laço infinito: o jogo não responde por 5 s | `--espera 20` |
 | a mesma semente não se repete | – |
 
-O último caso é a falta de determinismo. Cada partida é jogada duas vezes, e o estado inteiro é comparado: a cada passo nas 20 primeiras sementes de cada bot; nas outras, a cada 60 passos e no fim. Estado grande, como um mapa de 200×200 blocos, é comparado em passos mais espaçados, para a rodada não travar. O relatório diz o passo e o campo, como `estado.inimigos[n].x`. Guarde tudo no estado como dado, inclusive o sorteio: o que fica dentro de função ou de campo privado (`#x`) não é comparado.
+O último caso é a falta de determinismo. Cada partida é jogada duas vezes, e o estado inteiro é comparado: a cada passo nas 20 primeiras sementes de cada bot; nas outras, a cada 60 passos e no fim. Estado grande, como um mapa de 200×200 blocos, é comparado em passos mais espaçados, para a rodada não travar. Quando algo difere, o script estreita o trecho até o passo exato, e o relatório diz o passo e o campo, como `estado.inimigos[n].x`. Guarde tudo no estado como dado, inclusive o sorteio: o que fica dentro de função ou de campo privado (`#x`) não é comparado.
 
 ## Teste do build no navegador
 
@@ -103,7 +103,7 @@ No Godot, o mesmo papel é de um `teste.gd` com `--headless --fixed-fps 60` (`go
 ## Verifique
 
 - Plante um defeito e confirme que o bot acha. O `--teste` do script faz isso com onze.
-- A rodada inteira leva menos de 1 minuto. Medido aqui: 1.500 partidas com 60 inimigos, cada uma jogada duas vezes, em 8 a 18 s, conforme a carga da máquina (4 núcleos). Com um mapa de 200×200 no estado, 17 s. Cenário que não muda durante a partida pode ficar fora do estado: a rodada fica mais rápida e a comparação, mais fina.
+- A rodada inteira leva menos de 1 minuto. Medido aqui: 1.500 partidas com 60 inimigos, cada uma jogada duas vezes, em 8 a 18 s, conforme a carga da máquina (4 núcleos). Com um mapa de 200×200 no estado, 17 s. Achar o passo de um `Math.random()` em 30 de 300 partidas de 2.000 passos, com cada bloco do mapa em um objeto, levou a rodada de 4 para 11 s. Cenário que não muda durante a partida pode ficar fora do estado: a rodada fica mais rápida e a comparação, mais fina.
 - Todas as fases são vencidas por algum bot, sem `--sem-vitoria`.
 - O build de teste passa sem `--publicado` e o publicado passa com ele. Troque os dois: os dois reprovam.
 

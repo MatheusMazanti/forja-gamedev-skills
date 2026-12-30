@@ -66,4 +66,5 @@ function testar() {
   certo(Math.abs(x - 6 - cam - 15.5) < 0.2, `a mola na posição do mundo deveria ficar 15,5 m para trás: ${x - 6 - cam}`);
   console.log(`ok: depois de 0,3 s, a 30 e 240 FPS: mola ${a.toFixed(2)} e ${b.toFixed(2)}; lerp por quadro ${ingenuo(30).toFixed(2)} e ${ingenuo(240).toFixed(2)}`);
 }
-if (process.argv.includes('--teste')) testar(); else if (process.argv[1]?.endsWith('camera.mjs')) console.log('node camera.mjs --teste');
+const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
+if (argv.includes('--teste')) testar(); else if (argv[1]?.endsWith('camera.mjs')) console.log('node camera.mjs --teste');

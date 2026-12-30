@@ -100,7 +100,7 @@ Regras que mantêm o resultado estável: sorteio sempre com semente, um quadro d
 
 ## Integração contínua
 
-`.github/workflows/ci.yml` roda a cada envio: validador, catálogo em dia, scripts, registro de defeitos, Godot e demos (com o modo mutante). As imagens geradas ficam guardadas por 14 dias, para comparar a olho.
+`.github/workflows/ci.yml` roda em cada envio à `main`, em cada pull request e à mão: validador, catálogo em dia, scripts, registro de defeitos, testes da própria bancada, Godot (com e sem janela) e demos (com o modo mutante). O `--desfazer` leva alguns minutos e fica fora: rode antes de publicar. As imagens geradas ficam guardadas por 14 dias, para comparar a olho.
 
 ## Como mudar
 

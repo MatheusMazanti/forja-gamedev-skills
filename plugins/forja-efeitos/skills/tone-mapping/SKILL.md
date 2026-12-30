@@ -103,7 +103,7 @@ O Godot não tem a curva Neutral. A interface em `CanvasLayer` já fica fora do 
 - Conte os pixels com algum canal em 254 ou mais. Acima de 5% fora do disco do sol, há perda de detalhe.
 - Olhe as chamas: o miolo é claro, mas a borda ainda tem cor.
 - Fotografe o cartão cinza de 18%. Ele deve aparecer com 46%, ou 118 de 255.
-- Com composer, compare com o render direto na mesma câmera. Na demo, só 1,4% dos pixels diferem, nas bordas serrilhadas.
+- Com composer, compare com o render direto na mesma câmera. Na demo, só 1,4% dos pixels diferem, nas bordas serrilhadas. Isso vale com céu HDR. Fundo de cor única ou de imagem sRGB não passa pela curva no render direto, mas passa no `OutputPass`: o céu muda de cor, sem que a curva tenha entrado duas vezes. Nesse caso, compare só os objetos e escolha de novo a cor do fundo com o composer ligado.
 
 Demo: `node bancada/visual.mjs tone-mapping` imprime a tabela acima.
 
@@ -111,7 +111,7 @@ Demo: `node bancada/visual.mjs tone-mapping` imprime a tabela acima.
 
 - **Imagem lavada:** curva ou sRGB aplicados duas vezes. Acontece com dois `OutputPass`, ou com um passe seu depois dele que inclui `tonemapping_fragment`. Na demo, o segundo `OutputPass` mudou 99% dos pixels.
 - **Preto acinzentado no AgX:** é o normal da curva. Devolva contraste no `color-grading`.
-- **Textura de céu LDR** passa pela curva e escurece. Marque `toneMapped = false` ou use céu HDR.
+- **Céu em imagem comum (LDR) muda de cor** ao passar pela curva: em uma esfera de céu, sempre; em `scene.background`, só com composer. Use céu HDR. Sem composer, `toneMapped = false` no material da esfera também resolve.
 
 ## Skills vizinhas
 

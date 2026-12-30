@@ -38,4 +38,5 @@ function testar() {
   certo(perto(rodar(30), rodar(144), 1e-9), 'suavização depende do FPS');
   console.log('ok');
 }
-if (process.argv.includes('--teste')) testar(); else console.log('node ik.mjs --teste');
+const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
+if (argv.includes('--teste')) testar(); else if (argv[1]?.endsWith('ik.mjs')) console.log('node ik.mjs --teste');

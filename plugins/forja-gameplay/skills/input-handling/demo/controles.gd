@@ -54,6 +54,8 @@ static func _aparelho(e: InputEvent) -> String:
 	return "controle" if e is InputEventJoypadButton or e is InputEventJoypadMotion else "teclado"
 
 static func _colide(a: InputEvent, b: InputEvent) -> bool:
+	if a is InputEventWithModifiers and b is InputEventWithModifiers and a.get_modifiers_mask() != b.get_modifiers_mask():
+		return false # Ctrl+S em um atalho não ocupa o S
 	var mesmo_controle: bool = a.device == b.device or a.device == -1 or b.device == -1
 	return _em_texto(a) == _em_texto(b) and (_aparelho(a) == "teclado" or mesmo_controle)
 

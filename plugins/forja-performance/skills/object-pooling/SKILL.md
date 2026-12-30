@@ -86,6 +86,8 @@ class Piscina:
 		no.position = onde
 		no.show()
 		no.process_mode = Node.PROCESS_MODE_INHERIT
+		if no is RigidBody2D:  # depois que andou, o corpo rígido ignora position e volta para onde foi guardado
+			PhysicsServer2D.body_set_state(no.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, no.global_transform)
 		return no
 
 	func devolver(no: Node2D) -> void:
@@ -101,7 +103,7 @@ class Piscina:
 
 - Chame `devolver` de qualquer lugar, inclusive no `area_entered` ou `body_entered` da bala: ela só é guardada no fim do quadro. Mudar `process_mode` direto nesses sinais dá erro no Godot, e a bala some da tela mas continua acertando.
 - Guardado, o objeto sai da física sozinho, porque `disable_mode` vem em `DISABLE_MODE_REMOVE`. Não precisa mexer no `disabled` da colisão.
-- A classe não conhece o seu estado: ao pegar, zere vida, alvo e velocidade.
+- A classe não conhece o seu estado: ao pegar, zere vida, alvo e velocidade. Em `RigidBody2D`, zere também `angular_velocity` e `rotation`, senão o caixote renasce tombado e girando.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 

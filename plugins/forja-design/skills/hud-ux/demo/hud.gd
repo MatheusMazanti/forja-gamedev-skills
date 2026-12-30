@@ -32,7 +32,9 @@ func _ajustar() -> void:
 # 5% da tela de cada lado, ou o recorte do aparelho quando ele for maior.
 func afastar_das_bordas(janela: Rect2, segura: Rect2) -> void:
 	var tela := get_viewport_rect().size
-	var livre := segura.intersection(janela) if segura.has_area() else janela
+	var livre := segura.intersection(janela)
+	if livre.get_area() < janela.get_area() * 0.7: # o recorte do celular deixa perto de 80% livres; menos que 70% é a área de outro monitor, ou nenhuma
+		livre = janela
 	var escala := tela / janela.size # a área segura vem em pixels; a margem, em unidades da interface
 	var antes := ((livre.position - janela.position) * escala).max(tela * 0.05)
 	var depois := ((janela.end - livre.end) * escala).max(tela * 0.05)

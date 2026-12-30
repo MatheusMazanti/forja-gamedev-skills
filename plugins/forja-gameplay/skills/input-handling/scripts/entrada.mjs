@@ -39,4 +39,5 @@ function testar() {
   certo(Math.abs(Math.hypot(...ler(1, 1)) - 1) < 1e-9, 'a diagonal ficou mais rápida');
   console.log('ok: um aperto vale uma ação, toque curto não se perde, foco e diagonal conferidos');
 }
-if (typeof process !== 'undefined' && process.argv[1]?.endsWith('entrada.mjs')) process.argv.includes('--teste') ? testar() : console.log('node entrada.mjs --teste');
+const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
+if (argv.includes('--teste')) testar(); else if (argv[1]?.endsWith('entrada.mjs')) console.log('node entrada.mjs --teste');

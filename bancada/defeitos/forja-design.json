@@ -241,7 +241,7 @@
     "gravidade": "médio",
     "estado": "corrigido",
     "problema": "A skill de interface não tinha nenhum código, e é uma das partes em que o agente mais erra.",
-    "correcao": "HUD com área segura e pilha de telas com foco, em Godot, testados em três telas, com letra e texto 40% maiores, com o recorte do celular dos dois lados e só com botões de controle.",
+    "correcao": "HUD com área segura e pilha de telas com foco, em Godot, testados em três telas, com letra e texto 40% maiores, com o recorte do celular dos dois lados, com a área segura de outro monitor e só com botões de controle.",
     "testes": [
       {
         "tipo": "godot",
@@ -336,6 +336,18 @@
             "arquivo": "demo/telas.gd",
             "de": "\t\tif _vivo(no) and",
             "para": "\t\tif is_instance_valid(no) and"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a área segura de outro monitor desmontou o HUD",
+        "desfazer": [
+          {
+            "arquivo": "demo/hud.gd",
+            "de": "if livre.get_area() < janela.get_area() * 0.7:",
+            "para": "if not segura.has_area():"
           }
         ]
       }

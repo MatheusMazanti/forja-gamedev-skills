@@ -6,16 +6,19 @@
 //   --contra <ref>     prova pelo git que cada teste é novo e que cada regra de texto reprovava em <ref>
 //   --desfazer         recoloca cada defeito em uma cópia do repositório e exige que o teste reprove pelo motivo certo
 //   --gravar           escreve docs/DEFEITOS.md      --conferir  falha se ele estiver desatualizado
-import { readFileSync, writeFileSync, readdirSync, existsSync, cpSync, symlinkSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, cpSync, symlinkSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { tmpdir, availableParallelism } from 'node:os';
+import { availableParallelism } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { RAIZ, BANCADA, listarSkills, lerArgs, emParalelo, rodar, reprovouPeloCaso } from './comum.mjs';
+import { RAIZ, BANCADA, listarSkills, lerArgs, emParalelo, rodar, reprovouPeloCaso, pastaTemporaria, apagarPasta } from './comum.mjs';
 
 const ESPERADOS = [...Array.from({ length: 145 }, (_, i) => `D${String(i + 1).padStart(2, '0')}`), 'G04', 'G05'];
 const ESTADOS = { corrigido: 'Corrigido', 'nao-reproduzido': 'Não se repetiu', 'nao-corrigido': 'Não corrigido' };
 const EXECUTAVEIS = { script: 'scripts.mjs', godot: 'godot.mjs', demo: 'visual.mjs', bancada: null };
-const { nomes, op } = lerArgs(process.argv.slice(2), ['plugin', 'contra']);
+const { nomes, op } = lerArgs(process.argv.slice(2), ['plugin', 'contra'], ['desfazer', 'gravar', 'conferir']);
+if (op.contra && spawnSync('git', ['-C', RAIZ, 'rev-parse', '--verify', '--quiet', `${op.contra}^{commit}`]).status !== 0) {
+  console.error(`O git não conhece a versão ${op.contra}. Em clone raso, rode antes: git fetch --unshallow`); process.exit(2);
+}
 const skills = new Map(listarSkills().map((s) => [s.nome, s]));
 const erros = [], erro = (d, m) => erros.push(`${d.id ?? '?'}: ${m}`);
 
@@ -25,7 +28,8 @@ let lista = readdirSync(pasta).filter((f) => f.endsWith('.json')).sort()
 for (const id of new Set(lista.map((d) => d.id))) if (lista.filter((d) => d.id === id).length > 1) erros.push(`${id}: registrado mais de uma vez`);
 if (!op.plugin && !nomes.length) for (const id of ESPERADOS) if (!lista.some((d) => d.id === id)) erros.push(`${id}: sem registro`);
 lista = lista.filter((d) => (!op.plugin || d.plugin === op.plugin) && (!nomes.length || nomes.includes(d.id)));
-if (!lista.length) { console.error('Nenhum defeito com esse filtro.'); process.exit(2); }
+for (const n of nomes) if (!lista.some((d) => d.id === n)) { console.error(`Código fora do registro${op.plugin ? ` de ${op.plugin}` : ''}: ${n}`); process.exit(2); }
+if (!lista.length) { console.error(`Nenhum defeito em ${op.plugin}. Registros: ${readdirSync(pasta).map((f) => f.replace('.json', '')).join(', ')}`); process.exit(2); }
 
 /** Caminho do arquivo de um teste. Começando com "/", conta da raiz do repositório; senão, da pasta da skill. */
 const caminho = (d, arquivo) => arquivo.startsWith('/') ? join(RAIZ, arquivo) : join(skills.get(d.skill)?.dir ?? RAIZ, arquivo);
@@ -69,12 +73,24 @@ if (op.desfazer && !erros.length) {
   const casos = lista.flatMap((d) => (d.testes ?? []).filter((t) => t.tipo in EXECUTAVEIS).map((t) => ({ d, t })));
   const n = Math.min(casos.length, Math.max(2, availableParallelism() - 1));
   const copias = Array.from({ length: n }, () => {
-    const dir = mkdtempSync(join(tmpdir(), 'forja-defeito-'));
+    const dir = pastaTemporaria('forja-defeito-');
     cpSync(RAIZ, dir, { recursive: true, filter: (f) => !/(^|[\\/])(\.git|node_modules|saida)$/.test(f) });
     if (existsSync(join(BANCADA, 'node_modules'))) symlinkSync(join(BANCADA, 'node_modules'), join(dir, 'bancada', 'node_modules'), 'junction');
     return dir;
   });
+  const comando = (dir, d, t) => t.tipo === 'bancada' ? ['--test', join(dir, relative(RAIZ, caminho(d, t.arquivo)))]
+    : [join(dir, 'bancada', EXECUTAVEIS[t.tipo]), d.skill, ...(t.tipo === 'godot' ? ['--exigir-render'] : [])];
+  // Antes de recolocar o defeito, o teste precisa passar. Sem isso, um teste quebrado ou que nem roda contaria como prova.
+  const jaPassa = new Map();
+  for (const { d, t } of casos) jaPassa.set(comando('', d, t).join(' '), { d, t });
+  await emParalelo([...jaPassa], n, async ([chave, { d, t }]) => {
+    const dir = copias.pop(), r = await rodar(process.execPath, comando(dir, d, t), 180000);
+    copias.push(dir);
+    jaPassa.set(chave, r.status === 0);
+    if (r.status !== 0) console.log(`FALHA ${/sem tela/.test(r.texto) ? 'precisa de tela: instale xvfb e mesa-vulkan-drivers' : 'o teste não passa nem com o código certo'}: ${d.skill ?? t.arquivo} (${t.tipo})\n${r.texto.trim().split('\n').slice(-8).map((l) => `        ${l}`).join('\n')}`);
+  });
   const provados = await emParalelo(casos, n, async ({ d, t }) => {
+    if (!jaPassa.get(comando('', d, t).join(' '))) { erro(d, `sem prova: o teste "${t.caso}" não passa nem com o código certo`); return false; }
     const dir = copias.pop(), guardados = new Map();
     try {
       for (const x of t.desfazer) {
@@ -82,10 +98,8 @@ if (op.desfazer && !erros.length) {
         if (!guardados.has(f)) guardados.set(f, texto);
         writeFileSync(f, texto.replace(x.de, () => x.para));
       }
-      const [cmd, args] = t.tipo === 'bancada' ? [process.execPath, ['--test', join(dir, relative(RAIZ, caminho(d, t.arquivo)))]]
-        : [process.execPath, [join(dir, 'bancada', EXECUTAVEIS[t.tipo]), d.skill]];
-      const r = await rodar(cmd, args, 180000);
-      const falhou = r.status !== 0 && r.status !== 2, motivo = reprovouPeloCaso(t.tipo, r.texto, t.caso);
+      const r = await rodar(process.execPath, comando(dir, d, t), 180000);
+      const falhou = r.status !== 0 && r.status !== 2, motivo = reprovouPeloCaso(t.tipo, r.texto, t.caso, readFileSync(caminho(d, t.arquivo), 'utf8'));
       console.log(`${falhou && motivo ? 'OK    reprova com o defeito de volta' : 'FALHA ' + (falhou ? 'reprovou por outro motivo' : r.status === 2 ? 'o teste nem rodou' : 'passou com o defeito de volta')}: ${d.id} ${d.skill ?? 'bancada'} "${t.caso}"`);
       if (!(falhou && motivo)) { erro(d, `o teste "${t.caso}" não pega o defeito`); if (falhou || r.status === 2) console.log(r.texto.trim().split('\n').slice(-12).map((l) => `        ${l}`).join('\n')); }
       return falhou && motivo;
@@ -94,7 +108,7 @@ if (op.desfazer && !erros.length) {
       copias.push(dir);
     }
   });
-  for (const dir of copias) rmSync(dir, { recursive: true, force: true });
+  for (const dir of copias) apagarPasta(dir);
   console.log(`\n${provados.filter(Boolean).length}/${casos.length} testes reprovam com o defeito de volta.`);
 }
 

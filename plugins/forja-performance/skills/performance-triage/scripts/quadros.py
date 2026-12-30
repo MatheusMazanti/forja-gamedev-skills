@@ -14,6 +14,8 @@ from pathlib import Path
 TOLERANCIA_MS = 0.5
 # Com VSync, cada quadro oscila em volta da batida do monitor. Em 895 quadros do Chromium a 60 Hz, o p99 ficou 2,4 ms acima dela.
 OSCILACAO_MS = 3.5
+# 3,5 ms são 21% do orçamento de 60 FPS. Acima de 60 FPS vale a mesma fatia: 3,5 ms fixos seriam 42% do quadro de 120 FPS e esconderiam trabalho a mais.
+OSCILACAO_FATIA = 0.21
 
 
 def ler(caminho):
@@ -44,7 +46,7 @@ def analisar(ms, alvo=60):
     # Na oscilação, um quadro atrasado é seguido de um adiantado e a média (sem os quadros perdidos) fica na batida. Média acima dela é trabalho a mais.
     inteiros = [x for x in ms if x <= orc * 1.5] or [p50]
     oscila = colada and sum(inteiros) / len(inteiros) - max(p50, orc) <= 0.1
-    limite = orc + (OSCILACAO_MS if oscila else TOLERANCIA_MS)
+    limite = orc + (min(OSCILACAO_MS, OSCILACAO_FATIA * orc) if oscila else TOLERANCIA_MS)
     acima = sum(x > limite for x in ms) / len(ms)
     r = dict(quadros=len(ms), orcamento=orc, p50=p50, p95=p95, p99=p99, acima=acima, engasgos=len(engasgos), deriva=fim / inicio)
     d = r["diagnostico"] = []
@@ -83,7 +85,7 @@ def testar():
     def vsync(hz, tremor=0.0, casas=2):
         t = [round(i * 1000 / hz + r.gauss(0, tremor), casas) for i in range(1801)]
         return [b - a for a, b in zip(t, t[1:])]
-    for hz, alvo, tremor, casas in ((60, 60, 0, 2), (59.94, 60, 0.5, 2), (60, 60, 0.3, 0), (120, 120, 0, 0), (30, 30, 0.5, 2)):
+    for hz, alvo, tremor, casas in ((60, 60, 0, 2), (59.94, 60, 0.5, 2), (60, 60, 0.3, 0), (120, 120, 0, 0), (30, 30, 0.5, 2), (120, 120, 0.3, 2), (144, 144, 0, 0)):
         saida = diz(vsync(hz, tremor, casas), alvo)
         assert saida.startswith("dentro do orçamento") and "VSync" in saida, f"{alvo} FPS cravados com VSync não é lentidão: {saida}"
     assert "lento o tempo todo: falta cortar 16.7" in diz(vsync(30)), "30 FPS travados com alvo 60 é lentidão"
@@ -102,6 +104,11 @@ def testar():
                                         (5, 18.5, 60, "lento em parte do tempo: 20%"), (60, 24, 60, "picos: 1.7%"), (25, 45, 30, "picos: 4.0%")):
         saida = diz([lento if i % uma_em == 3 else round(1000 / alvo, 2) for i in range(1200)], alvo)
         assert espera in saida, f"cauda lenta com a mediana colada no orçamento: 1 em {uma_em} a {lento} ms com alvo {alvo} deu {saida}"
+    # Limitador de FPS: o quadro depois do lento sai mais curto e a média fica na batida, como na oscilação do VSync. Só o tamanho do atraso separa os dois.
+    for alvo, lento in ((90, 14), (120, 11.5), (144, 10)):
+        batida = 1000 / alvo
+        saida = diz([lento if i % 10 == 3 else 2 * batida - lento if i % 10 == 4 else batida for i in range(1200)], alvo)
+        assert "lento em parte do tempo: 10%" in saida, f"cauda lenta com alvo acima de 60 FPS: 1 em 10 a {lento} ms com alvo {alvo} deu {saida}"
     assert "engasgos em intervalo regular" in diz([33.33 if i % 200 == 7 else 16.67 for i in range(1200)]), "um quadro perdido no VSync é engasgo"
     print("ok")
 

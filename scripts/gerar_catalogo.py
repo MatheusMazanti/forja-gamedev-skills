@@ -7,6 +7,7 @@ Uso:
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -49,6 +50,11 @@ def main():
     if op.conferir:
         if not destino.exists() or destino.read_text(encoding="utf-8") != novo:
             print("docs/CATALOGO.md desatualizado: rode python3 scripts/gerar_catalogo.py")
+            return 1
+        numeros = re.search(r"(\d+) skills: .*?(\d+) têm código executado", novo, re.S).groups()
+        leiame = (RAIZ / "README.md").read_text(encoding="utf-8")
+        if not re.search(rf"\*\*{numeros[0]} skills em \d+ plugins\*\*\. {numeros[1]} têm código executado", leiame):
+            print(f"README.md desatualizado: são {numeros[0]} skills, e {numeros[1]} têm código executado")
             return 1
         print("catálogo em dia")
         return 0

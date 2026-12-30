@@ -24,7 +24,7 @@ MAIOR_TEXTO = 40_000_000  # bytes; acima disso o arquivo não é lido, e o relat
 CAMINHO = (r"""([^"'`\s<>{}|\\^$*,;()]*[\w%-]\.(?:png|jpe?g|webp|avif|gif|svg|ktx2?|basis|hdr|exr|glb|gltf|bin|fbx|obj|mp3|ogg|wav|m4a|flac|mp4|webm"""
            r"""|woff2?|ttf|otf|wasm|json|atlas|fnt|tmj|ldtk|pck|data|m?js|css))(?:[?#][^"'`\s)]*)?""")
 EM_JS = re.compile(r"""(["'`])""" + CAMINHO + r"""\1|\burl\(\\?["']?""" + CAMINHO + r"""\\?["']?\)""", re.I)
-EM_CSS = re.compile(r"""url\(\s*["']?([^"')#?]+)""")
+EM_CSS = re.compile(r"""url\(\s*(?:"([^"#?]+)|'([^'#?]+)|([^"')#?]+))""")  # entre aspas, o nome pode ter parêntese
 EM_HTML = re.compile(r"""(?:src|href)=["']([^"'#?]+)""")
 ESTILO = re.compile(r"""<style\b[^>]*>(.*?)</style>|\bstyle=(["'])(.*?)\2""", re.S | re.I)
 CODIGO = re.compile(r"<script\b[^>]*>(.*?)</script>", re.S | re.I)
@@ -36,6 +36,10 @@ SOMADO = re.compile(r"(?:\+|\bconcat\([^()]*)\s*$")  # base + "/x.png": a barra 
 SEGREDO = re.compile(r"(?<![A-Za-z0-9+/])(?:sk-[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16}(?![A-Za-z0-9+/]))|-----BEGIN [A-Z ]*PRIVATE KEY")  # solto: no meio de um wasm em base64 aparece por acaso
 DECODIFICADOR = re.compile(r"(?:^|/)(?:basis_transcoder|draco_)[\w.]*$")  # three.js, drei e PixiJS citam os dois mesmo sem usar
 CARREGA = re.compile(r"(?:\b(?:load\w*|fetch|Audio|Worker|image|audio|video|atlas|spritesheet|tilemap\w*|json)\((?:[^()]*,)?\s*\[?|\bsrc\s*=)\s*$")
+
+
+def urls_css(css):
+    return ["".join(m).strip() for m in EM_CSS.findall(css)]
 
 
 def caminhos_no_js(texto, nomes, minusculos):
@@ -99,13 +103,13 @@ def conferir(pasta, itch=False, inicial_mb=10, ignorar=()):
         t = f.read_text(encoding="utf-8", errors="ignore")
         limpo = COMENTARIO.sub("", t)
         if f.suffix == ".html":
-            refs, codigo = EM_HTML.findall(t) + EM_CSS.findall("\n".join(a or b for a, _, b in ESTILO.findall(t))), "\n".join(CODIGO.findall(limpo))
+            refs, codigo = EM_HTML.findall(t) + urls_css("\n".join(a or b for a, _, b in ESTILO.findall(t))), "\n".join(CODIGO.findall(limpo))
         else:
-            refs, codigo = (EM_CSS.findall(limpo), "") if f.suffix == ".css" else ([], limpo)
+            refs, codigo = (urls_css(limpo), "") if f.suffix == ".css" else ([], limpo)
         for lista, achados in zip((erros, avisos), caminhos_no_js(codigo, nomes, minusculos)):
             lista += [f"{rel} pede '{r}' no código{motivo}" for r, motivo in achados if not ignorado(r)]
         for r in dict.fromkeys(refs):
-            if ignorado(r) or r.startswith("%23"):  # url(%23id) é o degradê de um SVG embutido, não um arquivo
+            if ignorado(r):
                 continue
             if re.match(r"(https?:|data:|//|mailto:|blob:)", r):
                 if r.startswith("http"):
@@ -193,6 +197,12 @@ def testar():
         assert not com_js("t.load(`/modelos/heroi.glb`)", ignorar=["/modelos/*"])["erros"], "--ignorar não ignorou"
         (d / "assets" / "a.css").write_text(""".a{background:url("data:image/svg+xml,%3csvg%20fill='url(%23a)'/%3e")} /* url(velho.png) */""")
         assert not com_js("")["erros"], "acusou SVG embutido ou comentário do CSS"
+        (d / "assets" / "fundo (1).png").write_bytes(b"x")
+        (d / "assets" / "a.css").write_text(""".a{background:url('fundo (1).png')} .b{background:url( falta.png )} .c{background:url("outro (2).png")}""")
+        achados = com_js("")["erros"]
+        assert not any("fundo" in e for e in achados), "acusou arquivo com parêntese no nome dentro do CSS"
+        assert sum("falta.png" in e or "outro (2).png" in e for e in achados) == 2, "arquivo que falta no CSS passou sem erro"
+        (d / "assets" / "a.css").write_text("")
         (d / "index.html").write_text("<style>body{background:url(/som/x.png)}</style><script>new Audio('/som/tiro.ogg')</script>")
         assert len([e for e in conferir(d)["erros"] if "absoluto" in e]) == 2, "caminho absoluto em <style> ou <script> do index.html passou sem erro"
     print("ok")

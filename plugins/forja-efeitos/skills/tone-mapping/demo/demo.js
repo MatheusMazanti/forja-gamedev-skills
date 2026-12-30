@@ -59,8 +59,14 @@ export async function measure(ctx, { sol }) {
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new OutputPass()); // aplica renderer.toneMapping e converte para sRGB
-  const mudou = () => { composer.render(0); const p = foto(); let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - direto[i]) + Math.abs(p[i + 1] - direto[i + 1]) + Math.abs(p[i + 2] - direto[i + 2]) > 15) n++; return n / p.length * 4; };
-  r.composerMudou = mudou(); composer.addPass(new OutputPass()); r.doisOutputMudou = mudou();
+  const comComposer = () => { composer.render(0); return foto(); };
+  const mudou = (a, b, conta = () => true) => { let n = 0, total = 0; for (let i = 0; i < a.length; i += 4) if (conta(a, i)) { total++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 15) n++; } return n / total; };
+  r.composerMudou = mudou(direto, comComposer());
+  // Fundo de cor única: no render direto ele sai como foi escolhido; com composer, passa pela curva junto com a cena.
+  const ceu = scene.background, noFundo = (p, i) => p[i] === 159 && p[i + 1] === 182 && p[i + 2] === 208;
+  scene.background = new THREE.Color(0x9fb6d0); renderer.render(scene, camera); const claro = foto(), curvo = comComposer(); scene.background = ceu;
+  r.fundoMudou = mudou(claro, curvo, noFundo); r.objetosMudaram = mudou(claro, curvo, (p, i) => !noFundo(p, i));
+  composer.addPass(new OutputPass()); r.doisOutputMudou = mudou(direto, comComposer());
   [renderer.toneMapping, renderer.toneMappingExposure] = antes; renderer.render(scene, camera);
   return r;
 }
@@ -72,5 +78,6 @@ export function check({ antes, depois }) {
     { nome: 'cada curva foi medida com a exposição dela', ok: new Set(['Corte', 'ACES', 'AgX', 'Neutral'].map((n) => depois[`exposicao${n}`])).size === 4, detalhe: `exposição: canal no máximo / saturação. ${['Corte', 'ACES', 'AgX', 'Neutral'].map(linha).join('; ')}` },
     { nome: 'sobra detalhe onde antes era branco', ok: depois.canalEstouradoACES < depois.canalEstouradoCorte * 0.5, detalhe: `corte ${depois.canalEstouradoCorte}%, ACES ${depois.canalEstouradoACES}%` },
     { nome: 'com composer e OutputPass, a curva entra uma vez só', ok: depois.composerMudou < 0.03 && depois.doisOutputMudou > 0.5, detalhe: `diferem do render direto: ${(depois.composerMudou * 100).toFixed(1)}% dos pixels; com um segundo OutputPass, ${(depois.doisOutputMudou * 100).toFixed(0)}%` },
+    { nome: 'com composer, o fundo de cor única muda e os objetos não', ok: depois.fundoMudou > 0.95 && depois.objetosMudaram < 0.05, detalhe: `diferem do render direto: ${(depois.fundoMudou * 100).toFixed(0)}% do fundo e ${(depois.objetosMudaram * 100).toFixed(1)}% dos objetos` },
   ];
 }

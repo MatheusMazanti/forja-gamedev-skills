@@ -78,6 +78,14 @@ poca.rotation.x = -Math.PI / 2;                  // a normal local precisa ser +
 poca.position.set(0, 0.012, -6);                 // 1 cm acima da pista
 ```
 
+`mascara` vale 1 no vermelho onde há poça, e `ondas` é um ruído nos canais vermelho e verde. O mapa de `roughness-maps` é diferente: traz a roughness no verde, baixa na água, e zero no vermelho. Usado direto, ele apaga o reflexo inteiro, sem aviso. Para aproveitá-lo como máscara, troque a linha da `poca` no shader:
+
+```glsl
+float poca = 1. - smoothstep(.1, .5, texture2D(mascara, vUv2 * vec2(2., 4.)).g); // água perto de 0,06; seco de 0,78 para cima
+```
+
+O `vec2(2., 4.)` é o `repeat` do mapa na pista. Ponha o mesmo da sua, porque este shader ignora o `repeat` da textura, e dê à poça o tamanho e a posição da pista.
+
 A demo usa a resolução cheia; metade costuma bastar, porque a ondulação esconde a perda. O 0,12 somado ao Fresnel é liberdade artística, para o carro logo à frente aparecer refletido; tire-o se quiser o físico. No `WebGPURenderer`, use `reflector()` de `three/tsl`.
 
 ### Godot 4 (testado em `demo/teste.gd`)
@@ -114,4 +122,4 @@ Demo: `node bancada/visual.mjs planar-reflections`.
 
 ## Skills vizinhas
 
-`roughness-maps` gera a máscara. `emissive-bloom` cria os letreiros que ficam bonitos refletidos. `frustum-culling` e `level-of-detail` barateiam a segunda passada.
+`roughness-maps` gera a máscara, lida pelo canal verde. `emissive-bloom` cria os letreiros que ficam bonitos refletidos. `frustum-culling` e `level-of-detail` barateiam a segunda passada.

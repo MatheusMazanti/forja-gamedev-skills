@@ -38,7 +38,7 @@
     "gravidade": "grave",
     "estado": "corrigido",
     "problema": "O script que dá o diagnóstico ignorava os piores quadros. Um jogo com 8% dos quadros travando saía como \"dentro do orçamento\".",
-    "correcao": "O p95 e o p99 entram no diagnóstico: \"lento em parte do tempo\" ou \"picos\", com a porcentagem de quadros acima do orçamento. Vale também em jogo limitado a 60 FPS: só passa a oscilação do VSync, em que a média fica na batida.",
+    "correcao": "O p95 e o p99 entram no diagnóstico: \"lento em parte do tempo\" ou \"picos\", com a porcentagem de quadros acima do orçamento. Vale também em jogo limitado a 60, 90, 120 ou 144 FPS: só passa a oscilação do VSync, em que a média fica na batida e o atraso é de até 21% do orçamento.",
     "testes": [
       {
         "tipo": "script",
@@ -64,8 +64,20 @@
         "desfazer": [
           {
             "arquivo": "scripts/quadros.py",
-            "de": "limite = orc + (OSCILACAO_MS if oscila else TOLERANCIA_MS)",
+            "de": "limite = orc + (min(OSCILACAO_MS, OSCILACAO_FATIA * orc) if oscila else TOLERANCIA_MS)",
             "para": "limite = orc * 1.5 if colada and abs(sum(inteiros) / len(inteiros) - orc) <= TOLERANCIA_MS else orc + TOLERANCIA_MS"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/quadros.py",
+        "caso": "cauda lenta com alvo acima de 60 FPS",
+        "desfazer": [
+          {
+            "arquivo": "scripts/quadros.py",
+            "de": "limite = orc + (min(OSCILACAO_MS, OSCILACAO_FATIA * orc) if oscila else TOLERANCIA_MS)",
+            "para": "limite = orc + (OSCILACAO_MS if oscila else TOLERANCIA_MS)"
           }
         ]
       }
@@ -77,7 +89,7 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "A lista do que é visível só era calculada para um ponto, e faltava o código para usar isso com o jogador andando.",
-    "correcao": "A demo assa 7 células, grava e relê em JSON, une as vizinhas e compara a imagem em 60 fotos de um passeio de 49 m: pior foto com 0,00% dos pixels diferentes. O código está na skill.",
+    "correcao": "A demo assa 7 células, grava e relê em JSON, une as vizinhas e compara a imagem em 60 fotos de um passeio de 49 m: pior foto com 0,00% dos pixels diferentes. O código está na skill. A lista também aceita prédio dentro de um Group, placa DoubleSide vista por trás e InstancedMesh.",
     "testes": [
       {
         "tipo": "demo",
@@ -112,6 +124,42 @@
             "arquivo": "demo/demo.js",
             "de": "[[0, 0], [folga, borda], [-folga, borda], [folga, -borda], [-folga, -borda]]",
             "para": "[[0, 0]]"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "grupo, placa vista por trás e cópias entram na lista",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "    o.traverse((m) => { // prédio",
+            "para": "    [o].forEach((m) => { // prédio"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "grupo, placa vista por trás e cópias entram na lista",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "side: original.side",
+            "para": "side: THREE.FrontSide"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "grupo, placa vista por trás e cópias entram na lista",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);\n      if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;\n",
+            "para": "const copia = new THREE.Mesh(m.geometry, material);\n"
           }
         ]
       }
@@ -594,7 +642,7 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "A skill dizia que no Godot a piscina só vale para centenas por segundo, sem ter medido.",
-    "correcao": "Medido no Godot 4.8, com o jogo rodando: 90 µs para instanciar e liberar um inimigo de 10 nós, contra 12 µs com piscina (bala de 3 nós: 15 contra 5). A skill mostra a conta e traz a piscina em GDScript.",
+    "correcao": "Medido no Godot 4.8, com o jogo rodando: 90 µs para instanciar e liberar um inimigo de 10 nós, contra 12 µs com piscina (bala de 3 nós: 15 contra 5). A skill mostra a conta e traz a piscina em GDScript. Serve também para RigidBody2D, que renasce no ponto pedido mesmo depois de andar e girar.",
     "testes": [
       {
         "tipo": "godot",
@@ -605,6 +653,18 @@
             "arquivo": "demo/teste.gd",
             "de": "_criar() if livres.is_empty() else livres.pop_back()",
             "para": "_criar()"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o corpo rígido renasce onde foi pedido",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\t\t\tPhysicsServer2D.body_set_state(no.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, no.global_transform)\n",
+            "para": "\t\t\tpass\n"
           }
         ]
       },

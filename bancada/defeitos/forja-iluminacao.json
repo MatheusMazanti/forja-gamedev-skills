@@ -183,8 +183,20 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "A demo aceitava reflexo errado: com o plano 40 cm acima do chão, ou refletindo igual em qualquer ângulo, ela passava.",
-    "correcao": "A demo mede onde cai o reflexo de uma bola conhecida, na vertical e na horizontal (1,8 pixel de erro, com limite de 4), e quanto a poça reflete de cima e de raspão (15% e 90%).",
+    "correcao": "A demo mede onde cai o reflexo de uma bola conhecida, na vertical e na horizontal (1,8 pixel de erro, com limite de 4), e quanto a poça reflete de cima e de raspão (15% e 90%). Também prova a linha de shader que usa o mapa de roughness-maps como máscara; lido direto, ele apagava o reflexo.",
     "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o roughness map serve de máscara",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "1. - smoothstep(.1, .5, texture2D(mascara, vUv2 * vec2(2., 4.)).g);",
+            "para": "texture2D(mascara, vUv2 * vec2(2., 4.)).r;"
+          }
+        ]
+      },
       {
         "tipo": "demo",
         "arquivo": "demo/demo.js",
@@ -241,8 +253,20 @@
     "gravidade": "médio",
     "estado": "corrigido",
     "problema": "O código para a sombra seguir o jogador sem tremer arredondava nos eixos do mundo, e a borda continuava tremendo em velocidade de jogo.",
-    "correcao": "A função acompanhar arredonda nos eixos da câmera de sombra. O desvio caiu de até 0,50 para 0,00 texel a 5 e a 20 m/s, e os pixels que piscam por quadro, de 1.055 para 55, todos na beira do mapa. A demo também confere que a câmera de sombra acompanha o jogador.",
+    "correcao": "A função acompanhar arredonda nos eixos da câmera de sombra. O desvio caiu de até 0,50 para 0,00 texel a 5 e a 20 m/s, e os pixels que piscam por quadro, de 1.055 para 55, todos na beira do mapa. A função mede o texel em cada eixo, então cobertura ou mapa que não é quadrado também não treme. A demo também confere que a câmera de sombra acompanha o jogador.",
     "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "também não treme quando a cobertura ou o mapa não é quadrado",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "[cima, alto]",
+            "para": "[cima, largo]"
+          }
+        ]
+      },
       {
         "tipo": "demo",
         "arquivo": "demo/demo.js",
@@ -250,8 +274,8 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "for (const eixo of [direita, cima, paraOSol])",
-            "para": "for (const eixo of [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1)])"
+            "de": "of [[direita, largo], [cima, alto], [paraOSol, largo]])",
+            "para": "of [[new THREE.Vector3(1, 0, 0), largo], [new THREE.Vector3(0, 0, 1), largo]])"
           }
         ]
       },
@@ -262,7 +286,7 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "  for (const eixo of [direita, cima, paraOSol]) alvo.addScaledVector(eixo, Math.round(jogador.dot(eixo) / texel) * texel);\n",
+            "de": "  for (const [eixo, texel] of [[direita, largo], [cima, alto], [paraOSol, largo]]) alvo.addScaledVector(eixo, Math.round(jogador.dot(eixo) / texel) * texel);\n",
             "para": ""
           }
         ]
@@ -313,11 +337,6 @@
             "arquivo": "demo/demo.js",
             "de": "sol.shadow.radius = 4; ",
             "para": "sol.shadow.radius = 0; "
-          },
-          {
-            "arquivo": "demo/demo.js",
-            "de": "sol.shadow.normalBias = 0.08;",
-            "para": "sol.shadow.normalBias = 0;"
           }
         ]
       },

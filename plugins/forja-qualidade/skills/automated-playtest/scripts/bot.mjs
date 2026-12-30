@@ -103,8 +103,8 @@ export function jogar(jogo, bot, semente, { passos = 7200, dt = 1 / 60, travado 
 export function repetir(jogo, bot, semente, op, a) {
   const b = jogar(jogo, bot, semente, op), k = a.marcas.findIndex((m, i) => m !== b.marcas[i]), desde = op.desde ?? 0;
   if (k < 0 && a.tipo === b.tipo && a.passo === b.passo) return null;
-  if (op.cada > 1) { // só se sabe entre quais marcas mudou: compara passo a passo nesse trecho
-    const ate = (k < 0 ? a.marcas.length - 1 : k) * op.cada, q = { ...op, cada: 1, desde: Math.max(0, ate - op.cada), passos: Math.min(op.passos ?? 7200, ate + 1) };
+  if (op.cada > 1) { // só se sabe entre quais marcas mudou: divide esse trecho em 20 e repete, até chegar ao passo. Ler o estado em todos os passos levaria minutos com um mapa de objetos
+    const ate = desde + (k < 0 ? a.marcas.length - 1 : k) * op.cada, q = { ...op, cada: Math.ceil(op.cada / 20), desde: Math.max(0, ate - op.cada), passos: Math.min(op.passos ?? 7200, ate + 1) };
     const r = repetir(jogo, bot, semente, q, jogar(jogo, bot, semente, q));
     if (r) return r;
   }
@@ -246,6 +246,12 @@ async function testar() {
   certo(pesado?.total === 90 && !pesado.problemas.size, 'estado com um mapa grande deixou a rodada lenta demais');
   const foraNoMapa = await limite(com(['mapa', 'sorteTardia'], { partidas: 5, semFim: Object.keys(BOTS) })), campo = [...foraNoMapa?.problemas ?? []].find(([k]) => k.includes('estado.brilho'));
   certo(campo?.[1].passo === 100, `Math.random em estado com mapa grande sem o passo certo: ${campo?.[1].passo}`);
+
+  // Achar o passo exato não pode reler o estado a cada passo de um trecho longo: com um mapa de objetos, cada leitura custa milissegundos.
+  let leituras = 0;
+  const tardio = exemplo('sorteTardia'), contado = { ...tardio, novo: (s) => Object.defineProperty(tardio.novo(s), 'contador', { enumerable: true, get: () => leituras++ && 0 }) };
+  const trecho = { passos: 7200, cada: 5000 }, onde = repetir(contado, 'parado', 1, trecho, jogar(contado, 'parado', 1, trecho));
+  certo(onde?.passo === 100 && onde.onde === 'estado.brilho' && leituras < 300, `achar o passo do Math.random releu o estado vezes demais: ${leituras} leituras, passo ${onde?.passo}, ${onde?.onde}`);
 
   const pasta = mkdtempSync(join(tmpdir(), 'forja-bot-')), arq = join(pasta, 'jogo.mjs'); // o código de saída é o que o CI enxerga
   try {

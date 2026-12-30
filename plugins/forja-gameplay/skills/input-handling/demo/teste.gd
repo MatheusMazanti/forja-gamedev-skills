@@ -129,6 +129,11 @@ func remapear() -> void:
 	conferir(esperando == &"", "não aceitou uma tecla livre")
 	conferir(aviso == "", "o aviso de recusa continuou depois da tecla aceita")
 	await mandar(tecla(KEY_J, false))
+	for tecla_de_baixo: Key in [KEY_X, KEY_S]: # troca e volta atrás: salvar_rapido também usa o S, mas com Ctrl
+		esperando = &"baixo"
+		await mandar(tecla(tecla_de_baixo))
+		await mandar(tecla(tecla_de_baixo, false))
+	conferir(esperando == &"" and await aciona(tecla(KEY_S), "baixo"), "quem trocou a tecla de baixo não conseguiu voltar para S. Aviso: %s" % aviso)
 	esperando = &"atacar"
 	await mandar(botao(JOY_BUTTON_A))
 	conferir(aviso == "Já usado em: pular" and esperando == &"atacar", "aceitou um botão do controle que já é de outra ação")

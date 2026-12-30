@@ -75,7 +75,7 @@ renderer.setAnimationLoop((t) => {
 python3 scripts/quadros.py tempos.csv --alvo 60
 ```
 
-Com VSync, os tempos vêm em múltiplos do intervalo do monitor (16,7 ms a 60 Hz): o quadro perdido aparece, a folga não. O script aceita 0,5 ms acima do orçamento, para não chamar de lento um jogo cravado em 60 FPS. Se a mediana e a média estão as duas coladas no orçamento, ele aceita 3,5 ms, porque é a oscilação normal do VSync: um quadro atrasado é seguido de um adiantado (em 895 quadros do Chromium a 60 Hz, o p99 ficou 2,4 ms acima). Com a mediana colada, o script avisa que não dá para ver a folga: meça-a no profiler da engine.
+Com VSync, os tempos vêm em múltiplos do intervalo do monitor (16,7 ms a 60 Hz): o quadro perdido aparece, a folga não. O script aceita 0,5 ms acima do orçamento, para não chamar de lento um jogo cravado em 60 FPS. Se a mediana e a média estão as duas coladas no orçamento, ele aceita 21% do orçamento, no máximo 3,5 ms, porque é a oscilação normal do VSync: um quadro atrasado é seguido de um adiantado (em 895 quadros do Chromium a 60 Hz, o p99 ficou 2,4 ms acima). Isso dá 3,5 ms a 60 FPS e 1,75 ms a 120; acima de 60 Hz, a fatia é ponto de partida. Com a mediana colada, o script avisa que não dá para ver a folga: meça-a no profiler da engine.
 
 - **Godot:** *Debugger → Profiler* e *Monitors*, ou `Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)`.
 - **Unity:** Profiler em build de desenvolvimento no aparelho e Frame Debugger para as chamadas.

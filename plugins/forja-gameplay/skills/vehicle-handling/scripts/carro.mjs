@@ -18,7 +18,7 @@ export const lateral = (alfa, rig, fx, limite) => -curvaPneu(alfa, rig) * Math.s
 
 /** entrada: { gas: 0..1, freio: 0..1, direcao: -1..1, mao: bool }. dt fixo, de 1/60 ou menor. */
 export function passo(c, e, p = PADRAO, dt = 1 / 60) {
-  const v = Math.abs(c.vx), rapidez = Math.hypot(c.vx, c.vz), sentido = Math.sign(c.vx), a = p.centroFrente, b = p.entreEixos - a, desvio = (deriva(c, p) * Math.PI) / 180;
+  const v = Math.abs(c.vx), rapidez = Math.hypot(c.vx, c.vz), sentido = Math.sign(c.vx) || 1, a = p.centroFrente, b = p.entreEixos - a, desvio = (deriva(c, p) * Math.PI) / 180;
   // Menos esterço em alta, para ter estabilidade; e as rodas já viram sozinhas para onde a traseira desliza (contraesterço automático).
   const alvo = e.direcao * (p.estercoMax + (p.estercoRapido - p.estercoMax) * Math.min(1, v / p.vRef)) + p.ajuda * desvio;
   c.esterco += limitar(alvo - c.esterco, 3.2 * dt);
@@ -27,18 +27,17 @@ export function passo(c, e, p = PADRAO, dt = 1 / 60) {
   const motor = e.gas * Math.min(p.tracaoMax, p.potencia / Math.max(v, 1), uso * limT / p.tracaoTras, uso * limF / (1 - p.tracaoTras));
   const xf = limitar(motor * (1 - p.tracaoTras) - sentido * e.freio * p.freio * p.freioFrente, uso * limF);
   const xt = limitar(motor * p.tracaoTras - sentido * (e.freio * p.freio * (1 - p.freioFrente) + (e.mao ? 2500 : 0)), uso * limT);
-  const vm = Math.max(v, 2.5), af = Math.atan2(c.vz + a * c.giro, vm) - c.esterco * (sentido || 1), at = Math.atan2(c.vz - b * c.giro, vm);
-  const pega = Math.min(1, rapidez); // pneu parado não empurra de lado: sem isto, virar o volante gira o carro parado
-  const lf = lateral(af, p.rigidez, xf, limF) * p.firmezaFrente * pega;
-  const lt = lateral(at, p.rigidezTras, xt, limT) * (e.mao ? p.freioMao : 1) * pega;
-  const cos = Math.cos(c.esterco), sen = Math.sin(c.esterco), zf = xf * sen + lf * cos; // a roda da frente puxa para onde aponta
-  let ax = (xf * cos - lf * sen + xt - sentido * (p.arrasto * v * v + p.rolamento)) / p.massa + c.vz * c.giro;
+  // Ângulo de cada roda: quanto ela anda de lado em relação a ela mesma, sobre quanto ela anda para a frente. Com no mínimo 4 m/s na divisão, roda parada não empurra e o carro lento não treme.
+  const cos = Math.cos(c.esterco), sen = Math.sin(c.esterco), vf = c.vz + a * c.giro, vt = c.vz - b * c.giro;
+  const af = Math.atan2(vf * cos - c.vx * sen, Math.max(Math.abs(c.vx * cos + vf * sen), 4)), at = Math.atan2(vt, Math.max(v, 4));
+  const lf = lateral(af, p.rigidez, xf, limF) * p.firmezaFrente, lt = lateral(at, p.rigidezTras, xt, limT) * (e.mao ? p.freioMao : 1);
+  const zf = xf * sen + lf * cos; // a roda da frente puxa para onde aponta
+  const ax = (xf * cos - lf * sen + xt - sentido * (p.arrasto * v * v + p.rolamento)) / p.massa + c.vz * c.giro;
   const az = (zf + lt) / p.massa - c.vx * c.giro;
   // Alinhamento: leva a frente para onde o carro anda e segura a abertura do ângulo. Sem ele, gás total em curva termina em rodada.
   const alinhar = p.alinha * p.aderencia * p.massa * 9.81 * (Math.sin(desvio) + 0.6 * az / Math.max(v, 5));
-  if (!e.gas && rapidez < Math.abs(ax) * dt) { ax = 0; c.vx = 0; }
+  if (rapidez + Math.abs(c.giro) < -ax * sentido * dt) { c.vx = c.vz = c.giro = 0; return c; } // o freio para o carro, não o empurra para trás
   c.vx += ax * dt; c.vz += az * dt; c.giro += ((a * zf - b * lt + alinhar) / p.inercia) * dt;
-  if (rapidez < 1) { c.vz *= 0.8; c.giro *= 0.8; }           // em baixa, as fórmulas de pneu tremem
   c.ang += c.giro * dt;
   const m = noMundo(c); c.x += m.vx * dt; c.z += m.vz * dt;
   return c;
@@ -81,7 +80,7 @@ const linha = (n, r) => `${n.padEnd(13)} 0-100 ${r.zeroCem.toFixed(1)} s | máx 
 function maiorG(entrada, p) {
   const q = { ...p, arrasto: 0, rolamento: 0 }, partidas = [15, 22, 28, 40].map((vx) => ({ ...novo(), vx })); let maior = 0;
   for (const c of partidas) for (let i = 0; i < 36; i++) passo(c, { ...NADA, gas: 0.4, direcao: entrada.direcao }, q);
-  for (const c of [...partidas, { ...novo(), vz: 20 }, { ...novo(), vx: 0.5, vz: 20, giro: 2 }]) for (let i = 0; i < 90 && Math.hypot(c.vx, c.vz) > 3; i++) { const antes = noMundo(c), { vx, vz } = noMundo(passo(c, { ...NADA, ...entrada }, q)); maior = Math.max(maior, Math.hypot(vx - antes.vx, vz - antes.vz) * 60 / 9.81); }
+  for (const c of [...partidas, { ...novo(), vz: 6 }, { ...novo(), vz: 20 }, { ...novo(), vx: 0.5, vz: 20, giro: 2 }]) for (let i = 0; i < 90; i++) { const antes = noMundo(c), { vx, vz } = noMundo(passo(c, { ...NADA, ...entrada }, q)); maior = Math.max(maior, Math.hypot(vx - antes.vx, vz - antes.vz) * 60 / 9.81); }
   return maior;
 }
 function testar() {
@@ -104,12 +103,22 @@ function testar() {
   let c = { ...novo(), vx: 15 / 3.6 }, roda = 0, solta = 0; for (let i = 0; i < 600; i++) { passo(c, { ...NADA, direcao: 1, gas: Math.max(0, (15 / 3.6 - c.vx) / 3) }); roda = Math.max(roda, Math.abs(c.esterco)); solta = Math.max(solta, Math.abs(deriva(c))); }
   certo(c.vx > 3 && roda <= PADRAO.estercoMax && solta < 5, `em manobra lenta a ajuda virou a roda além do batente ou acusou drift: roda a ${roda.toFixed(2)} rad, traseira a ${solta.toFixed(0)}°`);
   c = novo(); for (let i = 0; i < 300; i++) passo(c, { ...NADA, direcao: 1, freio: 1 }); certo(Math.abs(c.ang) < 1e-6 && Math.hypot(c.x, c.z) < 1e-6, `o carro parado girou ${(c.ang * 180 / Math.PI).toFixed(0)}° só com o volante`);
+  // Em velocidade de manobra o carro segue o arco das rodas da frente, sem tremer, sai do lugar com pouco gás e para de vez.
+  for (const vx of [1, 1.5, 2, 3]) for (const direcao of [0.3, 1]) {
+    c = { ...novo(), vx }; let antes = 0, treme = 0; for (let i = 0; i < 240; i++) { antes = c.giro; passo(c, { ...NADA, direcao, gas: limitar((vx - c.vx) / 2 + 0.05, 1) }); treme = Math.abs(c.giro - antes); }
+    const raio = Math.hypot(c.vx, c.vz) / c.giro, arco = PADRAO.entreEixos / Math.tan(c.esterco); certo(treme < 1e-3 && Math.abs(raio / arco - 1) < 0.1, `a ${vx} m/s o carro treme ou não segue o arco das rodas da frente: raio de ${raio.toFixed(1)} m, arco de ${arco.toFixed(1)} m, tremor de ${treme.toFixed(3)} rad/s`);
+  }
+  for (const gas of [0.1, 0.3]) { const reto = girar(PADRAO, 0, { gas }, 2).c.vx, curva = girar(PADRAO, 0, { gas, direcao: 1 }, 2).c.vx; certo(curva > reto * 0.9, `com o volante no fundo, ${gas * 100}% de gás quase não tira o carro do lugar: ${curva.toFixed(1)} m/s em 2 s, contra ${reto.toFixed(1)} em linha reta`); }
+  for (const aderencia of [1.15, 0.5]) for (const [nome, segundos, entrada] of [['freando', 4, { freio: 1, direcao: 1 }], ['freando com meio volante', 4, { freio: 1, direcao: 0.5 }], ['com os dois pedais', 8, { gas: 1, freio: 1, direcao: 1 }], ['no freio de mão', 12, { mao: true, direcao: 1 }], ['solto', 60, { direcao: 1 }]]) {
+    const p = { ...PADRAO, aderencia }, { ang, x, z } = girar(p, 30 / 3.6, entrada, segundos).c; c = girar(p, 30 / 3.6, entrada, segundos + 5).c;
+    certo(c.ang === ang && c.x === x && c.z === z, `parou em curva ${nome} e continuou girando: ${((c.ang - ang) * 180 / Math.PI).toFixed(1)}° e ${Math.hypot(c.x - x, c.z - z).toFixed(2)} m em 5 s, com aderência ${aderencia}`);
+  }
   const m = noMundo({ ...novo(), ang: Math.PI / 2, vx: 10, vz: 2 }); certo(Math.abs(m.vx + 2) < 1e-9 && Math.abs(m.vz - 10) < 1e-9, `virado 90°, a velocidade no mundo saiu errada: ${m.vx.toFixed(1)} e ${m.vz.toFixed(1)}`);
   c = { ...novo(), vx: 60 }; for (let i = 0; i < 600; i++) passo(c, { ...NADA, gas: 1 }); certo(Math.abs(c.z) < 1e-6, 'não anda reto');
   if (falhas.length) throw new Error(falhas.join('\n'));
   console.log(`ok\n${linha('asfalto', r)}`);
 }
-const args = process.argv.slice(2);
+const argv = globalThis.process?.argv ?? [], args = argv.slice(2); // no navegador não existe process, e sem este cuidado o jogo não abre
 if (args.includes('--teste')) testar();
 else if (args.includes('--tabela')) { const p = { ...PADRAO }; for (const a of args) { const [k, v] = a.split('='); if (v !== undefined && k in p) p[k] = Number(v); } console.log(linha('seu ajuste', medir(p))); for (const [n, g] of [['asfalto seco', 1.15], ['chuva', 0.8], ['neve', 0.5], ['gelo', 0.3]]) console.log(linha(n, medir({ ...p, aderencia: g }))); }
-else if (process.argv[1]?.endsWith('carro.mjs')) console.log('node carro.mjs --tabela [parametro=valor ...] | --teste');
+else if (argv[1]?.endsWith('carro.mjs')) console.log('node carro.mjs --tabela [parametro=valor ...] | --teste');

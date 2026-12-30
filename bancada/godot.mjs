@@ -7,13 +7,13 @@
 //   No Linux sem tela, teste_render.gd usa o Xvfb e o Vulkan por software (pacotes xvfb e mesa-vulkan-drivers).
 //   Sem isso ele é PULADO e aparece na contagem; --exigir-render transforma o pulo em falha (usado no CI).
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lerArgs, selecionar, emParalelo, rodar, prepararProjetoGodot, passouNoGodot, metodosDeRender, comoAbrirJanela } from './comum.mjs';
+import { lerArgs, selecionar, emParalelo, rodar, prepararProjetoGodot, apagarPasta, passouNoGodot, metodosDeRender, comoAbrirJanela } from './comum.mjs';
 
 const godot = process.env.GODOT ?? 'godot';
 if (spawnSync(godot, ['--version']).status !== 0) { console.error('Godot não encontrado. Defina GODOT=/caminho/do/executavel.'); process.exit(2); }
-const { nomes, op } = lerArgs(process.argv.slice(2));
+const { nomes, op } = lerArgs(process.argv.slice(2), [], ['todas', 'sem-render', 'so-render', 'exigir-render']);
 const tem = (s, f) => existsSync(join(s.dir, 'demo', f));
 const alvo = selecionar(nomes, op, (s) => tem(s, 'teste.gd') || tem(s, 'teste_render.gd'));
 const janela = comoAbrirJanela();
@@ -22,6 +22,8 @@ const semJanela = op['so-render'] ? [] : alvo.filter((s) => tem(s, 'teste.gd')).
 const comJanela = op['sem-render'] ? [] : alvo.filter((s) => tem(s, 'teste_render.gd')).flatMap((s) =>
   metodosDeRender(readFileSync(join(s.dir, 'demo', 'teste_render.gd'), 'utf8')).map((m) => ({ s, nome: `${s.nome} [${m}]`, script: 'teste_render.gd',
     args: ['--rendering-method', m, '--resolution', '640x360', '--audio-driver', 'Dummy'], janela: true })));
+
+if (!semJanela.length && !comJanela.length) { console.error(`Nenhum teste sobrou: as skills pedidas não têm teste ${op['so-render'] ? 'com' : 'sem'} janela.`); process.exit(2); }
 
 let pulados = 0;
 const executar = async (t) => {
@@ -32,10 +34,10 @@ const executar = async (t) => {
   }
   const proj = prepararProjetoGodot(t.s.dir);
   const args = [...t.args, '--path', proj, '--script', `res://demo/${t.script}`];
-  const r = await (t.janela && janela.cmd ? rodar(janela.cmd, [...janela.args, godot, ...args], 90000, { grupo: true }) : rodar(godot, args, 60000));
+  const r = await (t.janela && janela.cmd ? rodar(janela.cmd, [...janela.args, godot, ...args], 90000) : rodar(godot, args, 60000));
   const ok = passouNoGodot(r);
   console.log(`${ok ? 'OK   ' : 'FALHA'} ${t.nome}${ok ? '' : `\n${r.texto.trim().split('\n').slice(-15).map((l) => `        ${l}`).join('\n')}`}`);
-  rmSync(proj, { recursive: true, force: true });
+  apagarPasta(proj);
   return ok;
 };
 // O Vulkan por software usa todos os núcleos, então os testes com janela vão de dois em dois.

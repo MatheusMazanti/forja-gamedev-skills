@@ -51,12 +51,17 @@ export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
   const alvo = new THREE.WebGLRenderTarget(px, px); // 8 bits e sem antialias: misturar cores criaria códigos falsos
   const buf = new Uint8Array(px * px * 4), visiveis = new Set();
   objetos.forEach((o, i) => {
-    const id = i + 1, codigo = new THREE.Vector3(id & 255, (id >> 8) & 255, (id >> 16) & 255).divideScalar(255);
-    const copia = new THREE.Mesh(o.geometry, new THREE.ShaderMaterial({ uniforms: { codigo: { value: codigo } },
-      vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform vec3 codigo; void main(){ gl_FragColor = vec4(codigo, 1.); }' }));
-    o.updateWorldMatrix(true, false); copia.matrixAutoUpdate = false; copia.matrix.copy(o.matrixWorld);
-    cena.add(copia);
+    const id = i + 1, codigo = new THREE.Color((id & 255) / 255, ((id >> 8) & 255) / 255, ((id >> 16) & 255) / 255);
+    const pintar = (original) => new THREE.MeshBasicMaterial({ color: codigo, side: original.side }); // o mesmo lado: a placa DoubleSide conta também vista por trás
+    o.updateWorldMatrix(true, true);
+    o.traverse((m) => { // prédio que vem de um GLB costuma ser um Group com as malhas dentro
+      if (!m.isMesh || (m !== o && !m.visible)) return; // malha escondida, como um colisor, não tapa a vista
+      const material = Array.isArray(m.material) ? m.material.map(pintar) : pintar(m.material);
+      const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);
+      if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;
+      copia.matrixAutoUpdate = false; copia.matrix.copy(m.matrixWorld);
+      cena.add(copia);
+    });
   });
   for (const p of pontos) for (let d = 0; d < 4; d++) {
     cam.position.copy(p); cam.rotation.set(0, (d * Math.PI) / 2, 0);
@@ -64,10 +69,12 @@ export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
     renderer.readRenderTargetPixels(alvo, 0, 0, px, px, buf);
     for (let i = 0; i < buf.length; i += 4) { const id = buf[i] | (buf[i + 1] << 8) | (buf[i + 2] << 16); if (id) visiveis.add(id - 1); }
   }
-  renderer.setRenderTarget(null); alvo.dispose(); cena.traverse((o) => o.material?.dispose());
+  renderer.setRenderTarget(null); alvo.dispose(); cena.traverse((o) => [o.material].flat().forEach((m) => m?.dispose()));
   return visiveis;
 }
 ```
+
+Cada item de `objetos` pode ser um `Mesh`, um `InstancedMesh` ou um `Group` com malhas dentro, como o prédio que vem de um GLB. Deixe fora da lista vidro, grade e textura recortada: `calcularPVS` pinta tudo como opaco, e o que está atrás deles sumiria. Deixe fora também linha, ponto e `Sprite`, que ele ignora. O que não está na lista fica sempre visível.
 
 Asse a lista de cada célula e grave em JSON:
 
@@ -138,7 +145,7 @@ Demo: `node bancada/visual.mjs occlusion-culling`.
 - **Objeto aparece do nada ao virar a esquina:** poucos pontos por célula, ou faltou unir as vizinhas.
 - **Some uma fresta de prédio ao longe:** a captura tem menos pixels por grau que a tela do jogo. Na demo, com 256 px em 100° a pior foto errou 0,22% dos pixels; com 512 px, 0,00%.
 - **Oclusor maior que a malha** esconde o que deveria ser visto. Faça-o menor.
-- **Vidro e grade não são oclusores.**
+- **Vidro e grade não são oclusores.** No PVS, deixe-os fora de `objetos`.
 - **Porta que abre:** trate como portal, com a lista mudando com o estado.
 
 ## Skills vizinhas

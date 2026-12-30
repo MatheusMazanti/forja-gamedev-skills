@@ -11,7 +11,7 @@ import { join, extname, normalize, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { RAIZ, BANCADA, lerArgs, selecionar, emParalelo, contaComoErro } from './comum.mjs';
 
-const { nomes, op } = lerArgs(process.argv.slice(2), ['saida', 'tamanho']);
+const { nomes, op } = lerArgs(process.argv.slice(2), ['saida', 'tamanho'], ['todas', 'gravar', 'json', 'mutante']);
 const [largura, altura] = (op.tamanho ?? '640x360').split('x').map(Number);
 const saida = op.saida ?? join(BANCADA, 'saida');
 const alvo = selecionar(nomes, op, (s) => existsSync(join(s.dir, 'demo', 'demo.js')));

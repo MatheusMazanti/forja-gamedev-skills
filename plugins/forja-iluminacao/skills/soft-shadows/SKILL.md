@@ -59,16 +59,18 @@ Para acompanhar o jogador sem tremer, arredonde a posição nos eixos da câmera
 ```js
 /** Leva a câmera de sombra até o jogador em passos inteiros de texel, medidos nos eixos dela. paraOSol é unitário. */
 export function acompanhar(THREE, sol, jogador, paraOSol, distancia = 30) {
-  const cam = sol.shadow.camera, texel = (cam.right - cam.left) / sol.shadow.mapSize.width;
+  const { camera: cam, mapSize } = sol.shadow, largo = (cam.right - cam.left) / mapSize.width, alto = (cam.top - cam.bottom) / mapSize.height;
   const direita = new THREE.Vector3(0, 1, 0).cross(paraOSol).normalize(), cima = paraOSol.clone().cross(direita);
   const alvo = new THREE.Vector3(); // a grade de texels fica presa ao mundo, e a borda da sombra não muda de texel
-  for (const eixo of [direita, cima, paraOSol]) alvo.addScaledVector(eixo, Math.round(jogador.dot(eixo) / texel) * texel);
+  for (const [eixo, texel] of [[direita, largo], [cima, alto], [paraOSol, largo]]) alvo.addScaledVector(eixo, Math.round(jogador.dot(eixo) / texel) * texel);
   sol.target.position.copy(alvo);
   sol.position.copy(alvo).addScaledVector(paraOSol, distancia);
 }
 ```
 
 Arredondar nos eixos X e Z do mundo não resolve, porque o texel da sombra está inclinado com o sol. Medido na demo, com a câmera do jogo parada: nos eixos do mundo a borda desvia até 0,5 texel e 1.055 pixels piscam por quadro; nos eixos da luz o desvio é 0,00 a 5 e a 20 m/s, e só mudam 55 pixels, todos na beira do mapa. Com o sol exatamente a pino a conta falha: incline-o 1°.
+
+A cobertura pode ser mais larga que alta, para gastar melhor o mapa. O texel deixa de ser quadrado, e por isso a função mede um passo para cada eixo. Com um passo só, uma cobertura de 36 × 28 m desviaria 0,43 texel, e 436 pixels piscariam por quadro.
 
 A `distancia` precisa pôr a câmera de sombra atrás dos objetos altos do lado do sol, com `far` no dobro dela. Curta demais, o `near` corta a copa de uma árvore, e a sombra dela pisca no meio da pista enquanto o jogador anda. Na demo, com pinheiros de até 11 m, 20 m é pouco e 30 m basta.
 

@@ -10,7 +10,7 @@ A imagem acima saiu da própria biblioteca: uma cena, oito técnicas aplicadas e
 
 "Deixa realista" e "corrige o lag" não dizem nada a uma IA. "Soft shadows com sol a 25° e shadow map de 2048 cobrindo 36 m" diz tudo. Cada skill da Forja carrega o nome da técnica, um pedido pronto para copiar, os números de partida, o código e o jeito de provar que funcionou.
 
-São **89 skills em 14 plugins**. 63 têm código executado nos testes do repositório.
+São **89 skills em 14 plugins**. 67 têm código executado nos testes do repositório.
 
 ## Instalar
 
@@ -124,7 +124,7 @@ GODOT=/caminho/godot node bancada/godot.mjs --todas  # Godot 4.8, com e sem jane
 node bancada/defeitos.mjs --desfazer           # cada defeito corrigido ainda é pego pelo teste?
 ```
 
-Os defeitos já corrigidos, com o teste de cada um: [docs/DEFEITOS.md](docs/DEFEITOS.md). Como tudo se encaixa: [ARCHITECTURE.md](ARCHITECTURE.md). Como escrever uma skill: [docs/PADRAO-DE-SKILL.md](docs/PADRAO-DE-SKILL.md).
+No Windows, defina `PYTHON=python` se não houver o comando `python3`. Os defeitos já corrigidos, com o teste de cada um: [docs/DEFEITOS.md](docs/DEFEITOS.md). Como tudo se encaixa: [ARCHITECTURE.md](ARCHITECTURE.md). Como escrever uma skill: [docs/PADRAO-DE-SKILL.md](docs/PADRAO-DE-SKILL.md).
 
 ## Licença
 

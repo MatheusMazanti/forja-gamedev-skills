@@ -57,6 +57,13 @@ func testar_hud() -> void:
 		for l: Label in [vida, municao, objetivo]:
 			var px := Rect2(l.get_global_rect().position * escala, l.get_global_rect().size * escala)
 			confere(segura.grow(0.5).encloses(px), "HUD embaixo do recorte do celular", "%s em %s, área livre %s" % [l.text.left(12), px, segura])
+	# Computador com dois monitores: no Wayland, a janela se diz em (0, 0) e a área informada é a do primeiro monitor, longe dela, em cima de um pedaço ou menor.
+	for par: Array in [[Vector2(1280, 720), Rect2(1920, 0, 1920, 1080)], [Vector2(1920, 1080), Rect2(1280, 0, 1280, 800)], [Vector2(2560, 1440), Rect2(0, 0, 1920, 1080)]]:
+		hud.afastar_das_bordas(Rect2(Vector2.ZERO, par[0]), par[1])
+		await process_frame
+		var tela := root.get_visible_rect().size
+		var cantos := Rect2(vida.get_global_rect().position, Vector2.ZERO).expand(municao.get_global_rect().end)
+		confere(cantos.position.distance_to(tela * 0.05) < 2.0 and cantos.end.distance_to(tela * 0.95) < 2.0, "a área segura de outro monitor desmontou o HUD", "janela de %s, área %s: textos entre %s e %s em uma tela de %s" % [par[0], par[1], cantos.position, cantos.end, tela])
 	camada.free()
 	var solto := Control.new()
 	root.add_child(solto)

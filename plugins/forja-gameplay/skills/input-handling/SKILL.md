@@ -80,6 +80,7 @@ func _input(evento: InputEvent) -> void:
 - **Restaurar o padrão:** `Controles.restaurar()` volta às teclas do projeto e já grava.
 - **Dois jogadores na mesma tela:** crie ações por jogador (`p1_pular`, `p2_pular`), cada uma com o `device` do seu controle (0 e 1). O remapeamento mantém esse `device`, e os dois podem usar o mesmo botão.
 - **Evento limpo:** `remapear()` recria o evento só com a posição da tecla. Guardar o evento como ele chegou prende a ação à letra e ao Shift daquele momento.
+- **Atalho com Ctrl, Shift ou Alt:** deixe fora da lista de remapeamento. A tela troca por uma tecla só, e quem tenta Ctrl+K grava o Ctrl, que chega primeiro. S e Ctrl+S não contam como conflito, mas no Godot apertar Ctrl+S aciona também a ação do S.
 - **Toque:** `add_child(Toque.new())` quando `DisplayServer.is_touchscreen_available()`. Usa o nó `VirtualJoystick`, que existe desde o Godot 4.7. Troque o disco pela sua imagem em `texture_normal`: sem textura, `TouchScreenButton` funciona, mas fica invisível.
 
 O teste manda eventos pela fila de entrada da engine: o analógico em 0,12 dá zero e em 0,6 dá 0,5; apertar 4 passos antes de pousar dá um pulo só; dois dedos andam e pulam juntos; e o remapeamento é conferido em outro processo, duas vezes seguidas, como quem fecha e abre o jogo. `demo/teste_render.gd` conta os pixels do botão e do analógico na tela.

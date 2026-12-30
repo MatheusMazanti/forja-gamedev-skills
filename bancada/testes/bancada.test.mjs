@@ -1,10 +1,10 @@
 // Testes da própria bancada. Uso: node --test bancada/testes/bancada.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { RAIZ, contaComoErro, prepararProjetoGodot, passouNoGodot, metodosDeRender, reprovouPeloCaso } from '../comum.mjs';
+import { pathToFileURL } from 'node:url';
+import { RAIZ, BANCADA, contaComoErro, listarSkills, prepararProjetoGodot, passouNoGodot, metodosDeRender, reprovouPeloCaso, rodar, pastaTemporaria, apagarPasta } from '../comum.mjs';
 
 const msg = (tipo, texto, url) => ({ type: () => tipo, text: () => texto, location: () => ({ url }) });
 
@@ -15,18 +15,21 @@ test('G05: o favicon.ico que o Chromium pede sozinho não reprova a demo', () =>
   assert.equal(contaComoErro(msg('warning', 'aviso', 'http://127.0.0.1:1/x.js')), false);
 });
 
-test('G04: os ajustes de projeto da skill chegam à raiz do projeto de Godot', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'forja-teste-'));
+test('G04: os ajustes de projeto da skill chegam à raiz do projeto de Godot', (t) => {
+  const dir = pastaTemporaria('forja-teste-');
+  t.after(() => apagarPasta(dir));
   mkdirSync(join(dir, 'demo'));
   writeFileSync(join(dir, 'demo', 'override.cfg'), '[physics]\n3d/physics_engine="Jolt Physics"\n');
   const proj = prepararProjetoGodot(dir);
+  t.after(() => apagarPasta(proj));
   assert.ok(existsSync(join(proj, 'override.cfg')), 'G04: override.cfg não foi copiado para a raiz');
   assert.match(readFileSync(join(proj, 'override.cfg'), 'utf8'), /Jolt/);
   assert.ok(existsSync(join(proj, 'project.godot')));
-  rmSync(proj, { recursive: true }); rmSync(dir, { recursive: true });
 });
 
-test('erro impresso pela engine reprova o teste de Godot mesmo com saída 0', () => {
+test('no Godot, saída 0 não basta: precisa de OK, sem FALHOU e sem erro da engine', () => {
+  assert.equal(passouNoGodot({ status: 0, texto: 'medida: 3 px' }), false); // quit() sem conferir nada
+  assert.equal(passouNoGodot({ status: 0, texto: 'FALHOU: pulo\nOK' }), false); // um quit(0) depois do quit(1)
   assert.equal(passouNoGodot({ status: 0, texto: 'OK' }), true);
   assert.equal(passouNoGodot({ status: 0, texto: 'ERROR: Instance count must be 0\nOK' }), false);
   assert.equal(passouNoGodot({ status: 0, texto: 'SCRIPT ERROR: Invalid call\nOK' }), false);
@@ -39,6 +42,8 @@ test('o caso só conta como reprovado na linha que falhou', () => {
   assert.equal(reprovouPeloCaso('demo', saida, 'canal verde'), true);
   assert.equal(reprovouPeloCaso('godot', 'chão: gravidade\nFALHOU: pulo', 'gravidade'), false);
   assert.equal(reprovouPeloCaso('script', 'AssertionError: vez liberada', 'vez liberada'), true);
+  const linha = 'assert f(x), "vez liberada"', outroErro = `Traceback:\n    ${linha}\n           ^^^^\nTypeError: faltou um argumento`;
+  assert.equal(reprovouPeloCaso('script', outroErro, 'vez liberada', `def testar():\n    ${linha}\n`), false); // o traceback só imprimiu o código-fonte
 });
 
 test('a linha "# render:" escolhe os métodos', () => {
@@ -55,4 +60,33 @@ test('as peças que a escada visual copia continuam iguais às originais', () =>
     assert.ok(original, `${nome} não está mais em ${origem}`);
     assert.equal(funcao(copia, nome), original, `copie ${nome} de ${origem} para pecas.js`);
   }
+});
+
+test('o limite de tempo derruba também os filhos do processo', async () => {
+  const t0 = Date.now(), filho = `require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' }).on('spawn', function () { console.log('filho ' + this.pid); }); setTimeout(() => {}, 60000)`;
+  const r = await rodar(process.execPath, ['-e', filho], 1500);
+  assert.ok(Date.now() - t0 < 6000, 'a bancada esperou o filho terminar');
+  assert.notEqual(r.status, 0);
+  const pid = Number(/filho (\d+)/.exec(r.texto)[1]);
+  await new Promise((ok) => setTimeout(ok, 300));
+  let vivo = true;
+  try { process.kill(pid, 0); vivo = !(process.platform === 'linux' && /\) Z /.test(readFileSync(`/proc/${pid}/stat`, 'utf8'))); } catch { vivo = false; }
+  assert.equal(vivo, false, 'o filho continuou rodando');
+});
+
+test('opção, código ou versão que não existe para o comando em vez de passar em silêncio', async () => {
+  const chamar = (arquivo, ...args) => rodar(process.execPath, [join(BANCADA, arquivo), ...args], 20000);
+  const casos = await Promise.all([chamar('defeitos.mjs', 'D01', '--desfaser'), chamar('defeitos.mjs', 'D01', 'D999'), chamar('defeitos.mjs', '--plugin'),
+    chamar('defeitos.mjs', '--contra', 'nao-existe-123'), chamar('scripts.mjs', '--toda')]);
+  assert.deepEqual(casos.map((r) => r.status), [2, 2, 2, 2, 2]);
+});
+
+test('script que o jogo importa carrega no navegador, onde não existe process', async () => {
+  const levados = listarSkills().flatMap((s) => existsSync(join(s.dir, 'scripts')) ? readdirSync(join(s.dir, 'scripts')).filter((f) => f.endsWith('.mjs')).map((f) => join(s.dir, 'scripts', f)) : [])
+    .filter((f) => { const texto = readFileSync(f, 'utf8'); return /^export /m.test(texto) && !/from 'node:|import\('node:/.test(texto); });
+  assert.ok(levados.length >= 8, `só achei ${levados.length}`);
+  const r = await rodar(process.execPath, ['--input-type=module', '-e', `const sair = process.exit; delete globalThis.process; let ruim = [];
+    for (const f of ${JSON.stringify(levados.map((f) => pathToFileURL(f).href))}) await import(f).catch((e) => ruim.push(f + ': ' + e.message));
+    if (ruim.length) { console.error(ruim.join('\\n')); sair(1); }`], 20000);
+  assert.equal(r.status, 0, r.texto);
 });

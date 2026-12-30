@@ -1,5 +1,5 @@
 // Funções compartilhadas pelos executores da bancada.
-import { readdirSync, existsSync, statSync, mkdtempSync, cpSync, copyFileSync } from 'node:fs';
+import { readdirSync, existsSync, statSync, mkdtempSync, cpSync, copyFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
@@ -23,15 +23,17 @@ export function listarSkills() {
   return saida;
 }
 
-/** Lê nomes de skill e opções --chave valor / --chave da linha de comando. */
-export function lerArgs(argv, comValor = []) {
-  const nomes = [], op = {};
+/** Lê nomes de skill e opções --chave valor / --chave. Opção desconhecida para tudo: aceita em silêncio, ela pareceria ter funcionado. */
+export function lerArgs(argv, comValor = [], semValor = []) {
+  const nomes = [], op = {}, sair = (m) => { console.error(`${m} Opções: ${[...comValor.map((k) => `--${k} <valor>`), ...semValor.map((k) => `--${k}`)].join('  ')}`); process.exit(2); };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) {
-      const k = a.slice(2);
-      op[k] = comValor.includes(k) ? argv[++i] : true;
-    } else nomes.push(a);
+    if (!a.startsWith('--')) { nomes.push(a); continue; }
+    const k = a.slice(2);
+    if (semValor.includes(k)) op[k] = true;
+    else if (!comValor.includes(k)) sair(`Opção desconhecida: ${a}.`);
+    else if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) sair(`Falta o valor de ${a}.`);
+    else op[k] = argv[++i];
   }
   return { nomes, op };
 }
@@ -46,17 +48,40 @@ export async function emParalelo(itens, n, fn) {
   return saida;
 }
 
-/** Roda um programa e devolve { status, texto }, com limite de tempo. Com grupo, o limite também derruba os filhos (o Xvfb e o Godot dentro dele). */
-export function rodar(cmd, args, ms, { grupo = false, ...opcoes } = {}) {
+const abertos = new Set(), pastas = new Set();
+/** Derruba o processo e os filhos dele (o Xvfb e o Godot dentro do xvfb-run, por exemplo). */
+function derrubar(p) {
+  if (process.platform === 'win32') { spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F']); return; }
+  try { process.kill(-p.pid, 'SIGKILL'); } catch { /* já saiu */ }
+}
+
+/** Pasta temporária que some no fim, inclusive com Ctrl-C. */
+export function pastaTemporaria(prefixo) {
+  const dir = mkdtempSync(join(tmpdir(), prefixo));
+  pastas.add(dir);
+  return dir;
+}
+export function apagarPasta(dir) { rmSync(dir, { recursive: true, force: true }); pastas.delete(dir); }
+
+for (const sinal of ['SIGINT', 'SIGTERM']) process.on(sinal, () => {
+  for (const p of abertos) derrubar(p);
+  for (const dir of [...pastas]) apagarPasta(dir);
+  process.exit(130);
+});
+
+/** Roda um programa e devolve { status, texto }. No limite de tempo, derruba também os filhos e volta, mesmo que algum segure a saída aberta. */
+export function rodar(cmd, args, ms, opcoes = {}) {
   return new Promise((ok) => {
-    const p = spawn(cmd, args, { detached: grupo, ...opcoes }), partes = [];
-    const t = setTimeout(() => {
-      partes.push(`\npassou de ${ms / 1000} s`);
-      if (grupo) { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* já saiu */ } } else p.kill('SIGKILL');
-    }, ms);
+    const p = spawn(cmd, args, { ...opcoes, detached: process.platform !== 'win32' }), partes = [];
+    abertos.add(p);
+    let espera;
+    const fim = (status) => { clearTimeout(limite); clearTimeout(espera); abertos.delete(p); ok({ status, texto: partes.join('') }); };
+    const encerrar = (status) => { derrubar(p); p.stdout?.destroy(); p.stderr?.destroy(); fim(status); };
+    const limite = setTimeout(() => { partes.push(`\npassou de ${ms / 1000} s`); encerrar(-1); }, ms);
     p.stdout.on('data', (d) => partes.push(d)); p.stderr.on('data', (d) => partes.push(d));
-    p.on('error', (e) => { clearTimeout(t); ok({ status: -1, texto: e.message }); });
-    p.on('close', (status) => { clearTimeout(t); ok({ status, texto: partes.join('') }); });
+    p.on('error', (e) => { partes.push(e.message); fim(-1); });
+    p.on('exit', (status) => { espera = setTimeout(() => encerrar(status ?? -1), 3000); }); // um filho esquecido não pode segurar a bancada
+    p.on('close', (status) => fim(status ?? -1));
   });
 }
 
@@ -77,7 +102,7 @@ export function contaComoErro(m) {
 
 /** Monta um projeto de Godot limpo com a demo da skill. demo/override.cfg vai para a raiz: é o arquivo de ajustes que o próprio Godot lê por cima do project.godot. */
 export function prepararProjetoGodot(dirSkill) {
-  const proj = mkdtempSync(join(tmpdir(), 'forja-godot-'));
+  const proj = pastaTemporaria('forja-godot-');
   cpSync(join(BANCADA, 'godot-projeto'), proj, { recursive: true });
   cpSync(join(dirSkill, 'demo'), join(proj, 'demo'), { recursive: true });
   const ajustes = join(dirSkill, 'demo', 'override.cfg');
@@ -85,15 +110,17 @@ export function prepararProjetoGodot(dirSkill) {
   return proj;
 }
 
-/** O Godot pode sair com 0 mesmo quando o script não compila ou a engine reclama, então as linhas de erro também contam. */
+/** O Godot pode sair com 0 mesmo quando o script não compila, a engine reclama ou um quit(0) apaga o quit(1). Por isso a saída também conta: precisa ter OK e não ter FALHOU nem erro. */
 export function passouNoGodot({ status, texto }) {
-  return status === 0 && !/^\s*(SCRIPT |SHADER |USER |USER SCRIPT )?ERROR:|Parse Error|Failed to load script/m.test(texto);
+  return status === 0 && /^OK\b/m.test(texto) && !/^\s*FALHOU/m.test(texto) && !/^\s*(SCRIPT |SHADER |USER |USER SCRIPT )?ERROR:|Parse Error|Failed to load script/m.test(texto);
 }
 
-/** O caso reprovou de verdade? A saída também lista o que passou, então só conta a linha marcada como falha (ou a mensagem do assert, que só sai quando falha). */
-export function reprovouPeloCaso(tipo, texto, caso) {
+/** O caso reprovou de verdade? A saída também lista o que passou, então só conta a linha marcada como falha.
+ *  Nos scripts, conta a mensagem do assert. O traceback também imprime a linha do código-fonte, que cita o caso mesmo quando o erro foi outro: essa não vale. */
+export function reprovouPeloCaso(tipo, texto, caso, fonte = '') {
+  const doCodigo = new Set(fonte.split('\n').map((l) => l.trim()));
   const marca = { demo: /✗/, godot: /FALHOU|ERROR:/, bancada: /^\s*(not ok|✖)/, script: /^(?!.*(✓|\bOK\b|\bok\b))/ }[tipo];
-  return texto.split('\n').some((l) => l.includes(caso) && marca.test(l));
+  return texto.split('\n').some((l) => l.includes(caso) && marca.test(l) && !(tipo === 'script' && doCodigo.has(l.trim())));
 }
 
 const METODOS = ['forward_plus', 'mobile', 'gl_compatibility'];

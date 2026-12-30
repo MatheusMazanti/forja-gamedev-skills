@@ -108,4 +108,5 @@ function testar() {
   i = new Inimigo(0, 0, new Vez(1)); ate(i, { x: 1.5, z: 0 }, 'aviso'); i.atordoar(1); rodar(i, { x: 1.5, z: 0 }, 0.9); certo(i.acertou === 0 && i.vez.donos.size === 0, 'atordoar não interrompeu o golpe'); rodar(i, { x: 1.5, z: 0 }, 1.5); certo(i.acertou === 1, 'não voltou do atordoamento');
   console.log('ok: percepção gradual, costas e parede respeitadas, golpe com aviso e direção, no máximo 2 atacando, e a vez volta quando um deles morre, some, para ou fica atordoado');
 }
-if (process.argv.includes('--teste')) testar(); else if (process.argv[1]?.endsWith('inimigo.mjs')) console.log('node inimigo.mjs --teste');
+const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
+if (argv.includes('--teste')) testar(); else if (argv[1]?.endsWith('inimigo.mjs')) console.log('node inimigo.mjs --teste');

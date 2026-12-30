@@ -61,4 +61,5 @@ function testar() {
   }
   console.log('ok');
 }
-if (process.argv.includes('--teste')) testar(); else if (process.argv[1]?.endsWith('impacto.mjs')) console.log('node impacto.mjs --teste');
+const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
+if (argv.includes('--teste')) testar(); else if (argv[1]?.endsWith('impacto.mjs')) console.log('node impacto.mjs --teste');

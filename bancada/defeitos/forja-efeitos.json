@@ -39,8 +39,32 @@
     "gravidade": "grave",
     "estado": "corrigido",
     "problema": "A skill prometia que, com threshold 1,0, material comum nunca brilha. Uma parede branca sob sol forte passa de 1,0 e ganha halo junto com o neon.",
-    "correcao": "A skill ensina a medir o branco mais iluminado e a pôr o threshold 20% acima. Na parede branca ao sol, o halo caiu de até 230 níveis de 255 para 0 no three.js, e de 0,53 para 0,00 no Godot.",
+    "correcao": "A skill ensina a medir o branco mais iluminado e a pôr o threshold 20% acima. Na parede branca ao sol, o halo caiu de até 230 níveis de 255 para 0 no three.js, e de 0,53 para 0,00 no Godot. A medida pinta a cena de branco fosco: com os materiais originais, o reflexo do sol em uma esfera de metal levava o threshold de 3,1 a 41, e a rua sumia em névoa branca.",
     "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o reflexo do sol em metal polido não sobe o threshold",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "o.material = new THREE.MeshStandardMaterial({ roughness: 1, lightMap, lightMapIntensity });",
+            "para": "o.material = o.material.clone(); if (o.material.emissive) o.material.emissiveIntensity = 0;"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a luz assada em lightMap conta no threshold",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "new THREE.MeshStandardMaterial({ roughness: 1, lightMap, lightMapIntensity });",
+            "para": "new THREE.MeshStandardMaterial({ roughness: 1 });"
+          }
+        ]
+      },
       {
         "tipo": "demo",
         "arquivo": "demo/demo.js",
@@ -48,7 +72,7 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx, letreiros));",
+            "de": "const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx));",
             "para": "const limite = 1;"
           }
         ]
@@ -186,7 +210,8 @@
         "tipo": "texto",
         "arquivo": "SKILL.md",
         "tem": [
-          "quem a aplica é o `OutputPass`, que lê esse mesmo campo"
+          "quem a aplica é o `OutputPass`, que lê esse mesmo campo",
+          "Fundo de cor única ou de imagem sRGB não passa pela curva no render direto"
         ],
         "naoTem": [
           "Renderer e composer ligados juntos aplicam duas"

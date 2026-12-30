@@ -24,6 +24,8 @@ class Piscina:
 		no.position = onde
 		no.show()
 		no.process_mode = Node.PROCESS_MODE_INHERIT
+		if no is RigidBody2D:  # depois que andou, o corpo rígido ignora position e volta para onde foi guardado
+			PhysicsServer2D.body_set_state(no.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, no.global_transform)
 		return no
 
 	func devolver(no: Node2D) -> void:
@@ -43,8 +45,7 @@ func exigir(ok: bool, caso: String, medido: String) -> void:
 	if not ok:
 		falhas.append("%s (%s)" % [caso, medido])
 
-func montar(filhos: Array[Node]) -> PackedScene:
-	var raiz := Area2D.new()
+func montar(filhos: Array[Node], raiz: Node2D = Area2D.new()) -> PackedScene:
 	var forma := CollisionShape2D.new()
 	forma.shape = CircleShape2D.new()
 	filhos.append(forma)
@@ -130,6 +131,28 @@ func _initialize() -> void:
 		await physics_frame
 	exigir(toques[0] == 2 and tiro not in sensor.get_overlapping_areas(), "devolvida no sinal de colisão, a bala sai da física", "%d toques, contatos do alvo: %s" % [toques[0], sensor.get_overlapping_areas()])
 	exigir(piscina.livres.size() == 1, "dois toques no mesmo quadro guardam a bala uma vez só", "%d guardadas" % piscina.livres.size())
+
+	# Granada e caixote: o corpo rígido que já andou e girou precisa renascer no ponto pedido, parado e em pé.
+	var caixote := RigidBody2D.new()
+	caixote.gravity_scale = 0.0
+	var caixotes := Piscina.new(montar([], caixote), fase, 1)
+	for onde: Vector2 in [Vector2(100, 900), Vector2(400, 900), Vector2(700, 900)]:
+		var corpo: RigidBody2D = caixotes.pegar(onde)
+		corpo.linear_velocity = Vector2.ZERO
+		corpo.angular_velocity = 0.0
+		corpo.rotation = 0.0
+		for i in 3:
+			await physics_frame
+		var real: Transform2D = PhysicsServer2D.body_get_state(corpo.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM)
+		exigir(corpo.position.distance_to(onde) < 0.5 and real.origin.distance_to(onde) < 0.5, "o corpo rígido renasce onde foi pedido", "pedido em %s, nó em %s, física em %s" % [onde, corpo.position, real.origin])
+		exigir(absf(corpo.rotation) < 0.01, "o corpo rígido renasce em pé", "%.2f rad" % corpo.rotation)
+		corpo.linear_velocity = Vector2(120, 0)
+		corpo.angular_velocity = 4.0
+		for i in 20:
+			await physics_frame
+		caixotes.devolver(corpo)
+		for i in 3:
+			await physics_frame
 
 	print("µs por objeto, instanciar e liberar contra pegar e devolver: bala de 3 nós %.0f e %.1f; inimigo de 10 nós %.0f e %.1f" % [custo_bala[0], custo_bala[1], custo_inimigo[0], custo_inimigo[1]])
 	print("OK" if falhas.is_empty() else "FALHOU: " + "; ".join(falhas))

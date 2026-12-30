@@ -90,10 +90,11 @@ function testar() {
   }
   console.log('ok: responde na hora, volta de queda de até 8 s, e comando demais, duração falsa ou entrada impossível não aceleram ninguém');
 }
-const a = process.argv.slice(2), num = (k, p) => (a.includes(`--${k}`) ? Number(a[a.indexOf(`--${k}`) + 1]) : p);
+const a = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
+const num = (k, p) => (a.includes(`--${k}`) ? Number(a[a.indexOf(`--${k}`) + 1]) : p);
 if (a.includes('--teste')) testar();
 else if (a.includes('--medir')) {
   const o = { ping: num('ping', 120), perda: num('perda', 0.05) }, s = num('queda', 0);
   for (const previsao of [false, true]) { const r = simular({ ...o, previsao }); console.log(`${previsao ? 'com' : 'sem'} previsão: resposta ao comando em ${r.respostaMs.toFixed(0)} ms, maior correção ${r.correcao.toFixed(3)} m`); }
   if (s) { const r = simular({ ...o, segundos: s + 8, queda: [3, 3 + s], controle: () => 1 }); console.log(`queda de ${s} s, correndo sem parar: o servidor volta a obedecer em ${r.voltouMs.toFixed(0)} ms, correção de ${r.correcao.toFixed(1)} m`); }
-} else if (process.argv[1]?.endsWith('rede.mjs')) console.log('node rede.mjs --medir [--ping 120] [--perda 0.1] [--queda 2] | --teste');
+} else if (a[1]?.endsWith('rede.mjs')) console.log('node rede.mjs --medir [--ping 120] [--perda 0.1] [--queda 2] | --teste');

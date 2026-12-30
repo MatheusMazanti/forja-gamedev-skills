@@ -56,12 +56,13 @@ function testar() {
   console.log('ok: 5.000 faíscas com 300 objetos, nenhum criado em jogo');
 }
 
-if (process.argv.includes('--teste')) testar();
-else if (process.argv.includes('--medir')) {
+const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
+if (argv.includes('--teste')) testar();
+else if (argv.includes('--medir')) {
   const { PerformanceObserver } = await import('node:perf_hooks');
   let coletas = 0, ms = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) { coletas++; ms += e.duration; } }).observe({ entryTypes: ['gc'] });
   const rodar = async (nome, pegar, devolver) => { coletas = 0; ms = 0; const t = simular(3000, 400, pegar, devolver); await new Promise((r) => setTimeout(r, 50)); console.log(`${nome.padEnd(14)} coletas de lixo: ${String(coletas).padStart(4)}  tempo em coleta: ${ms.toFixed(0).padStart(4)} ms  pior quadro: ${t.at(-1).toFixed(2)} ms`); };
   await rodar('criar e soltar', novo, () => {});
   const p = new Piscina(novo, zerar, 13000);
   await rodar('com piscina', () => p.pegar(), (o) => p.devolver(o));
-} else if (process.argv.includes('--help') || process.argv.length <= 2) console.log('node piscina.mjs --medir | --teste');
+} else if (argv[1]?.endsWith('piscina.mjs')) console.log('node piscina.mjs --medir | --teste');

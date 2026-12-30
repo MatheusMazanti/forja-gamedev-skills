@@ -3,16 +3,21 @@ export const meta = { titulo: 'Emissive bloom', legendaAntes: 'emissivo sem bloo
 
 const luminancia = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-/** Luminância do ponto mais claro que não emite luz. É acima dela que o threshold do bloom precisa ficar. */
-export function brancoMaisClaro({ THREE, renderer, scene, camera }, emissivos) {
+/** Luminância de um branco fosco no ponto mais iluminado que a câmera vê. É acima dela que o threshold do bloom precisa ficar. */
+export function brancoMaisClaro({ THREE, renderer, scene, camera }) {
   const w = 160, h = 90, alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(w * h * 4);
-  const fundo = scene.background, acesos = emissivos.map((m) => m.emissiveIntensity);
-  scene.background = null; for (const m of emissivos) m.emissiveIntensity = 0; // sobra só o que o sol e o céu iluminam
+  const fundo = scene.background, pintados = [];
+  scene.background = null; // sobra só o que o sol e o céu iluminam
+  scene.traverse((o) => { // tudo branco, fosco e apagado: letreiro e reflexo do sol em metal não entram na conta, luz assada entra
+    if (!o.material) return;
+    const { lightMap = null, lightMapIntensity = 1 } = [o.material].flat()[0];
+    pintados.push([o, o.material]); o.material = new THREE.MeshStandardMaterial({ roughness: 1, lightMap, lightMapIntensity });
+  });
   renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null);
   renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); alvo.dispose();
-  scene.background = fundo; emissivos.forEach((m, i) => { m.emissiveIntensity = acesos[i]; });
+  scene.background = fundo; for (const [o, material] of pintados) { o.material.dispose(); o.material = material; }
   let max = 0;
-  for (let i = 0; i < px.length; i += 4) max = Math.max(max, luminancia(px[i], px[i + 1], px[i + 2]));
+  for (let i = 0; i < px.length; i += 4) { const l = luminancia(px[i], px[i + 1], px[i + 2]); if (l > max) max = l; } // ponto e linha não têm normal e dão NaN, que não passa no if
   return max;
 }
 
@@ -52,7 +57,7 @@ export async function apply(ctx, estado) {
   const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all(
     ['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map((n) => addon(`postprocessing/${n}.js`)));
 
-  const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx, letreiros)); // 20% acima da parede branca ao sol
+  const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx)); // 20% acima da parede branca ao sol
   for (const m of letreiros) acender(m, limite);
 
   const composer = new EffectComposer(renderer); // alvos internos já são half float e guardam valores acima de 1
@@ -72,8 +77,15 @@ export function measure(ctx, { letreiros, bloom, limite }) {
   for (const m of letreiros) m.emissiveIntensity = 0;
   const sem = foto(false), com = foto(true); let haloDaParede = 0;
   for (let i = 0; i < sem.length; i += 4) haloDaParede = Math.max(haloDaParede, com[i] - sem[i], com[i + 1] - sem[i + 1], com[i + 2] - sem[i + 2]);
+  // A mesma esfera ao sol em metal polido e em branco fosco. O reflexo do metal é dezenas de vezes mais claro, e o threshold precisa ser o mesmo. A poeira não pode dar NaN.
+  const { THREE, scene } = ctx, bola = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32)), poeira = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(1, 1, 0)]));
+  bola.position.set(0, 0.4, 2); bola.add(poeira); scene.add(bola);
+  const comBola = (opcoes) => { bola.material = new THREE.MeshStandardMaterial(opcoes); return 1.2 * brancoMaisClaro(ctx); };
+  const metal = comBola({ metalness: 1, roughness: 0.2 }), fosca = comBola({ roughness: 1 });
+  const luz = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); luz.needsUpdate = true;
+  const assada = comBola({ roughness: 1, lightMap: luz, lightMapIntensity: 30 }); scene.remove(bola);
   // O pior caso para a rua: todos os letreiros em azul puro e depois em vermelho puro. Mede o canal que mais sobe no alto da imagem, longe deles.
-  const cores = letreiros.map((m) => m.emissive.clone()), r = { haloDaParede, limite, tinta: 0, letreiroMaisFraco: Infinity };
+  const cores = letreiros.map((m) => m.emissive.clone()), r = { haloDaParede, limite, metal, fosca, assada, tinta: 0, letreiroMaisFraco: Infinity };
   for (const cor of [0x0000ff, 0xff0000, null]) { // null: volta às cores da cena
     letreiros.forEach((m, i) => { if (cor === null) { m.emissive.copy(cores[i]); m.emissiveIntensity = acesos[i]; } else { m.emissive.set(cor); acender(m, limite); } });
     r.letreiroMaisFraco = Math.min(r.letreiroMaisFraco, ...letreiros.map((m) => m.emissiveIntensity * luminancia(m.emissive.r, m.emissive.g, m.emissive.b)));
@@ -87,11 +99,13 @@ export function measure(ctx, { letreiros, bloom, limite }) {
 // Luz média de uma faixa horizontal da imagem.
 const faixa = (px, w, y0, y1) => { let s = 0, n = 0; for (let i = y0 * w * 4; i < y1 * w * 4; i += 4, n++) s += luminancia(px[i], px[i + 1], px[i + 2]) / 255; return s / n; };
 export function check({ pxAntes, pxDepois, width: w, height: h, depois }) {
-  const letreiros = (p) => faixa(p, w, (h * 0.25) | 0, (h * 0.55) | 0), chao = (p) => faixa(p, w, (h * 0.85) | 0, h), { haloDaParede, limite, letreiroMaisFraco, tinta } = depois;
+  const letreiros = (p) => faixa(p, w, (h * 0.25) | 0, (h * 0.55) | 0), chao = (p) => faixa(p, w, (h * 0.85) | 0, h), { haloDaParede, limite, metal, fosca, assada, letreiroMaisFraco, tinta } = depois;
   const dl = letreiros(pxDepois) - letreiros(pxAntes), dc = chao(pxDepois) - chao(pxAntes);
   return [
     { nome: 'há halo em volta dos letreiros', ok: dl > 0.05, detalhe: `+${dl.toFixed(3)} de luz na faixa dos letreiros` },
     { nome: 'a parede branca ao sol não ganha halo', ok: haloDaParede <= 1, detalhe: `threshold ${limite?.toFixed(2)}; com os letreiros apagados, o bloom soma ${haloDaParede} de 255` },
+    { nome: 'o reflexo do sol em metal polido não sobe o threshold', ok: Math.abs(metal / fosca - 1) < 0.02, detalhe: `${metal?.toFixed(2)} com uma esfera de metal, ${fosca?.toFixed(2)} com ela branca e fosca` },
+    { nome: 'a luz assada em lightMap conta no threshold', ok: assada > fosca + 8, detalhe: `${assada?.toFixed(2)} com a esfera clareada só pelo lightMap` },
     { nome: 'todo letreiro passa do threshold, até o azul e o vermelho', ok: letreiroMaisFraco > limite, detalhe: `o mais fraco tem ${letreiroMaisFraco?.toFixed(2)} de luminância` },
     { nome: 'azul puro ou vermelho puro não tinge a rua', ok: tinta < 60, detalhe: `no alto da imagem, o canal que mais sobe ganha ${tinta?.toFixed(0)} de 255` },
     { nome: 'o chão distante deles não virou névoa', ok: dc < dl * 0.4 && depois.fracEstourada < 0.06, detalhe: `+${dc.toFixed(3)} de luz no chão` },

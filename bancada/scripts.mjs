@@ -7,7 +7,7 @@ import { lerArgs, selecionar, emParalelo, rodar } from './comum.mjs';
 
 const RODAR = { '.py': process.env.PYTHON ?? 'python3', '.mjs': process.execPath };
 const scriptsDe = (s) => existsSync(join(s.dir, 'scripts')) ? readdirSync(join(s.dir, 'scripts')).filter((f) => RODAR[extname(f)]).sort() : [];
-const { nomes, op } = lerArgs(process.argv.slice(2));
+const { nomes, op } = lerArgs(process.argv.slice(2), [], ['todas']);
 const alvo = selecionar(nomes, op, (x) => scriptsDe(x).length).flatMap((s) => scriptsDe(s).map((f) => ({ s, f })));
 const res = await emParalelo(alvo, 4, async ({ s, f }) => {
   const r = await rodar(RODAR[extname(f)], [join(s.dir, 'scripts', f), '--teste'], 60000);

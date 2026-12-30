@@ -23,11 +23,19 @@ export const SHADER_POCA = {
     }`,
 };
 
+/** No lugar da linha da poca, para usar o mapa de roughness-maps como máscara: água é onde a roughness, no verde, é baixa. */
+export const POCA_PELO_ROUGHNESS = /* glsl */`
+float poca = 1. - smoothstep(.1, .5, texture2D(mascara, vUv2 * vec2(2., 4.)).g); // água perto de 0,06; seco de 0,78 para cima
+`;
+
+/** 0 na poça e 1 no asfalto seco. */
+const seco = (util, u, v) => Math.min(1, Math.max(0, (util.fbm(u, v, 4, 5, 11) - 0.5) / 0.05));
+
 export function setup({ THREE, scene, camera, rng, util }) {
   scene.background = new THREE.Color(0xe8a27c);
   scene.add(new THREE.HemisphereLight(0xffcfae, 0x4c4550, 1.5));
   const sol = new THREE.DirectionalLight(0xffc48a, 2.4); sol.position.set(5, 5, 6); scene.add(sol);
-  const mascara = util.textura(256, (u, v) => 1 - Math.min(1, Math.max(0, (util.fbm(u, v, 4, 5, 11) - 0.5) / 0.05)));
+  const mascara = util.textura(256, (u, v) => 1 - seco(util, u, v));
   const cor = util.textura(256, (u, v) => { const g = 0.24 + 0.1 * util.fbm(u, v, 8); return [g, g, g]; }, { cor: true }); cor.repeat.set(4, 8);
   const pista = new THREE.Mesh(new THREE.PlaneGeometry(12, 24), new THREE.MeshStandardMaterial({ map: cor, roughness: 0.9 }));
   pista.rotation.x = -Math.PI / 2; pista.position.z = -6; scene.add(pista);
@@ -49,16 +57,23 @@ export async function apply({ THREE, scene, width, height, addon, util }, estado
   scene.add(poca); estado.poca = poca;
 }
 
-// Mede o reflexo com a poça cobrindo a pista toda e sem ondas, para sobrar só a geometria e o Fresnel.
+// Mede a troca de máscara e depois o reflexo com a poça cobrindo a pista toda e sem ondas, para sobrar só a geometria e o Fresnel.
 export function measure({ THREE, scene, camera, renderer, width: w, height: h, util }, { poca, pista }) {
   if (!poca) return {};
   const u = poca.material.uniforms, guardado = [u.mascara.value, u.ondas.value, scene.background, camera.position.clone(), camera.quaternion.clone()];
-  u.mascara.value = util.textura(4, () => 1); u.ondas.value = util.textura(4, () => 0.5);
   const alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), ler = () => {
     const px = new Float32Array(w * h * 4); renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null);
     renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); return px;
   };
   const pixel = (p) => { const q = p.clone().project(camera); return [(q.x + 1) / 2 * w, (q.y + 1) / 2 * h]; }, r = {};
+  // As mesmas poças gravadas como em roughness-maps: roughness no verde e nada no vermelho. O reflexo precisa cair nos mesmos pixels.
+  const refletem = (px, base) => { const s = new Uint8Array(w * h); for (let i = 0; i < s.length; i++) s[i] = Math.abs(px[i * 4] - base[i * 4]) > 0.02; return s; };
+  poca.visible = false; const seca = ler(); poca.visible = true; const certa = refletem(ler(), seca), shader = poca.material.fragmentShader;
+  u.mascara.value = util.textura(256, (x, y) => [0, 0.06 + 0.8 * seco(util, x, y), 0]);
+  poca.material.fragmentShader = shader.replace(/^.*float poca =.*$/m, POCA_PELO_ROUGHNESS); poca.material.needsUpdate = true;
+  const obtida = refletem(ler(), seca); let iguais = 0, uniao = 0; for (let i = 0; i < certa.length; i++) { iguais += certa[i] & obtida[i]; uniao += certa[i] | obtida[i]; }
+  r.mascaraDoRoughness = iguais / uniao; poca.material.fragmentShader = shader; poca.material.needsUpdate = true;
+  u.mascara.value = util.textura(4, () => 1); u.ondas.value = util.textura(4, () => 0.5); // daqui em diante, poça na pista toda e sem ondas
   // Uma bola a 50 cm do chão. O reflexo certo aparece onde estaria uma bola 50 cm abaixo dele.
   const bola = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(20, 0, 20) })); bola.position.set(1.6, 0.5, 2);
   const sem = ler(); scene.add(bola); const com = ler(); scene.remove(bola);
@@ -81,9 +96,10 @@ export function measure({ THREE, scene, camera, renderer, width: w, height: h, u
 }
 
 export function check({ antes, depois, dif }) {
-  const { erroDoReflexo: erro, reflexoDeCima: cima, reflexoDeRaspao: raspao } = depois;
+  const { erroDoReflexo: erro, reflexoDeCima: cima, reflexoDeRaspao: raspao, mascaraDoRoughness: mesma } = depois;
   return [
     { nome: 'o cenário aparece refletido', ok: dif.fracMudou > 0.1 && dif.fracMudou < 0.6, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels, só nas poças` },
+    { nome: 'o roughness map serve de máscara', ok: mesma > 0.8, detalhe: `${(mesma * 100).toFixed(0)}% dos pixels refletidos são os mesmos da máscara pronta` },
     { nome: 'o reflexo encosta no objeto', ok: erro != null && erro < 4, detalhe: erro == null ? 'nenhum reflexo abaixo do objeto' : `reflexo a ${erro.toFixed(1)} px do lugar certo` },
     { nome: 'reflete pouco de cima e muito de raspão', ok: cima < 0.25 && raspao > 0.7, detalhe: `${(cima * 100).toFixed(0)}% a 70° do chão, ${(raspao * 100).toFixed(0)}% a 8°` },
     { nome: 'custo: a cena é desenhada duas vezes', ok: depois.chamadas >= antes.chamadas * 1.8, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },

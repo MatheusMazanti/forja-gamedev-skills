@@ -2,10 +2,9 @@
 // automated-playtest (os comandos e testes/build.mjs). Precisa de npm install na bancada e do Chromium do Playwright.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { BANCADA, listarSkills, rodar } from '../comum.mjs';
+import { BANCADA, listarSkills, rodar, pastaTemporaria, apagarPasta } from '../comum.mjs';
 
 const skill = (nome) => readFileSync(join(listarSkills().find((s) => s.nome === nome).dir, 'SKILL.md'), 'utf8');
 const bloco = (texto, lingua, contem) => {
@@ -17,7 +16,7 @@ let jogo;
 const node = (...args) => rodar(process.execPath, args, 60000, { cwd: jogo });
 
 before(async () => {
-  jogo = mkdtempSync(join(tmpdir(), 'forja-vite-'));
+  jogo = pastaTemporaria('forja-vite-');
   symlinkSync(join(BANCADA, 'node_modules'), join(jogo, 'node_modules'), 'junction');
   mkdirSync(join(jogo, 'testes'));
   writeFileSync(join(jogo, 'package.json'), '{"type":"module"}');
@@ -35,7 +34,7 @@ ${bloco(skill('agent-build-loop'), 'js', 'window.__jogo')}`);
     assert.equal(r.status, 0, r.texto);
   }
 });
-after(() => rmSync(jogo, { recursive: true, force: true }));
+after(() => apagarPasta(jogo));
 
 test('D24: o gancho window.__jogo existe no build de teste e some do publicado', async () => {
   const [teste, publicado] = await Promise.all([node('testes/build.mjs', 'dist-teste'), node('testes/build.mjs', 'dist', '--publicado')]);

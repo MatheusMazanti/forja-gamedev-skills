@@ -35,4 +35,5 @@ function testar() {
   const lento = new PassoFixo(() => {}, () => {}, 60, 5); certo(lento.quadro(10) === 5 && lento.acumulado === 0, 'não protegeu contra a espiral');
   console.log(`ok: altura do pulo com passo variável a 30/60/144 FPS: ${variavel.map((v) => v.toFixed(2)).join(' / ')}; com passo fixo: ${fixo[0].toFixed(2)} nos três`);
 }
-if (process.argv.includes('--teste')) testar(); else if (process.argv[1]?.endsWith('passo_fixo.mjs')) console.log('node passo_fixo.mjs --teste');
+const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
+if (argv.includes('--teste')) testar(); else if (argv[1]?.endsWith('passo_fixo.mjs')) console.log('node passo_fixo.mjs --teste');

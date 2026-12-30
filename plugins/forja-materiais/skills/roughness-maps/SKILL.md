@@ -108,4 +108,4 @@ Demo: `node bancada/visual.mjs roughness-maps`.
 
 ## Skills vizinhas
 
-`normal-maps` fornece a altura. `planar-reflections` usa este mapa como máscara do espelho. `pbr-textures` empacota roughness com oclusão e metal.
+`normal-maps` fornece a altura. `planar-reflections` usa este mapa como máscara do espelho, com a linha de shader que lê o verde. `pbr-textures` empacota roughness com oclusão e metal.
