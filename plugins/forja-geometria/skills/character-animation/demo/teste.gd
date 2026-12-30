@@ -63,7 +63,7 @@ func atacar(arvore: AnimationTree) -> void:
 # fim: comando
 
 # trecho: pes
-func montar_pes(esqueleto: Skeleton3D, corpo: CollisionObject3D) -> void:
+func montar_pes(esqueleto: Skeleton3D, corpo: CharacterBody3D) -> void:
 	var prender := PesNoChao.new()
 	prender.corpo = corpo
 	var ik := TwoBoneIK3D.new()
@@ -128,6 +128,7 @@ func _initialize() -> void:
 		conferir(medidas[i].tranco < 20.0, "com os pés presos, o joelho não estala")
 		conferir(medidas[i].quadril < 0.04, "com os pés presos, o quadril não salta")
 	await conferir_ataque(bonecos[1], arvores[1])
+	await conferir_pulo()
 	await conferir_passos()
 	print("OK" if falhas.is_empty() else "FALHOU")
 	quit(0 if falhas.is_empty() else 1)
@@ -154,6 +155,29 @@ func conferir_ataque(boneco: Node3D, arvore: AnimationTree) -> void:
 	conferir(no_golpe >= 16, "o golpe toca até o fim antes de voltar a andar")
 	conferir(salto < 30.0, "a transição não dá tranco")
 	conferir(estados.get_current_node() == "andar", "depois do ataque, volta a andar")
+
+func conferir_pulo() -> void: # com os pés presos, no plano: no ar, o corpo tem de seguir o clipe
+	var b := Boneco.new()
+	b.position = Vector3(-2, 0.05, 0)
+	root.add_child(b)
+	montar_arvore(b, b.animacoes)
+	montar_pes(b.esqueleto, b)
+	b.velocidade = 1.5
+	var m := {descida = 0.0, altura = 0.0}
+	b.esqueleto.skeleton_updated.connect(func() -> void:
+		if not b.is_on_floor():
+			m.descida = maxf(m.descida, Boneco.QUADRIL - b.esqueleto.get_bone_pose_position(0).y)
+			m.altura = maxf(m.altura, b.position.y))
+	for quadro in 60:
+		await physics_frame
+	m.descida = 0.0 # a queda do começo não conta
+	b.velocity.y = 4.5
+	for quadro in 70:
+		await physics_frame
+	print("no pulo de %.0f cm, o quadril desce até %.1f cm em relação ao clipe" % [m.altura * 100, m.descida * 100])
+	conferir(m.altura > 0.5 and b.is_on_floor(), "o boneco pula e pousa")
+	conferir(m.descida < 0.01, "no pulo, o quadril não desce procurando o chão")
+	b.free()
 
 func conferir_passos() -> void:
 	var raiz := Node3D.new()

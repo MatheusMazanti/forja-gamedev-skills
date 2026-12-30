@@ -5,7 +5,7 @@ extends SkeletonModifier3D
 @export var pes: PackedStringArray = ["pe_e", "pe_d"]
 @export var quadril := "quadril"
 @export var alvos: Array[Node3D] = []   # um por pé, os mesmos nós que o TwoBoneIK3D usa como alvo
-@export var corpo: CollisionObject3D    # fica fora do raio que procura o chão
+@export var corpo: CharacterBody3D      # diz se está no chão, e fica fora do raio que o procura
 const TORNOZELO := 0.08                 # altura do osso do pé com a sola no chão, no clipe
 const FOLGA := 0.02                     # abaixo disto, no clipe, o pé está apoiado
 const CORRECAO_MAXIMA := 0.3
@@ -16,19 +16,21 @@ var descida := 0.0
 
 func _process_modification_with_delta(delta: float) -> void:
 	var esqueleto := get_skeleton()
+	var no_chao := corpo.is_on_floor() # no pulo não há chão a procurar: os pés e o quadril voltam ao clipe
 	for i in pes.size():
 		var pose := esqueleto.get_bone_global_pose(esqueleto.find_bone(pes[i])).origin
 		var clipe := esqueleto.global_transform * pose
 		var chao := chao_em(clipe + desvios[i])
-		if pose.y - TORNOZELO > FOLGA or pontos[i].distance_to(clipe) > CORRECAO_MAXIMA:
+		if not no_chao or pose.y - TORNOZELO > FOLGA or pontos[i].distance_to(clipe) > CORRECAO_MAXIMA:
 			presos[i] = false
-		if pose.y - TORNOZELO <= FOLGA:
+		if no_chao and pose.y - TORNOZELO <= FOLGA:
 			if not presos[i]:
 				presos[i] = true
 				pontos[i] = chao + Vector3.UP * TORNOZELO # prende onde o pé já está, para não pular
 			desvios[i] = pontos[i] - clipe
-		else: # no ar, acompanha só a altura do terreno, a até 2 m/s: amortecer com lerp deixa o pé atrasado na rampa
-			desvios[i] = desvios[i].move_toward(Vector3(0, chao.y - esqueleto.global_position.y, 0), 2.0 * delta)
+		else: # pé no ar acompanha só a altura do terreno, a até 2 m/s: amortecer com lerp deixa o pé atrasado na rampa
+			var terreno := chao.y - esqueleto.global_position.y if no_chao else 0.0
+			desvios[i] = desvios[i].move_toward(Vector3(0, terreno, 0), 2.0 * delta)
 		alvos[i].global_position = clipe + desvios[i]
 	# O pé mais baixo manda no quadril: sem isto, a perna de baixo não chega ao chão na rampa.
 	# Meia-vida de 15 ms: mais lento, o quadril chega tarde e a perna estica até o joelho estalar; sem ela, o corpo salta.

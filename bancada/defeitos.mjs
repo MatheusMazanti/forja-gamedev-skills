@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Confere o registro dos defeitos da avaliação de 27/12/2026 (bancada/defeitos/*.json).
+// Confere o registro dos defeitos da avaliação de 27/12/2026 (D e G) e dos achados depois dela (N), em bancada/defeitos/*.json.
 // Cada defeito está corrigido, com teste, ou traz o motivo de não ter sido.
 // Uso: node bancada/defeitos.mjs [D01 ...] [--plugin forja-2d]
 //   (sem opção)        confere os campos, se os testes existem e as regras de texto
@@ -37,7 +37,7 @@ const regras = (t, texto) => [
   ...(t.naoTem ?? []).filter((r) => new RegExp(r, 'su').test(texto)).map((r) => `ainda tem /${r}/`)];
 
 for (const d of lista) {
-  if (!ESPERADOS.includes(d.id)) erro(d, 'código fora da avaliação');
+  if (!ESPERADOS.includes(d.id) && !/^N\d\d$/.test(d.id)) erro(d, 'código fora da avaliação (defeito achado depois usa N01, N02...)');
   if (!ESTADOS[d.estado]) erro(d, `estado inválido: ${d.estado}`);
   if (d.skill && !skills.has(d.skill)) erro(d, `skill inexistente: ${d.skill}`);
   if (!d.problema || !['grave', 'médio', 'leve', 'geral'].includes(d.gravidade)) erro(d, 'falta problema ou gravidade');
@@ -66,13 +66,13 @@ if (op.desfazer && !erros.length) {
   for (const { caso, erro: e } of await provar(casos)) erro(caso, e);
 }
 
-const COMO = { script: 'autoteste do script', godot: 'teste no Godot', demo: 'demo', bancada: 'teste da bancada', texto: 'regra de texto' };
+const COMO = { script: 'autoteste do script', godot: 'teste no Godot', demo: 'demo', unity: 'teste da lógica em C#', bancada: 'teste da bancada', texto: 'regra de texto' };
 if ((op.gravar || op.conferir) && !op.plugin && !nomes.length) {
   const cel = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ');
-  const conta = (e) => lista.filter((d) => d.estado === e).length;
+  const novos = lista.filter((d) => d.id.startsWith('N')).length, conta = (e) => lista.filter((d) => d.estado === e && !d.id.startsWith('N')).length;
   const executados = lista.filter((d) => d.testes?.some((t) => t.tipo in EXECUTAVEIS)).length;
   const linhas = ['# Defeitos da avaliação', '', 'Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.', '',
-    `Avaliação de 27/12/2026 sobre a versão \`2c6b6e8\`: ${lista.length} defeitos (os códigos G são do repositório, e não de uma skill). ${conta('corrigido')} corrigidos, ${conta('nao-reproduzido')} não se repetiram e ${conta('nao-corrigido')} não foram corrigidos.`, '',
+    `Avaliação de 27/12/2026 sobre a versão \`2c6b6e8\`: ${lista.length - novos} defeitos (os códigos G são do repositório, e não de uma skill). ${conta('corrigido')} corrigidos, ${conta('nao-reproduzido')} não se repetiram e ${conta('nao-corrigido')} não foram corrigidos.${novos ? ` Os códigos N são defeitos achados e corrigidos depois dela: ${novos}.` : ''}`, '',
     `Dos corrigidos, ${executados} têm teste que **executa** e reprova quando o defeito volta (\`--desfazer\`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.`, ''];
   for (const p of [...new Set(lista.map((d) => d.plugin))]) {
     linhas.push(`## ${p}`, '', '| Código | Skill | Problema | Situação | Teste |', '|---|---|---|---|---|');

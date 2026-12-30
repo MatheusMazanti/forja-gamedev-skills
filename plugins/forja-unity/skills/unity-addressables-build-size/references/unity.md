@@ -1,6 +1,6 @@
 # Tamanho do build e Addressables: o código e a montagem
 
-**Prova:** compila e a lógica foi testada; não rodou no editor (não executado aqui; confirme na sua versão). Escrito para a Unity 6.3 LTS com o `com.unity.addressables` 2.10.4, a versão lançada para ela.
+**Prova:** compila e a lógica foi testada; não rodou no editor (não executado aqui; confirme na sua versão). Escrito para a Unity 6.3 LTS com o `com.unity.addressables` 2.10 e para a 6.7, a LTS atual, com o 4.2: os nomes foram conferidos na documentação dos dois.
 
 São sete arquivos. `Peso` e `Acervo` fazem a conta e não usam nada da Unity. Os testes estão em [PesoTestes.cs](../demo/unity/PesoTestes.cs) e [AcervoTestes.cs](../demo/unity/AcervoTestes.cs), e servem também no Edit Mode do seu projeto.
 
@@ -318,7 +318,7 @@ Com o catálogo remoto ligado, o Addressables já procura um novo quando inicia.
 1. *Window → Package Management → Package Manager*, instale `com.unity.addressables`.
 2. *Window → Asset Management → Addressables → Groups* e *Create Addressables Settings*. Versione a pasta `Assets/AddressableAssetsData`.
 3. Crie um grupo por conjunto que entra e sai junto: `Fase1`, `Fase2`, `Comum`. Arraste os assets. O que está em `Resources` muda de pasta sozinho.
-4. No grupo, em *Advanced Options*: *Asset Bundle Compression* em LZ4 e *Bundle Mode* em *Pack Together*. Use *Pack Separately* no que se carrega um por vez, como um herói entre vinte.
+4. Se o grupo é de bundles, em *Advanced Options*: *Asset Bundle Compression* em LZ4 e *Bundle Mode* em *Pack Together*. Use *Pack Separately* no que se carrega um por vez, como um herói entre vinte. Se é *Content Directory*, deixe o padrão.
 5. Nas *Preferences → Addressables*, ligue *Debug Build Layout*.
 6. *Build → New Build → Default Build Script*, na janela *Groups*.
 7. Em *Play Mode Script*, escolha *Use Existing Build* e jogue. Com `.asmdef`, referencie `Unity.Addressables` e `Unity.ResourceManager`.
@@ -349,5 +349,5 @@ O build do Player já refaz os Addressables, se *Build Addressables on Player Bu
 - **`AssetReference` guarda uma carga só.** Chamar o `LoadAssetAsync` dela pela segunda vez, sem soltar a primeira, falha. O acervo usa `Addressables.LoadAssetAsync` com a chave e evita isso.
 - **`DontDestroyOnLoad` em objeto de cena Addressable** não salva os assets dele quando a cena sai. Crie o objeto a partir de um prefab do acervo.
 - **Editar com `Use Asset Database`** nunca abre um bundle. Nenhum erro de grupo aparece ali.
-- **Unity 6.6 em diante** ganhou os *content directories*, um formato que carrega e solta asset por asset e não repete arquivo. O manual do [Addressables 5.0](https://docs.unity3d.com/Packages/com.unity.addressables@5.0/manual/content-build-systems.html) (aberto em 30/12/2026) o recomenda para projeto novo sem conteúdo remoto, porque remoto ele ainda não faz. A Unity 6.7 vem com o Addressables 4.2, e o código desta página é o mesmo nos dois formatos.
+- **Menus que mudaram no Addressables 4.2:** o relatório virou *Window → Asset Management → Addressables → Report*, e as configurações abrem pela janela *Groups*, em *Tools → Show Settings in Inspector*. O código desta página serve para bundles e para *Content Directory*. Para converter um projeto, selecione os grupos e use *Convert schema(s) to Content Directory* no menu do botão direito.
 - **Voltar de Addressables 3 ou mais novo para o 2** deixa restos que quebram o build: a página [Known issues](https://docs.unity3d.com/Packages/com.unity.addressables@5.0/manual/known-issues.html) (aberta em 30/12/2026) diz o que apagar.

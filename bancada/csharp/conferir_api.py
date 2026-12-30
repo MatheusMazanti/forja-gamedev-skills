@@ -7,7 +7,8 @@ O resultado fica em bancada/csharp/api_conferida.json, com a versão e o dia.
 Uso:
   python3 bancada/csharp/conferir_api.py            sem internet: reprova assinatura que ainda não foi conferida
   python3 bancada/csharp/conferir_api.py --abrir    abre as páginas das que faltam e grava o resultado
-  python3 bancada/csharp/conferir_api.py --abrir --tudo   confere todas de novo (Unity nova, por exemplo)
+  python3 bancada/csharp/conferir_api.py --abrir --tudo   confere todas de novo
+  python3 bancada/csharp/conferir_api.py --motor 6000.7   procura as da engine em outra versão da Unity; só relata, não grava
 """
 import argparse
 import datetime
@@ -27,9 +28,9 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 REGISTRO = AQUI / "api_conferida.json"
-MOTOR = "6000.3"  # a LTS atual
+MOTOR = "6000.3"  # a LTS mais antiga para a qual o código é escrito; a mais nova é conferida com --motor
 PACOTES = {  # espaço de nomes: pacote@versão em que a página foi procurada
-    "UnityEngine.InputSystem": "com.unity.inputsystem@1.14", "Unity.Cinemachine": "com.unity.cinemachine@3.1", "Unity.AI.Navigation": "com.unity.ai.navigation@2.0",
+    "UnityEngine.InputSystem": "com.unity.inputsystem@1.14", "UnityEngine.TestTools": "com.unity.test-framework@1.6", "Unity.Cinemachine": "com.unity.cinemachine@3.1", "Unity.AI.Navigation": "com.unity.ai.navigation@2.0",
     "UnityEngine.AddressableAssets": "com.unity.addressables@2.10", "UnityEngine.ResourceManagement": "com.unity.addressables@2.10", "UnityEditor.AddressableAssets": "com.unity.addressables@2.10",
     "Unity.Netcode": "com.unity.netcode.gameobjects@2.14", "Unity.Services": "com.unity.services.multiplayer@2.6",
     "Unity.Services.Core": "com.unity.services.core@1.16", "Unity.Services.Authentication": "com.unity.services.authentication@3.6", "Unity.Networking": "com.unity.transport@2.6",
@@ -91,12 +92,30 @@ def abrir(tipo):
     return url, versao, ""
 
 
+def outra_versao(tipos, motor):
+    """Procura cada assinatura da engine (sem os pacotes) na documentação de outra versão."""
+    global MOTOR
+    MOTOR = motor
+    da_engine = {t: ms for t, ms in tipos.items() if pagina(t)[1] == motor}
+    faltam = []
+    with ThreadPoolExecutor(6) as fila:
+        for (t, ms), (url, _, texto) in zip(da_engine.items(), fila.map(abrir, da_engine)):
+            faltam += [f"{n}: não está em {url}" for n in ([t] if not texto else [f"{t}.{m}" for m in ms if not re.search(rf"\b{re.escape(m)}\b", texto)]) if n not in OUTRA_FONTE]
+    print("\n".join(faltam))
+    print(f"{sum(len(ms) + 1 for ms in da_engine.values()) - len(faltam)} assinaturas da engine estão na documentação da {motor}; faltam {len(faltam)}.")
+    return 1 if faltam else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--abrir", action="store_true", help="procura na documentação o que falta conferir")
+    ap.add_argument("--motor", metavar="VERSAO", help="só relata o que falta na documentação dessa versão da engine")
     ap.add_argument("--tudo", action="store_true", help="com --abrir, confere todas de novo")
     op = ap.parse_args()
-    tipos, feito = assinaturas(), json.loads(REGISTRO.read_text(encoding="utf-8")) if REGISTRO.exists() else {}
+    tipos = assinaturas()
+    if op.motor:
+        return outra_versao(tipos, op.motor)
+    feito = json.loads(REGISTRO.read_text(encoding="utf-8")) if REGISTRO.exists() else {}
     nomes = {t: [t, *(f"{t}.{m}" for m in sorted(ms))] for t, ms in tipos.items()}
     feito = {n: v for n, v in feito.items() if any(n in ns for ns in nomes.values())}
     falta = {t: [n for n in ns if op.tudo or n not in feito] for t, ns in nomes.items()}

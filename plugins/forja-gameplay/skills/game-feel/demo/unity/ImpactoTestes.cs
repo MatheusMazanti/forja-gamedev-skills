@@ -1,7 +1,7 @@
 using System;
 using NUnit.Framework;
 
-// Testes da lógica: rodam com dotnet test aqui, e na Unity como Edit Mode (Assets/Tests/Editor com um .asmdef de teste).
+// Testes da lógica: rodam com dotnet test aqui, e na Unity como Edit Mode (os .asmdef estão em unity-workflow: o de testes só enxerga código que também tem o dele).
 // Os números são os da tabela medida em scripts/impacto.mjs.
 public class ImpactoTestes
 {

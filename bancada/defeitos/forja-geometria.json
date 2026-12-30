@@ -321,5 +321,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N01",
+    "skill": "character-animation",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No pulo, o código que prende os pés continuava procurando o chão e baixava o quadril até o limite de 30 cm.",
+    "correcao": "pes_no_chao.gd olha is_on_floor(): no ar, solta os pés e devolve o quadril ao clipe.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "no pulo, o quadril não desce procurando o chão",
+        "desfazer": [
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "var no_chao := corpo.is_on_floor()",
+            "para": "var no_chao := corpo != null"
+          }
+        ]
+      }
+    ]
   }
 ]

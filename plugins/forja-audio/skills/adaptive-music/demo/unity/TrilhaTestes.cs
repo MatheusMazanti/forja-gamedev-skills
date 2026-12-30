@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 
-// Testes da lógica: rodam com dotnet test aqui, e na Unity como Edit Mode (Assets/Tests/Editor com um .asmdef de teste).
+// Testes da lógica: rodam com dotnet test aqui, e na Unity como Edit Mode (os .asmdef estão em unity-workflow: o de testes só enxerga código que também tem o dele).
 // O relógio do áudio é imitado: anda em blocos de 1024 amostras a 48 kHz, como AudioSettings.dspTime.
 public class TrilhaTestes
 {

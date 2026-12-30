@@ -9,7 +9,8 @@ A Forja ensina técnica, números e método, e prova o que ensina em Godot e thr
 | Engine | Instale junto | Licença | Comando no Claude Code |
 |---|---|---|---|
 | **Unity** | [unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin), oficial | Unity Companion License | `/plugin marketplace add Unity-Technologies/unity-agent-plugin`<br>`/plugin install unity@unity-agent-plugin` |
-| **Unity**, para o agente mexer no editor | [unity-mcp](https://github.com/CoplayDev/unity-mcp), da CoplayDev; de Unity 2021.3 em diante | MIT | pelo menu da Unity: veja `engine-mcp` |
+| **Unity**, para o agente mexer no editor | [Unity CLI](https://docs.unity.com/en-us/unity-cli), oficial; editor aberto pede a Unity 6.0 ou mais nova | não conferimos a licença | veja `unity-workflow` |
+| **Unity** antes da 6.0, ou cliente sem terminal | [unity-mcp](https://github.com/CoplayDev/unity-mcp), da CoplayDev; de Unity 2021.3 em diante | MIT | pelo menu da Unity: veja `engine-mcp` |
 | **Unreal** | [plugin da Epic](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin), oficial | MIT | `/plugin install unreal-engine-skills-for-claude-code@claude-plugins-official` |
 | **Unreal**, em C++ | [unreal-engine-skills](https://github.com/quodsoler/unreal-engine-skills), da comunidade | MIT | `npx skills add quodsoler/unreal-engine-skills` |
 | **Godot** | nada é obrigatório. Para testes do jogo, [gdUnit4](https://github.com/godot-gdunit-labs/gdUnit4); para conversa, [Dialogue Manager](https://github.com/nathanhoad/godot_dialogue_manager) | MIT | complementos do Godot, pela AssetLib |
@@ -24,7 +25,7 @@ A Forja ensina técnica, números e método, e prova o que ensina em Godot e thr
 |---|---|---|---|
 | Modelar no Blender com o agente | [mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) | GPL-3.0 | o servidor abriu aqui em 29/12/2026, sem o Blender conectado; veja `engine-mcp` |
 | Desenhar sprites | [aseprite-ai-artist](https://github.com/with-pebbly/aseprite-ai-artist) | MIT | o Aseprite é pago |
-| Build e teste de Unity no GitHub | [GameCI](https://github.com/game-ci/unity-builder) | MIT | precisa de uma licença da Unity ativada |
+| Build e teste de Unity no GitHub | [GameCI](https://github.com/game-ci/unity-builder) | MIT | precisa de uma licença da Unity ativada, e a ação recebe a senha da conta: use uma conta só para isso |
 | Enviar para Google Play e App Store | [fastlane](https://github.com/fastlane/fastlane) | MIT | |
 | Projeto Roblox em arquivos de texto | [Rojo](https://github.com/rojo-rbx/rojo) | MPL-2.0 | |
 | Escrever diálogo ramificado | [Ink](https://github.com/inkle/ink) | MIT | |

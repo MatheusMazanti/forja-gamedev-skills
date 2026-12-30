@@ -200,11 +200,14 @@ namespace UnityEngine
 namespace UnityEngine.SceneManagement
 {
     public enum LoadSceneMode { Single, Additive }
-    public struct Scene { public string name => throw So.Assinatura; public int buildIndex => throw So.Assinatura; public bool isLoaded => throw So.Assinatura; }
+    public struct Scene { public string name => throw So.Assinatura; public int buildIndex => throw So.Assinatura; public bool isLoaded => throw So.Assinatura; public GameObject[] GetRootGameObjects() => throw So.Assinatura; }
+    public static class SceneUtility { public static string GetScenePathByBuildIndex(int buildIndex) => throw So.Assinatura; }
     public static class SceneManager
     {
         public static event UnityEngine.Events.UnityAction<Scene, LoadSceneMode> sceneLoaded;
+        public static int sceneCountInBuildSettings => throw So.Assinatura;
         public static Scene GetActiveScene() => throw So.Assinatura;
+        public static AsyncOperation LoadSceneAsync(int sceneBuildIndex) => throw So.Assinatura;
         public static void LoadScene(string sceneName) => throw So.Assinatura;
         public static void LoadScene(string sceneName, LoadSceneMode mode) => throw So.Assinatura;
         public static AsyncOperation LoadSceneAsync(string sceneName) => throw So.Assinatura;

@@ -52,7 +52,7 @@ Copie para o repositório do jogo os scripts que usar.
 
 ## Unity e Unreal (não executado aqui; confirme na sua versão)
 
-- **Unity:** as ações da comunidade GameCI são o caminho comum. A licença vai em segredo do repositório. O cache da pasta `Library` corta muito o tempo.
+- **Unity:** as ações da comunidade GameCI são o caminho comum. O fluxo pronto, com testes, licença e cache da pasta `Library`, está em `unity-tests-ci`.
 - **Unreal:** exige máquina própria, com a engine instalada e centenas de GB livres. Use `RunUAT BuildCookRun` (`unreal-workflow`).
 
 ## Verifique

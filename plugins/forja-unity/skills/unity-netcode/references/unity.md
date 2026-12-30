@@ -1,20 +1,20 @@
 # Netcode for GameObjects: o código e a montagem
 
-**Prova:** compila e a lógica foi testada; não rodou no editor (não executado aqui; confirme na sua versão). Escrito para a Unity 6.3 LTS com o NGO 2.14. Os nomes foram conferidos também na documentação do 3.3, da Unity 6.7.
+**Prova:** compila e a lógica foi testada; não rodou no editor (não executado aqui; confirme na sua versão). Escrito para a Unity 6.3 LTS com o NGO 2.14 e para a 6.7, a LTS atual, com o NGO 3.3: os nomes foram conferidos na documentação dos dois.
 
 São sete arquivos. Os quatro primeiros fazem a conta e não conhecem a rede: `Movimento`, `Previsao`, `Autoridade` e `Interpolador`. Os testes estão em [PrevisaoTestes.cs](../demo/unity/PrevisaoTestes.cs) e [AutoridadeTestes.cs](../demo/unity/AutoridadeTestes.cs), e servem também no Edit Mode do seu projeto.
 
 ## Pacotes
 
-| Pacote | Versão na Unity 6.3 | Para quê |
-|---|---|---|
-| `com.unity.netcode.gameobjects` | 2.14.0, marcada como *pre-release* no manual | NGO. Traz o Unity Transport |
-| `com.unity.services.multiplayer` | 2.6.0 | sessão, código de convite e Relay |
-| `com.unity.multiplayer.playmode` | 2.0.2 | até 4 jogadores no editor; só Windows e macOS |
-| `com.unity.multiplayer.tools` | 2.2.13 | Network Simulator e gráficos de rede |
-| `com.unity.inputsystem` | a do projeto | entrada |
+| Pacote | Unity 6.7 | Unity 6.3 | Para quê |
+|---|---|---|---|
+| `com.unity.netcode.gameobjects` | 3.3.1 | 2.14.0 | NGO. Traz o Unity Transport |
+| `com.unity.services.multiplayer` | 2.6.0 | 2.6.0 | sessão, código de convite e Relay |
+| `com.unity.multiplayer.playmode` | já vem no editor | 2.0.2 | até 4 jogadores no editor |
+| `com.unity.multiplayer.tools` | 2.2.13 | 2.2.13 | Network Simulator e gráficos de rede |
+| `com.unity.inputsystem` | a do projeto | a do projeto | entrada |
 
-Lido nas páginas de pacotes do [manual da 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-safe/com-unity-multiplayer-playmode), abertas em 30/12/2026. O manual marca o 2.14 como *pre-release* na 6.3 e como lançado na [6.5](https://docs.unity.com/en-us/engine/6000.5/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects).
+Lido nas páginas de pacotes dos manuais da [6.7](https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects) e da [6.3](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-preview/com-unity-netcode-gameobjects), abertas em 30/12/2026. O da 6.3 ainda marca o 2.14 como *pre-release*.
 
 Se o seu código usa `.asmdef`, referencie `Unity.Netcode.Runtime`, `Unity.InputSystem`, `Unity.Services.Core`, `Unity.Services.Authentication` e `Unity.Services.Multiplayer`.
 
@@ -403,7 +403,7 @@ public sealed class Sala : MonoBehaviour
 ## Rede ruim e quatro jogadores na mesma máquina
 
 1. *Window → Play Mode → Scenarios*, botão **+**, e acrescente até três *Additional Editor Instances*. O Play abre todas.
-2. No Linux, o pacote não funciona. Faça um build e abra duas cópias dele, com `Local(true)` em uma e `Local(false)` na outra.
+2. O pacote só funciona no Windows e no macOS. No Linux, faça um build e abra duas cópias dele, com `Local(true)` em uma e `Local(false)` na outra.
 3. Ponha o componente `NetworkSimulator` no objeto do `NetworkManager` e escolha o *Connection Preset*. *Home Broadband* é o PC comum, e *Mobile 4G* é o celular.
 4. No mesmo componente, dispare o *Lag Spike* e a desconexão com o jogo rodando.
 5. Confira o ping que saiu: `UnityTransport.GetCurrentRtt(clientId)` devolve milissegundos.
@@ -428,4 +428,4 @@ Com a Unity 6.7 e o NGO 3.3, a Unity CLI comanda o editor aberto por texto, o qu
 - **Só a janela em foco recebe o teclado.** Cada jogador do Multiplayer Play Mode é um editor à parte: clique na janela dele antes de testar.
 - **Dois builds na mesma máquina são a mesma conta anônima,** porque ela fica salva no `PlayerPrefs`. Para testar `Criar` e `Entrar` assim, inicie os serviços com um perfil diferente em cada um (`InitializationOptions.SetProfile`).
 - **`Library/VP` corrompida** faz os jogadores virtuais ficarem fora de sincronia. Feche o editor e apague a pasta: ele a recria.
-- **NGO 3.x muda pouco no código:** tipos de tempo foram para `Unity.Netcode.GameObjects.Timing`, `RequireOwnership` virou erro, e tipo privado dentro de `NetworkVariable` não compila mais.
+- **Do NGO 2.x para o 3.x muda pouco no código:** tipos de tempo foram para `Unity.Netcode.GameObjects.Timing`, `RequireOwnership` virou erro, e tipo privado dentro de `NetworkVariable` não compila mais.

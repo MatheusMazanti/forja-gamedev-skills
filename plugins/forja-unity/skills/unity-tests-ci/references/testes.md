@@ -9,7 +9,7 @@ Assets/
 ├── Codigo/              Jogo.asmdef                  Vida.cs
 └── Testes/
     ├── EditMode/        Jogo.Testes.EditMode.asmdef  VidaTestes.cs
-    └── PlayMode/        Jogo.Testes.PlayMode.asmdef  CenasAbrem.cs
+    └── PlayMode/        Jogo.Testes.PlayMode.asmdef  CenasPlayMode.cs
 ```
 
 O `Jogo.asmdef` está em `unity-workflow`. O mínimo dele é `{ "name": "Jogo" }`, mais os pacotes que o código usa em `references`, como `Unity.InputSystem`.
@@ -140,28 +140,33 @@ O primeiro teste vale por três: a 30, 60 e 144 quadros por segundo, o mesmo ini
 
 ## Play Mode
 
-Um teste só cobre o jogo inteiro contra o erro mais comum, a referência que ficou vazia. Troque os nomes pelos das suas cenas:
+Um teste só cobre o jogo inteiro contra o erro mais comum, a referência que ficou vazia. Ele abre todas as cenas da lista do build:
 
-```csharp demo/unity/CenasAbrem.cs#cenas
+```csharp demo/unity/CenasPlayMode.cs#cenas
 using System.Collections;
+using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-public class CenasAbrem
+public class CenasPlayMode
 {
-    static readonly string[] Cenas = { "Menu", "Nivel1" }; // os nomes que estão na lista de cenas do build
-
     [UnityTest]
-    public IEnumerator CadaCenaRodaSemErro()
+    public IEnumerator CadaCenaDoBuildRodaSemErro()
     {
-        foreach (string cena in Cenas)
+        int abertas = 0;
+        for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
         {
+            string cena = SceneUtility.GetScenePathByBuildIndex(i);
+            if (cena.Contains("InitTestScene")) continue; // a cena provisória do próprio Test Framework, se ela aparecer na lista
             Debug.Log($"abrindo {cena}"); // se reprovar, a última linha destas diz em qual cena foi
-            yield return SceneManager.LoadSceneAsync(cena);
+            yield return SceneManager.LoadSceneAsync(i);
             for (int quadro = 0; quadro < 60; quadro++) yield return null; // Awake, Start e os primeiros Updates
+            Assert.That(SceneManager.GetActiveScene().GetRootGameObjects(), Is.Not.Empty, $"{cena} abriu vazia");
+            abertas++;
         }
-        // Não falta Assert: erro ou exceção no Console que o teste não esperava já reprova.
+        Assert.That(abertas, Is.GreaterThan(0), "a lista de cenas do build está vazia");
+        // Erro ou exceção no Console que o teste não esperava também reprova, sem precisar de Assert.
     }
 }
 ```

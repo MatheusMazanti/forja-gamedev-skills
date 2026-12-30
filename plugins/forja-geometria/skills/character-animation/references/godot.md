@@ -55,7 +55,7 @@ func atacar(arvore: AnimationTree) -> void:
 Os pés usam dois modificadores do esqueleto, nesta ordem: [demo/pes_no_chao.gd](../demo/pes_no_chao.gd) decide onde cada pé fica e baixa o quadril, e o `TwoBoneIK3D`, que já vem no Godot, dobra a perna até lá:
 
 ```gdscript demo/teste.gd#pes
-func montar_pes(esqueleto: Skeleton3D, corpo: CollisionObject3D) -> void:
+func montar_pes(esqueleto: Skeleton3D, corpo: CharacterBody3D) -> void:
 	var prender := PesNoChao.new()
 	prender.corpo = corpo
 	var ik := TwoBoneIK3D.new()
@@ -110,4 +110,4 @@ Grave a posição do osso do pé no sinal `skeleton_updated`, enquanto ele está
 - **Ler a pose do osso fora de `skeleton_updated`** devolve o clipe sem o IK, e a medida sai errada. No teste, o pé apareceu a 2,7 cm do lugar.
 - **Joelho invertido no `TwoBoneIK3D`:** o nó de polo está atrás do joelho.
 - **Joelho estala a cada passo na descida:** encurte a suavização do quadril em `pes_no_chao.gd`.
-- **No pulo, ponha `active = false` em `PesNoChao` e no `TwoBoneIK3D`,** e ligue de novo ao pousar. Os dois não sabem que o corpo saiu do chão: com o boneco do teste a 20 cm do piso, o quadril desceu 21 cm; a partir de 30 cm, desceu os 30 do limite (medido em 30/12/2026, no Godot 4.8).
+- **No pulo, o quadril afunda** quando quem prende os pés não sabe que o corpo saiu do chão: continua procurando o piso lá embaixo. Em um pulo de 107 cm, o quadril do teste desceu os 30 cm do limite. `pes_no_chao.gd` olha `is_on_floor()`; por isso `corpo` precisa ser um `CharacterBody3D`. Com outro tipo de corpo, informe o contato de outro jeito.

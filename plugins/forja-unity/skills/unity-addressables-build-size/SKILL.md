@@ -10,7 +10,7 @@ metadata:
 
 São dois problemas com a mesma cara. O build grande afasta quem ia baixar. A memória que não volta fecha o jogo no celular, depois de algumas fases. Addressables resolve o segundo e divide o primeiro: ele decide quando cada coisa chega e sai, mas uma textura de 21 MB continua com 21 MB.
 
-O código compila e a lógica foi testada; no editor, não foi executado aqui; confirme na sua versão. Menus, opções e números de comportamento foram lidos nas páginas do fim, para a Unity 6.3 LTS com o Addressables 2.10. O que é prática da área está dito.
+O código compila e a lógica foi testada; no editor, não foi executado aqui; confirme na sua versão. Menus, opções e números de comportamento foram lidos nas páginas do fim: a Unity 6.3 LTS com o Addressables 2.10, e o que muda na 6.7, a LTS atual, com o 4.2. O que é prática da área está dito.
 
 ## Quando usar
 
@@ -34,15 +34,26 @@ O código compila e a lógica foi testada; no editor, não foi executado aqui; c
 | *Tools → Peso do último build*, o script desta skill | o que as cenas usam e a pasta *Resources*, por categoria e por arquivo, e a diferença para a vez anterior |
 | *Console → ⋮ → Open Editor Log*, logo depois do build | a mesma lista, sem instalar nada. Serve no CI |
 | *Window → Asset Management → Addressables → Addressables Report* | cada bundle, o que foi junto sem você pedir e o que está repetido. Antes, ligue *Debug Build Layout* em *Preferences → Addressables* |
-| Janela *Build Analysis* | na Unity 6.7, junta os dois |
+| Janela *Build Analysis*, na Unity 6.7 | o Player e os *content directories*, com o histórico dos builds |
 
 3. **Corte na ordem da tabela abaixo.** Um corte por vez, com o relatório antes e depois.
 4. **Decida se precisa de Addressables.** Jogo pequeno, com tudo na memória, fica melhor com referência direta. Vale a pena se as fases não cabem juntas na memória, ou se há conteúdo para baixar depois.
-5. **Agrupe pelo que entra e sai junto,** e não pelo tipo. Fase 1 em um grupo; o que várias fases usam, em outro. Um bundle só sai da memória inteiro.
+5. **Escolha o formato e agrupe pelo que entra e sai junto,** e não pelo tipo. Fase 1 em um grupo; o que várias fases usam, em outro. A tabela dos formatos está logo abaixo.
 6. **Troque `GameObject` por `AssetReferenceGameObject`** nos campos do Inspector. A referência direta arrasta o prefab inteiro para dentro da cena.
 7. **Solte tudo o que pegou,** uma vez para cada carga, e espere uns 10 s antes de fechar. Fechar e reabrir o mesmo bundle na troca de fase é o que faz engasgar.
 8. **Cace o que ficou repetido** e só então pense em conteúdo remoto.
 9. **Meça de novo** os três números do passo 1.
+
+## Qual formato de grupo
+
+| | *Content Packing & Loading* (AssetBundles) | *Content Directory* |
+|---|---|---|
+| Existe em | todas as versões | Unity 6.6 ou mais nova, Addressables 4 ou mais novo |
+| Conteúdo remoto | sim | ainda não |
+| Sai da memória | o bundle inteiro, quando o último asset dele é solto | cada asset, assim que é solto |
+| Arquivo usado em dois grupos | copiado para cada bundle | guardado uma vez só |
+
+Na 6.7, a Unity recomenda *Content Directory* para projeto novo com conteúdo local. Evite misturar: o que os dois lados usam entra duas vezes. A exceção é o conteúdo remoto, que ainda pede bundle.
 
 ## O que tirar primeiro
 
@@ -69,7 +80,7 @@ O manual diz que texturas, sons e animações costumam ser a maior parte, e cód
 | O mesmo arquivo em dois bundles | asset comum que não é Addressable é copiado para cada um | torne-o Addressable, em um grupo próprio |
 | O mesmo arquivo na cena e no bundle | cena da *Scene List* com referência direta | `AssetReference`, ou a cena também vira Addressable |
 
-Esse módulo só funciona com *Debug Build Layout* ligado e *Play Mode Script* em *Use Existing Build*.
+A segunda, a terceira e a quarta linhas são problemas de bundle: *Content Directory* não os tem. Esse módulo só funciona com *Debug Build Layout* ligado e *Play Mode Script* em *Use Existing Build*.
 
 ## Código
 
@@ -91,7 +102,7 @@ O arquivo traz o relatório de peso, o acervo que conta donos, um prefab sob dem
 
 ## Verifique
 
-- Rode *Tools → Peso do último build* antes e depois de cada corte: a última lista mostra só o que mudou. Ela soma bytes **antes** da compressão, então confira também o arquivo final.
+- Rode *Tools → Peso do último build* antes e depois de cada corte: da segunda vez em diante, ele lista o que mudou. Ela soma bytes **antes** da compressão, então confira também o arquivo final.
 - Volte ao menu depois de cada uma de 5 fases e anote a memória no Memory Profiler. Da segunda volta em diante, ela não cresce, e `EmUso()` devolve texto vazio.
 - *Addressables Report → Potential Issues → Duplicated Assets* não lista nada grande.
 - Jogue uma vez com *Use Existing Build* e uma no aparelho. O modo *Use Asset Database (fastest)* carrega direto do projeto e esconde grupo errado, bundle velho e soltura esquecida.
@@ -113,4 +124,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 `performance-triage` vem antes. `texture-compression` e `mesh-quantization` emagrecem cada arquivo. `object-pooling` reaproveita as cópias. `ci-builds` guarda o relatório de cada versão. `game-telemetry` mede memória no aparelho das pessoas.
 
-Fontes, abertas em 30/12/2026: manual da Unity 6.3 ([reduzir o tamanho](https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/reducing-filesize), [Build Profiles](https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-settings/build-profiles-reference), [Resources](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/assets-managing-runtime/assets-resources-system/loading-resourcesat-runtime), [áudio](https://docs.unity.com/en-us/engine/6000.3/manual/audio/reference/class-audio-clip), [shader variants](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/shaders/shader-troubleshooting/shader-reducing/shader-variants/shader-variant-stripping), [corte de código](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/script-compilation/managed-code-stripping/configure), [compressão de bundle](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/assets-managing-runtime/assetbundles-section/creating/compression-format), [build da Web](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/webgl/building-distribution/deploying)), manual do Addressables 2.10.4 ([memória](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/memory-assets.html), [dependências](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/AssetDependencies.html), [empacotamento](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/PackingGroupsAsBundles.html), [relatório](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/addressables-report-window.html), [carga síncrona](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/SynchronousAddressables.html)) e [atlas de fonte do TextMesh Pro](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/TextMeshPro/FontAssetsCreator.html).
+Fontes, abertas em 30/12/2026: manual da Unity 6.3 ([reduzir o tamanho](https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/reducing-filesize), [Build Profiles](https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-settings/build-profiles-reference), [Resources](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/assets-managing-runtime/assets-resources-system/loading-resourcesat-runtime), [áudio](https://docs.unity.com/en-us/engine/6000.3/manual/audio/reference/class-audio-clip), [shader variants](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/shaders/shader-troubleshooting/shader-reducing/shader-variants/shader-variant-stripping), [corte de código](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/script-compilation/managed-code-stripping/configure), [compressão de bundle](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/assets-managing-runtime/assetbundles-section/creating/compression-format), [build da Web](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/webgl/building-distribution/deploying)), manual do Addressables 2.10.4 ([memória](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/memory-assets.html), [dependências](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/AssetDependencies.html), [empacotamento](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/PackingGroupsAsBundles.html), [relatório](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/addressables-report-window.html), [carga síncrona](https://docs.unity3d.com/Packages/com.unity.addressables@2.10/manual/SynchronousAddressables.html)), do 4.2 ([formatos](https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/content-build-systems.html)) e [atlas de fonte do TextMesh Pro](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/TextMeshPro/FontAssetsCreator.html).

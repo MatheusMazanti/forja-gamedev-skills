@@ -2,9 +2,9 @@
 
 Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.
 
-Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos.
+Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 1.
 
-Dos corrigidos, 127 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.
+Dos corrigidos, 128 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.
 
 ## bancada
 
@@ -141,6 +141,7 @@ Dos corrigidos, 127 têm teste que **executa** e reprova quando o defeito volta 
 | D66 (leve) | `high-poly-hero` | O teste só contava triângulos e pixels diferentes. Uma caixa subdividida, que é o erro que a skill ensina a evitar, passaria. | **Corrigido.** O teste mede o contorno lateral em curva ou rampa e os metros de quina viva na lataria e na cabine. Chanfro fino demais para aparecer conta como quina. | demo |
 | D67 (médio) | `character-animation` | A skill dizia que o som do passo some na mistura de clipes. O caso comum é o contrário: os dois clipes disparam e o passo toca em dobro. | **Corrigido.** A armadilha descreve o som em dobro, medido no Godot com misturas de 5% a 95%, e a skill traz um filtro que deixa passar um som por apoio do pé. | teste no Godot, regra de texto |
 | D68 (leve) | `character-animation` | Só três funções matemáticas tinham teste. Nada provava pé preso no chão, transição sem tranco ou resposta rápida. | **Corrigido.** Um teste no Godot põe bonecos para andar no plano e em rampas de 25 graus e mede o deslize do pé, a folga até o chão, o giro do joelho, o salto de pose na ida e na volta do ataque e os quadros até ele aparecer. | teste no Godot |
+| N01 (médio) | `character-animation` | No pulo, o código que prende os pés continuava procurando o chão e baixava o quadril até o limite de 30 cm. | **Corrigido.** pes_no_chao.gd olha is_on_floor(): no ar, solta os pés e devolve o quadril ao clipe. | teste no Godot |
 
 ## forja-iluminacao
 

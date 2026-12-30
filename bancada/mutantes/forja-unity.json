@@ -190,15 +190,15 @@
       {
         "arquivo": "demo/unity/Previsao.cs",
         "de": "Reenvio = 25;",
-        "para": "Reenvio = 12;"
+        "para": "Reenvio = 18;"
       }
     ]
   },
   {
     "skill": "unity-netcode",
     "tipo": "unity",
-    "arquivo": "demo/unity/PrevisaoTestes.cs",
-    "caso": "a parede do servidor não corrigiu o cliente",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "o cliente acelerado seguiu andando sozinho na tela dele",
     "desfazer": [
       {
         "arquivo": "demo/unity/Previsao.cs",
@@ -280,8 +280,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Autoridade.cs",
-        "de": "Folga = 0.6;",
-        "para": "Folga = 0.2;"
+        "de": "Math.Max(0, quantos - Previsao.Reenvio)",
+        "para": "Math.Max(0, quantos - 12)"
       }
     ]
   },

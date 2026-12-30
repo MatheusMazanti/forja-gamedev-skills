@@ -42,7 +42,7 @@ Ele cobre o que é da casa: pacotes, UI Toolkit e uGUI, URP, Shader Graph, compr
 | `Packages/manifest.json` | URP (`com.unity.render-pipelines.universal`), HDRP (`com.unity.render-pipelines.high-definition`) ou nenhum dos dois, que é o Built-in. Mostra também o Input System e o Cinemachine |
 | `Packages/packages-lock.json` | a versão exata de cada pacote |
 
-Em 30/12/2026, a LTS é a 6.3, e a mais nova com [página de novidades](https://docs.unity.com/en-us/engine/6000.7/manual/whats-new) é a 6.7. Projeto novo nasce na LTS. Projeto que existe fica na versão dele: abrir em outra converte os arquivos.
+Em 30/12/2026, a [documentação](https://docs.unity.com/en-us/engine) marca a **6.7 como a LTS atual**. A 6.3 e a 6.0 também são LTS com suporte; a 6.1, a 6.2 e da 6.4 à 6.6, não; e a 7.0 está em beta. Projeto novo nasce na 6.7. Projeto que existe fica na LTS dele: abrir em outra versão converte os arquivos, e não há volta sem o Git.
 
 ## Por onde mexer no editor
 
@@ -55,7 +55,7 @@ Em 30/12/2026, a LTS é a 6.3, e a mais nova com [página de novidades](https://
 
 ```bash
 curl -fsSL https://unity.com/install.sh | UNITY_CLI_SKIP_SETUP=1 bash   # macOS e Linux; no Windows, veja a referência
-unity install lts                  # instala a LTS; "unity projects require ." instala a do projeto
+unity install lts                  # instala a LTS mais nova; "unity projects require ." instala a do projeto
 unity open .                       # abre na versão que o projeto pede
 unity pipeline install             # uma vez por projeto; libera o "unity command"
 unity status                       # qual editor está aberto, e em que estado
@@ -116,7 +116,7 @@ Não use `-quit` com `-runTests`: o editor fecha antes de rodar os testes. Escol
 
 O que compila em cada versão:
 
-| | 6.0 | 6.3 LTS | 6.4 | 6.5 a 6.7 |
+| | 6.0 LTS | 6.3 LTS | 6.4 | 6.5 a 6.7 LTS |
 |---|---|---|---|---|
 | `rb.velocity`, `Physics.autoSimulation`, `FindObjectOfType` | aviso | aviso | aviso | aviso |
 | `FindFirstObjectByType<T>()` | sim | sim | aviso | aviso |

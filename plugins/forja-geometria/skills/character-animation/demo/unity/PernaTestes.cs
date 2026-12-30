@@ -2,7 +2,7 @@ using System;
 using NUnit.Framework;
 using UnityEngine;
 
-// Testes da lógica: rodam com dotnet test aqui, e na Unity como Edit Mode (Assets/Tests/Editor com um .asmdef de teste).
+// Testes da lógica: rodam com dotnet test aqui, e na Unity como Edit Mode (os .asmdef estão em unity-workflow: o de testes só enxerga código que também tem o dele).
 // O boneco é o mesmo do teste de Godot: coxa de 45 cm, canela de 42 cm, clipe feito a 1,5 m/s, com o pé apoiado em metade do ciclo.
 public class PernaTestes
 {

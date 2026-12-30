@@ -2,6 +2,7 @@
 // Prova o C# das skills sem a Unity: compila tudo contra assinaturas mínimas e roda os testes da lógica com dotnet test (NUnit).
 //   demo/unity/*.cs           o código publicado em references/unity.md: lógica pura e componentes
 //   demo/unity/*Testes.cs     testes da lógica; servem também como testes de Edit Mode na Unity
+//   demo/unity/*PlayMode.cs   testes de Play Mode: compilam com o NUnit, mas não rodam aqui
 // Reprova quando o código não compila em C# 9, usa nome que não existe nas assinaturas, API obsoleta em alguma versão de 6000.0 a 6000.7, ou um teste falha.
 // O que isto NÃO prova: como o código se comporta no editor. O selo diz "compila e a lógica foi testada; não rodou no editor".
 // Uso: node bancada/csharp.mjs <skill>... | --todas  [--mutante [--parte 1/2]]      precisa do SDK do .NET 8 ou mais novo
@@ -14,7 +15,7 @@ import { modoMutante } from './mutacao.mjs';
 const dotnet = process.env.DOTNET ?? 'dotnet';
 if (spawnSync(dotnet, ['--version']).status !== 0) { console.error('SDK do .NET não encontrado. No Ubuntu: apt install dotnet-sdk-8.0. Ou defina DOTNET=/caminho/dotnet.'); process.exit(2); }
 const { nomes, op } = lerArgs(process.argv.slice(2), ['parte'], ['todas', 'mutante']);
-const pasta = (s) => join(s.dir, 'demo', 'unity'), arquivos = (s) => readdirSync(pasta(s)).filter((f) => f.endsWith('.cs')).sort(), testes = (s) => arquivos(s).filter((f) => f.endsWith('Testes.cs'));
+const pasta = (s) => join(s.dir, 'demo', 'unity'), arquivos = (s) => readdirSync(pasta(s)).filter((f) => f.endsWith('.cs')).sort(), testes = (s) => arquivos(s).filter((f) => f.endsWith('Testes.cs')), comNUnit = (s) => arquivos(s).filter((f) => /(Testes|PlayMode)\.cs$/.test(f));
 const alvo = selecionar(nomes, op, (s) => existsSync(pasta(s)));
 if (op.mutante) process.exit(await modoMutante('unity', parteDe(alvo, op.parte), (s) => testes(s).map((f) => `demo/unity/${f}`)));
 
@@ -28,8 +29,8 @@ for (const s of alvo) {
   const lib = join(obra, s.nome), prova = join(obra, `${s.nome}-testes`);
   mkdirSync(lib); mkdirSync(prova);
   // O código do jogo mira .NET Standard 2.1, que é o perfil padrão da Unity: função mais nova do .NET não compila.
-  writeFileSync(join(lib, `${s.nome}.csproj`), projeto('netstandard2.1', '', itens('Compile', arquivos(s).filter((f) => !f.endsWith('Testes.cs')).map((f) => join(pasta(s), f))) + itens('ProjectReference', [join(obra, 'Assinaturas', 'Assinaturas.csproj')])));
-  writeFileSync(join(prova, `${s.nome}-testes.csproj`), projeto('net8.0', '<IsPackable>false</IsPackable><RollForward>Major</RollForward>', itens('Compile', testes(s).map((f) => join(pasta(s), f))) + itens('ProjectReference', [join(lib, `${s.nome}.csproj`)])
+  writeFileSync(join(lib, `${s.nome}.csproj`), projeto('netstandard2.1', '', itens('Compile', arquivos(s).filter((f) => !comNUnit(s).includes(f)).map((f) => join(pasta(s), f))) + itens('ProjectReference', [join(obra, 'Assinaturas', 'Assinaturas.csproj')])));
+  writeFileSync(join(prova, `${s.nome}-testes.csproj`), projeto('net8.0', '<IsPackable>false</IsPackable><RollForward>Major</RollForward>', itens('Compile', comNUnit(s).map((f) => join(pasta(s), f))) + itens('ProjectReference', [join(lib, `${s.nome}.csproj`)])
     + '<PackageReference Include="NUnit" Version="3.14.0" /><PackageReference Include="NUnit3TestAdapter" Version="4.6.0" /><PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />'));
 }
 // Um projeto que aponta para todos: o MSBuild compila em paralelo e restaura os pacotes uma vez só.

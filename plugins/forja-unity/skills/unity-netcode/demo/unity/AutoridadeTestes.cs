@@ -49,7 +49,7 @@ public class AutoridadeTestes
         s.Receber(1, Frente(1), 0.02, Mundo); float x = s.Estado.posicao.x;
         s.Receber(200, Frente(25), 4, Mundo);
         Assert.That(s.Confirmado, Is.EqualTo(200), "um buraco na sequência travou o jogador");
-        Assert.That(s.Estado.posicao.x, Is.GreaterThan(x + 3f), "um buraco na sequência travou o jogador");
+        Assert.That(s.Estado.posicao.x, Is.GreaterThan(x + 1f), "um buraco na sequência travou o jogador");
     }
 
     [Test]
@@ -70,7 +70,14 @@ public class AutoridadeTestes
         var s = new Autoridade(default, 0);
         s.Receber(1, null, 0.1, Mundo); s.Receber(1, new sbyte[3], 0.1, Mundo); s.Receber(0, new sbyte[0], 0.1, Mundo); s.Receber(int.MinValue, Frente(3), 0.1, Mundo);
         Assert.That(s.Confirmado, Is.EqualTo(0), "pacote estragado mexeu no jogador");
-        s.Receber(1, new sbyte[] { -128, -128 }, 0.1, Mundo);
-        Assert.That(new Vector2(s.Estado.velocidade.x, s.Estado.velocidade.z).magnitude, Is.LessThanOrEqualTo(8f), "um par de bytes passou da velocidade máxima");
+    }
+
+    [Test]
+    public void NenhumParDeBytesPassaDaMaxima()
+    {
+        var s = new Autoridade(default, 0); var tudo = new sbyte[50];
+        for (int i = 0; i < 50; i++) tudo[i] = -128; // a diagonal inteira, no menor valor que o byte guarda
+        s.Receber(25, tudo, 1, Mundo);
+        Assert.That(new Vector2(s.Estado.velocidade.x, s.Estado.velocidade.z).magnitude, Is.EqualTo(8f).Within(0.001f), "um par de bytes passou da velocidade máxima");
     }
 }

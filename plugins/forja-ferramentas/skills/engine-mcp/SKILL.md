@@ -30,11 +30,13 @@ Consultado em 27/12/2026. Confira o repositório antes de instalar; este mercado
 | Ferramenta | Oficial | Comunidade |
 |---|---|---|
 | Unreal | plugin da Epic, `EpicGames/unreal-engine-skills-for-claude-code-plugin`, descrito como experimental | várias |
-| Unity | em mudança: guias dizem que o servidor do pacote *AI Assistant* foi descontinuado em favor do Unity CLI (`unity mcp`) | `CoplayDev/unity-mcp` (MIT, versão 10.4.0 de 27/12/2026) |
+| Unity | `unity mcp`, da [Unity CLI](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli) (página aberta em 30/12/2026). Substitui o servidor do pacote *AI Assistant*, que foi descontinuado | `CoplayDev/unity-mcp` (MIT, versão 10.4.0 de 27/12/2026) |
 | Blender | servidor do Blender Lab, relatado para o Blender 5.1 ou mais novo | `ahujasid/mcp-for-blender`, antes `blender-mcp` (GPL-3.0) |
 | Godot | não encontramos um oficial | `Coding-Solo/godot-mcp` (MIT), `hi-godot/godot-ai` |
 
 Para a Unity, o [plugin oficial para agentes](https://docs.unity.com/en-us/ai/unity-plugin/claude-code) (página aberta em 30/12/2026) é outra coisa: traz skills com a prática da Unity e não controla o editor. Serve mesmo sem MCP.
+
+Agente que tem terminal não precisa de MCP na Unity: `unity command` controla o editor aberto e gasta menos contexto. O caminho está em `unity-workflow`.
 
 Lemos os repositórios da Epic, da CoplayDev, do `mcp-for-blender` e do `godot-mcp`. Os demais vêm de resultados de busca, sem confirmação na página oficial.
 
