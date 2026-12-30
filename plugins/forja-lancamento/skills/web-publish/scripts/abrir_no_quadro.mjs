@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Abre a pasta de build no Chrome dentro de dois quadros: um comum e um como o do pior portal, que nasce com largura e altura zero e proíbe controle e armazenamento.
 // O que só falha no segundo é o que congela o jogo depois do upload. Precisa do Chrome instalado, ou CHROMIUM=/caminho/do/chrome.
-// Confere: erro não tratado, arquivo que falta, laço que parou e imagem que sumiu, com o jogo no título e depois de apertar o primeiro botão. Não confere: som, foco e o resto da partida.
+// Confere: erro não tratado, arquivo que falta, laço que parou e imagem que sumiu, com o jogo no título e depois de apertar o primeiro botão à vista, ou o canvas de quem não tem botão. Não confere: som, foco e o resto da partida.
 // Uso: node abrir_no_quadro.mjs dist/ [--espera 5]      segundos entre o jogo comum aparecer e a conferência do outro
 //      node abrir_no_quadro.mjs --teste
 import { spawn } from 'node:child_process';
@@ -22,7 +22,7 @@ function acharNavegador() {
   return achado;
 }
 
-/** Entra antes do código do jogo: junta os erros, conta os quadros e olha a imagem do maior canvas logo depois de o jogo desenhar. */
+/** Entra antes do código do jogo: junta os erros, conta os quadros e olha a imagem do maior canvas logo depois de o jogo desenhar. Se ela veio vazia, foi outro laço da página, como o da interface: fora do laço que o pintou, o canvas de WebGL já está limpo. */
 function sonda() {
   const visto = { erros: [], quadros: 0, cores: 0, canvas: '' }, raf = window.requestAnimationFrame.bind(window); let olhar = false;
   // O armazenamento de um quadro de outro site, com os cookies de terceiros bloqueados. Um sandbox de verdade também sujaria o canvas, e a imagem não poderia ser lida.
@@ -37,9 +37,14 @@ function sonda() {
     for (let i = 0; i < data.length; i += 4) cores.add(data[i] >> 4 << 8 | data[i + 1] >> 4 << 4 | data[i + 2] >> 4);
     visto.cores = cores.size;
   };
-  window.requestAnimationFrame = (f) => raf((t) => { visto.quadros++; f(t); if (olhar) { olhar = false; try { medir(); } catch { /* imagem de outro site: não dá para ler */ } } });
+  window.requestAnimationFrame = (f) => raf((t) => { visto.quadros++; f(t); if (olhar) try { medir(); olhar = visto.cores < 2; } catch { olhar = false; /* imagem de outro site: não dá para ler */ } });
   addEventListener('message', ({ data, source }) => {
-    if (data === 'apertar') { [...document.querySelectorAll('button, canvas')].find((b) => b.getClientRects().length)?.click(); return; }
+    if (data === 'apertar') {                                                                         // o canvas costuma vir antes do botão na página: procure o botão primeiro
+      const [botao, tela] = ['button', 'canvas'].map((s) => [...document.querySelectorAll(s)].find((b) => b.getClientRects().length));
+      if (botao) return void botao.click();
+      for (const tipo of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) tela?.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, clientX: innerWidth / 2, clientY: innerHeight / 2 }));
+      return;
+    }
     if (data !== 'conferir') return;
     const antes = visto.quadros; olhar = true;
     setTimeout(() => source.postMessage({ ...visto, quadros: visto.quadros - antes, erros: [...new Set(visto.erros)] }, '*'), 1000);
@@ -79,7 +84,7 @@ async function conferir(pasta, espera = 5, limite = 20) {
   });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   const perfil = mkdtempSync(join(tmpdir(), 'forja-quadro-'));
-  const chrome = spawn(acharNavegador(), ['--headless', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--site-per-process', '--window-size=800,600', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `http://127.0.0.1:${servidor.address().port}/`], { stdio: 'ignore' });
+  const chrome = spawn(acharNavegador(), ['--headless', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--disable-background-networking', '--disable-component-update', '--site-per-process', '--window-size=800,600', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `http://127.0.0.1:${servidor.address().port}/`], { stdio: 'ignore' });
   const matar = () => chrome.kill('SIGKILL'); process.on('exit', matar);                             // o teste caiu no meio: não deixa um Chrome para trás
   const saiu = new Promise((ok) => chrome.on('exit', ok).on('error', ok)), prazo = setTimeout(entregar, 240000, null);
   const lido = await Promise.race([resultado, saiu.then(() => { throw new Error(`o navegador fechou, ou não abriu: ${chrome.spawnfile}`); })]).finally(() => { clearTimeout(prazo); servidor.closeAllConnections(); servidor.close(); chrome.kill(); });
@@ -98,22 +103,24 @@ async function conferir(pasta, espera = 5, limite = 20) {
   return erros;
 }
 
-/** Um jogo de brinquedo em quatro arquivos, com um defeito de cada vez. */
+/** Um jogo de brinquedo em três arquivos, com um defeito de cada vez. Como nos de verdade: o canvas vem antes do botão, a partida só começa depois de apertá-lo, o desenho é em WebGL, e a interface tem um laço dela, que roda antes e encontra o canvas limpo. */
 async function testar() {
   const pasta = mkdtempSync(join(tmpdir(), 'forja-build-')), falhas = [];
-  const jogo = ({ zoom = 'Math.max(300, Math.min(l, a)) / 300', pads = '(() => { try { return navigator.getGamepads(); } catch { return []; } })()', recorde = '0', fundo = './fundo.svg' } = {}) => ({
-    'index.html': '<!doctype html><title>jogo</title><style>body { margin: 0 } canvas { width: 100vw; height: 100vh; display: block }</style><canvas></canvas><script type="module" src="./src/jogo.js"></script>',
+  const jogo = ({ zoom = 'Math.max(300, Math.min(l, a)) / 300', pads = '(() => { try { return navigator.getGamepads(); } catch { return []; } })()', recorde = '0', fundo = './fundo.svg', comeca = "document.querySelector('button').onclick" } = {}) => ({
+    'index.html': '<!doctype html><title>jogo</title><style>body { margin: 0 } canvas { width: 100vw; height: 100vh; display: block } button { position: absolute }</style><canvas></canvas><button>Jogar</button><script type="module" src="./src/jogo.js"></script>',
     'fundo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>',
-    'src/jogo.js': `const c = document.querySelector('canvas'), g = c.getContext('2d'); const fundo = Object.assign(new Image(), { src: '${fundo}' }); let x = 0, recorde = ${recorde};
+    'src/jogo.js': `const c = document.querySelector('canvas'), g = c.getContext('webgl'); g.enable(g.SCISSOR_TEST); const fundo = new Image(); fundo.onload = () => { g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, fundo); }; fundo.src = '${fundo}'; let x = 0, recorde = ${recorde}, jogando = false; ${comeca} = (e) => { jogando = true; document.querySelector('button').remove(); };
       const camera = () => { const l = c.width = c.clientWidth, a = c.height = c.clientHeight, zoom = ${zoom}; x += (100 / zoom - x) * 0.1; return zoom; };
-      camera(); requestAnimationFrame(function quadro() { requestAnimationFrame(quadro); });
-      (function quadro() { const pads = ${pads}, zoom = camera(); if (fundo.width) g.drawImage(fundo, 0, 0); for (let i = 0; i < 40; i++) { g.fillStyle = 'hsl(' + i * 9 + ' 80% 50%)'; g.fillRect((i * 30 - x) * zoom, i * 8 * zoom, 28 * zoom, 90 * zoom); } if (pads) requestAnimationFrame(quadro); })();` });
+      camera(); requestAnimationFrame(function interface_() { c.width = c.clientWidth; requestAnimationFrame(interface_); });
+      (function quadro() { const pads = jogando ? ${pads} : [], zoom = camera(); for (let i = 0; i < 40; i++) { const onde = (i * 30 - x) * zoom; if (isNaN(onde)) continue; g.scissor(onde, i * 8 * zoom, 28 * zoom, 90 * zoom); g.clearColor(i / 40, 1 - i / 40, i % 3 / 2, 1); g.clear(g.COLOR_BUFFER_BIT); } if (pads) requestAnimationFrame(quadro); })();` });
   const abrir = async (arquivos, limite) => { for (const [f, t] of Object.entries(arquivos)) { mkdirSync(dirname(join(pasta, f)), { recursive: true }); writeFileSync(join(pasta, f), t); } return conferir(pasta, 0.6, limite); };
-  const deve = async (caso, arquivos, trecho, limite) => { if (falhas.length) return; const erros = await abrir(arquivos, limite); if (trecho ? !erros.some((e) => e.includes(trecho)) : erros.length) falhas.push(`${caso}: ${erros.join(' | ') || 'nada'}`); };
+  const deve = async (caso, arquivos, trecho, limite) => { if (falhas.length) return; const erros = await abrir(arquivos, limite); if (trecho ? !erros.some((e) => e.includes(trecho)) : erros.length || erros.avisos) falhas.push(`${caso}: ${[...erros, ...(erros.avisos ?? [])].join(' | ') || 'nada'}`); };
   try {
     await deve('acusou um jogo certo', jogo());
     await deve('o tamanho zero estragou a câmera, e passou sem erro', jogo({ zoom: 'Math.min(l, a) / 300' }), 'a imagem sumiu');
     await deve('o quadro que proíbe o controle derrubou o jogo, e passou sem erro', jogo({ pads: 'navigator.getGamepads()' }), 'erro só no quadro do portal');
+    const semBotao = jogo({ pads: 'navigator.getGamepads()', comeca: 'c.onpointerdown' }); semBotao['index.html'] = semBotao['index.html'].replace('<button>', '<button hidden>');
+    await deve('o jogo que começa com um toque no canvas não saiu do título', semBotao, 'erro só no quadro do portal');
     await deve('o armazenamento bloqueado derrubou o jogo, e passou sem erro', jogo({ recorde: 'localStorage.recorde' }), 'erro só no quadro do portal');
     if (!falhas.length) { const vazio = await abrir({ ...jogo(), 'src/jogo.js': '' }, 4); if (vazio.length || !vazio.avisos) falhas.push('a imagem vazia nos dois quadros passou sem aviso, ou virou erro'); }
     await deve('o caminho com / no começo passou sem erro', jogo({ fundo: '/fundo.svg' }), "pediu '/fundo.svg'");

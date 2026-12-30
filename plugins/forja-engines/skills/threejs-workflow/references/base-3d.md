@@ -27,10 +27,10 @@ Troque "Meu jogo" em `index.html` e `'meu-jogo'` em `src/principal.js` (é a cha
 | superfície | `procedural-noise`, `normal-maps`, `roughness-maps`, `pbr-textures`, `clear-coat`, `subsurface-scattering` | `src/visual/material.js`: uma parte nova em `enxertar()` |
 | hora do dia, céu | `hdri-sky` | `src/visual/ceu.js`: `SOL`, `COR_DO_SOL`, `HORIZONTE` e `CEU`. Céu, luz, névoa e sombra mudam juntos |
 | sombra | `soft-shadows` | `ceu.js`: `sombra()` e `seguir()`; mapa e metros, em `QUALIDADES` |
-| névoa e facho de luz | `volumetric-light` | névoa em `ceu.js`; facho de malha em `mundo.js` |
+| névoa e facho de luz | `volumetric-light` | névoa em `ceu.js`: a cor sai de `HORIZONTE`, e a densidade, por metro, de `scene.fog`. Para afinar com a altura, chame `nevoaPorAltura` no fim do `constructor` de `Ceu`. Facho de malha em `mundo.js`, com metade da `forca` no nível sem passes |
 | espelho, poça | `planar-reflections` | `mundo.js`. O que o espelho não desenha vai para outra camada (`layers`) |
 | brilho | `emissive-bloom` | força e limite em `src/visual/imagem.js`; `emissiveIntensity` em `mundo.js` |
-| borrão de movimento, oclusão | `motion-blur`, `ambient-occlusion` | `imagem.js`, no lugar marcado com 1 |
+| borrão de movimento, oclusão | `motion-blur`, `ambient-occlusion` | `imagem.js`, no lugar marcado com 1, com `depthTexture` no alvo |
 | curva de luz; cor final | `tone-mapping`; `color-grading` | `imagem.js`: o `constructor`; o lugar marcado com 2 |
 | câmera | `camera-systems` | `src/visual/cena.js`: `RECUO`, `LARGURA` e `quadro()` |
 | faísca, tremor, clarão | `particles`, `game-feel` | `mundo.js`: `sentir()`, que recebe cada evento da regra |
@@ -67,7 +67,7 @@ export class Imagem {
     const { renderer, scene, camera } = this, alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.amostras }); // half float: o bloom precisa do que passa de 1
     const c = this.composer = new EffectComposer(renderer, alvo);
     c.addPass(new RenderPass(scene, camera));
-    // 1. Aqui entra o que lê a cena ainda em HDR: borrão de movimento, oclusão, névoa volumétrica.
+    // 1. Aqui entra o que lê a cena ainda em HDR: borrão de movimento, oclusão, névoa volumétrica. Quem lê a profundidade pede mais um campo no alvo acima: depthTexture: new THREE.DepthTexture(1, 1)
     c.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.25, 1.7)); // força, raio e limite: só passa o que brilha mais que o branco ao sol, que aqui chega a 1,13
     c.addPass(new OutputPass());                                 // curva de luz e sRGB
     // 2. Aqui entra o que lê a cor já pronta: LUT, grão, vinheta.
@@ -97,7 +97,7 @@ Medido na cena de exemplo, a 1280 × 720, com a sombra na conta:
 
 ## Vários códigos no mesmo material (testado em `material.js`)
 
-As receitas de material das skills trocam `onBeforeCompile`, e um material só tem um: a segunda apagaria a primeira. Passe todas por aqui, como partes:
+As receitas de material das skills trocam `onBeforeCompile`, e um material só tem um: a segunda apagaria a primeira. Passe todas por aqui, como partes. `clarearAgua` (`roughness-maps`) e `limitarBrilho` (`clear-coat`) guardam o que já havia, e podem ser chamadas depois:
 
 ```js assets/base-3d/src/visual/material.js#enxertar
 /** Junta uma ou mais partes no material, sem perder luz, sombra e névoa.

@@ -76,6 +76,14 @@ func jogar(hz: int, x: float) -> void:
 	for i in int(hz * 1.4):
 		await physics_frame
 		pes.append(pe_na_tela(eu, cam))
+	# Depois da queda, a mola volta a ser calma: é como se ele acabasse de pousar 64 px acima.
+	cam._chao += 64.0
+	cam._onde.y += 64.0
+	cam._v.y = 0.0
+	var de: float = cam._onde.y
+	await passos(int(hz / 10.0))
+	conferir(cam._onde.y < de and de - cam._onde.y < 16.0, "depois de uma queda, a tela subiu depressa no pouso seguinte: %.0f de 64 px em 0,1 s, a %d Hz" % [de - cam._onde.y, hz])
+	await passos(hz)
 	cam.limit_left = int(eu.position.x)
 	await passos(3)
 	conferir(absf(cam.get_screen_center_position().x - cam.limit_left - TELA.x / 2.0) < 1.0, "o limite da Camera2D não segurou a tela na beira da fase, a %d Hz" % hz)

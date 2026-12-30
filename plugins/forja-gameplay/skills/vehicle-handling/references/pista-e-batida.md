@@ -22,11 +22,13 @@ Ele avisa quando uma curva é mais fechada do que a largura da pista com o muro 
 | `tracar(pontos)` | curva Catmull-Rom fechada, com um valor a cada 2 m de verdade: `x`, `z`, `ang`, `k` (1 ÷ raio, positivo à direita), `meia` (largura) e `piso`. A malha do asfalto, o muro, as placas e o minimapa leem daqui |
 | `preparar(pontos, p)` | o mesmo, mais a linha ideal (`lado`) e a velocidade de cada ponto (`vel`). Leva uma fração de segundo: faça uma vez, na carga |
 | `ponto(pista, s, lado)` | de distância na pista para o mundo: `{ x, z, ang }` |
-| `largar(pista, s, lado, vx)` | um carro novo nesse lugar, virado para a frente |
-| `avancar(pista, c)` | atualiza `c.s`, `c.lado` e `c.andou`. Volta é `Math.floor(c.andou / pista.total)`, e colocação é quem tem mais `andou`. De ré ele diminui, então ir e voltar na chegada não conta volta |
+| `largar(pista, s, lado, vx)` | um carro novo nesse lugar, virado para a frente. Fila de largada: `s` de `pista.total - 10`, `- 18`, e assim por diante |
+| `avancar(pista, c)` | atualiza `c.s`, `c.lado` e `c.andou`. Volta é `Math.floor(c.andou / pista.total)`, e colocação é quem tem mais `andou`. Quem larga atrás da linha começa negativo. De ré ele diminui, então ir e voltar na chegada não conta volta |
+| `desencalhar(c, pista, dt)` | devolve à pista o rival que ficou 2 s quase parado |
+| `paraDentro(pista, cam, c.i)` | traz a câmera para dentro do muro. Entre `perseguir` e `enquadrar`, de `camera-systems`: em batida e rodada ela passava até 3,4 m para trás dele |
 | `noPiso(pista, c.i, p)` | os parâmetros do carro com a aderência daquele trecho |
 
-`projetar` procura o lugar do carro só a partir do último (`c.i`). Procurando na pista inteira, ele pularia de trecho em um cruzamento. Depois de teleportar o carro, use `largar`, ou acerte o `i`.
+`projetar` procura o lugar do carro só a partir do último (`c.i`). Procurando na pista inteira, ele pularia de trecho em um cruzamento. Para teleportar o carro no meio da corrida: `Object.assign(c, largar(pista, s), { andou: c.andou })`. Sem o `i` novo, ele se perde; sem o `andou` antigo, a volta zera.
 
 ## O rival (testado em `scripts/pista.mjs`)
 
@@ -55,7 +57,8 @@ Quem dirige persegue um ponto na linha ideal e devolve os mesmos comandos que o 
 ```js scripts/pista.mjs#pilotar
 /** O rival: persegue um ponto à frente na linha ideal e respeita a velocidade de cada curva. habilidade: 1 é o limite do carro. desvio: metros para o lado, para ultrapassar. */
 export function pilotar(c, pista, p, { habilidade = 1, desvio = 0 } = {}) {
-  const v = Math.hypot(c.vx, c.vz), frente = 5 + v * 0.38, alvo = ponto(pista, c.s + frente, em(pista, pista.lado, c.s + frente) + desvio);
+  const v = Math.hypot(c.vx, c.vz), frente = 5 + v * 0.38, s = c.s + frente, cabe = em(pista, pista.meia, s) - 1.7;
+  const alvo = ponto(pista, s, limitar(em(pista, pista.lado, s) + desvio, cabe)); // o desvio não passa da beira do asfalto
   const falta = giroCurto(Math.atan2(alvo.z - c.z, alvo.x - c.x) - c.ang), roda = Math.atan((2 * p.entreEixos * Math.sin(falta)) / frente);
   const escorrega = 1 + (v * v) / (250 * p.aderencia); // em alta, o pneu anda de lado: pede mais volante
   const limite = em(pista, pista.vel, c.s + v * 0.12) * habilidade, solta = 1 - limitar(Math.max(0, Math.abs(deriva(c, p)) - 5) / 8, 1); // a traseira saiu: alivia
@@ -65,7 +68,8 @@ export function pilotar(c, pista, p, { habilidade = 1, desvio = 0 } = {}) {
 
 - **`habilidade` de 0,85 a 1.** Na pista de teste, 0,85 faz 59,7 s por volta e 1 faz 52,7 s, sem sair do asfalto. Com 1,03 ele já é mais lento, porque passa do ponto.
 - **Com a aderência inteira na conta** (`entrega: 1`), o rival de habilidade 1 sai da pista e bate no muro.
-- **`desvio`,** em metros, tira o rival da linha: quando houver alguém mais lento até 16 m à frente e a menos de 2,4 m de lado, leve-o aos poucos a 3 m para o outro lado (ponto de partida).
+- **`desvio`,** em metros, tira o rival da linha, até a beira do asfalto: quando houver alguém mais lento até 16 m à frente e a menos de 2,4 m de lado, leve-o aos poucos a 3 m para o outro lado (ponto de partida).
+- **Ele não sabe dar ré.** Um empurrão que o deixe de frente para o muro o prende ali para sempre: largado a 90° e a 120° da pista, junto ao muro, não saiu em 15 s. Chame `desencalhar` a cada passo dele, fora da contagem da largada.
 - **O robô que derrapa** é `derrapar`, e o que imita gente no teclado, `teclar`. Servem de régua, não de adversário.
 
 A corrida sem tela, que mede um ajuste em menos de um segundo. É a mesma ordem do laço do jogo:

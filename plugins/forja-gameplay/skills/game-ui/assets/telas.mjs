@@ -14,7 +14,7 @@ export const TELAS = `<style>
 <div id="telas">
   <section id="titulo" hidden><h1>Nome do jogo</h1><button data-ir="jogo">Jogar</button></section>
   <section id="pausa" data-volta="jogo" hidden><h1>Pausa</h1><button data-ir="jogo">Continuar</button><button data-ir="titulo">Sair</button></section>
-  <section id="fim" data-espera hidden><h1>Fim</h1><p id="placar"></p><button data-ir="jogo">De novo</button><button data-ir="titulo">Menu</button></section>
+  <section id="fim" data-espera hidden><h1>Fim</h1><p id="resultado"></p><button data-ir="jogo">De novo</button><button data-ir="titulo">Menu</button></section>
 </div>`;
 const TECLAS = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, Space: 'aperta', Enter: 'aperta', NumpadEnter: 'aperta', Escape: 'volta' };
 const ESPERA = 700;                                                      // ms
@@ -36,15 +36,15 @@ export class Telas {
     this.aoMudar(nome, de);
   }
   /** No quadro de um portal, focar antes do primeiro gesto da pessoa dá aviso no console. Sem foco, Enter vale para o primeiro botão. */
-  focar() { if (navigator.userActivation?.hasBeenActive || self === top) this.botoes[0].focus(); }
+  focar() { if (navigator.userActivation?.hasBeenActive || self === top) this.botoes[0]?.focus(); }
   get botoes() { return [...this.aberta.querySelectorAll('button')]; }
   /** pedido: -1 e 1 andam, "aperta" clica, "volta" sai da tela. */
   fazer(pedido) {
     if (!this.aberta || this.aberta.inert || !pedido) return;
     const bs = this.botoes, i = bs.indexOf(document.activeElement);
     if (pedido === 'volta') { if (this.aberta.dataset.volta) this.ir(this.aberta.dataset.volta); }
-    else if (pedido === 'aperta') (bs[i] ?? bs[0]).click();              // clicaram no cenário e o foco sumiu: vale o primeiro botão
-    else bs[(i + pedido + bs.length) % bs.length].focus();
+    else if (pedido === 'aperta') (bs[i] ?? bs[0])?.click();              // clicaram no cenário e o foco sumiu: vale o primeiro botão
+    else bs[(i + pedido + bs.length) % bs.length]?.focus();        // ?.: tela sem botão, como a de "carregando", só espera
   }
   tecla(e) {
     const pedido = TECLAS[e.code];

@@ -30,6 +30,16 @@ func _process(_delta: float) -> void:
 		quadro((agora - _antes) / 1000.0)
 	_antes = agora
 
+func _notification(o_que: int) -> void:
+	if o_que == NOTIFICATION_UNPAUSED:
+		limpar()
+
+## Joga fora a medida em curso. A volta da pausa chama sozinha: o tempo parado não é um quadro, e os primeiros depois dele engasgam.
+func limpar() -> void:
+	_tempos.clear()
+	_soma = 0.0
+	_pular = 5
+
 ## Uma vez por quadro. ms: o tempo desde o quadro anterior.
 func quadro(ms: float) -> void:
 	if _pular > 0:                           # os primeiros quadros depois da troca compilam shader
@@ -63,7 +73,7 @@ func _ir(novo: int) -> void:
 	mudou.emit(nivel)
 ```
 
-- **A pausa não conta sozinha:** o nó para com `get_tree().paused`. Menu que não pausa a árvore pede `set_process(false)`.
+- **A pausa não conta:** o nó para com `get_tree().paused`, e a medida recomeça na volta. Menu que não pausa a árvore pede `set_process(false)` e, ao fechar, `limpar()` e `set_process(true)`.
 - **Se a pessoa escolher um nível nas opções,** chame `set_process(false)` e aplique o dela.
 - **Guarde `nivel`** com `save-system`, e comece por ele. No celular, sem nada guardado, comece em 0.
 

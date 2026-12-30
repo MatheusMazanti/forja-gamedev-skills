@@ -18,6 +18,7 @@ function testarLeque() {
     certo.ok(Math.abs(l.de + fim - largura) < 1e-6 && Math.abs(l.largura / l.altura - 156 / 216) < 1e-9, `a mão saiu do meio, ou a carta esticou: ${onde}`);
   }
   certo.equal(leque(5, 1232, 720, CARTA).k, 1, 'no monitor, a carta encolheu sem precisar');
+  certo.ok(Math.abs(leque(5, 1232, 720, CARTA).passo - 156 * 1.05) < 1e-9 && Math.abs(leque(7, 342, 844, CARTA).passo - 31) < 1e-9, 'as cartas que cabem deveriam ficar lado a lado, e as que não cabem, usar a largura toda');
 }
 
 /** Uma pessoa com o dedo, depois com o mouse e com o controle, em um celular deitado de 844x390. */
@@ -27,7 +28,7 @@ async function jogar(p) {
   const tocar = async (id) => { await p.dedos([1, ...await meio(id)]); await p.dedos(); await quadros(); }, solta = async (id) => p.ler(`document.querySelector('[data-carta="${id}"] .folha').getBoundingClientRect().bottom`);
   const arrastar = async (id, ...pontos) => { await p.dedos([1, ...await meio(id)]); for (const q of pontos) await p.dedos([1, ...q]); await p.dedos(); await quadros(); };
   certo.ok(await p.ate('window.jogo?.limpar', 20000), 'a página não abriu'); await quadros();
-  certo.equal(await jogo('pausado'), false, 'a mesa pausou o jogo');
+  certo.deepEqual([await jogo('pausado'), await marcada()], [false, '0'], 'a mesa pausou o jogo, ou não abriu com a primeira carta marcada');
 
   // Dedo.
   await tocar(0); certo.deepEqual([await usadas(), await marcada()], ['', '0'], 'a carta que já nasceu com foco foi usada no primeiro toque');
@@ -39,14 +40,15 @@ async function jogar(p) {
   await p.dedos([1, ...lobo]); await p.dedos(); await quadros(); await tocar(2); certo.equal(await usadas(), '1', 'tocar em outra coisa e voltar à carta deveria mostrar de novo');
   await arrastar(2, [x2, y2 - 40], lobo); certo.equal(await usadas(), '1 2>lobo', 'arrastar até o alvo não usou a carta nele');
   const [x3, y3] = await meio(3), chao = await solta(3);
-  await p.dedos([1, x3, y3]); await p.dedos([1, x3, y3 - 60]); const subiu = chao - await solta(3); await p.dedos([1, x3, y3 - 20]); await p.dedos(); await p.ate('false', 200);
-  certo.ok(Math.abs(subiu - 60) < 9, `a carta não seguiu o dedo: subiu ${subiu.toFixed(0)} px em 60`);
+  await p.dedos([1, x3, y3]); await p.dedos([1, x3 + 30, y3 - 60]); const subiu = chao - await solta(3), andou = await p.ler(`(() => { const r = document.querySelector('[data-carta="3"] .folha').getBoundingClientRect(); return r.x + r.width / 2; })()`) - x3; await p.dedos([1, x3, y3 - 20]); await p.dedos(); await p.ate('false', 200);
+  certo.ok(Math.abs(subiu - 60) < 9 && Math.abs(andou - 30) < 2, `a carta não seguiu o dedo: subiu ${subiu.toFixed(0)} px em 60, e andou ${andou.toFixed(0)} em 30`);
   certo.ok(await usadas() === '1 2>lobo' && Math.abs(await solta(3) - chao) < 1, 'soltar em cima da mão deveria desistir, e a carta voltar ao lugar');
   const [x5] = await meio(5); await arrastar(3, [(x3 + x5) / 2, y3 + 6], [x5, y3 + 6]); certo.deepEqual([await marcada(), await usadas()], ['5', '1 2>lobo'], 'escorregar de lado deveria passar de carta em carta, sem usar nenhuma');
   await arrastar(3, [2, y3]); certo.deepEqual([await marcada(), await usadas()], ['3', '1 2>lobo'], 'o dedo que saiu pela ponta da mão trocou de carta, ou usou a que pegou'); await tocar(5);
   await arrastar(5, [x5 + 2, y3 - 6]); certo.equal(await usadas(), '1 2>lobo 5', 'o dedo tremeu 6 px no segundo toque, e ele se perdeu');
   await p.ler('jogo.recusa = "4", 0'); const [x4, y4] = await meio(4), base = await solta(4); await arrastar(4, [x4, y4 - 60], lobo); await p.ate('false', 200);
-  certo.ok(await usadas() === '1 2>lobo 5' && Math.abs(await solta(4) - base) < 1, 'a carta recusada pelo jogo não voltou para a mão'); await p.ler('jogo.recusa = "", 0');
+  certo.ok(await usadas() === '1 2>lobo 5' && Math.abs(await solta(4) - base) < 1, 'a carta recusada pelo jogo não voltou para a mão'); 
+  await p.ler('jogo.aoRecusar = () => document.querySelector("[data-alvo]").focus(), 0'); await tocar(4); await tocar(4); certo.equal(await marcada(), 'Lobo', 'a carta pediu um alvo, e o clique que o navegador imita devolveu o foco a ela'); await p.ler('jogo.recusa = jogo.aoRecusar = "", 0');
   await p.dedos([1, x4, y4]); await p.dedos([1, x4, y4 - 150]); await p.cancelarDedos(); await p.ate('false', 200);
   certo.ok(await usadas() === '1 2>lobo 5' && Math.abs(await solta(4) - base) < 1, 'o sistema tomou o toque, e a carta foi usada ou ficou no ar');
   const [x0, y0] = await meio(0); await p.dedos([1, x4, y4]); await p.dedos([1, x4, y4], [2, x0, y0]); certo.equal(await marcada(), '4', 'o segundo dedo pegou outra carta'); await p.dedos(); await quadros();
@@ -61,6 +63,7 @@ async function jogar(p) {
   const [ini, alto] = await meio(0), [fim] = await meio(9), vistas = [], faixa = (fim - ini) / 9; await mouse('mouseMoved', ini - 60, alto - 150);
   for (let i = 0; i < 40; i++) { await mouse('mouseMoved', ini - 77 + i * faixa / 4, alto); await p.ate('false', 20); const m = await marcada(); if (vistas.at(-1) !== m) vistas.push(m); }
   certo.equal(vistas.join(''), '0123456789', 'com o mouse, passar por cima pulou uma carta, ou a marcada piscou');
+  await mouse('mousePressed', fim, alto); await p.pedir('Input.dispatchMouseEvent', { type: 'mouseMoved', x: ini - 60, y: alto, button: 'left', buttons: 1 }); await mouse('mouseReleased', ini - 60, alto); await quadros(); certo.deepEqual([await usadas(), await marcada()], ['', '0'], 'com o mouse, arrastar de lado deveria passar de carta em carta, sem usar nenhuma'); await mouse('mouseMoved', fim, alto - 5); await quadros();
   await mouse('mousePressed', fim, alto); await mouse('mouseReleased', fim, alto); await quadros(); certo.deepEqual([await usadas(), await marcada()], ['9', '8'], 'com o mouse, um clique deveria usar a carta marcada, e o foco passar para a vizinha');
   await p.tela(844, 390); await p.ate('innerWidth === 844'); await p.ate('false', 200);
   certo.ok(await p.ler('mao.clientHeight <= innerHeight * 0.4 + 1'), 'com a tela girada, a mão não se arrumou de novo');
@@ -74,13 +77,17 @@ async function jogar(p) {
   await aperta(9); certo.deepEqual([await jogo('tela'), await jogo('pausado')], ['pausa', true], 'na mesa, o Start não abriu a pausa');
   await aperta(0); certo.deepEqual([await jogo('tela'), await marcada()], ['mesa', '5'], 'Continuar não voltou para a mesa, com a mesma carta marcada');
   for (let i = 0; i < 6; i++) await aperta(0); certo.equal(await marcada(), 'Passar a vez', 'a mão acabou, e o controle ficou sem foco'); await aperta(0); certo.equal(await jogo('turnos'), 1, 'o A não passou a vez');
+  await p.ler('jogo.comprar(2), jogo.comprar(3), 0'); await quadros(); certo.equal(await marcada(), '2', 'veio a mão nova, e o foco ficou em Passar a vez: o segundo A passaria de novo');
+  await p.ler('passar.focus(), jogo.comprar(4), 0'); await quadros(); certo.equal(await marcada(), 'Passar a vez', 'uma carta a mais tirou a pessoa do botão que ela escolheu');
+  await p.tela(2560, 1440); await p.ate('innerWidth === 2560'); await p.ler('document.querySelector("[data-carta]").focus(), 0'); await p.ate('false', 250);
+  const [cheia, comum] = await p.ler('[...document.querySelectorAll(".mao .folha")].map((f) => f.getBoundingClientRect().height)'); certo.ok(Math.abs(cheia - 432 * 1.05) < 2 && Math.abs(comum - 432) < 2, `em 2560x1440, a carta deveria crescer com a interface, para 432 px: ${comum.toFixed(0)}, e a marcada ${cheia.toFixed(0)}`); await p.tela(844, 390); await p.ate('innerWidth === 844');
 
   // Tabuleiro: as mesmas regras, com casas no lugar de cartas.
   await p.ler(`import('/game-ui/assets/mao.mjs').then(({ ligarMao }) => {
     mesa.insertAdjacentHTML('beforeend', '<div class="tabuleiro" id="tab" style="position: absolute; left: 20px; top: 20px; display: grid; grid-template-columns: repeat(3, 60px); gap: 4px">' + Array.from({ length: 9 }, (_, i) => '<button data-carta="c' + i + '">' + i + '</button>').join('') + '</div>');
     jogo.usadas = []; ligarMao(tab, { tabuleiro: true, vazia: passar, mostrar() {}, usar(casa, ponto) { jogo.usadas.push(casa.dataset.carta + (ponto ? '>' + document.elementsFromPoint(...ponto).find((x) => x.dataset.carta).dataset.carta : '')); } });
   })`);
-  await tocar('c4'); const so = await usadas(), [cx, cy] = await meio('c4'); await arrastar('c4', [cx + 6, cy]); await arrastar('c4', await meio('c5'), await meio('c8')); certo.deepEqual([so, await usadas()], ['', 'c4 c4>c8'], 'no tabuleiro, o primeiro toque usou a casa, o segundo, com o dedo tremendo, não, ou a peça não foi arrastada');
+  await tocar('c4'); const so = await usadas(), [cx, cy] = await meio('c4'); await arrastar('c4', [cx + 6, cy]); await arrastar('c4', await meio('c5'), await meio('c8')); await arrastar('c4', await meio('c7')); await arrastar('c4', await meio('c3')); certo.deepEqual([so, await usadas()], ['', 'c4 c4>c8 c4>c7 c4>c3'], 'no tabuleiro, o primeiro toque usou a casa, o segundo, com o dedo tremendo, não, ou a peça não foi arrastada');
 }
 
 async function testar() {

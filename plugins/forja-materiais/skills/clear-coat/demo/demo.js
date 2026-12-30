@@ -38,12 +38,15 @@ export function apply(ctx, { tinta }) {
 }
 
 // trecho: teto
-/** Para jogo com bloom: corta o brilho da peça em 4 vezes o threshold dele, antes de gravar no buffer. */
+/** Para jogo com bloom: corta o brilho da peça em 4 vezes o threshold dele, antes de gravar no buffer. Chamar de novo troca o número. */
 export function limitarBrilho(material, threshold) {
-  material.onBeforeCompile = (sh) => {
+  const antes = material.onBeforeCompile.semTeto ?? { compilar: material.onBeforeCompile, chave: material.customProgramCacheKey() };
+  material.onBeforeCompile = (sh, renderer) => {
+    antes.compilar.call(material, sh, renderer); // mantém o que outra técnica já injetou nesta tinta
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(${(4 * threshold).toFixed(2)}));`);
   };
-  material.customProgramCacheKey = () => `teto ${threshold}`; // sem isto, dois tetos diferentes dividiriam o mesmo shader
+  material.onBeforeCompile.semTeto = antes;
+  material.customProgramCacheKey = () => `${antes.chave} teto ${threshold}`; // sem isto, dois tetos diferentes dividiriam o mesmo shader
   material.needsUpdate = true;
 }
 // fim: teto
@@ -66,6 +69,18 @@ async function solBaixo({ THREE, renderer, scene, camera, addon, width: w, heigh
   for (const p of composer.passes) p.dispose?.(); composer.dispose(); scene.remove(sol); delete tinta.onBeforeCompile; delete tinta.customProgramCacheKey; tinta.needsUpdate = true;
   camera.position.copy(antes[0]); camera.quaternion.copy(antes[1]); renderer.toneMapping = antes[2]; scene.environmentIntensity = antes[3];
   return { ...r, foto: painel.toDataURL('image/jpeg', 0.82) };
+}
+
+/** Três placas de luz 1 em um alvo HDR, cada uma com o código de outra técnica no material: pinta de vermelho, de verde e de vermelho. Teto de 0,5 nas duas primeiras; na terceira, posto em 0,125 e depois trocado para 0,75. */
+function tetoComOutraTecnica({ THREE, renderer }) {
+  const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1.5, 1.5, 0.5, -0.5, 0, 2), alvo = new THREE.WebGLRenderTarget(3, 1, { type: THREE.FloatType }), px = new Float32Array(12);
+  ['vec3(1., 0., 0.)', 'vec3(0., 1., 0.)', 'vec3(1., 0., 0.)'].forEach((cor, i) => {
+    const m = new THREE.MeshBasicMaterial(), placa = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); placa.position.set(i - 1, 0, -1); cena.add(placa);
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `diffuseColor.rgb = ${cor};`); }; m.customProgramCacheKey = () => cor;
+    if (i === 2) limitarBrilho(m, 0.03125); limitarBrilho(m, i === 2 ? 0.1875 : 0.125);
+  });
+  renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, 3, 1, px); alvo.dispose();
+  return [0, 4, 8].map((i) => [...px.subarray(i, i + 3)].join(' ')).join(', ');
 }
 
 export const ROUGHNESS_DO_VERNIZ = [0.05, 0.1, 0.2]; // os valores da tabela da skill
@@ -114,6 +129,7 @@ export async function measure(ctx, { tinta, corpo }) {
   tinta.color.set(0); Object.assign(tinta, { metalness: 0, specularIntensity: 0 }); m.flocosNoVerniz = mudou(ver(), semFlocos(ver)); m.soVerniz = brilho().branco;
   tinta.color.copy(cor); Object.assign(tinta, { metalness, specularIntensity }); render();
   const { foto: painel, ...sol } = await solBaixo(ctx, { tinta }); render();
+  m.comOutraTecnica = tetoComOutraTecnica(ctx);
   return { ...m, sol, paineis: { 'sol-no-verniz': painel } };
 }
 
@@ -131,6 +147,7 @@ export function check({ antes, depois, dif }) {
     { nome: 'os flocos mexem na tinta e não no verniz', ok: depois.flocosNaTinta > 0.05 && depois.flocosNoVerniz < 0.01 && depois.soVerniz > 100, detalhe: `mudam ${pct(depois.flocosNaTinta)} da lataria; só com o verniz, ${pct(depois.flocosNoVerniz)}` },
     { nome: 'com bloom e sol baixo, o teto segura a mancha branca', ok: depois.sol?.sem.branco > 3 * depois.sol?.com.branco && depois.sol.com.branco > 0.0005 && depois.sol.com.branco < 0.0025, detalhe: `${(100 * depois.sol?.sem.branco).toFixed(2)}% da tela estourada sem teto, ${(100 * depois.sol?.com.branco).toFixed(2)}% com ele` },
     { nome: 'com o teto, o reflexo não tem furo preto', ok: depois.sol?.sem.furos > 0 && depois.sol?.com.furos === 0, detalhe: `${depois.sol?.sem.furos} pixels pretos sem teto, ${depois.sol?.com.furos} com ele` },
+    { nome: 'o teto mantém o código que outra técnica já pôs no material', ok: depois.comOutraTecnica === '0.5 0 0, 0 0.5 0, 0.75 0 0', detalhe: `vermelho, verde e vermelho de teto trocado: ${depois.comOutraTecnica}` },
     { nome: 'nenhuma textura ou malha nova', ok: antes.texturas === depois.texturas && antes.triangulos === depois.triangulos },
   ];
 }

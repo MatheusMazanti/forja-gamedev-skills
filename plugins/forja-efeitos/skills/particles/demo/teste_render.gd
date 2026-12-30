@@ -289,6 +289,29 @@ func em_2d() -> void: # as receitas de um jogo 2D, congeladas 0,1 s depois de ca
 	print("queda e %.0f px de corrida: %s" % [correu, conta])
 	conferir("em 2D, o corpo solta poeira ao pousar e a cada passada", conta.pouso == 2 and absi(conta.passo - int(correu / 26.0)) <= 1)
 
+	# Parado em cima de uma plataforma que anda 240 px.
+	var plataforma := AnimatableBody2D.new()
+	plataforma.add_child(CollisionShape2D.new())
+	plataforma.get_child(0).shape = RectangleShape2D.new()
+	plataforma.get_child(0).shape.size = Vector2(200, 20)
+	plataforma.position = Vector2(300, 100)
+	root.add_child(plataforma)
+	corpo.position = Vector2(300, 75)
+	corpo.velocity = Vector2.ZERO
+	e.seguir(corpo, corpo.position) # zera a passada e a queda da corrida
+	var de := corpo.position.x
+	var passos := 0
+	for i in 120:
+		await physics_frame
+		plataforma.position.x += 2.0
+		corpo.velocity.y += 980.0 / 60.0
+		corpo.move_and_slide()
+		var vez: int = e._vez.passo
+		e.seguir(corpo, corpo.position + Vector2(0, 10))
+		passos += int(e._vez.passo != vez)
+	print("de carona por %.0f px: %d passos" % [corpo.position.x - de, passos])
+	conferir("em 2D, quem está parado em plataforma que anda não solta poeira", corpo.position.x - de > 200.0 and passos == 0)
+
 func encerrar() -> void:
 	for f in falhas:
 		print("FALHOU: ", f)

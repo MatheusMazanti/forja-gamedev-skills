@@ -8,7 +8,7 @@
 //
 // O módulo é o mesmo de bot.mjs (novo, acoes, passo, fim), e exporta também `busca`:
 //   falta(estado) -> quantos passos ainda faltam, no melhor caso: distância ÷ velocidade. Precisa diminuir no caminho certo
-//   chave(estado) -> texto igual para duas situações que dão na mesma: posição arredondada e tudo que muda o que dá para fazer. Uma jogada precisa mudar a chave
+//   chave(estado) -> texto igual para duas situações que dão na mesma: posição arredondada e tudo que muda o que dá para fazer. Arredonde para até 2/3 do que se anda em uma jogada
 //   copiar(estado) -> cópia que não divide nada com o original   (opcional; o padrão é structuredClone, mais lento)
 //   segurar, limite, peso                                        (opcionais; os padrões estão em procurar)
 import { pathToFileURL } from 'node:url';
@@ -67,7 +67,7 @@ export function procurar(jogo, inicio, opcoes = {}) {
   return sair('esgotou');                                         // nenhum caminho com esta chave e estas ações
 }
 
-const MOTIVOS = { limite: 'chegou ao limite de passos simulados sem achar caminho', esgotou: 'testou tudo e não achou caminho: fase impossível, ou chave() arredonda demais ou esquece algo, ou falta uma ação em acoes()' };
+const MOTIVOS = { limite: 'chegou ao limite de passos simulados sem achar caminho', esgotou: 'testou tudo e não achou caminho: chave() arredonda demais ou esquece algo, falta uma ação em acoes(), ou a fase é impossível. Corte pela metade o arredondamento da posição e rode de novo' };
 const QUEBROU = 'o plano não se cumpriu: passo() usa algo de fora do estado (Math.random, relógio, variável do módulo)';
 /** Bot no formato de `bots`, de bot.mjs: planeja na primeira jogada e segue o plano. opcoes: as mesmas de procurar. */
 export const botQueProcura = (jogo, opcoes) => () => {
@@ -108,7 +108,11 @@ async function testar() {
   certo(planos.every((r) => r.passos < 600 && r.simulados < 60000), `caminho longo demais: ${planos.map((r) => `${r.passos} passos, ${r.simulados} simulados`)}`);
   // Pesos: com 1, o caminho é o mais curto; os outros trocam tempo de jogo por tempo de busca.
   const curto = procurar(jogo, jogo.novo(3), { peso: 1 }), normal = planos[2];
-  certo(curto.passos <= normal.passos, `peso 1 achou um caminho mais longo: ${curto.passos} contra ${normal.passos} passos`);
+  const exato = procurar(jogo, jogo.novo(3), { peso: 0, limite: 4e6 }); // sem contar o que falta, ele testa tudo em ordem de tempo
+  certo(curto.passos <= normal.passos && curto.passos === exato.passos && curto.simulados < exato.simulados, `peso 1 não deu o caminho mais curto: ${curto.passos}, ${normal.passos} e ${exato.passos} passos, com ${curto.simulados} e ${exato.simulados} simulados`);
+  const fila = new Fila(), saiu = []; for (let k = 1; k <= 200; k++) fila.por({ nota: k * 73 % 211 }); while (fila.itens.length) saiu.push(fila.tirar().nota);
+  certo(saiu.length === 200 && saiu.every((n, k) => !k || n >= saiu[k - 1]), 'a fila não devolveu os nós em ordem de nota');
+  certo(resumir(['a', 'a', 'b', { x: 1 }, 'a']) === 'a 2, b 1, {"x":1} 1, a 1', `o plano em texto saiu errado: ${resumir(['a', 'a', 'b', { x: 1 }, 'a'])}`);
   // Folga: segurando cada ação por 0,25 s, quatro decisões por segundo, ainda dá para vencer.
   certo(sementes.every((s) => !provar(jogo, s, { segurar: 15 }).erro), 'o jogo de exemplo só fecha com reflexo de máquina');
 
@@ -122,6 +126,13 @@ async function testar() {
   const grossa = (e) => jogo.busca.chave({ ...e, x: Math.round(e.x / 2) * 2, t: Math.floor(e.t % 2.1 * 2) / 2 });
   certo(procurar(jogo, jogo.novo(3), { segurar: 4 }).acoes && procurar(jogo, jogo.novo(3), { segurar: 4, chave: grossa }).motivo === 'esgotou', 'com a chave grossa, a busca deveria perder o caminho; o texto ensina o contrário');
 
+  // Corredores de 1 casa, vistos de cima, com o corpo de 0,6: em uma jogada se anda 0,53. Com a chave de 0,5, o corpo não acerta a entrada da coluna, e uma fase simples parece impossível.
+  const MAPA = ['########', '#......#', '#.##...#', '#......#', '#....#.#', '########'], cabe = (x, y) => [-0.3, 0.3].every((i) => [-0.3, 0.3].every((j) => MAPA[Math.floor(y + j)][Math.floor(x + i)] === '.'));
+  const corredores = (casa) => ({ novo: () => ({ x: 1.5, y: 1.5 }), acoes: () => ['nada', 'direita', 'esquerda', 'cima', 'baixo'], fim: (e) => (e.x > 6 && e.y > 4 ? 'vitoria' : null),
+    passo: (e, a) => { const x = e.x + ((a === 'direita') - (a === 'esquerda')) / 15, y = e.y + ((a === 'baixo') - (a === 'cima')) / 15; if (cabe(x, y)) Object.assign(e, { x, y }); },
+    busca: { falta: (e) => (11 - e.x - e.y) * 15, chave: (e) => `${Math.round(e.x / casa)} ${Math.round(e.y / casa)}` } });
+  certo(procurar(corredores(0.5), { x: 1.5, y: 1.5 }).motivo === 'esgotou' && !provar(corredores(0.35), 1).erro, 'nos corredores, a chave de 94% da jogada deveria perder o caminho, e a de dois terços, achar; o texto ensina isso');
+
   // Regra que não ajuda: cópia que divide dados, sorteio fora do estado.
   const fundo = { novo: () => ({ p: { x: 0 } }), acoes: () => ['nada', 'direita'], passo: (e, a) => { if (a === 'direita') e.p.x++; }, fim: (e) => (e.p.x > 50 ? 'vitoria' : null), busca: { falta: (e) => 50 - e.p.x, chave: (e) => `${e.p.x}` } };
   const venceu = (j) => { const escolher = botQueProcura(j)(); let e = j.novo(1); for (let i = 0; i < 200 && !j.fim(e); i++) e = proximo(e, j.passo(e, escolher([], e), DT)); return j.fim(e); };
@@ -131,7 +142,7 @@ async function testar() {
   const solto = { ...fundo, passo: (e, a) => { sorte = sorte * 48271 % 2147483647; if (a === 'direita' && sorte % 2) e.p.x++; } }; // sorteio guardado fora do estado
   certo(queixa(solto).startsWith('o plano não se cumpriu') && provar(solto, 1).erro === QUEBROU, `regra que depende de algo fora do estado passou sem aviso: ${queixa(solto)}`);
   certo(queixa({ ...fundo, busca: { ...fundo.busca, copiar: (e) => ({ ...e }) } }).startsWith('a busca mexeu na partida'), 'cópia rasa de um estado com objeto dentro passou sem aviso');
-  certo(queixa({ ...semSaida }).startsWith('testou tudo'), 'o bot não disse por que não achou caminho');
+  certo(queixa({ ...semSaida }).startsWith('testou tudo') && provar(semSaida, 1).erro?.startsWith('testou tudo'), 'o bot não disse por que não achou caminho');
   // O estado pode ser novo a cada passo, em vez de alterado.
   const puro = { ...fundo, passo: (e, a) => ({ p: { x: e.p.x + (a === 'direita') } }) };
   certo(queixa(puro) === 'vitoria', `regra que devolve um estado novo não avançou: ${queixa(puro)}`);

@@ -140,15 +140,17 @@ function cena({ criarRng }, criarLote, conserto) {
   return { scene, camera, malhas };
 }
 
-/** Duas árvores iguais, uma girada meia volta, com o vento para a direita. Quantos centímetros a copa e o pé de cada uma andam. */
+/** Duas árvores iguais, uma girada meia volta e com metade do tamanho, com o vento para a direita. Quantos centímetros a copa e o pé de cada uma andam, e quanto da copa sobra depois do recorte. */
 function balanco({ renderer, criarRng }, criarLote) {
   const scene = new THREE.Scene(), w = 480, h = 240, alvo = new THREE.WebGLRenderTarget(w, h), px = new Uint8Array(w * h * 4), camera = new THREE.OrthographicCamera(-6, 6, 6, 0, 0, 20), material = materialDePlanta(texturaDeFolhas(criarRng(3))), { sopro, tempo } = material.userData;
-  const lote = criarLote(THREE, arvore(criarRng(3)), material); lote.por(-3, 0, 0); lote.por(3, 0, 0, 1, 1, 1, Math.PI); scene.add(lote.construir()); scene.background = new THREE.Color(1, 0, 1); camera.position.z = 10;
+  const lote = criarLote(THREE, arvore(criarRng(3)), material); lote.por(-3, 0, 0); lote.por(3, 0, 0, 0.5, 0.5, 0.5, Math.PI); scene.add(lote.construir()); scene.background = new THREE.Color(1, 0, 1); camera.position.z = 10;
   const meio = (x0, y0, y1) => { let s = 0, n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x0 + w / 2; x++) { const i = (y * w + x) * 4; if (px[i] < 200 || px[i + 1] > 40) { s += x; n++; } } return (s / n) * 1200 / w; };
-  const medir = (forca, t) => { sopro.value.set(forca, 0); tempo.value = t; renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); return [0, w / 2].map((x) => [meio(x, 130, 230), meio(x, 2, 12)]); };
+  const medir = (forca, t) => { sopro.value.set(forca, 0); tempo.value = t; renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); return [[0, 1], [w / 2, 0.5]].map(([x, t]) => [meio(x, 130 * t, 230 * t), meio(x, 2, 12 * t)]); };
   const parado = medir(0, 0), a = medir(1, 0.9), cheia = medir(1, 0.04), vazia = medir(1, 1.79);
+  const cheios = () => { let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] < 200 || px[i + 1] > 40) n++; return n; };
+  medir(0, 0); const comRecorte = cheios(), { alphaTest } = material; Object.assign(material, { alphaTest: 0, needsUpdate: true }); medir(0, 0); const recorte = comRecorte / cheios(); Object.assign(material, { alphaTest, needsUpdate: true });
   scene.clear(); const avulsa = new THREE.Mesh(arvore(criarRng(3)), material); avulsa.position.x = -3; scene.add(avulsa); const fora = medir(1, 0.9)[0]; alvo.dispose(); // a mesma árvore em um Mesh comum
-  return { avulsa: fora[0] - parado[0][0], copa: a.map((k, i) => k[0] - parado[i][0]), pe: a.map((k, i) => k[1] - parado[i][1]), rajada: [vazia, cheia].map((k) => k[0][0] - parado[0][0]) };
+  return { recorte, avulsa: fora[0] - parado[0][0], copa: a.map((k, i) => k[0] - parado[i][0]), pe: a.map((k, i) => k[1] - parado[i][1]), rajada: [vazia, cheia].map((k) => k[0][0] - parado[0][0]) };
 }
 
 export function medir(ctx, criarLote) {
@@ -169,6 +171,7 @@ export const conferir = ({ vegetacao: v }) => v ? [
   { nome: 'nenhuma folha preta com a normal consertada', ok: v.virada > 0.08 && v.certa < 0.04, detalhe: `${(100 * v.virada).toFixed(1)}% da tela quase preta como o three.js faz, ${(100 * v.certa).toFixed(1)}% com o conserto` },
   { nome: 'as plantas são baratas', ok: v.triangulos.arvore <= 210 && v.triangulos.longe <= 60 && v.triangulos.arbusto <= 40 && v.triangulos.capim <= 9 && v.chamadas === 7, detalhe: `triângulos: ${Object.entries(v.triangulos).map((x) => x.join(' ')).join(', ')}; a cena toda, com sombra, ${v.chamadas} chamadas e ${v.total} triângulos` },
   { nome: 'a copa cede ao vento e o pé fica no lugar', ok: v.balanco.copa.every((x) => x > 4 && x < 20) && v.balanco.pe.every((x) => Math.abs(x) < 0.5) && v.balanco.rajada[1] - v.balanco.rajada[0] > 5, detalhe: `a copa vai de ${v.balanco.rajada[0].toFixed(1)} a ${v.balanco.rajada[1].toFixed(1)} cm; o pé, ${v.balanco.pe[0].toFixed(1)}` },
-  { nome: 'cópia girada cede para o mesmo lado', ok: v.balanco.copa[0] * v.balanco.copa[1] > 0, detalhe: `${v.balanco.copa.map((x) => x.toFixed(1)).join(' e ')} cm` },
+  { nome: 'cópia girada cede para o mesmo lado', ok: v.balanco.copa[0] * v.balanco.copa[1] > 0, detalhe: `${v.balanco.copa.map((x) => x.toFixed(1)).join(' e ')} cm, a segunda com metade do tamanho` },
+  { nome: 'a carta mostra só as folhas, e não o retângulo', ok: v.balanco.recorte < 0.8, detalhe: `com o recorte, a copa cobre ${(100 * v.balanco.recorte).toFixed(0)}% do que as cartas inteiras cobririam` },
   { nome: 'a planta também balança fora de um lote', ok: v.balanco.avulsa > 4, detalhe: `${v.balanco.avulsa.toFixed(1)} cm` },
 ] : [{ nome: 'nenhuma folha preta com a normal consertada', ok: false }];

@@ -24,6 +24,7 @@ func _ready() -> void:
 
 func abrir(tela: Control, modo := 0) -> void:
 	_lembrar()
+	tela.z_index = 10 * _pilha.size() # senão o que tem z_index na tela de baixo, como um aviso, passa por cima da pausa
 	add_child(tela)
 	_abriu_em = Engine.get_process_frames()
 	_pilha.append({"tela": tela, "modo": modo, "onde": null})

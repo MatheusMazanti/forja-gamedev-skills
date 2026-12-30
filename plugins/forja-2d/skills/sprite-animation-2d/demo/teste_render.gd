@@ -186,6 +186,12 @@ func desenho_por_codigo() -> void:
 	exigir(no_ar == 0, "no ar, o boneco continuou com o pé no chão")
 	b.free()
 
+	# Fase com o chão em y = 0, ou acima dele: a altura do céu não pode sair dali.
+	var no_zero := Morros.new()
+	no_zero.montar({ ceu = ["#4aa8d8", "#a5e0e2", "#fff1c9"], morros = ["#b4dcd4", "#86c4b8", "#5a9f92"], nevoa = "#f7efcf" }, 0.0)
+	exigir((no_zero.get_child(0).get_child(0).texture as GradientTexture2D).height == 256, "com o chão em y = 0, o céu ficou sem degradê")
+	no_zero.free()
+
 	# Morros: uma cor por fileira e a câmera andando. A mais longe é vermelha.
 	var m := Morros.new()
 	root.add_child(m)

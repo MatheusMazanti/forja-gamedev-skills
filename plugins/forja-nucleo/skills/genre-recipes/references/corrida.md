@@ -22,7 +22,7 @@ O limite sob a mão: frear um pouco mais tarde do que na volta passada, e dar ce
 | 3 | Pista como linha central, com muro e ré | `pista.mjs` fecha a volta com o robô sem sair do asfalto | `vehicle-handling` (`references/pista-e-batida.md`), `level-design` |
 | 4 | Volta que não se frauda | cortar caminho não conta | esta ficha |
 | 5 | Fantasma | sobrevive a um ajuste no carro | `save-system` |
-| 6 | Rivais e batida entre carros | usam o mesmo carro que você, e ninguém gruda em ninguém | `vehicle-handling` (`pilotar`, `baterCarros`), `enemy-ai` |
+| 6 | Rivais e batida entre carros | usam o mesmo carro que você, e ninguém gruda em ninguém | `vehicle-handling` (`pilotar`, `desencalhar`, `baterCarros`), `enemy-ai` |
 | 7 | Som do motor e do pneu | dá para dirigir de olho fechado até a freada | `audio-synthesis` (`references/som-continuo.md`), `sound-mix` |
 
 ## Dados do jogo
@@ -34,7 +34,7 @@ O limite sob a mão: frear um pouco mais tarde do que na volta passada, e dar ce
 
 `node pista.mjs sua-pista.json`, em `vehicle-handling/scripts`, lê este arquivo (pede pelo menos 4 pontos) e devolve o comprimento, o raio e a velocidade de cada curva, a volta do rival e a de quem derrapa. O mesmo módulo faz a curva fechada, a projeção e a linha ideal dentro do jogo.
 
-- **Tudo se mede em `s`,** a distância na linha central. Posição na corrida é `volta × comprimento + s`, e não distância até a chegada, que erra em toda curva em U.
+- **Tudo se mede em `s`,** a distância na linha central. Posição na corrida é a distância andada desde a linha (`andou`, em `pista.mjs`), negativa para quem larga atrás dela, e não a distância até a chegada, que erra em toda curva em U.
 - **A volta só vale se os marcos foram cruzados em ordem.** Um gatilho só na chegada conta volta para quem dá ré.
 - **`s` se procura a partir do último valor** (`projetar`). Buscar o ponto mais próximo da pista inteira faz o carro pular de trecho onde ela passa por cima de si mesma.
 - **Fantasma guarda posição a 10 Hz,** e não os botões. Botões repetem a volta só enquanto a física não muda uma vírgula.

@@ -28,7 +28,7 @@ Cartas e jogadas do inimigo ficam na mesma lista, `acoes`. O inimigo tem um `pla
   "inimigos": { "javali": { "vida": 60, "plano": ["uivo", "pancada", ["mordida", "rasgo"]] } } }
 ```
 
-Os efeitos são `golpe`, `cura`, `comprar` e `soma`, em `bloqueio`, `energia` ou um estado. Estado dura turnos: cai em 1 no fim da vez de quem carrega. Rode `node scripts/duelo.mjs dados.json` a cada mudança: ele acusa nome errado, também para o jogo em Godot.
+Os efeitos são `golpe`, `cura`, `comprar` e `soma`, em `bloqueio`, `energia` ou um estado. Estado dura turnos: cai em 1 no fim da vez de quem carrega. O efeito cai no outro lado, a não ser com `"alvo": "eu"` na carta ou `"em": "eu"` no efeito: sem isso, "cause 6 e cure 3" cura o inimigo. Rode `node scripts/duelo.mjs dados.json` a cada mudança: ele acusa nome errado, também para o jogo em Godot.
 
 ## A intenção
 
@@ -105,7 +105,7 @@ Calcular o número com `fraco` e `exposto` de agora erra: `exposto` com 1 turno 
 
 ## A tela no Godot (testada em `demo/teste.gd`)
 
-Uma cena com um `Label` em cima do inimigo, um `HBoxContainer` para a mão e um `Button` para passar, ligados no Inspector:
+Uma cena com um `Label` em cima do inimigo, um `HBoxContainer` para a mão e um `Button` para passar, ligados no Inspector. Vida, bloqueio e energia são seus: desenhe-os em `_desenhar()`, a partir de `visto.heroi` e `visto.monstro`.
 
 ```gdscript demo/duelo_na_tela.gd#tela
 extends Control
@@ -196,7 +196,7 @@ export class Tela {
     while (this.falta <= 0 && this.duelo.fatos.length) {
       const fato = this.duelo.fatos.shift();
       this.visto = fato.e;
-      this.falta += this.tocar(fato);
+      this.falta += this.tocar(fato) || 0; // sem o || 0, um fato que não devolve tempo trava a tela para sempre
     }
     this.falta = Math.max(0, this.falta);
   }
@@ -224,7 +224,10 @@ func lutar(contra: String, vida: int, baralho: Array) -> void: # a vida e o bara
 
 ```js
 const duelo = Duelo.novo(dados, 'lobo', semente), tela = new Tela(duelo, (fato) => ({ dano: 0.3, agiu: 0.35, jogou: 0.15 })[fato.tipo] ?? 0);
-function quadro(dt) { tela.quadro(dt); desenhar(tela.visto, tela.intencao); }
+function quadro(dt) {
+  tela.quadro(dt); desenhar(tela.visto, tela.intencao);
+  if (!tela.ocupada && duelo.e.fim) acabou(duelo.e.fim, duelo.e.heroi.vida); // "heroi" ou "monstro". A luta seguinte é outro Duelo e outra Tela
+}
 const clicarNaCarta = (n) => tela.ocupada || duelo.jogar(n);
 ```
 
@@ -246,9 +249,9 @@ Medido em 30/12/2026, com 200 corridas do exemplo por robô:
 
 | Robô | O que faz | Vence a corrida | Luta a luta |
 |---|---|---|---|
-| simples | gasta a energia na ordem da mão, sem olhar a intenção | 1% | 100, 100, 93, 9, 13% |
+| simples | gasta a energia na ordem da mão, sem olhar a intenção | 1% | 100, 100, 93, 9, 12% |
 | médio | olha a intenção, uma carta por vez | 40% | 100, 100, 100, 72, 55% |
-| bom | planeja o turno, três cartas à frente | 95% | 100, 100, 100, 99, 96% |
+| bom | planeja o turno, três cartas à frente | 94% | 100, 100, 100, 98, 96% |
 
 Se está bom, e o que mexer quando não está, é com a `difficulty-balance`: `python3 sequencia.py --medido medido.json`.
 

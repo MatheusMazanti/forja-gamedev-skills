@@ -31,6 +31,8 @@ func _initialize() -> void:
 	for p in ProjectSettings.get_property_list(): # o aviso só aparece no editor; como erro, chega aqui
 		if p.name.begins_with(AVISOS) and p.name not in INSEGUROS and str(ProjectSettings.get_setting(p.name)) == "1":
 			ProjectSettings.set_setting(p.name, 2)
+	for autoload in root.get_children(): # já serviram. O que ainda faz conta em outra linha de execução quebra com o script recompilado embaixo dele, e às vezes derruba o Godot
+		autoload.queue_free()
 	for erro in await compilar():
 		achados["%s: %s" % [erro.onde, erro.texto]] = true
 	for nome: String in INSEGUROS:

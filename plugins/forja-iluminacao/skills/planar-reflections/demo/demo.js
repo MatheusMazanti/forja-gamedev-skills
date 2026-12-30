@@ -162,10 +162,10 @@ function medirCamadas({ THREE, scene, camera, renderer }, poca, ler) {
   const M = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c) }), grupo = new THREE.Group(), pesado = new THREE.Mesh(new THREE.TorusKnotGeometry(0.4, 0.15, 400, 32), M([8, 0, 0])), leve = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M([0, 8, 0]));
   grupo.add(pesado); grupo.position.set(2.4, 1.5, 1); leve.position.copy(grupo.position);
   const gotas = new THREE.Points(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 4000 }, (_, i) => new THREE.Vector3(-2.6 + (i % 20) * 0.05, 0.8 + (i / 20 % 20 | 0) * 0.05, 1 + (i / 400 | 0) * 0.05))), new THREE.PointsMaterial({ color: new THREE.Color(0, 0, 8), size: 0.05 }));
-  const { layers } = camera, antes = layers.mask, vazio = ler(); leve.layers.set(2); scene.add(grupo, gotas, leve);
+  const { layers } = camera, antes = layers.mask, vazio = ler(); leve.visible = false; scene.add(grupo, gotas, leve);
   // Quanto de cada cor pura há acima e abaixo da linha em que o chão encontra os objetos.
   const linha = Math.floor((new THREE.Vector3(0, 0, 1).project(camera).y + 1) / 2 * poca.getRenderTarget().height), cores = (px) => { const s = { cima: [0, 0, 0], baixo: [0, 0, 0] }, w = px.length / 4 / poca.getRenderTarget().height; for (let i = 0; i < px.length; i += 4) { const onde = i / 4 / w < linha ? s.baixo : s.cima; for (let k = 0; k < 3; k++) if (px[i + k] - vazio[i + k] > 0.3 && px[i + (k + 1) % 3] - vazio[i + (k + 1) % 3] < 0.3) onde[k]++; } return s; };
-  const [pxCaro, , caro] = contar(renderer, ler);
+  const [pxCaro, , caro] = contar(renderer, ler); leve.visible = true;
   // trecho: uso-camadas
   pouparReflexo(poca, camera, { fora: [gotas], trocas: [[grupo, leve]] });
   // fim: uso-camadas

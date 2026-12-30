@@ -27,13 +27,14 @@ vec3 comNevoa(vec3 cor) {
   float longe = length(raio), piso = cameraPosition.y - nevoaForma.y;
   float a = max(0., piso) / nevoaForma.x, b = max(0., piso + raio.y) / nevoaForma.x;
   float media = abs(b - a) > .001 ? (exp(-a) - exp(-b)) / (b - a) : exp(-a); // densidade média entre as duas alturas
+  media = mix(media, 1., min(1., (max(0., -piso) + max(0., -piso - raio.y)) / max(.001, abs(raio.y)))); // abaixo do chão, em um vale, ela é inteira
   float ar = fogDensity * longe * mix(media, 1., nevoaForma.z);
   vec3 ceu = nevoaCor + nevoaCorSol * .8 * pow(max(0., dot(raio / longe, nevoaSol)), 24.); // a conta do céu de hdri-sky, na linha do horizonte
   return mix(cor, ceu, 1. - exp(-ar));
 }
 #endif`,
-    // Antes do tone mapping. O fog_fragment do three.js roda depois dele e do sRGB, e por isso sai esvaziado.
-    opaque_fragment: `${THREE.ShaderChunk.opaque_fragment.split('// nevoa')[0]}// nevoa\n#ifdef USE_FOG\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\n#endif\n`,
+    // Antes do tone mapping, enquanto a luz é linear, e no pedaço que o seu ShaderMaterial também inclui. O fog_fragment do three.js roda depois dele e do sRGB, e por isso sai esvaziado.
+    tonemapping_fragment: [`// nevoa\n#ifdef USE_FOG\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\n#endif\n`, THREE.ShaderChunk.tonemapping_fragment.replace(/\/\/ nevoa[^]*?#endif\n/, '')].join(''), // o replace tira a de uma chamada anterior
     fog_fragment: '',
   });
   return nevoa;
@@ -55,8 +56,9 @@ ar.nevoaCorSol.value.fill(0);
 
 - **Chame antes do primeiro quadro.** Material já compilado continua com a névoa antiga, sem aviso, e `needsUpdate` não resolve: o three.js reaproveita o shader pronto.
 - **`scene.fog` precisa ser `FogExp2`.** Com `Fog`, a densidade não chega ao shader e a névoa quase some.
-- **`ShaderMaterial` seu** pede `fog: true` e os uniforms de `THREE.UniformsLib.fog`, juntados com `THREE.UniformsUtils.merge` depois de chamar a função. No vértice, `<fog_pars_vertex>` e, com `mvPosition` já calculado, `<fog_vertex>`. No fragmento, `<fog_pars_fragment>` e, antes do `tonemapping_fragment`, `gl_FragColor.rgb = comNevoa(gl_FragColor.rgb);`, dentro de `#ifdef USE_FOG`.
-- **O fundo da cena não recebe névoa**, e é o que se quer: ele já tem a cor certa no horizonte. O `ShadowMaterial` também fica sem ela, porque não usa o `opaque_fragment`.
+- **`ShaderMaterial` seu** recebe a névoa como receberia a do three.js: `fog: true`, os uniforms de `THREE.UniformsLib.fog`, juntados com `THREE.UniformsUtils.merge` depois de chamar a função, `<fog_pars_vertex>`, `<fog_vertex>` com `mvPosition` já calculado, e `<fog_pars_fragment>`. Quem a aplica é o `<tonemapping_fragment>`, que ele precisa incluir. O impostor de `billboard-impostors` já vem assim.
+- **O fundo da cena não recebe névoa**, e é o que se quer: ele já tem a cor certa no horizonte.
+- **Chamar de novo troca a névoa,** e não soma. Na base 3D de `threejs-workflow`, que já tem uma, chame no fim do `constructor` de `Ceu`.
 - **Só vale no `WebGLRenderer`.** No `WebGPURenderer`, a névoa já entra antes do tone mapping, e quem a troca é `scene.fogNode`, com `fog()` e `exponentialHeightFogFactor()` de `three/tsl` (lido no código da 0.188, não executado aqui).
 
 ## Facho barato: cone de malha (testado na demo)
@@ -161,8 +163,7 @@ E o que liga o shader à cena:
 ```js demo/demo.js#passe
 /** Liga o raymarch. farois: dois SpotLight com castShadow, voltados para a mesma direção. Chame desenhar() no lugar de renderer.render(scene, camera). */
 export function criarNevoaDeRaios(THREE, renderer, scene, camera, farois) {
-  const { x: w, y: h } = renderer.getDrawingBufferSize(new THREE.Vector2());
-  const cena = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h) });
+  const cena = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) }), tam = new THREE.Vector2();
   const uniforms = {
     cor: { value: cena.texture }, prof: { value: cena.depthTexture }, projInv: { value: camera.projectionMatrixInverse }, camMundo: { value: camera.matrixWorld }, camPos: { value: camera.position },
     corNevoa: { value: new THREE.Color(0x6f83b0) }, corLuz: { value: new THREE.Color(14, 10, 6) }, // cor do céu no horizonte; cor do farol vezes a força
@@ -173,6 +174,7 @@ export function criarNevoaDeRaios(THREE, renderer, scene, camera, farois) {
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }' }));
   tela.frustumCulled = false;
   const desenhar = (alvo = null) => {
+    renderer.getDrawingBufferSize(tam); cena.setSize(tam.x, tam.y); // acompanha a janela; no mesmo tamanho, não faz nada
     renderer.setRenderTarget(cena); renderer.render(scene, camera);
     farois.forEach((s, k) => { // a cada quadro: o farol anda, e o mapa de sombra só existe depois do primeiro render
       s.getWorldPosition(uniforms.farol.value[k]); uniforms[`sombra${k}`].value = s.shadow.map.depthTexture;
@@ -186,6 +188,6 @@ export function criarNevoaDeRaios(THREE, renderer, scene, camera, farois) {
 
 - **`livre` lê o shadow map, que vem desligado.** Ligue `renderer.shadowMap.enabled = true` e ponha `castShadow = true` nos faróis e em cada objeto que corta o facho. Sem isso, `farol.shadow.map` é `null` e o código para com erro.
 - **Mantenha o tipo `PCFShadowMap`, o padrão.** Com outro, o `sampler2DShadow` não funciona e a tela sai preta.
-- **Com outros passes,** chame `desenhar(alvo)` com um alvo HDR e siga dele: dentro de um alvo, o tone mapping do fim do shader não faz nada. Ao redimensionar a janela, crie o passe de novo.
+- **Com outros passes,** chame `desenhar(alvo)` com um alvo HDR e siga dele: dentro de um alvo, o tone mapping do fim do shader não faz nada.
 
 No `WebGPURenderer`, `three/addons/tsl/display/GodraysNode.js` traz o raymarch com sombra pronto, mas só aceita luz direcional e pontual (lido no arquivo da 0.188). Serve para o sol entre as árvores ou para uma lâmpada. O farol é `SpotLight`: use o laço acima.

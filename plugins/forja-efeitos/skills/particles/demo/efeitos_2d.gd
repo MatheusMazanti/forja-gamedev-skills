@@ -43,7 +43,7 @@ func seguir(corpo: CharacterBody2D, pe: Vector2) -> void:
 	if _queda > 150.0:
 		soltar(&"pouso", pe, Vector2.ZERO, minf(1.0, _queda / 600.0))
 	_queda = 0.0
-	var dx := corpo.get_position_delta().x
+	var dx := corpo.velocity.x * corpo.get_physics_process_delta_time() # e não get_position_delta(): parado em plataforma que anda, ele soltaria poeira
 	_andou += absf(dx)
 	if _andou >= 26.0: # px por passada. Por distância, e não por quadro: a 120 Hz sairia o dobro
 		_andou -= 26.0

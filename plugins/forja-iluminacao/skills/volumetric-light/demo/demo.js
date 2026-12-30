@@ -63,8 +63,7 @@ export function setup({ THREE, scene, camera, renderer, rng, util }) {
 // trecho: passe
 /** Liga o raymarch. farois: dois SpotLight com castShadow, voltados para a mesma direção. Chame desenhar() no lugar de renderer.render(scene, camera). */
 export function criarNevoaDeRaios(THREE, renderer, scene, camera, farois) {
-  const { x: w, y: h } = renderer.getDrawingBufferSize(new THREE.Vector2());
-  const cena = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h) });
+  const cena = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) }), tam = new THREE.Vector2();
   const uniforms = {
     cor: { value: cena.texture }, prof: { value: cena.depthTexture }, projInv: { value: camera.projectionMatrixInverse }, camMundo: { value: camera.matrixWorld }, camPos: { value: camera.position },
     corNevoa: { value: new THREE.Color(0x6f83b0) }, corLuz: { value: new THREE.Color(14, 10, 6) }, // cor do céu no horizonte; cor do farol vezes a força
@@ -75,6 +74,7 @@ export function criarNevoaDeRaios(THREE, renderer, scene, camera, farois) {
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }' }));
   tela.frustumCulled = false;
   const desenhar = (alvo = null) => {
+    renderer.getDrawingBufferSize(tam); cena.setSize(tam.x, tam.y); // acompanha a janela; no mesmo tamanho, não faz nada
     renderer.setRenderTarget(cena); renderer.render(scene, camera);
     farois.forEach((s, k) => { // a cada quadro: o farol anda, e o mapa de sombra só existe depois do primeiro render
       s.getWorldPosition(uniforms.farol.value[k]); uniforms[`sombra${k}`].value = s.shadow.map.depthTexture;
@@ -94,7 +94,10 @@ export function apply(ctx, estado) {
 
 // Quanto os faróis somam no ar, visto de uma câmera: a imagem com os faróis menos a imagem sem eles, em luz linear.
 export async function measure(ctx, estado) {
-  return estado.desenhar ? { ...medirRaios(ctx, estado), ...await medirBarata(ctx) } : {};
+  if (!estado.desenhar) return {};
+  const { renderer } = ctx, { memory } = renderer.info, antes = memory.textures, tela = {}; // a janela muda de tamanho no meio do jogo
+  renderer.setPixelRatio(2); estado.desenhar(); tela.largura = estado.uniforms.cor.value.image.width / renderer.domElement.width; renderer.setPixelRatio(1); estado.desenhar(); tela.sobra = memory.textures - antes;
+  return { tela, ...medirRaios(ctx, estado), ...await medirBarata(ctx) };
 }
 function medirRaios({ THREE, scene, camera, renderer, util, width: w, height: h }, { desenhar, uniforms, poste }) {
   if (!desenhar) return {};
@@ -156,9 +159,10 @@ export function check({ antes, depois, dif }) {
     { nome: 'a névoa no material sai igual com e sem composer', ok: porAltura?.composer < 5 && nativa.composer > 15, detalhe: `pior bloco: ${porAltura?.composer.toFixed(1)} níveis; com a névoa do three.js, ${nativa?.composer.toFixed(0)}` },
     { nome: 'a névoa no material afina com a altura', ok: Math.max(depois.erroDaConta, depois.erroNoProprio) < 0.01 && depois.passaAlto > depois.passaBaixo + 0.1, detalhe: `a 60 m, passa ${depois.passaBaixo?.toFixed(2)} a 1 m de altura e ${depois.passaAlto?.toFixed(2)} a 25 m; topo de morro a 600 m, ${depois.passaMorro?.toFixed(2)}; erro de ${depois.erroDaConta?.toFixed(3)} contra 4 mil passos` },
     { nome: 'a cor da névoa muda com o jogo rodando', ok: Math.abs(depois.nevoaDeDia - 0.42) < 0.02 && Math.abs(depois.nevoaDeNoite - 0.05) < 0.01 && depois.mudouTarde === 0, detalhe: `material já compilado não muda (${depois.mudouTarde}); vermelho da névoa ao longe: ${depois.nevoaDeDia?.toFixed(2)} de dia, ${depois.nevoaDeNoite?.toFixed(2)} depois da troca` },
-    { nome: 'o facho de malha não tem linha no contorno nem no piso', ok: depois.fachoNoMeio > 0.2 && depois.degrau < 0.1 && depois.comPiso < 0.12, detalhe: `maior degrau entre pixels vizinhos: ${(depois.degrau * 100).toFixed(0)}% da luz no contorno e ${(depois.comPiso * 100).toFixed(0)}% no piso; sem o desvanecer do piso, ${(depois.riscado * 100).toFixed(0)}%` },
+    { nome: 'o facho de malha não tem linha no contorno nem no piso', ok: Math.abs(depois.fachoNoMeio - 0.4) < 0.04 && depois.degrau < 0.1 && depois.comPiso < 0.12, detalhe: `no meio do facho, ${(depois.fachoNoMeio * 100).toFixed(0)}% da força pedida (a conta de uma parede só dá 40%); maior degrau entre pixels vizinhos: ${(depois.degrau * 100).toFixed(0)}% da luz no contorno e ${(depois.comPiso * 100).toFixed(0)}% no piso; sem o desvanecer do piso, ${(depois.riscado * 100).toFixed(0)}%` },
     { nome: 'a câmera atravessa o facho de malha sem pulo', ok: depois.pulo < 0.12 && depois.puloSem > 0.5, detalhe: `em passos de 5 cm, a luz muda no máximo ${(depois.pulo * 100).toFixed(0)}%; sem o desvanecer perto da câmera, ${(depois.puloSem * 100).toFixed(0)}%` },
     { nome: 'os fachos de malha custam duas chamadas', ok: depois.chamadasDoFacho === 2 && depois.luzNosPostes > 20, detalhe: `${depois.chamadasDoFacho} chamadas para 2 faróis e 9 postes, com ${depois.luzNosPostes} níveis ou mais em cada poste; sem composer, eles somam ${depois.forcaSemComposer?.toFixed(1)} vez a luz que somam com ele` },
+    { nome: 'o raymarch acompanha o tamanho da janela', ok: depois.tela?.largura === 1 && depois.tela.sobra === 0, detalhe: `no dobro do tamanho, a cena tem ${depois.tela?.largura} vez a largura da tela; ${depois.tela?.sobra} texturas de sobra` },
     { nome: 'um passe de tela a mais', ok: depois.chamadas === antes.chamadas + 1, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
   ];
 }

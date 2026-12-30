@@ -61,6 +61,18 @@ func _initialize() -> void:
 	var do_ponto: Vector2i = await contar(110)
 	exigir(do_ponto.x > 50 and do_ponto.x > do_ponto.y * 5, "as lascas não saíram do ponto do golpe: %s" % do_ponto)
 	await esperar(1.0)
+	# O golpe que mata: o inimigo está virado para a esquerda e sai da cena no mesmo quadro. As lascas ficam.
+	var inimigo := Node2D.new()
+	inimigo.position = Vector2(320, 180)
+	inimigo.scale.x = -1.0
+	inimigo.add_child(Node2D.new())
+	root.add_child(inimigo)
+	no.impacto(2, inimigo.get_child(0), Vector2.RIGHT)
+	inimigo.queue_free()
+	await esperar(0.3)
+	var da_morte: Vector2i = await contar(320)
+	exigir(da_morte.y > 200 and da_morte.x * 5 < da_morte.y, "o inimigo morreu no golpe e levou as lascas, ou elas foram para trás: %s" % da_morte)
+	await esperar(1.0)
 
 	# Uma mesa de cartas, em um CanvasLayer.
 	var camada := CanvasLayer.new()

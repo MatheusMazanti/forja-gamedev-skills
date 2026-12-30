@@ -10,6 +10,7 @@ Uso:
 corrida.json: { "heroi": {"vida": 50, "acoes": 3, "ataque": 6, "defesa": 5, "mao": 5, "cartas": {"ataque": 5, "defesa": 5}},
                 "lutas": [ {"nome": "lobo", "vida": 38, "plano": [9, 9, 6], "cura": 10, "ganha": {"ataque": 1}} ] }
   plano: o dano de cada turno do inimigo, em roda; 0 é turno de preparo. cresce: quanto os golpes sobem a cada volta. cura e ganha: o que vem depois da luta.
+  ganha sobe acoes, ataque, defesa ou mao daí em diante. Mais vida, escreva em cura: o máximo não muda.
   mao e cartas: só em jogo de cartas. Sem elas, toda ação pode atacar ou defender.
 medido.json:  { "vida": 50, "lutas": [{"nome": "lobo", "cura": 10}], "corridas": {"simples": [[42, 30, 0]], "medio": [[44]], "bom": [[46]]} }
   Uma lista por corrida, com a vida no fim de cada luta; 0 é onde ela acabou.
@@ -199,6 +200,7 @@ def conferir(m):
     erros = [f"heroi: falta '{k}'" for k in ("vida", "acoes", "ataque", "defesa") if not isinstance(h.get(k), int) or h[k] < 1]
     if h.get("cartas") and not h.get("mao"):
         erros.append("heroi: com 'cartas', falta 'mao'")
+    erros += [f"{x['nome']}: 'ganha' não sabe subir '{k}', só acoes, ataque, defesa ou mao" for x in lutas for k in x.get("ganha", {}) if k not in ("acoes", "ataque", "defesa", "mao") or k not in h]
     return erros + [f"{x['nome']}: 'vida' e 'plano' precisam de números inteiros" for x in lutas if not isinstance(x.get("vida"), int) or not x.get("plano") or not all(isinstance(n, int) for n in x["plano"])]
 
 
@@ -255,7 +257,7 @@ def testar():
     assert diz(simples=[vence] + [na4] * 19, medio=[vence] * 8 + [na2] * 4 + [[40, 30, 0]] * 4 + [na4] * 4, bom=[vence] * 9 + [na4]) == "", "avisou sem motivo"
 
     # Arquivo errado diz o que falta.
-    for ruim, texto in (({}, "falta 'lutas'"), ({"heroi": {}, "lutas": [{"nome": "a", "vida": 3, "plano": [1]}]}, "falta 'acoes'"), (dict(um, lutas=[{"nome": "a", "vida": 3}]), "'plano'"),
+    for ruim, texto in (({}, "falta 'lutas'"), ({"heroi": {}, "lutas": [{"nome": "a", "vida": 3, "plano": [1]}]}, "falta 'acoes'"), (dict(um, lutas=[{"nome": "a", "vida": 3}]), "'plano'"), (dict(um, lutas=[{"nome": "a", "vida": 3, "plano": [1], "ganha": {"vida": 5}}]), "não sabe subir 'vida'"),
                         ({"vida": 9, "lutas": [{"nome": "a"}, {"nome": "b"}], "corridas": {"bom": [[9]]}}, "não bate com 2 lutas"), ({"vida": 9, "lutas": [{"nome": "a"}], "corridas": {"otimo": [[9]]}}, "robô desconhecido")):
         assert texto in " ".join(conferir(ruim)), f"o arquivo errado passou: {texto}"
     skill = Path(__file__).resolve().parent.parent / "SKILL.md"

@@ -100,13 +100,15 @@ func testar_gravador() -> void:
 	exigir(pico > 2900 and pico < 3100 and wav.get_length() > 0.3, "a tecla F9 grava o que sai do Master", "%.1f s, com pico de %d; o tom tem 3000" % [wav.get_length() if wav else 0.0, pico])
 	gravador.free()
 
-## Fecha um jogo com música tocando, em outro processo, com e sem parar o som antes.
+## Fecha um jogo com música tocando, em outro processo, com e sem parar o som antes. Sem parar, uma vez em 25 ele sai calado: depende de onde a linha do áudio está.
 func testar_saida() -> void:
 	var avisos := []
 	for modo: String in ["seco", "parar"]:
 		var linhas := []
-		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://demo/sair.gd", "--", modo], linhas, true)
-		avisos.append("leaked at exit" in linhas[0])
+		for vez in 4 if modo == "seco" else 1:
+			if not linhas or not "leaked at exit" in linhas[-1]:
+				OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://demo/sair.gd", "--", modo], linhas, true)
+		avisos.append("leaked at exit" in linhas[-1])
 	exigir(avisos == [true, false], "parar_tudo antes de sair não deixa vazamento", "avisou sem parar: %s; parando antes: %s" % avisos)
 
 func _initialize() -> void:

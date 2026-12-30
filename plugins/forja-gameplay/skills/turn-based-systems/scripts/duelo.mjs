@@ -160,7 +160,7 @@ export class Tela {
     while (this.falta <= 0 && this.duelo.fatos.length) {
       const fato = this.duelo.fatos.shift();
       this.visto = fato.e;
-      this.falta += this.tocar(fato);
+      this.falta += this.tocar(fato) || 0; // sem o || 0, um fato que não devolve tempo trava a tela para sempre
     }
     this.falta = Math.max(0, this.falta);
   }
@@ -213,6 +213,7 @@ export function conferir(d) {
     diz(a.faz?.length, `ação ${nome}`, "falta 'faz'");
     for (const x of a.faz ?? []) {
       diz(['golpe', 'soma', 'cura', 'comprar'].includes(x.tipo), `ação ${nome}`, `efeito '${x.tipo}' não existe`);
+      diz([undefined, 'eu'].includes(x.em) && (x.tipo !== 'cura' || a.alvo === 'eu' || x.em === 'eu'), `ação ${nome}`, `${x.tipo} cai no outro lado: use "em": "eu"`);
       diz(x.tipo === 'soma' ? campos.includes(x.campo) && Number.isInteger(x.n) : inteiro(x.n, 1), `ação ${nome}`, `${x.tipo} com n ${x.n}${x.tipo === 'soma' ? ` no campo '${x.campo}'` : ''}`);
     }
   }
@@ -220,7 +221,7 @@ export function conferir(d) {
   diz(inteiro(vida, 1) && inteiro(energia, 1) && inteiro(mao, 1) && baralho.length, 'heroi', 'vida, energia, mao e baralho não podem faltar');
   for (const c of [...baralho, ...d.corrida.flatMap((l) => l.premio ?? [])]) diz(inteiro(d.acoes[c]?.custo), 'baralho', `a carta '${c}' não existe, ou não tem custo`);
   for (const [nome, i] of Object.entries(d.inimigos)) {
-    diz(inteiro(i.vida, 1) && i.plano?.length, `inimigo ${nome}`, 'falta vida ou plano');
+    diz(inteiro(i.vida, 1) && i.plano?.length && i.plano.every((p) => p.length), `inimigo ${nome}`, 'falta vida ou plano, ou há uma lista vazia no plano');
     for (const a of (i.plano ?? []).flat()) diz(d.acoes[a] && !d.acoes[a].faz?.some((x) => x.tipo === 'comprar'), `inimigo ${nome}`, `a jogada '${a}' não existe, ou compra carta`);
   }
   for (const l of d.corrida) diz(d.inimigos[l.contra], 'corrida', `o inimigo '${l.contra}' não existe`);
@@ -384,16 +385,22 @@ async function testar() {
   certo.ok(d.fatos.every((f) => f.e) && d.fatos.at(-1).e !== d.e && d.fatos[0].e.mao.length === 0, 'o fato não leva o estado daquele instante');
 
   // A tela: um fato por vez, com o estado daquele instante, e o texto da intenção.
-  d = armar(['frasco', 'escudo', 'golpe'], ['bote']); d.fatos = []; const tela = new Tela(d, (f) => (f.tipo === 'dano' ? 0.3 : 0)); certo.equal(tela.intencao, '4 x3');
+  d = armar(['frasco', 'escudo', 'golpe'], ['bote']); d.fatos = []; const tela = new Tela(d, (f) => (f.tipo === 'dano' ? 0.3 : undefined)); certo.equal(tela.intencao, '4 x3');
   d.jogar(0); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3'); d.jogar(1); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3 (perde 4)'); d.passar();
   tela.quadro(0.01); certo.deepEqual([tela.visto.heroi.vida, d.e.heroi.vida, tela.ocupada, tela.intencao], [50, 46, true, ''], 'a tela pulou para o fim da jogada'); for (let k = 0; k < 90; k++) tela.quadro(0.02); certo.deepEqual([tela.visto, tela.ocupada, tela.intencao], [d.e, false, '3 x3'], 'a tela não chegou ao fim da jogada');
+  d = armar(['investida', 'expor'], ['rasgo']); d.fatos = []; d.jogar(0); d.jogar(1); d.passar();
+  certo.equal(d.fatos.map((f) => f.tipo).join(' '), `jogou dano somou guardou jogou dano somou guardou largou agiu dano somou planejou turno${' comprou'.repeat(5)}`, 'faltou um fato, ou ele saiu fora de ordem: a tela não conta o que aconteceu');
+  d = armar(['golpe', 'escudo'], ['uivo']); d.fatos = []; const parada = new Tela(d, (f) => ({ dano: 0.3, guardou: 0.2 })[f.tipo]), andar = (s) => { for (let k = 0; k < s * 50; k++) parada.quadro(0.02); return parada.ocupada; };
+  d.e.monstro.vida = 1; andar(10); d.jogar(0); // a pessoa pensou dez segundos: esse tempo não pode acelerar a jogada
+  certo.deepEqual([andar(0.1), andar(0.3), andar(0.2), parada.visto.fim], [true, true, false, 'heroi'], 'a tela correu, ou aceitou clique antes de a última animação acabar');
+  const acabada = foto(d); d.passar(); certo.equal(foto(d), acabada, 'com a luta acabada, passar a vez ainda mexeu nela');
   d = Duelo.novo(EXEMPLO, 'lobo', 3); certo.deepEqual([new Tela(d, () => 0).visto.mao.length, d.e.mao.length], [0, 5], 'a tela abriu com a primeira mão já na mesa');
   for (const [plano, muda, diz] of [['uivo', () => {}, 'se prepara'], ['mordida', () => {}, '9'], ['mordida', (e) => { e.heroi.vida = 9; }, '9 (mata)'], ['uivo', (e) => { e.heroi.veneno = 1; }, 'se prepara (perde 3)'], ['misto', () => {}, '9 + 4']]) { d = armar(['golpe'], [plano], (c) => { c.acoes.misto = { faz: [9, 4].map((n) => ({ tipo: 'golpe', n })) }; }); muda(d.e); d.fatos = []; certo.equal(new Tela(d, () => 0).intencao, diz); }
 
   // Os dados, e os robôs.
   certo.deepEqual(conferir(EXEMPLO), []);
-  for (const [estraga, diz] of [[(c) => { c.inimigos.lobo.plano = ['voar']; }, "a jogada 'voar' não existe"], [(c) => { c.heroi.baralho.push('mordida'); }, "a carta 'mordida' não existe, ou não tem custo"], [(c) => { c.acoes.golpe.faz[0].tipo = 'gope'; }, "efeito 'gope' não existe"], [(c) => { c.acoes.escudo.faz[0].campo = 'blokeio'; }, "no campo 'blokeio'"], [(c) => { delete c.corrida; }, 'falta no arquivo: corrida']]) certo.ok(conferir(mudar(estraga)).join().includes(diz), `os dados errados passaram: ${diz}`);
-  const { corridas } = medir(EXEMPLO, 200), ficha = aqui('../references/cartas-contra-um.md'), vence = {}, por = (a, b) => Math.round((100 * a) / b);
+  for (const [estraga, diz] of [[(c) => { c.inimigos.lobo.plano = ['voar']; }, "a jogada 'voar' não existe"], [(c) => { c.heroi.baralho.push('mordida'); }, "a carta 'mordida' não existe, ou não tem custo"], [(c) => { c.acoes.golpe.faz[0].tipo = 'gope'; }, "efeito 'gope' não existe"], [(c) => { c.acoes.escudo.faz[0].campo = 'blokeio'; }, "no campo 'blokeio'"], [(c) => { c.acoes.golpe.faz.push({ tipo: 'cura', n: 3 }); }, 'cura cai no outro lado'], [(c) => { c.acoes.investida.faz[1].em = 'heroi'; }, 'soma cai no outro lado'], [(c) => { c.inimigos.lobo.plano.push([]); }, 'uma lista vazia no plano'], [(c) => { delete c.corrida; }, 'falta no arquivo: corrida']]) certo.ok(conferir(mudar(estraga)).join().includes(diz), `os dados errados passaram: ${diz}`);
+  const { corridas } = medir(EXEMPLO, 200), ficha = aqui('../references/cartas-contra-um.md'), vence = {}, por = (a, b) => { const n = (100 * a) / b, r = Math.round(n); return r - n === 0.5 ? r - (r % 2) : r; }; // 94,5 vira 94, como na tabela do sequencia.py
   for (const [robo, v] of Object.entries(corridas)) {
     const venceu = (k) => v.filter((x) => x[k] > 0).length, chegou = (k) => v.filter((x) => x.length > k).length; vence[robo] = por(venceu(4), 200);
     const linha = `| ${vence[robo]}% | ${[0, 1, 2, 3, 4].map((k) => por(venceu(k), chegou(k))).join(', ')}% |`;

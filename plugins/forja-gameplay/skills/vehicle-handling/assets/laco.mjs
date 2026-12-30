@@ -3,7 +3,7 @@
 import { Entrada } from '../../input-handling/scripts/entrada.mjs';
 import { DIRIGIR, TELA_DE_VOLANTE, Volante } from '../scripts/volante.mjs';
 import { PADRAO, passo, comandar, deriva, noMundo } from '../scripts/carro.mjs';
-import { EXEMPLO, preparar, largar, avancar, parede, noPiso, pilotar } from '../scripts/pista.mjs';
+import { EXEMPLO, preparar, largar, avancar, parede, noPiso, pilotar, desencalhar } from '../scripts/pista.mjs';
 import { baterNoMuro, baterCarros } from '../scripts/batida.mjs';
 
 let pausado = false;
@@ -26,6 +26,7 @@ function quadro(agora) {
   if (!pausado) for (sobra += dt; sobra >= DT; sobra -= DT) {
     andar(carro, comandos);
     andar(rival, pilotar(rival, pista, noPiso(pista, rival.i, PADRAO), { habilidade: 0.9 }));
+    desencalhar(rival, pista, DT);                            // de frente para o muro, ele não sabe dar ré
     faisca(baterCarros(carro, rival));                        // depois que todos andaram, um par de cada vez
     entrada.fimDoPasso();
   }

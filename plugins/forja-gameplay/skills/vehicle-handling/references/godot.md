@@ -168,6 +168,7 @@ func ler_jogador(dt: float) -> void:
 - **Chão e muro na mesma colisão.** Com o carro no chão, um `KinematicCollision3D` traz pontos dos dois, e `get_normal()` e `get_position()` sem número dão só o primeiro. Medido: com o ponto do chão na média, raspar a 20° girou o carro para dentro do muro até ele andar de costas. Percorra `get_collision_count()` e separe pela normal.
 - **`move_and_slide()` apaga a pancada.** Depois dela, `velocity` já não tem o que ia contra o muro. Guarde a velocidade de antes e faça a conta com ela.
 - **`BoxShape3D` só serve para raspada leve.** Até 45° contra o muro ela funcionou; a 55°, a quina fez o carro rodar, e a cápsula se endireitou.
+- **Rampa e salto:** o modelo é de um plano, e no ar ele continua acelerando e virando. Medido em uma cena com rampa de 8°, fora do teste: um salto de 40 m foi de 38 a 42 m/s. Se a pista tem salto, chame `comandar` e `passo` só com `is_on_floor()`.
 - **Aderência do piso:** um `RayCast3D` para baixo diz onde o carro está. Troque o `ajuste` pela cópia daquele piso; não mude `aderencia` do `.tres`, que é compartilhado por todos os carros.
 - **Para o desenho não tremer** em tela rápida, ligue *Physics > Common > Physics Interpolation* no projeto.
 - **A pista** de `scripts/pista.mjs` vira `Path3D`, com `Curve3D.sample_baked` no lugar de `ponto` e `get_closest_offset` no de `projetar` (não executado aqui; confirme na sua versão). `get_closest_offset` procura na pista inteira: em cruzamento, ele pula de trecho.

@@ -132,11 +132,12 @@ async function testar() {
   certo.deepEqual(abrir(dividida).dados, { recorde: 900, musica: false, idioma: 'pt' }, 'uma aba apagou o recorde da outra');
 
   // Apagar: nem a cópia, nem a outra aba, nem a página fechada no meio trazem o save antigo de volta.
-  certo.equal(a.apagar(), 'apagado'); certo.deepEqual([dividida.itens, a.dados.recorde, abrir(dividida).estado], [{}, 0, 'novo'], 'o save apagado voltou pela cópia');
+  certo.equal(a.apagar(), 'apagado'); certo.deepEqual([dividida.itens, a.dados.recorde, a.estado, abrir(dividida).estado], [{}, 0, 'novo', 'novo'], 'o save apagado voltou pela cópia');
   b.mudar((d) => { d.idioma = 'en'; }); certo.equal(abrir(dividida).dados.recorde, 0, 'a outra aba trouxe de volta o save apagado');
   const meio = caixaFalsa(), m = abrir(meio), tirar = meio.removeItem; for (const n of [10, 20]) guardarRecorde(m, n, avisar);
   meio.removeItem = (k) => { tirar(k); throw new Error('a página fechou'); }; certo.throws(() => m.apagar()); certo.equal(abrir(meio).dados.recorde, 20, 'a página fechou no meio de apagar, e abriu o save antigo');
   const doFuturo = caixaFalsa(Infinity, { jogo: texto(2, { recorde: 900 }) }); certo.deepEqual([abrir(doFuturo).apagar(), 'jogo' in doFuturo.itens], ['versao-nova', true], 'apagou um save de versão mais nova');
+  const aberta = caixaFalsa(), esquecida = abrir(aberta); aberta.itens.jogo = texto(2, { recorde: 900 }); certo.deepEqual([esquecida.apagar(), 'jogo' in aberta.itens], ['versao-nova', true], 'a aba esquecida apagou o save que o jogo atualizado gravou depois');
 
   // Sem dizer a caixa, ela é o localStorage da página.
   Object.defineProperty(globalThis, 'localStorage', { value: caixaFalsa(), configurable: true });
@@ -158,6 +159,8 @@ async function testar() {
   const inteiro = justa.itens.jogo;
   certo.equal(j.mudar((d) => { d.recorde = 9; d.fases = Array(90).fill(1); }), 'cheio', 'não disse que faltou espaço');
   certo.equal(justa.itens.jogo, inteiro, 'a gravação que não coube estragou o save anterior');
+  const cheia = abrir(caixaFalsa(60, { jogo: texto(1, { recorde: 7 }) }), 1, lista); for (const n of [90, 80]) cheia.mudar((d) => { d.recorde = 500; d.fases = Array(n).fill(1); });
+  cheia.mudar((d) => { d.fases = Array(70).fill(2); }); certo.equal(cheia.dados.recorde, 500, 'sem espaço desde a abertura, a mudança seguinte perdeu o recorde da visita');
   j.mudar((d) => { d.fases = [1]; }); certo.equal(abrir(justa, 1, lista).dados.recorde, 9, 'o recorde que não coube se perdeu antes de fechar a página');
   console.log('ok: recorde, cópia, campo mexido, versões, duas abas, bloqueado e sem espaço');
 }

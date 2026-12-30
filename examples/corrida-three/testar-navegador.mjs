@@ -83,6 +83,10 @@ try {
         i++) await p.evaluate((q) => { const { cena, quadro } = window.__jogo; cena.qualidade(q); quadro(1 / 60); }, [0, 1, 0, 2][i]); const depois = await jogar(p, 0.1);
       const lixo = `${antes.texturas} texturas e ${antes.geometrias} malhas antes, ${depois.texturas} e ${depois.geometrias} depois`;
       certo(depois.texturas <= antes.texturas && depois.geometrias <= antes.geometrias + 1, 'trocar de qualidade quatro vezes não deixa lixo na placa', lixo);
+      const [tela2, alvo, brilho] = await p.evaluate(() => { const { cena, quadro } = window.__jogo, denso = (value) => { Object.defineProperty(window, 'devicePixelRatio', { value, configurable: true });
+          cena.qualidade(2); quadro(1 / 60); };
+          denso(2); const c = cena.imagem.composer, r = [cena.renderer.domElement.width, c.renderTarget2.width, c.passes.find((q) => q.renderTargetBright).renderTargetBright.width]; denso(1); return r; });
+      certo(tela2 > largura && alvo === tela2 && brilho === tela2 / 2, 'em tela de densidade 2, os passes têm o tamanho da tela, e o brilho a metade', `${tela2}, ${alvo} e ${brilho} pixels de largura`);
       r = await p.evaluate(() => { const j = window.__jogo; j.bot(30 * 110); const salvo = JSON.parse(localStorage.getItem('lusco-fusco'));
           return { modo: j.estado().modo, voltas: j.estado().e.carros[0].voltas, tempo: salvo.volta?.tempo, pontos: salvo.volta?.traco.length,
             titulo: document.getElementById('resultado').textContent }; });

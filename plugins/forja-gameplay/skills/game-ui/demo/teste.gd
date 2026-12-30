@@ -24,6 +24,7 @@ func _initialize() -> void:
 	telas.set_process(false) # o teste chama _process com o tempo que quer
 	await testar_tema()
 	await testar_pilha()
+	await testar_por_cima()
 	await testar_vazamento()
 	await testar_no_ar()
 	await testar_sozinha()
@@ -202,6 +203,22 @@ class Jogador extends Node:
 	func _physics_process(_dt: float) -> void:
 		if Input.is_action_just_pressed("rolar"):
 			rolou += 1
+
+func testar_por_cima() -> void:
+	var mesa := menu(["Passar a vez"])
+	var dano := Label.new()
+	dano.z_index = 8
+	mesa.add_child(dano)
+	telas.abrir(mesa, Pilha.FIXA | Pilha.SEM_PAUSA)
+	var pausa := menu(["Continuar"])
+	pausa.z_index = 3
+	telas.add_child(pausa) # tela da cena: ao fechar, volta a ser o que era
+	telas.abrir(pausa, Pilha.SOBRE)
+	confere(pausa.z_index > mesa.z_index + dano.z_index, "o número de dano da tela de baixo apareceu por cima da pausa", "%d e %d" % [pausa.z_index, mesa.z_index + dano.z_index])
+	telas.voltar()
+	confere(pausa.z_index == 3, "a tela da cena não voltou à camada dela", str(pausa.z_index))
+	pausa.queue_free()
+	await limpar()
 
 func testar_vazamento() -> void:
 	InputMap.add_action("rolar")
@@ -621,6 +638,7 @@ func testar_leque() -> void:
 			var fim: float = l.de + l.passo * (quantas - 1) + Mao.CARTA.x * l.k
 			confere(Mao.CARTA.y * l.k <= tela.y * 0.4 + 0.01 and l.de >= -0.01 and fim <= tela.x - 47.9, "a mão saiu da tela, ou tomou mais de 40% da altura", "%d cartas em %s: %s" % [quantas, tela, l])
 	confere(Mao.leque(5, 1232.0, 720.0).k == 1.0, "no monitor, a carta encolheu sem precisar")
+	confere(is_equal_approx(Mao.leque(5, 1232.0, 720.0).passo, 156 * 1.05) and is_equal_approx(Mao.leque(7, 342.0, 844.0).passo, 31.0), "as cartas que cabem deveriam ficar lado a lado, e as que não cabem, usar a largura toda")
 
 # Uma mesa de cartas em um celular deitado: dedo, mouse e controle.
 func testar_mao() -> void:
@@ -645,11 +663,15 @@ func testar_mao() -> void:
 	var usadas := []
 	var vistas := []
 	var recusa := [""]
+	var saltos := []
 	mao.mostrou.connect(func(f: Label): vistas.append(f.text))
 	mao.usou.connect(func(f: Label, onde: Vector2):
 		if f.text != recusa[0]:
 			usadas.append(f.text + ("" if onde == Vector2.INF else ">lobo" if lobo.get_global_rect().has_point(onde) else ">chao"))
+			var estava := f.global_position
 			mao.tirar(f)
+			if f.get_parent() != mesa or f.global_position.distance_to(estava) > 1.0:
+				saltos.append(f.text)
 			f.queue_free())
 	for i in 9:
 		var folha := Label.new()
@@ -672,6 +694,7 @@ func testar_mao() -> void:
 	await dedo(meio.call(1), 1, Vector2(2, -6)) # o segundo, com o dedo tremendo
 	confere(usadas == ["1"], "o segundo toque não usou a carta", str(usadas))
 	confere(marcada.call() == "2", "a carta usada levou o foco com ela: ele deveria passar para a vizinha", marcada.call())
+	confere(not root.gui_get_focus_owner().has_focus(true), "a carta saiu com o dedo, e o anel do controle apareceu na vizinha")
 	await dedo(meio.call(2), 0, Vector2.ZERO)
 	confere(usadas == ["1"], "a vizinha recebeu o foco sozinha, e um toque só já a usou", str(usadas))
 	await dedo(lobo.get_global_rect().get_center(), 0, Vector2.ZERO)
@@ -710,6 +733,10 @@ func testar_mao() -> void:
 	mandar(tomou)
 	await process_frame
 	confere(usadas.size() == 2, "o sistema tomou o toque, e a carta foi usada", str(usadas))
+	root.size = Vector2i(844, 300) # a barra do navegador do celular: só a altura mudou
+	await process_frame
+	await process_frame
+	confere(absf(mao.size.y - 120.0) < 1.0, "só a altura da tela mudou, e a mão não se arrumou de novo", str(mao.size.y))
 	# Mouse: passar por cima mostra, um clique usa. Em faixas finas, nenhuma carta pula nem pisca.
 	root.size = Vector2i(390, 844)
 	await process_frame
@@ -736,6 +763,10 @@ func testar_mao() -> void:
 	await clique(lobo.get_global_rect().get_center())
 	await toque(JOY_BUTTON_A)
 	confere(casas == ["mostra", "usa", "usa", "usa"], "na casa do tabuleiro, o primeiro toque deveria mostrar; o segundo, o clique e o A, usar", str(casas))
+	casas.clear()
+	for onde: Control in [mao.get_child(0), lobo, mao.get_child(0), lobo]:
+		await dedo(onde.get_global_rect().get_center(), 0, Vector2.ZERO)
+	confere(casas == ["mostra", "mostra"], "tocar em outra coisa e voltar à casa deveria mostrar de novo", str(casas))
 	mao.get_child(0).grab_focus()
 	var pediu := [null]
 	telas.pediu_pausa.connect(func(qual): pediu[0] = qual)
@@ -744,6 +775,12 @@ func testar_mao() -> void:
 	while mao.get_child_count() > 0:
 		await toque(JOY_BUTTON_A)
 	confere(marcada.call() == "Passar a vez", "a mão acabou, e o controle ficou sem foco", marcada.call())
+	confere(saltos.is_empty(), "a folha da carta usada deveria ficar na mesa, no mesmo lugar", str(saltos))
+	for nome in ["nova", "outra"]:
+		var folha := Label.new()
+		folha.text = nome
+		mao.por(folha)
+	confere(marcada.call() == "nova" and root.gui_get_focus_owner().has_focus(true), "veio a mão nova, e o foco ficou em Passar a vez: o segundo A passaria de novo", marcada.call())
 	root.size = Vector2i(1280, 720)
 	telas.fechar_tudo()
 	telas._process(0.0)

@@ -65,7 +65,7 @@ export function enfeitar(scene, aoLado, chao) {
     }
   };
   for (let s = 14; s < 260; s += 22) varal(s);
-  for (const s of [-60, -38, -18, 690, 712, 760, 1096, 1118, 1140, 1500, 1522]) varal(s);
+  for (const s of [-62, -44, -26, 690, 712, 760, 1096, 1118, 1140, 1500, 1522]) varal(s); // -26: visto da largada, passa por cima do letreiro, e não na frente
 
   for (let s = 0; s < PISTA.total; s += 13) { // placas do lado de fora das curvas, com a seta para dentro
     const k = PISTA.k[Math.round(s / PISTA.passo) % PISTA.n], l = -Math.sign(k), p = aoLado(s, l * (MURO + 0.55)), g = new THREE.PlaneGeometry(0.85, 0.85); if (Math.abs(k) < 0.0125) continue;

@@ -65,6 +65,7 @@ export async function medirBarata(ctx) {
   const a = palco(ctx); a.scene.fog = new THREE.FogExp2(new THREE.Color(...CEU.horizonte), 0.004);
   r.nativa = conferir(a); const fotoNativa = copiar(a), antesDaTroca = lerTela(a);
 
+  nevoaPorAltura(THREE, { altura: 3, geral: 1, cor: [9, 0, 9] }); // chamar de novo, logo abaixo, precisa trocar esta névoa, e não somar as duas
   const b = palco(ctx), { scene, camera, renderer } = b;
   // trecho: uso-nevoa
   const ar = nevoaPorAltura(THREE, { altura: 12, cor: CEU.horizonte, corSol: CEU.corSol, direcao: SOL }); // antes do primeiro render
@@ -78,7 +79,7 @@ export async function medirBarata(ctx) {
     ar.nevoaCorSol.value.fill(0);
     // fim: hora
   };
-  r.porAltura = conferir(b); Object.assign(r, medirTransmissao(THREE, renderer, mudarAHora)); ar.nevoaCor.value.set(CEU.horizonte); ar.nevoaCorSol.value.set(CEU.corSol);
+  r.porAltura = conferir(b); Object.assign(r, medirTransmissao(THREE, renderer, ar, mudarAHora)); ar.nevoaCor.value.set(CEU.horizonte); ar.nevoaCorSol.value.set(CEU.corSol);
   Object.assign(r, medirFacho(THREE, renderer, w, h));
   const semFacho = [direto(b), comComposer(b)], antes = (direto(b), renderer.info.render.calls); acender(THREE, scene, b.carro, b.postes); direto(b); r.chamadasDoFacho = renderer.info.render.calls - antes;
   r.luzNosPostes = Math.min(...b.postes.slice(0, 4).map(([x, y, z]) => { const q = v(x, y - 1, z).project(camera), i = [(q.x + 1) / 2 * w, (q.y + 1) / 2 * h]; return cor(lerTela(b), ...i)[0] - cor(semFacho[0], ...i)[0]; }));
@@ -90,22 +91,23 @@ export async function medirBarata(ctx) {
 }
 
 /** Quanto de uma placa atravessa a névoa, contra a conta feita passo a passo. Devolve o maior erro e três distâncias que interessam ao texto. */
-function medirTransmissao(THREE, renderer, mudarAHora) {
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(1, 1, 0.1, 5000), alvo = new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType }), px = new Float32Array(64); scene.fog = new THREE.FogExp2(0xffffff, DENSIDADE);
+function medirTransmissao(THREE, renderer, ar, mudarAHora) {
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(0.002, 1, 0.1, 5000), alvo = new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType }), px = new Float32Array(64); scene.fog = new THREE.FogExp2(0xffffff, DENSIDADE);
   const comum = new THREE.MeshBasicMaterial(), placa = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), comum); scene.add(placa);
   // Um shader próprio que segue a receita do texto precisa receber a mesma névoa.
   const proprio = new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { cor: { value: new THREE.Color() } }]),
     vertexShader: '#include <fog_pars_vertex>\nvoid main() { vec4 mvPosition = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-    fragmentShader: 'uniform vec3 cor;\n#include <fog_pars_fragment>\nvoid main() { gl_FragColor = vec4(cor, 1.);\n#ifdef USE_FOG\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\n#endif\n}' });
+    fragmentShader: 'uniform vec3 cor;\n#include <fog_pars_fragment>\nvoid main() { gl_FragColor = vec4(cor, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}' });
   const passa = (olho, ponto) => {
     cam.position.set(0, olho, 0); cam.lookAt(0, ponto[1], -ponto[0]); cam.updateMatrixWorld(); placa.position.set(0, ponto[1], -ponto[0]); placa.quaternion.copy(cam.quaternion); placa.scale.setScalar(Math.hypot(...ponto) + 50);
     const [claro, escuro] = [0xffffff, 0].map((c) => { comum.color.set(c); proprio.uniforms.cor.value.set(c); renderer.setRenderTarget(alvo); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, 4, 4, px); return px[0]; });
     r.escuro = escuro; return claro - escuro;
   };
-  const r = {}, conta = (olho, [d, y]) => { const n = 4000, comprido = Math.hypot(d, y - olho); let ar = 0; for (let i = 0; i < n; i++) { const alto = olho + (y - olho) * (i + 0.5) / n; ar += DENSIDADE * (GERAL + (1 - GERAL) * Math.exp(-Math.max(0, alto) / ALTURA)) * comprido / n; } return Math.exp(-ar); };
-  const casos = [[2, [10, 1]], [2, [60, 1]], [2, [60, 25]], [2, [600, 100]], [90, [120, 0]], [400, [500, 0]]];
+  const r = {}, conta = (olho, [d, y]) => { const n = 4000, comprido = Math.hypot(d, y - olho); let soma = 0; for (let i = 0; i < n; i++) { const alto = olho + (y - olho) * (i + 0.5) / n - ar.nevoaForma.value[1]; soma += DENSIDADE * (GERAL + (1 - GERAL) * Math.exp(-Math.max(0, alto) / ALTURA)) * comprido / n; } return Math.exp(-soma); };
+  const casos = [[2, [10, 1]], [2, [60, 1]], [2, [60, 25]], [2, [600, 100]], [90, [120, 0]], [400, [500, 0]], [20, [200, 20]]]; // o último é horizontal, 20 m acima do chão
   const erro = () => Math.max(...casos.map(([o, p]) => Math.abs(passa(o, p) - conta(o, p))));
-  Object.assign(r, { erroDaConta: erro(), passaBaixo: passa(2, [60, 1]), passaAlto: passa(2, [60, 25]), passaMorro: passa(2, [600, 100]) });
+  ar.nevoaForma.value[1] = 15; const noAlto = erro(); ar.nevoaForma.value[1] = 0; // um planalto a 15 m
+  Object.assign(r, { erroDaConta: Math.max(noAlto, erro()), passaBaixo: passa(2, [60, 1]), passaAlto: passa(2, [60, 25]), passaMorro: passa(2, [600, 100]) });
   placa.material = proprio; r.erroNoProprio = erro(); placa.material = comum; const longe = () => { passa(2, [5000, 2]); return r.escuro; };
   r.nevoaDeDia = longe(); mudarAHora(); r.nevoaDeNoite = longe();
   return r;
@@ -114,7 +116,7 @@ function medirTransmissao(THREE, renderer, mudarAHora) {
 /** Um farol sozinho no escuro. Procura linha no contorno e no piso, e pulo de brilho quando a câmera atravessa o facho. */
 function medirFacho(THREE, renderer, w, h) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, w / h, 0.1, 100), alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(w * h * 4);
-  const farol = criarFacho(THREE); farol.position.y = 0.7; farol.lookAt(0, 0.7, 10); scene.add(farol); const { chao, perto, cor } = farol.material.uniforms; chao.value = -50;
+  const farol = criarFacho(THREE); farol.position.y = 0.7; farol.lookAt(0, 0.7, 10); scene.add(farol); const { chao, perto } = farol.material.uniforms; chao.value = -50;
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(100, 100).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0 })); piso.visible = false; scene.add(piso);
   const foto = (de, para) => { cam.position.set(...de); cam.lookAt(...para); renderer.setRenderTarget(alvo); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); };
   const coluna = () => { const c = Array.from({ length: h }, (_, y) => px[(y * w + (w >> 1)) * 4]), maior = Math.max(...c); return { maior, degrau: Math.max(...c.slice(1).map((x, i) => Math.abs(x - c[i]))) / maior }; };
@@ -124,5 +126,5 @@ function medirFacho(THREE, renderer, w, h) {
   alvo.setSize(w = 64, h = 36);
   const atravessar = () => { const luz = []; for (let x = -3; x <= 3; x += 0.05) { foto([x, 0.7, 7], [x + 10, 0.7, 6]); let s = 0; for (let i = 0; i < w * h * 4; i += 4) s += px[i]; luz.push(s); } const m = Math.max(...luz); return Math.max(...luz.slice(1).map((l, i) => Math.abs(l - luz[i]))) / m; };
   const pulo = atravessar(); perto.value = 0.001; const puloSem = atravessar(); perto.value = 4;
-  return { fachoNoMeio: maior / cor.value.r, degrau, riscado, comPiso, pulo, puloSem };
+  return { fachoNoMeio: maior / 0.6, degrau, riscado, comPiso, pulo, puloSem };
 }

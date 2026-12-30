@@ -2754,5 +2754,44 @@
         "para": "`sandbox=\"allow-scripts\" allow=\"gamepad 'none'\" width"
       }
     ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o quadro que proíbe o controle derrubou o jogo, e passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "      if (botao) return void botao.click();\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o jogo que começa com um toque no canvas não saiu do título",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']",
+        "para": "['click']"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "acusou um jogo certo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "olhar = visto.cores < 2;",
+        "para": "olhar = false;"
+      }
+    ]
   }
 ]

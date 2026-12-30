@@ -251,8 +251,8 @@ func testar_carro() -> void:
 	var fraco := volume(som)
 	var seco := chiado()
 	exigir(forte - fraco > 5.0 and forte - fraco < 9.0, "o motor sobe de volume com o gás", "%.1f dB" % (forte - fraco))
-	await dirigir(carro, 0.3, 32.0, 0.0, 1.0)
-	await dirigir(carro, 0.3, 32.0, 0.0, 1.0)
+	await dirigir(carro, 0.3, -32.0, 0.0, 1.0) # rodou, e anda de costas
+	await dirigir(carro, 0.3, -32.0, 0.0, 1.0)
 	exigir(volume(som) - fraco > 2.0 and chiado() - seco > 10.0, "o pneu chia quando derrapa", "%+.1f dB no total, e %+.1f dB de 1300 a 1550 Hz" % [volume(som) - fraco, chiado() - seco])
 	paused = true # o menu de pausa, sem ninguém chamar quadro()
 	captura.clear_buffer()

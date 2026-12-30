@@ -60,6 +60,8 @@ func por(folha: Control) -> void:
 	casa.add_child(folha)
 	add_child(casa)
 	_arrumar()
+	if get_child_count() == 1 and vazia != null and vazia.has_focus(): # a mão nova: quem passou a vez está no botão, e o segundo A passaria de novo
+		casa.grab_focus(not vazia.has_focus(true))
 
 # A jogada valeu: tire a carta na hora, e a vizinha fica com o foco. A folha volta para a tela, no mesmo lugar, só como desenho: anime e apague.
 # Botão que ainda anima aceita o segundo toque, e a carta é usada duas vezes.

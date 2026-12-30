@@ -55,7 +55,7 @@ export function enquadrarPlataforma(cam, jogador, dt, vista, fase, { vmax, chaoN
 
 /** Veículo: amortece o ângulo e o recuo no referencial do alvo, e a posição sai deles. alvo: { x, z, ang, vx, vz } já interpolado, com a frente em (cos ang, sen ang) e a velocidade nos eixos do mundo. */
 // trecho: perseguir
-export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5, altura = 2.2, olhar = 0.4, vmax = 64, caminho = 0.5 } = {}) {
+export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5, altura = 2.2, olhar = 0.4, vmax = 64, caminho = 0.5, pancada = 0.1 } = {}) {
   const curto = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // pelo lado curto, senão ela dá a volta ao cruzar 180°
   const desvio = curto(Math.atan2(alvo.vz, alvo.vx) - alvo.ang); // na derrapagem, o bico aponta para um lado, e o carro vai para o outro
   const peso = Math.abs(desvio) < 1.5 ? caminho * Math.min(1, Math.hypot(alvo.vx, alvo.vz) / 14) : 0; // de ré e parado, vale só o bico
@@ -66,9 +66,10 @@ export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5,
   cam.x = alvo.x - Math.cos(cam.ang) * cam.recuo;
   cam.y = (alvo.y ?? 0) + altura;
   cam.z = alvo.z - Math.sin(cam.ang) * cam.recuo;
-  cam.mira = { x: alvo.x + alvo.vx * olhar, z: alvo.z + alvo.vz * olhar }; // para onde apontar
+  cam.vx = seguir(cam.vx, alvo.vx, cam.molaVx, pancada, dt); cam.vz = seguir(cam.vz, alvo.vz, cam.molaVz, pancada, dt); // na batida a velocidade muda em um quadro: crua, ela viraria a câmera até 20° de uma vez
+  cam.mira = { x: alvo.x + cam.vx * olhar, z: alvo.z + cam.vz * olhar }; // para onde apontar
 }
-export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.z, ang: alvo.ang, recuo, molaAng: { v: 0 }, molaRecuo: { v: 0 } });
+export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.z, ang: alvo.ang, vx: alvo.vx, vz: alvo.vz, recuo, molaAng: { v: 0 }, molaRecuo: { v: 0 }, molaVx: { v: 0 }, molaVz: { v: 0 } });
 // fim: perseguir
 
 /** Leva o resultado para a câmera do three.js, uma vez por quadro, depois de perseguir(). */
@@ -76,7 +77,7 @@ export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.
 export function enquadrar(camera, cam, alvo) {
   camera.position.set(cam.x, cam.y, cam.z);
   camera.lookAt(cam.mira.x, alvo.y ?? 0, cam.mira.z); // na altura do carro
-  camera.fov = fovPorVelocidade(Math.hypot(alvo.vx, alvo.vz), 64); // em m/s: 60° parado, 78° a 64 m/s (230 km/h)
+  camera.fov = fovPorVelocidade(Math.hypot(cam.vx, cam.vz), 64); // em m/s: 60° parado, 78° a 64 m/s (230 km/h)
   camera.updateProjectionMatrix(); // sem isto, o FOV novo não aparece
 }
 // fim: enquadrar
@@ -96,6 +97,7 @@ async function testarPlataforma(certo, perto) {
     const chao = [{ x: 0, y: 3000, l: 12000, a: 1000 }], pulo = (i) => ({ ...NADA, apertou: i === 0, segura: true });
     const corre = cena(chao, 5000, 3000, hz); corre.rodar(2, { ...NADA, direcao: 1 });
     perto((corre.cam.x - corre.p.x - 8) / vista.l, 0.13, 0.012, `em pixels, fração da tela que a câmera vai à frente de quem corre, a ${hz} Hz`);
+    perto((corre.p.x + 8 - corre.canto.x) / vista.l, 0.37, 0.012, `correndo para a direita, fração da tela entre a beira esquerda e o personagem, a ${hz} Hz`);
     corre.rodar(2, { ...NADA, direcao: -1 }); perto((corre.p.x + 8 - corre.cam.x) / vista.l, 0.13, 0.012, `em pixels, fração da tela à frente depois de virar, a ${hz} Hz`);
     const pula = cena(chao, 5000, 3000, hz).rodar(1, pulo); certo(pula.alturas.every((y) => y === 3000), `o pulo de 72 px mexeu a tela, a ${hz} Hz`);
     // Sobe em um bloco de 64 px: a tela sobe só depois do pouso, sem passar do ponto.
@@ -112,6 +114,9 @@ async function testarPlataforma(certo, perto) {
     const treme = novaCamera({ x: 0, y: 0 }); let y = 0; for (let i = 0; i < hz; i++) { y += 720 / hz; acompanharAltura(treme, { y, vy: 720, noChao: false }, 1 / hz, { tela: 270 }); }
     let passou = 0; for (let i = 0; i < hz; i++) { acompanharAltura(treme, { y: y - 0.05, vy: 0, noChao: true }, 1 / hz, { tela: 270 }); passou = Math.max(passou, treme.y - y); }
     certo(passou < 25, `o pé que treme ao pousar fez a câmera passar ${passou.toFixed(0)} px do chão, a ${hz} Hz`);
+    // Depois da queda, a mola volta a ser calma: pousar 64 px acima sobe a tela devagar, e não com a pressa da queda.
+    const subiu = treme.y; for (let i = 0; i < Math.round(0.1 * hz); i++) acompanharAltura(treme, { y: y - 64, vy: 0, noChao: true }, 1 / hz, { tela: 270 });
+    certo((subiu - treme.y) / 64 < 0.2, `depois de uma queda, a tela subiu depressa no pouso seguinte, a ${hz} Hz: ${((subiu - treme.y) / 0.64).toFixed(0)}% em 0,1 s`);
     // Borda da fase e volta ao ponto de salvamento.
     const canto = cena(chao, 20, 3000, hz).rodar(0.5, { ...NADA, direcao: -1 }); certo(canto.canto.x === 0, 'a câmera mostrou o lado de fora da fase');
     const curta = enquadrarPlataforma(novaCamera({ x: 50, y: 100 }), { x: 50, y: 100, vx: 0, vy: 0, noChao: true }, 1 / hz, vista, { l: 320, a: 160 }, { vmax: 220 }); certo(curta.x === -80 && curta.y === -110, `fase menor que a tela devia ficar no meio e embaixo: ${curta.x}, ${curta.y}`);
@@ -187,7 +192,7 @@ async function testar() {
   console.log = log; certo(!falou.length, 'importar carro.mjs no jogo rodou o autoteste dele');
   if (carro) {
     const errar = (converter) => { const c = carro.novo(), cam = novaPerseguicao(c), miras = []; let pior = 0; for (let i = 0; i < 900; i++) { carro.passo(c, { gas: 0.4, freio: 0, direcao: 0.5, mao: false }); perseguir(cam, converter(c), 1 / 60); miras.push(cam.mira); if (i >= 24) pior = Math.max(pior, Math.hypot(c.x - miras[i - 24].x, c.z - miras[i - 24].z)); } return pior; };
-    perto(errar(carro.noMundo), 0.82, 0.1, 'com noMundo, metros entre a mira e o carro'); perto(errar((c) => c), 12.9, 0.5, 'sem noMundo, metros entre a mira e o carro');
+    perto(errar(carro.noMundo), 1.18, 0.05, 'com noMundo, metros entre a mira e o carro'); perto(errar((c) => c), 12.8, 0.4, 'sem noMundo, metros entre a mira e o carro');
     // Derrapagem segurada em uns 30°, a 90 km/h. Na tela, quantos graus separam o carro do lugar onde ele vai estar 1 s depois.
     const saida = (caminho) => {
       const c = { ...carro.novo(), vx: 25 }, cam = novaPerseguicao(c), anda = []; let antes = 0;
@@ -198,6 +203,16 @@ async function testar() {
       const agora = anda[100], logo = anda[160], ang = (p) => Math.atan2(p.z - agora.cam.z, p.x - agora.cam.x) * 180 / Math.PI;
       certo(agora.a > 25, `a derrapagem do teste não derrapou: ${agora.a.toFixed(0)}°`); return Math.abs(ang(logo) - ang(agora));
     };
+    // Raspada no muro a 25 m/s: a velocidade muda em um quadro, e a câmera não pode virar de uma vez.
+    const b = await import(new URL('../../vehicle-handling/scripts/batida.mjs', import.meta.url)), giros = [30, 60, 90].map((graus) => {
+      const c = { ...carro.novo(), ang: graus * Math.PI / 180, vx: 25 }, cam = novaPerseguicao(carro.noMundo(c)); let antes = null, pior = 0, cru = 0, foi = carro.noMundo(c); c.x = -12 * Math.cos(c.ang); c.z = -12 * Math.sin(c.ang);
+      for (let i = 0; i < 150; i++) {
+        carro.passo(c, { gas: 1, freio: 0, direcao: 0, mao: false }); b.baterNoMuro(c, (x, z) => ({ nx: 0, nz: -1, dist: 3 - z })); const m = carro.noMundo(c); perseguir(cam, m, 1 / 60);
+        const d = [cam.mira.x - cam.x, -cam.y, cam.mira.z - cam.z], n = Math.hypot(...d), olha = d.map((v) => v / n); if (antes && i > 12) pior = Math.max(pior, Math.acos(Math.min(1, olha[0] * antes[0] + olha[1] * antes[1] + olha[2] * antes[2])) * 180 / Math.PI); antes = olha; cru = Math.max(cru, Math.hypot(m.vx - foi.vx, m.vz - foi.vz)); foi = m;
+      }
+      return { pior, cru };
+    });
+    certo(giros.every((g) => g.cru > 8 && g.pior < 3), `na batida, a câmera virou de uma vez: ${giros.map((g) => g.pior.toFixed(1)).join(', ')} graus em um quadro`);
     const [so, meio] = [saida(0), saida(0.5)];
     certo(so < 3 && meio > 9, `na derrapagem, o carro tapa a saída da curva: ${meio.toFixed(0)}° entre os dois, e ${so.toFixed(0)}° com caminho em 0`);
   } else console.log('sem vehicle-handling ao lado: a mira com aquele carro não foi conferida');

@@ -97,7 +97,7 @@ Parallax no 4.x: nó `Parallax2D`, com `scroll_scale` e `repeat_size`.
 
 ### Canvas 2D, em qualquer jogo web (testado em `demo/demo.js`)
 
-O código desenha as luzes em um canvas menor e o multiplica sobre o jogo. Chame `iluminar(ctx, luzes, paredes)` com a câmera do jogo ainda ligada no `ctx`: luzes e paredes ficam na mesma unidade do desenho. O tamanho da tela é conferido a cada quadro, e por isso o celular pode girar. Em `paredes` entram os pilares, o piso e as plataformas, alguns pixels menores que o desenho. O arquivo é `demo/luz2d.js`, e o resultado está em `demo/antes-depois.jpg`.
+O código desenha as luzes em um canvas menor e o multiplica sobre o jogo. Chame `iluminar(ctx, luzes, paredes)` com a câmera do jogo ainda ligada no `ctx`: luzes e paredes ficam na mesma unidade do desenho. O tamanho da tela é conferido a cada quadro, e por isso o celular pode girar. Em `paredes` entram os pilares, o piso e as plataformas, alguns pixels menores que o desenho, com `w` e `h`. Os blocos de `lerFase`, de `level-design`, usam `l` e `a`, e sem converter a luz atravessa tudo, sem erro: `fase.blocos.filter((b) => !b.vazada).map((b) => ({ x: b.x + 2, y: b.y + 2, w: b.l - 4, h: b.a - 4 }))`. O arquivo é `demo/luz2d.js`, e o resultado está em `demo/antes-depois.jpg`.
 
 ```js demo/luz2d.js#luz2d
 /**

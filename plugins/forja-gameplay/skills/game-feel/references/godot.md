@@ -84,7 +84,10 @@ func _soltar_lascas(quantas: int, desenho: CanvasItem, direcao: Vector2, onde: V
 	p.scale_amount_max = tela * 0.015
 	p.color = cor_da_lasca
 	p.finished.connect(p.queue_free)
-	desenho.get_parent().add_child(p)
+	var lugar := desenho.get_parent() # sobe até a cena: presas ao inimigo, elas sumiriam com ele no golpe que mata, e sairiam viradas como ele
+	while lugar is CanvasItem and lugar != palco and lugar != get_tree().current_scene:
+		lugar = lugar.get_parent()
+	lugar.add_child(p)
 	p.global_position = desenho.global_position if onde == Vector2.INF else onde
 	p.emitting = true
 
@@ -98,7 +101,7 @@ func _exit_tree() -> void:
 No acerto, no mesmo quadro: `impacto.impacto(1, $Desenho, direcao)`, com o nível de 0 a 2. Sem direção, não solta lascas.
 
 - **O desenho** é o nó visual do alvo, com a origem no pé; em um `Control`, `pivot_offset = Vector2(size.x / 2, size.y)`. Ele achata a partir da escala que tem na hora do golpe e a recebe de volta no fim. Enquanto dura, o código escreve em `scale`: se outra parte do jogo também escreve ali, como a `postura()` de `sprite-animation-2d`, ponha o sprite dentro de um `Node2D` e passe esse nó.
-- **As lascas** são 3, 8 e 25, com medidas em parte da altura da tela: partem a até 60% dela por segundo, com 0,6% a 1,5% de lado (ponto de partida). Nascem ao lado do desenho, na mesma camada, e se apagam sozinhas. `cor_da_lasca` é a cor do que foi atingido, e não a do golpe.
+- **As lascas** são 3, 8 e 25, com medidas em parte da altura da tela: partem a até 60% dela por segundo, com 0,6% a 1,5% de lado (ponto de partida). Nascem na raiz da cena, por cima de tudo, na camada do desenho, e se apagam sozinhas: presas ao inimigo, sumiriam com ele no golpe que mata. `cor_da_lasca` é a cor do que foi atingido, e não a do golpe.
 
 Medido em 540 px de altura: o golpe médio moveu a imagem 1,0 px, e o forte, 6,4 px, também com zoom 2.
 

@@ -97,7 +97,7 @@ extends CanvasLayer
 
 signal mudou # abriu, fechou ou trocou a tela de cima
 signal aparelho_mudou(qual: StringName) # troque os ícones de botão aqui
-signal pediu_pausa(tela: Control) # B, Esc ou Start na tela FIXA. Na mesa de um jogo de cartas, abra a pausa aqui
+signal pediu_pausa(tela: Control) # B, Esc ou Start na tela FIXA. Na mesa de um jogo de cartas, abra a pausa aqui, se a tela for ela: a de fim também é FIXA
 
 enum { SOBRE = 1, FIXA = 2, SEM_PAUSA = 4, SOZINHA = 8 } # janela por cima da outra; tela que não fecha com B; menu de jogo em rede; tela que abre sem a pessoa pedir, como a de fim
 const DIRECOES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_page_up", &"ui_page_down"]
@@ -136,7 +136,8 @@ func abrir(tela: Control, modo := 0) -> void:
 		add_child(tela)
 	tela.move_to_front()
 	_abriu_em = Engine.get_process_frames()
-	_pilha.append({tela = tela, modo = modo, criada = criada, desde = Time.get_ticks_msec(), onde = null, nao = Callable(), processo = tela.process_mode})
+	_pilha.append({tela = tela, modo = modo, criada = criada, desde = Time.get_ticks_msec(), onde = null, nao = Callable(), processo = tela.process_mode, z = tela.z_index})
+	tela.z_index = 10 * (_pilha.size() - 1) # senão o aviso e o número de dano com z_index, na tela de baixo, aparecem por cima desta
 	tela.process_mode = PROCESS_MODE_ALWAYS # tela da cena para junto com o jogo: o foco andaria, e nenhum botão apertaria
 	_atualizar()
 
@@ -164,6 +165,7 @@ func fechar_tudo() -> void: # "Continuar" na pausa, "Jogar" no título (fecha at
 func _tirar(c: Dictionary) -> void:
 	c.tela.hide()
 	c.tela.process_mode = c.processo
+	c.tela.z_index = c.z
 	if c.criada:
 		c.tela.queue_free()
 
@@ -288,7 +290,7 @@ func _cursor() -> void:
 - `Telas.abrir(titulo, Telas.FIXA | Telas.SEM_PAUSA)`: tela de título, que B não fecha. O botão "Jogar" chama `Telas.fechar_tudo`.
 - `Telas.abrir(menu, Telas.SEM_PAUSA)`: jogo em rede, que não para. O personagem então lê `if not Telas.livre: return` antes de qualquer entrada.
 - `Telas.abrir(fim, Telas.FIXA | Telas.SOZINHA)`: tela que abre sem a pessoa pedir. Sem `SOZINHA`, medido: um A e um clique a mais recomeçaram a partida duas vezes.
-- `Telas.pediu_pausa` avisa B, Esc ou Start em tela `FIXA`: na mesa de um jogo de cartas, abra a pausa ali.
+- `Telas.pediu_pausa` avisa B, Esc ou Start em tela `FIXA`: na mesa de um jogo de cartas, abra a pausa ali. Olhe qual tela veio no sinal: sem isso, medido, o B na tela de fim abriu a pausa por cima dela.
 - `Telas.aparelho_mudou` troca os ícones de botão. Teclado e mouse são o mesmo conjunto de ícones.
 - `Telas.cancelar` é o texto do botão seguro: com traduções, ponha a chave (`localization`).
 - `Telas.fechar_tudo()` antes de `change_scene_to_file()`. O autoload sobrevive à troca, e a pausa junto com ele.

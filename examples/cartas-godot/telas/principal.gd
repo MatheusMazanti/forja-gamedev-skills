@@ -117,7 +117,7 @@ func fim() -> void:
 	var venceu: bool = jornada.e.fase == "vitoria"
 	Som.toca("vitoria" if venceu else "derrota")
 	var t := TelaMenu.new("", 0.86)
-	t.texto("VITORIA" if venceu else "DERROTA", 25)
+	t.texto("VITORIA" if venceu else "DERROTA", 25).autowrap_mode = TextServer.AUTOWRAP_OFF # a linha quebra na rima, e não na largura
 	t.traduzir(t.texto("RIMAS_FEITAS", 17), {"n": jornada.e.rimas, "t": jornada.e.turnos})
 	t.botao("DE_NOVO", nova)
 	t.botao("INICIO", capa)

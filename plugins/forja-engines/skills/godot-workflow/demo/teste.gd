@@ -172,7 +172,9 @@ func testar_comandos() -> void:
 func montar_projeto() -> void:
 	for p in ["addons/x", "rascunhos", "testes"]:
 		pasta.make_dir_recursive(p)
-	escrever("project.godot", "config_version=5\n[application]\nconfig/name=\"rascunho\"\nconfig/features=PackedStringArray(\"4.8\")\n[autoload]\nTelas=\"*res://telas.gd\"\n")
+	escrever("project.godot", "config_version=5\n[application]\nconfig/name=\"rascunho\"\nconfig/features=PackedStringArray(\"4.8\")\n[autoload]\nTelas=\"*res://telas.gd\"\nFundo=\"*res://fundo.gd\"\n")
+	escrever("conta.gd", "extends RefCounted\nstatic func espera() -> void:\n\tOS.delay_usec(50)\n")
+	escrever("fundo.gd", "extends Node\nconst Conta := preload(\"conta.gd\")\nvar sair := false\nvar tarefa := WorkerThreadPool.add_task(contar)\nfunc contar() -> void:\n\twhile not sair:\n\t\tConta.espera()\nfunc _exit_tree() -> void:\n\tsair = true\n\tWorkerThreadPool.wait_for_task_completion(tarefa)\n") # um autoload que calcula o som em outra linha de execução, como o de audio-synthesis
 	escrever("telas.gd", "extends Node\nfunc abrir(nome: String) -> void:\n\tprint(\"abriu \", nome)\n")
 	escrever("carta.gd", "class_name Carta\nextends Node\nvar estado := {vida = 3}\nfunc jogar() -> int:\n\tTelas.abrir(\"carta\")\n\treturn estado.vida\n")
 	escrever("quebrada.gd", "class_name Quebrada\nextends RefCounted\n") # compila por enquanto
@@ -191,7 +193,7 @@ func testar_conferir() -> void: # o testar_importacao já rodou o --import, sem 
 	escrever("certo.gd", "extends Node\nvar mapa := {}\nfunc _input(evento: InputEvent) -> void:\n\tif evento is InputEventKey and evento.pressed:\n\t\tmapa.x = evento.keycode\n\t\tprint(mapa.x)\nfunc g(alvo) -> void:\n\talvo.LevarDano()\n\talvo.jogar()\n\talvo.append(mapa)\n")
 	escrever("Alvo.cs", "public partial class Alvo : Godot.Node { public void LevarDano() { } }\n")
 	r = rodar(conferir)
-	confere(r.codigo == 0 and "OK, 7 scripts" in r.saida, "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#", fim(r.saida))
+	confere(r.codigo == 0 and "OK, 9 scripts" in r.saida, "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#", fim(r.saida))
 	var inventado := "extends Node\nfunc f(corpo: CharacterBody3D):\n\tcorpo.pular_alto()\n"
 	confere(checar(inventado) == 0, "o --check-only passou a pegar nome inventado sozinho: atualize o passo 4")
 	DirAccess.remove_absolute(caminho("t.gd"))
@@ -207,7 +209,7 @@ func testar_conferir() -> void: # o testar_importacao já rodou o --import, sem 
 		confere("res://" + linha in r.saida, "o conferir.gd não acusou", linha)
 	for linha: String in ["\nres://errado.gd:8", "\nres://addons/", "\nres://rascunhos/", "\nres://certo.gd:", "\nres://carta.gd:"]:
 		confere(not linha in r.saida, "o conferir.gd acusou o que está certo ou fica de fora", linha.strip_edges())
-	confere(r.codigo == 1 and " em 8 scripts" in r.saida, "o conferir.gd achou problema e não saiu com 1", fim(r.saida))
+	confere(r.codigo == 1 and " em 10 scripts" in r.saida, "o conferir.gd achou problema e não saiu com 1", fim(r.saida))
 
 func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 	escrever("telas.gd", "extends Node\nfunc abrir(nome: String) -> void:\n\tprint(\"abriu \", nome)\n")
@@ -221,7 +223,9 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 		escrever("direto%d.gd" % i, "extends SceneTree\nfunc _initialize():\n\t%s\n\tprint(\"OK\")\n\tquit()\n" % direto[i])
 		pedidos.append(rapido + ["--quit-after", "120", "--script", "res://direto%d.gd" % i])
 	escrever("mudo.gd", "extends SceneTree\nfunc _initialize():\n\tawait process_frame\n" + toque + "\tquit()\n")
-	pedidos.append(rapido + ["--script", "res://mudo.gd"])
+	const VEZES := 6 # sair com som tocando acusa em umas 9 de cada 10 vezes: depende de onde a linha do áudio está
+	for i in VEZES:
+		pedidos.append(rapido + ["--script", "res://mudo.gd"])
 	pasta.copy("res://demo/exemplo_carta.gd", caminho("testes/carta.gd"))
 	var corpos := {
 		"toca": "\tTelas.abrir(\"menu\")\n" + toque.replace("root.", "get_tree().root.").replace("await create", "await get_tree().create"),
@@ -241,13 +245,14 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 	WorkerThreadPool.wait_for_group_task_completion(grupo)
 	for i in direto.size():
 		confere(saidas[i].codigo == 0 and "SCRIPT ERROR" in saidas[i].saida and not "OK" in saidas[i].saida, "o --script direto mudou: atualize as armadilhas", "%s: %s" % [direto[i], fim(saidas[i].saida)])
-	confere("leaked at exit" in saidas[3].saida, "sair com som tocando deixou de acusar vazamento: atualize a armadilha")
+	confere(saidas.slice(3, 3 + VEZES).any(func(r: Dictionary) -> bool: return "leaked at exit" in r.saida), "sair com som tocando deixou de acusar vazamento: atualize a armadilha")
+	saidas = saidas.slice(3 + VEZES)
 	for i in casos.size():
-		var r: Dictionary = saidas[4 + i]
+		var r: Dictionary = saidas[i]
 		var certo := i == 0
 		confere(r.codigo == (0 if certo else 1) and ("\nOK\n" in r.saida) == certo and ("FALHOU" in r.saida) != certo, "o rodar.gd errou o resultado de um teste", "%s: código %d, %s" % [casos[i], r.codigo, fim(r.saida)])
-	confere("abriu carta" in saidas[4].saida and "abriu menu" in saidas[4].saida, "o teste aberto pelo rodar.gd não usou a classe e o autoload", fim(saidas[4].saida))
-	confere(not "leaked at exit" in saidas[4].saida, "o rodar.gd saiu com som tocando", fim(saidas[4].saida))
+	confere("abriu carta" in saidas[0].saida and "abriu menu" in saidas[0].saida, "o teste aberto pelo rodar.gd não usou a classe e o autoload", fim(saidas[0].saida))
+	confere(not "leaked at exit" in saidas[0].saida, "o rodar.gd saiu com som tocando", fim(saidas[0].saida))
 
 ## O fim da saída em uma linha, sem os erros da engine: a bancada contaria "ERROR:" como erro deste teste.
 func fim(saida: String) -> String:

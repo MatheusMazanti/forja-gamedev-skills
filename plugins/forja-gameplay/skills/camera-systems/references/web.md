@@ -81,10 +81,10 @@ Crie com `novaPerseguicao(alvo)` e chame `perseguir` a cada quadro. O `alvo` é 
 - posição e ângulo já interpolados, em radianos, com a frente do veículo em (cos `ang`, sen `ang`);
 - `vx` e `vz` nos eixos **do mundo**. O carro de `vehicle-handling` guarda a velocidade nos eixos dele mesmo, então passe `noMundo(carro)`, de `carro.mjs`. Em outro carro, com a velocidade para a `frente` e para o `lado`: `vx = cos(ang) * frente - sen(ang) * lado` e `vz = sen(ang) * frente + cos(ang) * lado`.
 
-Trocar os eixos não dá erro nenhum, só aponta a câmera para o lado errado. Medido com aquele carro, em 15 s de curva saindo de parado, com meio volante e 40% do gás: a mira cai a até 0,8 m de onde ele está 0,4 s depois; sem a conversão, a até 13 m.
+Trocar os eixos não dá erro nenhum, só aponta a câmera para o lado errado. Medido com aquele carro, em 15 s de curva saindo de parado, com meio volante e 40% do gás: a mira cai a até 1,2 m de onde ele está 0,4 s depois; sem a conversão, a até 13 m.
 
 ```js scripts/camera.mjs#perseguir
-export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5, altura = 2.2, olhar = 0.4, vmax = 64, caminho = 0.5 } = {}) {
+export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5, altura = 2.2, olhar = 0.4, vmax = 64, caminho = 0.5, pancada = 0.1 } = {}) {
   const curto = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // pelo lado curto, senão ela dá a volta ao cruzar 180°
   const desvio = curto(Math.atan2(alvo.vz, alvo.vx) - alvo.ang); // na derrapagem, o bico aponta para um lado, e o carro vai para o outro
   const peso = Math.abs(desvio) < 1.5 ? caminho * Math.min(1, Math.hypot(alvo.vx, alvo.vz) / 14) : 0; // de ré e parado, vale só o bico
@@ -95,14 +95,15 @@ export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5,
   cam.x = alvo.x - Math.cos(cam.ang) * cam.recuo;
   cam.y = (alvo.y ?? 0) + altura;
   cam.z = alvo.z - Math.sin(cam.ang) * cam.recuo;
-  cam.mira = { x: alvo.x + alvo.vx * olhar, z: alvo.z + alvo.vz * olhar }; // para onde apontar
+  cam.vx = seguir(cam.vx, alvo.vx, cam.molaVx, pancada, dt); cam.vz = seguir(cam.vz, alvo.vz, cam.molaVz, pancada, dt); // na batida a velocidade muda em um quadro: crua, ela viraria a câmera até 20° de uma vez
+  cam.mira = { x: alvo.x + cam.vx * olhar, z: alvo.z + cam.vz * olhar }; // para onde apontar
 }
-export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.z, ang: alvo.ang, recuo, molaAng: { v: 0 }, molaRecuo: { v: 0 } });
+export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.z, ang: alvo.ang, vx: alvo.vx, vz: alvo.vz, recuo, molaAng: { v: 0 }, molaRecuo: { v: 0 }, molaVx: { v: 0 }, molaVz: { v: 0 } });
 ```
 
-A posição sai do ângulo e do recuo, então a câmera não perde o carro: no teste, a distância fica entre 6 e 7,5 m de 0 a 230 km/h, com curva e freada, a 30, 60 e 240 FPS. A mola na posição do mundo ficaria 15,5 m mais longe. Em curva de 0,8 rad/s, a câmera abre 11° para o lado, e é isso que mostra o carro virando. Em uma batida a 230 km/h, a mola do recuo traz a câmera de volta a no máximo 7 cm por quadro, a 60 FPS; sem ela, seria um pulo de 1,5 m.
+A posição sai do ângulo e do recuo, então a câmera não perde o carro: no teste, a distância fica entre 6 e 7,5 m de 0 a 230 km/h, com curva e freada, a 30, 60 e 240 FPS. A mola na posição do mundo ficaria 15,5 m mais longe. Em curva de 0,8 rad/s, a câmera abre 11° para o lado, e é isso que mostra o carro virando. Em uma batida a 230 km/h, a mola do recuo traz a câmera de volta a no máximo 7 cm por quadro, a 60 FPS; sem ela, seria um pulo de 1,5 m. A mira tem a mola dela (`pancada`, 0,1 s): raspando no muro a 25 m/s, a câmera vira no máximo 2,4° por quadro, e com a velocidade crua viraria de 12 a 21° em um só.
 
-**Na derrapagem,** o bico aponta para dentro da curva, e o carro vai para fora dela. `caminho` diz quanto a câmera sai de trás do bico (0) para trás de onde o carro vai (1). Medido a 90 km/h, com 30° de derrapagem: com 0, o carro e o lugar onde ele vai estar 1 s depois ficam no mesmo ponto da tela, a 12° do centro, e o carro tapa a saída; com 0,5, ficam a 12° um do outro, e o carro, a 3° do centro. Abaixo de 14 m/s o efeito diminui, e de ré ele some.
+**Na derrapagem,** o bico aponta para dentro da curva, e o carro vai para fora dela. `caminho` diz quanto a câmera sai de trás do bico (0) para trás de onde o carro vai (1). Medido a 90 km/h, com 30° de derrapagem: com 0, o carro e o lugar onde ele vai estar 1 s depois ficam no mesmo ponto da tela, a 15° do centro, e o carro tapa a saída; com 0,5, ficam a 12° um do outro, e o carro, a 5° do centro. Abaixo de 14 m/s o efeito diminui, e de ré ele some.
 
 No three.js, logo depois de `perseguir`:
 
@@ -110,7 +111,7 @@ No three.js, logo depois de `perseguir`:
 export function enquadrar(camera, cam, alvo) {
   camera.position.set(cam.x, cam.y, cam.z);
   camera.lookAt(cam.mira.x, alvo.y ?? 0, cam.mira.z); // na altura do carro
-  camera.fov = fovPorVelocidade(Math.hypot(alvo.vx, alvo.vz), 64); // em m/s: 60° parado, 78° a 64 m/s (230 km/h)
+  camera.fov = fovPorVelocidade(Math.hypot(cam.vx, cam.vz), 64); // em m/s: 60° parado, 78° a 64 m/s (230 km/h)
   camera.updateProjectionMatrix(); // sem isto, o FOV novo não aparece
 }
 ```

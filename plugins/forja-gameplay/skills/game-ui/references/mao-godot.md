@@ -21,7 +21,7 @@ func _ready() -> void:
 	$Mao.vazia = $Passar
 	$Mao.mostrou.connect(func(folha): $Previa.text = estado.o_que_faz(folha.id)) # sem isto, no toque ninguém sabe o que a carta faz antes de usar
 	$Mao.usou.connect(_usou)
-	Telas.pediu_pausa.connect(func(_tela): abrir_pausa()) # B, Esc e Start
+	Telas.pediu_pausa.connect(func(tela): if tela == self: abrir_pausa()) # B, Esc e Start. A tela de fim também é FIXA e pede a pausa
 	Telas.abrir.call_deferred(self, Telas.FIXA | Telas.SEM_PAUSA) # no _ready(), o pai ainda está ocupado, e abrir() daria erro
 
 func comprar(id: String) -> void:
@@ -42,6 +42,7 @@ func _usou(folha: Control, onde: Vector2) -> void: # onde é Vector2.INF quando 
 - `$Mao` ancorado embaixo (*Bottom Wide*), com *Grow Vertical* para cima: a altura sai de `custom_minimum_size`, que a mão ajusta quando a tela muda.
 - Todo `Control` dentro da folha com *Mouse Filter* em *Ignore*: um `Label` em *Stop* engole o toque.
 - A prévia fica em cima da tela: embaixo, o dedo e a carta marcada a cobrem.
+- `$Mao` antes dos outros botões na árvore, e as primeiras cartas compradas no `_ready()`: o foco nasce no primeiro, e o controle já começa na carta.
 
 ## A mão (testado em `demo/teste.gd`)
 
@@ -107,6 +108,8 @@ func por(folha: Control) -> void:
 	casa.add_child(folha)
 	add_child(casa)
 	_arrumar()
+	if get_child_count() == 1 and vazia != null and vazia.has_focus(): # a mão nova: quem passou a vez está no botão, e o segundo A passaria de novo
+		casa.grab_focus(not vazia.has_focus(true))
 
 # A jogada valeu: tire a carta na hora, e a vizinha fica com o foco. A folha volta para a tela, no mesmo lugar, só como desenho: anime e apague.
 # Botão que ainda anima aceita o segundo toque, e a carta é usada duas vezes.

@@ -12,7 +12,7 @@ func montar(p: Dictionary, chao: float, largura := 1280.0) -> void:
 	var atras := CanvasLayer.new()
 	atras.layer = -10
 	var ceu := TextureRect.new()
-	ceu.texture = _degrade(p.ceu, chao)
+	ceu.texture = _degrade(p.ceu, 256.0) # esticado na tela inteira
 	ceu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ceu.mouse_filter = Control.MOUSE_FILTER_IGNORE # sem isto, o céu engole o clique
 	atras.add_child(ceu)

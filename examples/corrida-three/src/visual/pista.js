@@ -123,7 +123,7 @@ const ESPELHO = {
     }`,
 };
 /** Espelho d'água (skill planar-reflections): a cena é desenhada de novo, de baixo para cima, e só aparece nas poças e no lago. */
-export function criarEspelho(scene, comuns, largura, altura) {
+export function criarEspelho(scene, comuns, largura, altura, borrao) {
   const pos = [], pista = [], idx = [], borda = (l) => Math.max(-MEIA, Math.min(MEIA, l));
   const vertice = (x, z, l, s) => { pos.push(x, -z, 0); pista.push(l, s); return pos.length / 3 - 1; }; // no plano do Reflector, a normal é +Z
   for (const [s0, l0, comprida, larga] of POCAS) for (let i = 0; i < 12; i++) { // uma tira por poça, com 40% de folga
@@ -137,6 +137,7 @@ export function criarEspelho(scene, comuns, largura, altura) {
   const espelho = new Reflector(g, { textureWidth: largura, textureHeight: altura, multisample: 0, shader: ESPELHO });
   Object.assign(espelho.material.uniforms, comuns); // os mesmos objetos da pista: mapa da água e ruído
   Object.assign(espelho.material, { transparent: true, depthWrite: false, fog: true });
+  if (borrao) Object.assign(espelho.material, { blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); // marca no alfa onde há reflexo, para o borrão deixar nítido
   espelho.rotation.x = -Math.PI / 2; espelho.position.y = 0.012; scene.add(espelho);
   return espelho;
 }

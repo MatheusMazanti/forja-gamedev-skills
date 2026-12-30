@@ -75,8 +75,20 @@ bool FPerseguicaoTeste::RunTest(const FString& Parameters)
     TestTrue(TEXT("na batida, a câmera volta no máximo 7,5 cm por quadro"), Pulo < 7.5);
     for (const auto& Par : {FVector2D(0., 60.), FVector2D(3200., 66.36), FVector2D(6400., 78.), FVector2D(9900., 78.)})
     {
-        Cam.Passo(FVector::ZeroVector, 0., FVector(Par.X, 0., -3000.), 1.f / 60.f); // cair não é correr
+        Cam.Iniciar(0.); Cam.Passo(FVector::ZeroVector, 0., FVector(Par.X, 0., -3000.), 1.f / 60.f); // cair não é correr
         TestNearlyEqual(TEXT("campo de visão pela velocidade"), Cam.Fov, Par.Y, 0.02);
+    }
+    // Raspada no muro a 30 graus e batida de frente, a 25 m/s: a velocidade muda em um quadro, e a câmera não vira de uma vez.
+    for (const double ParaFrente : {2170., 0.})
+    {
+        FPerseguicaoDoVeiculo B; B.Iniciar(30.); FVector Olhava = FVector::ZeroVector; double Pior = 0.;
+        for (int32 i = 0; i < 120; i++)
+        {
+            B.Passo(FVector::ZeroVector, 30., i < 60 ? FRotator(0., 30., 0.).Vector() * 2500. : FVector(ParaFrente, 0., 0.), 1.f / 60.f);
+            const FVector Olha = (B.Mira - B.Posicao).GetSafeNormal(); if (i > 0) { Pior = FMath::Max(Pior, FMath::RadiansToDegrees(FMath::Acos(FMath::Min(1., Olhava | Olha)))); } Olhava = Olha;
+        }
+        TestTrue(TEXT("na batida, a câmera virou de uma vez"), Pior < 3.);
+        TestNearlyEqual(TEXT("1 s depois da batida, a mira não chegou à velocidade nova"), B.Mira.Size(), ParaFrente * 0.4, 1.);
     }
     struct FCaso { double Bico, Rapidez, Vai, Esperado; };
     for (const FCaso& C : {FCaso{30., 2500., 0., 15.}, FCaso{-30., 2500., 0., -15.}, FCaso{170., 2500., -170., 180.}, FCaso{30., 0., 0., 30.}, FCaso{30., 1200., -160., 30.}})

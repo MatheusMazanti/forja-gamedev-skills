@@ -7,11 +7,11 @@ const COR_DO_SOL = new THREE.Color(1, 0.63, 0.36), v3 = (v) => `vec3(${v.x.toFix
 const HORIZONTE = /* glsl */`
 vec3 horizonte(vec3 d) { float az = .5 + .5 * dot(normalize(d.xz + 1e-4), normalize(${v3(SOL)}.xz)); return mix(vec3(.36, .27, .46), vec3(1.45, .74, .42), pow(az, 3.)); }`;
 
-// A névoa de todos os materiais. No lugar original, ela entra depois da curva de luz: a qualidade leve, sem passes, e a alta sairiam com névoas diferentes.
+// A névoa de todos os materiais, inclusive o ShaderMaterial com fog: true. No lugar original, ela entra depois da curva de luz: a qualidade leve, sem passes, e a alta sairiam com névoas diferentes.
 Object.assign(THREE.ShaderChunk, {
   fog_pars_vertex: '#ifdef USE_FOG\nvarying vec3 vVista;\n#endif', fog_vertex: '#ifdef USE_FOG\nvVista = mvPosition.xyz;\n#endif', fog_fragment: '',
   fog_pars_fragment: `#ifdef USE_FOG\nvarying vec3 vVista; uniform float fogDensity;\n${HORIZONTE}\n#endif`,
-  opaque_fragment: `${THREE.ShaderChunk.opaque_fragment}\n#ifdef USE_FOG\ngl_FragColor.rgb = mix(horizonte((vec4(vVista, 0.) * viewMatrix).xyz), gl_FragColor.rgb, exp(-fogDensity * length(vVista)));\n#endif`,
+  tonemapping_fragment: `// nevoa\n#ifdef USE_FOG\ngl_FragColor.rgb = mix(horizonte((vec4(vVista, 0.) * viewMatrix).xyz), gl_FragColor.rgb, exp(-fogDensity * length(vVista)));\n#endif\n${THREE.ShaderChunk.tonemapping_fragment}`,
 });
 
 const CEU = /* glsl */`

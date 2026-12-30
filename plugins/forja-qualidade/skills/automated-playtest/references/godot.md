@@ -6,7 +6,7 @@
 
 As regras ficam em um `RefCounted`, sem nó, e o jogo e o bot usam a mesma classe. A cena cria uma, chama `passo()` em `_physics_process` e desenha a posição. Com a regra dentro de um `CharacterBody2D`, não há como copiar o mundo e testar o futuro: aí o bot só pode reagir.
 
-Dentro das regras não entra `randf()` global, `Time` nem `Input`: o sorteio é um `RandomNumberGenerator` cujo `state` é copiado, e a ação chega por parâmetro.
+Dentro das regras não entra `randf()` global, `Time` nem `Input`: o sorteio é um `RandomNumberGenerator` em uma variável das regras, e a ação chega por parâmetro.
 
 ## As regras (testado em `demo/teste.gd`)
 
@@ -64,19 +64,23 @@ func fim() -> StringName:
 func falta() -> float:
 	return (PORTA - x if com_chave else absf(x - CHAVE.x) + PORTA - CHAVE.x) / VEL / PASSO
 
-## Igual para duas situações que dão na mesma. Uma jogada de 8 passos anda 0,8 bloco e 0,13 s: precisa mudar a chave.
+## Igual para duas situações que dão na mesma. Uma jogada de 8 passos anda 0,8 bloco e 0,13 s: arredonde a posição para até dois terços disso, e o relógio para um pouco menos que a jogada.
 func chave() -> Array:
 	return [roundi(x * 2.0), roundi(y * 2.0), signi(int(vy)), chao, com_chave, int(fmod(t, CICLO) * 8.0)]
 
 func copiar() -> RefCounted:
 	var c: RefCounted = get_script().new()
 	for p in get_property_list():
-		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: # toda variável deste arquivo; lista e dicionário precisam de duplicate(true)
-			c.set(p.name, get(p.name))
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: # toda variável deste arquivo
+			var v: Variant = get(p.name)
+			if v is RandomNumberGenerator:
+				c.get(p.name).state = v.state # o sorteio volta no tempo junto
+			else: # lista e dicionário divididos com o original fariam a busca mexer na partida de verdade
+				c.set(p.name, v.duplicate(true) if v is Array or v is Dictionary else v)
 	return c
 ```
 
-`copiar()` percorre todas as variáveis do arquivo, então um campo novo não fica de fora. Lista e dicionário precisam de `duplicate(true)`, senão a busca mexe na partida de verdade.
+`copiar()` percorre todas as variáveis do arquivo, então um campo novo não fica de fora: número, lista, dicionário e gerador de sorte saem separados do original. Outro objeto, como um `Resource` ou uma classe sua, continua dividido.
 
 ## A busca (testado em `demo/teste.gd`)
 
@@ -140,6 +144,8 @@ func vence(nova: Callable) -> bool:
 		regras.passo(acao)
 	return regras.fim() == &"vitoria"
 ```
+
+**`esgotou` nem sempre é fase impossível.** Antes de mexer na fase, corte pela metade o arredondamento da posição em `chave()`, de 0,5 para 0,25, e rode de novo: com o arredondamento perto do que se anda em uma jogada, a busca perde a entrada de um corredor estreito.
 
 GDScript simula cerca de 80 mil passos por segundo destas regras (medido com a máquina ocupada). O limite de 200 mil dá de 2 a 3 s. Fase maior: procure de sala em sala, com `falta()` até a saída da sala.
 

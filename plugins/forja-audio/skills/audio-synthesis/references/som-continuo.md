@@ -23,7 +23,7 @@ desce a marcha   quando o giro cai abaixo de 3000
 
 ## Valores de partida
 
-Velocidade `v` em metros por segundo. Jogo em pixels: passe `v / vMaxima * 58`, e os números abaixo valem.
+Velocidade `v` em metros por segundo; de ré ou rodando de costas, ela vem negativa, e o código usa o tamanho dela. Jogo em pixels: passe `v / vMaxima * 58`, e os números abaixo valem.
 
 | Som | De onde sai | Altura | Volume |
 |---|---|---|---|
@@ -106,12 +106,13 @@ export function criarChiado(ctx, destino, ruido, { tipo = 'bandpass', Q = 1, ini
 ```
 
 ```js demo/continuo.js#carro
-/** Tudo o que soa sem parar em um carro. v em m/s; gas, derrapa e molhado de 0 a 1. Chame a cada quadro, com ligado: false no menu e na pausa. */
+/** Tudo o que soa sem parar em um carro. v em m/s, negativa de ré; gas, derrapa e molhado de 0 a 1. Chame a cada quadro, com ligado: false no menu e na pausa. */
 export function criarSomDoCarro(ctx, destino, { sorteio, ...opcoes } = {}) {
   const ruido = criarRuido(ctx, sorteio), cambio = criarCambio(opcoes), motor = criarMotor(ctx, destino, opcoes);
   const pneu = criarChiado(ctx, destino, ruido, { Q: 6 }), vento = criarChiado(ctx, destino, ruido, { Q: 0.6, inicio: 0.7 }), agua = criarChiado(ctx, destino, ruido, { tipo: 'highpass', inicio: 1.3 });
   return {
     quadro({ v, gas, derrapa = 0, molhado = 0, ligado = true }, dt) {
+      v = Math.abs(v); // de ré, ou rodando de costas em uma derrapada
       const estado = cambio(v, gas, dt), sim = ligado ? 1 : 0;
       motor.ajustar({ ...estado, gas, ligado });
       pneu.ajustar(sim * derrapa * Math.min(1, v / 10) * 0.5, 850 + 10 * v + 250 * derrapa);
@@ -123,11 +124,11 @@ export function criarSomDoCarro(ctx, destino, { sorteio, ...opcoes } = {}) {
   };
 }
 
-/** Aba escondida para o laço do jogo, e não o som: sem isto, o motor fica preso na última nota. */
-export const calarNaAbaEscondida = (ctx) => document.addEventListener('visibilitychange', () => document.hidden ? ctx.suspend() : ctx.resume());
+/** Aba escondida para o laço do jogo, e não o som: sem isto, o motor fica preso na última nota. pausado: só para quem pausa o jogo com ctx.suspend(). */
+export const calarNaAbaEscondida = (ctx, pausado) => document.addEventListener('visibilitychange', () => document.hidden ? ctx.suspend() : pausado?.() || ctx.resume());
 ```
 
-No jogo: crie depois do primeiro toque, com `calarNaAbaEscondida(ctx)` e `const som = criarSomDoCarro(ctx, efeitos)`, e chame `som.quadro({ v, gas, derrapa }, dt)` uma vez por quadro. Para um rival, use só `criarMotor` e passe como `destino` um `PannerNode` na posição dele.
+No jogo: crie depois do primeiro toque, com `calarNaAbaEscondida(ctx, () => pausado)` e `const som = criarSomDoCarro(ctx, efeitos)`, e chame `som.quadro({ v, gas, derrapa }, dt)` uma vez por quadro. Para um rival, use só `criarMotor` e passe como `destino` um `PannerNode` na posição dele.
 
 ## Godot (testado em `demo/teste.gd`)
 
@@ -196,8 +197,9 @@ func _ready() -> void:
 	vento = prontos[3]
 	agua = prontos[4]
 
-## Chame a cada quadro, com ligado = false no menu. gas, derrapa e molhado vão de 0 a 1; v, em m/s.
+## Chame a cada quadro, com ligado = false no menu. gas, derrapa e molhado vão de 0 a 1; v, em m/s, negativa de ré.
 func quadro(delta: float, v: float, gas: float, derrapa := 0.0, molhado := 0.0, ligado := true) -> void:
+	v = absf(v) # de ré, ou rodando de costas em uma derrapada: volume negativo vira NaN, e o pneu emudece
 	cambio.quadro(v, gas, delta)
 	var geral := volume if ligado else 0.0
 	var forca := geral * (0.3 if cambio.falta > 0.0 else 0.45 + 0.55 * gas) # na troca, a embreagem corta a força

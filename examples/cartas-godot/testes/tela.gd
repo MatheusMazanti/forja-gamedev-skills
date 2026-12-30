@@ -41,7 +41,12 @@ func corrida_com_mouse() -> void:
 	await a_tela_contar()
 	var vistas := {}
 	var parou := false
+	var comandos := 0
 	while jornada().e.fase in ["luta", "premio"]:
+		comandos += 1
+		if comandos > 400: # de 100 a 150 bastam. Este robô não espera: segue clicando em passar depois do golpe final
+			certo(false, "a corrida anda até o fim")
+			return
 		if jornada().e.fase == "premio":
 			await esperar(1.0)
 			if not vistas.has("premio"):
@@ -80,7 +85,7 @@ func corrida_com_mouse() -> void:
 			await apontar(carta)
 			if p.ler(p.e.mao[i]).rimou and p.e.versos.size() == 3 and not vistas.has("previa%d" % p.e.qual):
 				vistas["previa%d" % p.e.qual] = true
-				await esperar(0.5)
+				await esperar(2.0) # o aviso do verso anterior já saiu
 				await foto("0%d-previa-%s" % [2 if p.e.qual == 0 else 7, Peleja.dados.inimigos[p.e.qual].id])
 			await clicar(carta)
 			if p.e.mao.size() == resta and p.e.turno == turno and p.e.fim == "" and p.e.versos.size() < 2:
@@ -103,7 +108,10 @@ func sem_querer() -> void:
 	await a_tela_contar()
 	p.e.zefa.vida = 1
 	await clicar(botao("PASSAR"))
+	await esperar(0.3) # ele já fala, e ainda não bateu
+	var fala: Label = root.get_node("Telas").topo()._aviso
 	await tecla(KEY_ESCAPE)
+	certo(root.get_node("Telas").topo().z_index > fala.z_index, "a pausa cobre a fala do bicho")
 	await clicar(botao("OPCOES"))
 	var opcoes: Control = root.get_node("Telas").topo()
 	await esperar(4.0)
@@ -204,7 +212,7 @@ func esperar(segundos: float) -> void:
 func a_tela_contar() -> void: # espera a fila de fatos esvaziar e as cartas chegarem ao lugar
 	await esperar(0.1)
 	var luta: Control = root.get_node("Telas").topo()
-	while luta.get("_fila") or luta.get("_falta") > 0.0:
+	while "_fila" in luta and (luta._fila or luta._falta > 0.0): # o prêmio pode ter aberto por cima
 		await process_frame
 	await esperar(0.35)
 

@@ -152,7 +152,7 @@ Moeda, espinho e inimigo saem da mesma função, com 3 a 5 peças cada um.
 
 ### O herói
 
-O pé é o ponto (0, 0). Quem chama guarda a fase, `fase += dx * lado * PASSADA`, com o `dx` que o corpo andou de verdade: encostado na parede, a perna para.
+O pé é o ponto (0, 0). Quem chama guarda a fase, `fase += dx * lado * PASSADA`, com o `dx` que o corpo andou de verdade: encostado na parede, a perna para. Se você o desenha com `ctx.scale(k, k)`, some `dx * lado * PASSADA / k`: o herói tem 48 px de altura, e diminuído sem isso o pé patina.
 
 ```js demo/desenho.js#heroi
 const COXA = 9, BOTA = 4.5, ABRE = 0.8, QUADRIL = COXA + BOTA; // px do quadril ao tornozelo, px da bota, quanto a perna abre, em radianos, e a altura do quadril

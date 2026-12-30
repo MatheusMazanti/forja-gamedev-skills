@@ -37,10 +37,12 @@ export function ligarMao(caixa, { mostrar, usar, vazia, tabuleiro = false }) {
     lista.forEach((c, i) => { c.style.cssText = `left: ${l.de + l.passo * i}px; width: ${l.largura}px; height: ${l.altura}px; --k: ${l.k}`; });
   };
   new ResizeObserver(arrumar).observe(caixa.closest('.tela'));
+  let velhas = [];
   new MutationObserver(() => {
     arrumar();
-    if (document.activeElement !== document.body || !podeFocar()) return;  // a carta que saiu levou o foco: ele passa para a que ficou no lugar dela, e não para a primeira
-    const lista = cartas(); (lista[Math.min(lugar, lista.length - 1)] ?? vazia).focus({ preventScroll: true });
+    const lista = cartas(), nova = document.activeElement === vazia && !lista.some((c) => velhas.includes(c)); velhas = lista;
+    if (!nova && document.activeElement !== document.body || !podeFocar()) return;   // a carta que saiu levou o foco: ele passa para a que ficou no lugar dela, e não para a primeira
+    (lista[nova ? 0 : Math.min(lugar, lista.length - 1)] ?? vazia).focus({ preventScroll: true });   // nova: a mão inteira veio agora, e quem passou a vez está no botão: o segundo A passaria de novo
   }).observe(caixa, { childList: true });
   caixa.addEventListener('focusin', (e) => { lugar = cartas().indexOf(e.target); mostrar(e.target); });
   caixa.addEventListener('focusout', () => { vista = null; });
@@ -50,6 +52,7 @@ export function ligarMao(caixa, { mostrar, usar, vazia, tabuleiro = false }) {
     const carta = e.target.closest('[data-carta]');
     if (!carta || !e.isPrimary || e.button) return;                        // segundo dedo e botão direito não pegam carta
     dedo = { id: e.pointerId, carta, x: e.clientX, y: e.clientY, leva: false, passou: false };
+    e.preventDefault();                                                    // senão, depois do toque, o navegador imita um clique e devolve o foco à carta que acabou de pedir um alvo
     caixa.setPointerCapture(e.pointerId); marcar(carta);
   });
   caixa.addEventListener('pointermove', (e) => {

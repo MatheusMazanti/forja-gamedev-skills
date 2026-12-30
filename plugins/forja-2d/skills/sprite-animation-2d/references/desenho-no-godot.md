@@ -122,7 +122,7 @@ func _chapa(q: Peca, pontos: PackedVector2Array, cor: Color) -> void:
 	draw_polyline(pontos + PackedVector2Array([pontos[0]]), cor, 0.5, true) # polígono não tem borda suave, e o MSAA 2D não existe no Compatibility
 ```
 
-No personagem, `boneco.fase += get_position_delta().x * lado * boneco.PASSADA` depois do `move_and_slide()`, com `ritmo`, `no_ar` e `vy` do corpo. Virar é `boneco.scale.x = lado`, no boneco, e nunca no `CharacterBody2D`.
+No personagem, `boneco.fase += get_position_delta().x * lado * boneco.PASSADA` depois do `move_and_slide()`, com `ritmo`, `no_ar` e `vy` do corpo. Com o boneco em outra escala, divida `PASSADA` por ela, ou o pé patina. Virar é `boneco.scale.x = lado`, no boneco, e nunca no `CharacterBody2D`.
 
 ## O fundo
 
@@ -140,7 +140,7 @@ func montar(p: Dictionary, chao: float, largura := 1280.0) -> void:
 	var atras := CanvasLayer.new()
 	atras.layer = -10
 	var ceu := TextureRect.new()
-	ceu.texture = _degrade(p.ceu, chao)
+	ceu.texture = _degrade(p.ceu, 256.0) # esticado na tela inteira
 	ceu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ceu.mouse_filter = Control.MOUSE_FILTER_IGNORE # sem isto, o céu engole o clique
 	atras.add_child(ceu)

@@ -19,7 +19,7 @@ entrada.aparelho = document.body.dataset.aparelho;
 let cena;
 await new Promise((pronto) => requestAnimationFrame(() => setTimeout(pronto))); // o título aparece antes de a serra ser montada, e não uma página vazia
 try { cena = new Cena(document.getElementById('tela')); } catch (erro) { // sem WebGL 2: diz o motivo no lugar da página preta
-  document.querySelector('#titulo .acoes').textContent = telas.t('semWebgl'); document.body.dataset.modo = 'titulo'; throw erro;
+  document.querySelector('#titulo .acoes').textContent = telas.t('semWebgl'); document.querySelector('#titulo .opcoes').remove(); document.body.dataset.modo = 'titulo'; throw erro;
 }
 const NIVEL = { baixa: 0, media: 1, alta: 2 }, automatica = new Automatica(entrada.aparelho === 'toque' ? 0 : 1, 2, (n) => cena.qualidade(n));
 

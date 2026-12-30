@@ -233,7 +233,7 @@
     "desfazer": [
       {
         "arquivo": "scripts/camera.mjs",
-        "de": "{ x: alvo.x + alvo.vx * olhar, z: alvo.z + alvo.vz * olhar }",
+        "de": "{ x: alvo.x + cam.vx * olhar, z: alvo.z + cam.vz * olhar }",
         "para": "{ x: alvo.x, z: alvo.z }"
       }
     ]
@@ -272,7 +272,7 @@
     "desfazer": [
       {
         "arquivo": "scripts/camera.mjs",
-        "de": "fovPorVelocidade(Math.hypot(alvo.vx, alvo.vz), 64);",
+        "de": "fovPorVelocidade(Math.hypot(cam.vx, cam.vz), 64);",
         "para": "fovPorVelocidade(Math.min(1, Math.hypot(alvo.vx, alvo.vz) / 64), 64);"
       }
     ]
@@ -3087,7 +3087,7 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Perseguicao.cs",
-        "de": "alvo + velocidade * olhar",
+        "de": "alvo + suave * olhar",
         "para": "alvo"
       }
     ]
@@ -3113,7 +3113,7 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Perseguicao.cs",
-        "de": "Mathf.Pow(rapidez, 1.5f)",
+        "de": "Mathf.Pow(Mathf.Clamp01(suave.magnitude / velocidadeMaxima), 1.5f)",
         "para": "rapidez"
       }
     ]
@@ -4673,7 +4673,7 @@
     "desfazer": [
       {
         "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
-        "de": "Mira = Alvo + Velocidade * Olhar;",
+        "de": "Mira = Alvo + Suave * Olhar;",
         "para": "Mira = Alvo;"
       }
     ]
@@ -12477,7 +12477,7 @@
     "desfazer": [
       {
         "arquivo": "assets/telas.mjs",
-        "de": "(bs[i] ?? bs[0]).click();",
+        "de": "(bs[i] ?? bs[0])?.click();",
         "para": "bs[i]?.click();"
       }
     ]
@@ -14732,11 +14732,11 @@
     "skill": "game-ui",
     "tipo": "script",
     "arquivo": "scripts/mesa.mjs",
-    "caso": "com o mouse, um clique deveria usar a carta marcada, e o foco passar para a vizinha",
+    "caso": "a carta usada levou o foco com ela: ele deveria passar para a vizinha",
     "desfazer": [
       {
         "arquivo": "assets/mao.mjs",
-        "de": "lista[Math.min(lugar, lista.length - 1)]",
+        "de": "lista[nova ? 0 : Math.min(lugar, lista.length - 1)]",
         "para": "lista[0]"
       }
     ]
@@ -15401,6 +15401,539 @@
         "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
         "de": "if (FMath::Abs(Desvio) < 86.) {",
         "para": "{"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "a carta pediu um alvo, e o clique que o navegador imita devolveu o foco a ela",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "    e.preventDefault(); ",
+        "para": "    "
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "ou não abriu com a primeira carta marcada",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "if (!nova && document.activeElement",
+        "para": "if (document.activeElement"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "uma carta a mais tirou a pessoa do botão que ela escolheu",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "document.activeElement === vazia && !lista.some((c) => velhas.includes(c))",
+        "para": "document.activeElement === vazia"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "com o mouse, arrastar de lado deveria passar de carta em carta, sem usar nenhuma",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "x: e.clientX, passou: true })",
+        "para": "x: e.clientX })"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "as cartas que cabem deveriam ficar lado a lado, e as que não cabem, usar a largura toda",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "Math.max(1, quantas - 1)",
+        "para": "Math.max(1, quantas)"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "a carta deveria crescer com a interface",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "height: calc(216px * var(--u)); pointer-events",
+        "para": "height: 216px; pointer-events"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "a carta não seguiu o dedo",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "setProperty('--x', `${dx}px`)",
+        "para": "setProperty('--x', '0px')"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "ou não abriu com a primeira carta marcada",
+    "desfazer": [
+      {
+        "arquivo": "assets/mesa.mjs",
+        "de": "<div class=\"mao\" id=\"mao\"></div><button id=\"passar\">Passar a vez</button><p id=\"previa\"></p><div id=\"alvos\"><button data-alvo=\"lobo\">Lobo</button></div>",
+        "para": "<div id=\"alvos\"><button data-alvo=\"lobo\">Lobo</button></div><div class=\"mao\" id=\"mao\"></div><button id=\"passar\">Passar a vez</button><p id=\"previa\"></p>"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "veio a mão nova, e o foco ficou em Passar a vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\t\tcasa.grab_focus(not vazia.has_focus(true))\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a folha da carta usada deveria ficar na mesa, no mesmo lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\tfolha.reparent(get_parent())\n",
+        "para": "\tfolha.reparent(get_parent(), false)\n"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a carta saiu com o dedo, e o anel do controle apareceu na vizinha",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "proximo.grab_focus(not com_anel)",
+        "para": "proximo.grab_focus()"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "só a altura da tela mudou, e a mão não se arrumou de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\tget_viewport().size_changed.connect(_arrumar)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "tocar em outra coisa e voltar à casa deveria mostrar de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\tbotao.focus_exited.connect(func(): toque.vista = false)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as cartas que cabem deveriam ficar lado a lado, e as que não cabem, usar a largura toda",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "maxi(1, quantas - 1))",
+        "para": "maxi(1, quantas))"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "a tela sem botão, como a de \"conectando\", derrubou o menu",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "this.botoes[0]?.focus(); }",
+        "para": "this.botoes[0].focus(); }"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "a tela sem botão, como a de \"conectando\", derrubou o menu",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "else bs[(i + pedido + bs.length) % bs.length]?.focus();",
+        "para": "else bs[(i + pedido + bs.length) % bs.length].focus();"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "quem larga 10 m depois e 10 m antes da linha deveria começar com 10 e -10",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "andou: onde.s > pista.total / 2 ? onde.s - pista.total : onde.s }",
+        "para": "andou: 0 }"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "o rival de frente para o muro não voltou à pista",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "  if (c.parado < espera) return false;\n",
+        "para": "  return false;\n"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "o rival de frente para o muro não voltou à pista",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "{ andou: c.andou, parado: 0 }",
+        "para": "{ parado: 0 }"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "3 m fora da linha ideal, o rival saiu do asfalto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "cabe = em(pista, pista.meia, s) - 1.7;",
+        "para": "cabe = 99;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "na batida, a câmera virou de uma vez",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "cam.molaVz, pancada, dt)",
+        "para": "cam.molaVz, 1e-4, dt)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "fração da tela entre a beira esquerda e o personagem",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "cam.x - vista.l / 2,",
+        "para": "cam.x - vista.l / 2.4,"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a tela subiu depressa no pouso seguinte",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "cam.tempo = calma;    // pousou",
+        "para": ";    // pousou"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "graus que a câmera vira em um quadro, na batida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "ref vSuave, pancada,",
+        "para": "ref vSuave, 1e-4f,"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "na batida, a câmera virou de uma vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "MolaY.Passo(Suave.Y, Velocidade.Y, Pancada, Dt)",
+        "para": "Velocidade.Y"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "script",
+    "arquivo": "scripts/plataforma.mjs",
+    "caso": "em uma fresta mais estreita que o corpo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/plataforma.mjs",
+        "de": "    p.x = x;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "no Canvas, o giro do tremor não chegou ao desenho",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": " ctx.rotate(camera.rotation.z);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o inimigo morreu no golpe e levou as lascas",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "\twhile lugar is CanvasItem and",
+        "para": "\twhile false and"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "script",
+    "arquivo": "scripts/guarda.mjs",
+    "caso": "a aba esquecida apagou o save que o jogo atualizado gravou depois",
+    "desfazer": [
+      {
+        "arquivo": "scripts/guarda.mjs",
+        "de": "  apagar() {\n    this.ler();\n",
+        "para": "  apagar() {\n"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "script",
+    "arquivo": "scripts/guarda.mjs",
+    "caso": "sem espaço desde a abertura, a mudança seguinte perdeu o recorde da visita",
+    "desfazer": [
+      {
+        "arquivo": "scripts/guarda.mjs",
+        "de": "    this.visto = lidos[0].texto;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "a tela não chegou ao fim da jogada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "this.tocar(fato) || 0",
+        "para": "this.tocar(fato)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "os dados errados passaram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "[undefined, 'eu'].includes(x.em) && (x.tipo !== 'cura' || a.alvo === 'eu' || x.em === 'eu')",
+        "para": "true"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "os dados errados passaram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": " && i.plano.every((p) => p.length)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/pista.mjs",
+    "caso": "a câmera além do muro deveria voltar para 2 m do asfalto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/pista.mjs",
+        "de": "onde.z -= Math.cos(p.ang) * sobra;",
+        "para": "onde.z += Math.cos(p.ang) * sobra;"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "com três botões, a seta para baixo levou a",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "bs[(i + pedido + bs.length) % bs.length]?.focus();",
+        "para": "bs[(i - pedido + bs.length) % bs.length]?.focus();"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela subiu depressa no pouso seguinte",
+    "desfazer": [
+      {
+        "arquivo": "demo/camera_de_lado.gd",
+        "de": "\t\t\t_tempo_y = calma #",
+        "para": "\t\t\tpass #"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "a tela correu, ou aceitou clique antes de a última animação acabar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "    this.falta = Math.max(0, this.falta);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "faltou um fato, ou ele saiu fora de ordem",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "    this.contar('guardou', { carta: n });\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois de dez segundos parada, a tela pulou a jogada inteira",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo_na_tela.gd",
+        "de": "\t_falta = maxf(0.0, _falta)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "faltou um fato, ou ele saiu fora de ordem",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo.gd",
+        "de": "\tcontar(\"guardou\", {\"carta\": n})\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com a luta acabada, passar a vez ainda mexeu nela",
+    "desfazer": [
+      {
+        "arquivo": "demo/duelo.gd",
+        "de": "\tif e.fim != \"\":\n\t\treturn\n\te.descarte.append_array(e.mao)",
+        "para": "\te.descarte.append_array(e.mao)"
       }
     ]
   }

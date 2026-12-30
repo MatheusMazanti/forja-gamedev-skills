@@ -142,6 +142,8 @@ function testar() {
     }
     const fresta = novo([...chao, { x: -60, y: -72, l: 58, a: 20 }, { x: 14, y: -72, l: 60, a: 20 }]);
     conferir(perto(-32 - rodar(fresta, PULA, 0.4), 72, 0.6) && fresta.p.x === -2, `não entrou pela fresta da largura do corpo, a ${hz} Hz: x ${fresta.p.x}`);
+    const justa = novo([...chao, { x: -60, y: -72, l: 58, a: 20 }, { x: 12, y: -72, l: 60, a: 20 }]), bateu = -32 - rodar(justa, PULA, 0.4);
+    conferir(perto(bateu, 20, 0.6) && justa.p.x === 0, `em uma fresta mais estreita que o corpo, a ${hz} Hz, ele devia bater a cabeça sem sair do lugar: subiu ${bateu.toFixed(1)} px e foi para x ${justa.p.x}`);
     const viga = [...chao, { x: 6, y: -72, l: 8, a: 20 }], larga = novo(viga); larga.mover = moverEmBlocos(viga, 16, 32, 14); rodar(larga, PULA, 0.4);
     conferir(larga.p.x === -10, `com saída dos dois lados, a quina devia escolher a mais perto, a ${hz} Hz: x ${larga.p.x}, esperado -10`);
   }

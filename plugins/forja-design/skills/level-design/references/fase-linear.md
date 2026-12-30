@@ -80,7 +80,7 @@ node scripts/fase.mjs fase.json --controle src/plataforma.mjs
 dá para terminar, até com 75% do pulo
 ```
 
-O teste parte do começo e tenta, de cada lugar em que se fica de pé: andar, cair, pular curto e inteiro, soltar a direção no meio, correr até a beira e pular no último passo de chão, e descer da vazada. Depois repete tudo com 75% da altura e da velocidade. `--folga 0.9` aperta mais. A tolerância de borda não entra: fase que só fecha com ela é fase no limite.
+O teste parte do começo e tenta, de cada lugar em que se fica de pé: andar, cair, pular curto e inteiro, soltar a direção ou frear no meio do pulo, correr até a beira e pular no último passo de chão, e descer da vazada. Depois repete tudo com 75% da altura e da velocidade. `--folga 0.9` aperta mais. A tolerância de borda não entra: fase que só fecha com ela é fase no limite.
 
 | Mensagem | O que fazer |
 |---|---|
@@ -89,4 +89,4 @@ O teste parte do começo e tenta, de cada lugar em que se fica de pé: andar, ca
 | dá para ficar preso em... | ponha um degrau para sair, ou um espinho que devolva |
 | ninguém alcança a moeda em... | abaixe a moeda, ou o caminho até ela não existe |
 
-**O que ele não vê:** inimigo, plataforma que anda, chão que cai e regra própria do seu jogo. Com eles, quem joga é o bot `procura`, de `automated-playtest`, que usa a simulação do jogo. E ele diz que a fase é possível, não que ela é boa.
+**O que ele não vê:** inimigo, plataforma que anda, chão que cai e regra própria do seu jogo. Com eles, quem joga é o bot `procura`, de `automated-playtest`, que usa a simulação do jogo. Ele diz que a fase é possível, não que ela é boa. E "não dá para terminar" quer dizer que nenhuma dessas jogadas chegou: em 250 fases sorteadas, cheias de teto e espinho, uma busca mais fina achou passagem em 1 que ele recusou.

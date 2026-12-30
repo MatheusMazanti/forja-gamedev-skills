@@ -16,14 +16,16 @@ export function criarMixagem(ctx, { abafar = -8, ganho = 0, copias = 3 } = {}) {
   abafador.connect(grupos.musica);
   let fimDaFala = 0;
 
+  /** O GainNode de um grupo, para ligar o que toca sozinho: a Trilha de adaptive-music, o motor e a moeda de audio-synthesis. */
+  const entrada = (grupo) => grupo === 'musica' ? abafador : grupos[grupo];
   function tocar(som, grupo, quando = ctx.currentTime) {
     const fonte = new AudioBufferSourceNode(ctx, { buffer: som }), saida = new GainNode(ctx);
-    fonte.connect(saida).connect(grupo === 'musica' ? abafador : grupos[grupo]);
+    fonte.connect(saida).connect(entrada(grupo));
     fonte.start(quando);
     return { fonte, saida, fim: quando + som.duration };
   }
   return {
-    tocar, fim, // fim: tudo o que o jogador ouve sai dele
+    tocar, entrada, fim, // fim: tudo o que o jogador ouve sai dele
     volumeDoJogador(grupo, valor) { grupos[grupo].gain.value = dB(GRUPOS[grupo]) * valor; }, // de 0 a 1
     falar(fala, quando = ctx.currentTime) {
       fimDaFala = Math.max(fimDaFala, quando + fala.duration); // a música só volta quando a última voz acaba

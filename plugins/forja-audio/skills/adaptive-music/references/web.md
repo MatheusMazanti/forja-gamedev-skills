@@ -35,6 +35,8 @@ export const doArquivo = (buffer) => (ctx, t0) => {
 };
 ```
 
+Uma camada feita com o `musical.js` da `audio-synthesis` recebe também o destino: embrulhe com `{ tema: (ctx, t0) => tema(ctx, ctx.destination, t0) }`. A `nota` de lá tem outros parâmetros; se usar as duas no mesmo arquivo, importe uma com outro nome.
+
 O arquivo precisa ter uma volta e a cauda, em WAV ou OGG: `doArquivo(await ctx.decodeAudioData(await (await fetch('base.ogg')).arrayBuffer()))`. MP3 ganha silêncio nas pontas e tira a camada do tempo. OGG só abre no iPhone do iOS 18.4 em diante (a fonte está em `phaser-workflow`): se o jogo vai para lá, use WAV, ou WAV de reserva quando `decodeAudioData` recusar.
 
 ## O laço: toque duas voltas e repita só a segunda (testado em `demo/demo.js`)
@@ -165,5 +167,5 @@ No jogo: `trilha.estado(inimigosAlertas > 0)` em todo quadro, `trilha.exploracao
 
 - **O som só sai depois de um toque ou tecla.** Crie o `AudioContext` e monte a trilha antes, e chame `ctx.resume()` em todo gesto. O relógio só anda a partir daí, então nada sai do lugar.
 - **O instante sai de `ctx.currentTime`,** e nunca de `setTimeout` ou `performance.now()`.
-- **Pausa e aba escondida:** `ctx.suspend()` congela o relógio do áudio, e `ctx.resume()` continua do mesmo ponto.
+- **Pausa e aba escondida:** `ctx.suspend()` congela o relógio do áudio, e `ctx.resume()` continua do mesmo ponto. Com o jogo na pausa, o `resume()` de todo gesto precisa olhar antes: `pausado || ctx.resume()`. Sem isso, o primeiro clique no menu de pausa traz a música de volta.
 - **Espera e memória:** gravar uma camada de 8 s levou de 0,2 a 0,9 s com 32 a 128 notas, e uma de 16 s com 256 notas, de 2 a 3 s (medido com a máquina ocupada). Cresce com as notas vezes a duração: grave na tela de carregar. Cada camada guarda duas voltas, a 4 bytes por amostra: 6 MB para 16 s a 48 kHz.

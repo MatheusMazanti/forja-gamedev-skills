@@ -1615,5 +1615,83 @@
         "para": "or 0 in c[:-1]"
       }
     ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "foi dado por impossível",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "return bom(r) ? r : explorar(fase, bloco, corpo, controle, a, TODAS);",
+        "para": "return r;"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o espinho devia ferir em metade da letra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "l: bloco / 2, a: bloco / 2 }); // menor",
+        "para": "l: bloco, a: bloco / 2 }); // menor"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o caminho por dentro da plataforma vazada, de cima para baixo, não foi achado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "  for (const direcao of [0, 1, -1]) lista.push({ minimo: 2, vazada: true",
+        "para": "  for (const direcao of []) lista.push({ minimo: 2, vazada: true"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "um degrau de 4 blocos, que 75% do pulo não sobe, passou por fácil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "altura: ajustes.altura * folga",
+        "para": "altura: ajustes.altura"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "um corpo de 40 px passou em um túnel de 32",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "const { bloco, corpo } = dados;",
+        "para": "const { bloco } = dados, corpo = { l: 16, a: 32 };"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o arquivo errado passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "if k not in (\"acoes\", \"ataque\", \"defesa\", \"mao\") or k not in h]",
+        "para": "if False]"
+      }
+    ]
   }
 ]

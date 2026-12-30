@@ -2023,5 +2023,18 @@
         "para": "cenas.keys())"
       }
     ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "com o chão em y = 0, o céu ficou sem degradê",
+    "desfazer": [
+      {
+        "arquivo": "demo/morros.gd",
+        "de": "_degrade(p.ceu, 256.0)",
+        "para": "_degrade(p.ceu, chao)"
+      }
+    ]
   }
 ]

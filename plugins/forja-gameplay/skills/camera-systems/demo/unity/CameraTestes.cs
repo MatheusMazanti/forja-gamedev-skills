@@ -88,6 +88,21 @@ public class CameraTestes
         Assert.That(Mathf.DeltaAngle(onde, esperado), Is.EqualTo(0f).Within(0.1f), "graus da câmera na derrapagem, parado e de ré");
     }
 
+    // Raspada no muro a 30 graus e batida de frente, a 25 m/s: a velocidade muda em um quadro, e a câmera não vira de uma vez.
+    [TestCase(21.7f, 0f)] [TestCase(0f, 0f)]
+    public void NaBatidaACameraNaoViraDeUmaVez(float paraFrente, float paraOLado)
+    {
+        var cam = new Perseguicao(); Vector3 antes = Vector3.zero, vai = Quaternion.Euler(0f, 30f, 0f) * Vector3.forward * 25f; float pior = 0f;
+        cam.Iniciar(30f);
+        for (int i = 0; i < 120; i++)
+        {
+            cam.Passo(Vector3.zero, 30f, i < 60 ? vai : new Vector3(paraOLado, 0f, paraFrente), 1f / 60f);
+            Vector3 olha = cam.Mira - cam.Posicao; if (i > 0) pior = Mathf.Max(pior, Vector3.Angle(antes, olha)); antes = olha;
+        }
+        Assert.That(pior, Is.LessThan(3f), "graus que a câmera vira em um quadro, na batida");
+        Assert.That(cam.Mira.magnitude, Is.EqualTo(paraFrente * 0.4f).Within(0.01f), "1 s depois da batida, a mira não chegou à velocidade nova");
+    }
+
     // Física a 50 passos por segundo, curva com 10 m/s² para o lado a 20 m/s, e o transform interpolado como a Unity faz.
     [TestCase(30)] [TestCase(60)] [TestCase(144)]
     public void AMiraNaoAndaEmDegraus(int fps)

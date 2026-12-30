@@ -117,6 +117,8 @@ func _receber() -> void:
 	mudou.emit()
 
 func _pular() -> void:
+	if not _fila and _falta <= 0.0: # nada para apressar. Zerar a espera daqui adiaria o fim da luta a cada clique
+		return
 	while _fila:
 		_contar(_fila.pop_front(), true)
 	_falta = 0.0

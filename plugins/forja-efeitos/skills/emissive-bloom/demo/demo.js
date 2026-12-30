@@ -11,8 +11,10 @@ export function brancoMaisClaro({ THREE, renderer, scene, camera }) {
   scene.background = null; // sobra só o que o sol e o céu iluminam
   scene.traverse((o) => { // tudo branco, fosco e apagado: letreiro e reflexo do sol em metal não entram na conta, luz assada entra
     if (!o.material) return;
-    const { lightMap = null, lightMapIntensity = 1 } = [o.material].flat()[0];
+    const { lightMap = null, lightMapIntensity = 1, emissive, emissiveMap } = [o.material].flat()[0];
     pintados.push([o, o.material]); o.material = new THREE.MeshStandardMaterial({ roughness: 1, lightMap, lightMapIntensity });
+    if (!emissiveMap && Math.max(0, ...(emissive ?? [])) > 0.5) o.material = new THREE.MeshBasicMaterial({ color: 0 }); // o letreiro fica preto: a lâmpada que pinta a parede está colada nele, e ele contaria como o ponto mais claro
+    o.material.fog = false; // a névoa tem a cor do céu, que também não conta
     o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, 1.);'); }; // mede sem o teto de limitarBrilho
   });
   renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null);
@@ -104,6 +106,15 @@ function solNoVerniz(ctx, { bloom, limite, sol, letreiros }) {
   scene.remove(capo); alvo.dispose(); sol.position.copy(lugar); letreiros.forEach((m, i) => { m.emissiveIntensity = acesos[i]; }); return { ...r, foto: painel.toDataURL('image/jpeg', 0.82) };
 }
 
+/** Uma parede ao sol, a 3 m de uma lâmpada, sem e com o letreiro da lâmpada 30 cm na frente dela, e depois com névoa clara. O branco mais claro é o da parede nos três casos. */
+function letreiroComLampada({ THREE, renderer }) {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 20), sol = new THREE.DirectionalLight(0xffffff, 4), lampada = new THREE.PointLight(0x66ddff, 3);
+  const parede = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), new THREE.MeshStandardMaterial()), letreiro = new THREE.Mesh(new THREE.BoxGeometry(1, 0.4, 0.1), new THREE.MeshStandardMaterial({ emissive: 0x66ddff }));
+  sol.position.z = 5; parede.position.z = -3; letreiro.position.z = -0.35; camera.position.z = 4; scene.add(sol, lampada, parede);
+  const medir = () => brancoMaisClaro({ THREE, renderer, scene, camera }), r = [medir()]; scene.add(letreiro); r.push(medir()); scene.fog = new THREE.FogExp2(new THREE.Color(8, 8, 8), 0.1); r.push(medir());
+  return r;
+}
+
 // Quanto o bloom soma à imagem, com e sem os letreiros acesos.
 export function measure(ctx, estado) {
   const { letreiros, sol, bloom, limite } = estado; if (!bloom) return {};
@@ -122,7 +133,7 @@ export function measure(ctx, estado) {
   const luz = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); luz.needsUpdate = true;
   const assada = comBola({ roughness: 1, lightMap: luz, lightMapIntensity: 30 }); scene.remove(bola);
   // O pior caso para a rua: todos os letreiros em azul puro e depois em vermelho puro. Mede o canal que mais sobe no alto da imagem, longe deles.
-  const cores = letreiros.map((m) => m.emissive.clone()), r = { haloDaParede, limite, metal, fosca, assada, verniz, paineis: { 'sol-no-verniz': painel }, tinta: 0, letreiroMaisFraco: Infinity };
+  const cores = letreiros.map((m) => m.emissive.clone()), r = { haloDaParede, limite, metal, fosca, assada, verniz, lampada: letreiroComLampada(ctx), paineis: { 'sol-no-verniz': painel }, tinta: 0, letreiroMaisFraco: Infinity };
   // Céu claro não é parede: o threshold precisa sair igual. Com o sol quase apagado, ele para em 1.
   const ceu = scene.background, forca = sol.intensity;
   scene.background = new THREE.Color(8, 8, 8); r.comCeuClaro = limiteDoBloom(ctx); scene.background = ceu;
@@ -151,6 +162,7 @@ export function check({ pxAntes, pxDepois, width: w, height: h, depois }) {
     { nome: 'o reflexo do sol em metal polido não sobe o threshold', ok: Math.abs(metal / fosca - 1) < 0.02, detalhe: `${metal?.toFixed(2)} com uma esfera de metal, ${fosca?.toFixed(2)} com ela branca e fosca` },
     { nome: 'a luz assada em lightMap conta no threshold', ok: assada > fosca + 8, detalhe: `${assada?.toFixed(2)} com a esfera clareada só pelo lightMap` },
     { nome: 'o céu claro não sobe o threshold', ok: Math.abs(depois.comCeuClaro / limite - 1) < 0.02, detalhe: `${depois.comCeuClaro?.toFixed(2)} com um céu de valor 8` },
+    { nome: 'a lâmpada colada no letreiro não sobe o threshold', ok: depois.lampada?.every((x) => Math.abs(x / depois.lampada[0] - 1) < 0.02), detalhe: `branco mais claro ${depois.lampada?.map((x) => x.toFixed(2)).join(', ')}: só a parede, com o letreiro, e com névoa clara` },
     { nome: 'com sol fraco, o threshold para em 1', ok: depois.brancoFraco < 0.5 && depois.comSolFraco === 1, detalhe: `${depois.comSolFraco} com o branco em ${depois.brancoFraco?.toFixed(2)}` },
     { nome: 'medir de novo com sol mais forte não para no teto', ok: depois.comSolForte > 8 * limite, detalhe: `threshold ${depois.comSolForte?.toFixed(1)} com dez vezes o sol, teto em ${(4 * limite).toFixed(1)}` },
     { nome: 'todo letreiro passa do threshold, até o azul e o vermelho', ok: letreiroMaisFraco > limite, detalhe: `o mais fraco tem ${letreiroMaisFraco?.toFixed(2)} de luminância` },

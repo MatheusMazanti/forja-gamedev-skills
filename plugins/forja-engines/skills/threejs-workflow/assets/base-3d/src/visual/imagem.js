@@ -24,7 +24,7 @@ export class Imagem {
     const { renderer, scene, camera } = this, alvo = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.amostras }); // half float: o bloom precisa do que passa de 1
     const c = this.composer = new EffectComposer(renderer, alvo);
     c.addPass(new RenderPass(scene, camera));
-    // 1. Aqui entra o que lê a cena ainda em HDR: borrão de movimento, oclusão, névoa volumétrica.
+    // 1. Aqui entra o que lê a cena ainda em HDR: borrão de movimento, oclusão, névoa volumétrica. Quem lê a profundidade pede mais um campo no alvo acima: depthTexture: new THREE.DepthTexture(1, 1)
     c.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.25, 1.7)); // força, raio e limite: só passa o que brilha mais que o branco ao sol, que aqui chega a 1,13
     c.addPass(new OutputPass());                                 // curva de luz e sRGB
     // 2. Aqui entra o que lê a cor já pronta: LUT, grão, vinheta.

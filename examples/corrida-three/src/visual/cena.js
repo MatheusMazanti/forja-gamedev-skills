@@ -32,7 +32,7 @@ export class Cena {
     if (this.espelho) { this.scene.remove(this.espelho); this.espelho.geometry.dispose(); this.espelho.dispose(); this.espelho = null; }
     this.comuns.ceuNaPoca.value = q.espelho ? 0.06 : 0.42; if (!q.espelho) return;
     const { x, y } = this.renderer.getDrawingBufferSize(new THREE.Vector2());
-    this.espelho = criarEspelho(this.scene, this.comuns, Math.round(x * q.espelho), Math.round(y * q.espelho)); this.espelho.getReflectionCamera(this.camera).layers.disable(1);
+    this.espelho = criarEspelho(this.scene, this.comuns, Math.round(x * q.espelho), Math.round(y * q.espelho), q.borrao); this.espelho.getReflectionCamera(this.camera).layers.disable(1);
   }
   repintar() { pintarCeu(this.renderer, this.scene); this.qualidade(this.nivel); }
   /** Avise quando o carro pular de lugar: câmera, borrão e fita recomeçam. */

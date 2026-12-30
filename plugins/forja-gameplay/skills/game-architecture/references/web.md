@@ -102,7 +102,7 @@ O desenho mistura a posição do passo anterior com a atual, na proporção `alf
 - **O som nasce em `pointerup` ou `keydown`.** Antes do primeiro gesto, o navegador não deixa tocar. O mesmo `som.acordar()` religa o que a aba escondida parou.
 - **Perder o foco solta as teclas e pausa.** O `keyup` não chega a uma janela sem foco, e o herói voltaria andando sozinho.
 - **O botão de pausa responde a `pointerdown`.** Com um dedo já na tela, o navegador não manda `click` para o segundo.
-- **A tela de fim ignora botões por 0,4 s,** e a tecla que já vinha presa não vale. Quem martela o espaço pularia o resultado.
+- **A tela de fim ignora botões por 0,7 s,** e a tecla que já vinha presa não vale. Quem martela o espaço pularia o resultado.
 - **`focus()` só depois do primeiro gesto dentro de iframe.** Antes dele, o Chromium recusa e escreve erro no console.
 - **O recorde passa pela classe `Guarda`,** e o jogo segue quando o site bloqueia o armazenamento (`save-system`).
 - **Arquivo que falta aparece pelo nome,** e erro no meio do jogo também, no lugar da tela parada. Erro de anúncio, de portal ou de extensão não para o jogo.
@@ -115,11 +115,31 @@ O desenho mistura a posição do passo anterior com a atual, na proporção `alf
 | fase em blocos, desenhada em letras | `tilemaps`, com `references/web.md` | `montarFase()` em `novaPartida`; em `desenho.js`, logo depois de `tela.olhar(...)`, `terreno.desenhar(ctx, tela.x, tela.y, tela.zoom)` |
 | correr e pular | `character-controller`, com `references/web.md` | em `jogo.js`, o `passo` de lá no lugar do movimento. `x` e `y` viram o canto do corpo, e `ax` e `ay` continuam sendo seus |
 | controle, botões na tela e teclas | `input-handling`, com `references/web.md` | `new Entrada(7, { livre: () => telas.aberta === 'jogo' })`; `lerControle()` depois de `tela.medir()`, `fimDoPasso()` no fim de cada passo. Tire o `entrada.soltar()` e um dos dois botões de pausa |
-| título, pausa e fim que o controle também aperta | `game-ui`, com `references/web.md` | no lugar de `src/telas.js` e das `<section>`; `telas.livre` toma o lugar de `telas.aberta === 'jogo'` |
+| título, pausa e fim que o controle também aperta | `game-ui`, com `references/web.md` | no lugar de `src/telas.js`, junto com a `Entrada` da linha de cima: a ordem está abaixo |
 | opções com barra, telas empilhadas e lista longa | `game-ui`, com `references/web-completa.md` | o mesmo |
 | câmera que olha para a frente | `camera-systems`, com `references/web.md` | `vista` é a própria `tela`. Ela devolve o canto, e `olhar` quer o meio: `tela.olhar(canto.x + tela.l / 2, canto.y + tela.a / 2, mundo)` |
 | música e efeitos melhores | `audio-synthesis` → `sound-mix` | `src/som.js`. Música que muda com o jogo: `adaptive-music` |
 
 As três primeiras linhas foram conferidas à mão, juntas, em um jogo de plataforma no Chromium 159, com teclado e dois dedos, em 30/12/2026. A da câmera, em Node.
+
+**Trocar as telas pelas de `game-ui`.** Conferido à mão no Chromium 159, com teclado, mouse e dois dedos (30/12/2026); os testes não cobrem, então conte como não executado aqui. Sem o item 2, "Carregando…" fica na frente do jogo, e o placar não aparece.
+
+1. Em `index.html`, apague as seções `titulo`, `pausa` e `fim`. `carregando` e `#placar` ficam. Traga `telas.mjs` e `entrada.mjs` para o lugar de `src/telas.js` e `src/entrada.js`.
+2. Em `principal.js`, no lugar de `const telas`, `continuar`, `pausar` e da `Entrada` antiga:
+
+```js
+document.body.insertAdjacentHTML('beforeend', TELA_DE_TOQUE + TELAS);
+const telas = new Telas((nome, de) => {
+  document.body.dataset.tela = nome;                                     // o estilo.css lê isto
+  if (nome === 'jogo' && de !== 'pausa') { e = novaPartida(Date.now()); laco.sobra = 0; $('pontos').textContent = 0; }
+});
+const entrada = new Entrada(7, { livre: () => telas.livre }).ligar(window).ligarToque($('toque'));
+document.querySelector('#toque .pausa').remove();                        // fica só o botão do placar
+document.querySelector('#placar button').addEventListener('pointerdown', () => telas.ir('pausa'));
+```
+
+3. Em `quadro`, depois de `tela.medir()`: `telas.quadro(); entrada.lerControle(); if (entrada.consumir('pausar')) telas.ir('pausa');`. A partida anda com `if (telas.livre)`, e o desenho para com `telas.aberta?.id === 'pausa'`.
+4. Apague as escutas de `blur` e de `Escape`, e o `pausar()` de `visibilitychange`: a `Entrada` já pede a pausa.
+5. `acabar()` acha o `#resultado` na tela de lá. O recorde, o `#motivo` e o botão de som, que estavam nas seções apagadas, voltam por sua conta em `TELAS`; sem eles, tire a linha do `#motivo`, mas não o `guarda.mudar` que está dentro dela.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs game-architecture` e `node bancada/scripts.mjs game-architecture`.

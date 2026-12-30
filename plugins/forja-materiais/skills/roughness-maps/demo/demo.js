@@ -129,7 +129,7 @@ function pocaNoEntardecer({ THREE, scene, camera, renderer, util, width: w, heig
     renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 3, 3, 2, 2, px); return 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2];
   };
   const r = { angulos: [10, 20, 40] }, curva = () => r.angulos.map((g) => brilho(agua, g) / brilho(seco, g)), secoAntes = brilho(seco, 40);
-  r.fisica = curva(); clarearAgua(material, 0.42); r.forte = curva(); voltar();
+  let rodou = 0; r.fisica = curva(); material.onBeforeCompile = () => { rodou++; }; clarearAgua(material, 0.42); r.forte = curva(); r.outraTecnica = rodou; voltar();
   const altoDoCeu = (graus) => { const g = graus * Math.PI / 180; camera.position.set(6.5, 2.2, -4); camera.lookAt(6.5 - Math.cos(g), 2.2 + Math.sin(g), -4 - 0.3 * Math.cos(g)); renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 3, 3, 2, 2, px); return 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]; };
   r.ceu = r.angulos.map(altoDoCeu);
 
@@ -162,6 +162,7 @@ export function check({ antes, depois, dif, pxAntes, pxDepois, width, height }) 
     { nome: 'a borda da poça é curta', ok: depois.borda < 25, detalhe: `${depois.borda.toFixed(0)} cm entre a água e o seco` },
     { nome: 'sem environment map a poça escurece em vez de brilhar', ok: depois.semAmbiente < 0.6, detalhe: `poça ÷ seco: ${depois.semAmbiente.toFixed(2)} sem ele` },
     { nome: 'ao entardecer, a poça de perto fica mais escura que o asfalto', ok: depois.fisica?.[2] < 0.9 && depois.fisica[0] > 2 && depois.ceu[0] > depois.ceu[2] * 2, detalhe: `poça ÷ seco com o olhar a 10°, 20° e 40° do chão: ${depois.fisica?.map((x) => x.toFixed(2)).join(', ')}; luz do céu nesses mesmos ângulos: ${depois.ceu?.map((x) => x.toFixed(2)).join(', ')}` },
+    { nome: 'clarearAgua mantém o código que outra técnica já pôs no material', ok: depois.outraTecnica > 0, detalhe: `ele rodou ${depois.outraTecnica} vez` },
     { nome: 'com clarearAgua a poça se destaca também de perto, e o seco não muda', ok: depois.clara?.[2] > 1.5 && depois.clara[2] < depois.forte[2] * 0.7 && Math.abs(depois.secoIgual - 1) < 0.01, detalhe: `com 0,2: ${depois.clara?.map((x) => x.toFixed(2)).join(', ')}; com 0,42: ${depois.forte?.map((x) => x.toFixed(2)).join(', ')}` },
     { nome: 'o ruído se repete sem emenda', ok: depois.emenda < 1e-6 && antes.luzPoca > 0, detalhe: `diferença entre as bordas: ${depois.emenda.toFixed(6)}` },
     { nome: 'só um mapa a mais', ok: depois.texturas - antes.texturas === 1, detalhe: `+${depois.texturas - antes.texturas} textura` },

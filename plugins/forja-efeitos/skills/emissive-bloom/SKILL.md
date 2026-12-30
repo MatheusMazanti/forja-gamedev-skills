@@ -25,7 +25,7 @@ Uma tela não emite mais que branco. O bloom simula o excesso espalhando luz em 
 ## Como fazer
 
 1. **Renderize em HDR.** Em buffer de 8 bits todo valor é cortado em 1,0, e nada passa do limite.
-2. **Meça o branco mais iluminado antes de escolher o threshold.** Renderize a cena inteira pintada de branco fosco e leia a maior luminância. O threshold fica uns 20% acima dela, e nunca abaixo de 1,0. Na demo, o sol leva o branco a 1,88, e o threshold fica em 2,26. Com 1,0, a parede branca ganharia um halo de até 230 níveis de 255. Não meça com os materiais originais: o reflexo do sol em uma esfera de metal polido levaria o threshold a 41, e o brilho dos letreiros cobriria a rua de névoa branca. Meça de novo quando a força do sol mudar.
+2. **Meça o branco mais iluminado antes de escolher o threshold.** Renderize a cena inteira pintada de branco fosco e leia a maior luminância. O threshold fica uns 20% acima dela, e nunca abaixo de 1,0. Na demo, o sol leva o branco a 1,89, e o threshold fica em 2,27. Com 1,0, a parede branca ganharia um halo de até 230 níveis de 255. Não meça com os materiais originais: o reflexo do sol em uma esfera de metal polido levaria o threshold a 41, e o brilho dos letreiros cobriria a rua de névoa branca. Meça de novo quando a força do sol mudar.
 3. **Suba só o que emite, contando a cor.** O three.js compara luminância, e azul, roxo e vermelho puros têm pouca. Com a mesma intensidade 4 para todos, o letreiro roxo da demo fica em 0,89 e nunca brilha. Divida pela luminância da cor e fique perto de 1,2 vez o threshold: força a mais não acende melhor, só engorda o halo.
 4. **Clareie a cor quase pura antes de subir.** Azul puro pediria intensidade 38 na demo, e o halo leva a cor toda, não só a luminância: a rua inteira fica azul. Misture branco até a luminância da cor chegar a 0,35. São 30% de branco no azul puro e 17% no vermelho, e a intensidade cai para 7,8. O halo continua colorido.
 5. **Limite o valor máximo de cada material, antes de gravar no buffer.** O sol baixo refletido em verniz, metal ou água molhada passa de 10 mil, e o bloom de um ponto desses vira uma mancha branca: na demo, clareia 62% da tela, e 16% com o teto. Ponha o teto em 4 vezes o threshold. Fica acima de qualquer letreiro do passo 3, e o reflexo continua brilhando.
@@ -49,8 +49,10 @@ export function brancoMaisClaro({ THREE, renderer, scene, camera }) {
   scene.background = null; // sobra só o que o sol e o céu iluminam
   scene.traverse((o) => { // tudo branco, fosco e apagado: letreiro e reflexo do sol em metal não entram na conta, luz assada entra
     if (!o.material) return;
-    const { lightMap = null, lightMapIntensity = 1 } = [o.material].flat()[0];
+    const { lightMap = null, lightMapIntensity = 1, emissive, emissiveMap } = [o.material].flat()[0];
     pintados.push([o, o.material]); o.material = new THREE.MeshStandardMaterial({ roughness: 1, lightMap, lightMapIntensity });
+    if (!emissiveMap && Math.max(0, ...(emissive ?? [])) > 0.5) o.material = new THREE.MeshBasicMaterial({ color: 0 }); // o letreiro fica preto: a lâmpada que pinta a parede está colada nele, e ele contaria como o ponto mais claro
+    o.material.fog = false; // a névoa tem a cor do céu, que também não conta
     o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, 1.);'); }; // mede sem o teto de limitarBrilho
   });
   renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null);
@@ -72,7 +74,7 @@ export function acender(m, limite) {
 }
 ```
 
-`brancoMaisClaro` só vê o que a câmera vê: aponte-a para a superfície mais ensolarada. A função troca todos os materiais por branco fosco e os devolve no fim; deles, só a luz assada em `lightMap` entra na conta. Como ela lê pixels da GPU e trava o quadro, chame ao carregar a fase e quando a luz mudar, nunca a cada quadro. Em `acender`, parta de uma cor com um canal em 255: quem dá a força é a intensidade, e cor escura receberia branco demais.
+`brancoMaisClaro` só vê o que a câmera vê: aponte-a para a superfície mais ensolarada. A função troca todos os materiais por branco fosco e os devolve no fim; deles, só a luz assada em `lightMap` entra na conta. O letreiro, que é o material com `emissive` acima de 0,5 e sem `emissiveMap`, fica preto: senão a lâmpada do passo 8, colada nele, multiplicaria o threshold. Como ela lê pixels da GPU e trava o quadro, chame ao carregar a fase e quando a luz mudar, nunca a cada quadro. Em `acender`, parta de uma cor com um canal em 255: quem dá a força é a intensidade, e cor escura receberia branco demais.
 
 O teto do passo 5, que vale para todos os materiais do three.js de uma vez:
 

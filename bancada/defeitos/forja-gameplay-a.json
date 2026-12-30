@@ -782,5 +782,117 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N59",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Na mão de cartas da web, a carta que pedia um alvo no segundo toque recebia o foco de volta do clique que o navegador imita, e o aviso sumia.",
+    "correcao": "preventDefault() no pointerdown da mão.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/mesa.mjs",
+        "caso": "a carta pediu um alvo, e o clique que o navegador imita devolveu o foco a ela",
+        "desfazer": [
+          {
+            "arquivo": "assets/mao.mjs",
+            "de": "    e.preventDefault(); ",
+            "para": "    "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N60",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Depois de passar a vez pelo controle, a mão nova chegava com o foco ainda em Passar a vez, e o segundo A passava de novo sem jogar.",
+    "correcao": "A mão nova leva o foco à primeira carta, na web e no Godot.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "veio a mão nova, e o foco ficou em Passar a vez",
+        "desfazer": [
+          {
+            "arquivo": "demo/mao.gd",
+            "de": "\t\tcasa.grab_focus(not vazia.has_focus(true))\n",
+            "para": "\t\tpass\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/mesa.mjs",
+        "caso": "ou não abriu com a primeira carta marcada",
+        "desfazer": [
+          {
+            "arquivo": "assets/mao.mjs",
+            "de": "if (!nova && document.activeElement",
+            "para": "if (document.activeElement"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N61",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Tela sem botão, como a de conectando, derrubava o menu mínimo da web com TypeError.",
+    "correcao": "focar(), aperta e setas aceitam tela sem botão.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "a tela sem botão, como a de \"conectando\", derrubou o menu",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "this.botoes[0]?.focus(); }",
+            "para": "this.botoes[0].focus(); }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N62",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, a pilha de telas não mexia no z_index: o aviso e o número de dano da mesa apareciam por cima do menu de pausa.",
+    "correcao": "Cada tela aberta sobe 10 no z_index e, ao fechar, volta ao valor que tinha.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o número de dano da tela de baixo apareceu por cima da pausa",
+        "desfazer": [
+          {
+            "arquivo": "demo/pilha.gd",
+            "de": "\ttela.z_index = 10 * (_pilha.size() - 1)",
+            "para": "\tpass"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a tela da cena não voltou à camada dela",
+        "desfazer": [
+          {
+            "arquivo": "demo/pilha.gd",
+            "de": "\tc.tela.z_index = c.z\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
   }
 ]

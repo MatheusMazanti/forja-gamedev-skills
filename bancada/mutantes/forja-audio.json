@@ -1914,5 +1914,57 @@
         "para": "s[i] -= 0;"
       }
     ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "de costas ou de ré, o carro soa como de frente",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "      v = Math.abs(v); // de ré, ou rodando de costas em uma derrapada\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a aba escondida cala o som, e a volta liga de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "pausado?.() || ctx.resume()",
+        "para": "ctx.resume()"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pneu chia quando derrapa",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "\tv = absf(v) # de ré, ou rodando de costas em uma derrapada: volume negativo vira NaN, e o pneu emudece\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a voz abaixa a música em 8 dB",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "grupo === 'musica' ? abafador : grupos[grupo]",
+        "para": "grupos[grupo]"
+      }
+    ]
   }
 ]

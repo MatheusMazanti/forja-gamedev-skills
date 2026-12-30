@@ -5,7 +5,7 @@ import { ESTILO_DA_MAO, ligarMao } from './mao.mjs';
 const NOMES = ['Golpe', 'Escudo', 'Cura', 'Fogo', 'Gelo', 'Raio', 'Vento', 'Pedra', 'Luz', 'Sombra'];
 const jogo = window.jogo = { usadas: [], recusa: '', turnos: 0, get tela() { return ui.pilha.topo.tela.id; }, get pausado() { return ui.pilha.pausado; } };   // para o teste
 /** A regra do seu jogo: devolve false quando a carta não pode sair agora. alvo: o que estava embaixo de onde a pessoa a soltou. */
-const jogar = (id, alvo) => { if (jogo.recusa === id) return false; jogo.usadas.push(alvo ? `${id}>${alvo}` : id); return true; };
+const jogar = (id, alvo) => { if (jogo.recusa === id) { jogo.aoRecusar?.(); return false; } jogo.usadas.push(alvo ? `${id}>${alvo}` : id); return true; };
 const oQueFaz = (id) => `${NOMES[id]}: ${+id + 3} de dano`, passarAVez = () => { jogo.turnos++; };
 
 // trecho: mesa
@@ -15,7 +15,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 .mesa #passar { grid-area: passar; width: auto; }                       /* a prévia fica em cima: embaixo, o dedo e a carta marcada a cobrem */
 .folha { padding: 12px; border-radius: 10px; background: #f2e8d0; color: #2a2018; text-align: start; box-shadow: 0 2px 10px rgb(0 0 0 / 0.5); }` }));
 document.body.insertAdjacentHTML('beforeend', `<div class="interface" id="ui">
-  <section class="tela mesa" id="mesa" hidden><div id="alvos"><button data-alvo="lobo">Lobo</button></div><p id="previa"></p><button id="passar">Passar a vez</button><div class="mao" id="mao"></div></section>
+  <section class="tela mesa" id="mesa" hidden><div class="mao" id="mao"></div><button id="passar">Passar a vez</button><p id="previa"></p><div id="alvos"><button data-alvo="lobo">Lobo</button></div></section>
   <section class="tela" id="pausa" hidden><button data-volta>Continuar</button></section>
 </div>`);
 const el = (id) => document.getElementById(id), ui = new Interface(el('ui'));

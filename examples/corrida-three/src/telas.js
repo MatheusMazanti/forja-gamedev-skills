@@ -51,7 +51,7 @@ export class Telas {
   por(id, texto) { if (this.escrito[id] !== texto) { this.escrito[id] = texto; $(id).textContent = texto; } } // só toca na página quando o texto muda
   painel(e, fantasma, melhor) {
     const c = e.carros[0], turbo = c.turbo > 0, v = $('velocidade'), mover = (id, p) => $(id).setAttribute('transform', p ? `translate(${p.x.toFixed(1)} ${p.z.toFixed(1)})` : 'translate(-9999)');
-    this.por('posicao', String(colocacao(e))); this.por('volta', `${this.t('volta')} ${voltaAtual(c)}/${VOLTAS}`); this.por('tempo', this.hora(relogio(e)));
+    this.por('posicao', String(colocacao(e))); this.por('volta', `${this.t('volta')} ${voltaAtual(c)}/${VOLTAS}`); this.por('tempo', this.hora(c.chegou ?? relogio(e))); // depois da chegada, o tempo da corrida, que é o da tabela
     this.por('kmh', String(Math.round(Math.hypot(c.vx, c.vz) * 3.6))); this.por('recorde', melhor ? `${this.t('melhor')} ${this.hora(melhor.tempo)}` : '');
     [...$('voltas').children].forEach((i, k) => i.style.setProperty('--feito', Math.min(1, Math.max(0, c.andou / PISTA.total - k)).toFixed(3)));
     v.style.setProperty('--carga', (turbo ? c.turbo / LUZ.segundos : c.luz).toFixed(3)); v.classList.toggle('turbo', turbo); v.classList.toggle('cheia', c.luz >= 1);
@@ -74,6 +74,6 @@ export class Telas {
     const eu = e.carros[0], linha = (c) => [colocacao(e, c) + this.t('ord'), c.nome ?? this.t('voce'), c.chegou === null ? '–' : this.hora(c.chegou)].map((v) => `<td>${v}</td>`).join('');
     $('resultado').textContent = this.t(`fim${colocacao(e)}`);
     $('placar').innerHTML = [...e.carros].sort((a, b) => colocacao(e, a) - colocacao(e, b)).map((c) => `<tr class="${c === eu ? 'eu' : ''}">${linha(c)}</tr>`).join('');
-    $('suas').innerHTML = eu.voltas.map((v, i) => `<span>${this.t('volta')} ${i + 1}: ${this.hora(v)}</span>`).join(' · ') + (recorde ? `<br>${this.t('melhor')}: ${this.hora(recorde.tempo)}` : '');
+    $('suas').innerHTML = eu.voltas.map((v, i) => `<span>${this.t('volta')} ${i + 1}: ${this.hora(v)}</span>`).join(' ') + (recorde ? `<br>${this.t('melhor')}: ${this.hora(recorde.tempo)}` : '');
   }
 }

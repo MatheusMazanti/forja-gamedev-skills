@@ -50,14 +50,18 @@ func fim() -> StringName:
 func falta() -> float:
 	return (PORTA - x if com_chave else absf(x - CHAVE.x) + PORTA - CHAVE.x) / VEL / PASSO
 
-## Igual para duas situações que dão na mesma. Uma jogada de 8 passos anda 0,8 bloco e 0,13 s: precisa mudar a chave.
+## Igual para duas situações que dão na mesma. Uma jogada de 8 passos anda 0,8 bloco e 0,13 s: arredonde a posição para até dois terços disso, e o relógio para um pouco menos que a jogada.
 func chave() -> Array:
 	return [roundi(x * 2.0), roundi(y * 2.0), signi(int(vy)), chao, com_chave, int(fmod(t, CICLO) * 8.0)]
 
 func copiar() -> RefCounted:
 	var c: RefCounted = get_script().new()
 	for p in get_property_list():
-		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: # toda variável deste arquivo; lista e dicionário precisam de duplicate(true)
-			c.set(p.name, get(p.name))
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: # toda variável deste arquivo
+			var v: Variant = get(p.name)
+			if v is RandomNumberGenerator:
+				c.get(p.name).state = v.state # o sorteio volta no tempo junto
+			else: # lista e dicionário divididos com o original fariam a busca mexer na partida de verdade
+				c.set(p.name, v.duplicate(true) if v is Array or v is Dictionary else v)
 	return c
 # fim: regras

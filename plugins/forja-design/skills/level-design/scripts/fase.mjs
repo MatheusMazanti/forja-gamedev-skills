@@ -64,17 +64,18 @@ function explorar(fase, bloco, corpo, { passo, novoPersonagem, moverEmBlocos }, 
   let chegou = false;
   nascer(fase.inicio);
   for (let k = 0; k < fila.length; k++) {
-    const no = fila[k], perto = fase.blocos.filter((b) => b.x < no.p.x + 40 * bloco && b.x + b.l > no.p.x - 40 * bloco), mover = moverEmBlocos(perto, corpo.l, corpo.a);
+    const no = fila[k], perto = fase.blocos.filter((b) => b.x < no.p.x + 30 * bloco && b.x + b.l > no.p.x - 30 * bloco), mover = moverEmBlocos(perto, corpo.l, corpo.a);
     for (const { minimo, beira, vazada, faz } of lista) {
       if (vazada && !no.p.naVazada) continue;
       const p = { ...no.p }, pegou = [];
       let n = beira ? -1 : 0, morreu = false, venceu = false, andou = true;
       for (let i = 0; i < 600 && !morreu && !venceu && andou; i++) {
+        let q = null;
         if (n < 0) { // acabou o chão no próximo passo? Então é agora que se pula
-          const q = { ...p }; passo(q, faz(n, q), DT, mover, ajustes);
-          if (!q.noChao) n = 0; else andou = q.x !== p.x;
+          q = { ...p }; passo(q, faz(n, q), DT, mover, ajustes);
+          if (q.noChao) andou = q.x !== p.x; else { n = 0; q = null; }
         }
-        passo(p, faz(n, p), DT, mover, ajustes);
+        if (q) Object.assign(p, q); else passo(p, faz(n, p), DT, mover, ajustes);
         if (n >= 0) n++;
         fase.moedas.forEach((m, j) => { if (encosta(p, corpo, m)) pegou.push(j); });
         postes.forEach((r, j) => { if (!voltas.has(j) && encosta(p, corpo, r)) voltas.set(j, nascer(fase.voltas[j])); }); // morreu depois daqui? É deste lugar que se continua
@@ -186,6 +187,7 @@ async function testar() {
   certo(tem(f.blocos, { x: 160, y: 80, l: 80, a: 32 }) && tem(f.blocos, { x: 320, y: 112, l: 112, a: 32 }), 'o leitor não juntou os blocos em retângulos');
   certo(tem(f.blocos, { x: 752, y: 64, l: 64, a: 4, vazada: true }), 'o leitor não marcou a plataforma vazada');
   certo(f.inicio.x === 40 && f.inicio.y === 112 && f.fim.x === 1240 && f.fim.y === 112, 'o leitor errou o lugar do começo ou do fim');
+  certo(tem(f.espinhos, { x: 1076, y: 152, l: 8, a: 8 }), 'o espinho devia ferir em metade da letra, no meio e embaixo'); certo([-16, 1280].every((x) => tem(f.blocos, { x, l: 16 })), 'faltou a parede invisível em uma das pontas');
   const queixa = (mudar) => { const d = copia(EXEMPLO); mudar(d); try { lerFase(d); } catch (e) { return e.message; } return ''; };
   certo(/sala "vazada": são 10 linhas/.test(queixa((d) => { d.salas[2].mapa[3] += '.'; })), 'linha de outro tamanho passou sem aviso');
   certo(/a letra "x" não existe/.test(queixa((d) => { d.salas[0].mapa[0] = `x${'.'.repeat(19)}`; })), 'letra desconhecida passou sem aviso');
@@ -201,6 +203,12 @@ async function testar() {
     certo(/dá para terminar/.test(buraco(7)), `7 blocos de vão deviam caber em 75% do pulo: ${buraco(7)}`);
     for (const n of [8, 9]) certo(/acima de 75% do alcance.*"buraco", coluna 1[23]/.test(buraco(n)), `${n} blocos de vão deviam passar só com o pulo inteiro: ${buraco(n)}`);
     certo(/não dá para terminar: quem joga para em "buraco", coluna 1[23]/.test(buraco(10)), `10 blocos de vão são impossíveis, e passaram: ${buraco(10)}`);
+    // Salas pequenas, uma pergunta cada: descer da vazada, altura no limite, corpo que não cabe e pilar que pede meio pulo com freio no ar.
+    const sala = (mapa, corpo = { l: 16, a: 32 }) => conferir({ bloco: 16, corpo, salas: [{ nome: 'sala', mapa }] }, controle).texto, tunel = ['##########', '#...##...#', '#........#', '#P......F#', '##########'];
+    certo(/dá para terminar, até/.test(sala(['########', '#......#', '#P.....#', '#======#', '#......#', '#.....F#', '########'])), 'o caminho por dentro da plataforma vazada, de cima para baixo, não foi achado');
+    certo(/acima de 75% do alcance/.test(sala(['..........', '..........', '..........', '.........F', '.....#####', '.....#####', '.....#####', 'P....#####', '##########'])), 'um degrau de 4 blocos, que 75% do pulo não sobe, passou por fácil');
+    certo(/dá para terminar, até/.test(sala(tunel)) && /não dá para terminar/.test(sala(tunel, { l: 16, a: 40 })), 'um corpo de 40 px passou em um túnel de 32, ou o de 32 não passou');
+    certo(/dá para terminar, até/.test(sala(['...............', '...............', '..........^....', '...............', '...............', 'P.........#...F', '###.......#.###', '..........#....', '...^^^^^^^#^...'])), 'o pilar embaixo do espinho, que pede soltar a direção na hora certa, foi dado por impossível');
     // Defeitos plantados no exemplo.
     certo(/ninguém alcança a moeda em "vazada", coluna 5/.test(jogar(linha(2, 8, '####o###############')).texto), 'a moeda dentro da parede passou');
     const sem = jogar(linha(2, 4, '.............#######')); certo(/não dá para terminar: quem joga para em "vazada", coluna 14/.test(sem.texto) && sem.erros.length === 1, `sem a plataforma vazada, a fase é impossível, e passou: ${sem.texto}`);

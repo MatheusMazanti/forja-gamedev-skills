@@ -24,7 +24,8 @@ const semMixagem = (ctx, s) => {
 };
 const comMixagem = (ctx, s) => {
   const mix = criarMixagem(ctx);
-  mix.tocar(s.musica[0], 'musica', 0);
+  const musica = new AudioBufferSourceNode(ctx, { buffer: s.musica[0] }); // como a Trilha de adaptive-music, que recebe o grupo e não passa por tocar()
+  musica.connect(mix.entrada('musica')); musica.start(0);
   for (const [t, qual] of FALAS) mix.falar(s.voz[qual], t);
   for (const [t, qual] of s.instantes) mix.efeito('moeda', s.moeda[qual], t);
 };

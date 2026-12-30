@@ -21,7 +21,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 .mesa #passar { grid-area: passar; width: auto; }                       /* a prévia fica em cima: embaixo, o dedo e a carta marcada a cobrem */
 .folha { padding: 12px; border-radius: 10px; background: #f2e8d0; color: #2a2018; text-align: start; box-shadow: 0 2px 10px rgb(0 0 0 / 0.5); }` }));
 document.body.insertAdjacentHTML('beforeend', `<div class="interface" id="ui">
-  <section class="tela mesa" id="mesa" hidden><div id="alvos"><button data-alvo="lobo">Lobo</button></div><p id="previa"></p><button id="passar">Passar a vez</button><div class="mao" id="mao"></div></section>
+  <section class="tela mesa" id="mesa" hidden><div class="mao" id="mao"></div><button id="passar">Passar a vez</button><p id="previa"></p><div id="alvos"><button data-alvo="lobo">Lobo</button></div></section>
   <section class="tela" id="pausa" hidden><button data-volta>Continuar</button></section>
 </div>`);
 const el = (id) => document.getElementById(id), ui = new Interface(el('ui'));
@@ -41,9 +41,10 @@ let antes = performance.now();
 requestAnimationFrame(function quadro(agora) { ui.quadro(Math.min(0.1, (agora - antes) / 1000)); antes = agora; requestAnimationFrame(quadro); });
 ```
 
+- **A mão vem primeiro no HTML,** e a grade a põe embaixo: o foco nasce no primeiro botão da página, e o controle já começa na carta.
 - **A prévia fica em cima, e não embaixo:** ali o dedo e a carta marcada a cobrem.
 - **Comprar carta** é pôr um `<button data-carta>` na caixa. A mão se arruma sozinha, também quando a tela gira.
-- **Carta que precisa de alvo, sem arrastar:** se `ponto` for nulo e houver mais de um alvo, guarde a carta e leve o foco ao primeiro `data-alvo`. O clique nele completa a jogada.
+- **Carta que precisa de alvo, sem arrastar:** se `ponto` for nulo e houver mais de um alvo, guarde a carta e leve o foco ao primeiro `data-alvo`. O clique nele completa a jogada, com qualquer aparelho.
 
 ## A mão (testado em `scripts/mesa.mjs`)
 
@@ -83,10 +84,12 @@ export function ligarMao(caixa, { mostrar, usar, vazia, tabuleiro = false }) {
     lista.forEach((c, i) => { c.style.cssText = `left: ${l.de + l.passo * i}px; width: ${l.largura}px; height: ${l.altura}px; --k: ${l.k}`; });
   };
   new ResizeObserver(arrumar).observe(caixa.closest('.tela'));
+  let velhas = [];
   new MutationObserver(() => {
     arrumar();
-    if (document.activeElement !== document.body || !podeFocar()) return;  // a carta que saiu levou o foco: ele passa para a que ficou no lugar dela, e não para a primeira
-    const lista = cartas(); (lista[Math.min(lugar, lista.length - 1)] ?? vazia).focus({ preventScroll: true });
+    const lista = cartas(), nova = document.activeElement === vazia && !lista.some((c) => velhas.includes(c)); velhas = lista;
+    if (!nova && document.activeElement !== document.body || !podeFocar()) return;   // a carta que saiu levou o foco: ele passa para a que ficou no lugar dela, e não para a primeira
+    (lista[nova ? 0 : Math.min(lugar, lista.length - 1)] ?? vazia).focus({ preventScroll: true });   // nova: a mão inteira veio agora, e quem passou a vez está no botão: o segundo A passaria de novo
   }).observe(caixa, { childList: true });
   caixa.addEventListener('focusin', (e) => { lugar = cartas().indexOf(e.target); mostrar(e.target); });
   caixa.addEventListener('focusout', () => { vista = null; });
@@ -96,6 +99,7 @@ export function ligarMao(caixa, { mostrar, usar, vazia, tabuleiro = false }) {
     const carta = e.target.closest('[data-carta]');
     if (!carta || !e.isPrimary || e.button) return;                        // segundo dedo e botão direito não pegam carta
     dedo = { id: e.pointerId, carta, x: e.clientX, y: e.clientY, leva: false, passou: false };
+    e.preventDefault();                                                    // senão, depois do toque, o navegador imita um clique e devolve o foco à carta que acabou de pedir um alvo
     caixa.setPointerCapture(e.pointerId); marcar(carta);
   });
   caixa.addEventListener('pointermove', (e) => {
@@ -128,5 +132,5 @@ export function ligarMao(caixa, { mostrar, usar, vazia, tabuleiro = false }) {
 
 - **O foco no botão que saiu da página vai para `<body>`,** sem evento nenhum. É por isso que a mão observa a caixa, e não o `blur`.
 - **`touch-action: none` na mão.** Sem isso, arrastar a carta para cima rola a página, e o navegador manda `pointercancel`.
-- **O clique que vem depois do toque** cai no que estiver embaixo do dedo, e a carta usada já saiu dali. A mão resolve o dedo em `pointerup` e só aceita `click` com `detail` zero, que é o do teclado e o do controle.
+- **O clique que vem depois do toque** cai no que estiver embaixo do dedo, e a carta usada já saiu dali. O foco vem junto, e volta para a carta que acabou de pedir um alvo: `preventDefault()` no `pointerdown` impede. A mão resolve o dedo em `pointerup` e só aceita `click` com `detail` zero, que é o do teclado e o do controle.
 - **`z-index` no botão marcado** cobre a vizinha, e o mouse pula cartas. Ponha na folha, com `pointer-events: none`.

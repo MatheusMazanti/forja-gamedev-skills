@@ -10,7 +10,9 @@ export class PasseDeBorrao extends Pass {
     const m4 = () => ({ value: new THREE.Matrix4() }), local = new THREE.Box3(), volta = new THREE.Matrix4();
     fixo.updateWorldMatrix(true, true); volta.copy(fixo.matrixWorld).invert();
     fixo.traverse((o) => { // caixa de todas as peças, no espaço do objeto: vale com ele girado e dentro de outro nó
-      if (o.isMesh) { o.geometry.computeBoundingBox(); local.union(o.geometry.boundingBox.clone().applyMatrix4(volta.clone().multiply(o.matrixWorld))); }
+      if (!o.isMesh || [o.material].flat().every((m) => !m.depthWrite)) return; // facho e fumaça não gravam profundidade: na caixa, só deixariam nítido o chão embaixo deles
+      const forma = o.computeBoundingBox ? o : o.geometry; forma.computeBoundingBox(); // lote de rodas e malha com ossos têm caixa própria
+      local.union(forma.boundingBox.clone().applyMatrix4(volta.clone().multiply(o.matrixWorld)));
     });
     local.min.y += 0.02; // 2 cm acima do chão, senão o asfalto debaixo dele também fica nítido
     this.caixa = new THREE.Matrix4().compose(local.getCenter(new THREE.Vector3()), new THREE.Quaternion(), local.getSize(new THREE.Vector3()).multiplyScalar(0.5));
@@ -89,6 +91,10 @@ export function medir(ctx, { carro }, { andar, nitidez }) {
   composer.render(0); r.pausado = chao(foto());
   try { const c = new EffectComposer(renderer); c.addPass(new RenderPass(scene, ctx.camera)); c.addPass(borrao); c.render(0); r.aviso = ''; } catch (e) { r.aviso = e.message; }
   renderer.setPixelRatio(2); const dois = montar(ctx, carro, sonda); r.densidade2 = [dois.composer.readBuffer.width, sonda.largura]; renderer.setPixelRatio(1);
+  const M = (o) => new THREE.MeshBasicMaterial(o), grupo = new THREE.Group(), rodas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), M(), 2), m = new THREE.Matrix4(); // lataria de 1 m, duas rodas em um lote a 2 m de cada lado, e um facho de 14 m
+  for (const i of [0, 1]) rodas.setMatrixAt(i, m.makeTranslation(i * 4 - 2, 0, 0));
+  grupo.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), M()), rodas, new THREE.Mesh(new THREE.BoxGeometry(6, 6, 28), M({ transparent: true, depthWrite: false }))); grupo.position.set(3, 1, 0); grupo.rotation.y = 1;
+  const { elements } = new PasseDeBorrao(ctx.camera, grupo).caixa; r.meiaCaixa = [elements[0], elements[10]];
   for (const c of [composer, dois.composer]) { for (const p of c.passes) p.dispose?.(); c.dispose(); }
   return r;
 }
@@ -100,5 +106,6 @@ export const conferir = ({ composer: c }, w) => c ? [
   { nome: 'com EffectComposer, o borrão não muda com o FPS e some na pausa', ok: c.porFps.every((x) => Math.abs(x / c.porFps[1] - 1) < 0.1) && c.pausado > c.chao[0] * 0.9, detalhe: `nitidez a 30, 60 e 120 FPS: ${c.porFps.map((x) => x.toFixed(2)).join(', ')}; pausado, ${c.pausado.toFixed(1)}` },
   { nome: 'com EffectComposer, a máscara não redesenha o carro', ok: c.chamadas - c.chamadasDaCena === 2, detalhe: `${c.chamadas - c.chamadasDaCena} chamadas a mais que a cena: o borrão e o OutputPass` },
   { nome: 'com EffectComposer, a falta de depthTexture avisa', ok: /depthTexture/.test(c.aviso), detalhe: c.aviso },
+  { nome: 'com EffectComposer, a caixa do carro conta as rodas em lote e ignora o facho', ok: Math.abs(c.meiaCaixa[0] - 2.1) < 0.01 && Math.abs(c.meiaCaixa[1] - 0.5) < 0.01, detalhe: `metade da largura ${c.meiaCaixa[0].toFixed(2)} m e do comprimento ${c.meiaCaixa[1].toFixed(2)} m` },
   { nome: 'com EffectComposer, em densidade 2 o alvo e os passes têm o tamanho da tela', ok: c.densidade2.every((x) => x === 2 * w), detalhe: `larguras ${c.densidade2.join(' e ')}` },
 ] : [{ nome: 'com EffectComposer, o chão borra e o carro fica nítido', ok: false }];

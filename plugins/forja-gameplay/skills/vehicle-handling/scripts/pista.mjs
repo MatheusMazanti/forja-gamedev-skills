@@ -56,8 +56,16 @@ export const parede = (pista, c, fora = 2.5) => (x, z) => {
   const p = projetar(pista, x, z, c.i), l = Math.sign(p.lado) || 1;
   return { nx: Math.sin(p.ang) * l, nz: -Math.cos(p.ang) * l, dist: pista.meia[p.i] + fora - Math.abs(p.lado) };
 };
-/** Põe o carro em s, virado para a frente. */
-export const largar = (pista, s = 0, lado = 0, vx = 0) => { const p = ponto(pista, s, lado); return { ...novo(), ...p, vx, ...projetar(pista, p.x, p.z, casa(pista, s)[0]), ang: p.ang, andou: 0 }; };
+/** Traz a câmera para o lado de cá do muro. Na batida o carro vira, e ela, 6 m atrás dele, passaria para trás da proteção. onde: { x, z }. i: o do carro. */
+export function paraDentro(pista, onde, i, fora = 2) {
+  const p = projetar(pista, onde.x, onde.z, i), sobra = p.lado - limitar(p.lado, pista.meia[p.i] + fora);
+  onde.x += Math.sin(p.ang) * sobra; onde.z -= Math.cos(p.ang) * sobra;
+}
+/** Um carro novo em s, virado para a frente. andou conta desde a linha de chegada, e quem larga atrás dela começa negativo: assim a colocação vale desde a largada. */
+export function largar(pista, s = 0, lado = 0, vx = 0) {
+  const p = ponto(pista, s, lado), onde = projetar(pista, p.x, p.z, casa(pista, s)[0]);
+  return { ...novo(), ...p, vx, ...onde, ang: p.ang, andou: onde.s > pista.total / 2 ? onde.s - pista.total : onde.s };
+}
 /** Atualiza i, s, lado e andou, a distância que vale para a colocação e para a volta: de ré ela diminui, então ninguém ganha volta indo e voltando na chegada. */
 export function avancar(pista, c) {
   const p = projetar(pista, c.x, c.z, c.i);
@@ -106,13 +114,21 @@ export function preparar(pontos, p = PADRAO, op) {
 // trecho: pilotar
 /** O rival: persegue um ponto à frente na linha ideal e respeita a velocidade de cada curva. habilidade: 1 é o limite do carro. desvio: metros para o lado, para ultrapassar. */
 export function pilotar(c, pista, p, { habilidade = 1, desvio = 0 } = {}) {
-  const v = Math.hypot(c.vx, c.vz), frente = 5 + v * 0.38, alvo = ponto(pista, c.s + frente, em(pista, pista.lado, c.s + frente) + desvio);
+  const v = Math.hypot(c.vx, c.vz), frente = 5 + v * 0.38, s = c.s + frente, cabe = em(pista, pista.meia, s) - 1.7;
+  const alvo = ponto(pista, s, limitar(em(pista, pista.lado, s) + desvio, cabe)); // o desvio não passa da beira do asfalto
   const falta = giroCurto(Math.atan2(alvo.z - c.z, alvo.x - c.x) - c.ang), roda = Math.atan((2 * p.entreEixos * Math.sin(falta)) / frente);
   const escorrega = 1 + (v * v) / (250 * p.aderencia); // em alta, o pneu anda de lado: pede mais volante
   const limite = em(pista, pista.vel, c.s + v * 0.12) * habilidade, solta = 1 - limitar(Math.max(0, Math.abs(deriva(c, p)) - 5) / 8, 1); // a traseira saiu: alivia
   return { direcao: limitar((roda * escorrega) / estercoEm(v, p), 1), gas: solta * limitar(Math.max(0, (limite - v) * 0.5 + 0.2), 1), freio: limitar(Math.max(0, (v - limite) * 0.35 - 0.2), 1), mao: false };
 }
 // fim: pilotar
+/** O rival não sabe dar ré: de frente para o muro, fica ali para sempre. Chame depois de cada passo dele, com a corrida valendo. Com 2 s quase parado, volta à linha ideal, de frente. Devolve true no passo em que isso acontece. */
+export function desencalhar(c, pista, dt, espera = 2) {
+  c.parado = Math.hypot(c.vx, c.vz) < 1 ? (c.parado ?? 0) + dt : 0;
+  if (c.parado < espera) return false;
+  Object.assign(c, largar(pista, c.s, em(pista, pista.lado, c.s)), { andou: c.andou, parado: 0 });
+  return true;
+}
 /** O que derrapa: puxa o freio de mão nas curvas que ainda viram mais de 35° à frente e escolhe o ângulo pelo tanto que falta virar. No resto, é o rival de cima. */
 export function derrapar(c, pista, p, op) {
   const v = Math.hypot(c.vx, c.vz), vira = (t) => giroCurto(ponto(pista, c.s + v * t).ang - ponto(pista, c.s).ang), logo = vira(0.3), longe = vira(1.6);
@@ -184,16 +200,23 @@ function testar() {
   const falhas = [], certo = (ok, m) => { if (!ok) falhas.push(m); }, com = (x) => ({ ...PADRAO, ...x }), pista = preparar(EXEMPLO), f1 = (v) => v.toFixed(1);
   // Linha central: s e lado vão e voltam, e o cruzamento não engana a projeção.
   for (const s of [0.5, 333, 901, pista.total - 0.5]) for (const lado of [-4, 0, 4]) { const p = ponto(pista, s, lado), q = projetar(pista, p.x, p.z, Math.round(s / pista.trecho) % pista.n); certo(Math.abs(q.s - s) < 0.35 && Math.abs(q.lado - lado) < 0.15, `s ${s} e lado ${lado} voltaram como ${f1(q.s)} e ${f1(q.lado)}`); }
+  const camera = [-14, 3, 14].map((lado) => { const c = ponto(pista, 200, lado); paraDentro(pista, c, 96); return projetar(pista, c.x, c.z, 100).lado; }); certo(Math.abs(camera[0] + 8) < 0.1 && Math.abs(camera[1] - 3) < 0.1 && Math.abs(camera[2] - 8) < 0.1, `a câmera além do muro deveria voltar para 2 m do asfalto, e a de dentro, ficar: ${camera.map(f1).join(', ')} m do meio`);
   const oito = tracar(Array.from({ length: 16 }, (_, i) => ({ x: 120 * Math.sin((i * Math.PI) / 8), z: 70 * Math.sin((i * Math.PI) / 4) }))), quem = largar(oito, 0); let pulo = 0;
   for (let s = 0; s < oito.total; s += 0.5) { Object.assign(quem, ponto(oito, s, 2)); const antes = quem.andou; avancar(oito, quem); pulo = Math.max(pulo, Math.abs(quem.andou - antes)); } certo(pulo < 2 && Math.abs(quem.andou - oito.total) < 2, `na pista em oito, a projeção pulou de trecho no cruzamento: ${f1(pulo)} m de uma vez`);
   certo(!conferir(pista).length && conferir(oito).some((a) => a.includes('se cruzam')) && conferir(tracar([[0, 0], [100, 0], [108, 6], [100, 12], [0, 12], [-60, 6]].map(([x, z]) => ({ x, z })))).some((a) => a.includes('dobra')), 'conferir() não achou a curva fechada demais ou o cruzamento, ou reprovou a pista boa');
   const cs = curvas(pista); certo(cs.length > 6 && cs[0].lado === 'direita' && cs.every((c) => c.raio >= 15 && c.vel > 30), `a lista de curvas saiu errada: ${JSON.stringify(cs)}`);
   // Volta: dar ré na chegada não ganha volta.
   const re = largar(pista, 5); for (let i = 0; i < 600; i++) { passo(re, comandar(re, { freio: 1 })); avancar(pista, re); } certo(re.andou < -40, `de ré, a distância deveria diminuir: ${f1(re.andou)} m`);
+  const grade = [10, pista.total - 10].map((s) => largar(pista, s).andou); certo(Math.abs(grade[0] - 10) < 0.1 && Math.abs(grade[1] + 10) < 0.1, `quem larga 10 m depois e 10 m antes da linha deveria começar com 10 e -10 em andou: ${grade.map(f1).join(' e ')}`);
+  // De frente para o muro, o rival não sai sozinho. desencalhar() o devolve à pista sem mexer na distância, e deixa em paz quem está andando.
+  const encalhar = (graus, lado, ajuda) => { const c = largar(pista, 300, lado * 7); c.ang += lado * graus * Math.PI / 180; c.andou += pista.total; const de = c.andou; let vezes = 0, pulo = 0; for (let i = 0; i < 900; i++) { const antes = c.andou; passo(c, comandar(c, pilotar(c, pista, PADRAO))); baterNoMuro(c, parede(pista, c)); avancar(pista, c); if (ajuda && desencalhar(c, pista, 1 / 60)) vezes++; pulo = Math.max(pulo, Math.abs(c.andou - antes)); } return { foi: c.andou - de, vezes, pulo }; };
+  const preso = [90, 120].flatMap((g) => [1, -1].map((l) => [encalhar(g, l, false), encalhar(g, l, true)])), livre = encalhar(30, 1, true);
+  certo(preso.every(([sem]) => sem.foi < 20), 'sem desencalhar(), o rival virado para o muro deveria ficar preso: se mudou, corrija o texto'); certo(preso.every(([, com]) => com.foi > 200 && com.vezes === 1 && com.pulo < 2) && livre.vezes === 0, `o rival de frente para o muro não voltou à pista: ${preso.map(([, c]) => `${f1(c.foi)} m, ${c.vezes} vez(es), pulo de ${f1(c.pulo)} m`).join('; ')}; andando, foi mexido ${livre.vezes} vez(es)`);
   // Velocidade: pela linha ideal, com a parte da aderência que o carro entrega. A conta com a aderência inteira põe o rival fora da pista.
   const rival = (h, p = PADRAO) => correr(pista, pilotar, p, { habilidade: h }), r = [0.85, 0.9, 0.95, 1].map((h) => rival(h)), r103 = rival(1.03);
   certo(r.every((x) => x.fora === 0 && !x.batidas), `o rival saiu da pista: ${r.map((x) => f1(x.fora)).join(', ')} s`); certo(r.every((x, i) => !i || x.volta < r[i - 1].volta - 1.4) && r103.volta > r[3].volta, `mais habilidade deveria dar volta mais rápida, até 1: ${[...r, r103].map((x) => f1(x.volta)).join(', ')} s`);
   certo(Math.abs(r[0].volta - 59.7) < 0.5 && Math.abs(r[3].volta - 52.7) < 0.5, `volta do rival com habilidade 0,85 e 1: ${f1(r[0].volta)} e ${f1(r[3].volta)} s, no texto 59,7 e 52,7`);
+  const desviado = [3, -3].map((desvio) => correr(pista, pilotar, PADRAO, { habilidade: 0.9, desvio })); certo(desviado.every((x) => x.fora < 2 && !x.batidas), `3 m fora da linha ideal, o rival saiu do asfalto: ${desviado.map((x) => f1(x.fora)).join(' e ')} s em duas voltas`);
   const boa = pista.vel; pista.vel = velocidades(pista, PADRAO, { entrega: 1 }); const inteira = rival(1); pista.vel = boa; certo(inteira.fora > 5 && inteira.batidas > 1, `com a aderência inteira na conta, o rival deveria sair da pista: ${f1(inteira.fora)} s e ${inteira.batidas} batidas`);
   const meio = { ...pista, lado: pista.lado.map(() => 0) }; meio.vel = velocidades(meio); const semLinha = correr(meio, pilotar); certo(semLinha.volta > r[3].volta * 1.08, `a linha ideal não ganhou do meio da pista: ${f1(r[3].volta)} contra ${f1(semLinha.volta)} s`);
   const mista = preparar(EXEMPLO.map((p, i) => (i >= 6 && i < 10 ? { ...p, piso: 'neve' } : p))), gelada = correr(mista, pilotar), naNeve = mista.piso.indexOf('neve'); certo(gelada.volta > r[3].volta * 1.1 && gelada.fora < 1 && !gelada.batidas && mista.vel[naNeve - 5] < pista.vel[naNeve - 5] - 3, `trecho de neve: ${f1(gelada.volta)} s, ${f1(gelada.fora)} s fora da pista; o rival precisa frear antes dele`);

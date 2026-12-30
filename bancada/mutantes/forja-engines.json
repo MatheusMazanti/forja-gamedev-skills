@@ -4357,5 +4357,31 @@
         "para": "include_filter=\"\""
       }
     ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#",
+    "desfazer": [
+      {
+        "arquivo": "demo/conferir.gd",
+        "de": "\t\tautoload.queue_free()\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o rodar.gd errou o resultado de um teste",
+    "desfazer": [
+      {
+        "arquivo": "demo/rodar.gd",
+        "de": "no.queue_free()",
+        "para": "no.free()"
+      }
+    ]
   }
 ]

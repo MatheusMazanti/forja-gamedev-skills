@@ -41,6 +41,15 @@ Para corrida, voo ou barco:
 7. **O que nunca para é um laço só, sempre tocando.** Motor, vento e água não disparam: o jogo leva a altura e o volume de cada um até o valor do quadro, em uns 0,1 s. No navegador, ligar, parar ou trocar o volume de uma vez estala. Contas e código em [references/som-continuo.md](references/som-continuo.md).
 8. **Comprima para entregar.** WAV é formato de trabalho. No jogo, use OGG ou M4A para música e WAV curto para efeito. No navegador, OGG não abre em iPhone antes do iOS 18.4. No Godot, a música que troca no compasso precisa ser OGG com BPM (`adaptive-music`).
 
+## O que abrir
+
+| O projeto | Leia |
+|---|---|
+| Godot | *No Godot*, no fim desta página, e [references/godot.md](references/godot.md). Pule a parte de Web Audio |
+| navegador | *Web Audio em tempo real* |
+| qualquer engine, com arquivo de som | *Script* |
+| motor, pneu, vento ou água, em qualquer um dos dois | [references/som-continuo.md](references/som-continuo.md) |
+
 ## Script
 
 ```bash
@@ -53,7 +62,7 @@ python3 scripts/gerar_som.py musica --bpm 132 --semente 7 -o sons/        # lá 
 
 `--variacoes 4` grava quatro alturas, de −5% a +5%, em passos de 3,3%. No `passo`, que é só ruído, muda o timbre. `moeda`, `powerup` e `viola` têm nota: cada variação sobe pela escala da música. `--tom 3` passa os quatro, com a música, de lá menor para dó menor (3 semitons acima); para uma música em tom maior, conte a partir de dó. O script iguala o **volume médio** em −18 dB, e o pico de −2 dB é só o teto: com o mesmo pico, a moeda (onda quadrada) fica 7 dB acima do pouso (ruído). O teto segura dois sons abaixo do alvo: a música, de 0,6 a 2,7 dB, com as lentas mais longe, e o `passo`, até 3,4 dB (medido em 42 músicas de 60 a 180 BPM e em 200 passos). Uma `viola` em cada dez também fica abaixo, de 1,4 a 4,1 dB (200 violas): troque a `--semente`. Compense no volume do grupo.
 
-Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador, sem o autoteste, tem menos de 10 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
+Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador, sem o autoteste, tem 11 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
 
 ## Web Audio em tempo real
 
@@ -82,10 +91,10 @@ Ao vivo, o navegador só libera o som depois de um gesto. Conferido no Chromium 
 
 ```js
 const ctx = new AudioContext(); // um só para o jogo inteiro
-for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, () => ctx.resume()); // em todo gesto: religa também o que a aba escondida parou
+for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, () => pausado || ctx.resume()); // em todo gesto: religa também o que a aba escondida parou. pausado é do seu jogo
 ```
 
-Depois, `pulo(ctx)` toca na hora. Se o jogo tem um `GainNode` com o volume dos efeitos, passe-o em `destino`.
+Se a pausa do jogo usa `ctx.suspend()`, é o `pausado` que impede o primeiro clique no menu de trazer a música de volta. Depois, `pulo(ctx)` toca na hora. Se o jogo tem um `GainNode` com o volume dos efeitos, passe-o em `destino`.
 
 ### Efeito com nota, no tom da música (testado em `demo/demo.js`)
 

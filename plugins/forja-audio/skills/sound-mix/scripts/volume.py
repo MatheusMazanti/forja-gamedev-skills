@@ -170,6 +170,13 @@ def testar():
         assert "2000 ms de silêncio" in aviso(longo), "silêncio no começo passou sem aviso"
         assert abs(longo["rms"] - a["rms"]) < 0.3, f"o silêncio entrou na conta do volume médio: {longo['rms']:.1f} dB"
         assert "distorcido" in aviso(criar("d.wav", 3)), "arquivo distorcido passou sem aviso"
+        gravado = lambda nome, v: medir(gravar(nome, 1, 16, struct.pack(f"<{len(v)}h", *(int(x * 32767) for x in v))))
+        for lado, nome in ((1, "cima"), (-1, "baixo")):  # onda torta: o pico está de um lado só
+            torto = gravado(f"{nome}.wav", [lado * max(x, -0.1) for x in onda(0.5)])
+            assert abs(torto["pico"] + 6.02) < 0.1, f"o pico para {nome} não contou: {torto['pico']:.1f} dB"
+        chiado = gravado("chiado.wav", [0.002 * (-1) ** i for i in range(44100)] + onda(0.5))
+        assert abs(chiado["rms"] - a["rms"]) < 0.3, f"o chiado de fundo entrou na conta do volume médio: {chiado['rms']:.1f} dB"
+        assert not avisos(gravado("raspou.wav", [1.0] * 4 + onda(0.5) + [0.0]), a["rms"])[0].startswith("distorcido"), "quatro amostras no máximo não são distorção"
         cortado = medir(gravar("e.wav", 1, 16, struct.pack("<4000h", *(int(x * 32767) for x in onda(0.5)[:4000]))))
         assert "fora de zero" in aviso(cortado), "arquivo cortado no meio da onda passou sem aviso"
         # O mesmo som em outros formatos precisa dar a mesma medida.

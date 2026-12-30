@@ -71,10 +71,11 @@ export class Risco {
     }));
     this.malha.frustumCulled = false; this.malha.renderOrder = 2; scene.add(this.malha);
   }
-  /** forca 0 apaga a fita aos poucos; a cada quadro entra um ponto novo. */
+  /** forca 0 apaga a fita aos poucos. O primeiro ponto anda com o carro, e a cada 80 cm entra outro: a fita tem o mesmo tamanho em qualquer FPS, e não encolhe na pausa. */
   andar(x, z, ang, forca, dt) {
     for (const p of this.pontos) p.forca *= Math.exp(-dt * 2.6);
-    this.pontos.unshift({ x: x - Math.cos(ang) * 2, z: z - Math.sin(ang) * 2, cos: Math.cos(ang), sen: Math.sin(ang), forca }); if (this.pontos.length > this.n) this.pontos.pop();
+    const cos = Math.cos(ang), sen = Math.sin(ang), novo = { x: x - cos * 2, z: z - sen * 2, cos, sen, forca }, [, b] = this.pontos;
+    if (b && Math.hypot(novo.x - b.x, novo.z - b.z) < 0.8) this.pontos[0] = novo; else if (this.pontos.unshift(novo) > this.n) this.pontos.pop();
     this.malha.visible = this.pontos.some((p) => p.forca > 0.02); if (!this.malha.visible) return;
     for (let i = 0; i < this.n; i++) {
       const p = this.pontos[Math.min(i, this.pontos.length - 1)], f = i < this.pontos.length ? p.forca * (1 - i / this.n) : 0;

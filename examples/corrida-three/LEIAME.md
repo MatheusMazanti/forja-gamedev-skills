@@ -27,7 +27,7 @@ As únicas dependências são three.js 0.188.0 e Vite 8.4.6. Pede um navegador c
 
 Segurar a derrapagem acende as lanternas do carro, e elas são o medidor. Endireitar solta o impulso. Na poça a luz junta quase quatro vezes mais rápido, com 42% menos aderência, e encostar na proteção apaga tudo.
 
-A qualidade da imagem se ajusta sozinha pelo tempo de quadro. "Menos movimento" desliga o borrão e o tremor.
+A qualidade da imagem se ajusta sozinha pelo tempo de quadro, e cada nível tem um teto de pixels, para o monitor 4K não pesar mais que os outros. "Menos movimento" desliga o borrão e o tremor.
 
 ## Que skill fez cada parte
 
@@ -69,7 +69,7 @@ node testar.mjs             # sem tela e sem instalar nada
 node testar-navegador.mjs   # no Chromium, depois do npm ci; grava as telas em capturas/
 ```
 
-O primeiro faz um robô correr as 3 voltas, compara a corrida a 30, 60 e 144 quadros por segundo, solta 24 robôs sem noção na pista e confere o fantasma. Medido em 30/12/2026: o robô que não derrapa faz 50,3 s por volta sozinho na pista, e o que derrapa, 47,6 s. O segundo constrói o jogo, abre em subpasta, joga com teclado e com dois dedos e conta o que vai para a placa de vídeo.
+O primeiro faz um robô correr as 3 voltas, compara a corrida a 30, 60 e 144 quadros por segundo, solta 24 robôs sem noção na pista e confere o fantasma. Medido em 30/12/2026: o robô que não derrapa faz 49,6 s por volta sozinho na pista, e o que derrapa, 45,9 s. O segundo constrói o jogo, abre em subpasta, joga com teclado e com dois dedos e conta o que vai para a placa de vídeo.
 
 | Qualidade | O que tem | Chamadas | Triângulos |
 |---|---|---|---|

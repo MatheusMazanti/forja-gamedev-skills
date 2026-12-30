@@ -27,7 +27,8 @@ func _initialize() -> void:
 		teste.free()
 		faltam.remove_at(0)
 	for no in root.get_children(): # sair com som tocando acusa "ObjectDB instances were leaked at exit"
-		no.free()
+		no.queue_free() # e não free(), que recusa o autoload que ainda faz conta em outra linha de execução
+	await process_frame
 	OS.delay_msec(200) # quem solta o som é a linha do áudio, que anda no relógio de verdade, e não no do --fixed-fps
 	await process_frame
 	quit()

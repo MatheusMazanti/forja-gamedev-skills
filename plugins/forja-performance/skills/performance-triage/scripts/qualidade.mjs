@@ -50,13 +50,21 @@ function testar() {
   exigir(r.nivel === 0 && r.trocas.length === 2 && desceu < 4, `aparelho fraco vai do nível 2 ao 0 em menos de 4 s: ${conta(r)}`);
   r = aparelho({ trabalho: [8, 12, 14], atraso: (i, n) => n > 0 && i % 10 < 3 });
   exigir(r.nivel === 0, `com 3 quadros atrasados em cada 10, desce: ${conta(r)}`);
+  r = aparelho({ trabalho: [5, 8, 12], atraso: (i) => i % 20 < 3 });
+  exigir(r.nivel === 1 && !r.trocas.length, `com 3 quadros atrasados em cada 20, nem sobe nem desce: ${conta(r)}`);
+  for (const [comeco, atraso] of [[0, (i) => i % 270 >= 180], [1, (i) => i % 270 >= 150 && i % 5 === 0]]) { // a cada duas medidas boas, uma ruim ou uma mais ou menos
+    r = aparelho({ trabalho: [5, 8, 12], comeco, atraso });
+    exigir(!r.trocas.length, `medidas boas que não são seguidas não fazem subir do nível ${comeco}: ${conta(r)}`);
+  }
+  r = aparelho({ trabalho: [5, 8, 12], comeco: 2, segundos: 80, atraso: (i) => i > 3600 }); const caiu = r.trocas[0]?.[0] - 60;
+  exigir(r.nivel === 0 && caiu < 4, `depois de um minuto bom, a lentidão ainda aparece em menos de 4 s: ${caiu.toFixed(1)} s`);
   r = aparelho({ trabalho: [90, 150, 400], comeco: 2, segundos: 20 });
   exigir(r.nivel === 0, `aparelho muito lento, a 2 quadros por segundo, também desce: ${conta(r)}`);
   r = aparelho({ trabalho: [14, 16, 30], comeco: 2, compila: 600 });
   exigir(r.nivel === 1, `o engasgo de compilar shader depois da troca não derruba mais um nível: ${conta(r)}`);
   r = aparelho({ trabalho: [8, 12, 14], segundos: 60 }); const antes = r.trocas.length; r.a.limpar(); for (let i = 0; i < 5; i++) r.a.quadro(16.7); r.a.quadro(600000); for (let i = 0; i < 400; i++) r.a.quadro(16.7);
   exigir(r.a.nivel === 2 && r.trocas.length === antes, 'dez minutos com a aba escondida não contam como lentidão');
-  r = aparelho({ trabalho: [10, 14, 25], alvo: 30 });
+  r = aparelho({ trabalho: [20, 25, 30], alvo: 30 });
   exigir(r.nivel === 2 && r.trocas.length === 1, `com alvo de 30 FPS, 33 ms por quadro está bom: ${conta(r)}`);
   r = aparelho({ trabalho: [3, 5, 8], hz: 120 });
   exigir(r.nivel === 2, `em tela de 120 Hz, sobe do mesmo jeito: ${conta(r)}`);

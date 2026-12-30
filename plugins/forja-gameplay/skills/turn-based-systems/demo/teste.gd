@@ -517,6 +517,20 @@ func duelo_de_cartas() -> void:
 			d = Duelo.novo(dados, dados.corrida[lutas % 5].contra, 7 + 1000 * lutas)
 			lutas += 1
 	conferir("%d %d" % [lutas, conta] == OURO.duelo, "a mesma luta de cartas saiu diferente da versão web: %d %d" % [lutas, conta])
+	var curtos: Dictionary = dados.duplicate(true)
+	curtos.heroi.baralho = ["investida", "investida", "investida", "investida", "investida"]
+	curtos.inimigos.lobo.plano = ["rasgo"]
+	d = Duelo.novo(curtos, "lobo", 1)
+	d.fatos.clear()
+	d.jogar(d.e.mao[0])
+	d.passar()
+	var tipos: String = " ".join(d.fatos.map(func(f): return f.tipo))
+	conferir(tipos == "jogou dano somou guardou largou agiu dano somou planejou turno" + " comprou".repeat(5), "faltou um fato, ou ele saiu fora de ordem: " + tipos)
+	d.e.monstro.vida = 1
+	d.jogar(d.e.mao[0])
+	var acabada := str(d.e)
+	d.passar()
+	conferir(d.e.fim == "heroi" and str(d.e) == acabada, "com a luta acabada, passar a vez ainda mexeu nela")
 	await na_mesa_de_cartas(dados)
 
 func na_mesa_de_cartas(dados: Dictionary) -> void:
@@ -565,7 +579,11 @@ func na_mesa_de_cartas(dados: Dictionary) -> void:
 		d.e.heroi.merge(caso[1], true)
 		conferir(NaTela.dizer(d.anuncio()) == caso[2], "a intenção deveria dizer '%s', e diz '%s'" % [caso[2], NaTela.dizer(d.anuncio())])
 	tela.duelo.e.heroi.vida = 1
+	tela._process(10.0) # a pessoa pensou dez segundos: esse tempo não pode acelerar a jogada
 	tela.passar.pressed.emit()
+	await process_frame
+	await process_frame
+	conferir(tela.duelo and tela.ocupada() and fim.is_empty(), "depois de dez segundos parada, a tela pulou a jogada inteira")
 	await espera.call()
 	conferir(fim == ["monstro"], "a tela não avisou o fim da luta: %s" % [fim])
 	tela.queue_free()

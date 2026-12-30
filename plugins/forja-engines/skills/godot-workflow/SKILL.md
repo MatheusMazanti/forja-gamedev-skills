@@ -75,7 +75,8 @@ func _initialize() -> void:
 		teste.free()
 		faltam.remove_at(0)
 	for no in root.get_children(): # sair com som tocando acusa "ObjectDB instances were leaked at exit"
-		no.free()
+		no.queue_free() # e não free(), que recusa o autoload que ainda faz conta em outra linha de execução
+	await process_frame
 	OS.delay_msec(200) # quem solta o som é a linha do áudio, que anda no relógio de verdade, e não no do --fixed-fps
 	await process_frame
 	quit()
@@ -205,7 +206,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Armadilhas
 
-- **Sair com som tocando** acusa `ObjectDB instances were leaked at exit`. O `rodar.gd` já cuida disso no teste. No jogo, chame `parar_tudo()`, de `sound-mix`, antes do `get_tree().quit()`.
+- **Sair com som tocando** acusa `ObjectDB instances were leaked at exit` em umas 9 de cada 10 vezes (medido). O `rodar.gd` já cuida disso no teste. No jogo, chame `parar_tudo()`, de `sound-mix`, antes do `get_tree().quit()`.
 - **Versionar `.godot/`.** Não versione. Versione os arquivos `.import` e `.uid`.
 - **`get_node` em `_init`:** os filhos ainda não existem. Use `@onready`.
 - **Física padrão:** em projeto criado à mão, `DEFAULT` não é Jolt. Veja `jolt-physics`.

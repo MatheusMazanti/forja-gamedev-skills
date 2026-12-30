@@ -64,7 +64,7 @@ godot --headless --path . --script testes/partidas.gd
 xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 60 --path . --script testes/tela.gd
 ```
 
-O primeiro joga 500 corridas com cada robô, com sementes de 1 a 500. Medido em 30/12/2026:
+O primeiro joga 500 corridas com cada robô, com sementes de 1 a 500. Com `-- 60` no fim, joga só 60 e mostra os números, sem cobrar as faixas: a amostra é pequena, e o acaso reprovaria. Medido em 30/12/2026:
 
 | Robô | O que ele faz | Vence a corrida | Luta a luta |
 |---|---|---|---|
@@ -74,7 +74,7 @@ O primeiro joga 500 corridas com cada robô, com sementes de 1 a 500. Medido em 
 
 As faixas aceitas vêm de `difficulty-balance`. O médio segue a curva da skill: quase tudo no começo, 60 a 80% no meio, 40 a 60% no chefe, sem salto acima de 35 pontos. Com cinco lutas em sequência, isso dá de 20 a 50% da corrida. O simples precisa chegar à terceira luta em metade das vezes, e vencer de 5 a 25%: rimar sem olhar o bicho leva longe, e não até o fim. O bom vence de 90 a 100%: quem planeja o turno perde pela jogada, e não pela sorte.
 
-O teste confere também que nenhuma corrida trava ou passa de 40 turnos em uma luta, que toda cópia de carta está em uma pilha só, que o número da carta é o dano que ela faz, que salvar e abrir no meio dá a mesma corrida, que um save com carta que saiu do jogo é recusado sem quebrar e que toda carta rima nos dois idiomas.
+O teste confere também que nenhuma corrida trava ou passa de 40 turnos em uma luta, que toda cópia de carta está em uma pilha só, que o número da carta é o dano que ela faz, que salvar e abrir no meio dá a mesma corrida, que um save com carta que saiu do jogo é recusado sem quebrar, que a música dá a volta sem tic e que toda carta rima nos dois idiomas.
 
 O segundo joga uma corrida inteira com cliques, uma parte com o dedo em 844x390 e outra só com o controle. Faz também o que se faz sem querer, e que não pode custar a corrida: dois cliques em passar a vez, abrir a pausa no golpe final, rolar com o dedo a lista de cartas para esquecer. As telas ficam em `capturas/`.
 

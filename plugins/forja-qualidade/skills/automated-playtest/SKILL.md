@@ -97,9 +97,9 @@ Nesse exemplo, [assets/plataforma.mjs](assets/plataforma.mjs), aleatório e teim
 | `falta`: passos até o fim, no melhor caso, que diminuem no caminho certo (até a chave, e depois até a porta) | a busca abre tudo e para no limite |
 | `chave`: posição arredondada e tudo que muda o que dá para fazer, como item e momento do ciclo | a busca diz que testou tudo em fase que tem saída |
 
-**Chave na medida:** toda jogada precisa mudar a chave, senão é descartada. Arredonde a posição para menos do que se anda em uma jogada (velocidade × `segurar` ÷ 60: 0,8 bloco no exemplo, que usa 0,5). Do relógio, guarde o momento do ciclo, e não o tempo corrido, senão a busca nunca esgota.
+**Chave na medida:** toda jogada precisa mudar a chave, senão é descartada. Arredonde a posição para até dois terços do que se anda em uma jogada (velocidade × `segurar` ÷ 60: 0,8 bloco no exemplo, que usa 0,5). Com menos folga, o corpo não acerta a entrada de um corredor estreito, e a busca chama de impossível uma fase simples. **Antes de mexer na fase, corte o arredondamento pela metade (de 0,5 para 0,25) e rode de novo.** Do relógio, guarde o momento do ciclo, e não o tempo corrido, senão a busca nunca esgota.
 
-**Limite:** 400 mil passos simulados, e não segundos, para a resposta ser a mesma em qualquer máquina. Medido em 30/12/2026: a fase inteira de um jogo de plataforma, com 12 salas e 75 s de jogo, saiu com 210 mil passos, em 0,8 s de processador. Se parar no limite, nesta ordem: arredonde mais a chave, suba `peso` de 1,5 para 3 e procure uma sala por vez, com uma `fase` para cada uma.
+**Limite:** 400 mil passos simulados, e não segundos, para a resposta ser a mesma em qualquer máquina. Medido em 30/12/2026: a fase inteira de um jogo de plataforma, com 12 salas e 75 s de jogo, saiu com 210 mil passos, em 0,8 s de processador. Se parar no limite, nesta ordem: arredonde mais a chave, sem passar dos dois terços, suba `peso` de 1,5 para 3 e procure uma sala por vez, com uma `fase` para cada uma.
 
 **O que ele prova:** existe uma sequência de botões que vence, com as regras de verdade. Vitória muito mais rápida que o esperado é um atalho que você não viu.
 

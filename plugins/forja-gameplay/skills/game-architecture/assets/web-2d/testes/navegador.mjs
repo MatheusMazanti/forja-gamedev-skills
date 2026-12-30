@@ -50,7 +50,7 @@ const aberta = (nome) => `window.__jogo?.telas.aberta === '${nome}'`;
   await ler(() => { const e = __jogo.estado(); e.pontos = 7; e.morcegos.push({ x: e.heroi.x, y: e.heroi.y, ax: 0, ay: 0, vx: 0, vy: 0 }); });
   await ate(aberta('fim')); await p.keyboard.up('Space'); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
   certo(await ler(aberta('fim')), 'o botão martelado na hora da derrota não pula o resultado');
-  await p.waitForTimeout(400); await p.screenshot({ path: join(FOTOS, 'fim.png') });
+  await p.waitForTimeout(700); await p.screenshot({ path: join(FOTOS, 'fim.png') });
   await p.reload(); await ate(aberta('titulo'));
   certo(await p.textContent('#titulo [data-recorde]') === '7', 'o recorde continua lá depois de recarregar');
   certo(!erros.length, `nenhum erro no console ${erros.join(' | ')}`);

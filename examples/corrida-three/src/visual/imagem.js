@@ -7,10 +7,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { LUTPass } from 'three/addons/postprocessing/LUTPass.js';
 
-export const QUALIDADES = [ // pixels: teto de densidade; espelho: fração da tela; sombra: mapa e metros cobertos
-  { nome: 'baixa', pixels: 1, pos: false, espelho: 0, sombra: [1024, 44], mato: 0.4 },
-  { nome: 'media', pixels: 1.25, pos: true, amostras: 0, espelho: 0.4, sombra: [1024, 44], mato: 0.7 },
-  { nome: 'alta', pixels: 1.75, pos: true, amostras: 4, borrao: true, espelho: 0.6, sombra: [2048, 56], mato: 1 },
+export const QUALIDADES = [ // pixels: teto de densidade; milhoes: teto de pixels na tela toda, que em monitor 4K chega antes; espelho: fração da tela; sombra: mapa e metros cobertos
+  { nome: 'baixa', pixels: 1, milhoes: 2.1, pos: false, espelho: 0, sombra: [1024, 44], mato: 0.4 },
+  { nome: 'media', pixels: 1.25, milhoes: 3.7, pos: true, amostras: 0, espelho: 0.4, sombra: [1024, 44], mato: 0.7 },
+  { nome: 'alta', pixels: 1.75, milhoes: 6.4, pos: true, amostras: 4, borrao: true, espelho: 0.6, sombra: [2048, 56], mato: 1 },
 ];
 
 /** Borrão por reprojeção (skill motion-blur): cada pixel descobre onde estava no quadro anterior. O carro anda com a câmera, então quem cai na caixa dele fica nítido. */
@@ -25,13 +25,14 @@ class Borrao extends Pass {
         vec4 mundo(vec2 uv) { vec4 m = invVP * vec4(vec3(uv, texture2D(prof, uv).r) * 2. - 1., 1.); return m / m.w; }
         float solto(vec4 m) { vec3 q = abs((carro * m).xyz - vec3(0., .62, 0.)); return step(1., max(q.x / 2.25, max(q.y / .72, q.z / 1.02))); } // 0 dentro da caixa do carro
         void main() {
-          vec4 m = mundo(vUv), a = antes * m; vec3 nitido = texture2D(cor, vUv).rgb, soma = vec3(0.); float peso = 0.;
-          vec2 vel = (vUv - (a.xy / a.w * .5 + .5)) * obturador; vel *= min(1., .05 / max(1e-5, length(vel))); // teto de 5% da tela
+          vec4 m = mundo(vUv), a = antes * m, aqui = texture2D(cor, vUv); vec3 soma = vec3(0.); float peso = 0.;
+          vec2 vel = (vUv - (a.xy / a.w * .5 + .5)) * obturador * pow(min(1., aqui.a), 8.); // o alfa cai onde há espelho: o reflexo da poça está longe, e não corre com o asfalto
+          vel *= min(1., .05 / max(1e-5, length(vel))); // teto de 5% da tela
           float sorte = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
           if (solto(m) > .5 && dot(vel, vel) > 1e-7) for (int i = 0; i < 9; i++) {
             vec2 uv = vUv + vel * ((float(i) + .5 + sorte) / 9. - .5); float w = solto(mundo(uv)); soma += texture2D(cor, uv).rgb * w; peso += w; // o carro não vaza para o asfalto
           }
-          gl_FragColor = vec4(peso > 0. ? soma / peso : nitido, 1.);
+          gl_FragColor = vec4(peso > 0. ? soma / peso : aqui.rgb, 1.);
         }`,
     });
     this.tela = new FullScreenQuad(this.material);
@@ -63,7 +64,7 @@ export class Imagem {
     Object.assign(renderer, { toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.92 }); renderer.info.autoReset = false; // a conta de um quadro soma sombra, espelho e passes
   }
   usar(q, w, h) {
-    const { renderer } = this; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixels)); renderer.setSize(w, h, false);
+    const { renderer } = this; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixels, Math.sqrt(q.milhoes * 1e6 / (w * h)))); renderer.setSize(w, h, false);
     for (const p of this.composer?.passes ?? []) p.dispose?.(); // composer.dispose() solta os alvos dele, e não os dos passes
     this.composer?.dispose(); this.composer = this.borrao = null;
     if (!q.pos) return; // na leve, o three.js aplica a curva de luz direto na tela
@@ -73,6 +74,7 @@ export class Imagem {
     if (q.borrao) c.addPass(this.borrao = new Borrao(this.camera));
     c.addPass(new UnrealBloomPass(new THREE.Vector2(x / 2, y / 2), 0.26, 0.25, 2.6)); // força, raio e limite: só passa o que é luz
     c.addPass(new OutputPass()); c.addPass(new LUTPass({ lut: this.lut, intensity: 0.9 }));
+    if (q.borrao) { c.passes.at(-1).needsSwap = false; c.renderTarget1.samples = 0; } // assim a cena cai sempre no alvo 2, e só ele precisa das 4 amostras
     c.setSize(w, h); // com alvo próprio, o composer multiplica o tamanho pela densidade outra vez: o brilho trabalharia com 4 vezes mais pixels em tela de 2 pixels por ponto
   }
   /** carro: o grupo que fica nítido no borrão. forca: 0 desliga. */

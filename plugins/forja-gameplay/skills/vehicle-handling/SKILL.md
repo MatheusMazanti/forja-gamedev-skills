@@ -8,7 +8,7 @@ metadata:
 
 # Vehicle handling
 
-Quatro dos sete vídeos que deram origem a esta biblioteca são de corrida, e nenhum fala de dirigir. Um carro lindo que anda como sabão é um jogo ruim. O que faz a diferença é uma curva: quanto o pneu segura conforme escorrega, e como ele solta. Aqui estão o carro, a batida, a pista, o rival e a direção por tecla, controle e dedo, prontos para copiar. O limite: é arcade, em um plano.
+Um carro lindo que anda como sabão é um jogo ruim. O que faz a diferença é uma curva: quanto o pneu segura conforme escorrega, e como ele solta. Aqui estão o carro, a batida, a pista, o rival e a direção por tecla, controle e dedo, prontos para copiar. O limite: é arcade, em um plano.
 
 ## Quando usar
 
@@ -33,7 +33,7 @@ Quatro dos sete vídeos que deram origem a esta biblioteca são de corrida, e ne
 7. **Ajude sem avisar**, com duas ajudas: as rodas viram sozinhas para onde a traseira desliza (contraesterço automático), e o carro tende a apontar para onde anda (alinhamento). Sem elas, gás total em qualquer curva termina em rodada.
 8. **Faça a derrapagem fechar a curva** (`arco`). O pneu sozinho não premia ninguém: a 90 km/h, com o gás no fundo, o carro de lado vira com 0,74 g, e aderindo, com 0,97. A derrapagem abre a curva e joga no muro. O `arco` gira a velocidade para onde o bico aponta, sem tirar rapidez, e leva os 0,74 a 1,48 g.
 9. **Trate a tecla como tecla.** O gás do teclado é sempre total, então o passo 6 vira derrapagem sem querer. `comandar()` corta até 60% do gás conforme o volante, menos com o freio de mão puxado ou com o carro já de lado. É ela também que transforma o freio em ré.
-10. **Escreva a batida e a ré junto com o primeiro muro.** Sem ré, quem bate de frente fica preso para sempre.
+10. **Escreva a batida e a ré junto com o primeiro muro.** Sem ré, quem bate de frente fica preso para sempre. O rival não sabe dar ré: para ele, `desencalhar()`, de `pista.mjs`.
 11. **Ligue o resto ao escorregamento da traseira:** som, partícula e tremor vêm de `deriva(carro)`, não do botão. Comece em 15° (ponto de partida). Não use o ângulo do centro do carro: manobrando a 15 km/h ele marca 17° sem nenhum pneu escorregar, e a traseira, 1°.
 
 ## Scripts

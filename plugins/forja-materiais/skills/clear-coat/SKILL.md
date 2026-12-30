@@ -57,12 +57,15 @@ Não precisa de `needsUpdate`: o `MeshPhysicalMaterial` recompila sozinho quando
 Se o jogo tem bloom, chame isto na tinta, com o mesmo threshold dele:
 
 ```js demo/demo.js#teto
-/** Para jogo com bloom: corta o brilho da peça em 4 vezes o threshold dele, antes de gravar no buffer. */
+/** Para jogo com bloom: corta o brilho da peça em 4 vezes o threshold dele, antes de gravar no buffer. Chamar de novo troca o número. */
 export function limitarBrilho(material, threshold) {
-  material.onBeforeCompile = (sh) => {
+  const antes = material.onBeforeCompile.semTeto ?? { compilar: material.onBeforeCompile, chave: material.customProgramCacheKey() };
+  material.onBeforeCompile = (sh, renderer) => {
+    antes.compilar.call(material, sh, renderer); // mantém o que outra técnica já injetou nesta tinta
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(${(4 * threshold).toFixed(2)}));`);
   };
-  material.customProgramCacheKey = () => `teto ${threshold}`; // sem isto, dois tetos diferentes dividiriam o mesmo shader
+  material.onBeforeCompile.semTeto = antes;
+  material.customProgramCacheKey = () => `${antes.chave} teto ${threshold}`; // sem isto, dois tetos diferentes dividiriam o mesmo shader
   material.needsUpdate = true;
 }
 ```

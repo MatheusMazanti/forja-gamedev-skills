@@ -1,5 +1,5 @@
 // Uma tela por vez, em HTML por cima do canvas. O nome dela fica em body[data-tela], e o CSS mostra a <section> com esse id.
-const ESPERA = 400;                                    // ms em que a tela nova não aceita botão: quem ainda martela o espaço não pula o resultado
+const ESPERA = 700;                                    // ms em que a tela nova não aceita botão: quem ainda martela o espaço não pula o resultado
 
 export class Telas {
   /** acoes: { jogar() {}, pausar() {} }, uma para cada data-acao dos botões. */

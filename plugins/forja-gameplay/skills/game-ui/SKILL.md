@@ -46,7 +46,7 @@ O menu que funciona no seu monitor, com o seu mouse, quebra em quatro lugares: n
 1. **A mesa é a tela de baixo da pilha,** fixa e sem pausa. Foco, setas, repetição e controle já vêm dela, e B ou Start abrem a pausa por cima.
 2. **Marcar mostra, confirmar usa.** O mouse passa por cima e clica; o controle anda e aperta A. O dedo não passa por cima de nada: o primeiro toque mostra o que a carta vai fazer, e o segundo usa. A carta que ganhou o foco sozinha não conta como mostrada.
 3. **Arrastar para fora da mão usa; soltar em cima dela desiste.** Escorregar de lado passa de carta em carta: com sete cartas em pé, sobra uma faixa de 31 unidades de cada uma, mais fina que o dedo.
-4. **A carta usada sai na hora, e a vizinha fica com o foco.** O que voa até o alvo é só o desenho: botão que ainda anima aceita o segundo toque, e a carta é usada duas vezes. Mão vazia? O foco vai para "Passar a vez".
+4. **A carta usada sai na hora, e a vizinha fica com o foco.** O que voa até o alvo é só o desenho: botão que ainda anima aceita o segundo toque, e a carta é usada duas vezes. Mão vazia? O foco vai para "Passar a vez", e a mão nova o traz de volta: se ele ficar lá, o segundo A passa a vez sem jogar.
 5. **Só o desenho sobe e cresce.** Se o botão subir junto, o mouse fica embaixo dele, a carta desce, e a tela pisca.
 6. **Meça a mão pela altura da tela,** até 40% dela, e deixe só a marcada no tamanho cheio. A escala do passo 7 serve para menu em coluna: a carta de 216 unidades que toma 30% de um monitor toma 55% do celular deitado.
 
@@ -76,7 +76,7 @@ Abra só o arquivo da sua engine:
 | Prazo para manter a resolução | 10 s | ponto de partida |
 | Espera da tela que abre sozinha | 0,7 s | ponto de partida: um martelar rápido dá um aperto a cada 0,15 s |
 | Mão de cartas | até 40% da altura da tela, com a carta desenhada em 156×216 | ponto de partida: em 844×390, cabem sete lado a lado |
-| Para dizer que é arrastar | 12 unidades | ponto de partida: o dedo treme |
+| Para dizer que é arrastar | 12 unidades (na web, 12 pixels de CSS) | ponto de partida: o dedo treme |
 
 O que a unidade dá em telas reais, com botão de 48:
 

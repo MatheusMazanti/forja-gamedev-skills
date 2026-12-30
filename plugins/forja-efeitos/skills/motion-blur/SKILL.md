@@ -51,7 +51,9 @@ export class PasseDeBorrao extends Pass {
     const m4 = () => ({ value: new THREE.Matrix4() }), local = new THREE.Box3(), volta = new THREE.Matrix4();
     fixo.updateWorldMatrix(true, true); volta.copy(fixo.matrixWorld).invert();
     fixo.traverse((o) => { // caixa de todas as peças, no espaço do objeto: vale com ele girado e dentro de outro nó
-      if (o.isMesh) { o.geometry.computeBoundingBox(); local.union(o.geometry.boundingBox.clone().applyMatrix4(volta.clone().multiply(o.matrixWorld))); }
+      if (!o.isMesh || [o.material].flat().every((m) => !m.depthWrite)) return; // facho e fumaça não gravam profundidade: na caixa, só deixariam nítido o chão embaixo deles
+      const forma = o.computeBoundingBox ? o : o.geometry; forma.computeBoundingBox(); // lote de rodas e malha com ossos têm caixa própria
+      local.union(forma.boundingBox.clone().applyMatrix4(volta.clone().multiply(o.matrixWorld)));
     });
     local.min.y += 0.02; // 2 cm acima do chão, senão o asfalto debaixo dele também fica nítido
     this.caixa = new THREE.Matrix4().compose(local.getCenter(new THREE.Vector3()), new THREE.Quaternion(), local.getSize(new THREE.Vector3()).multiplyScalar(0.5));
@@ -139,10 +141,10 @@ A função que o alimenta:
 
 ```js demo/demo.js#passe
 /** Devolve desenhar(dt), para usar no lugar de renderer.render. fixo: o objeto que anda junto com a câmera e fica nítido; pode ser filho de qualquer nó. */
-export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) {
-  const alvo = () => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
-  const cena = alvo(), mascara = alvo(), vp = new THREE.Matrix4(), so = new THREE.Scene();
-  cena.depthTexture = new THREE.DepthTexture(w, h);
+export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo) {
+  const alvo = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const cena = alvo(), mascara = alvo(), tam = new THREE.Vector2(), vp = new THREE.Matrix4(), so = new THREE.Scene();
+  cena.depthTexture = new THREE.DepthTexture(1, 1);
   const material = new THREE.ShaderMaterial({ fragmentShader: BLUR, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     uniforms: { cor: { value: cena.texture }, prof: { value: cena.depthTexture }, mascara: { value: mascara.texture }, invVP: { value: new THREE.Matrix4() }, vpAnterior: { value: new THREE.Matrix4() }, obturador: { value: 0 } } });
@@ -157,6 +159,7 @@ export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) 
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     if (cortou) { u.vpAnterior.value.copy(vp); cortou = false; } // primeiro quadro: não há de onde vir
     u.invVP.value.copy(vp).invert();
+    renderer.getDrawingBufferSize(tam); for (const a of [cena, mascara]) a.setSize(tam.x, tam.y); // acompanha a janela; no mesmo tamanho, não faz nada
     renderer.setRenderTarget(cena); renderer.render(scene, camera);
     renderer.setRenderTarget(mascara); renderer.render(so, camera);
     renderer.setRenderTarget(null); renderer.render(tela, camera);
@@ -168,8 +171,8 @@ export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) 
 ```
 
 ```js demo/demo.js#uso
-const desenhar = criarMotionBlur(ctx, carro, w, h); // ctx reúne THREE, renderer, scene e camera
-ctx.render = (dt) => desenhar(dt);                  // dt real do quadro, em segundos
+const desenhar = criarMotionBlur(ctx, carro); // ctx reúne THREE, renderer, scene e camera
+ctx.render = (dt) => desenhar(dt);            // dt real do quadro, em segundos
 ```
 
 `EXPOSICAO` é o tempo de obturador aberto, em segundos. A demo usa 1/60; o cinema, a 24 quadros com obturador de 180°, usa 1/48.
@@ -196,7 +199,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Câmera de primeira pessoa girando com o mouse:** borrar a rotação causa enjoo e atrapalha a mira. Use só a translação, ou deixe desligado.
 - **Carros rivais borrados errado:** a reprojeção não sabe que eles andam. Só vetores de movimento por objeto resolvem.
 - **Nada borra depois de juntar com o composer:** falta `depthTexture` no alvo, ou há um passe entre o `RenderPass` e o borrão. O passe acima para com erro no lugar de falhar em silêncio.
-- **Mancha nítida em volta do carro:** a caixa é maior que ele. Passe só a lataria e as rodas em `fixo`, sem antena, sombra de plano ou partículas, que esticam a caixa.
+- **Mancha nítida em volta do carro:** `fixo` tem peça demais. Antena e sombra de plano esticam a caixa. Facho e fumaça, que não gravam profundidade, o passe do composer já ignora; a versão sem composer desenha tudo na máscara. Passe só a lataria e as rodas.
 - **Céu:** a profundidade máxima vira posição muito distante. Com a câmera só avançando, ele quase não borra, o que está certo.
 
 ## Skills vizinhas

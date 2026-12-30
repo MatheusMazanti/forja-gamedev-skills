@@ -31,7 +31,7 @@ test('o ponto de partida passa em testes/navegador.mjs', async () => {
 
 // O teste do teste: cada estrago reprova pelo caso certo.
 const ESTRAGOS = [
-  ['src/telas.js', 'const ESPERA = 400;', 'const ESPERA = 0;', 'o botão martelado na hora da derrota'],
+  ['src/telas.js', 'const ESPERA = 700;', 'const ESPERA = 0;', 'o botão martelado na hora da derrota'],
   ['src/telas.js', "if (target.closest('[data-acao=\"pausar\"]')) acoes.pausar();", '', 'o botão de pausa funciona com o outro dedo'],
   ['src/telas.js', '&& (self === top || navigator.userActivation?.hasBeenActive)', '', 'abre no quadro de outro site'],
   ['src/telas.js', "this.botao?.click();", '0;', 'Enter começa, mesmo depois de um clique no cenário'],

@@ -78,7 +78,10 @@ func _soltar_lascas(quantas: int, desenho: CanvasItem, direcao: Vector2, onde: V
 	p.scale_amount_max = tela * 0.015
 	p.color = cor_da_lasca
 	p.finished.connect(p.queue_free)
-	desenho.get_parent().add_child(p)
+	var lugar := desenho.get_parent() # sobe até a cena: presas ao inimigo, elas sumiriam com ele no golpe que mata, e sairiam viradas como ele
+	while lugar is CanvasItem and lugar != palco and lugar != get_tree().current_scene:
+		lugar = lugar.get_parent()
+	lugar.add_child(p)
 	p.global_position = desenho.global_position if onde == Vector2.INF else onde
 	p.emitting = true
 

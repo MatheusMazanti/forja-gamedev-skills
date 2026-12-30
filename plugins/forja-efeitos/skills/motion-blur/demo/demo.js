@@ -29,10 +29,10 @@ void main(){
 
 // trecho: passe
 /** Devolve desenhar(dt), para usar no lugar de renderer.render. fixo: o objeto que anda junto com a câmera e fica nítido; pode ser filho de qualquer nó. */
-export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) {
-  const alvo = () => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
-  const cena = alvo(), mascara = alvo(), vp = new THREE.Matrix4(), so = new THREE.Scene();
-  cena.depthTexture = new THREE.DepthTexture(w, h);
+export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo) {
+  const alvo = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const cena = alvo(), mascara = alvo(), tam = new THREE.Vector2(), vp = new THREE.Matrix4(), so = new THREE.Scene();
+  cena.depthTexture = new THREE.DepthTexture(1, 1);
   const material = new THREE.ShaderMaterial({ fragmentShader: BLUR, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     uniforms: { cor: { value: cena.texture }, prof: { value: cena.depthTexture }, mascara: { value: mascara.texture }, invVP: { value: new THREE.Matrix4() }, vpAnterior: { value: new THREE.Matrix4() }, obturador: { value: 0 } } });
@@ -47,6 +47,7 @@ export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) 
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     if (cortou) { u.vpAnterior.value.copy(vp); cortou = false; } // primeiro quadro: não há de onde vir
     u.invVP.value.copy(vp).invert();
+    renderer.getDrawingBufferSize(tam); for (const a of [cena, mascara]) a.setSize(tam.x, tam.y); // acompanha a janela; no mesmo tamanho, não faz nada
     renderer.setRenderTarget(cena); renderer.render(scene, camera);
     renderer.setRenderTarget(mascara); renderer.render(so, camera);
     renderer.setRenderTarget(null); renderer.render(tela, camera);
@@ -79,10 +80,10 @@ export function update({ camera }, { carro }, t) {
 }
 
 export function apply(ctx, estado) {
-  const { carro } = estado, { width: w, height: h } = ctx;
+  const { carro } = estado;
   // trecho: uso
-  const desenhar = criarMotionBlur(ctx, carro, w, h); // ctx reúne THREE, renderer, scene e camera
-  ctx.render = (dt) => desenhar(dt);                  // dt real do quadro, em segundos
+  const desenhar = criarMotionBlur(ctx, carro); // ctx reúne THREE, renderer, scene e camera
+  ctx.render = (dt) => desenhar(dt);            // dt real do quadro, em segundos
   // fim: uso
   estado.desenhar = desenhar;
 }
@@ -107,6 +108,11 @@ export function measure(ctx, estado) {
   // Corte de câmera: 11 m de salto entre dois quadros. O primeiro quadro depois dele precisa sair nítido.
   const saltar = (avisar) => { update(ctx, estado, 0); ctx.render(1 / 60); if (avisar) estado.desenhar.corte(); update(ctx, estado, lento); ctx.render(1 / 60); g.drawImage(renderer.domElement, 0, 0); return faixaDoChao(g.getImageData(0, 0, w, h).data, w, h); };
   r.chaoCorte = saltar(true); r.chaoSemAviso = saltar(false);
+  // A tela muda de tamanho no meio do jogo, aqui para o dobro: o detalhe do chão, com o passe e no render direto, e as texturas que sobram.
+  const { memory } = renderer.info, grande = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }).getContext('2d', { willReadFrequently: true }), antes = memory.textures;
+  const detalhe = () => { grande.drawImage(renderer.domElement, 0, 0); return faixaDoChao(grande.getImageData(0, 0, w * 2, h * 2).data, w * 2, h * 2); };
+  renderer.setPixelRatio(2); ctx.render(0); r.dobro = [detalhe()]; renderer.render(ctx.scene, ctx.camera); r.dobro.push(detalhe());
+  renderer.setPixelRatio(1); ctx.render(0); r.sobra = memory.textures - antes;
   r.composer = composer.medir(ctx, estado, { andar: (t) => update(ctx, estado, t), nitidez });
   return r;
 }
@@ -126,6 +132,7 @@ export function check({ pxAntes, pxDepois, width: w, height: h, depois }) {
     { nome: 'parado, o borrão é zero', ok: chaoParado > chao(pxAntes) * 0.9, detalhe: `nitidez ${chaoParado?.toFixed(1)}` },
     { nome: 'pausado, a imagem fica nítida', ok: chaoPausado > chao(pxAntes) * 0.9, detalhe: `nitidez ${chaoPausado?.toFixed(1)}` },
     { nome: 'depois de um corte de câmera, o primeiro quadro sai nítido', ok: chaoCorte > chao(pxAntes) * 0.9 && chaoSemAviso < chaoCorte * 0.6, detalhe: `nitidez ${chaoCorte?.toFixed(1)}; sem avisar o corte, ${chaoSemAviso?.toFixed(1)}` },
+    { nome: 'quando a janela muda de tamanho, a imagem acompanha', ok: depois.dobro?.[0] > depois.dobro?.[1] * 0.9 && depois.sobra === 0, detalhe: `no dobro do tamanho, nitidez ${depois.dobro?.[0].toFixed(1)} com o passe e ${depois.dobro?.[1].toFixed(1)} no render direto; ${depois.sobra} texturas de sobra` },
     { nome: 'o carro não deixa fantasma no asfalto', ok: fantasma < 60, detalhe: `${fantasma} pixels do asfalto ficaram azulados` },
     ...composer.conferir(depois, w),
   ];

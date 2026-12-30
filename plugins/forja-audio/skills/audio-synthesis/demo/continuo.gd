@@ -29,8 +29,9 @@ func _ready() -> void:
 	vento = prontos[3]
 	agua = prontos[4]
 
-## Chame a cada quadro, com ligado = false no menu. gas, derrapa e molhado vão de 0 a 1; v, em m/s.
+## Chame a cada quadro, com ligado = false no menu. gas, derrapa e molhado vão de 0 a 1; v, em m/s, negativa de ré.
 func quadro(delta: float, v: float, gas: float, derrapa := 0.0, molhado := 0.0, ligado := true) -> void:
+	v = absf(v) # de ré, ou rodando de costas em uma derrapada: volume negativo vira NaN, e o pneu emudece
 	cambio.quadro(v, gas, delta)
 	var geral := volume if ligado else 0.0
 	var forca := geral * (0.3 if cambio.falta > 0.0 else 0.45 + 0.55 * gas) # na troca, a embreagem corta a força

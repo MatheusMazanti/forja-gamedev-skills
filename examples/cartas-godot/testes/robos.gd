@@ -1,6 +1,6 @@
 class_name Robos
 extends RefCounted
-## Dois jogadores de mentira. Cada um é uma função: recebe a peleja e devolve o lugar da carta na mão, ou -1 para calar.
+## Três jogadores de mentira. Cada um é uma função: recebe a peleja e devolve o lugar da carta na mão, ou -1 para calar.
 
 ## O simples: canta a carta que brilha. Se nenhuma brilha, a primeira que o fôlego paga. Nunca olha o que o bicho vai fazer.
 static func simples(p: Peleja) -> int:

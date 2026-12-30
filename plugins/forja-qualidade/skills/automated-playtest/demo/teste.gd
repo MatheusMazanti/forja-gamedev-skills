@@ -24,6 +24,11 @@ class SemCiclo extends Regras:
 	func chave() -> Array:
 		return super().slice(0, 5)
 
+## Regras com o que o jogo de verdade tem: lista de moedas e sorteio.
+class ComLista extends Regras:
+	var moedas := [{ pega = false }]
+	var sorte := RandomNumberGenerator.new()
+
 func partida(t: float, tipo: GDScript = Regras) -> RefCounted:
 	var r: RefCounted = tipo.new()
 	r.t = t
@@ -46,11 +51,18 @@ func vence(nova: Callable) -> bool:
 class Alvo extends Control:
 	var toques := 0
 	var andou := Vector2.ZERO
+	var onde: Array[Vector2] = [] # por onde o dedo passou, até soltar
+	var dedo := -1
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventScreenTouch and e.pressed:
 			toques += 1
+			dedo = e.index
+			onde.clear()
 		if e is InputEventScreenDrag:
 			andou += e.relative
+			dedo = mini(dedo, e.index)
+		if e is InputEventScreenTouch or e is InputEventScreenDrag:
+			onde.append(e.position)
 
 func testar_dedos() -> void:
 	await process_frame
@@ -113,12 +125,25 @@ func testar_dedos() -> void:
 	exigir(alvo.toques == 1 and alvo.andou == Vector2.ZERO, "o toque chega como toque, e não como mouse", "%d toque" % alvo.toques)
 	await dedos.arrastar(alvo, Vector2(40, -80))
 	exigir(alvo.andou.is_equal_approx(Vector2(80, -160)), "arrastar 40 pixels da janela anda 80 unidades da tela", str(alvo.andou))
+	var meio := alvo.size / 2.0
+	exigir(alvo.onde.size() == 10 and alvo.onde[0].is_equal_approx(meio) and alvo.onde[4].is_equal_approx(meio + Vector2(40, -80)) and alvo.onde[8] == alvo.onde[9] and alvo.onde[9].is_equal_approx(meio + Vector2(80, -160)), "o dedo anda aos poucos e solta onde o arrasto acaba", str(alvo.onde))
+	await dedos.arrastar(alvo, Vector2(8, 0), 1)
+	exigir(alvo.dedo == 1, "o segundo dedo chega como segundo", "dedo %d" % alvo.dedo)
 	jogar.grab_focus()
 	await dedos.controle(JOY_BUTTON_DPAD_DOWN)
 	exigir(root.gui_get_focus_owner() == dedos.botao("OPCOES"), "o direcional do controle anda pelo menu", str(root.gui_get_focus_owner()))
 	await dedos.tecla(KEY_DOWN)
 	await dedos.tecla(KEY_ENTER)
 	exigir(conta.SAIR == 1 and not Input.is_key_pressed(KEY_ENTER), "a tecla anda, confirma e é solta", str(conta))
+	var tecla_d := InputEventKey.new()
+	tecla_d.physical_keycode = KEY_D # é assim que o Input Map grava a tecla
+	InputMap.add_action("andar")
+	InputMap.action_add_event("andar", tecla_d)
+	dedos.tecla(KEY_D, 0.5) # sem await, para olhar no meio
+	await create_timer(0.15).timeout
+	var segurando := Input.is_action_pressed("andar")
+	await create_timer(0.6).timeout
+	exigir(segurando and not Input.is_action_pressed("andar"), "a tecla segurada vale para a ação do Input Map, e solta no tempo pedido", "%s, e depois %s" % [segurando, Input.is_action_pressed("andar")])
 	var canto := Button.new()
 	canto.pressed.connect(func() -> void: conta.CANTO = 1)
 	var coluna := VBoxContainer.new()
@@ -181,6 +206,13 @@ func _initialize() -> void:
 	exigir(venceu == 6, "o bot que procura vence todas", "%d de 6, com %s passos simulados em %d ms" % [venceu, simulados, ms])
 	exigir(andando == 0, "quem só anda e pula não vence nenhuma", "%d de 6" % andando)
 	exigir(repetiu == 6, "o plano se repete em uma partida nova", "%d de 6" % repetiu)
+	var original := ComLista.new()
+	original.sorte.seed = 5
+	var estado := original.sorte.state
+	var copia: ComLista = original.copiar()
+	copia.moedas[0].pega = true
+	var tirado := copia.sorte.randi()
+	exigir(not original.moedas[0].pega and original.sorte.state == estado and original.sorte.randi() == tirado, "a cópia não divide lista nem sorteio com o original", "%s, e o mesmo sorteio nas duas" % original.moedas)
 	exigir(intacta == 6, "a busca não mexe na partida de verdade", "%d de 6" % intacta)
 	exigir(not vence(partida.bind(0.0, SemPulo)), "sem caminho, o teste reprova", "a fase sem pulo não passou")
 	var sem_pulo := Procurar.procurar(partida(0.0, SemPulo))

@@ -3,9 +3,9 @@ import { calarNaAbaEscondida, criarCambio, criarSomDoCarro } from './continuo.js
 
 const TAXA = 44100, DURA = 8, QUADRO = 1 / 60;
 const explosoes = (giro) => giro / 30; // por segundo, com 4 cilindros de 4 tempos: duas a cada volta
-/** Acelera de 0 a 32 m/s em 4 s; gás cheio parado na velocidade; sem gás; gás batendo; derrapa; roda no molhado; desliga. */
+/** Acelera de 0 a 32 m/s em 4 s; gás cheio parado na velocidade; sem gás; gás batendo; derrapa rodando de costas, com a velocidade negativa; roda no molhado; desliga. */
 const roteiro = (t) => ({
-  v: Math.min(32, 8 * t), derrapa: t >= 6 && t < 6.6 ? 1 : 0, molhado: t >= 6.9 && t < 7.4 ? 1 : 0, ligado: t < 7.4,
+  v: t >= 6 && t < 7.4 ? -32 : Math.min(32, 8 * t), derrapa: t >= 6 && t < 6.6 ? 1 : 0, molhado: t >= 6.9 && t < 7.4 ? 1 : 0, ligado: t < 7.4,
   gas: t < 4.5 ? 1 : t < 5 ? 0 : t < 6 ? Math.floor((t - 5) * 10) % 2 : 0,
 });
 
@@ -60,8 +60,9 @@ function subirEDescer() {
 /** O que o contexto recebe quando a aba some e quando volta. */
 function esconderEVoltar() {
   const pedidos = [];
-  calarNaAbaEscondida({ suspend: () => pedidos.push('suspend'), resume: () => pedidos.push('resume') });
-  for (const hidden of [true, false]) { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }
+  let pausado = false;
+  calarNaAbaEscondida({ suspend: () => pedidos.push('suspend'), resume: () => pedidos.push('resume') }, () => pausado);
+  for (const hidden of [true, false, true, false]) { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); pausado ||= !hidden; } // na segunda volta, o jogo está na pausa
   delete document.hidden;
   return pedidos.join(' ');
 }
@@ -74,7 +75,7 @@ export function medir({ som: s, estados }) {
     erro: Math.max(...linha.filter(([t]) => [1, 1.5, 2.3, 2.9, 3.6].some((x) => Math.abs(t - x) < 0.01)).map(([t, hz]) => Math.abs(hz / esperado(t) - 1))), // fora das trocas
     troca: altura(s, 2.05, 0.08) / altura(s, 1.7, 0.08), marchas: Math.max(...estados.map((e) => e.marcha)), trocas: trocasNoLimite(), marchasDoFreio: subirEDescer(),
     gas: volume(s, 4.2, 4.5) - volume(s, 4.75, 5), buraco: volume(s, 1.82, 1.9) - volume(s, 1.6, 1.7), estalo: quebra(s, 5, 6) / quebra(s, 4.1, 4.45),
-    pneu: faixa(s, 1300, 1550, 6.4) - faixa(s, 1300, 1550, 4.8), agua: faixa(s, 5000, 5250, 7.2) - faixa(s, 5000, 5250, 4.8), fim: volume(s, 7.7, 7.8), aba: esconderEVoltar(),
+    pneu: faixa(s, 1300, 1550, 6.4) - faixa(s, 1300, 1550, 4.8), agua: faixa(s, 5000, 5250, 7.2) - faixa(s, 5000, 5250, 4.8), costas: altura(s, 6.75, 0.2) / altura(s, 4.85, 0.2), fim: volume(s, 7.7, 7.8), aba: esconderEVoltar(),
   };
 }
 
@@ -89,7 +90,8 @@ export function conferir(a, d) {
     { nome: 'na troca de marcha a força some por um instante', ok: d.buraco < -5, detalhe: `${v(d.buraco)} dB` },
     { nome: 'o gás batendo não estala', ok: a.estalo > 5 && d.estalo < 1.2, detalhe: `maior quebra da onda, contra a do motor em gás cheio: ${v(a.estalo)} -> ${v(d.estalo)} vezes` },
     { nome: 'o pneu chia quando derrapa, e a água só no molhado', ok: d.pneu > 10 && d.agua > 10, detalhe: `na faixa de cada um, ${v(d.pneu)} e ${v(d.agua)} dB acima do carro rodando seco` },
-    { nome: 'a aba escondida cala o som, e a volta liga de novo', ok: d.aba === 'suspend resume', detalhe: d.aba },
+    { nome: 'de costas ou de ré, o carro soa como de frente', ok: Math.abs(d.costas - 1) < 0.02, detalhe: `a -32 m/s, a altura do motor é ${v(d.costas, 2)} da de 32 m/s` },
+    { nome: 'a aba escondida cala o som, e a volta liga de novo', ok: d.aba === 'suspend resume suspend', detalhe: `${d.aba}; na segunda volta, o jogo estava na pausa` },
     { nome: 'o motor cala quando desliga', ok: d.fim < -60, detalhe: `${v(d.fim)} dB` },
   ];
 }

@@ -74,7 +74,7 @@ export function criarPoeira(particulas, { passada = 26, quedaMin = 150, quedaMax
   return (antes, agora) => {
     if (agora.noChao && !antes.noChao && antes.vy > quedaMin) particulas.soltar(RECEITAS.pouso, agora.x, agora.y, { quanto: Math.min(1, antes.vy / quedaMax) });
     andou = agora.noChao ? andou + Math.abs(agora.x - antes.x) : 0;
-    if (andou >= passada) { andou -= passada; particulas.soltar(RECEITAS.passo, agora.x, agora.y, { lado: Math.sign(agora.x - antes.x) }); }
+    if (andou >= passada) { andou %= passada; particulas.soltar(RECEITAS.passo, agora.x, agora.y, { lado: Math.sign(agora.x - antes.x) }); }
   };
 }
 // fim: poeira
@@ -119,6 +119,8 @@ function testar() {
   // A poeira do corpo: a mesma quantidade em 30 e em 144 passos por segundo, nada parado, nada no ar, e o pouso conforme a queda.
   const correr = (fps, noChao = true) => { let n = 0; const mexer = criarPoeira({ soltar: (r) => { n += r === RECEITAS.passo; } }); let c = { x: 0, y: 0, vy: 0, noChao }; for (let i = 0; i < fps * 5; i++) { const d = { ...c, x: c.x + 160 / fps }; mexer(c, d); c = d; } return n; };
   certo(correr(30) === 30 && correr(144) === 30 && correr(60, false) === 0, `a poeira do passo depende do FPS, ou sai no ar: ${correr(30)}, ${correr(144)} e ${correr(60, false)} em 5 s`);
+  let montes = 0; const pular = criarPoeira({ soltar: () => montes++ }), aqui = { x: 0, y: 0, vy: 0, noChao: true }, la = { ...aqui, x: 900 }; pular(aqui, la); for (let i = 0; i < 60; i++) pular(la, la);
+  certo(montes === 1, `quem muda de lugar no chão, como em uma porta, solta uma poeira, e não ${montes}`);
   const cair = (vy) => { let q = 0; criarPoeira({ soltar: (r, x, y, op) => { q = r === RECEITAS.pouso ? op.quanto : 0; } })({ x: 0, y: 0, vy, noChao: false }, { x: 0, y: 0, vy: 0, noChao: true }); return q; };
   certo(cair(80) === 0 && Math.abs(cair(300) - 0.5) < 1e-9 && cair(2000) === 1, `a poeira do pouso não seguiu a queda: ${cair(80)}, ${cair(300)} e ${cair(2000)}`);
 

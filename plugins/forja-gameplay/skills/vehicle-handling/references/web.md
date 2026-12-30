@@ -12,7 +12,7 @@ Com um rival, muro e volta. `EXEMPLO` é a pista de teste, uma lista de pontos: 
 import { Entrada } from '../../input-handling/scripts/entrada.mjs';
 import { DIRIGIR, TELA_DE_VOLANTE, Volante } from '../scripts/volante.mjs';
 import { PADRAO, passo, comandar, deriva, noMundo } from '../scripts/carro.mjs';
-import { EXEMPLO, preparar, largar, avancar, parede, noPiso, pilotar } from '../scripts/pista.mjs';
+import { EXEMPLO, preparar, largar, avancar, parede, noPiso, pilotar, desencalhar } from '../scripts/pista.mjs';
 import { baterNoMuro, baterCarros } from '../scripts/batida.mjs';
 
 let pausado = false;
@@ -35,6 +35,7 @@ function quadro(agora) {
   if (!pausado) for (sobra += dt; sobra >= DT; sobra -= DT) {
     andar(carro, comandos);
     andar(rival, pilotar(rival, pista, noPiso(pista, rival.i, PADRAO), { habilidade: 0.9 }));
+    desencalhar(rival, pista, DT);                            // de frente para o muro, ele não sabe dar ré
     faisca(baterCarros(carro, rival));                        // depois que todos andaram, um par de cada vez
     entrada.fimDoPasso();
   }
@@ -44,7 +45,11 @@ function quadro(agora) {
 requestAnimationFrame(quadro);
 ```
 
-Para o desenho não tremer em tela de 144 Hz, interpole a posição entre dois passos, como em `fixed-timestep`. Largada: 3 s de contagem sem chamar `andar`, e com `volante.ler(dt)` já valendo.
+Para o desenho não tremer em tela de 144 Hz, interpole a posição entre dois passos, como em `fixed-timestep`. Largada: 3 s de contagem sem chamar `andar` nem `desencalhar`, e com `volante.ler(dt)` já valendo.
+
+**O modelo no three.js:** `ang` cresce para a direita, e `rotation.y`, para a esquerda. Com o sinal errado, o carro anda certo e aponta para o lado contrário da curva. Modelo de frente para +Z, como manda o glTF: `modelo.rotation.y = Math.PI / 2 - carro.ang`. De frente para +X: `-carro.ang`. As rodas da frente: `roda.rotation.y = -carro.esterco`.
+
+**A câmera,** com `camera-systems`, por quadro: `perseguir(cam, noMundo(carro), dt)`, `paraDentro(pista, cam, carro.i)` e `enquadrar(camera, cam, noMundo(carro))`.
 
 ## Direção: tecla, analógico e dedo (testado em `scripts/volante.mjs`)
 

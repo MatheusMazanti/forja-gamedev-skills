@@ -381,5 +381,49 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N57",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs apertava o canvas, que vem antes do botão na página: a partida nunca começava, e o jogo que só congela depois de Jogar passava como ok.",
+    "correcao": "Procura o botão à vista primeiro; sem botão, manda pointerdown, mousedown, pointerup, mouseup e click ao canvas.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o quadro que proíbe o controle derrubou o jogo, e passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "      if (botao) return void botao.click();\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N58",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Em página com WebGL e dois laços, a sonda lia o canvas já limpo, e a imagem do portal não era comparada.",
+    "correcao": "Continua olhando nos laços seguintes até achar mais de uma cor.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "acusou um jogo certo",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "olhar = visto.cores < 2;",
+            "para": "olhar = false;"
+          }
+        ]
+      }
+    ]
   }
 ]

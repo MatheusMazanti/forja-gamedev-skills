@@ -140,13 +140,14 @@ function telaDeMentira() {
 /** O mesmo golpe em um jogo de 960 × 540 px, com a câmera seguindo o herói, desenhado de verdade por pintarMundo. */
 function testarCanvas(certo, perto) {
   const golpear = (nivel) => {
-    const ctx = telaDeMentira(), visto = {}, r = { treme: 0, baixo: 48, solta: 0 }, heroi = { x: 700, y: 400, pintar(c) { visto.pe = c.onde(0, 0); visto.testa = c.onde(0, -48); } };
+    const ctx = telaDeMentira(), visto = {}, r = { treme: 0, baixo: 48, solta: 0, gira: 0 }, heroi = { x: 700, y: 400, pintar(c) { visto.pe = c.onde(0, 0); visto.testa = c.onde(0, -48); } };
     const { impacto, desenhar, camera } = ligarNoCanvas(ctx, heroi, { simular(dt) { heroi.x += 120 * dt; }, pintarCeu(c) { visto.ceu = c.onde(7, 9); }, pintarHud(c) { visto.hud = c.onde(7, 9); },
-      pintarChao(c) { visto.pedra = c.onde(heroi.x, 270); } }); // a pedra passa pelo meio da tela
+      pintarChao(c) { visto.pedra = c.onde(heroi.x, 270); visto.reta = c.onde(heroi.x + 100, 270); } }); // a pedra passa pelo meio da tela
     impacto(nivel, heroi);
     for (let i = 0; i < 60; i++) {
       desenhar(1 / 60); r.treme = Math.max(r.treme, Math.abs(visto.pedra.x - 480)); r.baixo = Math.min(r.baixo, Math.hypot(visto.pe.x - visto.testa.x, visto.pe.y - visto.testa.y));
       r.solta = Math.max(r.solta, Math.abs(visto.pe.y - visto.pedra.y - 130)); // entre o pé e a pedra há 130 px, sempre
+      r.gira = Math.max(r.gira, Math.abs(Math.atan2(visto.reta.y - visto.pedra.y, visto.reta.x - visto.pedra.x)));
       certo([visto.ceu, visto.hud].every((q) => q.x === 7 && q.y === 9), 'no Canvas, o céu ou o HUD tremeu junto com o mundo');
     }
     certo(camera.position.x === heroi.x - 480 && visto.pedra.x === 480 && visto.pe.y === 400 && camera.rotation.z === 0, 'no Canvas, a câmera não voltou para o lugar');
@@ -154,6 +155,7 @@ function testarCanvas(certo, perto) {
   };
   const medio = golpear(1), forte = golpear(2);
   perto(medio.treme, 1.02, 0.1, 'no Canvas de 540 px, tremor do golpe médio em pixels'); perto(forte.treme, 6.4, 0.6, 'no Canvas de 540 px, tremor do golpe forte em pixels');
+  certo(forte.gira > 0.004 && forte.gira < 0.04, `no Canvas, o giro do tremor não chegou ao desenho: ${forte.gira.toFixed(4)} rad`);
   perto(forte.baixo, 48 * 0.727, 0.5, 'no Canvas, altura mínima do herói de 48 px'); certo(forte.solta < 0.2, `no Canvas, achatar tirou o pé do chão: ${forte.solta.toFixed(2)} px`);
 }
 const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre

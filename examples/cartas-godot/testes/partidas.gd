@@ -1,7 +1,8 @@
 extends SceneTree
 ## A prova sem janela: 500 corridas de cada robô, com semente fixa, e o save no meio.
-##   godot --headless --path . --script testes/partidas.gd            (-- 100 joga menos corridas)
+##   godot --headless --path . --script testes/partidas.gd            (-- 60 joga menos: mostra os números e não cobra as faixas)
 
+const AMOSTRA := 500 # com menos corridas, o acaso sozinho tira o robô da faixa: com 60, o médio dá um salto de 38 pontos
 const LIMITE := 40 # turnos em uma luta. Passou disso, ninguém ganha nem perde: é defeito
 ## Quantas corridas em cem cada robô deve vencer, e o porquê, em LEIAME.md.
 const FAIXAS := {"simples": [5, 25], "medio": [20, 50], "bom": [90, 100]}
@@ -12,13 +13,16 @@ func certo(passou: bool, o_que: String) -> void:
 	print("%s %s" % ["ok     " if passou else "FALHOU ", o_que])
 
 func _initialize() -> void:
-	var corridas := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args() else 500
+	var corridas := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args() else AMOSTRA
 	textos()
 	previa()
 	escuta()
 	save()
+	laco()
 	for nome: String in FAIXAS:
 		corridas_de(nome, Callable(Robos, nome), corridas)
+	if corridas < AMOSTRA:
+		print("       com menos de %d corridas, as faixas não são cobradas" % AMOSTRA)
 	print("OK" if falhas == 0 else "%d falha(s)" % falhas)
 	quit(mini(falhas, 1))
 
@@ -40,6 +44,8 @@ func corridas_de(nome: String, robo: Callable, quantas: int) -> void:
 	print("       %s: vence %d%% das corridas; luta a luta, %s%%; %.1f turnos por corrida" % [nome, vence, taxas, float(turnos) / quantas])
 	var erros := fins.filter(func(f): return f.erro != "").map(func(f): return "semente %d: %s" % [f.semente, f.erro])
 	certo(erros.is_empty(), "%s: nenhuma corrida trava, passa do limite ou quebra regra %s" % [nome, erros.slice(0, 3)])
+	if quantas < AMOSTRA:
+		return
 	certo(vence >= FAIXAS[nome][0] and vence <= FAIXAS[nome][1], "%s: vence de %d%% a %d%%" % ([nome] + FAIXAS[nome]))
 	certo(passou[2] * 2 >= quantas, "%s: metade das corridas chega à terceira luta" % nome)
 	if nome == "medio":
@@ -101,6 +107,14 @@ func save() -> void:
 	var velho := Jornada.nova(1).guardar()
 	velho.baralho[0] = "carta_que_saiu_do_jogo"
 	certo(Jornada.abrir(velho) == null and Jornada.abrir({}) == null, "save de outra montagem do jogo é recusado, sem quebrar")
+
+## Ao dar a volta, o Godot lê a amostra depois de loop_end. Se ela não for igual à primeira, a música faz tic a cada 18 s.
+func laco() -> void:
+	var som: Node = load("res://base/som.gd").new()
+	var w: AudioStreamWAV = som._onda(PackedFloat32Array([0.5, 0.2, -0.3]), true)
+	certo(w.data.size() == (w.loop_end + 1) * 2 and w.data.decode_s16(w.loop_end * 2) == w.data.decode_s16(0), "a música dá a volta sem tic")
+	som._musica.free()
+	som.free()
 
 ## A rima mora na tradução: em todo idioma, a carta e a fala do bicho precisam terminar no som da rima delas.
 func textos() -> void:

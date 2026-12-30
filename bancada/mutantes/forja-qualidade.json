@@ -410,8 +410,8 @@
     "desfazer": [
       {
         "arquivo": "demo/plataforma.gd",
-        "de": "\t\t\tc.set(p.name, get(p.name))",
-        "para": "\t\t\tpass"
+        "de": "\t\t\t\tc.set(p.name, v.duplicate(true) if v is Array or v is Dictionary else v)",
+        "para": "\t\t\t\tpass"
       }
     ]
   },
@@ -581,6 +581,110 @@
         "arquivo": "demo/dedos.gd",
         "de": "RenderingServer.render_loop_enabled = ligado",
         "para": "RenderingServer.render_loop_enabled = true"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a cópia não divide lista nem sorteio com o original",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "v.duplicate(true) if v is Array or v is Dictionary else v",
+        "para": "v"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a cópia não divide lista nem sorteio com o original",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "if v is RandomNumberGenerator:",
+        "para": "if v is Node:"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a fila não devolveu os nós em ordem de nota",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "(i - 1) >> 1",
+        "para": "(i - 1) >> 2"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "peso 1 não deu o caminho mais curto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "nota: no.passos + n + peso * falta(e)",
+        "para": "nota: no.passos + n + 3 * peso * falta(e)"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "o plano em texto saiu errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "typeof a === 'string' ? a : JSON.stringify(a)",
+        "para": "String(a)"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o dedo anda aos poucos e solta onde o arrasto acaba",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "await enviar(_toque(false, dedo), p + quanto)",
+        "para": "await enviar(_toque(false, dedo), p)"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o segundo dedo chega como segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "\t\te.index = dedo\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tecla segurada vale para a ação do Input Map, e solta no tempo pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "\t\te.physical_keycode = qual\n",
+        "para": ""
       }
     ]
   }
