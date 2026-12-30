@@ -10,7 +10,7 @@ A imagem acima saiu da própria biblioteca: uma cena, oito técnicas aplicadas e
 
 "Deixa realista" e "corrige o lag" não dizem nada a uma IA. "Soft shadows com sol a 25° e shadow map de 2048 cobrindo 36 m" diz tudo. Cada skill traz o nome da técnica, um pedido pronto para copiar, os números de partida, o código e o jeito de provar que funcionou.
 
-São **@N@ skills em @P@ plugins**. @E@ têm código executado nos testes do repositório.
+São **111 skills em 17 plugins**. 88 têm código executado nos testes do repositório.
 
 ## Primeira vez?
 
@@ -80,7 +80,7 @@ npx skills add MatheusMazanti/forja-gamedev-skills --skill forja --skill charact
 
 Conferido em 30/12/2026 com o `skills` 1.13.1, em Claude Code, Cursor e Codex. Sem o Node, copie as pastas de `plugins/<plugin>/skills/` para a pasta de skills do agente.
 
-**Tudo de uma vez.** `/plugin install forja-completa@forja`. As descrições das @N@ skills ocupam cerca de @T@ mil tokens, medidos com `/context` em 30/12/2026, e o Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para a lista de todas as skills. O que não cabe fica sem descrição, e a skill deixa de abrir sozinha. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto: `0.02` em uma janela de 1 milhão de tokens, `0.08` em uma de 200 mil.
+**Tudo de uma vez.** `/plugin install forja-completa@forja`. As descrições das 111 skills ocupam cerca de 12 mil tokens, medidos com `/context` em 30/12/2026, e o Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para a lista de todas as skills. O que não cabe fica sem descrição, e a skill deixa de abrir sozinha. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto: `0.02` em uma janela de 1 milhão de tokens, `0.08` em uma de 200 mil.
 
 ```json
 { "skillListingBudgetFraction": 0.02 }
@@ -136,7 +136,7 @@ Lista completa, com origem e prova de cada uma: [docs/CATALOGO.md](docs/CATALOGO
 
 ## Ferramentas que vêm junto
 
-@S@ scripts, para o agente ou para você. Quase todos rodam só com Python ou Node, e todos aceitam `--help` e `--teste`. Alguns:
+68 scripts, para o agente ou para você. Quase todos rodam só com Python ou Node, e todos aceitam `--help` e `--teste`. Alguns:
 
 | Script | Faz |
 |---|---|

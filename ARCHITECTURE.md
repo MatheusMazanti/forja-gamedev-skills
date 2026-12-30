@@ -18,7 +18,7 @@ flowchart LR
 
 O agente lê em três níveis, para gastar pouco contexto:
 
-1. **Descrição** (cerca de 140 tokens por skill): sempre carregada. Decide se a skill abre.
+1. **Descrição** (cerca de 110 tokens por skill): sempre carregada. Decide se a skill abre.
 2. **`SKILL.md`** (2 a 3 mil tokens): carregado quando a skill é usada.
 3. **Arquivos da pasta:** abertos ou executados só se o passo pedir. Um script roda sem ocupar contexto com o próprio código.
 
@@ -28,23 +28,26 @@ O agente lê em três níveis, para gastar pouco contexto:
 .claude-plugin/marketplace.json   lista os plugins para o Claude Code
 plugins/
   forja-<área>/
-    .claude-plugin/plugin.json    nome, versão e descrição do plugin
+    .claude-plugin/plugin.json    nome, versão e descrição do plugin; ao lado, o ícone
+    README.md                     gerado de docs/vitrine.json e das skills
     skills/<nome>/
       SKILL.md                    a instrução
-      demo/                       prova visual (demo.js) e teste de Godot (teste.gd)
+      references/                 o código de cada engine (godot.md, web.md, unity.md, unreal.md) e o detalhe
+      demo/                       prova visual (demo.js), teste de Godot (teste.gd), C# da Unity (unity/) e C++ da Unreal (unreal/)
       scripts/                    ferramentas executáveis, com --teste
       assets/                     modelos para copiar
   forja-completa/                 sem skills: só depende de todos os outros
-bancada/                          executa e confere demos, scripts, testes de Godot e o registro de defeitos
+examples/                         jogos pequenos, completos, feitos só com as skills
+bancada/                          executa e confere tudo o que o texto ensina, e guarda o registro de defeitos
 scripts/                          validador e gerador do catálogo
-docs/                             padrão de escrita, fontes, catálogo e defeitos
+docs/                             padrão de escrita, fontes, catálogo, defeitos, etapas e roteiro de inscrição
 ```
 
 ## Decisões
 
 ### Vários plugins, não um só
 
-As descrições das 88 skills somam cerca de 12,7 mil tokens em toda sessão. O Claude Code reserva por padrão uma fração pequena do contexto para essa lista, e passa a esconder descrições quando ela estoura. Uma skill cuja descrição não aparece dificilmente é escolhida. Dividir por área deixa cada projeto carregar só o que usa: `forja-materiais` custa cerca de mil tokens.
+As descrições das 111 skills somam cerca de 12 mil tokens em toda sessão (medido com `/context` em 30/12/2026). O Claude Code reserva por padrão 1% do contexto para essa lista, e passa a esconder descrições quando ela estoura. Uma skill cuja descrição não aparece dificilmente é escolhida. Dividir por área deixa cada projeto carregar só o que usa: `forja-materiais` custa cerca de mil tokens.
 
 ### Pasta em português, skill com o termo da indústria
 
