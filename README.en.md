@@ -37,7 +37,19 @@ I have never made a game. Help me start with the smallest piece that is already 
 
 5. **Play what it makes** and say how it felt: "the jump is heavy", "I didn't know where to go". The agent turns that into a technique and fixes it.
 
-Want to see a finished game first? [`examples/`](examples/) has small games made only with these skills, with open code to copy.
+Want to see a finished game first? There are three right below, with open code to copy.
+
+## Games made with these skills
+
+Three small, complete games, made by agents that had only the Forja skills at hand. All art, music and effects are code: there is not a single image, model or sound file.
+
+| | |
+|---|---|
+| ![A caramel dog jumps on a beetle, and night turns into day around it](examples/plataforma-web/captura.jpg) | **[Vira-Lua](examples/plataforma-web/LEIAME.md)**, a browser platformer. Every jump turns day into night: the sun platforms hold by day, the moon ones by night. |
+| ![A folk singer duels the Headless Mule, in Brazilian woodcut style](examples/cartas-godot/captura.jpg) | **[Peleja](examples/cartas-godot/LEIAME.md)**, a card game in Godot. A sung duel in the style of Brazilian *cordel*: a card that rhymes with the previous verse counts double. |
+| ![A car crosses a puddle that reflects the dusk sky and the bunting](examples/corrida-three/captura.jpg) | **[Lusco-Fusco](examples/corrida-three/LEIAME.md)**, a three.js racer. Every puddle keeps a piece of the sky: drifting through it gathers light for the boost. |
+
+All three play in English too. Their authors wrote down where the skills fell short, and each gap became a fix. Bots play all three from start to finish on every change. Whether they feel good, only you can say.
 
 ## Your engine
 

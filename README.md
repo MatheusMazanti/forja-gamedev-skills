@@ -35,7 +35,19 @@ Nunca fiz um jogo. Me ajude a começar pelo menor pedaço que já seja divertido
 
 5. **Jogue o que ele fizer** e diga o que sentiu: "o pulo está pesado", "não entendi para onde ir". O agente traduz isso em técnica e conserta.
 
-Quer ver um jogo pronto antes? [`examples/`](examples/) tem jogos pequenos feitos só com estas skills, com o código aberto para copiar.
+Quer ver um jogo pronto antes? Há três logo abaixo, com o código aberto para copiar.
+
+## Jogos feitos com estas skills
+
+Três jogos pequenos e completos, feitos por agentes que só tinham as skills da Forja à mão. Toda a arte, a música e os efeitos são código: não há um arquivo de imagem, modelo ou som.
+
+| | |
+|---|---|
+| ![Um cão caramelo pula em um besouro, e em volta dele a noite vira dia](examples/plataforma-web/captura.jpg) | **[Vira-Lua](examples/plataforma-web/LEIAME.md)**, plataforma no navegador. Cada pulo vira o dia em noite: de dia, a plataforma de sol segura; de noite, a de lua. |
+| ![Zefa, repentista, duela com a Mula sem Cabeça, em xilogravura de cordel](examples/cartas-godot/captura.jpg) | **[Peleja](examples/cartas-godot/LEIAME.md)**, cartas no Godot. Um desafio de viola em cordel: a carta que rima com o verso anterior vale o dobro. |
+| ![Um carro cruza uma poça que reflete o céu do entardecer e as bandeirinhas](examples/corrida-three/captura.jpg) | **[Lusco-Fusco](examples/corrida-three/LEIAME.md)**, corrida em three.js. Cada poça guarda um pedaço do céu: derrapar nela junta luz para o impulso. |
+
+Os autores anotaram onde as skills não bastaram, e cada falta virou conserto. Robôs jogam os três do começo ao fim a cada mudança. Se são gostosos de jogar, só você pode dizer.
 
 ## Sua engine
 
@@ -136,7 +148,7 @@ Lista completa, com origem e prova de cada uma: [docs/CATALOGO.md](docs/CATALOGO
 
 ## Ferramentas que vêm junto
 
-68 scripts, para o agente ou para você. Quase todos rodam só com Python ou Node, e todos aceitam `--help` e `--teste`. Alguns:
+77 scripts, para o agente ou para você. Quase todos rodam só com Python ou Node, e todos aceitam `--help` e `--teste`. Alguns:
 
 | Script | Faz |
 |---|---|
