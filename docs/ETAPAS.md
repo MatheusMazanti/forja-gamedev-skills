@@ -23,12 +23,11 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 
 - **30/12/2026:** pode gastar com `claude plugin eval`. Uso sempre com teto (`--max-cost-usd`) e digo no resumo quanto custou.
 - **30/12/2026:** pode apagar skill desnecessária. A `talos-engine` vira uma linha em `engine-choice` na Etapa 3. Se outra for apagada, o resumo diz qual e por quê.
+- **30/12/2026:** pode inscrever os plugins em um diretório público, como o de plugins do Claude Code. Fica para a Etapa 8, com tudo pronto e testado. Se pedir login ou formulário na conta dela, deixo o texto pronto e aviso. Qualquer outra publicação fora do repositório continua precisando de um sim.
 
 ## Depende da pessoa
 
-Nada disto trava o resto. Fica aqui até ela responder:
-
-- **Publicar fora do repositório** (por exemplo, inscrever os plugins em um diretório público). Sem um sim, não acontece. A descrição e os tópicos do GitHub ela cola à mão (Etapa 8).
+Nada no momento. O que aparecer entra aqui, sem travar o resto. Na Etapa 8, ela cola à mão a descrição e os tópicos do GitHub.
 
 ## Regras do trabalho
 
@@ -40,7 +39,7 @@ Nada disto trava o resto. Fica aqui até ela responder:
 - Nunca marcar como testado o que não rodou. Unity e Unreal não rodam na bancada: usar o aviso padrão.
 - Cuidar do espaço das descrições (o Claude Code reserva 1% do contexto). Se couber em `references/` de uma skill que já existe, não criar skill nova. Referência: 28.675 caracteres, cerca de 12,7 mil tokens, em 30/12/2026.
 - Subir a `version` no `plugin.json` de cada plugin alterado e rodar `python3 scripts/gerar_catalogo.py`.
-- Perguntar antes de publicar algo fora do repositório. (Gastar com `claude plugin eval` e apagar skill já estão liberados: ver "Decisões da pessoa".)
+- Perguntar antes de publicar algo fora do repositório que não esteja em "Decisões da pessoa".
 - Trabalhar na branch `claude/tender-gates-kpt4xy`. Não abrir pull request sem pedido.
 
 Ao fim de cada etapa, o resumo diz: o que mudou, em linguagem simples; o resultado de cada teste; o que não deu para fazer ou conferir; quantos tokens as descrições somam; o que vem na próxima.
