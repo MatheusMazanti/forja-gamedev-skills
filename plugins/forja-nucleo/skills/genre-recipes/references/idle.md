@@ -32,6 +32,8 @@ Impaciência boa: falta pouco para a próxima coisa. E, ao reiniciar tudo, o sus
   "tem": { "horta": 31, "moinho": 12 }, "pontos": 4 }
 ```
 
+Esse é o save. O `idle.mjs` lê a curva (custo, crescimento, renda, marcos e prestígio), que é o arquivo do jogo e sai com `node scripts/idle.mjs --exemplo`.
+
 `total` é o que se ganhou na corrida, e não o saldo: é dele que saem os pontos, senão gastar pune. As duas contas que mais saem erradas, de `scripts/idle.mjs`:
 
 ```js scripts/idle.mjs#compra
@@ -41,8 +43,8 @@ export const custoDe = (g, tem, n = 1) => g.custo * g.cresce ** tem * (g.cresce 
 /** Quantas cabem no saldo: é o botão "comprar máximo". O logaritmo erra por um perto da borda, e o ajuste conserta. */
 export function maximo(g, tem, saldo) {
   let n = Math.floor(g.cresce === 1 ? saldo / g.custo : Math.log(1 + (saldo * (g.cresce - 1)) / (g.custo * g.cresce ** tem)) / Math.log(g.cresce));
-  while (custoDe(g, tem, n + 1) <= saldo) n++;
-  while (n > 0 && custoDe(g, tem, n) > saldo) n--;
+  for (let i = 0; i < 2 && custoDe(g, tem, n + 1) <= saldo; i++) n++; // duas voltas bastam. Sem o limite, um saldo acima de 2^53 trava o jogo: n + 1 passa a ser n
+  for (let i = 0; i < 2 && n > 0 && custoDe(g, tem, n) > saldo; i++) n--;
   return n;
 }
 ```

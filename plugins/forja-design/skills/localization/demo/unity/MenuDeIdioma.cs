@@ -2,6 +2,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Pseudo;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
 
@@ -17,7 +18,8 @@ public sealed class MenuDeIdioma : MonoBehaviour
         raiz = GetComponent<UIDocument>().rootVisualElement;
         var lista = raiz.Q("idiomas");
         foreach (var idioma in LocalizationSettings.AvailableLocales.Locales)
-            lista.Add(new Button(() => LocalizationSettings.SelectedLocale = idioma) { text = idioma.Identifier.CultureInfo?.NativeName ?? idioma.LocaleName });
+            if (!(idioma is PseudoLocale))                                    // o de teste entra na lista, com o nome do idioma de origem
+                lista.Add(new Button(() => LocalizationSettings.SelectedLocale = idioma) { text = idioma.Identifier.CultureInfo?.NativeName ?? idioma.LocaleName });
         LocalizationSettings.SelectedLocaleChanged += Virar;
         Virar(LocalizationSettings.SelectedLocale);
     }

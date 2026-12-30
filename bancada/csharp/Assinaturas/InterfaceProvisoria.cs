@@ -1,4 +1,4 @@
-// Tipos que a Etapa 4 já criou em InputSystem.cs no outro ramo. Ao juntar os ramos, apague este arquivo e acrescente Screen.safeArea lá.
+// Tipos que a Etapa 4 já criou em InputSystem.cs no outro ramo. Ao juntar os ramos, apague este arquivo e acrescente Screen.safeArea e Screen.fullScreen lá.
 namespace UnityEngine
 {
     public enum CursorLockMode { None, Locked, Confined }
@@ -10,6 +10,7 @@ namespace UnityEngine
         public static int height => throw So.Assinatura;
         public static float dpi => throw So.Assinatura;
         public static Rect safeArea => throw So.Assinatura;
+        public static bool fullScreen { get => throw So.Assinatura; set => throw So.Assinatura; }
     }
 }
 

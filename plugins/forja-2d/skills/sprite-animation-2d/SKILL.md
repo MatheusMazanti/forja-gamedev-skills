@@ -31,8 +31,10 @@ Trocar de imagem é fácil. O que quebra é o resto: o golpe que não acerta por
      --list-tags --list-layers --list-slices --format json-array --data heroi.json --sheet heroi.png
    ```
 
-   Cada tag vira uma animação. O nome do evento vai no *User Data* do cel, e anda junto quando alguém insere um quadro. A âncora é uma slice `pe` com pivô. No campo *Repeat* da tag, 1 toca uma vez.
-3. **Confira a folha antes de escrever código** com [scripts/folha.mjs](scripts/folha.mjs). Ele acha corte errado, quadro vazio, quadro colado no vizinho e JSON de outra exportação. Na folha em grade, mostra onde está o pé em cada linha:
+   Cada tag vira uma animação. O nome do evento vai no *User Data* do cel, e anda junto quando alguém insere um quadro. A âncora é uma slice `pe` com pivô. No campo *Repeat* da tag, 1 toca uma vez, e o vaivém com 1 só vai, sem voltar.
+
+   Cel ligado (*linked*), que segura a pose, leva o mesmo texto a todos os quadros dele, e o golpe acertaria duas vezes. Os leitores desta skill ficam com o primeiro da sequência. Em outro importador, desligue o cel do evento (*Unlink*).
+3. **Confira a folha antes de escrever código** com [scripts/folha.mjs](scripts/folha.mjs). Ele acha quadro vazio e JSON de outra exportação. Na folha em grade, acha também corte errado e quadro colado no vizinho, e mostra onde está o pé em cada linha:
 
    ```bash
    node scripts/folha.mjs heroi.png --aseprite heroi.json
@@ -61,9 +63,11 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 A conta que mais falta é a da âncora, igual nas três:
 
 ```text
-borda na tela = arredondar( x do pé ± (borda no quadro inteiro − âncora) × escala )      − quando está virado
+borda na tela = x do pé ± (borda no quadro inteiro − âncora) × escala      − quando está virado
 borda no quadro inteiro = deslocamento do recorte (spriteSourceSize) + borda do recorte
 ```
+
+Em pixel art, a borda precisa cair em um pixel inteiro do jogo. A versão web arredonda na conta. No Godot e na Unity, quem faz isso é desenhar em baixa resolução e ampliar: *Stretch Mode* em `viewport`, ou a *Pixel Perfect Camera* com *Upscale Render Texture* (`pixel-art`; não executado aqui).
 
 ## O que esperar
 
@@ -94,11 +98,12 @@ Pontos de partida, com pixel art de 24 a 48 px de altura. Duração desigual val
 | morte | 5 ou 6 | 100 ms | ação, 3, segura o último |
 
 - Tabela de golpes em quadros de 60 FPS, como a de `combat-system`: multiplique por 16,7 ms.
-- Achatar no pouso: 1,2 de largura por 0,8 de altura, voltando em 80 ms. Em pixel art, arredonde as bordas ao pixel do jogo, como o código faz.
+- Achatar no pouso: 1,2 de largura por 0,8 de altura, voltando em 80 ms.
 
 ## Verifique
 
 - Ponha uma marca no chão, embaixo do pé. Vire, golpeie e achate: o pé não sai dela. Tire uma captura de cada quadro.
+- Golpeie com um inimigo de cada lado e o chão por perto: só o da frente apanha, e o herói não perde vida.
 - Trave a tela de propósito (espere 300 ms no meio do golpe) e golpeie 10 vezes: 10 acertos, nem 9 nem 11.
 - Conte os passos em 10 s de corrida a 30 e a 144 FPS: a mesma quantidade.
 - Leve dano no meio do golpe: o alcance desliga.

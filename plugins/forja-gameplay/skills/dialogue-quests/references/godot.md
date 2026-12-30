@@ -1,6 +1,6 @@
 # Dialogue and quests no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd`: a cena da `narrative-design` e a da oficina lidas do JSON, tradução com `tr()`, save em arquivo no meio da conversa, seis cenas quebradas e as duas missões do aceite ao prêmio.
+**Prova:** executado no Godot 4.8, em `demo/teste.gd`: a cena da `narrative-design` e a da oficina lidas do JSON, tradução com `tr()`, save em arquivo no meio da conversa, nove cenas quebradas e as duas missões do aceite ao prêmio.
 
 Copie [demo/memoria.gd](../demo/memoria.gd), [demo/conversa.gd](../demo/conversa.gd) e [demo/missoes.gd](../demo/missoes.gd). O JSON é um recurso do Godot: `load("res://conversas/oficina.json").data`.
 
@@ -15,12 +15,16 @@ static var _termo := RegEx.create_from_string("^(!?)([\\p{L}_][\\p{L}\\p{N}_.:-]
 var valores := {}
 var fontes: Array[Callable] = [] # func(nome) -> número, ou null. Para moedas, itens e missões: copiar para cá ficaria velho
 
-func ler(nome: String) -> int:
+func de_fonte(nome: String) -> Variant:
 	for fonte in fontes:
 		var x = fonte.call(nome)
 		if x != null:
-			return int(x)
-	return int(valores.get(nome, 0)) # int: o que passou pelo JSON volta como 2.0
+			return x
+	return null
+
+func ler(nome: String) -> int:
+	var x = de_fonte(nome)
+	return int(x if x != null else valores.get(nome, 0)) # int: o que passou pelo JSON volta como 2.0
 
 func somar(nome: String, n := 1) -> void:
 	valores[nome] = int(valores.get(nome, 0)) + n
@@ -73,14 +77,15 @@ func fala() -> Dictionary:
 	if no == "":
 		return {}
 	var atual: Dictionary = cena.nos[no]
-	return {"quem": atual.get("quem", ""), "texto": _texto(no, atual.get("texto", "")),
+	var quem: String = atual.get("quem", "")
+	return {"quem": _traduzir("quem.%s" % quem, quem), "texto": _texto(no, atual.get("texto", "")),
 		"opcoes": _abertas(atual).map(func(o): return {"id": o.id, "texto": _texto(o.id, o.get("texto", ""))})}
 
 func avancar() -> bool:
 	if no == "" or not _abertas(cena.nos[no]).is_empty(): # toque duplo não pula uma escolha
 		return false
-	if cena.nos[no].has("opcoes"):
-		_avisar("%s: todas as opções sumiram, e a conversa terminou" % no)
+	if cena.nos[no].get("opcoes"): # lista vazia é só uma fala sem escolha
+		_avisar("%s: todas as opções sumiram, e a conversa %s" % [no, "foi para '%s'" % cena.nos[no].vai if cena.nos[no].has("vai") else "terminou"])
 	_ir(cena.nos[no].get("vai", "fim"))
 	return true
 
@@ -104,6 +109,9 @@ func _abertas(de: Dictionary) -> Array:
 	return saida
 
 func _efeitos(x: Dictionary) -> void:
+	for nome in x.get("soma", {}).keys() + ([x.marca] if x.has("marca") else []):
+		if memoria.de_fonte(nome) != null:
+			_avisar("'%s' vem da mochila ou das missões: marcar ou somar aqui não muda nada. Use um evento, como \"cobrar:5\"" % nome)
 	if x.has("marca"):
 		memoria.valores[x.marca] = 1
 	for nome in x.get("soma", {}):
@@ -134,13 +142,14 @@ func _ir(destino: String) -> void:
 
 ## Traduz e só depois troca {engrenagem} pelo número: cada idioma põe o número onde precisa.
 func _texto(chave: String, original: String) -> String:
-	var completa := "%s.%s" % [cena.get("id", ""), chave]
-	var saida := tr(completa) # sem tradução, tr() devolve a própria chave
-	if saida == completa:
-		saida = original
+	var saida := _traduzir("%s.%s" % [cena.get("id", ""), chave], original)
 	for m in RegEx.create_from_string("\\{([^{}]+)\\}").search_all(saida):
 		saida = saida.replace(m.get_string(), str(memoria.ler(m.get_string(1))))
 	return saida
+
+func _traduzir(chave: String, original: String) -> String:
+	var saida := tr(chave) # sem tradução, tr() devolve a própria chave
+	return original if saida == chave else saida
 
 func _avisar(mensagem: String) -> void:
 	defeitos.append(mensagem)
@@ -290,13 +299,14 @@ Um autoload. O inventário preenche `fato` e `pagar`: com a `Bolsa` da `inventor
 ```gdscript demo/jogo.gd#jogo
 extends Node
 ## Autoload "Jogo": a memória, as missões e a conversa aberta.
-signal mudou # a tela desenha conversa.fala() de novo; {} fecha a caixa
+signal mudou # a tela desenha fala() de novo; {} fecha a caixa
 signal novidade(id: String, que: String) # "Missão atualizada"
 
 var memoria: Memoria
 var missoes: Missoes
 var conversa: Conversa
 var cena := ""
+var defeitos: Array[String] = [] # eventos da conversa que foram recusados
 ## O inventário troca as duas. fato("engrenagem") devolve quantas há, ou null se o nome não é dele. pagar tira, dá e devolve true, ou não mexe em nada.
 var fato := func(_nome: String) -> Variant: return null
 var pagar := func(_premio: Dictionary) -> bool:
@@ -312,6 +322,12 @@ func comecar(defs: Array, salvo := {}) -> void:
 	conversa = null
 	if salvo.get("no", ""):
 		falar(salvo.cena, salvo.no)
+	else:
+		mudou.emit() # carregou um save com a caixa aberta: sem isto, ela fica presa na tela
+
+## O que a tela mostra agora, com ou sem conversa.
+func fala() -> Dictionary:
+	return conversa.fala() if conversa else {}
 
 func _process(_dt: float) -> void:
 	if missoes == null:
@@ -336,17 +352,21 @@ func avancar() -> void:
 		mudou.emit()
 
 func _fazer(evento: String) -> void:
-	var partes := evento.split(":")
-	match partes[0]:
-		"aceitar": missoes.aceitar(partes[1])
-		"entregar": missoes.entregar(partes[1], pagar)
-		_: push_warning("evento '%s' da conversa: ninguém sabe o que fazer com ele" % evento) # abrir loja, tocar animação: acrescente aqui
+	var id := (evento + ":").split(":")[1]
+	var certo := false
+	match evento.split(":")[0]: # abrir loja, tocar animação: acrescente aqui
+		"aceitar": certo = missoes.aceitar(id)
+		"entregar": certo = missoes.entregar(id, pagar) or memoria.ler(id + ".pronta") == 1 # pronta e recusada é mochila cheia, e a próxima fala trata disso
+		"cobrar": certo = int(id) > 0 and pagar.call({"moedas": -int(id)}) == true
+	if not certo:
+		defeitos.append(evento)
+		push_warning("evento '%s' da conversa, recusado: missão que não está disponível ou pronta, moedas que faltam, ou nome que ninguém conhece" % evento)
 
 func salvar() -> Dictionary:
-	return {"valores": memoria.valores, "missoes": missoes.salvar(), "cena": cena, "no": conversa.no if conversa else ""}
+	return {"valores": memoria.valores.duplicate(), "missoes": missoes.salvar(), "cena": cena, "no": conversa.no if conversa else ""}
 ```
 
-A tela desenha `conversa.fala()`, chama `escolher(id)` ou `avancar()` e desenha de novo. `{}` fecha a caixa.
+A tela desenha `Jogo.fala()` a cada sinal `mudou`, e chama `escolher(id)` ou `avancar()`. `{}` fecha a caixa, inclusive quando um save sem conversa é carregado com ela aberta.
 
 ## Traduzir (testado em `demo/teste.gd`)
 

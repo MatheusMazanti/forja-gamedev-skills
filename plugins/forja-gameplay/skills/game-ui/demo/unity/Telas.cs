@@ -18,6 +18,7 @@ public sealed class Telas : MonoBehaviour
     InputActionMap jogo;
     Vector2 mouse;
     int abriuEm = -1;
+    bool aberto;
 
     void OnEnable()                                                           // no Awake, a raiz do UIDocument ainda pode ser nula
     {
@@ -25,10 +26,12 @@ public sealed class Telas : MonoBehaviour
         acoes.FindActionMap("UI", true).Enable();
         raiz = GetComponent<UIDocument>().rootVisualElement;
         foreach (var tela in raiz.Query<VisualElement>(className: "tela").ToList()) tela.style.display = DisplayStyle.None;
+        raiz.RegisterCallback<FocusInEvent>(RolarAteOFoco);
+        raiz.RegisterCallback<PointerMoveEvent>(FocarEmbaixoDoMouse);
         Pilha.Mudou += Desenhar;
     }
 
-    void OnDisable() => Pilha.Mudou -= Desenhar;
+    void OnDisable() { Pilha.Mudou -= Desenhar; Cursor.visible = !prendeMouse; }
 
     public void Abrir(string nome, bool sobre = false, bool fixa = false, bool semPausa = false) =>
         Pilha.Abrir(raiz.Q(nome), raiz.focusController.focusedElement, sobre, fixa, semPausa);
@@ -42,7 +45,13 @@ public sealed class Telas : MonoBehaviour
             tela.SetEnabled(Pilha.Topo?.Tela == tela);                        // a tela de baixo aparece, mas o direcional não chega nela
         }
         abriuEm = Time.frameCount;
-        if (Pilha.Topo == null) { (raiz.focusController.focusedElement as VisualElement)?.Blur(); return; } // o jogo volta no Update
+        if (Pilha.Topo == null) { aberto = false; (raiz.focusController.focusedElement as VisualElement)?.Blur(); return; } // o jogo volta no Update
+        if (!aberto)                                                          // a pausa veio de uma tecla ou do Start: o anel já aparece no primeiro botão
+        {
+            aberto = true;
+            raiz.EnableInClassList("foco-visivel", SystemInfo.deviceType != DeviceType.Handheld);
+            mouse = ponteiro.action.ReadValue<Vector2>();                     // o que ele andou durante o jogo não conta
+        }
         jogo.Disable();                                                       // trava a entrada do jogo inteira, sem um "if" em cada script
         Time.timeScale = Pilha.Pausado ? 0f : 1f;
         Cursor.lockState = CursorLockMode.None;
@@ -52,9 +61,22 @@ public sealed class Telas : MonoBehaviour
     void Focar()
     {
         var topo = Pilha.Topo;
-        if (topo == null) return;
+        if (topo == null || (raiz.focusController.focusedElement is VisualElement atual && topo.Tela.Contains(atual))) return; // alguém já focou, como TelaDeItens
         if (topo.Foco is VisualElement volta && volta.canGrabFocus && topo.Tela.Contains(volta)) { volta.Focus(); return; }
         (topo.Tela.Q(className: "primeiro") ?? topo.Tela.Q<Button>())?.Focus(); // marque com a classe "primeiro" onde a tela começa
+    }
+
+    static void RolarAteOFoco(FocusInEvent e)                                 // senão, em menu alto, o direcional leva o foco para fora da imagem
+    {
+        var alvo = e.target as VisualElement;
+        var rolagem = alvo?.GetFirstAncestorOfType<ScrollView>();
+        if (rolagem != null && rolagem.contentContainer.Contains(alvo)) rolagem.ScrollTo(alvo);
+    }
+
+    void FocarEmbaixoDoMouse(PointerMoveEvent e)                              // um destaque só
+    {
+        var botao = (e.target as VisualElement)?.GetFirstOfType<Button>();
+        if (botao != null && botao.canGrabFocus && !raiz.ClassListContains("foco-visivel")) botao.Focus();
     }
 
     void Update()
@@ -64,6 +86,7 @@ public sealed class Telas : MonoBehaviour
             Time.timeScale = 1f;
             jogo.Enable();
             Cursor.lockState = prendeMouse ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !prendeMouse;                                    // o direcional do menu o escondeu
         }
         if (Pilha.Topo == null) return;
         if (cancelar.action.WasPressedThisFrame() && abriuEm != Time.frameCount) Pilha.Voltar(); // o mesmo Esc que abriu a pausa não a fecha

@@ -6,6 +6,16 @@ const Folha := preload("folha.gd")
 const Heroi := preload("heroi.gd")
 const Player := preload("golpe_player.gd")
 
+class Alvo extends StaticBody2D:
+	var apanhou := 0
+	func apanhar() -> void:
+		apanhou += 1
+
+class Corpo extends CharacterBody2D:
+	var apanhou := 0
+	func apanhar() -> void:
+		apanhou += 1
+
 var falhas: Array[String] = []
 var ouvidos: Array[StringName] = []
 var tique := 0
@@ -16,6 +26,13 @@ func exigir(ok: bool, caso: String) -> void:
 
 func esperar(s: float) -> void:
 	await create_timer(s, true, false, true).timeout
+
+## Uma forma de 20 x 20 px, no lugar pedido.
+func forma(onde := Vector2.ZERO) -> CollisionShape2D:
+	var c := CollisionShape2D.new()
+	c.shape = RectangleShape2D.new()
+	c.position = onde
+	return c
 
 func novo(sf: SpriteFrames) -> AnimatedSprite2D:
 	var h := Heroi.new()
@@ -41,14 +58,19 @@ func _initialize() -> void:
 	exigir(sf.get_frame_texture(&"correr", 1).region == Rect2(36, 28, 32, 24), "a grade perdeu a margem ou o espaço")
 
 	# Aseprite
-	var json := { frames = {}, meta = { frameTags = [{ name = "ir", from = 0, to = 3, direction = "pingpong" }, { name = "golpe", from = 1, to = 3, direction = "reverse", repeat = "1" }],
+	var json := { frames = {}, meta = { frameTags = [{ name = "ir", from = 0, to = 3, direction = "pingpong" }, { name = "golpe", from = 1, to = 3, direction = "reverse", repeat = "1" }, { name = "so_ida", from = 0, to = 3, direction = "pingpong", repeat = "1" }, { name = "ida_e_volta", from = 0, to = 3, direction = "pingpong", repeat = "2" }, { name = "segura", from = 2, to = 3, direction = "forward", repeat = "2" }],
 		layers = [{ name = "grupo" }, { name = "corpo", cels = [{ frame = 2, data = "golpe" }] }] } }
+	var ligado := { frames = [], meta = { frameTags = [{ name = "golpe", from = 0, to = 3, direction = "forward" }], layers = [{ name = "corpo", cels = [{ frame = 1, data = "golpe" }, { frame = 2, data = "golpe" }] }] } }
+	exigir(Folha.eventos_do_aseprite(ligado) == { &"golpe": { 1: &"golpe" } }, "o cel ligado repetiu o golpe")
 	for i in 4:
 		json.frames["heroi %d" % i] = { frame = { x = i * 10, y = 0, w = 10, h = 20 }, spriteSourceSize = { x = 3 + i, y = 4, w = 10, h = 20 }, sourceSize = { w = 32, h = 24 }, duration = 50 + i * 10 }
 	json = JSON.parse_string(JSON.stringify(json))
 	var ase := Folha.do_aseprite(textura, json)
-	exigir(Folha.eventos_do_aseprite(json) == { &"ir": { 2: &"golpe", 4: &"golpe" }, &"golpe": { 1: &"golpe" } }, "o evento do cel saiu do quadro dele")
-	exigir(range(ase.get_frame_count(&"ir")).map(func(i): return int(ase.get_frame_texture(&"ir", i).region.position.x)) == [0, 10, 20, 30, 20, 10], "o vaivém repetiu as pontas ou perdeu a ordem")
+	var eventos := Folha.eventos_do_aseprite(json)
+	exigir(eventos[&"ir"] == { 2: &"golpe", 4: &"golpe" } and eventos[&"golpe"] == { 1: &"golpe" }, "o evento do cel saiu do quadro dele")
+	var tocada := func(tag: StringName): return range(ase.get_frame_count(tag)).map(func(i): return int(ase.get_frame_texture(tag, i).region.position.x) / 10)
+	exigir(tocada.call(&"ir") == [0, 1, 2, 3, 2, 1], "o vaivém repetiu as pontas ou perdeu a ordem")
+	exigir(tocada.call(&"so_ida") == [0, 1, 2, 3] and tocada.call(&"ida_e_volta") == [0, 1, 2, 3, 2, 1, 0] and tocada.call(&"segura") == [2, 3, 2, 3], "o Repeat da tag não conta as idas e as voltas")
 	exigir(ase.get_animation_loop_mode(&"golpe") == SpriteFrames.LOOP_NONE and ase.get_frame_texture(&"golpe", 0).region.position.x == 30, "a tag ao contrário ou o repeat foi ignorado")
 	var textura_cortada: Texture2D = ase.get_frame_texture(&"ir", 1)
 	exigir(textura_cortada.get_size() == Vector2(32, 24), "o recorte não devolveu o tamanho do quadro inteiro")
@@ -58,6 +80,7 @@ func _initialize() -> void:
 	var durou := INF
 	for vez in 3: # fica com a menor de três: uma tela que atrasa no fim aumenta a conta
 		ouvidos.clear()
+		h.base(&"parado", 2.0) # a corrida estava acelerada quando o golpe saiu
 		h.agir(&"golpe")
 		var soma := 0.0
 		while h.animation == &"golpe" and soma < 3000:
@@ -71,6 +94,34 @@ func _initialize() -> void:
 		print("FALHOU: ", "; ".join(falhas))
 		quit(1)
 		return
+
+	# O ritmo da passada
+	var passada := INF
+	for vez in 3:
+		h.base(&"parado")
+		h.base(&"correr", 2.0)
+		var soma := 0.0
+		while h.frame < 3 and soma < 3000:
+			soma += root.get_process_delta_time() * 1000
+			await process_frame
+		passada = minf(passada, soma)
+	exigir(passada > 90 and passada < 160, "o ritmo 2 não dobrou a passada (%d ms no lugar de 120)" % passada)
+	h.base(&"parado")
+
+	# Ação nova, em laço na folha e fora da tabela de prioridade: vale 0 e acaba
+	sf.add_animation(&"atirar")
+	sf.add_frame(&"atirar", textura)
+	exigir(sf.get_animation_loop_mode(&"atirar") != SpriteFrames.LOOP_NONE and h.agir(&"atirar"), "a ação de teste não está em laço")
+	for i in 30:
+		await process_frame
+		if h.animation != &"atirar":
+			break
+		OS.delay_msec(20)
+	exigir(h.animation == &"parado", "a ação fora da tabela de prioridade travou o personagem")
+	h.agir(&"atirar")
+	exigir(h.agir(&"golpe"), "a ação sem prioridade não cedeu ao golpe")
+	await h.acabou
+	await process_frame
 
 	# Quadro lento: três esperas de 300 ms no meio da corrida e do golpe
 	ouvidos.clear()
@@ -131,25 +182,38 @@ func _initialize() -> void:
 		await process_frame
 
 	# Acerto no quadro do evento, com a tela travada: o ShapeCast2D pergunta na hora; o Area2D liga e desliga sem ver ninguém
-	var inimigo := StaticBody2D.new()
-	inimigo.add_child(CollisionShape2D.new())
-	inimigo.get_child(0).shape = RectangleShape2D.new()
+	var corpo_do_heroi := Corpo.new() # como na cena do texto: o corpo é o pai do sprite, e entra no alcance junto com o chão
+	corpo_do_heroi.add_child(forma(Vector2(0, -10)))
+	root.add_child(corpo_do_heroi)
+	h.reparent(corpo_do_heroi)
+	var chao := StaticBody2D.new()
+	chao.add_child(forma(Vector2(0, 5)))
+	chao.scale.x = 10
+	root.add_child(chao)
+	var inimigo := Alvo.new()
+	inimigo.add_child(forma())
+	inimigo.add_child(forma(Vector2(0, 2)))
 	inimigo.position = Vector2(-20, -8)
 	root.add_child(inimigo)
 	var alcance := ShapeCast2D.new()
 	alcance.enabled = false
 	alcance.target_position = Vector2.ZERO
 	alcance.shape = RectangleShape2D.new()
-	alcance.position = Vector2(20, -8) # à frente de quem olha para a direita
+	alcance.position = Vector2(16, -8) # à frente de quem olha para a direita, e encostado no corpo dele
 	h.add_child(alcance)
 	var area := Area2D.new()
-	area.add_child(inimigo.get_child(0).duplicate())
+	area.add_child(forma())
 	area.position = alcance.position
 	area.monitoring = false
 	h.add_child(area)
 	var acertos := { shapecast = 0, area = 0 }
 	area.body_entered.connect(func(_c): acertos.area += 1)
-	h.evento.connect(func(n): if n == &"golpe": acertos.shapecast += h.atingidos(alcance).size(); area.monitoring = true)
+	h.evento.connect(func(n): if n == &"golpe": 
+		area.monitoring = true
+		for alvo in h.atingidos(alcance):
+			acertos.shapecast += 1
+			if alvo != chao: # contar o chão como alvo daria erro de script no jogo
+				alvo.apanhar())
 	h.acabou.connect(func(_a): area.monitoring = false)
 	h.base(&"parado")
 	for esquerda in [false, true]:
@@ -164,8 +228,12 @@ func _initialize() -> void:
 		await physics_frame
 		exigir(acertos.shapecast == int(esquerda), "virar o personagem não virou o alcance, ou o golpe se perdeu (%s)" % acertos)
 	print("golpe inteiro dentro de um quadro travado: ", acertos)
+	exigir(acertos.shapecast == inimigo.apanhou + corpo_do_heroi.apanhou, "o chão entrou na conta do golpe")
+	exigir(corpo_do_heroi.apanhou == 0, "o herói bateu em si mesmo")
+	exigir(inimigo.apanhou == 1, "o inimigo com duas formas não apanhou uma vez só (%d)" % inimigo.apanhou)
 	exigir(acertos.area == 0, "ligar o Area2D no evento também acertou, e o aviso do texto está errado")
-	h.free()
+	corpo_do_heroi.free()
+	chao.free()
 
 	# Virar pela escala do corpo de física, como o texto avisa
 	var corpo := CharacterBody2D.new()

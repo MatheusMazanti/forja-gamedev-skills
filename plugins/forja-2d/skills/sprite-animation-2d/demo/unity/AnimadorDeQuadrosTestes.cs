@@ -46,6 +46,31 @@ public class AnimadorDeQuadrosTestes
     public void QuemVoltouDoFundoNaoOuveUmaRajada() => Assert.That(Passar(Novo("correr"), 60f).Length, Is.LessThanOrEqualTo(4), "passos de uma vez só");
 
     [Test]
+    public void NemQuemVoltouNoMeioDoGolpe()
+    {
+        AnimadorDeQuadros a = Novo("correr");
+        a.Agir("golpe");
+        Assert.That(Passar(a, 60f).Length, Is.LessThanOrEqualTo(8), "passos depois do golpe"); // 4 avisos do golpe e uma volta de passos
+    }
+
+    [Test]
+    public void ORitmoAceleraSoAPassada()
+    {
+        AnimadorDeQuadros a = Novo();
+        a.Base("correr", 2f); Passar(a, 0.08f);
+        Assert.That(a.Quadro, Is.EqualTo(2), "o ritmo não acelera a passada");
+        a.Agir("golpe"); Passar(a, 0.1f);
+        Assert.That(a.Quadro, Is.EqualTo(1), "o golpe herdou o ritmo da corrida");
+    }
+
+    [Test]
+    public void OPivoFicaNoPe()
+    {
+        Vector2 p = CorteDeFolha.Pivo(new Vector2Int(40, 25), new Vector2(10, 20));
+        Assert.That((p.x, p.y), Is.EqualTo((0.25f, 0.2f)).Within(1e-5f), "o pivô não caiu no pé");
+    }
+
+    [Test]
     public void PrioridadeEVolta()
     {
         AnimadorDeQuadros a = Novo();

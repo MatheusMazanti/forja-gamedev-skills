@@ -30,6 +30,8 @@ func _initialize() -> void:
 	await testar_repetir()
 	await testar_tamanhos()
 	await testar_lista()
+	await testar_grade()
+	await testar_dedo()
 	testar_opcoes()
 	for f in falhas:
 		print("FALHOU: ", f)
@@ -59,6 +61,38 @@ func rato(onde: Vector2, quanto: Vector2, aparelho := InputEvent.DEVICE_ID_MOUSE
 	e.device = aparelho
 	mandar(e)
 	await process_frame
+
+func clique(onde: Vector2) -> void:
+	for apertado in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = apertado
+		e.position = onde
+		e.global_position = onde
+		mandar(e)
+		await process_frame
+
+# Um dedo de verdade: encosta, anda em passos e solta.
+func dedo(de: Vector2, passos: int, passo: Vector2) -> void:
+	for i in passos + 2:
+		var e: InputEvent = InputEventScreenDrag.new() if i in range(1, passos + 1) else InputEventScreenTouch.new()
+		if e is InputEventScreenDrag:
+			de += passo
+			e.relative = passo
+		else:
+			e.pressed = i == 0
+		e.position = de
+		mandar(e)
+		await process_frame
+
+# Um empurrão do analógico: o valor sobe e desce em vários eventos, em quadros diferentes.
+func empurrao(eixo: JoyAxis) -> void:
+	for v: float in [0.3, 0.55, 0.62, 0.7, 0.8, 0.9, 1.0, 0.98, 1.0, 0.7, 0.52, 0.2, 0.0]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = eixo
+		e.axis_value = v
+		mandar(e)
+		await process_frame
 
 func focado() -> String:
 	var no := root.gui_get_focus_owner()
@@ -107,13 +141,23 @@ func testar_pilha() -> void:
 	telas._process(0.0)
 	confere(paused, "fechar as opções despausou o jogo com o menu de pausa ainda aberto")
 	confere(pausa.visible and focado() == "Opções", "voltar não devolveu o foco ao botão de origem", focado())
-	var fixa_na_cena := menu(["Loja"])
+	var fixa_na_cena := VBoxContainer.new() # montada no editor: filha da cena, que para com a pausa
+	var compras := [0]
+	var comprar := Button.new()
+	comprar.text = "Comprar"
+	comprar.pressed.connect(func(): compras[0] += 1)
+	fixa_na_cena.add_child(comprar)
 	fixa_na_cena.hide()
 	root.add_child(fixa_na_cena)
 	telas.abrir(fixa_na_cena)
+	await process_frame
+	await toque(JOY_BUTTON_A)
+	await clique(comprar.get_global_rect().get_center())
+	confere(paused and compras[0] == 2, "com o jogo pausado, a tela da cena não ouve o A nem o mouse", str(compras[0]))
 	telas.voltar()
 	await process_frame
 	confere(is_instance_valid(fixa_na_cena) and not fixa_na_cena.visible, "a pilha apagou uma tela que é da cena")
+	confere(fixa_na_cena.process_mode == Node.PROCESS_MODE_INHERIT, "a tela da cena saiu da pilha sem parar com a pausa")
 	fixa_na_cena.free()
 	var aviso := Button.new() # menor que a tela de baixo: sobra botão para o direcional achar
 	aviso.text = "Entendi"
@@ -128,6 +172,11 @@ func testar_pilha() -> void:
 	for direcao in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_UP]:
 		await toque(direcao)
 		confere(pausa.visible and focado() == "Entendi", "o direcional escapou da janela para a tela de baixo", focado())
+	var clicou := [0]
+	var de_baixo: Button = pausa.coluna.get_child(0)
+	de_baixo.pressed.connect(func(): clicou[0] += 1)
+	await clique(de_baixo.get_global_rect().position + Vector2(8, 8))
+	confere(clicou[0] == 0, "o mouse apertou um botão da tela de baixo")
 	await limpar()
 	comum.free()
 	var titulo := menu(["Jogar"])
@@ -247,6 +296,8 @@ func testar_aparelho() -> void:
 	dedo.pressed = true
 	mandar(dedo)
 	confere(trocas == [&"mouse", &"toque"], "a troca de aparelho errou a ordem", str(trocas))
+	var solto := InputEventScreenTouch.new()
+	mandar(solto)
 	await toque(JOY_BUTTON_DPAD_UP)
 
 func testar_repetir() -> void:
@@ -275,7 +326,7 @@ func testar_repetir() -> void:
 	botao(JOY_BUTTON_DPAD_RIGHT, true)
 	for i in 65:
 		telas._process(1.0 / 60.0)
-	confere(volume.value == 55.0, "a pilha repetiu por cima da barra, que já repete sozinha, e o volume anda rápido demais", str(volume.value))
+	confere(volume.value == 55.0 and volume.size.y >= 48.0, "a pilha repetiu por cima da barra, que já repete sozinha, e o volume anda rápido demais", str(volume.value))
 	botao(JOY_BUTTON_DPAD_RIGHT, false)
 	await limpar()
 
@@ -347,6 +398,18 @@ func testar_lista() -> void:
 		botao(JOY_BUTTON_DPAD_DOWN, false)
 	await toque(JOY_BUTTON_A)
 	confere(escolhas == [600] and marcada.linha.text == "Item 600", "a linha marcada mostra um item e entrega outro", "%s, %s" % [escolhas, marcada.linha.text])
+	await empurrao(JOY_AXIS_LEFT_Y)
+	confere(lista.indice == 601, "um empurrão do analógico andou mais de um item", str(lista.indice))
+	await toque(JOY_BUTTON_RIGHT_SHOULDER)
+	await toque(JOY_BUTTON_RIGHT_SHOULDER)
+	await toque(JOY_BUTTON_LEFT_SHOULDER)
+	confere(lista.indice == 607, "R1 e L1 não andam por página", str(lista.indice))
+	lista.marcar(600)
+	await process_frame
+	escolhas.clear()
+	await clique(lista.global_position + Vector2(100, 602 * lista.altura - lista.scroll_vertical + 20))
+	confere(escolhas == [602] and lista.indice == 602, "o clique não escolheu o item que está embaixo do mouse", "%s, marcado %d" % [escolhas, lista.indice])
+	lista.marcar(600)
 	confere(lista.get_global_rect().grow(0.5).encloses(marcada.linha.get_global_rect()), "o item marcado está fora da janela da lista", str(marcada.linha.get_global_rect()))
 	lista.scroll_vertical = 0
 	await process_frame
@@ -377,6 +440,107 @@ func testar_lista() -> void:
 	confere(escolhas.is_empty() and focado() == "Sair da loja", "a lista vazia escolheu um item que não existe, ou prendeu o foco", "%s, %s" % [escolhas, focado()])
 	await limpar()
 
+# A loja inteira, com a lista dentro da tela de menu, e a mochila em grade: 23 itens em 5 colunas.
+func testar_grade() -> void:
+	root.size = Vector2i(844, 390) # celular deitado
+	var loja := Tela.new()
+	var grade := Lista.new()
+	grade.colunas = 5
+	loja.encher(grade)
+	loja.botao("Voltar", telas.voltar)
+	telas.abrir(loja)
+	grade.montar(23, func(): return Label.new(), func(l: Label, i: int, _sim: bool): l.text = str(i))
+	await process_frame
+	await process_frame
+	var voltar: Button = loja.coluna.get_child(1)
+	confere(grade.size.y >= 230.0 and root.get_visible_rect().encloses(voltar.get_global_rect()), "a lista na tela de menu ficou sem altura, ou empurrou o botão para fora", "%s, %s" % [grade.size, voltar.get_global_rect()])
+	confere(root.gui_get_focus_owner() == grade._miolo, "a loja não abriu com o foco na lista", focado())
+	confere(absf(grade._linhas[4].get_global_rect().end.x - grade._miolo.get_global_rect().end.x) < 1.0, "a lista abriu com as casas amontoadas, porque a largura chega depois", str(grade._linhas[4].get_global_rect()))
+	var caminho := []
+	for b in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP]:
+		await toque(b)
+		caminho.append(grade.indice)
+	confere(caminho == [1, 2, 7, 6, 1], "a grade não anda para os quatro lados", str(caminho))
+	var cel: Control = grade._linhas[7]
+	var pegou := []
+	grade.escolhido.connect(func(i): pegou.append(i))
+	await clique(cel.get_global_rect().get_center())
+	confere(pegou == [7] and absf(cel.size.x * 5 - grade._miolo.size.x) < 1.0, "o clique na grade pegou outra casa", "%s, %s" % [pegou, cel.size])
+	grade.marcar(4)
+	await toque(JOY_BUTTON_DPAD_RIGHT)
+	confere(grade.indice == 4, "o direcional pulou da ponta de uma fileira para a outra", str(grade.indice))
+	grade.marcar(19)
+	await toque(JOY_BUTTON_DPAD_DOWN) # embaixo não há nada: a última fileira só tem 3
+	var ultimo := grade.indice
+	grade.marcar(20)
+	await toque(JOY_BUTTON_DPAD_DOWN)
+	confere(ultimo == 22 and focado() == "Voltar", "a última fileira, que é curta, prendeu o foco", "%d, %s" % [ultimo, focado()])
+	grade._miolo.grab_focus()
+	grade.marcar(1)
+	loja.layout_direction = Control.LAYOUT_DIRECTION_RTL # em árabe, a primeira casa é a da direita
+	await process_frame
+	await process_frame
+	pegou.clear()
+	await toque(JOY_BUTTON_DPAD_LEFT)
+	await clique(grade._linhas[3].get_global_rect().get_center())
+	confere(grade._linhas[1].global_position.x > grade._linhas[2].global_position.x and pegou == [3], "em árabe, o clique na grade pegou a casa espelhada", str(pegou))
+	grade.marcar(2)
+	await toque(JOY_BUTTON_DPAD_LEFT)
+	confere(grade.indice == 3, "em árabe, o direcional anda ao contrário na grade", str(grade.indice))
+	root.size = Vector2i(1280, 720)
+	await limpar()
+
+# No celular: arrastar rola sem apertar nada, e tocar aperta mesmo com o dedo tremendo.
+func testar_dedo() -> void:
+	root.size = Vector2i(390, 844)
+	var apertou := []
+	var t := Tela.new()
+	for i in 25:
+		t.botao("Botão %d" % i, func(): apertou.append(i))
+	telas.abrir(t)
+	await process_frame
+	await process_frame
+	var onde: Vector2 = t.coluna.get_child(8).get_global_rect().get_center()
+	await dedo(onde, 20, Vector2(0, -15))
+	confere(t._rolagem.scroll_vertical > 200 and apertou.is_empty(), "o dedo em cima de um botão não rolou a tela, ou apertou o botão", "rolou %d, apertou %s" % [t._rolagem.scroll_vertical, apertou])
+	t._rolagem.scroll_vertical = 0
+	for i in 60: # a rolagem para sozinha
+		await process_frame
+	t._rolagem.scroll_vertical = 0
+	await process_frame
+	await dedo(onde, 3, Vector2(1, 2))
+	confere(apertou == [8], "o dedo tremeu 6 pixels e o botão não apertou", str(apertou))
+	await limpar()
+	var som := Tela.new()
+	for i in 12:
+		som.barra("Barra %d" % i, [0, 100, 5], 50.0, func(_v): pass)
+	telas.abrir(som)
+	await process_frame
+	await process_frame
+	await dedo(som.coluna.get_child(9).get_global_rect().get_center(), 20, Vector2(0, -15))
+	confere(som._rolagem.scroll_vertical > 200, "o dedo em cima de uma barra não rolou a tela", str(som._rolagem.scroll_vertical))
+	await limpar()
+	var loja := Tela.new()
+	var lista := Lista.new()
+	loja.encher(lista)
+	loja.botao("Voltar", telas.voltar)
+	telas.abrir(loja)
+	lista.montar(800, func(): return Label.new(), func(l: Label, i: int, _sim: bool): l.text = str(i))
+	var escolhas := []
+	lista.escolhido.connect(func(i): escolhas.append(i))
+	await process_frame
+	await process_frame
+	await dedo(lista.get_global_rect().get_center(), 20, Vector2(0, -15))
+	confere(lista.scroll_vertical > 200 and escolhas.is_empty() and lista.indice == 0, "encostar o dedo para rolar a lista já escolheu um item, ou ela não rolou", "rolou %d, escolheu %s" % [lista.scroll_vertical, escolhas])
+	for i in 60:
+		await process_frame
+	lista.scroll_vertical = 0
+	await process_frame
+	await dedo(lista.global_position + Vector2(100, 2 * lista.altura + 20), 3, Vector2(1, 2))
+	confere(escolhas == [2], "o toque não escolheu o item que está embaixo do dedo", str(escolhas))
+	root.size = Vector2i(1280, 720)
+	await limpar()
+
 func testar_opcoes() -> void:
 	var ouvido := []
 	Opcoes.aplicar[&"volume"] = func(v): ouvido.append(v)
@@ -385,13 +549,15 @@ func testar_opcoes() -> void:
 	Opcoes.mudar(&"volume", 35.0) # HSlider entrega float
 	confere(ouvido[-1] == 35 and not FileAccess.file_exists(Opcoes.arquivo), "mudar não valeu na hora, ou já gravou no disco", str(ouvido))
 	Opcoes.mudar(&"tela_cheia", false)
+	Opcoes.mudar(&"sensibilidade", 0.35)
 	Opcoes.salvar()
 	Opcoes.valores = {}
 	Opcoes.carregar() # como quem fecha e abre
 	confere(Opcoes.valores.volume == 35 and Opcoes.valores.tela_cheia == false, "a opção não sobreviveu ao fechar", str(Opcoes.valores))
+	confere(is_equal_approx(Opcoes.valores.sensibilidade, 0.35), "a opção perdeu a casa decimal", str(Opcoes.valores.sensibilidade))
 	var f := FileAccess.open(Opcoes.arquivo, FileAccess.WRITE)
-	f.store_string("[opcoes]\nvolume=900\ntela_cheia=\"sim\"\ninterface=80\n")
+	f.store_string("[opcoes]\nvolume=900\ntela_cheia=\"sim\"\ninterface=80\nsensibilidade=2\n")
 	f.close()
 	Opcoes.carregar()
-	confere(Opcoes.valores.volume == 100 and Opcoes.valores.tela_cheia == true and Opcoes.valores.interface == 80 and Opcoes.valores.tremor == 100, "arquivo editado à mão ou de outra versão quebrou as opções", str(Opcoes.valores))
+	confere(Opcoes.valores.volume == 100 and Opcoes.valores.tela_cheia == true and Opcoes.valores.interface == 80 and Opcoes.valores.tremor == 100 and Opcoes.valores.sensibilidade == 2.0, "arquivo editado à mão ou de outra versão quebrou as opções", str(Opcoes.valores))
 	DirAccess.remove_absolute(Opcoes.arquivo)

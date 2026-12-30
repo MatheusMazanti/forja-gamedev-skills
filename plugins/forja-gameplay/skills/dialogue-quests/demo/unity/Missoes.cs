@@ -101,6 +101,19 @@ public sealed class Missoes
         return pago;
     }
 
+    /// Os eventos da conversa que são daqui: aceitar:peca, entregar:peca e cobrar:5. false é recusado; null é evento de outra pessoa.
+    public bool? Evento(string evento, Func<Premio, bool> pagar)
+    {
+        string[] partes = (evento + ":").Split(':');
+        return partes[0] switch
+        {
+            "aceitar" => Aceitar(partes[1]),
+            "entregar" => Entregar(partes[1], pagar) || Ler(partes[1] + ".pronta") == 1, // pronta e recusada é mochila cheia, e a próxima fala trata disso
+            "cobrar" => int.TryParse(partes[1], out int n) && n > 0 && pagar(new Premio { moedas = -n }),
+            _ => null,
+        };
+    }
+
     /// Para a tela do diário, na ordem em que foram aceitas. Textos por chave: missao.peca, missao.peca.achar, missao.peca.achar.engrenagens.
     public IEnumerable<(DefMissao def, string estado, Etapa etapa)> Diario() =>
         from par in Feitas where defs.ContainsKey(par.Key) orderby par.Value.ordem

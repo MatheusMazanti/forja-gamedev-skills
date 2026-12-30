@@ -45,13 +45,17 @@ static func do_aseprite(textura: Texture2D, json: Dictionary) -> SpriteFrames:
 	return sf
 
 static func _ordem(tag: Dictionary) -> Array:
-	var ordem := range(int(tag.from), int(tag.to) + 1)
+	var ida := range(int(tag.from), int(tag.to) + 1)
 	if tag.direction.ends_with("reverse"):
-		ordem.reverse()
-	if tag.direction.begins_with("pingpong"): # as pontas não se repetem
-		var volta := ordem.slice(1, -1)
-		volta.reverse()
-		ordem += volta
+		ida.reverse()
+	var volta := ida.duplicate()
+	volta.reverse()
+	var vaivem: bool = tag.direction.begins_with("pingpong")
+	var ordem := ida.duplicate()
+	if vaivem and not tag.has("repeat"):
+		ordem += volta.slice(1, -1) # as pontas não se repetem
+	for k in range(1, int(tag.get("repeat", 1))): # Repeat 1 no vaivém é só a ida
+		ordem += (volta if k % 2 else ida).slice(1) if vaivem else ida
 	return ordem
 
 ## O que está escrito no User Data de cada cel (--list-layers), no formato de heroi.eventos: { animação: { quadro: nome } }.
@@ -66,8 +70,9 @@ static func eventos_do_aseprite(json: Dictionary) -> Dictionary:
 		var ordem := _ordem(tag)
 		var da_tag := {}
 		for k in ordem.size():
-			if nomes.has(ordem[k]):
-				da_tag[k] = nomes[ordem[k]]
+			var nome: StringName = nomes.get(ordem[k], &"")
+			if nome != &"" and (k == 0 or nomes.get(ordem[k - 1], &"") != nome): # cel ligado leva o mesmo texto a todo quadro que segura: vale o primeiro
+				da_tag[k] = nome
 		saida[StringName(tag.name)] = da_tag
 	return saida
 # fim: folha

@@ -32,15 +32,17 @@ export class Bolsa {
     this.vagas[v] = n === p.n ? null : { ...p, n: p.n - n };
     return { ...p, n };
   }
-  /** Tira por id, da última vaga para a primeira. Nunca leva exemplar único: a espada encantada só sai por tirarDa(). */
-  tirar(id, n) {
+  /** Tira por id, da última vaga para a primeira. Exemplar único só sai se a pessoa escolheu: o uid dele vem em uids. */
+  tirar(id, n, uids = []) {
     if (!inteiro(n)) return this.negar('quantidade');
-    let falta = n;
+    let falta = n, motivo = 'falta';
     for (let v = this.vagas.length - 1; v >= 0 && falta; v--) {
       const p = this.vagas[v];
-      if (p?.id === id && p.uid === undefined) falta -= this.tirarDa(v, Math.min(falta, p.n)).n;
+      if (p?.id !== id) continue;
+      if (p.uid !== undefined && !uids.includes(p.uid)) motivo = 'escolha'; // tem, e a tela precisa perguntar qual
+      else falta -= this.tirarDa(v, Math.min(falta, p.n)).n;
     }
-    if (falta) this.negar('falta');
+    if (falta) this.negar(motivo);
     return { id, n };
   }
   /** Quanto da pilha cabe na vaga v: 0 quando o encaixe é outro ou o item é diferente. */
@@ -173,14 +175,15 @@ export function criar(mundo, catalogo, id, n = 1, sorte = mundo.sorte) {
     return { id, n: 1, uid: mundo.uid++, dados: { dur: def.dur ?? 1, sorteio } };
   });
 }
-export const fabricar = (bolsa, receita, mundo, vezes = 1) => transacao([bolsa], (b) => {
+/** uids: os exemplares únicos que a pessoa escolheu gastar. */
+export const fabricar = (bolsa, receita, mundo, vezes = 1, uids = []) => transacao([bolsa], (b) => {
   if (!inteiro(vezes) || vezes > 999) return b.negar('quantidade'); // sem teto, pedir um bilhão de arcos trava o servidor criando arcos
-  for (const [id, n] of Object.entries(receita.gasta)) b.tirar(id, n * vezes); // tira antes de pôr: a vaga que abre conta
+  for (const [id, n] of Object.entries(receita.gasta)) b.tirar(id, n * vezes, uids); // tira antes de pôr: a vaga que abre conta
   for (const [id, n] of Object.entries(receita.da)) for (const p of criar(mundo, b.catalogo, id, n * vezes)) b.por(p);
 });
 /** O pagar() da dialogue-quests: tira o que a missão leva e põe o prêmio de uma vez, ou devolve false sem mexer em nada. */
-export const premiar = (bolsa, mundo) => ({ leva = {}, da = {}, moedas = 0 }) => transacao([bolsa], (b) => {
-  for (const [id, n] of Object.entries(leva)) b.tirar(id, n);
+export const premiar = (bolsa, mundo, uids = []) => ({ leva = {}, da = {}, moedas = 0 }) => transacao([bolsa], (b) => {
+  for (const [id, n] of Object.entries(leva)) b.tirar(id, n, uids);
   for (const [id, n] of Object.entries(da)) for (const p of criar(mundo, b.catalogo, id, n)) b.por(p);
   b.moedas += moedas;
 }).ok;
@@ -254,9 +257,9 @@ O que sai da tabela é só `{ id, n }`. Para encher um baú, use a mesma sorte n
 ```js scripts/inventario.mjs#salvar
 export const salvar = (bolsa) => ({ moedas: bolsa.moedas, vagas: structuredClone(bolsa.vagas) }); // versão, soma e troca de arquivo são da save-system
 
-/** Enche a bolsa vazia com o que foi salvo. apelidos: { id_antigo: 'id_novo' }. uids: o mesmo Set para todas as bolsas do save.
+/** Enche a bolsa vazia com o que foi salvo. mundo: o mesmo de criar(). apelidos: { id_antigo: 'id_novo' }. uids: o mesmo Map para todas as bolsas do save.
  *  O que não entra volta em sobra, e nunca some: item que saiu do jogo, pilha que ficou menor, mochila que encolheu. */
-export function carregar(salvo, bolsa, apelidos = {}, uids = new Set()) {
+export function carregar(salvo, bolsa, mundo, apelidos = {}, uids = new Map()) {
   const sobra = [], resto = [];
   const caber = (p, v) => {
     const r = bolsa.copia();
@@ -265,12 +268,18 @@ export function carregar(salvo, bolsa, apelidos = {}, uids = new Set()) {
     return !r.recusa;
   };
   bolsa.moedas = salvo.moedas;
-  salvo.vagas.forEach((p, v) => {
-    if (!p) return;
-    const id = apelidos[p.id] ?? p.id, def = bolsa.catalogo[id];
+  mundo.uid ??= 1; // o contador não veio no save: sobe para depois de cada uid que aparecer, senão o próximo item repete um número
+  salvo.vagas.forEach((vaga, v) => {
+    if (!vaga) return;
+    const p = structuredClone(vaga), id = apelidos[p.id] ?? p.id, def = bolsa.catalogo[id]; // cópia: gastar a espada não pode mudar o save guardado
+    if (p.uid !== undefined) {
+      if (uids.get(p.uid) === id) return console.warn(`o save tinha duas vezes o mesmo exemplar (${id}, uid ${p.uid}): ficou um só`); // cópia de quem achou uma falha
+      mundo.uid = Math.max(mundo.uid, p.uid + 1);
+      const repetido = uids.has(p.uid);
+      if (repetido) p.uid = mundo.uid++; // dois itens diferentes com o mesmo número: os dois ficam
+      uids.set(p.uid, repetido ? null : id);
+    }
     if (!def) return sobra.push(p); // guarde no save como veio: se o item voltar ao jogo, volta para o jogador
-    if (p.uid !== undefined && uids.has(p.uid)) return; // o mesmo exemplar duas vezes é cópia de quem achou uma falha
-    uids.add(p.uid);
     const n = Math.min(p.n, def.pilha);
     if (!caber({ ...p, id, n }, v)) resto.push({ ...p, id });
     else if (n < p.n) resto.push({ ...p, id, n: p.n - n });
@@ -283,18 +292,19 @@ export function carregar(salvo, bolsa, apelidos = {}, uids = new Set()) {
   return sobra;
 }
 /** A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora. */
-export const devolver = (bolsa, sobra, apelidos) => carregar({ moedas: bolsa.moedas, vagas: sobra }, bolsa, apelidos);
+export const devolver = (bolsa, sobra, mundo, apelidos) => carregar({ moedas: bolsa.moedas, vagas: sobra }, bolsa, mundo, apelidos);
 ```
 
-Carregue o corpo e a mochila com o mesmo `uids`. Junte o que sobrou dos dois com a lista que já estava no save, passe tudo por `devolver(mochila, lista, apelidos)`, grave o que continuar fora e avise a pessoa.
+Carregue o corpo e a mochila com o mesmo `uids`. Junte o que sobrou dos dois com a lista que já estava no save, passe tudo por `devolver(mochila, lista, mundo, apelidos)`, grave o que continuar fora e avise a pessoa.
 
 ## Servidor
 
 ```js scripts/inventario.mjs#servidor
 /** Roda no servidor. O cliente manda a intenção, nunca o resultado: { seq, de, v, para, w, n, item }. */
 export class Servidor {
-  /** bolsas: { 'mochila:ana': Bolsa, 'bau:12': Bolsa }. alcanca(quem, nome): é dele, ou o baú está aberto e perto? */
-  constructor(bolsas, alcanca) { Object.assign(this, { bolsas, alcanca, vistos: new Map() }); }
+  /** bolsas: { 'mochila:ana': Bolsa, 'bau:12': Bolsa }. mexe(quem, nome): pode tirar e pôr de graça? A mochila dele e o baú aberto e perto.
+   *  A loja, nunca: ver não basta, e mover() não cobra. */
+  constructor(bolsas, mexe) { Object.assign(this, { bolsas, mexe, vistos: new Map() }); }
   conectar(quem) { this.vistos.delete(quem); } // sessão nova: a contagem seq recomeça
   atender(quem, pedido) {
     const antes = this.vistos.get(quem);
@@ -305,7 +315,7 @@ export class Servidor {
     return resposta;
   }
   fazer(quem, { de, v, para, w, n, item }) {
-    if (![de, para].every((x) => Object.hasOwn(this.bolsas, x) && this.alcanca(quem, x))) return { ok: false, motivo: 'alcance' };
+    if (![de, para].every((x) => Object.hasOwn(this.bolsas, x) && this.mexe(quem, x))) return { ok: false, motivo: 'alcance' };
     const p = this.bolsas[de].ver(v);
     if (!p || (p.uid ?? p.id) !== item) return { ok: false, motivo: 'mudou' }; // outra pessoa pegou antes, e a tela de quem pediu estava velha
     return mover(this.bolsas[de], v, this.bolsas[para], w, n);
@@ -313,7 +323,7 @@ export class Servidor {
 }
 ```
 
-Depois de um `ok`, mande as duas bolsas para quem as está vendo. Depois de `mudou`, mande para quem pediu. No cliente, deixe o ícone apagado até a resposta chegar, em vez de prever. Compra e craft seguem o mesmo caminho: um pedido com `seq`, e a conta feita aqui. O canal precisa ser confiável e em ordem, como o WebSocket.
+Depois de um `ok`, mande as duas bolsas para quem as está vendo. Depois de `mudou`, mande para quem pediu. No cliente, deixe o ícone apagado até a resposta chegar, em vez de prever. Compra e craft seguem o mesmo caminho: um pedido com `seq`, e a conta feita aqui. A loja nunca passa em `mexe`, porque `mover()` não cobra: com ela ali, um pedido forjado esvazia a prateleira de graça. Quem está na loja manda o pedido de compra, que chama `comprar()`. O canal precisa ser confiável e em ordem, como o WebSocket.
 
 ## Só na web
 

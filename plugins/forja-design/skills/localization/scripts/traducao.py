@@ -31,7 +31,7 @@ CATEGORIAS = ("zero", "one", "two", "few", "many", "other")
 # Em pt, es, fr, it e ca existe também "many", só para milhões redondos: é opcional aqui.
 _PLURAIS = {
     "other": "ja ko zh th vi id ms my lo",
-    "one other": "en de nl sv da nb nn no fi et el hu tr bg hi bn fa ur sw eu az ka kk uz sq hy af is mk ta te mr gu kn ml ne si am zu eo pt es fr it ca gl",
+    "one other": "en de nl sv da nb nn no fi et el hu tr bg hi bn fa ur sw eu az ka kk uz sq hy af is mk ta te mr gu kn ml ne si am zu eo pt es fr it ca gl fil",
     "one two other": "he",
     "one few other": "cs sk hr sr bs ro lt",
     "zero one other": "lv",
@@ -44,10 +44,19 @@ PLURAIS = {idioma: formas.split() for formas, idiomas in _PLURAIS.items() for id
 MILHAO = {"pt", "es", "fr", "it", "ca", "gl"}
 SO_FRACAO = {"ru", "uk", "be", "pl"}  # neles, "other" só serve a número quebrado (1,5)
 FORMAS_NO_GODOT = {"he": 2, "ga": 3}  # core/string/locales.h do Godot 4.8: a regra de fábrica difere do CLDR nestes
+# Na Smart String quem conta é o pacote: Runtime/Smart Format/Utilities/PluralRules.cs do com.unity.localization 1.5.14 (needle-mirror/com.unity.localization), aberto em 30/12/2026.
+FORMAS_NA_UNITY = {"he": 2, "lo": 2, "ga": 3, **dict.fromkeys("hu fa az ka kn uz hy mk si".split(), 1)}  # onde difere do CLDR. Os quatro últimos não têm regra: plural neles dá erro
+SEM_FORMA_DE_ZERO = {"fr", "hi", "am", "fil"}  # nestes, 0 e 1 usam a primeira forma. Nos outros de duas, uma terceira na frente vale para zero
+# Formas que valem para mais de um número, e por isso não podem calar o {n}: em russo, "one" é 1, 21, 31...
+VARIOS_NUMEROS = {"zero": {"lv"}, "one": set("ru uk be hr sr bs lt lv sl is mk fil".split()), "two": {"sl"}}
+ZERO_E_UM = set("pt fr hi bn fa gu kn am zu hy si".split())  # "one" é também o zero. O português de Portugal é exceção: lá, zero é "other"
 
-PRINTF = re.compile(r"%(?:\d+\$)?[-+0 #]*\d*(?:\.\d+)?[sdifuxXc]")
+PRINTF = re.compile(r"(?<![\d}])%(?:\d+\$)?[-+0#]*\d*(?:\.\d+)?[sdifuxXc]")  # "50% de" e "100%-ige" são porcentagem, e não variável
 ESPACO = " \t\n"  # o espaço que não quebra (U+00A0) fica de fora: é o separador de milhar do russo e do francês
 MARCACAO = re.compile(r"\[/?[a-z_]+(?:[= ][^\]\n]*)?\]|</?[A-Za-z][^<>\n]*>")
+ETIQUETAS = set("""b i u s p br hr lb rb code url img font font_size font_name color bgcolor fgcolor outline_size outline_color center left right fill indent ol ul li lang
+    table cell hint wave tornado shake fade rainbow pulse dropcap opentype_features size sup sub mark align alpha sprite style link nobr lowercase uppercase smallcaps
+    allcaps cspace mspace voffset width margin line-height line-indent pos rotate gradient material space noparse page""".split())  # BBCode do Godot e rich text da Unity
 
 
 def base(idioma):
@@ -83,7 +92,11 @@ def sem_repetir(pares):
 def ler_json(t, arq, dados=None, idioma=None, prefixo=""):
     if dados is None:
         dados = json.loads(arq.read_text(encoding="utf-8-sig"), object_pairs_hook=sem_repetir)
+        if not isinstance(dados, dict):
+            raise ValueError('a raiz precisa ser um grupo de chaves: {"menu.jogar": "Jogar"}')
         if arq.stem == "notas":
+            if ruim := [k for k, v in dados.items() if not isinstance(v, dict) or not isinstance(v.get("max", 0), int)]:
+                raise ValueError(f'{ruim[0]}: a nota é {{"max": 12, "nota": "botão"}}, com max em número')
             t.notas.update(dados)
             return
     for k, v in dados.items():
@@ -101,6 +114,8 @@ def ler_csv(t, arq):
     texto = arq.read_text(encoding="utf-8-sig")
     cabeca = texto.split("\n", 1)[0]
     linhas = [x for x in csv.reader(io.StringIO(texto), delimiter=max(",;\t", key=cabeca.count)) if any(x)]
+    if not linhas:
+        raise ValueError("está vazio")
     colunas, extras, tabela = {}, {}, ""
     for i, nome in enumerate(linhas[0]):
         unity = re.search(r"\(([A-Za-z]{2,3}(?:-\w+)*)\)$", nome)
@@ -198,24 +213,38 @@ def variaveis(texto):
     return nomes | set(PRINTF.findall(texto.replace("%%", "")))
 
 
-def marcacoes(texto):
-    return Counter(re.split(r"[= ]", x.strip("[]<>"))[0] for x in MARCACAO.findall(texto))
+def etiquetas(texto):
+    """[(começo, fim, nome)] do que é marcação: a que a engine conhece, a que tem valor e a que abre e fecha. "[vazio]" e "<Enter>" são texto."""
+    achadas = [(*m.span(), re.split(r"[= ]", m.group().strip("[]<>"))[0]) for m in MARCACAO.finditer(texto)]
+    nomes = {n for _, _, n in achadas}
+    return [(a, b, n) for a, b, n in achadas if n.strip("/").lower() in ETIQUETAS or "=" in texto[a:b] or {n.strip("/"), "/" + n.strip("/")} <= nomes]
+
+
+def marcas(texto):
+    return Counter(n for _, _, n in etiquetas(texto))
+
+
+def sem_etiquetas(texto):
+    for a, b, _ in reversed(etiquetas(texto)):
+        texto = texto[:a] + texto[b:]
+    return texto
 
 
 def alternativas(texto):
-    """Quantas formas tem cada plural de Smart String da Unity: {n:plural:a|b|c} -> 3."""
+    """Quantas formas tem cada plural de Smart String da Unity, também o de dentro de outra escolha: {n:plural:a|b|c} -> 3."""
     for a, b in blocos(texto):
-        m = re.match(r"[^:{}]*:(?:plural|p)(?:\([^)]*\))?:", texto[a + 1:b - 1])
-        if m:
-            dentro = texto[a + 1 + m.end():b - 1]
-            for x, y in reversed(blocos(dentro)):
-                dentro = dentro[:x] + dentro[y:]
-            yield dentro.count("|") + 1
+        dentro = texto[a + 1:b - 1]
+        if m := re.match(r"[^:{}]*:(?:plural|p)(?:\([^)]*\))?:", dentro):
+            solto = dentro[m.end():]
+            for x, y in reversed(blocos(solto)):
+                solto = solto[:x] + solto[y:]
+            yield solto.count("|") + 1
+        yield from alternativas(dentro.partition(":")[2])
 
 
 def comprimento(texto):
     """Larguras, e não caracteres: letra de CJK ocupa duas, acento combinado nenhuma, e variável conta 3."""
-    texto = PRINTF.sub("000", MARCACAO.sub("", texto))
+    texto = PRINTF.sub("000", sem_etiquetas(texto))
     for a, b in reversed(blocos(texto)):
         texto = texto[:a] + "000" + texto[b:]
     return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in texto)
@@ -259,7 +288,7 @@ def letras_da_fonte(caminho):
 
 def letras(textos):
     """Caracteres que a fonte precisa desenhar. Controle, espaço e marca de direção não têm desenho."""
-    return {ord(c) for x in textos for c in MARCACAO.sub("", x) if unicodedata.category(c) not in ("Cc", "Cf", "Zs", "Zl", "Zp")}
+    return {ord(c) for x in textos for c in sem_etiquetas(x) if unicodedata.category(c) not in ("Cc", "Cf", "Zs", "Zl", "Zp")}
 
 
 # ---------- conferência
@@ -272,6 +301,17 @@ def formas(valor, idioma=""):
         return [(k, v) for k, v in valor.items() if k != "por"]
     nomes = ["one", "other", "zero"] if base(idioma) == "lv" else PLURAIS.get(base(idioma), [])  # a lista segue a ordem do CLDR, menos em letão
     return [(nomes[i] if len(nomes) == len(valor) else f"[{i}]", v) for i, v in enumerate(valor)]
+
+
+def conta(valor):
+    """A frase muda com a quantidade? Vale o plural por nome, o do PO e do CSV, e o de dentro de uma Smart String."""
+    return isinstance(valor, list) or isinstance(valor, dict) and "por" not in valor or any(any(alternativas(x)) for _, x in formas(valor))
+
+
+def e_falso(textos):
+    """Pseudolocalização: toda frase entre colchetes. Ela é maior de propósito, e o limite de tamanho não vale."""
+    frases = [x for v in textos.values() for _, x in formas(v) if pseudo(x) != x]
+    return bool(frases) and all(x[0] + x[-1] == "[]" for x in frases)
 
 
 def achar_idioma(t, idioma, opcao):
@@ -287,13 +327,18 @@ def conferir(t, origem="pt-BR", fontes=None):
     origem = achar_idioma(t, origem, "--origem")
     fonte_de = {achar_idioma(t, i, "--fonte"): set().union(*(letras_da_fonte(f) for f in fs)) for i, fs in (fontes or {}).items()}
     principal = t.idiomas[origem]
+    for idioma, declaradas in t.formas_pedidas.items():
+        certas = FORMAS_NO_GODOT.get(base(idioma), len(PLURAIS.get(base(idioma), [])))
+        if declaradas < certas:
+            achados.append(("ERRO", idioma, "Plural-Forms", f"declara {declaradas} forma(s), e {base(idioma)} usa {certas}: cabeçalho copiado de outro idioma?"))
     for idioma, textos in sorted(t.idiomas.items()):
         nota = lambda g, chave, recado: achados.append((g, idioma, chave, recado))
         for chave in principal.keys() - textos.keys():
             nota("ERRO", chave, "falta a chave")
         for chave in textos.keys() - principal.keys():
             nota("AVISO", chave, "sobra: não existe na origem")
-        esperadas = PLURAIS.get(idioma.lower()) or PLURAIS.get(base(idioma))
+        lingua, falso = base(idioma), e_falso(textos)
+        esperadas = PLURAIS.get(lingua)
         for chave, valor in textos.items():
             lista, de_origem = formas(valor, idioma), formas(principal.get(chave, valor), origem)
             if not lista or any(not x.strip(ESPACO) for _, x in lista):
@@ -305,33 +350,41 @@ def conferir(t, origem="pt-BR", fontes=None):
             elif isinstance(valor, dict) and esperadas:
                 falta = [f for f in esperadas if f not in valor]
                 if falta:
-                    nota("ERRO", chave, f"plural incompleto: {base(idioma)} usa também {', '.join(falta)}")
-                if base(idioma) in SO_FRACAO and "other" not in valor:
+                    nota("ERRO", chave, f"plural incompleto: {lingua} usa também {', '.join(falta)}")
+                if lingua in SO_FRACAO and "other" not in valor:
                     nota("AVISO", chave, "falta 'other', usada por número quebrado (1,5)")
-                inutil = [f for f in valor if f in CATEGORIAS and f not in esperadas + ["other"] and not (f == "many" and base(idioma) in MILHAO)]
+                inutil = [f for f in valor if f in CATEGORIAS and f not in esperadas + ["other"] and not (f == "many" and lingua in MILHAO)]
                 if inutil:
-                    nota("AVISO", chave, f"{base(idioma)} nunca usa a forma {', '.join(inutil)}")
+                    nota("AVISO", chave, f"{lingua} nunca usa a forma {', '.join(inutil)}")
             elif isinstance(valor, list):
-                quantas = t.formas_pedidas.get(idioma) or FORMAS_NO_GODOT.get(base(idioma)) or (len(esperadas) if esperadas else len(valor))
+                quantas = t.formas_pedidas.get(idioma) or FORMAS_NO_GODOT.get(lingua) or (len(esperadas) if esperadas else len(valor))
                 if len(valor) != quantas:
-                    nota("ERRO", chave, f"plural com {len(valor)} forma(s): {base(idioma)} usa {quantas}")
+                    nota("ERRO", chave, f"plural com {len(valor)} forma(s): {lingua} usa {quantas}")
+            na_unity = any(any(alternativas(x)) for _, x in [*lista, *de_origem])
+            certas = FORMAS_NA_UNITY.get(lingua, len(esperadas or [])) if na_unity else len(esperadas or [])
+            if certas > 1 and not conta(valor) and conta(principal.get(chave, valor)):
+                nota("ERRO", chave, "a origem conta, e esta frase não: 1 e 5 saem iguais. Se ela serve para os dois, repita-a em cada forma")
             pedidas = set().union(*(variaveis(x) for _, x in de_origem))
             limite = t.notas.get(chave, {}).get("max")
             for forma, x in lista:
                 onde = f"{chave}{f' {forma}' if forma else ''}"
                 tem = variaveis(x)
-                # "Uma moeda" e "ninguém" podem calar o número. As outras formas, não: em russo, "one" também vale para 21.
-                pode_calar = forma.startswith("=") or forma in ("zero", "two") or (forma == "one" and base(idioma) not in ("ru", "uk", "be", "hr", "sr", "bs", "lt", "lv", "sl"))
+                # "Uma moeda" e "ninguém" podem calar o número. Forma que vale para vários números, não.
+                no_zero = forma == "one" and lingua in ZERO_E_UM and idioma != "pt-PT" and "=0" not in valor and f"{chave}_ZERO" not in textos
+                pode_calar = forma.startswith("=") or (forma in VARIOS_NUMEROS and lingua not in VARIOS_NUMEROS[forma] and not no_zero)
                 falta = pedidas - tem if not pode_calar else {v for v in pedidas - tem if v not in ("{n}", "%d")}
                 if falta or tem - pedidas:
                     partes = [f"falta {', '.join(sorted(falta))}"] * bool(falta) + [f"a origem não tem {', '.join(sorted(tem - pedidas))}"] * bool(tem - pedidas)
+                    partes += [f"em {lingua}, zero também usa esta forma: ponha o número, ou escreva a frase de zero"] * bool(no_zero and falta & {"{n}", "%d"})
                     nota("ERRO", onde, f"variável trocada: {'; '.join(partes)}")
-                if marcacoes(x) not in [marcacoes(o) for _, o in de_origem]:
+                if marcas(x) not in [marcas(o) for _, o in de_origem]:
                     nota("ERRO", onde, "marcação ([b], <i>...) diferente da origem")
                 for n in alternativas(x):
-                    if esperadas and n != len(esperadas) and not (len(esperadas) == 2 and n == 3):  # a terceira, em idioma de duas, é a do zero
-                        nota("ERRO", onde, f"plural com {n} forma(s): {base(idioma)} usa {len(esperadas)}")
-                if limite and comprimento(x) > limite:
+                    if certas == 1:
+                        nota("ERRO", onde, f"plural com {n} forma(s): em {lingua} o pacote da Unity não conta. Escreva a frase sem {{n:plural:…}}")
+                    elif certas and n != certas and not (certas == 2 and n == 3 and lingua not in SEM_FORMA_DE_ZERO):
+                        nota("ERRO", onde, f"plural com {n} forma(s): {lingua} usa {certas}")
+                if limite and not falso and comprimento(x) > limite:
                     nota("ERRO", onde, f"{comprimento(x)} de largura, e o limite é {limite}")
                 if x != x.strip(ESPACO):
                     nota("AVISO", onde, "espaço no começo ou no fim: sinal de frase montada em pedaços")
@@ -353,7 +406,7 @@ ACENTOS = str.maketrans("aeiouycnszAEIOUYCNSZ", "áéîöüýçñšžÁÉÎÖÜ�
 
 def pseudo(texto, mais=40, rtl=False):
     """[Jógáŕ ~~~]: mostra texto que não passa pela tradução, caixa apertada e fonte sem acento. Variável e marcação saem intactas."""
-    fixos = sorted(blocos(texto) + [m.span() for r in (PRINTF, MARCACAO) for m in r.finditer(texto)])
+    fixos = sorted(blocos(texto) + [m.span() for m in PRINTF.finditer(texto)] + [(a, b) for a, b, _ in etiquetas(texto)])
     if not any(c.isalpha() and not any(a <= i < b for a, b in fixos) for i, c in enumerate(texto)):
         return texto  # separador de milhar e molde de data não são frases
     saida, fim = [], 0
@@ -370,20 +423,35 @@ def pseudo(texto, mais=40, rtl=False):
     return f"[{''.join(saida)}{enchimento}]"
 
 
+def gravar(caminho, texto):
+    try:
+        Path(caminho).write_text(texto, encoding="utf-8", newline="")
+    except OSError as e:
+        raise SystemExit(f"{caminho}: não deu para gravar ({e.strerror}). A pasta existe?")
+
+
 def gerar_pseudo(origem, saida, mais, rtl, idioma):
-    muda = lambda v: v if v is None else pseudo(v, mais, rtl) if isinstance(v, str) else {k: x if k == "por" else muda(x) for k, x in v.items()}
+    muda = lambda v: pseudo(v, mais, rtl) if isinstance(v, str) else {k: x if k == "por" else muda(x) for k, x in v.items()}
+    t = ler([origem])  # as mesmas recusas da conferência
+    if Path(origem).is_dir() or not t.idiomas:
+        raise SystemExit(f"{origem}: precisa ser um arquivo com textos")
     if Path(origem).suffix == ".json":
-        Path(saida).write_text(json.dumps(muda(json.loads(Path(origem).read_text(encoding="utf-8-sig"))), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        return
-    t = ler([origem])
-    textos = next(iter(t.idiomas.values()))
-    with open(saida, "w", encoding="utf-8", newline="") as f:  # CSV do Godot: uma coluna, com um idioma que o jogo não usa
-        w = csv.writer(f)
-        w.writerow(["keys", "?plural", idioma])
-        for chave, valor in textos.items():
-            lista = [muda(x) for _, x in formas(valor)]
-            w.writerow([chave, chave if len(lista) > 1 else "", lista[0]])
-            w.writerows(["", "", x] for x in lista[1:])
+        return gravar(saida, json.dumps(muda(json.loads(Path(origem).read_text(encoding="utf-8-sig"))), ensure_ascii=False, indent=2) + "\n")
+    f = io.StringIO()  # CSV do Godot: uma coluna, com um idioma que o jogo não usa
+    w = csv.writer(f)
+    w.writerow(["keys", "?plural", idioma])
+    for chave, valor in next(iter(t.idiomas.values())).items():
+        lista = [muda(x) for _, x in formas(valor)]
+        w.writerow([chave, chave if len(lista) > 1 else "", lista[0]])
+        w.writerows(["", "", x] for x in lista[1:])
+    gravar(saida, f.getvalue())
+
+
+def ler_fontes(opcoes):
+    """["ja=Principal.ttf,NotoSansJP.ttf"] vira {"ja": ["Principal.ttf", "NotoSansJP.ttf"]}."""
+    if ruim := [x for x in opcoes if not re.fullmatch(r"[^=]+=.+", x)]:
+        raise SystemExit(f"--fonte {ruim[0]}: escreva IDIOMA=ARQUIVO, como ja=NotoSansJP.ttf")
+    return {i: fs.split(",") for i, _, fs in (x.partition("=") for x in opcoes)}
 
 
 # ---------- autoteste
@@ -433,10 +501,26 @@ def testar():
         pega(com("ru", moedas={"one": "одна монета", "few": "{n} монеты", "many": "{n} монет"}), "loja.moedas one: variável trocada", "deixou passar 'uma moeda' em russo, onde 21 também é one")
         assert not any("one:" in x for x in achar(com("en", moedas={"one": "one coin", "other": "{n} coins"}))), "reclamou de 'one coin' em inglês"
         pega(com("ja", moedas={"one": "{n}枚", "other": "{n}枚"}), "AVISO ja loja.moedas: ja nunca usa a forma one", "não viu a forma inútil")
+        solta = {"pt-BR.json": {"m": {"one": "{n} moeda", "other": "{n} moedas"}}}
+        for idioma, frase, certo in (("en", "{n} coins", False), ("ru", "{n} монет", False), ("ja", "コイン{n}枚", True)):
+            assert certo != any("a origem conta" in x for x in achar({**solta, f"{idioma}.json": {"m": frase}})), f"a tradução que perdeu o plural passou, ou o idioma de uma forma só foi reprovado: {idioma}"
+        pega({"pt-BR.json": {"m": {"one": "Uma moeda", "other": "{n} moedas"}}}, "em pt, zero também usa esta forma", "quem tem zero lê 'Uma moeda', e passou")
+        assert achar({"pt-BR.json": {"m": {"=0": "Nenhuma", "one": "Uma moeda", "other": "{n} moedas"}}}) == [], "'Uma moeda' com frase própria para zero foi reprovada"
         assert not any("nunca usa" in x for x in achar(com("es", moedas={"one": "{n} a", "many": "{n} de", "other": "{n} b"}))), "reclamou do many de milhão em espanhol"
         pega(com("ar", moedas={"one": "a", "other": "{n}"}), "ar usa também zero, two, few, many", "árabe passou com duas formas")
         pega(com("en", achou="[b]{quem}[/b] {item}"), "marcação", "não viu a marcação a mais")
         pega(com("en"), "AVISO en loja.achou: igual à origem", "não viu o texto sem traduzir")
+        textos = {"a": "+50% de dano", "b": "100% de precisão", "c": "20% de chance", "vaga": "[vazio]", "aperte": "Aperte <Enter>", "cor": "[wobble]oi[/wobble]"}
+        fora = {"en": ["+50% damage", "100% accuracy", "20% critical chance", "[empty]", "Press <Return>"], "ru": ["+50% урона", "100% точность", "шанс 20%", "[пусто]", "Нажми <Ввод>"], "fr": ["+50 % de dégâts", "100 % de précision", "20 % de chances", "[vide]", "<Entrée>"], "de": ["+50% Schaden", "100%-ige Präzision", "20% Chance", "[leer]", "<Eingabe>"]}
+        certos = {"pt-BR.json": textos, **{f"{i}.json": dict(zip(textos, [*fs, "[wobble]hi[/wobble]"])) for i, fs in fora.items()}}
+        assert achar(certos) == [], f"porcentagem ou colchete de texto foi lido como variável ou marcação: {achar(certos)}"
+        certos["en.json"] = {**certos["en.json"], "cor": "hi"}
+        pega(certos, "ERRO en cor: marcação", "não viu a marcação própria do jogo, que abre e fecha")
+        pega({"pt-BR.json": pt, "en.json": {**pt, "menu": {"jogar": " "}}}, "ERRO en menu.jogar: está vazia", "não viu o texto vazio")
+        pega({"pt-BR.json": pt, "en.json": {**pt, "velha": "Old"}}, "AVISO en velha: sobra", "não viu a chave que sobra")
+        pega(com("en", achou="{quem} found {item} "), "AVISO en loja.achou: espaço no começo ou no fim", "não viu o espaço na ponta")
+        pega({"pt-BR.json": {"a": "%s achou %s"}}, "AVISO pt-BR a: duas variáveis sem nome", "não viu os dois %s na mesma frase")
+        pega({"pt-BR.json": {"a": {"por": "genero", "f": "pronta"}}}, "ERRO pt-BR a: falta a opção 'other'", "não viu a escolha sem saída para o valor que ninguém previu")
         pega({"pt-BR.json": pt, "de.json": {**pt, "menu": {"jogar": "Spielen starten"}}, "notas.json": {"menu.jogar": {"max": 8, "nota": "botão"}}}, "ERRO de menu.jogar: 15 de largura, e o limite é 8", "não viu o texto que passou do limite")
         assert comprimento("ゲームを始める") == 14 and comprimento("[b]{n}[/b] é") == 5, "a largura contou letra em vez de espaço na tela"
 
@@ -449,10 +533,17 @@ def testar():
         arabe = "keys,?plural,pt_BR,ar\nMILHAR,,.,\u00a0\nMOEDAS,MOEDAS,{n} moeda,لا عملات\n,,{n} moedas,عملة واحدة\n,,,عملتان\n,,,{n} عملات\n,,,{n} عملة\n,,,%s\n"
         assert achar({"t.csv": arabe % "{n} عملة"}) == [], f"árabe com 'uma moeda' e 'duas moedas' por extenso foi reprovado: {achar({'t.csv': arabe % '{n} عملة'})}"
         pega({"t.csv": arabe % "عملة"}, "ERRO ar MOEDAS other: variável trocada", "não viu o número que falta na sexta forma do árabe")
+        par = lambda idioma, texto, origem="{n:plural:{} moeda|{} moedas}": achar({"L.csv": f'Key,Id,Portuguese (Brazil)(pt-BR),X({idioma})\nm,1,"{origem}","{texto}"\n'})
+        for idioma, texto in (("ja", "{n}枚"), ("he", "{n:plural:{} matbea|{} matbeot}"), ("en", "{n:plural:no coins|{} coin|{} coins}"), ("fr", "{n:choose(0):Aucune pièce|{n:plural:{} pièce|{} pièces}}")):
+            assert par(idioma, texto) == [], f"Smart String certa foi reprovada: {par(idioma, texto)}"
+        for idioma, texto, trecho in (("en", "{n} coins", "a origem conta, e esta frase não"), ("fr", "{n:plural:Aucune pièce|{} pièce|{} pièces}", "fr usa 2"), ("ja", "{n:plural:{}枚}", "não conta"), ("hu", "{n:plural:{} a|{} b}", "não conta")):
+            assert any(trecho in x for x in par(idioma, texto)), f"a Smart String que a Unity mostraria errada passou: {idioma} {texto}"
         assert list(alternativas("{n:plural:nenhuma|{n} moeda|{n:choose(1|2):a|b} moedas}")) == [3], "Smart String aninhada contada errado"
         po = 'msgid ""\nmsgstr "Language: ru\\n"\n"Plural-Forms: nplurals=3; plural=0;\\n"\n\n#. max: 4\n#, fuzzy\nmsgid "JOGAR"\nmsgstr "Играть"\n\nmsgid "N"\nmsgid_plural "N"\nmsgstr[0] "%d a"\nmsgstr[1] "%d b"\nmsgstr[2] "%d c"\n'
         pega({"pt_BR.po": po.replace("ru", "pt_BR").replace("=3", "=2").replace("Играть", "Ir").replace('\nmsgstr[2] "%d c"', "").replace("#, fuzzy\n", ""), "ru.po": po}, "ERRO ru JOGAR: marcada como fuzzy", "PO: não viu a tradução fuzzy")
         pega({"ru.po": po}, "6 de largura, e o limite é 4", "PO: não leu o limite", origem="ru")
+        duas = po.replace("nplurals=3", "nplurals=2").replace('\nmsgstr[2] "%d c"', "")
+        pega({"ru.po": duas}, "ERRO ru Plural-Forms: declara 2 forma(s), e ru usa 3", "PO: o cabeçalho copiado de outro idioma passou", origem="ru")
 
         def recusa(caso, trecho, faz):
             try:
@@ -460,6 +551,8 @@ def testar():
             except SystemExit as e:
                 assert trecho in str(e), f"{caso}: {e}"
                 return
+            except Exception as e:
+                raise AssertionError(f"{caso}: {type(e).__name__}: {e}")
             raise AssertionError(caso)
 
         pega({"t.csv": "keys,pt_BR,en\nA,Um,One\nA,Dois,Two\n"}, "ERRO en A: aparece duas vezes", "não viu a chave repetida")
@@ -468,6 +561,14 @@ def testar():
         recusa("número no lugar de texto passou", "a não é texto", lambda: achar({"pt-BR.json": {"a": 3}}))
         recusa("idioma de --fonte escrito errado passou sem conferir", "--fonte jp: não há esse idioma. Há: pt-BR", lambda: achar({"pt-BR.json": pt}, fontes={"jp": []}))
         recusa("a pasta que não existe passou", "não existe", lambda: ler([p / "nada"]))
+        recusa("--fonte sem o idioma passou", "escreva IDIOMA=ARQUIVO", lambda: ler_fontes(["pt-BR"]))
+        recusa("CSV vazio passou", "está vazio", lambda: achar({"v.csv": ""}))
+        recusa("JSON que é uma lista passou", "a raiz precisa ser um grupo", lambda: achar({"pt-BR.json": ["a"]}))
+        recusa("nota sem a palavra max passou", "a nota é", lambda: achar({"pt-BR.json": pt, "notas.json": {"menu.jogar": 12}}))
+        for nome, conteudo, trecho in (("virgula.json", '{"a": "x",}', "virgula.json: "), ("numero.json", '{"a": 3}', "a não é texto: 3"), ("vazio.po", "", "precisa ser um arquivo com textos")):
+            (p / nome).write_text(conteudo, encoding="utf-8")
+            recusa(f"pseudo aceitou {nome}", trecho, lambda: gerar_pseudo(p / nome, p / "x", 40, False, "eo"))
+        recusa("pseudo aceitou arquivo que não existe", "não existe", lambda: gerar_pseudo(p / "nada.json", p / "x", 40, False, "eo"))
         (p / "ansi.csv").write_bytes("keys,pt_BR\nA,Ação\n".encode("cp1252"))
         recusa("o CSV em ANSI passou", "não está em UTF-8", lambda: ler([p / "ansi.csv"]))
         (p / "f.woff2").write_bytes(b"wOF2" + bytes(64))
@@ -487,8 +588,10 @@ def testar():
         assert comprimento(pseudo("Jogar")) == 10, f"o botão de uma palavra não dobrou de tamanho: {pseudo('Jogar')}"
         (p / "pt-BR.json").write_text(json.dumps(pt), encoding="utf-8")
         gerar_pseudo(p / "pt-BR.json", p / "qps.json", 40, False, "qps")
+        recusa("pseudo gravou em pasta que não existe", "não deu para gravar", lambda: gerar_pseudo(p / "pt-BR.json", p / "nada" / "x.json", 40, False, "qps"))
         falso = json.loads((p / "qps.json").read_text(encoding="utf-8"))
-        assert falso["loja"]["moedas"]["one"].startswith("[{n} möédá") and [x for x in conferir(ler([p / "pt-BR.json", p / "qps.json"])) if x[0] == "ERRO"] == [], "o arquivo de pseudolocalização não passa na própria conferência"
+        (p / "notas.json").write_text('{"menu.jogar": {"max": 6}}', encoding="utf-8")
+        assert falso["loja"]["moedas"]["one"].startswith("[{n} möédá") and [x for x in conferir(ler([p / "pt-BR.json", p / "qps.json", p / "notas.json"])) if x[0] == "ERRO"] == [], "o arquivo de pseudolocalização não passa na própria conferência"
         (p / "g.csv").write_text(godot, encoding="utf-8")
         gerar_pseudo(p / "g.csv", p / "falso.csv", 40, True, "eo")
         assert ler([p / "falso.csv"]).idiomas["eo"]["MOEDAS"][1].count("%d") == 1, "o plural do CSV perdeu uma forma na pseudolocalização"
@@ -522,14 +625,13 @@ def main():
         t = ler(op.caminhos)
         tudo = "".join(sorted(map(chr, letras(x for v in t.idiomas[achar_idioma(t, op.idioma, "--idioma")].values() for _, x in formas(v)) | set(range(0x20, 0x7F)))))
         if op.saida:
-            Path(op.saida).write_text(tudo, encoding="utf-8")
+            gravar(op.saida, tudo)
         else:
             print(tudo)
         return 0
     if op.acao != "conferir":
         return ap.print_help()
-    fontes = {i: fs.split(",") for i, _, fs in (x.partition("=") for x in op.fonte)}
-    achados = conferir(ler(op.caminhos), op.origem, fontes)
+    achados = conferir(ler(op.caminhos), op.origem, ler_fontes(op.fonte))
     for g, idioma, chave, recado in achados:
         print(f"{g:5} {idioma:6} {chave}: {recado}")
     erros = sum(a[0] == "ERRO" for a in achados)

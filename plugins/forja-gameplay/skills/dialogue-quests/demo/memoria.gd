@@ -7,12 +7,16 @@ static var _termo := RegEx.create_from_string("^(!?)([\\p{L}_][\\p{L}\\p{N}_.:-]
 var valores := {}
 var fontes: Array[Callable] = [] # func(nome) -> número, ou null. Para moedas, itens e missões: copiar para cá ficaria velho
 
-func ler(nome: String) -> int:
+func de_fonte(nome: String) -> Variant:
 	for fonte in fontes:
 		var x = fonte.call(nome)
 		if x != null:
-			return int(x)
-	return int(valores.get(nome, 0)) # int: o que passou pelo JSON volta como 2.0
+			return x
+	return null
+
+func ler(nome: String) -> int:
+	var x = de_fonte(nome)
+	return int(x if x != null else valores.get(nome, 0)) # int: o que passou pelo JSON volta como 2.0
 
 func somar(nome: String, n := 1) -> void:
 	valores[nome] = int(valores.get(nome, 0)) + n

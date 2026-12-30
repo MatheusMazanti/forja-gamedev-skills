@@ -28,7 +28,7 @@ Cada gênero tem uma pergunta que decide se o jogo presta, e um sistema que quas
 2. **Ache o gênero pela ação, e não pelo tema.** Zumbi não é gênero. Correr deles enquanto a arma atira sozinha é `survivors`; juntar madeira antes que cheguem é `sobrevivencia-e-craft`.
 3. **Abra uma ficha só,** na tabela abaixo. Com dois gêneros, leia antes a seção de misturas.
 4. **Copie o recorte e a lista do que fica fora** para o plano do projeto. O que está fora só entra depois que a pergunta tiver resposta.
-5. **Escreva os dados antes do código.** A ficha traz a forma mínima. Quando houver script para ela, ele acha em um segundo o defeito que custaria uma semana: mapa com beco, onda impossível, receita em círculo.
+5. **Escreva os dados antes do código.** A ficha traz a forma mínima e diz qual arquivo o script dela lê. Quando houver script para ela, ele acha em um segundo o defeito que custaria uma semana: mapa com beco, onda impossível, receita em círculo.
 6. **Construa na ordem da ficha.** Cada linha diz quando aquele sistema está pronto e qual skill abrir. Abra uma por vez.
 7. **Responda à pergunta com gente jogando.** Se for "não", o próximo passo é `core-loop`, e não o sistema seguinte.
 
@@ -79,7 +79,7 @@ Os quatro rodam sem engine, com o JSON do seu jogo, e `--exemplo` imprime um par
 | Script | Para as fichas | O que acha |
 |---|---|---|
 | [scripts/progresso.mjs](scripts/progresso.mjs) | plataforma-e-metroidvania, sobrevivencia-e-craft, puzzle | lugar de onde não se sai, item perdível, chave gasta na porta errada, receita impossível, fase que se resolve sem a ideia nova |
-| [scripts/ondas.mjs](scripts/ondas.mjs) | tower-defense, survivors | onda que ninguém vence, torre que vence sozinha, trecho sem tensão, horda que se vence parado |
+| [scripts/ondas.mjs](scripts/ondas.mjs) | tower-defense, survivors | onda que ninguém vence, curva fácil demais, torre que vence sozinha, trecho sem tensão, horda que se vence parado |
 | [scripts/idle.mjs](scripts/idle.mjs) | idle | espera que vira muro, reinício que nunca compensa |
 | [scripts/cartas.mjs](scripts/cartas.mjs) | cartas, roguelike, survivors | mão inicial morta, energia sem uso, combinação que quase nunca aparece |
 
@@ -102,7 +102,7 @@ São modelos simples, para comparar versões antes de existir jogo. Depois dele,
 ## Verifique
 
 - O que foi feito cabe no recorte da ficha: conte salas, inimigos e telas contra a lista, e nada do que está em "Fora" existe no projeto.
-- O script da ficha sai com código 0 no JSON que o jogo carrega, e não em uma cópia (`echo $?`).
+- O script da ficha sai com código 0 (`echo $?`) com os números que o jogo carrega: o mesmo arquivo, ou um gerado dele a cada build. Cópia feita à mão envelhece.
 - Uma partida inteira roda sem tela, com semente, e termina igual duas vezes.
 - Alguém de fora respondeu à pergunta do protótipo jogando, sem você explicar.
 - `node scripts/progresso.mjs --teste`, e o mesmo em `ondas.mjs`, `idle.mjs` e `cartas.mjs`: conferem as contas por outro caminho e plantam defeitos que cada um precisa achar.

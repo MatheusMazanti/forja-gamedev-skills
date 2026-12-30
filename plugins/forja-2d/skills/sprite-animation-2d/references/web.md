@@ -34,10 +34,13 @@ export function lerAseprite(json) {
   for (const camada of json.meta.layers ?? []) for (const c of camada.cels ?? []) if (c.data) (nomes[c.frame] ??= []).push(c.data);
   const animacoes = {};
   for (const t of json.meta.frameTags ?? []) {
-    let ordem = Array.from({ length: t.to - t.from + 1 }, (_, i) => t.from + i);
-    if (/reverse$/.test(t.direction)) ordem.reverse();
-    if (/^pingpong/.test(t.direction)) ordem = [...ordem, ...ordem.slice(1, -1).reverse()]; // as pontas não se repetem
-    animacoes[t.name] = { quadros: ordem.map((i) => lidos[i]), repete: !t.repeat, eventos: Object.fromEntries(ordem.map((i, k) => [k, nomes[i]]).filter(([, n]) => n)) };
+    const ida = Array.from({ length: t.to - t.from + 1 }, (_, i) => t.from + i), vaivem = /^pingpong/.test(t.direction);
+    if (/reverse$/.test(t.direction)) ida.reverse();
+    const ordem = [...ida], volta = [...ida].reverse();
+    if (vaivem && !t.repeat) ordem.push(...volta.slice(1, -1)); // as pontas não se repetem
+    for (let k = 1; k < t.repeat; k++) ordem.push(...(vaivem ? (k % 2 ? volta : ida).slice(1) : ida)); // Repeat 1 no vaivém é só a ida
+    const novos = (k) => (nomes[ordem[k]] ?? []).filter((n) => !nomes[ordem[k - 1]]?.includes(n)); // cel ligado leva o mesmo texto a todo quadro que segura: vale o primeiro
+    animacoes[t.name] = { quadros: ordem.map((i) => lidos[i]), repete: !t.repeat, eventos: Object.fromEntries(ordem.map((_, k) => [k, novos(k)]).filter(([, n]) => n.length)) };
   }
   const k = json.meta.slices?.find((s) => s.name === 'pe')?.keys[0]; // o pivô é contado a partir do canto da slice
   return { animacoes, ancora: k?.pivot && { x: k.bounds.x + k.pivot.x, y: k.bounds.y + k.pivot.y } };
@@ -74,13 +77,12 @@ export class Animador {
   /** Avança dt segundos e devolve os eventos de TODOS os quadros por que passou, na ordem, e `fim:nome` de cada ação que acabou ou foi cortada. */
   avancar(dt) {
     this.tempo += dt * 1000 * (this.acao ? 1 : this.ritmo);
-    const total = this.animacoes[this.nome].quadros.reduce((s, q) => s + q.ms, 0);
-    if (!this.acao && this.tempo > 2 * total) this.tempo = total + this.tempo % total; // aba que dormiu: no máximo uma volta de passos
+    this.#semRajada();
     while (this.tempo >= this.quadro.ms - 1e-6) { // a folga absorve o arredondamento de 6 × 1/60 s
       const { quadros, repete, fica } = this.animacoes[this.nome], sobra = this.tempo - this.quadro.ms;
       if (this.i < quadros.length - 1) this.i++;
       else if (!this.acao && repete !== false) this.i = 0;
-      else if (this.acao && !fica) { this.acao = null; this.#tocar(this.fundo); this.tempo = sobra; continue; }
+      else if (this.acao && !fica) { this.acao = null; this.#tocar(this.fundo); this.tempo = sobra; this.#semRajada(); continue; }
       else { // pulo, queda e morte seguram o último quadro
         if (this.cortavel) this.#avisar(`fim:${this.nome}`);
         Object.assign(this, { tempo: 0, cortavel: false });
@@ -92,6 +94,11 @@ export class Animador {
     return this.avisos.splice(0);
   }
 
+  /** Aba que dormiu: a base dá no máximo uma volta de passos. Vale também para o que sobra de um golpe. */
+  #semRajada() {
+    const total = this.animacoes[this.nome].quadros.reduce((s, q) => s + q.ms, 0);
+    if (!this.acao && this.tempo > 2 * total) this.tempo = total + this.tempo % total;
+  }
   #avisar(nomes) { this.avisos.push(...[nomes ?? []].flat()); }
   #tocar(nome) {
     if (this.cortavel) this.#avisar(`fim:${this.nome}`); // também quando o dano corta o golpe: é aqui que a hitbox desliga

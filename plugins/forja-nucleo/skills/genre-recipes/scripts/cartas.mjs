@@ -75,6 +75,7 @@ export function simular(b, { partidas = 20000, turnos = 6, semente = 1 } = {}) {
 
 /** Chance de uma melhoria, e de um par, aparecer entre as ofertas da partida. peso: quantas vezes mais as do par são sorteadas. */
 export function ofertas(total, mostra, vezes, peso = 1, partidas = 20000) {
+  if (![total, mostra, vezes].every((x) => Number.isInteger(x) && x > 0) || mostra > total || !(peso > 0)) throw new Error('diga três números inteiros: melhorias no jogo, quantas a tela mostra e quantas escolhas por partida, como em --oferta 60 3 8');
   const rng = sorteador(9); let uma = 0, par = 0;
   for (let p = 0; p < partidas; p++) {
     let a = false, b = false;
@@ -90,6 +91,7 @@ export function ofertas(total, mostra, vezes, peso = 1, partidas = 20000) {
 
 const pct = (x) => `${(x * 100).toFixed(0)}%`;
 export function conferir(b) {
+  const faltam = ['mao', 'compra', 'energia', 'cartas'].filter((c) => b[c] === undefined); if (faltam.length) throw new Error(`falta "${faltam.join('", "')}" no arquivo: compare com o que sai de --exemplo`);
   const r = simular(b), linhas = [`${r.total} cartas; mão inicial morta: ${pct(r.morta)}${b.troca ? `, já com uma troca (usada em ${pct(r.trocou)} das partidas)` : ''}`, 'turno  joga algo  energia usada  viu a chave'], erros = [], avisos = [];
   r.turnos.forEach((t, i) => linhas.push(`${String(i + 1).padStart(5)}${pct(t.joga).padStart(11)}${pct(t.usada).padStart(15)}${pct(t.viu).padStart(13)}`));
   if (r.morta > 0.1) erros.push(`${pct(r.morta)} das mãos iniciais não deixam jogar: mexa na quantidade de recurso ou nos custos baixos`);
@@ -120,6 +122,9 @@ function testar() {
   for (const [n, m, v] of [[12, 3, 8], [60, 3, 8]]) { const r = ofertas(n, m, v), nada = (1 - m / n) ** v, sem2 = (((n - m) * (n - m - 1)) / (n * (n - 1))) ** v; perto(r.uma, 1 - nada, 0.012, `chance de uma melhoria em ${n}`); perto(r.par, 1 - 2 * nada + sem2, 0.012, `chance do par em ${n}`); }
   certo(ofertas(60, 3, 8, 3).par > 3 * ofertas(60, 3, 8).par, 'o peso não aumentou a chance do par');
   const seca = { ...COMUM, troca: false, cartas: COMUM.cartas.map((x) => (x.recurso ? { ...x, copias: 8 } : x)) }; certo(conferir(COMUM).codigo === 0 && conferir(seca).codigo === 1, 'baralho sem recurso bastante passou sem erro');
+  const erro = (f) => { try { f(); } catch (x) { return x.message; } return ''; };
+  certo(erro(() => conferir({ id: 'golpe', custo: 1 })).startsWith('falta "mao", "compra", "energia", "cartas" no arquivo'), 'uma carta no lugar do baralho, e sem dizer o que falta');
+  certo([[60], [60, 3], [3, 8, 60], [60, NaN, 8]].every((x) => erro(() => ofertas(...x)).includes('três números')), 'oferta com número faltando respondeu mesmo assim');
   // Os números das fichas saem daqui.
   const ficha = (nome) => { const f = fileURLToPath(new URL(`../references/${nome}.md`, import.meta.url)); return existsSync(f) ? readFileSync(f, 'utf8') : ''; }, cartas = ficha('cartas'), rogue = ficha('roguelike'), num = (x) => `${(x * 100).toFixed(1).replace('.', ',')}%`;
   if (cartas) {
@@ -136,7 +141,7 @@ if (argv[1]?.endsWith('cartas.mjs')) {
   const [op, ...resto] = argv.slice(2), i = argv.indexOf('--peso');
   if (op === '--teste') testar();
   else if (op === '--exemplo') console.log(JSON.stringify(resto[0] === 'construir' ? CONSTRUIR : COMUM, null, 1));
-  else if (op === '--oferta') { const r = ofertas(...resto.slice(0, 3).map(Number), i > 0 ? Number(argv[i + 1]) : 1); console.log(`uma melhoria específica aparece em ${pct(r.uma)} das partidas; as duas de um par, em ${pct(r.par)}`); }
+  else if (op === '--oferta') try { const r = ofertas(...resto.slice(0, 3).map(Number), i > 0 ? Number(argv[i + 1]) : 1); console.log(`uma melhoria específica aparece em ${pct(r.uma)} das partidas; as duas de um par, em ${pct(r.par)}`); } catch (e) { console.log(`ERRO  ${e.message}`); process.exitCode = 2; }
   else if (!op || op === '--help') console.log('node cartas.mjs baralho.json | --oferta 60 3 8 [--peso 3] | --exemplo comum | --exemplo construir | --teste');
-  else { const r = conferir(JSON.parse(readFileSync(op, 'utf8'))); console.log(r.texto); process.exitCode = r.codigo; }
+  else { let r; try { r = conferir(JSON.parse(readFileSync(op, 'utf8'))); } catch (e) { r = { texto: `ERRO  ${e.message}`, codigo: 1 }; } console.log(r.texto); process.exitCode = r.codigo; }
 }

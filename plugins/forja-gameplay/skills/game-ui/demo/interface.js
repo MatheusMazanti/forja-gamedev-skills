@@ -16,6 +16,9 @@ export const ESTILO = `
   background: var(--botao); color: inherit; font: inherit; overflow-wrap: anywhere; touch-action: manipulation; user-select: none; }
 .interface input[type="range"] { height: calc(48px * var(--u)); accent-color: var(--foco); }
 .interface button.perigo { background: var(--perigo); }
+.interface [role="switch"] { display: flex; justify-content: space-between; text-align: start; } /* liga e desliga: a bolinha cheia diz, e não só a cor */
+.interface [role="switch"]::after { content: "○"; }
+.interface [role="switch"][aria-checked="true"]::after { content: "●"; }
 .interface[data-aparelho="mouse"] button:hover { background: var(--sobre); }
 .interface button:active { transform: scale(0.98); }
 .interface button:disabled { opacity: 0.45; }
@@ -30,15 +33,16 @@ export const ESTILO = `
 // fim: estilo
 
 // trecho: interface
-const DIRECOES = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] };
+const PAGINA = 8;                                                          // itens que L1, R1, Page Up e Page Down andam na lista
+const DIRECOES = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0], sobe: [0, -PAGINA], desce: [0, PAGINA] };
 /** Em iframe sem allow="gamepad", ou página sem https, a leitura lança erro ou não existe: o jogo segue sem controle. */
 const daPagina = () => { try { return navigator.getGamepads(); } catch { return []; } };
-const SETAS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' };
+const SETAS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita', PageUp: 'sobe', PageDown: 'desce' };
 
 export class Interface {
   /** raiz: a <div class="interface"> irmã do canvas. O jogo escuta o clique no canvas, e não em window: assim o menu não atira. */
-  constructor(raiz, { entrada = window, lerControles = daPagina, opcao = 1 } = {}) {
-    Object.assign(this, { raiz, lerControles, opcao, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
+  constructor(raiz, { entrada = window, lerControles = daPagina, opcao = 1, fecham = ['Escape', 'Enter', 'NumpadEnter', 'Space'] } = {}) {
+    Object.assign(this, { raiz, lerControles, opcao, fecham, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
     entrada.addEventListener('keydown', (e) => this.tecla(e));
     entrada.addEventListener('keyup', (e) => this.teclas.delete(e.code));
     entrada.addEventListener('blur', () => this.teclas.clear());
@@ -96,15 +100,17 @@ export class Interface {
   andar(nome) {
     const direcao = DIRECOES[nome], a = this.ativo;
     if (a && !a.dispatchEvent(new CustomEvent('andar', { detail: direcao, cancelable: true }))) return;   // a lista longa anda por dentro
+    if (Math.abs(direcao[1]) === PAGINA) return;                           // página é só de quem escuta "andar"
     if (a?.type === 'range' && direcao[0]) {
-      if (direcao[0] > 0) a.stepUp(); else a.stepDown();
+      const cresce = getComputedStyle(a).direction === 'rtl' ? -1 : 1;     // em árabe, o máximo da barra fica à esquerda
+      if (direcao[0] === cresce) a.stepUp(); else a.stepDown();
       return void a.dispatchEvent(new Event('input', { bubbles: true }));
     }
     const bs = this.botoes(), alvo = bs[vizinho(bs.map((b) => b.getBoundingClientRect()), bs.indexOf(a), direcao)];
     alvo?.focus();                                                         // focus() também rola até o botão
   }
   tecla(e) {
-    this.teclas.add(e.code);
+    if (this.fecham.includes(e.code)) this.teclas.add(e.code);             // só estas seguram o jogo: quem clica em Continuar com o W apertado já sai andando
     this.usar('teclado');
     if (!this.pilha.topo || e.target.matches?.('input[type="text"], textarea')) return;
     if (e.key in SETAS) { e.preventDefault(); this.andar(SETAS[e.key]); }  // senão a página rola junto
@@ -115,7 +121,7 @@ export class Interface {
   /** Chame em todo requestAnimationFrame, com o jogo pausado ou não: o navegador não avisa quando um botão do controle é apertado. */
   quadro(dt) {
     const controles = [...this.lerControles()].filter(Boolean), aperta = (n) => controles.some((c) => c.buttons[n]?.pressed), eixo = (n) => controles.reduce((s, c) => s + (c.axes[n] ?? 0), 0);
-    const direcao = aperta(12) || eixo(1) < -0.5 ? 'cima' : aperta(13) || eixo(1) > 0.5 ? 'baixo' : aperta(14) || eixo(0) < -0.5 ? 'esquerda' : aperta(15) || eixo(0) > 0.5 ? 'direita' : '';
+    const direcao = aperta(12) || eixo(1) < -0.5 ? 'cima' : aperta(13) || eixo(1) > 0.5 ? 'baixo' : aperta(14) || eixo(0) < -0.5 ? 'esquerda' : aperta(15) || eixo(0) > 0.5 ? 'direita' : aperta(4) ? 'sobe' : aperta(5) ? 'desce' : '';
     const agora = { a: aperta(0), b: aperta(1) || aperta(9) }, novo = (k) => agora[k] && !this.antes[k];   // B e Start voltam. Quem abre a pausa com Start é o jogo
     if (direcao || agora.a || agora.b) this.usar('controle');
     if (this.repetir.passo(direcao, dt) && this.pilha.topo) this.andar(direcao);
@@ -128,39 +134,48 @@ export class Interface {
 // fim: interface
 
 // trecho: lista
-/** Mil itens com uma dúzia de elementos. el: <div class="lista" tabindex="0">, com altura definida. O foco é da lista; "marcado" é o item. */
-export function listaLonga(el, { total, altura, criar, preencher, escolher }) {
+/** Mil itens com uma dúzia de elementos. el: <div class="lista" tabindex="0">, com altura definida. O foco é da lista; "marcado" é o item.
+ *  altura: em unidades da interface, como o botão de 48. colunas: 5, por exemplo, faz a grade da mochila. */
+export function listaLonga(el, { total, altura, colunas = 1, criar, preencher, escolher }) {
   const miolo = el.appendChild(document.createElement('div')), linhas = [];
-  let marcado = 0;
+  const fileira = (i) => Math.floor(i / colunas), rtl = () => getComputedStyle(el).direction === 'rtl';
+  let marcado = 0, alto = 0;                                               // alto: a fileira em pixels, com a unidade de agora
   el.setAttribute('role', 'listbox');
-  miolo.style.cssText = `position: relative; height: ${janela(total, altura, 0, 0).inteira}px`;   // a barra de rolagem sabe o tamanho inteiro
+  const medir = () => {
+    const antes = alto; alto = altura * (parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 1);
+    miolo.style.cssText = `position: relative; height: calc(${Math.ceil(total / colunas) * altura}px * var(--u, 1))`;   // a barra de rolagem sabe o tamanho inteiro
+    return alto !== antes;
+  };
   const desenhar = () => {
-    const { de, ate } = janela(total, altura, el.scrollTop, el.clientHeight);
-    while (linhas.length < ate - de) linhas.push(miolo.appendChild(criar()));
+    const { de, ate } = janela(Math.ceil(total / colunas), alto, el.scrollTop, el.clientHeight), primeiro = de * colunas, fim = Math.min(total, ate * colunas);
+    while (linhas.length < fim - primeiro) linhas.push(miolo.appendChild(criar()));
     linhas.forEach((l, n) => {
-      const i = de + (((n - de) % linhas.length) + linhas.length) % linhas.length;                // o item i mora sempre na linha i % linhas
-      l.hidden = i >= ate;
+      const i = primeiro + (((n - primeiro) % linhas.length) + linhas.length) % linhas.length;    // o item i mora sempre na linha i % linhas
+      l.hidden = i >= fim;
       if (l.hidden) return;
-      l.style.height = `${altura}px`; l.style.transform = `translateY(${i * altura}px)`;
+      l.style.height = `${alto}px`; l.style.transform = `translateY(${fileira(i) * alto}px)`;
+      l.style.width = `${100 / colunas}%`; l.style.insetInlineStart = `${(i % colunas) * 100 / colunas}%`;
       l.id = `${el.id}-${i}`; l.setAttribute('role', 'option'); l.setAttribute('aria-selected', i === marcado);
       preencher(l, i, i === marcado);
     });
     el.setAttribute('aria-activedescendant', `${el.id}-${marcado}`);
   };
-  const marcar = (i) => { marcado = Math.max(0, Math.min(total - 1, i)); el.scrollTop = rolarAte(marcado, altura, el.scrollTop, el.clientHeight); desenhar(); };
+  const marcar = (i) => { marcado = Math.max(0, Math.min(total - 1, i)); el.scrollTop = rolarAte(fileira(marcado), alto, el.scrollTop, el.clientHeight); desenhar(); };
   el.addEventListener('scroll', desenhar);
   el.addEventListener('andar', (e) => {
-    const i = marcado + e.detail[1];
-    if (e.detail[1] && i >= 0 && i < total) { e.preventDefault(); marcar(i); }                    // na ponta, o foco segue para o botão vizinho
+    const [dx, dy] = e.detail, i = Math.max(0, Math.min(total - 1, marcado + (rtl() ? -dx : dx) + dy * colunas)), mesma = fileira(i) === fileira(marcado);
+    if (i !== marcado && mesma === !!dx) { e.preventDefault(); marcar(i); }                       // na ponta, o foco segue para o botão vizinho
   });
   el.addEventListener('click', (e) => {
-    const i = e.detail ? Math.floor((e.clientY - miolo.getBoundingClientRect().top) / altura) : marcado;   // o clique do controle vem com detail 0
+    const r = miolo.getBoundingClientRect(), x = Math.floor((rtl() ? r.right - e.clientX : e.clientX - r.left) / r.width * colunas);
+    const i = e.detail ? Math.floor((e.clientY - r.top) / alto) * colunas + x : marcado;          // o clique do controle vem com detail 0
     if (i >= 0 && i < total) { marcar(i); escolher(i); }                                         // fora disto: lista vazia, ou clique abaixo do último item
   });
   /** Comprou, vendeu, filtrou: chame com a nova quantidade. */
-  const mudar = (quantos) => { total = quantos; miolo.style.height = `${total * altura}px`; marcar(marcado); };
-  new ResizeObserver(desenhar).observe(el);
-  desenhar();
+  const mudar = (quantos) => { total = quantos; medir(); marcar(marcado); };
+  const olho = new ResizeObserver(() => { if (medir()) marcar(marcado); else desenhar(); });       // a unidade mudou: a altura do miolo muda junto, e avisa aqui
+  olho.observe(el); olho.observe(miolo);
+  medir(); desenhar();
   return { marcar, mudar, desenhar, get marcado() { return marcado; } };
 }
 // fim: lista

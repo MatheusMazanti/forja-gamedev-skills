@@ -12,14 +12,14 @@ As páginas da Google não abriram na rede em que isto foi escrito. **(busca)** 
 
 | Trilha | Para quê | Atenção |
 |---|---|---|
-| Teste interno | a equipe, em minutos | não conta para os 14 dias |
+| Teste interno | a equipe, em minutos | não conta para os 14 dias; quem está nele [não recebe o fechado nem o aberto](https://support.google.com/googleplay/android-developer/answer/9845334) até sair pelo link (busca) |
 | Teste fechado | os [12 inscritos por 14 dias seguidos](https://support.google.com/googleplay/android-developer/answer/14151465) (busca) | passa por revisão antes de abrir; os 14 dias só correm depois |
 | Teste aberto | público, com ficha visível | exige a ficha pronta |
 | Produção | todos | conta pessoal nova pede acesso primeiro |
 
 O pedido de acesso à produção pergunta quem testou, o que disseram e o que você mudou. A resposta costuma sair em até 7 dias, e pouco uso pelos testadores é motivo para pedirem mais teste (busca). Guarde durante o teste: lista de quem entrou, 5 comentários com data e a versão que resolveu cada um.
 
-Cada testador precisa aceitar o convite pelo link, com a mesma conta do Google da loja. Estar na lista de e-mails não conta.
+Cada testador precisa aceitar o convite pelo link, com a mesma conta do Google da loja. Estar na lista de e-mails não conta. No primeiro dia, confira o número de inscritos no Play Console: com menos de 12, os 14 dias não correm.
 
 ## Formulários que travam o envio
 
@@ -62,4 +62,17 @@ APK no itch.io ou no seu site também mudou. No Brasil, desde 30/09/2026, o Andr
 
 ## Recusa
 
-Leia a política citada, corrija só aquilo e responda no próprio aviso. As mais comuns na área: política de privacidade fora do ar, segurança dos dados que não bate com o que o app envia, permissão sem motivo, ficha com nome de outro jogo e tela de login sem conta de teste.
+Veja qual dos três chegou ([processo da Google](https://support.google.com/googleplay/android-developer/answer/9899234), busca):
+
+| Aviso | O que aconteceu | Saída |
+|---|---|---|
+| Recusa | a versão não entrou; a anterior, se há, continua no ar, e a conta não é punida | corrigir e reenviar |
+| Remoção | o jogo saiu da loja com todas as versões | corrigir e enviar uma versão nova |
+| Suspensão | saiu, e pesa contra a sua conta. Vem de violação grave ou de recusas e remoções repetidas | recurso |
+
+1. Abra o [status da política](https://support.google.com/googleplay/android-developer/answer/9842754) no Play Console e leia a regra citada, e não só o e-mail.
+2. Corrija o motivo **e procure outros** no app, na ficha e nos formulários. O aviso pode não listar todos, e a Google pede para não reenviar antes de corrigir tudo (busca).
+3. Suba a versão corrigida, com código maior, em **todas** as trilhas, e desative a antiga: pacote reprovado esquecido em uma trilha de teste derruba o reenvio (busca).
+4. Use o recurso só se a regra não se aplica ao seu jogo. É [um por ação](https://support.google.com/googleplay/android-developer/answer/2477981) (busca): mande captura e passo a passo.
+
+As mais comuns na área: política de privacidade fora do ar, segurança dos dados que não bate com o que o app envia, permissão sem motivo, ficha com nome de outro jogo e tela de login sem conta de teste.

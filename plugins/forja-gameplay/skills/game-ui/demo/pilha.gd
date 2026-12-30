@@ -6,7 +6,7 @@ signal mudou # abriu, fechou ou trocou a tela de cima
 signal aparelho_mudou(qual: StringName) # troque os ícones de botão aqui
 
 enum { SOBRE = 1, FIXA = 2, SEM_PAUSA = 4 } # janela por cima da outra; tela que não fecha com B; menu de jogo em rede
-const DIRECOES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]
+const DIRECOES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_page_up", &"ui_page_down"]
 const ATRASO := 0.4 # s segurando o direcional até começar a repetir
 const CADA := 0.1 # s entre repetições
 
@@ -24,7 +24,7 @@ var _abriu_em := -1
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS # os menus funcionam com o jogo pausado
 	layer = 50
-	for par in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]: # de fábrica, só teclado (veja hud-ux)
+	for par in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B], ["ui_page_up", JOY_BUTTON_LEFT_SHOULDER], ["ui_page_down", JOY_BUTTON_RIGHT_SHOULDER]]: # de fábrica, só teclado
 		var botao := InputEventJoypadButton.new()
 		botao.button_index = par[1]
 		botao.device = -1
@@ -38,7 +38,8 @@ func abrir(tela: Control, modo := 0) -> void:
 		add_child(tela)
 	tela.move_to_front()
 	_abriu_em = Engine.get_process_frames()
-	_pilha.append({tela = tela, modo = modo, criada = criada, onde = null, nao = Callable()})
+	_pilha.append({tela = tela, modo = modo, criada = criada, onde = null, nao = Callable(), processo = tela.process_mode})
+	tela.process_mode = PROCESS_MODE_ALWAYS # tela da cena para junto com o jogo: o foco andaria, e nenhum botão apertaria
 	_atualizar()
 
 func voltar() -> void:
@@ -61,6 +62,7 @@ func fechar_tudo() -> void: # "Continuar" na pausa, "Jogar" no título (fecha at
 
 func _tirar(c: Dictionary) -> void:
 	c.tela.hide()
+	c.tela.process_mode = c.processo
 	if c.criada:
 		c.tela.queue_free()
 

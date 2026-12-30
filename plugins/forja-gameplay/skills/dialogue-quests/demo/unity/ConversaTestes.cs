@@ -47,6 +47,7 @@ public class ConversaTestes
     {
         var cena = Exemplos.Ler<Cena>("oficina.json");
         var m = new Memoria(new Dictionary<string, int> { ["matou:lobo"] = 4 });
+        m.Fontes.Add(nome => nome == "peca.disponivel" ? 1 : (int?)null);
         Conversa c = Abrir(cena, m);
         Assert.That(c.Fala.Texto, Is.EqualTo("Foi você que limpou a estrada dos lobos."), "não reagiu ao que o jogador já tinha feito");
         var m2 = new Memoria(Exemplos.Ida(m.Valores));
@@ -59,7 +60,9 @@ public class ConversaTestes
         Assert.That(m.Ler("falou:oficina"), Is.EqualTo(1), "não contou a conversa");
         m2 = new Memoria(); m2.Fontes.Add(nome => nome == "peca.ativa" ? 1 : nome == "engrenagem" ? 2 : (int?)null);
         Assert.That(Abrir(cena, m2).Fala.Texto, Is.EqualTo("Você tem 2 de 3."), "o número não entrou no texto");
-        Assert.That(Abrir(cena, m2, null, null, (chave, _) => chave == "oficina.cobra" ? "Out of 3, you have {engrenagem}." : "?").Fala.Texto, Is.EqualTo("Out of 3, you have 2."), "a tradução não entrou pela chave");
+        Fala en = Abrir(cena, m2, null, null, (chave, _) => chave == "oficina.cobra" ? "Out of 3, you have {engrenagem}." : chave == "quem.Lia" ? "Leah" : "?").Fala;
+        Assert.That(en.Texto, Is.EqualTo("Out of 3, you have 2."), "a tradução não entrou pela chave");
+        Assert.That(en.Quem, Is.EqualTo("Leah"), "o nome de quem fala não foi traduzido");
     }
 
     [Test, Timeout(20000)] public void CenaQuebradaNaoPrende()
@@ -67,15 +70,19 @@ public class ConversaTestes
         No F(string vai, params Opcao[] o) => new No { quem = "L", texto = "Oi.", vai = vai, opcoes = o.Length == 0 ? null : o };
         No D(params Opcao[] o) => new No { desvio = true, texto = "", opcoes = o };
         Opcao O(string vai, string se = null) => new Opcao { texto = vai, vai = vai, se = se };
-        foreach (var (quer, a) in new[] { ("a fala 'x' não existe", F("x")), ("todas as opções sumiram", F(null, O("b", "chave"))), ("desvios em círculo", D(new Opcao { texto = "", vai = "a", soma = new Dictionary<string, int> { ["voltas"] = 1 } })), ("nenhum desvio serve", D(O("b", "chave"))) })
+        foreach (var (quer, a) in new[] { ("a fala 'x' não existe", F("x")), ("todas as opções sumiram, e a conversa terminou", F(null, O("b", "chave"))), ("todas as opções sumiram, e a conversa foi para 'b'", F("b", O("b", "chave"))),
+            ("'ouro' vem da mochila", new No { texto = "Oi.", vai = "fim", soma = new Dictionary<string, int> { ["ouro"] = -5 } }), ("'ouro' vem da mochila", new No { texto = "Oi.", vai = "fim", marca = "ouro" }), ("desvios em círculo", D(new Opcao { texto = "", vai = "a", soma = new Dictionary<string, int> { ["voltas"] = 1 } })), ("nenhum desvio serve", D(O("b", "chave"))) })
         {
             avisos.Clear();
-            var m = new Memoria();
+            var m = new Memoria(); m.Fontes.Add(nome => nome == "ouro" ? 5 : (int?)null);
             Conversa c = Abrir(new Cena { id = "ruim", inicio = "a", nos = new Dictionary<string, No> { ["a"] = a, ["b"] = F("fim") } }, m);
             for (int k = 0; k < 10 && c.No != null; k++) c.Avancar();
             Assert.That(m.Ler("voltas"), Is.LessThan(1000), "voltas em desvios em círculo: o jogo congelaria");
             Assert.That(c.No, Is.Null, $"a cena quebrada ({quer}) prendeu o jogador");
             Assert.That(string.Join("|", avisos), Does.Contain(quer), $"terminou calada: {quer}");
         }
+        avisos.Clear();
+        var vazia = Abrir(new Cena { id = "v", inicio = "a", nos = new Dictionary<string, No> { ["a"] = new No { texto = "Oi.", opcoes = new Opcao[0], vai = "b" }, ["b"] = F("fim") } }, new Memoria());
+        Assert.That(vazia.Avancar() + vazia.No + avisos.Count, Is.EqualTo("Trueb0"), "lista de opções vazia com 'vai' foi tratada como defeito");
     }
 }

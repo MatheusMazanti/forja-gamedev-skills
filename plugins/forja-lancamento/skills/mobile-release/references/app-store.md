@@ -52,9 +52,10 @@ Os números são das [App Review Guidelines](https://developer.apple.com/app-sto
 |---|---|---|
 | 2.1, incompleto | fechou ao abrir, compra não carrega, faltou conta de teste | reproduza no aparelho e no sistema que eles citam, com a versão do TestFlight |
 | 2.3, ficha enganosa | captura que não é do jogo, recurso que não existe | troque a imagem ou o texto; não precisa de build novo |
-| 3.1.1, compra | moeda ou conteúdo digital vendido por fora, sem "restaurar compras" | use a compra da loja e ponha o botão de restaurar |
+| 3.1.1, compra | moeda ou conteúdo digital vendido por fora, sem "restaurar compras" | use a compra da loja e ponha o botão de restaurar. Alguns países têm exceção: na App Store do Brasil dá para oferecer [outro pagamento ao lado dela](https://www.apple.com/newsroom/2026/06/apple-announces-changes-to-ios-in-brazil/), com comissão (busca) |
 | 4.2, pouco conteúdo | site embrulhado, demo, menu que abre links | funcione sem internet, com toque, som e tela do aparelho; veja a referência da web |
-| 4.3, repetido | modelo pronto com outra arte, ou várias versões do mesmo jogo | junte tudo em um app e mostre nas notas o que é seu |
+| 4.3(a), repetido | o mesmo jogo em vários identificadores | junte tudo em um app |
+| 4.3(b), igual ao que já existe | um jogo só, mas de modelo pronto ou sem nada próprio à vista. O texto [mudou em junho de 2026](https://macrumors.com/2026/06/09/app-store-guidelines-low-quality-apps/) (busca) | mude algo que se vê na primeira partida, ponha isso nas primeiras capturas e na primeira linha da ficha, e mande nas notas um vídeo da diferença |
 | 5.1.1 e 5.1.2, dados | permissão sem motivo claro, login obrigatório sem precisar, rastreio sem janela | escreva o motivo com um exemplo do jogo; deixe jogar sem conta |
 
 ## Responder

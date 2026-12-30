@@ -21,11 +21,13 @@ public static class CorteDeFolha
         return n;
     }
 
-    /// ancora é o pé, em pixels, contado do canto de cima à esquerda do quadro.
+    /// O pivô do sprite, de 0 a 1 e com y para cima. ancora é o pé, em pixels, contado do canto de cima à esquerda do quadro.
+    public static Vector2 Pivo(Vector2Int quadro, Vector2 ancora) => new Vector2(ancora.x / quadro.x, 1f - ancora.y / quadro.y);
+
     public static Sprite[] Cortar(Texture2D folha, Vector2Int quadro, Vector2 ancora, float pixelsPorUnidade, int margem = 0, int espaco = 0)
     {
         Rect[] cortes = Grade(folha.width, folha.height, quadro, margem, espaco);
-        var pivo = new Vector2(ancora.x / quadro.x, 1f - ancora.y / quadro.y); // de 0 a 1, com y para cima
+        Vector2 pivo = Pivo(quadro, ancora);
         return Array.ConvertAll(cortes, c => Sprite.Create(folha, c, pivo, pixelsPorUnidade, 0, SpriteMeshType.FullRect));
     }
 }

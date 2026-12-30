@@ -22,13 +22,19 @@ Marque a entrada como *Smart*. Variável com nome, plural com as formas separada
 ```text
 pt-BR   {quem} achou {item}
 pt-BR   {n:plural:Nenhuma moeda|{:N0} moeda|{:N0} moedas}
+fr      {n:choose(0):Aucune pièce|{n:plural:{:N0} pièce|{:N0} pièces}}
 ru      {n:plural:{:N0} монета|{:N0} монеты|{:N0} монет}
 ar      {n:plural:zero|one|two|few|many|other}
-ja      コイン{n:plural:{:N0}枚}
+ja      コイン{n:N0}枚
 gênero  {genero:choose(f|m):Ela está pronta|Ele está pronto|Tudo pronto}
 ```
 
-`{}` repete a variável de fora, e `:N0` põe o separador de milhar do idioma. Em idioma de duas formas, uma terceira na frente vale para zero: está no código da [SmartFormat](https://github.com/axuno/SmartFormat/blob/main/src/SmartFormat/Utilities/PluralRules.cs), a biblioteca de onde o pacote saiu, aberto em 30/12/2026; confirme no editor com a prévia da tabela.
+`{}` repete a variável de fora, e `:N0` põe o separador de milhar do idioma. Quem escolhe a forma é o pacote, pela posição, e a regra dele não é igual à do CLDR em todo idioma. Lido no [PluralRules.cs do pacote 1.5.14](https://github.com/needle-mirror/com.unity.localization/blob/1.5.14/Runtime/Smart%20Format/Utilities/PluralRules.cs), aberto em 30/12/2026:
+
+- **Português, inglês, espanhol, alemão, italiano** e quase todos os de duas formas: uma terceira, na frente, vale para zero.
+- **Francês, hindi e filipino** usam a primeira forma para 0 e para 1, sejam quantas forem. A de zero na frente diria "nenhuma" a quem tem 1: use `choose(0)`, como no exemplo.
+- **Japonês, coreano, chinês, húngaro e persa** não contam. `plural` com uma alternativa só dá erro (no [formatador](https://github.com/needle-mirror/com.unity.localization/blob/1.5.14/Runtime/Smart%20Format/Extensions/PluralLocalizationFormatter.cs), aberto no mesmo dia): escreva a frase sem ele.
+- **Hebraico** tem duas formas, e não as três do CLDR.
 
 ## ConferirFrase.cs, a lógica
 
@@ -40,13 +46,15 @@ using System.Linq;
 /// Compara uma Smart String com a tradução dela: variável trocada e plural com o número errado de formas. Não usa nada da Unity.
 public static class ConferirFrase
 {
-    // Formas que um número inteiro usa em cada idioma (CLDR 48). O pacote escolhe a forma pela posição, separada por "|".
+    // Quantas formas o pacote conta em cada idioma: PluralRules.cs do com.unity.localization 1.5.14. Ele escolhe pela posição, separada por "|".
     static readonly Dictionary<string, int> Formas = new Dictionary<string, int>
     {
-        ["ja"] = 1, ["ko"] = 1, ["zh"] = 1, ["th"] = 1, ["vi"] = 1, ["id"] = 1,
-        ["pt"] = 2, ["en"] = 2, ["es"] = 2, ["fr"] = 2, ["it"] = 2, ["de"] = 2, ["nl"] = 2, ["sv"] = 2, ["tr"] = 2,
-        ["ru"] = 3, ["uk"] = 3, ["pl"] = 3, ["ar"] = 6,
+        ["ja"] = 1, ["ko"] = 1, ["zh"] = 1, ["th"] = 1, ["vi"] = 1, ["id"] = 1, ["ms"] = 1, ["hu"] = 1, ["fa"] = 1,
+        ["pt"] = 2, ["en"] = 2, ["es"] = 2, ["it"] = 2, ["de"] = 2, ["nl"] = 2, ["sv"] = 2, ["da"] = 2, ["nb"] = 2, ["fi"] = 2, ["tr"] = 2, ["el"] = 2, ["he"] = 2,
+        ["fr"] = 2, ["hi"] = 2, ["fil"] = 2,
+        ["ru"] = 3, ["uk"] = 3, ["pl"] = 3, ["cs"] = 3, ["ar"] = 6,
     };
+    static readonly string[] SemFormaDeZero = { "fr", "hi", "fil" };         // 0 e 1 usam a primeira. Nos outros de duas, uma terceira na frente vale para zero
 
     public static bool DaDireita(string codigo) => new[] { "ar", "he", "fa", "ur" }.Contains(Lingua(codigo));
     static string Lingua(string codigo) => codigo.Split('-', '_')[0].ToLowerInvariant();
@@ -54,15 +62,18 @@ public static class ConferirFrase
     public static List<string> Problemas(string origem, string traducao, string codigo)
     {
         var saida = new List<string>();
-        var pedidas = new SortedSet<string>(); var tem = new SortedSet<string>(); var plurais = new List<int>();
-        Ler(origem, pedidas, new List<int>());
+        var pedidas = new SortedSet<string>(); var tem = new SortedSet<string>(); var daOrigem = new List<int>(); var plurais = new List<int>();
+        Ler(origem, pedidas, daOrigem);
         Ler(traducao, tem, plurais);
         foreach (var v in pedidas.Except(tem)) saida.Add($"falta a variável {{{v}}}");
         foreach (var v in tem.Except(pedidas)) saida.Add($"a origem não tem a variável {{{v}}}");
-        if (Formas.TryGetValue(Lingua(codigo), out int certas))
-            foreach (int n in plurais)
-                if (n != certas && !(certas == 2 && n == 3))                  // em idioma de duas formas, a terceira é a do zero, na frente
-                    saida.Add($"plural com {n} forma(s): {Lingua(codigo)} usa {certas}");
+        string lingua = Lingua(codigo);
+        if (!Formas.TryGetValue(lingua, out int certas)) return saida;
+        if (certas > 1 && daOrigem.Count > 0 && plurais.Count == 0) saida.Add("a origem conta, e esta frase não: 1 e 5 saem iguais");
+        foreach (int n in plurais)
+            if (certas == 1) saida.Add($"o pacote não conta em {lingua}: escreva a frase sem plural"); // com uma alternativa só, ele dá erro
+            else if (n != certas && !(certas == 2 && n == 3 && !SemFormaDeZero.Contains(lingua)))
+                saida.Add($"plural com {n} forma(s): {lingua} usa {certas}");
         return saida;
     }
 
@@ -159,6 +170,7 @@ Um `VisualElement` chamado `idiomas` recebe um botão por idioma:
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Pseudo;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
 
@@ -174,7 +186,8 @@ public sealed class MenuDeIdioma : MonoBehaviour
         raiz = GetComponent<UIDocument>().rootVisualElement;
         var lista = raiz.Q("idiomas");
         foreach (var idioma in LocalizationSettings.AvailableLocales.Locales)
-            lista.Add(new Button(() => LocalizationSettings.SelectedLocale = idioma) { text = idioma.Identifier.CultureInfo?.NativeName ?? idioma.LocaleName });
+            if (!(idioma is PseudoLocale))                                    // o de teste entra na lista, com o nome do idioma de origem
+                lista.Add(new Button(() => LocalizationSettings.SelectedLocale = idioma) { text = idioma.Identifier.CultureInfo?.NativeName ?? idioma.LocaleName });
         LocalizationSettings.SelectedLocaleChanged += Virar;
         Virar(LocalizationSettings.SelectedLocale);
     }
@@ -230,7 +243,7 @@ Texto fixo não precisa de código: no *UI Builder*, botão direito em *Text*, *
 
 ## Conferir no editor
 
-- *Assets → Create → Localization → Pseudo-Locale*, com *Expander* em 40%. Escolha-o no menu de idioma do *Game View*. O método *Preserve Tags* poupa a marcação.
+- *Assets → Create → Localization → Pseudo-Locale*, com *Expander* em 40%. Escolha-o no menu de idioma do *Game View*. O método *Preserve Tags* poupa a marcação. `MenuDeIdioma` não o mostra, mas apague o asset antes de publicar: ele entra na lista de idiomas do jogo.
 - *Ferramentas → Conferir traduções*: 0 problema. Estrague uma variável e rode de novo: precisa acusar.
 - Troque de idioma com a loja aberta: contador, botão e dica mudam.
 

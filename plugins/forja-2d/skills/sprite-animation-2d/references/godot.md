@@ -4,7 +4,7 @@
 
 O `AnimatedSprite2D` já guarda a sobra do relógio e emite `frame_changed` uma vez por quadro, mesmo quando a tela trava. Falta a ele: camadas de estado, âncora e um evento confiável no quadro 0. É o que `heroi.gd` acrescenta.
 
-Copie [folha.gd](../demo/folha.gd) e [heroi.gd](../demo/heroi.gd). Na cena: `CharacterBody2D` → nó com `heroi.gd`, na altura do chão → `ShapeCast2D` do golpe.
+Copie [folha.gd](../demo/folha.gd) e [heroi.gd](../demo/heroi.gd). Na cena: `CharacterBody2D` → nó com `heroi.gd`, na altura do chão → `ShapeCast2D` do golpe, com *Collision Mask* só na camada dos inimigos.
 
 ## Montar o SpriteFrames por código
 
@@ -52,13 +52,17 @@ static func do_aseprite(textura: Texture2D, json: Dictionary) -> SpriteFrames:
 	return sf
 
 static func _ordem(tag: Dictionary) -> Array:
-	var ordem := range(int(tag.from), int(tag.to) + 1)
+	var ida := range(int(tag.from), int(tag.to) + 1)
 	if tag.direction.ends_with("reverse"):
-		ordem.reverse()
-	if tag.direction.begins_with("pingpong"): # as pontas não se repetem
-		var volta := ordem.slice(1, -1)
-		volta.reverse()
-		ordem += volta
+		ida.reverse()
+	var volta := ida.duplicate()
+	volta.reverse()
+	var vaivem: bool = tag.direction.begins_with("pingpong")
+	var ordem := ida.duplicate()
+	if vaivem and not tag.has("repeat"):
+		ordem += volta.slice(1, -1) # as pontas não se repetem
+	for k in range(1, int(tag.get("repeat", 1))): # Repeat 1 no vaivém é só a ida
+		ordem += (volta if k % 2 else ida).slice(1) if vaivem else ida
 	return ordem
 
 ## O que está escrito no User Data de cada cel (--list-layers), no formato de heroi.eventos: { animação: { quadro: nome } }.
@@ -73,8 +77,9 @@ static func eventos_do_aseprite(json: Dictionary) -> Dictionary:
 		var ordem := _ordem(tag)
 		var da_tag := {}
 		for k in ordem.size():
-			if nomes.has(ordem[k]):
-				da_tag[k] = nomes[ordem[k]]
+			var nome: StringName = nomes.get(ordem[k], &"")
+			if nome != &"" and (k == 0 or nomes.get(ordem[k - 1], &"") != nome): # cel ligado leva o mesmo texto a todo quadro que segura: vale o primeiro
+				da_tag[k] = nome
 		saida[StringName(tag.name)] = da_tag
 	return saida
 ```
@@ -102,9 +107,6 @@ var _trocando := false
 func _ready() -> void:
 	centered = false
 	offset = -ancora
-	for nome in prioridade:
-		if sprite_frames.has_animation(nome):
-			sprite_frames.set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE) # ação que repete nunca acaba, e o personagem trava nela
 	frame_changed.connect(_entrou_no_quadro) # sai uma vez por quadro, mesmo quando a tela atrasa
 	animation_finished.connect(_terminou)
 	_tocar(_fundo)
@@ -120,10 +122,11 @@ func base(nome: StringName, ritmo := 1.0) -> void:
 ## Golpe, dano, morte: toca uma vez por cima da base e volta sozinho. Devolve false se já toca algo de prioridade igual ou maior.
 func agir(nome: StringName) -> bool:
 	var antes := _acao
-	if antes != &"" and prioridade[nome] <= prioridade[antes]:
+	if antes != &"" and prioridade.get(nome, 0) <= prioridade.get(antes, 0): # ação fora da tabela vale 0
 		return false
 	_acao = nome
-	speed_scale = 1.0
+	speed_scale = 1.0 # o golpe não herda o ritmo da corrida
+	sprite_frames.set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE) # ação que repete nunca acaba, e o personagem trava nela
 	if antes != &"":
 		acabou.emit(antes) # antes de tocar: o fim do golpe não pode apagar o que o quadro 0 do dano ligou
 	_tocar(nome)
@@ -159,18 +162,22 @@ func _terminou() -> void:
 		_tocar(_fundo)
 ```
 
-No corpo, a cada `_physics_process`: `heroi.base(&"correr", absf(velocity.x) / 96.0)`, e `heroi.agir(&"golpe")` no botão. `velocity.x` de 96 px/s é a velocidade em que o pé da sua corrida não desliza; troque pela sua.
+No corpo, a cada `_physics_process`: `heroi.base(&"correr", absf(velocity.x) / 96.0)`, e `heroi.agir(&"golpe")` no botão. Ação que não está em `prioridade` vale 0 e cede a todas as da tabela. `velocity.x` de 96 px/s é a velocidade em que o pé da sua corrida não desliza; troque pela sua.
 
 ## Acertar no quadro do golpe
 
 ```gdscript demo/heroi.gd#acerto
-## Quem está no alcance do golpe agora. alcance: ShapeCast2D filho deste nó, com enabled = false e target_position = Vector2.ZERO.
-func atingidos(alcance: ShapeCast2D) -> Array:
+## Quem está no alcance do golpe agora e sabe apanhar. alcance: ShapeCast2D filho deste nó,
+## com enabled = false, target_position = Vector2.ZERO e collision_mask só da camada dos inimigos.
+func atingidos(alcance: ShapeCast2D, metodo := &"apanhar") -> Array:
+	if get_parent() is CollisionObject2D:
+		alcance.add_exception(get_parent()) # exclude_parent só tira o pai direto, que é este sprite: o herói bateria em si mesmo
 	alcance.force_shapecast_update() # na hora: ligar um Area2D só valeria no próximo passo da física
-	return range(alcance.get_collision_count()).map(func(i): return alcance.get_collider(i))
+	var todos := range(alcance.get_collision_count()).map(func(i): return alcance.get_collider(i))
+	return todos.filter(func(quem): return quem.has_method(metodo)) # chão e parede não apanham
 ```
 
-Ligue assim: `heroi.evento.connect(func(nome): if nome == &"golpe": for alvo in heroi.atingidos($Heroi/Alcance): alvo.apanhar())`. Como o `ShapeCast2D` é filho do sprite, vira junto com ele: o teste acerta quem está à esquerda só quando o herói olha para a esquerda.
+Ligue assim: `heroi.evento.connect(func(nome): if nome == &"golpe": for alvo in heroi.atingidos($Heroi/Alcance): alvo.apanhar())`. Quem não tem o método `apanhar` fica de fora, como o chão; para outro nome, passe-o em `metodo`. Como o `ShapeCast2D` é filho do sprite, vira junto com ele: o teste acerta quem está à esquerda só quando o herói olha para a esquerda.
 
 ## Quando preferir o AnimationPlayer
 

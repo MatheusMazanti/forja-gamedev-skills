@@ -30,15 +30,19 @@ Se o jogo é só isto, uma ferramenta própria do gênero, como o Ren'Py, já tr
 
 ## Dados do jogo
 
+É o formato de `dialogo.py` e de `dialogue-quests`; `rosto`, `fundo` e `musica` são campos a mais:
+
 ```json
-{ "falas": [
-  { "id": "cafe-01", "quem": "Lia", "rosto": "cansada", "texto": "Você demorou.", "musica": "chuva" },
-  { "id": "cafe-02", "escolhas": [ { "texto": "O ônibus quebrou.", "marca": "mentiu", "vai": "cafe-03" }, { "texto": "Eu quase não vim.", "vai": "cafe-04" } ] } ] }
+{ "inicio": "cafe-01", "nos": {
+  "cafe-01": { "quem": "Lia", "rosto": "cansada", "musica": "chuva", "texto": "Você demorou.", "opcoes": [
+    { "texto": "O ônibus quebrou.", "marca": "mentiu", "vai": "cafe-02" }, { "texto": "Eu quase não vim.", "vai": "cafe-03" } ] },
+  "cafe-02": { "quem": "Lia", "rosto": "séria", "texto": "Sei.", "vai": "fim" },
+  "cafe-03": { "quem": "Lia", "rosto": "surpresa", "texto": "E por que veio?", "vai": "fim" } } }
 ```
 
-- **O save guarda `id`, nunca o número da linha.** Uma vírgula nova no capítulo 1 desloca os saves de todo mundo.
+- **O save guarda o nome da fala (`cafe-01`), nunca o número da linha.** Uma vírgula nova no capítulo 1 desloca os saves de todo mundo.
 - **Rosto, fundo e música atuais saem do roteiro,** refazendo do começo da cena até a fala sem mostrar. É isso que deixa carregar e voltar sem guardar foto da tela.
-- **"Já li" é por `id` e vale para todas as partidas,** em um arquivo separado do save. É ele que faz o pular ser seguro na segunda rota.
+- **"Já li" é por nome da fala e vale para todas as partidas,** em um arquivo separado do save. É ele que faz o pular ser seguro na segunda rota.
 - **Voltar desfaz a marca.** Guarde `{ fala, marcas }` a cada fala, em uma pilha de umas 200.
 
 ## Números de partida

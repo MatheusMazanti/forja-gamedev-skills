@@ -13,7 +13,8 @@
 //   chave: gasta uma chave na primeira vez.  so_ida: queda sem volta.  atalho: só abre pelo lado "de", e depois fica aberto.
 //   volta: lugar para onde o menu sempre leva (opcional).
 // receitas.json: { "dia": 600, "meta": ["fogueira"], "itens": { "pedra": { "segundos": 6, "precisa": "picareta" } } }
-//   gasta: ingredientes consumidos.  precisa: ferramenta ou bancada que a pessoa tem e não gasta.  da: quantos saem de cada vez.
+//   dia: segundos de luz até a primeira noite.  gasta: ingredientes consumidos.  da: quantos saem de cada vez.
+//   precisa: ferramenta ou bancada que a pessoa tem e não gasta, com + e | como nas portas. Entre alternativas, vale a mais rápida.
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -141,27 +142,30 @@ export function conferirMundo(m) {
 
 // ---------- árvore de receitas ----------
 export function conferirReceitas(r) {
-  const erros = [], avisos = [], camadas = [], lista = Object.entries(r.itens), tem = new Set();
-  const precisaDe = (i) => [...(i.precisa ? alternativas(i.precisa)[0] : []), ...Object.keys(i.gasta ?? {})];
+  const erros = [], avisos = [], camadas = [], lista = Object.entries(r.itens), tem = new Set(), escolha = {};
+  const precisaDe = (i) => [...alternativas(i.precisa).flat(), ...Object.keys(i.gasta ?? {})], semIsto = (nomes) => nomes.filter((x) => !tem.has(x));
+  const servem = (i) => alternativas(i.precisa).filter((todas) => !semIsto(todas).length);
   for (const [nome, i] of lista) for (const x of precisaDe(i)) if (!r.itens[x]) erros.push(`'${nome}' pede '${x}', que não existe`);
-  for (;;) {
-    const novos = lista.filter(([n, i]) => !tem.has(n) && precisaDe(i).every((x) => tem.has(x))).map(([n]) => n);
-    if (!novos.length) break;
-    novos.forEach((n) => tem.add(n)); camadas.push(novos);
-  }
-  for (const [nome, i] of lista) if (!tem.has(nome)) erros.push(`'${nome}' nunca pode ser feito: falta ${precisaDe(i).filter((x) => !tem.has(x)).map((x) => `'${x}'`).join(' e ')}`);
   /** Segundos para ter tudo isto saindo de mãos vazias. A ferramenta é feita uma vez só, e o que sobra de uma fornada fica. */
   const doZero = (alvos) => {
     let tempo = 0; const bolsa = {}, feitas = new Set();
     const ter = (n) => { if (!feitas.has(n)) { feitas.add(n); gastar(n, 1); } };
     const gastar = (n, qtd) => {
       const i = r.itens[n], falta = Math.max(0, qtd - (bolsa[n] ?? 0)), vezes = Math.ceil(falta / (i.da ?? 1));
-      if (vezes) { if (i.precisa) alternativas(i.precisa)[0].forEach(ter); for (const [g, q] of Object.entries(i.gasta ?? {})) gastar(g, q * vezes); tempo += (i.segundos ?? 0) * vezes; }
+      if (vezes) { escolha[n].forEach(ter); for (const [g, q] of Object.entries(i.gasta ?? {})) gastar(g, q * vezes); tempo += (i.segundos ?? 0) * vezes; }
       bolsa[n] = (bolsa[n] ?? 0) + vezes * (i.da ?? 1) - qtd;
     };
     alvos.forEach(ter);
     return tempo;
   };
+  for (;;) { // a escolha é feita com o que já dá para ter: assim uma ferramenta nunca depende dela mesma
+    const novos = lista.filter(([n, i]) => !tem.has(n) && servem(i).length && !semIsto(Object.keys(i.gasta ?? {})).length).map(([n]) => n);
+    if (!novos.length) break;
+    for (const n of novos) escolha[n] = servem(r.itens[n]).sort((a, b) => doZero(a) - doZero(b))[0];
+    novos.forEach((n) => tem.add(n)); camadas.push(novos);
+  }
+  const aspas = (nomes) => nomes.map((x) => `'${x}'`).join(' e ');
+  for (const [nome, i] of lista) if (!tem.has(nome)) erros.push(`'${nome}' nunca pode ser feito: falta ${[servem(i).length ? '' : alternativas(i.precisa).map((t) => aspas(semIsto(t))).join(' ou '), aspas(semIsto(Object.keys(i.gasta ?? {})))].filter(Boolean).join(' e ')}`);
   const segundos = Object.fromEntries([...tem].map((n) => [n, doZero([n])]));
   const usados = new Set([...lista.flatMap(([, i]) => precisaDe(i)), ...(r.meta ?? [])]);
   for (const [nome, i] of lista) if (!i.gasta && !usados.has(nome)) avisos.push(`'${nome}' se coleta e nenhuma receita usa`);
@@ -177,6 +181,7 @@ export function conferirReceitas(r) {
 
 // ---------- linha de comando ----------
 export function relatorio(dados) {
+  const faltam = (dados.portas ? ['inicio', 'fim'] : dados.meta ? ['itens', 'dia'] : ['itens']).filter((c) => dados[c] === undefined); if (faltam.length) throw new Error(`falta "${faltam.join('", "')}" no arquivo: compare com o que sai de --exemplo`);
   const s = [], r = dados.portas ? conferirMundo(dados) : conferirReceitas(dados);
   if (dados.portas) {
     s.push(`${r.lugares} lugares, ${r.estados} estados possíveis`);
@@ -229,6 +234,13 @@ function testar() {
   certo(r.meta < r.segundos.machado + r.segundos.fogueira + r.segundos.abrigo - 60, 'a meta cobrou a bancada e a picareta mais de uma vez');
   const ciclo = copia(RECEITAS); ciclo.itens.picareta.gasta.pedra = 1;
   certo(tem(conferirReceitas(ciclo).erros, "'picareta' nunca pode ser feito: falta 'pedra'"), 'a picareta que precisa de pedra que precisa de picareta passou por possível');
+  const duas = copia(RECEITAS); duas.itens.pedra.precisa = 'picareta | marreta'; duas.itens.marreta = { gasta: { madeira: 20 }, segundos: 5, precisa: 'bancada' };
+  certo(conferirReceitas(duas).segundos.pedra === r.segundos.pedra, 'entre duas ferramentas, não contou a mais rápida');
+  duas.itens.picareta.gasta.pedra = 1;
+  certo(!conferirReceitas(duas).erros.length && conferirReceitas(duas).segundos.pedra === 34 + 80 + 5 + 6, `recusou a pedra que dá para tirar com a marreta: ${conferirReceitas(duas).erros}`);
+  delete duas.itens.marreta.segundos; duas.itens.marreta.gasta = { pedra: 1 };
+  certo(tem(conferirReceitas(duas).erros, "'pedra' nunca pode ser feito: falta 'picareta' ou 'marreta'"), 'não disse as duas ferramentas que faltam');
+  let sem = ''; try { relatorio({ meta: ['x'], itens: {} }); } catch (x) { sem = x.message; } certo(sem.startsWith('falta "dia" no arquivo'), `arquivo pela metade sem dizer o que falta: ${sem}`);
   const tabua = { dia: 10, meta: ['tábua'], itens: { tora: { segundos: 4 }, tábua: { gasta: { tora: 1 }, da: 4, segundos: 1 }, mesa: { gasta: { tábua: 6 } } } };
   certo(conferirReceitas(tabua).segundos.mesa === 10, 'a fornada de 4 tábuas não foi contada: 6 tábuas pedem 2 toras');
   certo(tem(conferirReceitas({ ...RECEITAS, dia: 300 }).avisos, 'não sobra tempo') && tem(conferirReceitas({ ...RECEITAS, dia: 3000 }).avisos, 'não assusta'), 'meta fora da medida passou sem aviso');
@@ -254,5 +266,5 @@ if (argv[1]?.endsWith('progresso.mjs')) {
   if (op === '--teste') testar();
   else if (op === '--exemplo') console.log(JSON.stringify(qual === 'receitas' ? RECEITAS : MUNDO, null, 1));
   else if (!op || op === '--help') console.log('node progresso.mjs mundo.json | receitas.json | --exemplo mundo | --exemplo receitas | --teste');
-  else { const r = relatorio(JSON.parse(readFileSync(op, 'utf8'))); console.log(r.texto); process.exitCode = r.codigo; }
+  else { let r; try { r = relatorio(JSON.parse(readFileSync(op, 'utf8'))); } catch (e) { r = { texto: `ERRO  ${e.message}`, codigo: 1 }; } console.log(r.texto); process.exitCode = r.codigo; }
 }

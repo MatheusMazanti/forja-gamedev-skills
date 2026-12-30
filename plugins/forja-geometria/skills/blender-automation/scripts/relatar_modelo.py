@@ -6,7 +6,7 @@
   blender -b --python-exit-code 1 --python relatar_modelo.py -- arte/lobo.blend --tris 20000
   python relatar_modelo.py --teste
 
-Conta triângulos com os modificadores aplicados. Sai com código 1 se houver ERRO. AVISO não reprova.
+Conta triângulos com os modificadores aplicados, e também coleções instanciadas e cópias do Geometry Nodes, como o exportar_glb.py. Sai com código 1 se houver ERRO. AVISO não reprova.
 """
 import argparse
 import json
@@ -18,6 +18,9 @@ from pathlib import Path
 
 import bpy  # antes de bmesh e mathutils: no pacote do pip, é ele que cria os dois
 import bmesh
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # o Blender não põe a pasta do script no caminho
+from exportar_glb import FORMAS, a_mostra, na_tela  # a mesma regra do que vai para o jogo
 
 GENERICO = re.compile(r"(cube|cubo|plane|plano|sphere|esfera|icosphere|cylinder|cilindro|cone|torus|circle|mesh|object|objeto|node|curve)([._]\d+)?$", re.I)
 
@@ -80,37 +83,33 @@ def imagens_de(material):
 
 def relatar(arquivo, limite=None):
     abrir(arquivo)
-    erros, avisos, objetos, medidas, chamadas = [], [], [], [], 0
-    cena, grafo = bpy.context.scene, bpy.context.evaluated_depsgraph_get()
+    erros, avisos, medidas, chamadas, cena = [], [], [], 0, bpy.context.scene
     if abs(cena.unit_settings.scale_length - 1) > 1e-6:
         avisos.append(f"a unidade da cena é {cena.unit_settings.scale_length:g} m, e o exportador de glTF ignora isso")
     for im in bpy.data.images:
         if im.source == "FILE" and not im.packed_file and not Path(bpy.path.abspath(im.filepath, library=im.library)).is_file():
             erros.append(f"textura sem arquivo: {im.name} ({im.filepath})")
-    for ob in cena.objects:
-        if ob.type not in {"MESH", "CURVE", "SURFACE", "FONT", "META"}:
-            continue
-        avaliado = ob.evaluated_get(grafo)
-        malha = avaliado.to_mesh()  # com os modificadores; ob.data não os vê
-        if not malha or (ob.type != "MESH" and not malha.polygons):
-            continue  # curva sem espessura: é guia, e não peça
-        chamadas += max(1, len({f.material_index for f in malha.polygons}))
+    objetos, vistos, medidos = Counter(), set(), set()
+    for copia, ob, _ in na_tela():
+        malha, onde = copia.object.data, ob.name  # com os modificadores; ob.data não os vê
+        chamadas += len({f.material_index for f in malha.polygons})
         malha.calc_loop_triangles()
-        tris, onde = len(malha.loop_triangles), ob.name
-        objetos.append((tris, onde))
-        if ob.hide_render or ob.hide_viewport or ob.hide_get():
-            avisos.append(f"{onde}: está escondido, e o exportador comum leva junto")
-        else:
-            medidas += [avaliado.matrix_world @ v.co for v in malha.vertices]
-        for defeito, n in geometria(malha, arquivo.suffix.lower() in ('.glb', '.gltf')).items():
-            (erros if defeito in GRAVES else avisos).append(f"{onde}: {defeito}" + ("" if n is True else f": {n}"))
+        objetos[onde] += len(malha.loop_triangles)
+        medidas += [copia.matrix_world @ v.co for v in malha.vertices]
+        if copia.matrix_world.determinant() == 0 and f"{onde}: escala zero em um eixo" not in erros:
+            erros.append(f"{onde}: escala zero em um eixo")
+        if malha.as_pointer() not in medidos:  # as cópias dividem a malha: os defeitos dela contam uma vez
+            medidos.add(malha.as_pointer())
+            for defeito, n in geometria(malha, arquivo.suffix.lower() in ('.glb', '.gltf')).items():
+                (erros if defeito in GRAVES else avisos).append(f"{onde}: {defeito}" + ("" if n is True else f": {n}"))
+        if ob in vistos:
+            continue
+        vistos.add(ob)
         escala = ob.matrix_world.to_scale()
         if ob.matrix_world.determinant() < 0:
             avisos.append(f"{onde}: escala negativa; em cópia instanciada, a peça sai do avesso")
         elif max(abs(e - 1) for e in escala) > 1e-3 and not ob.find_armature():
             avisos.append(f"{onde}: escala não aplicada ({', '.join(f'{e:.3g}' for e in escala)})")
-        if ob.scale.length_squared < 1e-12:
-            erros.append(f"{onde}: escala zero")
         for m in ob.modifiers:
             if m.show_render and not m.show_viewport:
                 avisos.append(f"{onde}: o modificador {m.name} só aparece no render, e não vai para o arquivo")
@@ -121,16 +120,19 @@ def relatar(arquivo, limite=None):
             erros.append(f"{onde}: tem textura e não tem UV")
         if GENERICO.match(ob.name):
             avisos.append(f"{onde}: nome genérico")
-        avaliado.to_mesh_clear()
+    mostra = a_mostra(cena.collection)
+    for ob in cena.objects:
+        if ob.type in FORMAS and ob not in vistos and not (ob in mostra and ob.visible_get()):
+            avisos.append(f"{ob.name}: está escondido; ficou fora da conta, e o exportador comum leva junto")
     if not objetos:
         erros.append("nenhuma malha na cena")
-    total, metros = sum(t for t, _ in objetos), cena.unit_settings.scale_length
+    total, metros = sum(objetos.values()), cena.unit_settings.scale_length
     tamanho = [(max(p[k] for p in medidas) - min(p[k] for p in medidas)) * metros for k in range(3)] if medidas else [0, 0, 0]
     if limite and total > limite:
         erros.append(f"{total} triângulos, limite {limite}")
     if medidas and not 0.01 <= max(tamanho) <= 100:
         avisos.append(f"o maior lado tem {max(tamanho):.4g} m: confira a unidade")
-    return dict(arquivo=str(arquivo), tris=total, tamanho=tamanho, chamadas=chamadas, maiores=sorted(objetos, reverse=True)[:5], erros=erros, avisos=avisos)
+    return dict(arquivo=str(arquivo), tris=total, tamanho=tamanho, chamadas=chamadas, maiores=[(t, n) for n, t in objetos.most_common(5)], erros=erros, avisos=avisos)
 
 
 def testar():
@@ -179,7 +181,7 @@ def testar():
             malha("oculto", cantos, lados).hide_render = True
             bpy.context.scene.unit_settings.scale_length = 0.001
         r, e, a = ver(sujo)
-        assert r["tris"] == 192 + 24 and r["maiores"][0] == (192, "Cube.001"), f"os triângulos não contam o modificador: {r['tris']}"
+        assert r["tris"] == 192 + 12 and r["maiores"][0] == (192, "Cube.001"), f"os triângulos não contam o modificador: {r['tris']}"
         faltam = [x for x in ("escala não aplicada (3, 1, 1)", "nome genérico", "sem material", "chanfro só aparece no render", "virado: escala negativa", "oculto: está escondido", "unidade da cena é 0.001", "confira a unidade") if x not in a]
         assert not faltam, f"avisos que faltaram: {faltam}"
 
@@ -205,6 +207,32 @@ def testar():
             ob.data.body, ob.data.extrude = "L", 0.1
             bpy.context.scene.collection.objects.link(ob)
         assert ver(texto)[0]["tris"] == 20, "texto extrudado não foi contado"
+
+        assert "escala zero em um eixo" in ver(lambda: setattr(malha("adesivo", cantos, lados), "scale", (1, 1, 0)))[1], "escala zero em um eixo passou"
+
+        def cenario():
+            """20 cópias de uma caixa por coleção, 8 pelo Geometry Nodes, e um molde na coleção escondida."""
+            kit, moldes, raiz = bpy.data.collections.new("kit"), bpy.data.collections.new("moldes"), bpy.context.scene.collection
+            raiz.children.link(moldes)
+            moldes.hide_render = True
+            for ob, onde in ((malha("caixa", cantos, lados), kit), (malha("molde", [(9 * x, y, z) for x, y, z in cantos], lados), moldes)):
+                raiz.objects.unlink(ob)
+                onde.objects.link(ob)
+            for i in range(20):
+                e = bpy.data.objects.new(f"copia{i}", None)
+                e.instance_type, e.instance_collection, e.location = "COLLECTION", kit, (0, 0, 2 * i)
+                raiz.objects.link(e)
+            no = bpy.data.node_groups.new("espalhar", "GeometryNodeTree")
+            for direcao in ("INPUT", "OUTPUT"):
+                no.interface.new_socket("Geometry", in_out=direcao, socket_type="NodeSocketGeometry")
+            entra, sai, espalha, pedra = [no.nodes.new(t) for t in ("NodeGroupInput", "NodeGroupOutput", "GeometryNodeInstanceOnPoints", "GeometryNodeMeshCube")]
+            no.links.new(entra.outputs[0], espalha.inputs["Points"])
+            no.links.new(pedra.outputs["Mesh"], espalha.inputs["Instance"])
+            no.links.new(espalha.outputs[0], sai.inputs[0])
+            malha("pedras", cantos, lados).modifiers.new("espalhar", "NODES").node_group = no
+        r, e, a = ver(cenario, limite=300)
+        assert r["tamanho"][0] < 3 and "molde: está escondido" in a, f"o molde da coleção escondida entrou na conta: {r}"
+        assert r["tris"] == 28 * 12 and r["chamadas"] == 28 and abs(r["tamanho"][2] - 39.5) < 1e-6 and "336 triângulos, limite 300" in e and r["maiores"][0] == (240, "caixa"), f"as cópias ficaram fora da conta: {r}"
 
         # Os outros formatos: o mesmo caixote em pé, 1 x 1 x 2 m, precisa voltar com o mesmo tamanho
         ver(lambda: malha("caixa", [(x, y, 2 * z) for x, y, z in cantos], lados))
@@ -240,7 +268,7 @@ def principal(argv):
             r = relatar(arquivo, op.tris)
             print(f"{arquivo}\n  {r['tris']} triângulos, {r['chamadas']} chamadas de desenho, {' x '.join(f'{x:.2f}' for x in r['tamanho'])} m (z para cima)")
             print(f"  maiores: {', '.join(f'{n} {t}' for t, n in r['maiores'])}")
-        except (RuntimeError, OSError) as e:
+        except Exception as e:  # um arquivo ruim, com o erro que for, não para a lista
             r = dict(arquivo=str(arquivo), erros=[str(e).strip()], avisos=[])
             print(arquivo)
         for x in r["erros"]:

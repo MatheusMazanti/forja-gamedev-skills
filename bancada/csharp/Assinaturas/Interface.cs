@@ -44,11 +44,16 @@ namespace UnityEngine.UIElements
         StyleLength paddingBottom { get; set; }
     }
 
-    public abstract class EventBase { }
+    public interface IEventHandler { }
+    public abstract class EventBase { public IEventHandler target { get => throw So.Assinatura; set => throw So.Assinatura; } }
     public abstract class EventBase<T> : EventBase where T : EventBase<T>, new() { }
     public class ChangeEvent<T> : EventBase<ChangeEvent<T>> { public T newValue => throw So.Assinatura; }
+    public abstract class FocusEventBase<T> : EventBase<T> where T : FocusEventBase<T>, new() { }
+    public class FocusInEvent : FocusEventBase<FocusInEvent> { }
+    public abstract class PointerEventBase<T> : EventBase<T> where T : PointerEventBase<T>, new() { }
+    public sealed class PointerMoveEvent : PointerEventBase<PointerMoveEvent> { }
     public delegate void EventCallback<in TEventType>(TEventType evt);
-    public abstract class CallbackEventHandler { public void RegisterCallback<TEventType>(EventCallback<TEventType> callback) where TEventType : EventBase<TEventType>, new() => throw So.Assinatura; }
+    public abstract class CallbackEventHandler : IEventHandler { public void RegisterCallback<TEventType>(EventCallback<TEventType> callback) where TEventType : EventBase<TEventType>, new() => throw So.Assinatura; }
 
     public class FocusController { public Focusable focusedElement => throw So.Assinatura; }
     public abstract class Focusable : CallbackEventHandler
@@ -74,6 +79,11 @@ namespace UnityEngine.UIElements
         public void SetEnabled(bool value) => throw So.Assinatura;
         public void AddToClassList(string className) => throw So.Assinatura;
         public void EnableInClassList(string className, bool enable) => throw So.Assinatura;
+        public bool ClassListContains(string cls) => throw So.Assinatura;
+        public int childCount => throw So.Assinatura;
+        public virtual VisualElement contentContainer => throw So.Assinatura;
+        public T GetFirstOfType<T>() where T : class => throw So.Assinatura;
+        public T GetFirstAncestorOfType<T>() where T : class => throw So.Assinatura;
     }
     public class TextElement : VisualElement { public virtual string text { get => throw So.Assinatura; set => throw So.Assinatura; } }
     public class Label : TextElement { public Label() { } public Label(string text) { } }
@@ -92,6 +102,9 @@ namespace UnityEngine.UIElements
     public abstract class BaseField<T> : VisualElement, INotifyValueChanged<T> { public virtual T value { get => throw So.Assinatura; set => throw So.Assinatura; } }
     public abstract class BaseSlider<T> : BaseField<T> where T : IComparable<T> { public T lowValue { get => throw So.Assinatura; set => throw So.Assinatura; } public T highValue { get => throw So.Assinatura; set => throw So.Assinatura; } }
     public class Slider : BaseSlider<float> { }
+    public abstract class BaseBoolField : BaseField<bool> { }
+    public class Toggle : BaseBoolField { }
+    public class ScrollView : VisualElement { public void ScrollTo(VisualElement child) => throw So.Assinatura; }
 
     public abstract class BaseVerticalCollectionView : VisualElement
     {

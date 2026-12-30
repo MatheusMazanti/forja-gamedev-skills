@@ -21,7 +21,7 @@ public class BolsaTestes
         new Falso { Id = "anel", Peso = 1, Preco = 200, Encaixe = "anel", Unico = true, Atributos = new[] { V("dano%", 10) } }, new Falso { Id = "arco", Peso = 8, Preco = 25, Encaixe = "arma", Unico = true, Durabilidade = 60, Atributos = new[] { V("dano", 7) } },
     }.ToDictionary(i => i.Id);
     static readonly PilhaDeItem[] Gasta = { P("madeira", 5), P("corda", 2) }, Da = { P("arco") };
-    static PilhaDeItem P(string id, int n = 1, int uid = 0, int dur = 1, params Valor[] sorteio) => new PilhaDeItem(id, n) { uid = uid, durabilidade = dur, sorteio = sorteio };
+    static PilhaDeItem P(string id, int n = 1, int uid = 0, int dur = 1, params Valor[] sorteio) => new PilhaDeItem(id, n) { uid = uid, durabilidade = uid == 0 ? 0 : dur, sorteio = sorteio }; // item comum sai da Fabrica sem durabilidade
     static Bolsa Nova(int vagas = 4, int peso = 0, params PilhaDeItem[] pilhas) => Encher(new Bolsa(Itens(), vagas, peso), pilhas);
     static Bolsa Encher(Bolsa b, params PilhaDeItem[] pilhas) { pilhas.CopyTo(b.Vagas, 0); return b; }
     static string Ns(Bolsa b) => string.Join(" ", b.Vagas.Select(p => p.n));
@@ -91,7 +91,13 @@ public class BolsaTestes
         a = Nova(2, 0, P("espada", 1, 1), P("espada", 1, 2));
         Bolsa.Mover(a, 0, a, 1);
         Assert.That(string.Join(" ", a.Vagas.Select(p => p.uid)), Is.EqualTo("2 1"), "duas espadas não trocaram de lugar, ou viraram uma pilha");
-        Assert.That(Bolsa.Transacao(a, a, (x, _) => x.Tirar("espada", 1)), Is.EqualTo("falta"), "tirar por id levou o exemplar único");
+        Assert.That(Bolsa.Transacao(a, a, (x, _) => x.Tirar("espada", 1)), Is.EqualTo("escolha"), "tirar por id levou o exemplar único");
+        var comuns = Itens();
+        ((Falso)comuns["anel"]).Unico = false;
+        a = new Bolsa(comuns, 1); corpo = new Bolsa(comuns, "anel");
+        a.Por(new Fabrica(comuns, new Sorte(1), 0).Criar("anel", 1).First());
+        Bolsa.Equipar(a, 0, corpo);
+        Assert.That(corpo.Atributo("dano", 10), Is.EqualTo(11), "item de vestir comum, sem exemplar, não deu atributo nenhum");
     }
 
     [Test] public void UsarFabricarENegociar()
@@ -115,6 +121,14 @@ public class BolsaTestes
         a.Vagas[1].n = 2;
         Assert.That(a.Fabricar(Gasta, Da, 1, fabrica.Criar), Is.Null, "a vaga aberta pelo ingrediente não serviu para o resultado");
         Assert.That(a.Vagas[1].id == "arco" && a.Vagas[1].uid > 99 && a.Vagas[1].durabilidade == 60, Is.True, "o arco novo veio sem uid ou sem durabilidade");
+
+        // Exemplar único como ingrediente, ou pedido por uma missão: só sai o que a pessoa escolheu.
+        PilhaDeItem[] melhora = { P("espada"), P("madeira", 3) }; var espada = new Dictionary<string, int> { ["espada"] = 1 }; var nada = new Dictionary<string, int>();
+        a = Nova(3, 0, P("espada", 1, 1), P("espada", 1, 2), P("madeira", 9));
+        Assert.That(a.Fabricar(melhora, new[] { P("anel") }, 1, fabrica.Criar) + a.Quantos("espada"), Is.EqualTo("escolha2"), "o craft gastou uma espada que ninguém escolheu");
+        Assert.That(a.Fabricar(melhora, new[] { P("anel") }, 1, fabrica.Criar, 1) + a.Quantos("espada") + a.Vagas[1].uid, Is.EqualTo("12"), "o craft não gastou a espada escolhida");
+        Assert.That(a.Premiar(espada, nada, 0, fabrica.Criar), Is.EqualTo("escolha"));
+        Assert.That(a.Premiar(espada, nada, 0, fabrica.Criar, 2) + a.Quantos("espada"), Is.EqualTo("0"), "a missão não levou a espada escolhida");
 
         a = Nova(1, 0, P("madeira", 9));
         Assert.That(a.Fabricar(new[] { P("madeira", 5) }, new[] { P("arcoo") }, 1, fabrica.Criar) + a.Quantos("madeira"), Is.EqualTo("item9"), "receita com o id errado levou a madeira e não deu nada");
@@ -144,7 +158,9 @@ public class BolsaTestes
         novos["cordel"] = novos["corda"]; novos.Remove("corda"); novos.Remove("pocao");
         novos["madeira"] = ((Falso)novos["madeira"]).Com(40);
         var b = new Bolsa(novos, 5);
-        List<PilhaDeItem> fora = b.Carregar(a.Salvar(), new Dictionary<string, string> { ["corda"] = "cordel" });
+        var fabrica = new Fabrica(novos, new Sorte(1), 0); var ditos = new List<string>();
+        List<PilhaDeItem> fora = b.Carregar(a.Salvar(), fabrica, new Dictionary<string, string> { ["corda"] = "cordel" }, null, ditos.Add);
+        Assert.That(ditos.Count == 1 && ditos[0].Contains("espada, uid 1"), Is.True, "a cópia descartada saiu calada");
         Assert.That(b.Quantos("madeira") + fora.Where(p => p.id == "madeira").Sum(p => p.n), Is.EqualTo(90), "mudar o tamanho da pilha perdeu madeira");
         Assert.That(b.Vagas.Where(p => p.id == "madeira").Max(p => p.n), Is.LessThanOrEqualTo(40), "pilha acima do limite novo");
         Assert.That(fora.Any(p => p.id == "pocao" && p.n == 7), Is.True, "item que não existe mais sumiu do save");
@@ -153,9 +169,23 @@ public class BolsaTestes
         var c = new Bolsa(Itens(), 3);
         c.Moedas = 9;
         fora.Add(P("cura", 2));
-        List<PilhaDeItem> ficou = c.Devolver(fora, new Dictionary<string, string> { ["cura"] = "pocao" });
+        List<PilhaDeItem> ficou = c.Devolver(fora, fabrica, new Dictionary<string, string> { ["cura"] = "pocao" });
         Assert.That(c.Quantos("pocao") + ":" + c.Moedas, Is.EqualTo("9:9"), "o item voltou ao jogo, ou ganhou apelido, e não voltou para o jogador");
         Assert.That(ficou.Any(p => p.id == "pocao" || p.id == "cura"), Is.False, "o item devolvido continuou na lista, e dobraria na próxima carga");
+    }
+
+    [Test] public void ExemplarRepetidoNoSave()
+    {
+        var fabrica = new Fabrica(Itens(), new Sorte(1), 0); var uids = new Dictionary<int, string>();
+        BolsaSalva copia = Nova(1, 0, P("anel", 1, 8)).Salvar(); Bolsa a = Nova(1), b = Nova(1);
+        a.Carregar(copia, fabrica, null, uids); b.Carregar(copia, fabrica, null, uids);
+        Assert.That(a.Quantos("anel") * 10 + b.Quantos("anel"), Is.EqualTo(10), "o anel copiado da mochila para o baú entrou duas vezes");
+        // O contador não foi para o save: dois itens diferentes com o mesmo número. Os dois ficam, e cada um com o seu.
+        fabrica = new Fabrica(Itens(), new Sorte(1), 0); a = Nova(4);
+        a.Carregar(Nova(4, 0, P("espada", 1, 1), P("arco", 1, 1), P("anel", 1, 2), P("arco", 1, 2)).Salvar(), fabrica);
+        Assert.That($"{a.Quantos("espada")}{a.Quantos("arco")}{a.Quantos("anel")}", Is.EqualTo("121"), "dois itens diferentes com o mesmo uid: um sumiu na carga");
+        Assert.That(a.Vagas.Select(p => p.uid).Distinct().Count(), Is.EqualTo(4), "dois itens diferentes continuaram com o mesmo uid");
+        Assert.That(fabrica.UltimoUid, Is.EqualTo(a.Vagas.Max(p => p.uid)), "o contador de exemplares não subiu para o que já existe no save");
     }
 
     [Test] public void NoveMilOperacoesSorteadas()

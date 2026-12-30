@@ -27,7 +27,7 @@ Orgulho de engenheiro: a onda que o destruiu passa pelo mesmo caminho e derrete 
 
 ## Dados do jogo
 
-O inimigo de caminho fixo não usa física nem navmesh: é `{ tipo, vida, s, lento }`, e a posição sai de `s`. O bloco vem de `scripts/ondas.mjs`:
+O arquivo que o jogo e o script leem (dinheiro, caminho, lugares, torres, inimigos e ondas) sai com `node scripts/ondas.mjs --exemplo torres`. O inimigo de caminho fixo não usa física nem navmesh: é `{ tipo, vida, s, lento }`, e a posição sai de `s`. O bloco vem de `scripts/ondas.mjs`:
 
 ```js scripts/ondas.mjs#trilha
 /** O inimigo de caminho fixo é um número: quanto já andou (s). A posição sai daqui, e "o primeiro da fila" é o maior s. */
@@ -74,6 +74,18 @@ só canhão: cai na onda 14
 só gelo: cai na onda 2
 caminho coberto por 'flecha': 9.0 no melhor lugar, 2.5 no pior
 ```
+
+**Ficou fácil do meio em diante?** O dinheiro entra mais rápido do que a vida sobe. O exemplo com 30 ondas e vida × 1,05 fica assim, e isto é o que cada ajuste faz:
+
+| Mudança | Jeitos que vencem | Ondas sem tensão |
+|---|---|---|
+| nada | 7 de 10 | 4 a 30 |
+| prêmio pela metade | 4 de 10 | 10 a 14 |
+| vida × 1,07 por onda | 4 de 10 | 7 a 20 |
+| prêmio × 0,6 e vida × 1,06 | 3 de 10 | nenhuma |
+| 50% mais inimigos por onda | 7 de 10 | 4 a 30 |
+
+Mexa nesta ordem: o prêmio, que aperta desde o começo; depois a vida por onda, de 0,01 em 0,01, que aperta o fim (com × 1,08, só 2 de 10 vencem). Somar inimigos não adianta, porque cada um traz o prêmio dele: na mistura, troque comum por blindado ou rápido. Deixe as torres por último.
 
 ## O que mata em projeto pequeno
 

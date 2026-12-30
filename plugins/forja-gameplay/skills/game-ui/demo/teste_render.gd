@@ -1,10 +1,11 @@
 extends SceneTree
 # render: gl_compatibility
 # mede: pixels
-# O anel de foco aparece sobre fundo claro, médio e escuro? E uma cor trocada em um lugar só muda todos os botões?
+# O anel de foco aparece sobre fundo claro, médio e escuro? Uma cor trocada em um lugar só muda todos os botões? O cursor volta a ficar preso?
 
 const Tema := preload("res://demo/tema.gd")
 const Tela := preload("res://demo/tela.gd")
+const Pilha := preload("res://demo/pilha.gd")
 var falhas: Array[String] = []
 
 func confere(ok: bool, caso: String, detalhe := "") -> void:
@@ -51,11 +52,12 @@ func _initialize() -> void:
 	var tela := Tela.new() # os outros controles de uma tela de opções
 	root.add_child(tela)
 	tela.barra("Volume", [0, 100, 5], 0.0, func(_v): pass)
-	var caixa := CheckButton.new()
-	caixa.text = "Tela cheia"
+	var ligou := []
+	var caixa: CheckButton = tela.chave("Tela cheia", true, func(v): ligou.append(v))
+	caixa.button_pressed = false
+	confere(ligou == [false], "a chave de ligar e desligar abriu errada, ou não avisou a troca", str(ligou))
 	var escolha := OptionButton.new()
 	escolha.add_item("Português")
-	tela.coluna.add_child(caixa)
 	tela.coluna.add_child(escolha)
 	fundo.color = Color.WHITE
 	for no: Control in tela.coluna.get_children().slice(1):
@@ -76,6 +78,16 @@ func _initialize() -> void:
 	for i in 2:
 		var px := img2.get_pixelv(Vector2i(botoes[i].get_global_rect().position + Vector2(20, 8)))
 		confere(px.g > 0.5 and px.r < 0.1, "um botão não seguiu a cor trocada no tema", "botão %d: %s" % [i, px.to_html(false)])
+	var telas := Pilha.new()
+	telas.prende_mouse = true # jogo de tiro
+	root.add_child(telas)
+	telas.abrir(Tela.new())
+	await process_frame
+	confere(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "o menu abriu com o cursor preso", str(Input.mouse_mode))
+	telas.fechar_tudo()
+	await process_frame
+	confere(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "o jogo de tiro saiu do menu com o cursor solto", str(Input.mouse_mode))
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	for f in falhas:
 		print("FALHOU: ", f)
 	print("OK" if falhas.is_empty() else "%d falha(s)" % falhas.size())

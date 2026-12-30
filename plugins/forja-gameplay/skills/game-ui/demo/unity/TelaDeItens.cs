@@ -28,5 +28,8 @@ public sealed class TelaDeItens
         if (i < 0) return;                                                    // vazia: deixe o foco no botão de voltar
         lista.SetSelection(i); lista.ScrollToItem(i); lista.Focus();
     }
+
+    /// L1 e R1: Pular(-8) e Pular(8). Item por item, a 10 por segundo, 800 itens levam 80 s.
+    public void Pular(int itens) => Mostrar(Math.Max(0, lista.selectedIndex + itens));
 }
 // fim: itens

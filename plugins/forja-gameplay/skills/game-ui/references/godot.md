@@ -1,16 +1,16 @@
 # Game UI no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd` (menus percorridos por eventos de controle, mouse e toque, cinco tamanhos de tela com a opção de interface em 100% e 150%, lista de mil itens, opções gravadas e lidas de volta) e em `demo/teste_render.gd` (pixels do anel de foco sobre quatro fundos).
+**Prova:** executado no Godot 4.8, em `demo/teste.gd` (menus percorridos por eventos de controle, mouse e toque, cinco tamanhos de tela com a opção de interface em 100% e 150%, lista de mil itens, mochila em grade, opções gravadas e lidas de volta) e em `demo/teste_render.gd` (pixels do anel de foco sobre quatro fundos).
 
 Copie os arquivos que for usar. Cada um funciona sozinho.
 
 | Arquivo | O que é | Onde pôr |
 |---|---|---|
 | [demo/pilha.gd](../demo/pilha.gd) | pilha de telas, foco, pausa, aparelho, repetição e pergunta | autoload `Telas` |
-| [demo/tela.gd](../demo/tela.gd) | corpo de toda tela de menu, com `botao()` e `barra()` | `class_name TelaMenu` |
+| [demo/tela.gd](../demo/tela.gd) | corpo de toda tela de menu, com `botao()`, `chave()`, `barra()` e `encher()` | `class_name TelaMenu` |
 | [demo/tema.gd](../demo/tema.gd) | cores, letra, anel e som | `class_name TemaJogo` |
 | [demo/escala.gd](../demo/escala.gd) | pixels por unidade | `class_name Escala` |
-| [demo/lista.gd](../demo/lista.gd) | mil itens com 9 linhas em uma janela de 420 de altura | `class_name ListaLonga` |
+| [demo/lista.gd](../demo/lista.gd) | mil itens com 9 linhas em uma janela de 420 de altura, em lista ou em grade | `class_name ListaLonga` |
 | [demo/opcoes.gd](../demo/opcoes.gd) | opções que valem na hora e salvam | `class_name Opcoes` |
 
 Precisa do Godot 4.6 ou mais novo (`grab_focus(true)`, que foca sem desenhar o anel). Os sons no tema são do 4.8: em versão anterior, tire as duas linhas de `sons`.
@@ -45,15 +45,41 @@ func abrir_opcoes() -> void:
 	var t := TelaMenu.new()
 	t.barra("Volume", [0, 100, 5], Opcoes.valores.volume, func(v): Opcoes.mudar(&"volume", v))
 	t.barra("Tamanho da interface", [80, 150, 10], Opcoes.valores.interface, func(v): Opcoes.mudar(&"interface", v))
+	t.chave("Tela cheia", Opcoes.valores.tela_cheia, func(v): Opcoes.mudar(&"tela_cheia", v))
 	t.botao("Voltar", Telas.voltar)
 	t.tree_exiting.connect(Opcoes.salvar) # por B, por Start ou pelo botão
 	Telas.abrir(t)
+
+var itens := ["Espada", "Poção", "Mapa"]
+var na_mao := -1
+
+func abrir_mochila() -> void:
+	var t := TelaMenu.new()
+	var grade := ListaLonga.new()
+	grade.colunas = 5 # 1, o valor de fábrica, para loja e lista de saves
+	t.encher(grade) # e não t.coluna.add_child(): a lista precisa de altura
+	t.botao("Voltar", Telas.voltar)
+	Telas.abrir(t)
+	na_mao = -1
+	var desenhar := func(): grade.montar(itens.size(), func(): return Button.new(), func(casa: Button, i: int, marcada: bool):
+		casa.text = itens[i]
+		casa.modulate = Color.ORANGE if i == na_mao else Color.WHITE if marcada else Color.DARK_GRAY)
+	grade.escolhido.connect(func(i: int): # A pega, o direcional leva, A solta: serve a controle, dedo e mouse
+		if na_mao < 0:
+			na_mao = i
+		else:
+			var fica = itens[i]
+			itens[i] = itens[na_mao]
+			itens[na_mao] = fica
+			na_mao = -1
+		desenhar.call())
+	desenhar.call()
 
 func apagar_save() -> void:
 	pass
 ```
 
-Tela montada no editor também serve: qualquer `Control` com botões, escondido na cena, passado para `Telas.abrir(no)`. A pilha apaga ao fechar só a tela que chegou sem pai, como a de cima.
+Tela montada no editor também serve: qualquer `Control` com botões, escondido na cena, passado para `Telas.abrir(no)`. A pilha faz a tela funcionar com o jogo pausado, e só apaga ao fechar a que chegou sem pai, como a de cima.
 
 ## Pilha de telas (testado em `demo/teste.gd`)
 
@@ -65,7 +91,7 @@ signal mudou # abriu, fechou ou trocou a tela de cima
 signal aparelho_mudou(qual: StringName) # troque os ícones de botão aqui
 
 enum { SOBRE = 1, FIXA = 2, SEM_PAUSA = 4 } # janela por cima da outra; tela que não fecha com B; menu de jogo em rede
-const DIRECOES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]
+const DIRECOES: Array[StringName] = [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_page_up", &"ui_page_down"]
 const ATRASO := 0.4 # s segurando o direcional até começar a repetir
 const CADA := 0.1 # s entre repetições
 
@@ -83,7 +109,7 @@ var _abriu_em := -1
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS # os menus funcionam com o jogo pausado
 	layer = 50
-	for par in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]: # de fábrica, só teclado (veja hud-ux)
+	for par in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B], ["ui_page_up", JOY_BUTTON_LEFT_SHOULDER], ["ui_page_down", JOY_BUTTON_RIGHT_SHOULDER]]: # de fábrica, só teclado
 		var botao := InputEventJoypadButton.new()
 		botao.button_index = par[1]
 		botao.device = -1
@@ -97,7 +123,8 @@ func abrir(tela: Control, modo := 0) -> void:
 		add_child(tela)
 	tela.move_to_front()
 	_abriu_em = Engine.get_process_frames()
-	_pilha.append({tela = tela, modo = modo, criada = criada, onde = null, nao = Callable()})
+	_pilha.append({tela = tela, modo = modo, criada = criada, onde = null, nao = Callable(), processo = tela.process_mode})
+	tela.process_mode = PROCESS_MODE_ALWAYS # tela da cena para junto com o jogo: o foco andaria, e nenhum botão apertaria
 	_atualizar()
 
 func voltar() -> void:
@@ -120,6 +147,7 @@ func fechar_tudo() -> void: # "Continuar" na pausa, "Jogar" no título (fecha at
 
 func _tirar(c: Dictionary) -> void:
 	c.tela.hide()
+	c.tela.process_mode = c.processo
 	if c.criada:
 		c.tela.queue_free()
 
@@ -306,12 +334,11 @@ func _init() -> void:
 		add_theme_constant_override("margin_" + lado, 24) # em celular com recorte, use a área segura
 	_rolagem.follow_focus = true # sem isto, o direcional leva o foco para fora da imagem
 	_rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_rolagem.scroll_deadzone = 12 # o dedo treme: sem folga, 1 pixel vira rolagem e cancela o aperto do botão
 	add_child(_rolagem)
-	var meio := CenterContainer.new() # no ultrawide, a coluna fica no centro em vez de esticar 3440 pixels
-	meio.size_flags_horizontal = SIZE_EXPAND_FILL
-	meio.size_flags_vertical = SIZE_EXPAND_FILL
-	_rolagem.add_child(meio)
-	meio.add_child(coluna)
+	coluna.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_CENTER # no ultrawide, fica no centro em vez de esticar 3440 pixels
+	coluna.size_flags_vertical = SIZE_EXPAND | SIZE_SHRINK_CENTER
+	_rolagem.add_child(coluna)
 	resized.connect(_ajustar)
 
 func _ajustar() -> void:
@@ -319,10 +346,21 @@ func _ajustar() -> void:
 
 func botao(texto: String, ao_apertar: Callable) -> Button:
 	var b := Button.new()
+	b.pressed.connect(ao_apertar)
+	return _por(b, texto)
+
+# Liga e desliga: tela cheia, legenda, vibração.
+func chave(texto: String, ligada: bool, ao_mudar: Callable) -> CheckButton:
+	var b := CheckButton.new()
+	b.button_pressed = ligada
+	b.toggled.connect(ao_mudar)
+	return _por(b, texto)
+
+func _por(b: Button, texto: String) -> Button:
 	b.text = texto
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART # outro idioma, ou letra maior: quebra a linha em vez de cortar
 	b.custom_minimum_size.y = 48.0
-	b.pressed.connect(ao_apertar)
+	b.mouse_filter = MOUSE_FILTER_PASS # senão o dedo que começa em cima de um botão não rola a tela
 	coluna.add_child(b)
 	return b
 
@@ -336,6 +374,7 @@ func barra(texto: String, faixa: Array, valor: float, ao_mudar: Callable) -> HSl
 	b.step = faixa[2]
 	b.value = valor
 	b.custom_minimum_size.y = 48.0
+	b.mouse_filter = MOUSE_FILTER_PASS
 	b.scrollable = false # a roda do mouse rola a tela, e não o volume que estiver embaixo dela
 	b.value_changed.connect(ao_mudar)
 	b.draw.connect(func(): # o HSlider não tem "focus" no tema: o anel é desenhado aqui
@@ -344,6 +383,15 @@ func barra(texto: String, faixa: Array, valor: float, ao_mudar: Callable) -> HSl
 	coluna.add_child(nome)
 	coluna.add_child(b)
 	return b
+
+# Tela com lista longa: ela ocupa a altura que sobra e rola por dentro, e os botões que vierem depois ficam embaixo, sempre à vista.
+func encher(lista: Control) -> void:
+	coluna.reparent(self, false) # sai da rolagem: com uma dentro da outra, o dedo mexe nas duas
+	_rolagem.hide()
+	coluna.size_flags_vertical = SIZE_FILL
+	lista.custom_minimum_size.y = 120.0 # uma lista não pede altura: solta na coluna, fica com zero, invisível e com o foco nela
+	lista.size_flags_vertical = SIZE_EXPAND_FILL
+	coluna.add_child(lista)
 ```
 
 ```gdscript demo/escala.gd#escala
@@ -438,16 +486,20 @@ extends ScrollContainer
 signal escolhido(i: int)
 
 var altura := 56.0 # de cada linha. Fixa: é ela que permite saber onde está o item 900 sem criar os 899 de cima
+var colunas := 1 # 5, por exemplo, faz a grade da mochila. Escolha antes de montar()
 var total := 0
 var indice := 0
 var _linhas: Array[Control] = []
 var _criar: Callable
 var _preencher: Callable
 var _miolo := Control.new()
+var _apertado := -1
 
 func _init() -> void:
 	horizontal_scroll_mode = SCROLL_MODE_DISABLED
+	scroll_deadzone = 12 # o dedo treme: sem folga, 1 pixel vira rolagem e cancela a escolha
 	_miolo.focus_mode = FOCUS_ALL
+	_miolo.mouse_filter = MOUSE_FILTER_PASS # senão o dedo não rola a lista
 	_miolo.size_flags_horizontal = SIZE_EXPAND_FILL
 	add_child(_miolo)
 	_miolo.gui_input.connect(_ao_apertar)
@@ -455,6 +507,11 @@ func _init() -> void:
 	get_v_scroll_bar().changed.connect(func(): marcar(indice)) # a barra só sabe o tamanho depois do layout: sem isto, marcar(900) ao abrir a tela não rola
 	get_v_scroll_bar().value_changed.connect(func(_v): _arrumar())
 	resized.connect(_arrumar)
+	_miolo.resized.connect(_arrumar) # a largura das linhas só chega depois da altura da lista
+
+func _notification(o_que: int) -> void:
+	if o_que == NOTIFICATION_SCROLL_BEGIN:
+		_apertado = -1 # o dedo rolou: não é escolha
 
 # criar() devolve uma linha vazia; preencher(linha, i, marcada) escreve o item i nela. Chame de novo quando os dados mudarem.
 func montar(quantos: int, criar: Callable, preencher: Callable) -> void:
@@ -462,43 +519,57 @@ func montar(quantos: int, criar: Callable, preencher: Callable) -> void:
 	indice = clampi(indice, 0, maxi(total - 1, 0))
 	_criar = criar
 	_preencher = preencher
-	_miolo.custom_minimum_size.y = total * altura # a barra de rolagem sabe o tamanho inteiro
+	_miolo.custom_minimum_size.y = ceili(float(total) / colunas) * altura # a barra de rolagem sabe o tamanho inteiro
 	_arrumar()
 
 func marcar(i: int) -> void:
 	indice = clampi(i, 0, maxi(total - 1, 0))
-	scroll_vertical = clampi(scroll_vertical, ceili((indice + 1) * altura - size.y), floori(indice * altura))
+	scroll_vertical = clampi(scroll_vertical, ceili((_fileira(indice) + 1) * altura - size.y), floori(_fileira(indice) * altura))
 	_arrumar()
 
+func _fileira(i: int) -> int:
+	return floori(float(i) / colunas)
+
+func _lado(coluna: int) -> int: # em árabe, a primeira casa da fileira é a da direita
+	return colunas - 1 - coluna if is_layout_rtl() else coluna
+
 func _arrumar() -> void:
-	while _linhas.size() < mini(total, ceili(size.y / altura) + 1): # a janela cresceu: faltam linhas
+	while _linhas.size() < mini(total, (ceili(size.y / altura) + 1) * colunas): # a janela cresceu: faltam linhas
 		var linha: Control = _criar.call()
 		linha.mouse_filter = MOUSE_FILTER_IGNORE # quem recebe o clique é a lista
 		_linhas.append(linha)
 		_miolo.add_child(linha)
-	var primeira := floori(scroll_vertical / altura)
+	var primeira := floori(scroll_vertical / altura) * colunas
+	var largura := _miolo.size.x / colunas
 	for n in _linhas.size():
 		var i := primeira + posmod(n - primeira, _linhas.size()) # o item i mora sempre na linha i % linhas: ninguém troca de lugar ao rolar
 		_linhas[n].visible = i < total
 		if i < total:
-			_linhas[n].position = Vector2(0.0, i * altura)
-			_linhas[n].size = Vector2(_miolo.size.x, altura)
+			_linhas[n].position = Vector2(_lado(i % colunas) * largura, _fileira(i) * altura)
+			_linhas[n].size = Vector2(largura, altura)
 			_preencher.call(_linhas[n], i, i == indice)
 
 func _ao_apertar(e: InputEvent) -> void:
 	if total == 0:
 		return # inventário vazio: o direcional segue para o próximo botão, e A não escolhe o item 0
-	var por_tela := maxi(floori(size.y / altura) - 1, 1)
-	for par in [[&"ui_down", 1], [&"ui_up", -1], [&"ui_page_down", por_tela], [&"ui_page_up", -por_tela], [&"ui_end", total], [&"ui_home", -total]]:
-		if e.is_action_pressed(par[0], true):
-			if clampi(indice + par[1], 0, total - 1) == indice:
-				return # na ponta, solta o evento: o foco segue para o botão de baixo ou de cima da lista
-			marcar(indice + par[1])
+	var pagina := maxi(floori(size.y / altura) - 1, 1) * colunas
+	var direita := -1 if is_layout_rtl() else 1
+	for par in [[&"ui_down", colunas], [&"ui_up", -colunas], [&"ui_right", direita], [&"ui_left", -direita], [&"ui_page_down", pagina], [&"ui_page_up", -pagina], [&"ui_end", total], [&"ui_home", -total]]:
+		if e.is_action_pressed(par[0], true) and (not e is InputEventJoypadMotion or Input.is_action_just_pressed_by_event(par[0], e)): # um empurrão do analógico chega em uns dez eventos
+			var alvo := clampi(indice + par[1], 0, total - 1)
+			var mesma := _fileira(alvo) == _fileira(indice)
+			if alvo == indice or (mesma and par[0] in [&"ui_down", &"ui_up"]) or (not mesma and par[0] in [&"ui_right", &"ui_left"]):
+				return # na ponta, solta o evento: o foco segue para o botão vizinho da lista
+			marcar(alvo)
 			accept_event()
 			return
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		marcar(floori(e.position.y / altura))
-		escolhido.emit(indice)
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		var i := floori(e.position.y / altura) * colunas + _lado(clampi(floori(e.position.x / _miolo.size.x * colunas), 0, colunas - 1))
+		if e.pressed:
+			_apertado = i
+		elif i == _apertado and i < total: # escolhe ao soltar, como todo botão: o dedo que encosta para rolar não compra nada
+			marcar(i)
+			escolhido.emit(i)
 	elif e.is_action_pressed(&"ui_accept"):
 		accept_event()
 		escolhido.emit(indice)
@@ -508,10 +579,12 @@ Uso:
 
 - `lista.montar(itens.size(), func(): return LINHA.instantiate(), func(linha, i, marcada): ...)`. A função que preenche roda a cada rolagem: nada de carregar imagem nem ligar sinal ali.
 - `linha.modulate`, ou uma variação do tema, mostra a `marcada`.
-- `lista.escolhido` avisa o clique e o botão A.
+- `lista.escolhido` avisa o botão A, e o clique ou o toque quando a pessoa solta: arrastar o dedo só rola.
+- L1 e R1 andam uma página, porque a pilha os liga a `ui_page_up` e `ui_page_down`. Item por item, 800 itens levam 80 s.
+- Fora de `TelaMenu.encher()`, dê altura a ela: `size_flags_vertical = SIZE_EXPAND_FILL` ou `custom_minimum_size.y`.
 - `lista.marcar(i)` logo depois de `montar` abre no item em que a pessoa estava. Mudou a quantidade? `montar` de novo, inclusive com zero.
 
-O teste desce 600 itens com o direcional e confere que o texto da linha marcada é o do item entregue, que rolar com o mouse não troca a escolha, que o próximo toque no direcional volta para ela e que a lista vazia solta o foco.
+O teste desce 600 itens com o direcional e confere que o texto da linha marcada é o do item entregue, que um empurrão do analógico anda um item só, que rolar com o mouse ou com o dedo não troca a escolha, que o próximo toque no direcional volta para ela e que a lista vazia solta o foco.
 
 ## Opções (testado em `demo/teste.gd`)
 
@@ -521,7 +594,7 @@ extends RefCounted
 # Opções que valem na hora, sobrevivem ao fechar e aguentam arquivo velho ou editado à mão.
 
 const PADRAO := { # chave: [padrão, mínimo, máximo]. Sem mínimo, vale qualquer valor do mesmo tipo
-	volume = [80, 0, 100], interface = [100, 80, 150], tremor = [100, 0, 100], tela_cheia = [true], idioma = [""],
+	volume = [80, 0, 100], interface = [100, 80, 150], sensibilidade = [1.0, 0.1, 3.0], tremor = [100, 0, 100], tela_cheia = [true], idioma = [""],
 }
 static var arquivo := "user://opcoes.cfg" # separado do save: apagar o jogo não pode apagar o volume e as teclas
 static var valores := {}
@@ -555,12 +628,14 @@ static func _aplicar(chave: StringName) -> void:
 
 static func _aceitar(chave: StringName, valor: Variant) -> Variant:
 	var regra: Array = PADRAO[chave]
-	if typeof(valor) != typeof(regra[0]) and not (valor is float and regra[0] is int):
+	if typeof(valor) != typeof(regra[0]) and not ((valor is float or valor is int) and (regra[0] is float or regra[0] is int)):
 		return regra[0]
-	return clampi(int(valor), regra[1], regra[2]) if regra.size() == 3 else valor
+	if regra.size() < 3:
+		return valor
+	return clampf(valor, regra[1], regra[2]) if regra[0] is float else clampi(int(valor), regra[1], regra[2]) # padrão com ponto (1.0) guarda a parte quebrada
 ```
 
-Chame `Opcoes.salvar()` ao sair da tela de opções, como em `abrir_opcoes()`, e em `NOTIFICATION_WM_CLOSE_REQUEST` e `NOTIFICATION_APPLICATION_PAUSED`. Volume de 5 em 5: de 1 em 1, atravessar a barra leva uns 5 s com o direcional apertado.
+Chame `Opcoes.salvar()` ao sair da tela de opções, como em `abrir_opcoes()`, e em `NOTIFICATION_WM_CLOSE_REQUEST` e `NOTIFICATION_APPLICATION_PAUSED`. O padrão diz o tipo: `80` guarda inteiro, e `1.0` guarda a parte quebrada. Volume de 5 em 5: de 1 em 1, atravessar a barra leva uns 5 s com o direcional apertado.
 
 ## Conferir
 
@@ -575,5 +650,8 @@ Chame `Opcoes.salvar()` ao sair da tela de opções, como em `abrir_opcoes()`, e
 - **O controle anda no menu e não confirma nem volta,** porque as ações `ui_accept` e `ui_cancel` vêm só com teclado. O `_ready()` da pilha resolve.
 - **Segurar o direcional anda um botão só.** O Godot repete tecla, e não botão de controle: em 60 quadros com ele apertado, o foco não saiu do lugar. É o papel de `_repetir()`.
 - **O tema de fábrica mostra o foco com um fio fino,** e o `HSlider` nem isso tem: ele só clareia. `TelaMenu.barra()` desenha o anel nele. O anel desta skill passou de 3:1 de contraste sobre branco, cinza, preto e a própria cor do anel.
+- **Rolagem dentro de rolagem:** o dedo mexe nas duas, e focar a de dentro antes do primeiro layout dá `ERROR: Unable to make the control visible`. `encher()` tira a coluna da rolagem de fora.
+- **Botão dentro de `ScrollContainer`** segura o dedo: com o `mouse_filter` de fábrica, arrastar a partir dele não rola. Use *Pass*, e `scroll_deadzone` em 12: com 0, o tremor do dedo cancela o aperto.
+- **`is_action_pressed()` no analógico** responde a cada mudança do eixo: um empurrão andava 10 itens da lista. Para eixo, use `Input.is_action_just_pressed_by_event()`.
 - **Tela montada em `_ready()` abre sem foco** se `grab_focus()` roda antes de o nó entrar na árvore. `Telas.abrir()` põe na árvore primeiro.
 - **`Button.disabled` continua recebendo foco,** o que é bom: mostre o motivo em um `Label` quando ele for focado.

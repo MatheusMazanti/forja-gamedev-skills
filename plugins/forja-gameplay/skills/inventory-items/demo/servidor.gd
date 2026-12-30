@@ -5,7 +5,9 @@ extends Node
 signal respondeu(seq: int, motivo: String, mudou: Dictionary) # seq 0: outra pessoa mexeu em uma bolsa que esta também vê
 
 var bolsas := {} # só no servidor: { "mochila:12": Bolsa, "bau:1": Bolsa }
-var alcanca: Callable # func(quem: int, nome: String) -> bool: é dele, ou o baú está aberto e perto?
+## As duas são func(quem: int, nome: String) -> bool, e não são a mesma pergunta.
+var ve: Callable # a tela dele mostra esta bolsa? A mochila dele, o baú aberto e a loja
+var mexe: Callable # pode tirar e pôr de graça? A mochila dele e o baú aberto. A loja, nunca: mover() não cobra
 var _vistos := {}
 var _seq := 0
 
@@ -30,14 +32,14 @@ func _pedido(seq: int, de: String, v: int, para: String, w: int, n: int, item: V
 	for outro in todos if motivo == "" else PackedInt32Array([quem]): # recusado também recebe: a tela dele estava velha
 		var mudou := {}
 		for nome in [de, para]:
-			if bolsas.has(nome) and alcanca.call(outro, nome):
+			if bolsas.has(nome) and ve.call(outro, nome):
 				mudou[nome] = bolsas[nome].vagas
 		if outro == quem or mudou:
 			_resposta.rpc_id(outro, seq if outro == quem else 0, motivo, mudou)
 
 func _fazer(quem: int, de: String, v: int, para: String, w: int, n: int, item: Variant) -> String:
 	for nome in [de, para]:
-		if not bolsas.has(nome) or not alcanca.call(quem, nome):
+		if not bolsas.has(nome) or not mexe.call(quem, nome):
 			return "alcance"
 	var p: Dictionary = bolsas[de].ver(v)
 	if not p or str(p.get("uid", p.id)) != str(item): # outra pessoa pegou antes

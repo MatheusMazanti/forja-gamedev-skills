@@ -95,6 +95,7 @@ func oficina() -> void:
 	# Tradução por chave, com o número em outro lugar da frase.
 	var en := Translation.new()
 	en.locale = "en"
+	en.add_message("quem.Lia", "Leah")
 	en.add_message("oficina.cobra", "Out of 3, you have {engrenagem}.")
 	en.add_message("missao.estrada", "Safe road")
 	TranslationServer.add_translation(en)
@@ -103,6 +104,7 @@ func oficina() -> void:
 	m2.fontes = [func(nome): return {"peca.ativa": 1, "engrenagem": 2.0}.get(nome)]
 	c2 = Conversa.new(cena, m2)
 	conferir(c2.fala().texto == "Out of 3, you have 2.", "a tradução não entrou pela chave, ou o número saiu com vírgula: %s" % c2.fala().texto)
+	conferir(c2.fala().quem == "Leah" and c.cena.nos.cobra.quem == "Lia", "o nome de quem fala não foi traduzido: %s" % c2.fala().quem)
 	q.aceitar("estrada")
 	conferir(q.diario()[1].titulo == "Safe road" and q.diario()[0].titulo == "Engrenagens para Lia", "o diário não usou a tradução, ou perdeu o texto original de quem não tem")
 	# Quem joga em português, sem a coluna pt_BR importada, cai no idioma reserva do projeto, que é o inglês.
@@ -131,14 +133,22 @@ func quebradas() -> void:
 	for caso in [
 		["a fala 'x' não existe", {"a": {"quem": "L", "texto": "Oi.", "vai": "x"}}],
 		["todas as opções sumiram", {"a": {"quem": "L", "texto": "Oi.", "opcoes": [{"texto": "b", "vai": "b", "se": "chave"}]}, "b": fim}],
+		["todas as opções sumiram, e a conversa foi para 'b'", {"a": {"texto": "Oi.", "opcoes": [{"texto": "b", "vai": "b", "se": "chave"}], "vai": "b"}, "b": fim}],
+		["'ouro' vem da mochila", {"a": {"texto": "Oi.", "soma": {"ouro": -5}, "vai": "fim"}}],
+		["'ouro' vem da mochila", {"a": {"texto": "Oi.", "marca": "ouro", "vai": "fim"}}],
 		["desvios em círculo", {"a": {"desvio": true, "texto": "", "opcoes": [{"texto": "", "vai": "a", "soma": {"voltas": 1}}]}}],
 		["a fala '' não existe", {"a": {"desvio": true, "opcoes": [{}]}}],
 		["nenhum desvio serve", {"a": {"desvio": true, "texto": "", "opcoes": [{"texto": "", "vai": "b", "se": "chave"}]}, "b": fim}]]:
-		var c := Conversa.new({"id": "ruim", "inicio": "a", "nos": caso[1]}, Memoria.new())
+		var m := Memoria.new()
+		m.fontes = [func(nome): return 5 if nome == "ouro" else null]
+		var c := Conversa.new({"id": "ruim", "inicio": "a", "nos": caso[1]}, m)
 		while c.no and c.avancar():
 			pass
 		conferir(c.memoria.ler("voltas") < 1000, "o motor deu %d voltas em desvios em círculo, e o jogo congelaria" % c.memoria.ler("voltas"))
 		conferir(c.no == "" and c.defeitos.any(func(d): return caso[0] in d), "a cena quebrada (%s) prendeu o jogador, ou terminou calada: %s" % [caso[0], c.defeitos])
+
+	var vazia := Conversa.new({"id": "v", "inicio": "a", "nos": {"a": {"texto": "Oi.", "opcoes": [], "vai": "b"}, "b": fim}}, Memoria.new())
+	conferir(vazia.avancar() and vazia.no == "b" and vazia.defeitos.is_empty(), "lista de opções vazia com 'vai' foi tratada como defeito: %s" % [vazia.defeitos])
 
 func missoes_do_comeco_ao_fim() -> void:
 	mochila.engrenagem = 0
@@ -196,6 +206,11 @@ func missoes_nos_cantos() -> void:
 	m = Memoria.new()
 	m.valores = {"morreu:lia": 1}
 	conferir(Missoes.new(defs, m).estado("peca") == "bloqueada", "aceitou missão de quem já morreu")
+	# Etapas que já estavam cumpridas passam todas no aceite, na mesma chamada.
+	m = Memoria.new()
+	m.valores = {"viu:tudo": 1}
+	q = Missoes.new([{"id": "p", "titulo": "", "etapas": ["um", "dois", "tres"].map(func(id): return {"id": id, "texto": "", "objetivos": [{"id": "o", "texto": "", "conta": "viu:tudo", "n": 1, "antes": true}]})}], m)
+	conferir(q.aceitar("p") and q.estado("p") == "pronta" and q.novas.map(func(x): return x[1]) == ["aceita", "etapa", "etapa", "pronta"], "aceitar uma missão já cumprida não passou por todas as etapas na hora: %s" % [q.novas])
 	# Uma missão que repete: falhas e mortes de antes não contam para a volta nova.
 	m = Memoria.new()
 	m.valores = {"morreu:eu": 5, "matou:lobo": 9}
@@ -235,12 +250,13 @@ func autoload() -> void:
 		var j := Jogo.new()
 		j.fato = func(nome): return mochila.get(nome)
 		j.pagar = pagar
-		j.mudou.connect(func(): telas.append(j.conversa.fala().get("texto", "(fechou)")))
+		j.mudou.connect(func(): telas.append(j.fala().get("texto", "(fechou)")))
 		j.novidade.connect(func(id, que): avisos.append(id + " " + que))
 		root.add_child(j)
 		j.comecar(ler_json("missoes.json"), salvo)
 		return j
 	var jogo: Jogo = abrir.call({})
+	telas.clear() # sem conversa no save, o primeiro desenho é a caixa fechada
 	jogo.falar("res://demo/oficina.json")
 	jogo.escolher("o1")
 	jogo.escolher("nada")
@@ -259,4 +275,21 @@ func autoload() -> void:
 	conferir(telas == ["São essas mesmo."], "o save no meio da conversa não voltou para a mesma fala: %s" % [telas])
 	jogo.escolher("o3")
 	conferir(pagos == 1 and jogo.missoes.estado("peca") == "entregue" and telas.back() == "Ficou melhor que a original.", "depois do save, a entrega não funcionou: %s" % [telas])
+	# Uma foto do jogo, tirada para voltar, não anda junto com ele.
+	var foto := jogo.salvar()
+	foto.no = ""
+	jogo.missoes.registrar("matou:lobo", 3)
+	conferir(foto.valores.get("matou:lobo", 0) == 0, "a foto tirada antes mudou junto com o jogo: %s" % [foto.valores])
+	jogo.comecar(ler_json("missoes.json"), foto)
+	conferir(telas.back() == "(fechou)" and jogo.fala() == {}, "carregar um save sem conversa deixou a caixa presa na tela: %s" % [telas])
+	# Evento recusado não some calado; mochila cheia é da conversa, e não é defeito.
+	jogo.defeitos.clear()
+	jogo.pagar = func(premio): return premio.get("moedas", 0) == -5
+	for evento in ["aceitar:peca", "entregar:estrada", "cobrar:5", "cobrar:6", "cobrar:-7", "dormir", "entregar"]:
+		jogo._fazer(evento)
+	jogo.missoes.feitas.erase("peca")
+	mochila.engrenagem = 3
+	jogo._fazer("aceitar:peca")
+	jogo._fazer("entregar:peca")
+	conferir(jogo.defeitos == ["aceitar:peca", "entregar:estrada", "cobrar:6", "cobrar:-7", "dormir", "entregar"] and jogo.missoes.estado("peca") == "pronta", "a conversa mandou um evento que foi recusado, e o aviso saiu errado ou não saiu: %s" % [jogo.defeitos])
 	jogo.queue_free()

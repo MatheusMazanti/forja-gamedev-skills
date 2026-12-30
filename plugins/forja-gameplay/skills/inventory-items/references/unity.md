@@ -88,14 +88,20 @@ public sealed class Bolsa
         return p.Com(n);
     }
 
-    /// Tira por id, da última vaga para a primeira. Nunca leva exemplar único: a espada encantada só sai por TirarDa.
-    public PilhaDeItem Tirar(string id, int n)
+    /// Tira por id, da última vaga para a primeira. Exemplar único só sai se a pessoa escolheu: o uid dele vem em uids.
+    public PilhaDeItem Tirar(string id, int n, params int[] uids)
     {
         int falta = n;
+        string motivo = "falta";
         for (int v = Vagas.Length - 1; v >= 0 && falta > 0; v--)
-            if (!Vagas[v].Vazia && Vagas[v].id == id && Vagas[v].uid == 0) falta -= TirarDa(v, Math.Min(falta, Vagas[v].n)).n;
+        {
+            PilhaDeItem p = Vagas[v];
+            if (p.Vazia || p.id != id) continue;
+            if (p.uid != 0 && !uids.Contains(p.uid)) motivo = "escolha"; // tem, e a tela precisa perguntar qual
+            else falta -= TirarDa(v, Math.Min(falta, p.n)).n;
+        }
         if (n > 0 && falta == 0) return new PilhaDeItem(id, n);
-        Negar("falta");
+        Negar(motivo);
         return default;
     }
 
@@ -195,7 +201,7 @@ public int Atributo(string nome, int valorBase)
 {
     int soma = valorBase, porcento = 0;
     foreach (PilhaDeItem p in Vagas)
-        if (!p.Vazia && p.durabilidade > 0) // quebrado não vale nada
+        if (!p.Vazia && (p.uid == 0 || p.durabilidade > 0)) // quebrado não vale nada; item comum não tem durabilidade, e vale
             foreach (Valor a in catalogo[p.id].Atributos.Concat(p.sorteio ?? Array.Empty<Valor>()))
                 if (a.nome == nome) soma += a.x;
                 else if (a.nome == nome + "%") porcento += a.x;
@@ -217,18 +223,18 @@ public string Usar(int v, Func<string, int, bool> serve, Action<string, int> faz
     return motivo;
 }
 
-/// novo cria o resultado: veja Fabrica.Criar.
-public string Fabricar(IReadOnlyList<PilhaDeItem> gasta, IReadOnlyList<PilhaDeItem> da, int vezes, Func<string, int, IEnumerable<PilhaDeItem>> novo) => Transacao(this, this, (b, _) =>
+/// novo cria o resultado: veja Fabrica.Criar. uids: os exemplares únicos que a pessoa escolheu gastar.
+public string Fabricar(IReadOnlyList<PilhaDeItem> gasta, IReadOnlyList<PilhaDeItem> da, int vezes, Func<string, int, IEnumerable<PilhaDeItem>> novo, params int[] uids) => Transacao(this, this, (b, _) =>
 {
     if (vezes < 1 || vezes > 999) { b.Negar("quantidade"); return; } // sem teto, 5 × 858993460 dá a volta no int e cobra 4 madeiras
-    foreach (PilhaDeItem g in gasta) b.Tirar(g.id, g.n * vezes);            // tira antes de pôr: a vaga que abre conta
+    foreach (PilhaDeItem g in gasta) b.Tirar(g.id, g.n * vezes, uids);      // tira antes de pôr: a vaga que abre conta
     foreach (PilhaDeItem d in da) foreach (PilhaDeItem p in novo(d.id, d.n * vezes)) b.Por(p);
 });
 
 /// O Pagar da dialogue-quests: tira o que a missão leva e põe o prêmio de uma vez, ou não mexe em nada.
-public string Premiar(IReadOnlyDictionary<string, int> leva, IReadOnlyDictionary<string, int> da, long moedas, Func<string, int, IEnumerable<PilhaDeItem>> novo) => Transacao(this, this, (b, _) =>
+public string Premiar(IReadOnlyDictionary<string, int> leva, IReadOnlyDictionary<string, int> da, long moedas, Func<string, int, IEnumerable<PilhaDeItem>> novo, params int[] uids) => Transacao(this, this, (b, _) =>
 {
-    foreach (var par in leva) b.Tirar(par.Key, par.Value);
+    foreach (var par in leva) b.Tirar(par.Key, par.Value, uids);
     foreach (var par in da) foreach (PilhaDeItem p in novo(par.Key, par.Value)) b.Por(p);
     b.Moedas += moedas;
 });
@@ -250,20 +256,27 @@ static string Negociar(Bolsa cliente, Bolsa loja, Bolsa de, Bolsa para, int v, i
 ```csharp demo/unity/Bolsa.cs#salvar
     public BolsaSalva Salvar() => new BolsaSalva { moedas = Moedas, vagas = (PilhaDeItem[])Vagas.Clone() };
 
-    /// Enche a bolsa vazia. apelidos: id antigo → id novo. uids: o mesmo HashSet para todas as bolsas do save.
+    /// Enche a bolsa vazia. apelidos: id antigo → id novo. uids: o mesmo Dictionary para todas as bolsas do save.
     /// O que não entra volta na lista, e nunca some: item que saiu do jogo, pilha que ficou menor, mochila que encolheu.
-    public List<PilhaDeItem> Carregar(BolsaSalva salvo, IReadOnlyDictionary<string, string> apelidos = null, HashSet<int> uids = null)
+    public List<PilhaDeItem> Carregar(BolsaSalva salvo, Fabrica fabrica, IReadOnlyDictionary<string, string> apelidos = null, Dictionary<int, string> uids = null, Action<string> avisar = null)
     {
         var fora = new List<PilhaDeItem>();
         var resto = new List<PilhaDeItem>();
-        uids ??= new HashSet<int>();
+        uids ??= new Dictionary<int, string>();
         Moedas = salvo.moedas;
         for (int v = 0; v < salvo.vagas.Length; v++)
         {
             PilhaDeItem p = salvo.vagas[v];
             if (p.Vazia) continue;
             if (apelidos != null && apelidos.TryGetValue(p.id, out string novo)) p.id = novo;
-            if (p.uid != 0 && !uids.Add(p.uid)) continue; // o mesmo exemplar duas vezes é cópia de quem achou uma falha
+            if (p.uid != 0)
+            {
+                bool repetido = uids.TryGetValue(p.uid, out string dono);
+                if (dono == p.id) { avisar?.Invoke($"o save tinha duas vezes o mesmo exemplar ({p.id}, uid {p.uid}): ficou um só"); continue; } // cópia de quem achou uma falha
+                fabrica.Viu(p.uid);
+                if (repetido) p.uid = fabrica.NovoUid(); // dois itens diferentes com o mesmo número: os dois ficam
+                uids[p.uid] = repetido ? "" : p.id;
+            }
             if (!catalogo.TryGetValue(p.id, out IItem item)) { fora.Add(p); continue; } // guarde no save: se o item voltar ao jogo, volta para o jogador
             int n = Math.Min(p.n, item.PilhaMaxima);
             if (!Caber(p.Com(n), v)) resto.Add(p);
@@ -279,8 +292,8 @@ static string Negociar(Bolsa cliente, Bolsa loja, Bolsa de, Bolsa para, int v, i
     }
 
     /// A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora.
-    public List<PilhaDeItem> Devolver(List<PilhaDeItem> fora, IReadOnlyDictionary<string, string> apelidos = null) =>
-        Carregar(new BolsaSalva { moedas = Moedas, vagas = fora.ToArray() }, apelidos);
+    public List<PilhaDeItem> Devolver(List<PilhaDeItem> fora, Fabrica fabrica, IReadOnlyDictionary<string, string> apelidos = null, Action<string> avisar = null) =>
+        Carregar(new BolsaSalva { moedas = Moedas, vagas = fora.ToArray() }, fabrica, apelidos, null, avisar);
 
     /// Sem conferir o peso: baixar o limite em uma atualização não tira nada de ninguém.
     bool Caber(PilhaDeItem p, int? v)
@@ -361,13 +374,17 @@ public sealed class TabelaDeSaque
     }
 }
 
-/// Item novo no mundo. Só aqui nasce uid: UltimoUid fica no save e nunca volta.
+/// Item novo no mundo. Só aqui nasce uid: UltimoUid fica no save e nunca volta. Uma por jogo.
 public sealed class Fabrica
 {
     readonly IReadOnlyDictionary<string, IItem> catalogo;
     readonly Sorte sorte;
     public int UltimoUid { get; private set; }
     public Fabrica(IReadOnlyDictionary<string, IItem> catalogo, Sorte sorte, int ultimoUid) { this.catalogo = catalogo; this.sorte = sorte; UltimoUid = ultimoUid; }
+
+    /// Para a carga: o contador sobe até o maior uid que aparecer. Sem isto, um save sem o contador repetiria um número.
+    public void Viu(int uid) => UltimoUid = Math.Max(UltimoUid, uid);
+    public int NovoUid() => ++UltimoUid;
 
     public IEnumerable<PilhaDeItem> Criar(string id, int n) => Criar(id, n, sorte);
     /// No baú, passe a sorte dele: senão recarregar troca os atributos da espada.
@@ -376,7 +393,7 @@ public sealed class Fabrica
         if (!catalogo.TryGetValue(id, out IItem item) || !item.Unico) return new[] { new PilhaDeItem(id, n) }; // id que não existe segue adiante, e o Por() recusa a transação
         return Enumerable.Range(0, n).Select(_ => new PilhaDeItem(id, 1)
         {
-            uid = ++UltimoUid, durabilidade = item.Durabilidade,
+            uid = NovoUid(), durabilidade = item.Durabilidade,
             sorteio = item.Sorteio.Select(f => new Valor { nome = f.nome, x = sorte.Entre(f.min, f.max) }).ToArray(),
         }).ToArray(); // ToArray: sem ele, percorrer de novo criaria outros exemplares
     }
@@ -452,14 +469,16 @@ public sealed class CatalogoDeItens : ScriptableObject
 
 ## Mochila.cs
 
-No personagem, com o catálogo ligado no Inspector. No mesmo save vão `Fabrica.UltimoUid`, `Sorte.Estado` e as tentativas secas do loot.
+No personagem do jogador, com o catálogo ligado no Inspector. O contador de exemplares e a sorte já vão no JSON dela; baús e tentativas secas do loot, ponha no mesmo save. Baú, loja e missão criam item com `mochila.Fabrica.Criar`.
+
+O que a tela chama direto na `Bolsa` passa por `Avisar`, que dispara `Mudou` quando deu certo: `mochila.Avisar(mochila.Itens.Fabricar(...))`. `Bolsa.Pegar` devolve quantos foram: se for mais que 0, chame `mochila.Avisar(null)`.
 
 ```csharp demo/unity/Mochila.cs#mochila
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// Liga a lógica à cena. A tela lê Itens e Corpo, chama Mover e desenha de novo quando Mudou dispara.
+/// A mochila do jogador, uma por jogo. A tela lê Itens e Corpo, e desenha de novo quando Mudou dispara.
 public sealed class Mochila : MonoBehaviour
 {
     [SerializeField] CatalogoDeItens catalogo;
@@ -469,29 +488,37 @@ public sealed class Mochila : MonoBehaviour
 
     public Bolsa Itens { get; private set; }
     public Bolsa Corpo { get; private set; }
+    public Fabrica Fabrica { get; private set; } // o baú, a loja e a missão criam item por esta: um contador de exemplares só
     public event Action Mudou;
+    Sorte sorte;
     List<PilhaDeItem> fora = new List<PilhaDeItem>(); // não coube, ou o item saiu do jogo: fica no save
 
-    void Awake() => Esvaziar();
-    void Esvaziar() { Itens = new Bolsa(catalogo.PorId, vagas, pesoMaximo); Corpo = new Bolsa(catalogo.PorId, encaixes); }
+    void Awake() => Montar(0, (uint)Environment.TickCount);
+    void Montar(int ultimoUid, uint semente)
+    {
+        Itens = new Bolsa(catalogo.PorId, vagas, pesoMaximo);
+        Corpo = new Bolsa(catalogo.PorId, encaixes);
+        Fabrica = new Fabrica(catalogo.PorId, sorte = new Sorte(semente), ultimoUid);
+    }
 
     /// Devolve null, ou o motivo para a tela explicar por que o ícone voltou.
     public string Mover(Bolsa de, int v, Bolsa para, int w, int n = 0) => Avisar(Bolsa.Mover(de, v, para, w, n));
     public string Equipar(int v) => Avisar(Bolsa.Equipar(Itens, v, Corpo));
-    string Avisar(string motivo) { if (motivo == null) Mudou?.Invoke(); return motivo; }
+    /// Toda operação chamada direto na Bolsa passa por aqui, senão a poção usada continua na tela: mochila.Avisar(mochila.Itens.Usar(v, serve, fazer)).
+    public string Avisar(string motivo) { if (motivo == null) Mudou?.Invoke(); return motivo; }
 
-    [Serializable] sealed class Dados { public BolsaSalva itens, corpo; public List<PilhaDeItem> fora = new List<PilhaDeItem>(); }
-    public string ParaJson() => JsonUtility.ToJson(new Dados { itens = Itens.Salvar(), corpo = Corpo.Salvar(), fora = fora });
+    [Serializable] sealed class Dados { public BolsaSalva itens, corpo; public List<PilhaDeItem> fora = new List<PilhaDeItem>(); public int ultimoUid; public uint sorte; }
+    public string ParaJson() => JsonUtility.ToJson(new Dados { itens = Itens.Salvar(), corpo = Corpo.Salvar(), fora = fora, ultimoUid = Fabrica.UltimoUid, sorte = sorte.Estado });
 
     public void DeJson(string json, IReadOnlyDictionary<string, string> apelidos = null)
     {
         var d = JsonUtility.FromJson<Dados>(json);
-        var uids = new HashSet<int>();
-        Esvaziar();
-        fora = Itens.Carregar(d.itens, apelidos, uids);
-        fora.AddRange(Corpo.Carregar(d.corpo, apelidos, uids));
+        var uids = new Dictionary<int, string>();
+        Montar(d.ultimoUid, d.sorte);
+        fora = Itens.Carregar(d.itens, Fabrica, apelidos, uids, Debug.LogWarning);
+        fora.AddRange(Corpo.Carregar(d.corpo, Fabrica, apelidos, uids, Debug.LogWarning));
         fora.AddRange(d.fora);
-        fora = Itens.Devolver(fora, apelidos);
+        fora = Itens.Devolver(fora, Fabrica, apelidos, Debug.LogWarning);
         Mudou?.Invoke();
     }
 }
@@ -499,13 +526,14 @@ public sealed class Mochila : MonoBehaviour
 
 ## Em rede
 
-Com Netcode for GameObjects, a `Bolsa` vive só no servidor. O pedido é um `[Rpc(SendTo.Server)]` com vaga de origem, vaga de destino, quantidade e o `uid` ou `id` que a tela mostrava; quem pediu vem de `rpcParams.Receive.SenderClientId`. O servidor confere o alcance e se o item ainda é aquele, chama `Bolsa.Mover` e manda as vagas novas para todos que estão vendo aquelas bolsas. O RPC do NGO é [confiável por padrão](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.14/manual/advanced-topics/message-system/reliability.html) (aberta em 30/12/2026), então o número do pedido só faz falta em transporte próprio. O resto está em `unity-netcode`.
+Com Netcode for GameObjects, a `Bolsa` vive só no servidor. O pedido é um `[Rpc(SendTo.Server)]` com vaga de origem, vaga de destino, quantidade e o `uid` ou `id` que a tela mostrava; quem pediu vem de `rpcParams.Receive.SenderClientId`. O servidor confere o alcance e se o item ainda é aquele, chama `Bolsa.Mover` e manda as vagas novas para todos que estão vendo aquelas bolsas. A loja nunca entra nesse pedido, porque `Mover` não cobra: a compra é outro RPC, que chama `Bolsa.Comprar`. O RPC do NGO é [confiável por padrão](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.14/manual/advanced-topics/message-system/reliability.html) (aberta em 30/12/2026), então o número do pedido só faz falta em transporte próprio. O resto está em `unity-netcode`.
 
 ## Conferir no editor
 
 - Dois itens com o mesmo id no catálogo: o Console mostra o erro na hora.
 - Entre em Play, gaste a durabilidade de uma espada e saia. O asset da espada não mudou: nada em `git status`.
-- `ParaJson()` e `DeJson()` seguidos: a mochila fica igual, e vaga vazia continua vazia.
+- `ParaJson()` e `DeJson()` seguidos: a mochila fica igual, e vaga vazia continua vazia. Fabrique uma espada depois e grave de novo: no JSON, o `uid` dela é maior que todos os outros.
+- Use uma poção com a tela aberta: o número muda na hora. Se não mudar, a chamada não passou por `Avisar`.
 - No *Profiler*, mexer na mochila aloca um pouco de memória por clique. Por quadro, nada.
 
 ## Só na Unity

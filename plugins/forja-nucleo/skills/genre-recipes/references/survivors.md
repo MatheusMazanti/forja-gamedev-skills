@@ -28,6 +28,8 @@ Poder que foi difícil. A mesma onda que o encurralou some em um segundo, por ca
 
 ## Dados do jogo
 
+Um trecho; o arquivo inteiro, com a arma, o jogador e as melhorias, sai com `node scripts/ondas.mjs --exemplo hordas`:
+
 ```json
 { "linha": [ { "de": 0, "ate": 60, "inimigo": "morcego", "por_segundo": 1 }, { "de": 45, "ate": 180, "inimigo": "zumbi", "por_segundo": 2 } ],
   "inimigos": { "zumbi": { "vida": 40, "vel": 1.2, "dano": 10, "xp": 2 } }, "xp": { "base": 5, "soma": 8 } }
@@ -75,11 +77,11 @@ parado, com a melhor mistura: morre aos 61 s
 
 - **Moeda permanente cedo.** Ela conserta a curva no lugar de você, e a pessoa repete a mesma partida por número.
 - **30 armas em que só muda a cor.** Três com alcance e ritmo opostos bastam para provar.
-- **Efeito que cobre o inimigo.** Morrer sem ver de onde veio é a reclamação número um do gênero.
+- **Efeito que cobre o inimigo.** Quem morre sem ver de onde veio não aprende nada para a próxima.
 
 ## Teste sozinho
 
-- `node scripts/ondas.mjs jogo.json` joga as melhorias sozinhas e misturadas, com um bot que foge e outro que larga o controle.
+- `node scripts/ondas.mjs jogo.json` joga as melhorias sozinhas e misturadas, com um bot que foge e outro que larga o controle. Ele entende melhoria de dano, cadência, alcance, alvos, velocidade e vida. Ímã, cura e escudo ficam fora do modelo: tire-os do arquivo e teste-os no jogo.
 - No jogo de verdade, os mesmos dois bots em `automated-playtest`, com `resumo` de vivos, nível e vida por minuto. O resultado se compara com o do script.
 - A chance de um par de melhorias aparecer: `cartas.mjs --oferta`, explicado em [roguelike](roguelike.md).
 - `encontros.py`, de `difficulty-balance`, não serve para horda. Use as metas dele para iniciante, médio e experiente, trocando a velocidade de reação do bot.

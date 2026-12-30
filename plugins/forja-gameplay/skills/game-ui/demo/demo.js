@@ -118,7 +118,7 @@ export async function apply(ctx, e) {
   e.roteiro = await percorrer();
 }
 
-const criarLista = (el, escolher = () => {}) => listaLonga(el, { total: 1000, altura: 48, criar: () => novo('div', { className: 'linha' }), preencher: (l, i) => { l.textContent = MIL[i]; }, escolher });
+const criarLista = (el, escolher = () => {}, outras = {}) => listaLonga(el, { total: 1000, altura: 48, criar: () => novo('div', { className: 'linha' }), preencher: (l, i) => { l.textContent = MIL[i]; }, escolher, ...outras });
 
 /** Uma pessoa com o controle, depois com teclado, mouse e dedo. Devolve o que aconteceu em cada passo. */
 async function percorrer() {
@@ -130,11 +130,12 @@ async function percorrer() {
   navigator.getGamepads = () => { throw new DOMException('negado', 'SecurityError'); };
   try { sozinha.quadro(0.016); } catch { caiu = true; }
   delete navigator.getGamepads;
-  const anotar = (nome, ok) => passos.push({ nome, ok, detalhe: foco() });
+  const anotar = (nome, ok, detalhe = foco()) => passos.push({ nome, ok, detalhe });
   const aperta = (n) => { pad.buttons[n] = { pressed: true }; ui.quadro(0.016); }, solta = (n) => { pad.buttons[n] = { pressed: false }; ui.quadro(0.016); }, toque = (n) => { aperta(n); solta(n); };
   const tecla = (key, code = key, alvo = entrada, repeat = false) => { const ev = new Event('keydown', { cancelable: true, bubbles: true }); Object.assign(ev, { key, code, repeat }); alvo.dispatchEvent(ev); return ev; };
   const soltaTecla = (code) => entrada.dispatchEvent(Object.assign(new Event('keyup'), { code }));
   const menu = (...textos) => novo('div', { className: 'tela' }, ...textos.map((x) => novo('button', { textContent: x })));
+  const centro = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
   let volume = 50, apagou = 0;
   const pausa = menu('Continuar', 'Opções', 'Apagar save'), barra = novo('input', { type: 'range', min: 0, max: 100, step: 5, value: 50, oninput: () => { volume = +barra.value; } }), caixa = novo('div', { className: 'lista', tabIndex: 0 });
   caixa.style.height = '200px';
@@ -157,7 +158,9 @@ async function percorrer() {
   anotar('segurar o direcional por 1 s anda 8 itens na lista', escolhido === 8);
   lista.marcar(999); toque(13);
   anotar('no último item, o foco sai da lista', foco() === 'Fechar');
-  lista.mudar(3); caixa.dispatchEvent(new MouseEvent('click', { detail: 1, clientY: caixa.getBoundingClientRect().top + 48 * 3.5 }));
+  lista.marcar(0); caixa.focus(); toque(5); toque(5); toque(4);
+  anotar('R1 e L1 andam por página na lista', lista.marcado === 8);
+  lista.mudar(3); caixa.dispatchEvent(new MouseEvent('click', { detail: 1, clientX: centro(caixa), clientY: caixa.getBoundingClientRect().top + 48 * 3.5 }));
   anotar('o clique abaixo do último item não escolhe nada', escolhido === 8 && lista.marcado === 2);
   lista.mudar(0); caixa.focus(); toque(0); toque(13);
   anotar('a lista vazia não escolhe e solta o foco', escolhido === 8 && foco() === 'Fechar'); lista.mudar(1000);
@@ -186,7 +189,7 @@ async function percorrer() {
   ui.abrir(opcoes); lista.marcar(0); caixa.focus(); tecla('ArrowDown'); tecla('Enter');
   anotar('Enter escolhe na lista', escolhido === 1 && lista.marcado === 1);
   anotar('segurar Enter não aperta de novo', tecla('Enter', 'Enter', entrada, true).defaultPrevented);
-  caixa.dispatchEvent(new MouseEvent('click', { detail: 1, clientY: caixa.getBoundingClientRect().top + 48 * 2.5 }));
+  caixa.dispatchEvent(new MouseEvent('click', { detail: 1, clientX: centro(caixa), clientY: caixa.getBoundingClientRect().top + 48 * 2.5 }));
   anotar('o clique marca o item certo', escolhido === 2);
   barra.disabled = true; ui.voltar(); ui.quadro(0.016);
 
@@ -196,11 +199,40 @@ async function percorrer() {
   soltaTecla('Escape'); entrada.dispatchEvent(new Event('blur')); soltaTecla('q');
   pad.axes = [0, -0.9]; ui.quadro(0.016); pad.axes = [-0.9, 0]; ui.quadro(0.016); pad.axes = [0.9, 0]; ui.quadro(0.016); pad.axes = [0, 0.9]; ui.quadro(0.016); pad.axes = []; ui.quadro(0.016); // controle sem analógico
   anotar('solta a tecla, o jogo volta', ui.pilha.livre);
+  tecla('w', 'KeyW'); ui.abrir(pausa); pausa.children[0].onclick = () => ui.voltar(); pausa.children[0].click(); ui.quadro(0.016);
+  anotar('quem clica em Continuar com o W apertado já sai andando', ui.pilha.livre);
+  await conferirAjustes(ui, raiz, menu, toque, anotar);
   const titulo = menu('Jogar'); titulo.firstChild.onclick = () => ui.fecharTudo(); ui.abrir(titulo, { fixa: true, pausa: false }); toque(1);
   const ficou = !titulo.hidden; toque(0); ui.quadro(0.016);
   anotar('B não fecha o título, e o botão Jogar fecha', ficou && titulo.hidden && ui.pilha.livre);
   raiz.remove();
   return passos;
+}
+
+/** O que muda com o idioma e com o tamanho da tela: barra em árabe, liga e desliga, grade e lista na unidade de 1440p. */
+async function conferirAjustes(ui, raiz, menu, toque, anotar) {
+  const barra = novo('input', { type: 'range', min: 0, max: 100, step: 5, value: 50 }), chave = novo('button', { role: 'switch', ariaChecked: 'false', textContent: 'Tremor' }), caixa = novo('div', { className: 'lista', id: 'grade', tabIndex: 0 });
+  chave.onclick = () => { chave.ariaChecked = chave.ariaChecked !== 'true'; };
+  caixa.style.height = 'calc(150px * var(--u))';
+  const tela = novo('div', { className: 'tela' }, barra, chave, caixa); ui.abrir(tela);
+  raiz.dir = 'rtl'; toque(15); toque(15); toque(14);                              // em árabe, a direita da barra é o zero
+  anotar('em árabe, a barra anda para o lado que a pessoa aperta', +barra.value === 45, barra.value);
+  const bolinha = () => getComputedStyle(chave, '::after').content; let antes;
+  toque(13); antes = bolinha(); toque(0);
+  anotar('o botão A liga a chave, e o desenho muda', chave.ariaChecked === 'true' && antes !== bolinha(), `${antes} ${bolinha()}`);
+  toque(5); anotar('fora da lista, R1 não tira o foco do lugar', document.activeElement === chave);
+  const pegou = [], grade = criarLista(caixa, (i) => pegou.push(i), { total: 13, colunas: 5 }), casa = (i) => caixa.querySelector(`#grade-${i}`).getBoundingClientRect();
+  toque(13); toque(14); toque(13); toque(15); toque(12);                          // esquerda avança: a primeira casa é a da direita
+  const clicar = (i) => caixa.dispatchEvent(new MouseEvent('click', { detail: 1, clientX: casa(i).left + 9, clientY: casa(i).top + 9 }));
+  const ida = grade.marcado; clicar(3);
+  anotar('em árabe, a grade espelha', ida === 0 && casa(0).left > casa(1).left && pegou.at(-1) === 3, `${ida}, ${pegou}`);
+  raiz.dir = 'ltr'; grade.marcar(8); toque(13); const curta = grade.marcado; grade.marcar(4); toque(15);
+  anotar('a grade para na ponta da fileira, e a última é curta', curta === 12 && grade.marcado === 4, `${curta}, ${grade.marcado}`);
+  clicar(7); anotar('o clique na grade pega a casa certa', pegou.at(-1) === 7, `${pegou}`);
+  grade.marcar(12); raiz.style.width = '2560px'; raiz.style.height = '1440px'; await quadros(3);   // a janela cresceu com a tela aberta: a unidade dobra
+  const l = casa(12), c = caixa.getBoundingClientRect(), alto = Math.round(l.height), miolo = caixa.firstChild.offsetHeight;
+  anotar('em 1440p, a linha da lista cresce com o botão', alto === 96 && miolo === 288 && l.bottom <= c.bottom + 1 && l.top >= c.top - 1, `linha ${alto}, botão ${chave.offsetHeight}`);
+  ui.voltar(); tela.remove(); raiz.style.width = '854px'; raiz.style.height = '480px'; ui.quadro(0.016);
 }
 
 export const measure = (ctx, e) => ({ ...structuredClone(e.medidas), roteiro: e.roteiro ?? [] });

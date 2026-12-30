@@ -35,6 +35,13 @@ Leitura: "ele sempre pula depois disso". A vitória é ter entendido a outra pes
   "caixas": [ { "de": 7, "ate": 9, "acerta": [0.4, 0.0, 0.9, 0.3] }, { "de": 1, "ate": 23, "recebe": [-0.3, 0.0, 0.5, 1.1] } ] }
 ```
 
+O `combate.py` lê CSV, um golpe por linha. Gere-o desse JSON; `alcance` é o ponto mais longe das caixas que acertam:
+
+```csv
+nome,dano,preparo,ativo,recuperacao,atordoa,alcance
+chute-baixo,6,6,3,14,17,0.9
+```
+
 - **Colete os acertos dos dois antes de aplicar qualquer um.** Quem é lido primeiro não pode ganhar o empate: golpes no mesmo quadro acertam os dois.
 - **Comando guarda "frente" e "trás",** e não esquerda e direita. A conversão acontece no quadro em que o botão é lido, e o pulo por cima não estraga a meia-lua.
 - **Esquerda e direita juntas** viram neutro. Sem regra, dá para andar defendendo.
@@ -56,6 +63,6 @@ Leitura: "ele sempre pula depois disso". A vitória é ter entendido a outra pes
 ## Teste sozinho
 
 - Bots com um golpe só, contra um bot que mistura o triângulo, 1.000 lutas de lados trocados: nenhum deles passa de 50%.
-- `combate.py`, de `combat-system`, não conhece defesa: rode-o de novo com `atordoa` trocado pelo valor na defesa. O que ali "prende para sempre" é defesa da qual não se sai.
+- `combate.py`, de `combat-system`, não conhece defesa: gere um segundo CSV com `atordoa.defesa` no lugar de `atordoa.acerto` e rode de novo. O que ali "prende para sempre" é defesa da qual não se sai.
 - Em `automated-playtest`: maior combo achado por um bot aleatório, em segundos, e estado idêntico depois de salvar e voltar em um quadro sorteado.
 - `difficulty-balance` só entra no modo contra a máquina: mude o atraso de reação, e nunca o dano.

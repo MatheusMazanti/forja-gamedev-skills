@@ -34,7 +34,7 @@ O menu que funciona no seu monitor, com o seu mouse, quebra em quatro lugares: n
 7. **Meça tudo em unidades, e não em pixels.** `unidade = máximo(mínimo(lado maior ÷ 1280, lado menor ÷ 720), densidade) × opção`, onde densidade é pixels por dp no celular e 1 no monitor. Limite a opção para sobrarem ao menos 320 a 360 unidades no lado curto.
 8. **Um corpo de tela para todas:** coluna no meio com largura máxima, que rola quando não cabe, dentro da área segura. A altura do botão vem do texto, com mínimo de 48.
 9. **Visual em um lugar só.** Cores, tamanhos, anel e som de botão saem do tema. A tela cria botões e não escreve cor.
-10. **Lista longa recicla linhas.** Altura fixa; o item `i` usa sempre a linha `i % linhas`; o foco é da lista, e o item marcado é um número. Se o foco for da linha, rolar com o mouse troca o item embaixo dele. Com zero itens, ela solta o foco e não escolhe nada.
+10. **Lista longa recicla linhas.** Altura fixa; o item `i` usa sempre a linha `i % linhas`; o foco é da lista, e o item marcado é um número. Se o foco for da linha, rolar com o mouse troca o item embaixo dele. Com zero itens, ela solta o foco e não escolhe nada. Escolha ao soltar, e não ao apertar: o dedo que encosta para rolar compraria um item. L1 e R1 andam por página: de um em um, 800 itens levam 80 s. Com várias colunas, a mesma lista é a grade da mochila: A pega o item, o direcional leva, A solta. Serve a controle, dedo e mouse, e dispensa o arrastar.
 11. **O que não tem volta pergunta.** Foco em Cancelar, B cancela, o botão diz o verbo ("Apagar") e a frase diz o que se perde. Mudança de resolução cancela sozinha em 10 s: a tela pode ter ficado preta.
 12. **Opções valem na hora e gravam ao sair da tela,** em arquivo separado do save. Ao ler, prenda cada valor na faixa: o arquivo pode ser de outra versão. Aplique tudo antes da primeira tela.
 13. **Desligue o botão que manda pedido** (comprar, entrar na sala) até a resposta chegar. Dois toques rápidos compram duas vezes.
@@ -76,6 +76,7 @@ O que a unidade dá em telas reais, com botão de 48:
 - Desligue o mouse e percorra tudo com o controle. Em cada tela, diga em voz alta qual botão está marcado.
 - Com uma pergunta aberta, aperte as quatro direções várias vezes: o foco não sai dela. Aperte A duas vezes rápido no botão perigoso: nada se perde.
 - Abra as telas em 3440×1440 e em 390×844, com textos 40% maiores: nada corta, e todo botão com foco está inteiro na imagem.
+- No celular, arraste a partir de um botão, de uma barra e de um item da lista: a tela rola, e nada é apertado.
 - Conte os nós ou elementos da lista de mil itens: até 20 linhas. Abra a mesma lista vazia: o controle sai dela, e A não faz nada.
 - Na tela de opções, pare em cada controle: a barra de volume também tem anel, e segurar para o lado a move sem parar.
 - Mude o volume, feche o jogo, abra: o valor ficou. Escreva `volume=900` no arquivo: vira o máximo.
@@ -87,6 +88,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 - **Trocar de fase com a pausa aberta.** A cena nova nasce congelada. Feche a pilha inteira antes de carregar.
 - **Direcional que pula botões.** Escolher o vizinho pelo centro faz o botão largo de baixo perder para um pequeno no canto. Meça a distância entre as bordas no eixo de lado, como no código da web.
+- **Um empurrão do analógico que anda dez itens.** O eixo manda um evento a cada mudança de valor. Conte a passagem pela zona morta, e não os eventos.
 - **Menu alto centralizado** perde o primeiro botão em tela baixa, e a rolagem não chega até ele. Centralize só quando couber.
 - **Botão desligado sem explicação.** Deixe-o receber foco e diga o motivo ("Faltam 30 moedas").
 - **Confirmar com A em um menu e com B em outro.** No controle da Nintendo as posições são trocadas: siga o da plataforma.

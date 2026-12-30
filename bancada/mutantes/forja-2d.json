@@ -394,8 +394,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/sprite.mjs",
-        "de": "...ordem.slice(1, -1).reverse()",
-        "para": "...ordem.slice().reverse()"
+        "de": "...volta.slice(1, -1)",
+        "para": "...volta"
       }
     ]
   },
@@ -420,8 +420,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/sprite.mjs",
-        "de": ".map((i, k) => [k, nomes[i]])",
-        "para": ".map((i) => [i, nomes[i]])"
+        "de": "ordem.map((_, k) => [k, novos(k)])",
+        "para": "ordem.map((i, k) => [i, novos(k)])"
       }
     ]
   },
@@ -745,8 +745,8 @@
     "desfazer": [
       {
         "arquivo": "demo/folha.gd",
-        "de": "ordem.slice(1, -1)",
-        "para": "ordem.slice(0)"
+        "de": "ordem += volta.slice(1, -1)",
+        "para": "ordem += volta"
       }
     ]
   },
@@ -758,8 +758,8 @@
     "desfazer": [
       {
         "arquivo": "demo/folha.gd",
-        "de": "da_tag[k] = nomes[ordem[k]]",
-        "para": "da_tag[ordem[k]] = nomes[ordem[k]]"
+        "de": "da_tag[k] = nome\n",
+        "para": "da_tag[ordem[k]] = nome\n"
       }
     ]
   },
@@ -836,8 +836,8 @@
     "desfazer": [
       {
         "arquivo": "demo/heroi.gd",
-        "de": "prioridade[nome] <= prioridade[antes]",
-        "para": "false"
+        "de": "if antes != &\"\" and prioridade.get(nome, 0) <=",
+        "para": "if false and prioridade.get(nome, 0) <="
       }
     ]
   },
@@ -1150,6 +1150,253 @@
         "arquivo": "demo/unity/CorteDeFolha.cs",
         "de": "altura - margem - quadro.y - i / colunas",
         "para": "margem + i / colunas"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "a aba que dormiu no golpe volta com uma rajada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "this.tempo = sobra; this.#semRajada(); continue;",
+        "para": "this.tempo = sobra; continue;"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o golpe herdou o ritmo da corrida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "(this.acao ? 1 : this.ritmo)",
+        "para": "this.ritmo"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o Repeat do vaivém não conta as idas e as voltas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "if (vaivem && !t.repeat)",
+        "para": "if (vaivem)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "Repeat 2 tocou uma vez só",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": "k < t.repeat;",
+        "para": "vaivem && k < t.repeat;"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/sprite.mjs",
+    "caso": "o cel ligado repetiu o golpe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sprite.mjs",
+        "de": ".filter((n) => !nomes[ordem[k - 1]]?.includes(n))",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "JSON velho de folha que cresceu passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "if (w !== img.w || h !== img.h)",
+        "para": "if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "script",
+    "arquivo": "scripts/folha.mjs",
+    "caso": "quadro vazio do Aseprite passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/folha.mjs",
+        "de": "if (vazios.length && !fora)",
+        "para": "if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o herói bateu em si mesmo",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\tif get_parent() is CollisionObject2D:",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o chão entrou na conta do golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "return quem.has_method(metodo)",
+        "para": "return true"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a ação fora da tabela de prioridade travou o personagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\tsprite_frames.set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE) #",
+        "para": "\tif nome in prioridade: sprite_frames.set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE) #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a ação sem prioridade não cedeu ao golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "prioridade.get(antes, 0): #",
+        "para": "prioridade.get(antes, 9): #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a duração por quadro não foi respeitada",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\tspeed_scale = 1.0 #",
+        "para": "\tpass #"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o ritmo 2 não dobrou a passada",
+    "desfazer": [
+      {
+        "arquivo": "demo/heroi.gd",
+        "de": "\t\tspeed_scale = ritmo\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o Repeat da tag não conta as idas e as voltas",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": "\tif vaivem and not tag.has(\"repeat\"):",
+        "para": "\tif vaivem:"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o cel ligado repetiu o golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/folha.gd",
+        "de": " and (k == 0 or nomes.get(ordem[k - 1], &\"\") != nome):",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "passos depois do golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "                SemRajada();\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "o golpe herdou o ritmo da corrida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "(emAcao ? 1f : ritmo)",
+        "para": "ritmo"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "o ritmo não acelera a passada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnimadorDeQuadros.cs",
+        "de": "(emAcao ? 1f : ritmo)",
+        "para": "1f"
+      }
+    ]
+  },
+  {
+    "skill": "sprite-animation-2d",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnimadorDeQuadrosTestes.cs",
+    "caso": "o pivô não caiu no pé",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CorteDeFolha.cs",
+        "de": "1f - ancora.y / quadro.y",
+        "para": "ancora.y / quadro.y"
       }
     ]
   }

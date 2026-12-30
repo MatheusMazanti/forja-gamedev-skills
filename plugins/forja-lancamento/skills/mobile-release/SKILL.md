@@ -51,7 +51,7 @@ Tudo nesta tabela é **(busca)**, menos onde há data de leitura.
 | Arquivo | AAB, com 64 bits ([documentação do Godot](https://github.com/godotengine/godot-docs/blob/4.8/tutorials/export/exporting_for_android.rst) e [da Unity](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/android/building-and-delivering/distribution/google-play), abertas em 30/12/2026) | IPA, compilado e assinado em um Mac (prática da área) |
 | Memória | [páginas de 16 KB](https://developer.android.com/guide/practices/page-sizes) em app que mira API 35 ou mais. App novo já precisa; atualização sem suporte para de entrar em 01/02/2027 | – |
 | Tamanho | módulo base de [200 MB ou 500 MB](https://support.google.com/googleplay/android-developer/answer/9859372): a busca trouxe as duas versões da página, e a Unity documenta 200 MB | – |
-| Uso de memória | [limites por faixa de RAM](https://support.google.com/googleplay/android-developer/answer/18852573) a partir de 15/02/2027, com efeito na visibilidade | – |
+| Uso de memória | [limites por faixa de RAM](https://developer.android.com/google/play/vitals/memory-usage) a partir de 15/02/2027, com efeito na visibilidade e na publicação. Jogo em primeiro plano: 2,25 GB no aparelho de 4 GB e 3,5 GB no de 8 GB, no percentil 90 do uso | – |
 
 ## Como fazer
 
@@ -91,16 +91,16 @@ python3 scripts/conferir_pacote.py jogo.ipa
 
 | Reprova | Por quê |
 |---|---|
-| `.so` sem par de 64 bits, ou no diretório errado | a loja recusa, e o jogo fecha ao carregar a biblioteca |
+| `.so` sem par de 64 bits, no diretório errado, ou só para emulador | a loja recusa, e o jogo não instala ou fecha ao carregar a biblioteca |
 | segmento LOAD com menos de 16 KB, ou biblioteca fora do limite dentro do APK | não abre em aparelho de página de 16 KB |
 | `BundleConfig.pb` que pede 4 KB | o AAB passa na conferência das bibliotecas, e os APKs que a loja gera saem errados |
 | `debuggable`, `testOnly`, chave de depuração, sem assinatura | build errado |
 | alvo abaixo da API 36 | a loja recusa |
-| pacote `com.example`, `com.DefaultCompany` | é o padrão da engine, e não muda depois |
-| módulo base acima de 200 MB | use `--limite-mb 500` se a página atual confirmar o limite maior |
+| pacote `com.example`, `com.DefaultCompany` ou de modelo pronto, nas duas lojas | é o padrão da engine, e não muda depois |
+| módulo base do AAB acima de 200 MB | use `--limite-mb 500` se a página atual confirmar o limite maior |
 | IPA com SDK antigo, sem `PrivacyInfo.xcprivacy`, com perfil de desenvolvimento, ou que rastreia sem texto | recusa no envio ou na revisão |
 
-Também avisa sobre permissão que pede declaração, texto de permissão vazio e SDK sem manifesto de privacidade. O download é estimativa para um aparelho arm64.
+Também avisa sobre APK acima do limite, permissão que pede declaração, texto de permissão vazio e SDK sem manifesto de privacidade. O download é estimativa para um aparelho arm64.
 
 O autoteste fabrica cada caso. Conferimos também com arquivos de verdade: o APK oficial do Godot 4.8, e AABs montados com o [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3) da Google, executado em 30/12/2026. Com `PAGE_ALIGNMENT_4K` no bundle, os APKs gerados saíram fora do limite de 16 KB; com 16K ou sem o campo, dentro.
 
@@ -111,6 +111,7 @@ O autoteste fabrica cada caso. Conferimos também com arquivos de verdade: o APK
 - `python3 scripts/conferir_pacote.py <arquivo>` termina com 0 erro no arquivo exato que vai para a loja, e não em outro build.
 - Instale pela loja, na trilha de teste, em um aparelho que nunca teve o jogo. Instalar pelo cabo não prova nada sobre a entrega.
 - Jogue 20 minutos fora da tomada: sem engasgo novo no fim, e o aparelho continua confortável na mão.
+- Meça a memória no aparelho de 4 GB, na fase mais pesada: em `adb shell`, `grep -E 'RssAnon|VmSwap' /proc/$(pidof br.estudio.jogo)/status`. A soma fica abaixo de 2,25 GB, com folga. Depois do teste fechado, confira o mesmo número no Android vitals, no Play Console.
 - Receba uma ligação, bloqueie a tela, gire o aparelho e volte: o jogo pausa, o som para e o progresso está lá.
 - Desligue a internet e abra de novo. Depois negue todas as permissões: o jogo ainda abre.
 - Compare a lista de SDKs com os dois formulários de privacidade, linha por linha.
@@ -121,9 +122,10 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 ## Armadilhas
 
 - **Deixar o teste fechado para o fim.** São 14 dias seguidos, e quem sai e volta recomeça a própria contagem (busca). Chame 20 para ter 12, e peça que joguem: falta de uso também leva a mais teste.
+- **Testador preso no teste interno.** Quem está no interno [não recebe o fechado](https://support.google.com/googleplay/android-developer/answer/9845334), mesmo listado nele (busca). A pessoa sai do interno pelo link e só depois aceita o outro. Confira o número de inscritos no Play Console no primeiro dia.
 - **Plugin de anúncio sem 64 bits ou com página de 4 KB.** A engine está certa, e a biblioteca de terceiro derruba o envio. O script diz qual é.
 - **Código de versão repetido.** Todo envio pede número maior, inclusive o que foi recusado.
-- **Botão de comprar por fora da loja.** A Apple [mudou a regra no Brasil](https://www.apple.com/ca/newsroom/2026/06/apple-announces-changes-to-ios-in-brazil/) em junho de 2026 (busca). Leia a página atual das duas lojas antes de desenhar a tela.
+- **Botão de comprar por fora da loja.** A Apple [mudou a regra no Brasil](https://www.apple.com/ca/newsroom/2026/06/apple-announces-changes-to-ios-in-brazil/) em junho de 2026: lá dá para oferecer outro pagamento ao lado da compra da Apple, com comissão, e com barreira para menor de 18 (busca). Leia a página atual das duas lojas antes de desenhar a tela.
 - **Atualizar o SDK de anúncio e esquecer os formulários.** A coleta mudou, e a declaração virou falsa.
 - **Trocar o jogo depois da aprovação,** com conteúdo escondido ou ligado pelo servidor. Leva à remoção e pode custar a conta.
 - **Prometer a data antes da aprovação.** Anuncie depois que a loja aceitar o build.

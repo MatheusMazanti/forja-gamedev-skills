@@ -21,7 +21,7 @@ A cola entre os arquivos rodou à mão no Chromium 159 (30/12/2026), solta e den
 <div class="interface" id="ui">
   <section class="tela" id="titulo" hidden><button data-fecha>Jogar</button><button data-abre="opcoes">Opções</button></section>
   <section class="tela" id="pausa" hidden><button data-fecha>Continuar</button><button data-abre="opcoes">Opções</button></section>
-  <section class="tela" id="opcoes" hidden><label for="volume">Volume</label><input type="range" id="volume" min="0" max="100" step="5"><button data-volta>Voltar</button></section>
+  <section class="tela" id="opcoes" hidden><label for="volume">Volume</label><input type="range" id="volume" min="0" max="100" step="5"><button role="switch" id="tremor">Tremor da tela</button><button data-volta>Voltar</button></section>
 </div>
 ```
 
@@ -36,6 +36,8 @@ ui.raiz.addEventListener('click', ({ target: { dataset: d } }) => {
 });
 opcoes.ouvir('volume', (v) => { mestre.gain.value = v / 100; tela('volume').value = v; });
 tela('volume').addEventListener('input', (e) => opcoes.mudar('volume', +e.target.value));
+opcoes.ouvir('tremor', (v) => { tela('tremor').ariaChecked = v; });             // o CSS desenha a bolinha cheia ou vazia
+tela('tremor').addEventListener('click', () => opcoes.mudar('tremor', !opcoes.valores.tremor));
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && ui.pilha.livre) ui.abrir(tela('pausa')); });   // no controle, o mesmo com o botão 9 (Start), dentro de lerEntrada()
 document.addEventListener('visibilitychange', () => { if (document.hidden) { opcoes.salvar(); if (!ui.pilha.topo) ui.abrir(tela('pausa')); } });
 ui.abrir(tela('titulo'), { fixa: true, pausa: false });                        // B não fecha o título; "Jogar" fecha
@@ -66,6 +68,9 @@ export const ESTILO = `
   background: var(--botao); color: inherit; font: inherit; overflow-wrap: anywhere; touch-action: manipulation; user-select: none; }
 .interface input[type="range"] { height: calc(48px * var(--u)); accent-color: var(--foco); }
 .interface button.perigo { background: var(--perigo); }
+.interface [role="switch"] { display: flex; justify-content: space-between; text-align: start; } /* liga e desliga: a bolinha cheia diz, e não só a cor */
+.interface [role="switch"]::after { content: "○"; }
+.interface [role="switch"][aria-checked="true"]::after { content: "●"; }
 .interface[data-aparelho="mouse"] button:hover { background: var(--sobre); }
 .interface button:active { transform: scale(0.98); }
 .interface button:disabled { opacity: 0.45; }
@@ -84,15 +89,16 @@ As cores moram nas variáveis do começo. `--u` é a unidade, calculada pela cla
 ## Foco e aparelhos (testado em `demo/demo.js`)
 
 ```js demo/interface.js#interface
-const DIRECOES = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] };
+const PAGINA = 8;                                                          // itens que L1, R1, Page Up e Page Down andam na lista
+const DIRECOES = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0], sobe: [0, -PAGINA], desce: [0, PAGINA] };
 /** Em iframe sem allow="gamepad", ou página sem https, a leitura lança erro ou não existe: o jogo segue sem controle. */
 const daPagina = () => { try { return navigator.getGamepads(); } catch { return []; } };
-const SETAS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' };
+const SETAS = { ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita', PageUp: 'sobe', PageDown: 'desce' };
 
 export class Interface {
   /** raiz: a <div class="interface"> irmã do canvas. O jogo escuta o clique no canvas, e não em window: assim o menu não atira. */
-  constructor(raiz, { entrada = window, lerControles = daPagina, opcao = 1 } = {}) {
-    Object.assign(this, { raiz, lerControles, opcao, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
+  constructor(raiz, { entrada = window, lerControles = daPagina, opcao = 1, fecham = ['Escape', 'Enter', 'NumpadEnter', 'Space'] } = {}) {
+    Object.assign(this, { raiz, lerControles, opcao, fecham, aparelho: '', andou: 0, repetir: new Repetir(), antes: {}, teclas: new Set(), pilha: new Pilha(() => this.desenhar()) });
     entrada.addEventListener('keydown', (e) => this.tecla(e));
     entrada.addEventListener('keyup', (e) => this.teclas.delete(e.code));
     entrada.addEventListener('blur', () => this.teclas.clear());
@@ -150,15 +156,17 @@ export class Interface {
   andar(nome) {
     const direcao = DIRECOES[nome], a = this.ativo;
     if (a && !a.dispatchEvent(new CustomEvent('andar', { detail: direcao, cancelable: true }))) return;   // a lista longa anda por dentro
+    if (Math.abs(direcao[1]) === PAGINA) return;                           // página é só de quem escuta "andar"
     if (a?.type === 'range' && direcao[0]) {
-      if (direcao[0] > 0) a.stepUp(); else a.stepDown();
+      const cresce = getComputedStyle(a).direction === 'rtl' ? -1 : 1;     // em árabe, o máximo da barra fica à esquerda
+      if (direcao[0] === cresce) a.stepUp(); else a.stepDown();
       return void a.dispatchEvent(new Event('input', { bubbles: true }));
     }
     const bs = this.botoes(), alvo = bs[vizinho(bs.map((b) => b.getBoundingClientRect()), bs.indexOf(a), direcao)];
     alvo?.focus();                                                         // focus() também rola até o botão
   }
   tecla(e) {
-    this.teclas.add(e.code);
+    if (this.fecham.includes(e.code)) this.teclas.add(e.code);             // só estas seguram o jogo: quem clica em Continuar com o W apertado já sai andando
     this.usar('teclado');
     if (!this.pilha.topo || e.target.matches?.('input[type="text"], textarea')) return;
     if (e.key in SETAS) { e.preventDefault(); this.andar(SETAS[e.key]); }  // senão a página rola junto
@@ -169,7 +177,7 @@ export class Interface {
   /** Chame em todo requestAnimationFrame, com o jogo pausado ou não: o navegador não avisa quando um botão do controle é apertado. */
   quadro(dt) {
     const controles = [...this.lerControles()].filter(Boolean), aperta = (n) => controles.some((c) => c.buttons[n]?.pressed), eixo = (n) => controles.reduce((s, c) => s + (c.axes[n] ?? 0), 0);
-    const direcao = aperta(12) || eixo(1) < -0.5 ? 'cima' : aperta(13) || eixo(1) > 0.5 ? 'baixo' : aperta(14) || eixo(0) < -0.5 ? 'esquerda' : aperta(15) || eixo(0) > 0.5 ? 'direita' : '';
+    const direcao = aperta(12) || eixo(1) < -0.5 ? 'cima' : aperta(13) || eixo(1) > 0.5 ? 'baixo' : aperta(14) || eixo(0) < -0.5 ? 'esquerda' : aperta(15) || eixo(0) > 0.5 ? 'direita' : aperta(4) ? 'sobe' : aperta(5) ? 'desce' : '';
     const agora = { a: aperta(0), b: aperta(1) || aperta(9) }, novo = (k) => agora[k] && !this.antes[k];   // B e Start voltam. Quem abre a pausa com Start é o jogo
     if (direcao || agora.a || agora.b) this.usar('controle');
     if (this.repetir.passo(direcao, dt) && this.pilha.topo) this.andar(direcao);
@@ -181,52 +189,63 @@ export class Interface {
 }
 ```
 
-- `ui.abrir(el, { sobre, fixa, pausa: false })`. `ui.pilha.livre` diz se o jogo pode ler a entrada. `ui.fecharTudo()` fecha até a tela fixa: use em "Jogar", em "Continuar" e antes de trocar de fase.
+- `ui.abrir(el, { sobre, fixa, pausa: false })`. `ui.pilha.livre` diz se o jogo pode ler a entrada. Outra tecla sua fecha menu? Acrescente o `code` dela em `fecham`, no construtor: só essas precisam ser soltas antes de o jogo voltar. `ui.fecharTudo()` fecha até a tela fixa: use em "Jogar", em "Continuar" e antes de trocar de fase.
 - `if (await ui.perguntar('Apagar o save 2? Não dá para desfazer.', 'Apagar')) apagar()`.
 - O evento `aparelho`, na raiz, diz quando trocar os ícones de botão.
-- Outro componente que anda por dentro (abas, mapa, grade) escuta `andar`, com a direção em `e.detail`, e chama `preventDefault()` quando usou o movimento. A lista longa faz isso.
+- Outro componente que anda por dentro (abas, mapa, grade) escuta `andar`, com a direção em `e.detail`, e chama `preventDefault()` quando usou o movimento. L1, R1, Page Up e Page Down chegam como 8 passos, e fora de quem escuta não fazem nada. A lista longa faz isso.
 
 ## Lista longa (testado em `demo/demo.js`)
 
 ```js demo/interface.js#lista
-/** Mil itens com uma dúzia de elementos. el: <div class="lista" tabindex="0">, com altura definida. O foco é da lista; "marcado" é o item. */
-export function listaLonga(el, { total, altura, criar, preencher, escolher }) {
+/** Mil itens com uma dúzia de elementos. el: <div class="lista" tabindex="0">, com altura definida. O foco é da lista; "marcado" é o item.
+ *  altura: em unidades da interface, como o botão de 48. colunas: 5, por exemplo, faz a grade da mochila. */
+export function listaLonga(el, { total, altura, colunas = 1, criar, preencher, escolher }) {
   const miolo = el.appendChild(document.createElement('div')), linhas = [];
-  let marcado = 0;
+  const fileira = (i) => Math.floor(i / colunas), rtl = () => getComputedStyle(el).direction === 'rtl';
+  let marcado = 0, alto = 0;                                               // alto: a fileira em pixels, com a unidade de agora
   el.setAttribute('role', 'listbox');
-  miolo.style.cssText = `position: relative; height: ${janela(total, altura, 0, 0).inteira}px`;   // a barra de rolagem sabe o tamanho inteiro
+  const medir = () => {
+    const antes = alto; alto = altura * (parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 1);
+    miolo.style.cssText = `position: relative; height: calc(${Math.ceil(total / colunas) * altura}px * var(--u, 1))`;   // a barra de rolagem sabe o tamanho inteiro
+    return alto !== antes;
+  };
   const desenhar = () => {
-    const { de, ate } = janela(total, altura, el.scrollTop, el.clientHeight);
-    while (linhas.length < ate - de) linhas.push(miolo.appendChild(criar()));
+    const { de, ate } = janela(Math.ceil(total / colunas), alto, el.scrollTop, el.clientHeight), primeiro = de * colunas, fim = Math.min(total, ate * colunas);
+    while (linhas.length < fim - primeiro) linhas.push(miolo.appendChild(criar()));
     linhas.forEach((l, n) => {
-      const i = de + (((n - de) % linhas.length) + linhas.length) % linhas.length;                // o item i mora sempre na linha i % linhas
-      l.hidden = i >= ate;
+      const i = primeiro + (((n - primeiro) % linhas.length) + linhas.length) % linhas.length;    // o item i mora sempre na linha i % linhas
+      l.hidden = i >= fim;
       if (l.hidden) return;
-      l.style.height = `${altura}px`; l.style.transform = `translateY(${i * altura}px)`;
+      l.style.height = `${alto}px`; l.style.transform = `translateY(${fileira(i) * alto}px)`;
+      l.style.width = `${100 / colunas}%`; l.style.insetInlineStart = `${(i % colunas) * 100 / colunas}%`;
       l.id = `${el.id}-${i}`; l.setAttribute('role', 'option'); l.setAttribute('aria-selected', i === marcado);
       preencher(l, i, i === marcado);
     });
     el.setAttribute('aria-activedescendant', `${el.id}-${marcado}`);
   };
-  const marcar = (i) => { marcado = Math.max(0, Math.min(total - 1, i)); el.scrollTop = rolarAte(marcado, altura, el.scrollTop, el.clientHeight); desenhar(); };
+  const marcar = (i) => { marcado = Math.max(0, Math.min(total - 1, i)); el.scrollTop = rolarAte(fileira(marcado), alto, el.scrollTop, el.clientHeight); desenhar(); };
   el.addEventListener('scroll', desenhar);
   el.addEventListener('andar', (e) => {
-    const i = marcado + e.detail[1];
-    if (e.detail[1] && i >= 0 && i < total) { e.preventDefault(); marcar(i); }                    // na ponta, o foco segue para o botão vizinho
+    const [dx, dy] = e.detail, i = Math.max(0, Math.min(total - 1, marcado + (rtl() ? -dx : dx) + dy * colunas)), mesma = fileira(i) === fileira(marcado);
+    if (i !== marcado && mesma === !!dx) { e.preventDefault(); marcar(i); }                       // na ponta, o foco segue para o botão vizinho
   });
   el.addEventListener('click', (e) => {
-    const i = e.detail ? Math.floor((e.clientY - miolo.getBoundingClientRect().top) / altura) : marcado;   // o clique do controle vem com detail 0
+    const r = miolo.getBoundingClientRect(), x = Math.floor((rtl() ? r.right - e.clientX : e.clientX - r.left) / r.width * colunas);
+    const i = e.detail ? Math.floor((e.clientY - r.top) / alto) * colunas + x : marcado;          // o clique do controle vem com detail 0
     if (i >= 0 && i < total) { marcar(i); escolher(i); }                                         // fora disto: lista vazia, ou clique abaixo do último item
   });
   /** Comprou, vendeu, filtrou: chame com a nova quantidade. */
-  const mudar = (quantos) => { total = quantos; miolo.style.height = `${total * altura}px`; marcar(marcado); };
-  new ResizeObserver(desenhar).observe(el);
-  desenhar();
+  const mudar = (quantos) => { total = quantos; medir(); marcar(marcado); };
+  const olho = new ResizeObserver(() => { if (medir()) marcar(marcado); else desenhar(); });       // a unidade mudou: a altura do miolo muda junto, e avisa aqui
+  olho.observe(el); olho.observe(miolo);
+  medir(); desenhar();
   return { marcar, mudar, desenhar, get marcado() { return marcado; } };
 }
 ```
 
-`preencher(linha, i, marcado)` roda a cada rolagem. Comprou, vendeu ou filtrou? `lista.mudar(itens.length)`: ela aguenta zero. O estilo da linha marcada sai de `[aria-selected="true"]`. O elemento da lista precisa de altura (`height`, ou uma linha `1fr` da grade).
+`altura` é em unidades, como a do botão: em 3440×1440, 48 viram 96 pixels, e a lista se refaz quando a janela muda. `preencher(linha, i, marcado)` roda a cada rolagem. Comprou, vendeu ou filtrou? `lista.mudar(itens.length)`: ela aguenta zero. O estilo da linha marcada sai de `[aria-selected="true"]`. O elemento da lista precisa de altura (`height`, ou uma linha `1fr` da grade).
+
+**Mochila em grade:** `colunas: 5`. Para mudar um item de lugar, `escolher` guarda a casa no primeiro A e troca com a do segundo: pega, anda, solta. Serve a controle, dedo e mouse, e dispensa o arrastar.
 
 ## A lógica (testado em `scripts/menu.mjs`)
 
@@ -343,6 +362,8 @@ export class Opcoes {
 - **`:focus-visible` some no controle.** Medido no Chromium 159: depois de um clique em um botão, `focus()` chamado por código não acende `:focus-visible`. Por isso o anel depende de `data-aparelho`, que esta classe mantém.
 - **`display: grid` na tela vence o atributo `hidden`,** e o menu fechado continua aparecendo. A linha `.tela[hidden]` corrige.
 - **O clique no menu também atira,** se o jogo escuta `pointerdown` em `window`. Escute no canvas.
+- **Tecla que nunca é solta.** O macOS não avisa que a letra subiu se o Cmd estava apertado (conhecimento; não medido). Quem espera *todas* as teclas subirem trava o jogo: espere só as que fecham menu.
+- **Barra em página `dir="rtl"`:** o máximo fica à esquerda. `stepUp()` na seta da direita move o marcador para o lado contrário; `andar()` cuida disso.
 - **Esc com o mouse preso** só solta o mouse; a tecla pode nem chegar à página. Abra a pausa em `pointerlockchange`, quando `document.pointerLockElement` virar nulo (conhecimento; não medido).
 - **O navegador não avisa quando um botão do controle é apertado.** É preciso ler `navigator.getGamepads()` em cada quadro, e ele só aparece depois do primeiro aperto.
 - **Botão com `disabled` não recebe foco,** e a pessoa não descobre o motivo. Para explicar ("Faltam 30 moedas"), use `aria-disabled="true"`, com o mesmo visual, e ignore o clique. Deixe `disabled` para o pedido que está em andamento.

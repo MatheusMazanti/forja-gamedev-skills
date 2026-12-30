@@ -24,8 +24,8 @@ export const custoDe = (g, tem, n = 1) => g.custo * g.cresce ** tem * (g.cresce 
 /** Quantas cabem no saldo: é o botão "comprar máximo". O logaritmo erra por um perto da borda, e o ajuste conserta. */
 export function maximo(g, tem, saldo) {
   let n = Math.floor(g.cresce === 1 ? saldo / g.custo : Math.log(1 + (saldo * (g.cresce - 1)) / (g.custo * g.cresce ** tem)) / Math.log(g.cresce));
-  while (custoDe(g, tem, n + 1) <= saldo) n++;
-  while (n > 0 && custoDe(g, tem, n) > saldo) n--;
+  for (let i = 0; i < 2 && custoDe(g, tem, n + 1) <= saldo; i++) n++; // duas voltas bastam. Sem o limite, um saldo acima de 2^53 trava o jogo: n + 1 passa a ser n
+  for (let i = 0; i < 2 && n > 0 && custoDe(g, tem, n) > saldo; i++) n--;
   return n;
 }
 // fim: compra
@@ -63,6 +63,7 @@ export function totalEm(s, t, inicial) { const c = s.compras.filter((x) => x.t <
 export function quandoChega(s, alvo, inicial) { const c = s.compras.filter((x) => x.total <= alvo).at(-1); return c ? c.t + (alvo - c.total) / c.renda : alvo / inicial; }
 
 export function conferir(j, minutos = 180) {
+  const faltam = ['clique', 'geradores'].filter((c) => j[c] === undefined); if (faltam.length) throw new Error(`falta "${faltam.join('", "')}" no arquivo: compare com o que sai de --exemplo`);
   const s = simular(j, minutos), linhas = [], erros = [], avisos = [], min = (x) => (x / 60).toFixed(x < 600 ? 1 : 0);
   for (const k of Object.keys(j.geradores)) { const c = s.compras.find((x) => x.k === k); linhas.push(c ? `${k}: primeira aos ${min(c.t)} min, ${s.tem[k]} no fim` : `${k}: nunca é comprado em ${minutos} min`); if (!c) avisos.push(`'${k}' não aparece em ${minutos} min: barateie ou guarde para depois do reinício`); }
   linhas.push('trecho       compras  maior espera');
@@ -95,6 +96,8 @@ function testar() {
   }
   for (const x of [g, { custo: 7, cresce: 1.07 }]) for (let n = 1; n <= 300; n++) { const preco = custoDe(x, 3, n); certo(maximo(x, 3, preco) === n && maximo(x, 3, preco * (1 - 2e-16)) === n - 1, `"comprar máximo" errou na borda de ${n}, com o preço exato`); }
   certo(maximo(g, 0, 119) === 0 && maximo(g, 0, 120) === 1, 'comprou sem ter o dinheiro');
+  for (const saldo of [1e17, 1e300]) { let lidas = 0; const caro = { cresce: 1, get custo() { if (++lidas > 100) throw new Error('"comprar máximo" travou com o saldo além da precisão do número'); return 5; } }; certo(Math.abs(maximo(caro, 0, saldo) / (saldo / 5) - 1) < 1e-9, `"comprar máximo" errou com saldo de ${saldo}`); }
+  let sem = ''; try { conferir({ saldo: 812.5, tem: { horta: 31 } }); } catch (x) { sem = x.message; } certo(sem.startsWith('falta "clique", "geradores" no arquivo'), `o save no lugar da curva, e sem dizer o que falta: ${sem}`);
   // Fora do jogo: 1 h rende 1 h, o teto corta, e relógio que volta não tira dinheiro.
   const e = { saldo: 5, total: 50, renda: 2, visto: 1e12 }, h = 3600e3, fora = (ms) => enquantoFora(e, e.visto + ms);
   certo(fora(h).ganho === 7200 && fora(h).estado.saldo === 7205 && fora(h).estado.total === 7250 && fora(h).cortado === 0, 'uma hora fora não rendeu uma hora');
@@ -127,5 +130,5 @@ if (argv[1]?.endsWith('idle.mjs')) {
   if (op === '--teste') testar();
   else if (op === '--exemplo') console.log(JSON.stringify(EXEMPLO, null, 1));
   else if (!op || op === '--help') console.log('node idle.mjs jogo.json [--minutos 180] | --exemplo | --teste');
-  else { const r = conferir(JSON.parse(readFileSync(op, 'utf8')), i > 0 ? Number(argv[i + 1]) : 180); console.log(r.texto); process.exitCode = r.codigo; }
+  else { let r; try { r = conferir(JSON.parse(readFileSync(op, 'utf8')), i > 0 ? Number(argv[i + 1]) : 180); } catch (e) { r = { texto: `ERRO  ${e.message}`, codigo: 1 }; } console.log(r.texto); process.exitCode = r.codigo; }
 }

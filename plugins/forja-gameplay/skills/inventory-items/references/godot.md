@@ -90,13 +90,18 @@ func tirar_da(v: int, n: int = ver(v).get("n", 0)) -> Dictionary:
 		p.n -= n
 	return saiu
 
-## Tira por id, da última vaga para a primeira. Nunca leva exemplar único: a espada encantada só sai por tirar_da().
-func tirar(id: StringName, n: int) -> Dictionary:
+## Tira por id, da última vaga para a primeira. Exemplar único só sai se a pessoa escolheu: o uid dele vem em uids.
+func tirar(id: StringName, n: int, uids := []) -> Dictionary:
 	var falta := n
+	var motivo := "falta"
 	for v in range(vagas.size() - 1, -1, -1):
-		if n > 0 and falta > 0 and vagas[v] and vagas[v].id == id and not vagas[v].has("uid"):
-			falta -= tirar_da(v, mini(falta, vagas[v].n)).n
-	return {"id": id, "n": n} if n > 0 and falta == 0 else negar("falta")
+		if n < 1 or falta < 1 or vagas[v].get("id") != id:
+			continue
+		if vagas[v].has("uid") and vagas[v].uid not in uids:
+			motivo = "escolha" # tem, e a tela precisa perguntar qual
+			continue
+		falta -= tirar_da(v, mini(falta, vagas[v].n)).n
+	return {"id": id, "n": n} if n > 0 and falta == 0 else negar(motivo)
 
 ## Quanto da pilha cabe na vaga v: 0 quando o encaixe é outro ou o item é diferente.
 func espaco(v: int, p: Dictionary) -> int:
@@ -111,8 +116,11 @@ func espaco(v: int, p: Dictionary) -> int:
 func por(p: Dictionary, vaga: Variant = null) -> void:
 	if not p: # veio de um tirar recusado
 		return
-	if not catalogo.has(p.id): # receita, sobra ou prêmio com o id errado: recusa tudo, em vez de levar os ingredientes e não dar nada
+	if not catalogo.has(p.get("id")): # receita, sobra ou prêmio com o id errado: recusa tudo, em vez de levar os ingredientes e não dar nada
 		negar("item")
+		return
+	if not p.get("n") is int or p.n < 1: # conferido antes de usar: um erro de script aqui dentro não aborta quem chamou
+		negar("quantidade")
 		return
 	var falta: int = p.n
 	var todas: Array = [vaga] if vaga != null else range(vagas.size())
@@ -123,8 +131,8 @@ func por(p: Dictionary, vaga: Variant = null) -> void:
 			nova.n = vagas[v].get("n", 0) + n
 			vagas[v] = nova
 			falta -= n
-	if falta != 0 or p.n < 1:
-		negar("cheia" if p.n > 0 else "quantidade")
+	if falta != 0:
+		negar("cheia")
 
 func copia() -> RefCounted:
 	var c: RefCounted = get_script().new(catalogo, encaixes if encaixes else vagas.size(), peso_maximo)
@@ -132,12 +140,13 @@ func copia() -> RefCounted:
 	c.moedas = moedas
 	return c
 
-## Muda uma ou mais bolsas de uma vez. fazer mexe em rascunhos; uma recusa no meio joga todos fora. Devolve "" ou o motivo.
+## Muda uma ou mais bolsas de uma vez. fazer mexe em rascunhos e termina com `return true`; uma recusa no meio joga todos fora.
+## Devolve "", o motivo, ou "erro": GDScript não tem exceção, e a função que quebra no meio só devolve null para quem chamou.
 static func transacao(bolsas: Array, fazer: Callable) -> String:
 	var rascunhos := {}
 	for b in bolsas:
 		rascunhos[b] = b.copia() # a mesma bolsa nos dois lados vira um rascunho só, senão trocar consigo mesmo duplica
-	fazer.callv(bolsas.map(func(b): return rascunhos[b]))
+	var feito = fazer.callv(bolsas.map(func(b): return rascunhos[b]))
 	for b in rascunhos:
 		var r = rascunhos[b]
 		if r.recusa:
@@ -146,20 +155,22 @@ static func transacao(bolsas: Array, fazer: Callable) -> String:
 			return "moedas"
 		if b.peso_maximo and r.peso() > b.peso_maximo and r.peso() > b.peso(): # quem já está acima do limite ainda pode tirar coisas
 			return "pesada"
+	if not (feito is bool and feito):
+		return "erro"
 	for b in rascunhos:
 		b.vagas = rascunhos[b].vagas
 		b.moedas = rascunhos[b].moedas
 	return ""
 ```
 
-Trocar entre dois jogadores: `Bolsa.transacao([ana, rui], func(a, r): var x = a.tirar_da(3); var y = r.tirar_da(0); r.por(x); a.por(y))`. Os dois saem antes de entrar, e a troca funciona até com as mochilas cheias.
+Trocar entre dois jogadores: `Bolsa.transacao([ana, rui], func(a, r): var x = a.tirar_da(3); var y = r.tirar_da(0); r.por(x); a.por(y); return true)`. Sem o `return true` no fim, a resposta é `"erro"` e nada muda. Os dois saem antes de entrar, e a troca funciona até com as mochilas cheias.
 
 ## Mover, pegar e arrumar (testado em `demo/teste.gd`)
 
 ```gdscript demo/bolsa.gd#mover
 ## Arrastar e soltar: vaga vazia recebe, pilha igual completa, item diferente troca. n menor que a pilha divide; 0 leva tudo.
 static func mover(de, v: int, para, w: int, n := 0) -> String:
-	return transacao([de, para], func(a, b) -> void:
+	return transacao([de, para], func(a, b) -> bool:
 		var p: Dictionary = a.tirar_da(v, n if n else a.ver(v).get("n", 0))
 		var outro: Dictionary = b.ver(w)
 		if not p or w < 0 or w >= b.vagas.size():
@@ -168,7 +179,7 @@ static func mover(de, v: int, para, w: int, n := 0) -> String:
 			var cabe := mini(p.n, b.espaco(w, p))
 			if cabe == 0:
 				b.negar("cheia")
-				return
+				return false
 			b.por(p.merged({"n": cabe}, true), w)
 			if cabe < p.n:
 				a.por(p.merged({"n": p.n - cabe}, true), v)
@@ -177,7 +188,8 @@ static func mover(de, v: int, para, w: int, n := 0) -> String:
 		else:
 			b.vagas[w] = {}
 			a.por(outro, v)
-			b.por(p, w))
+			b.por(p, w)
+		return true)
 
 ## Leva o que couber e deixa o resto: baú, chão, corpo do inimigo. Devolve quantos foram.
 static func pegar(de, v: int, para) -> int:
@@ -188,16 +200,20 @@ static func pegar(de, v: int, para) -> int:
 	var cada: int = para.catalogo[p.id].peso
 	if cada > 0 and para.peso_maximo > 0:
 		cabe = mini(cabe, maxi(0, (para.peso_maximo - para.peso()) / cada))
-	return cabe if cabe > 0 and transacao([de, para], func(a, b) -> void: b.por(a.tirar_da(v, cabe))) == "" else 0
+	var levar := func(a, b) -> bool:
+		b.por(a.tirar_da(v, cabe))
+		return true
+	return cabe if cabe > 0 and transacao([de, para], levar) == "" else 0
 
 ## Junta as pilhas e põe em ordem de id.
 func arrumar() -> String:
-	return transacao([self], func(b) -> void:
+	return transacao([self], func(b) -> bool:
 		var tudo: Array = b.vagas.filter(func(p): return not p.is_empty())
 		tudo.sort_custom(func(x, y): return str(x.id) < str(y.id) or (x.id == y.id and x.n > y.n))
 		b.vagas.fill({})
 		for p in tudo:
-			b.por(p))
+			b.por(p)
+		return true)
 ```
 
 ## Vestir (testado em `demo/teste.gd`)
@@ -243,10 +259,11 @@ func usar(v: int, alvo: Variant, efeitos: Dictionary) -> String:
 	if not uso.keys().any(func(nome): return efeitos[str(nome)][0].call(alvo, uso[nome])):
 		return "sem-efeito" # vida cheia não gasta poção
 	var sobra := str(catalogo[ver(v).id].sobra)
-	var motivo := transacao([self], func(b) -> void:
+	var motivo := transacao([self], func(b) -> bool:
 		b.tirar_da(v, 1)
 		if sobra:
-			b.por({"id": sobra, "n": 1})) # a garrafa vazia
+			b.por({"id": sobra, "n": 1}) # a garrafa vazia
+		return true)
 	if motivo == "":
 		for nome in uso:
 			efeitos[str(nome)][1].call(alvo, uso[nome])
@@ -266,40 +283,48 @@ static func criar(mundo: Dictionary, itens: Dictionary, id: StringName, n := 1, 
 		saida.append({"id": id, "n": 1, "uid": mundo.uid, "dados": dados})
 	return saida
 
-## receita: { "gasta": { "madeira": 5 }, "da": { "arco": 1 } }
-func fabricar(receita: Dictionary, mundo: Dictionary, vezes := 1) -> String:
-	return transacao([self], func(b) -> void:
+func _dar(id: StringName, n: int, mundo: Dictionary) -> void:
+	var novos := criar(mundo, catalogo, id, n)
+	if novos.is_empty(): # criar() quebrou no meio, por um mundo sem a sorte, por exemplo: sem isto, os ingredientes iriam embora por nada
+		negar("erro")
+	for p in novos:
+		por(p)
+
+## receita: { "gasta": { "madeira": 5 }, "da": { "arco": 1 } }. uids: os exemplares que a pessoa escolheu gastar.
+func fabricar(receita: Dictionary, mundo: Dictionary, vezes := 1, uids := []) -> String:
+	return transacao([self], func(b) -> bool:
 		if vezes < 1 or vezes > 999: # sem teto, pedir um bilhão de arcos trava o servidor criando arcos
 			b.negar("quantidade")
-			return
+			return false
 		for id in receita.gasta: # tira antes de pôr: a vaga que abre conta
-			b.tirar(id, receita.gasta[id] * vezes)
+			b.tirar(id, receita.gasta[id] * vezes, uids)
 		for id in receita.da:
-			for p in criar(mundo, b.catalogo, id, receita.da[id] * vezes):
-				b.por(p))
+			b._dar(id, receita.da[id] * vezes, mundo)
+		return true)
 
 ## O pagar da dialogue-quests: tira o que a missão leva e põe o prêmio de uma vez, ou devolve false sem mexer em nada.
-func premiar(premio: Dictionary, mundo: Dictionary) -> bool:
-	return transacao([self], func(b) -> void:
+func premiar(premio: Dictionary, mundo: Dictionary, uids := []) -> bool:
+	return transacao([self], func(b) -> bool:
 		for id in premio.get("leva", {}):
-			b.tirar(id, int(premio.leva[id])) # int: o número pode vir de um JSON
+			b.tirar(id, int(premio.leva[id]), uids) # int: o número pode vir de um JSON
 		for id in premio.get("da", {}):
-			for p in criar(mundo, b.catalogo, id, int(premio.da[id])):
-				b.por(p)
-		b.moedas += int(premio.get("moedas", 0))) == ""
+			b._dar(id, int(premio.da[id]), mundo)
+		b.moedas += int(premio.get("moedas", 0))
+		return true) == ""
 
 ## Comprar tem sinal 1 e vender tem -1. Vender paga metade, arredondada para baixo por unidade.
 static func negociar(cliente, loja, v: int, n: int, sinal: int) -> String:
-	return transacao([cliente, loja], func(c, l) -> void:
+	return transacao([cliente, loja], func(c, l) -> bool:
 		var p: Dictionary = (l if sinal > 0 else c).tirar_da(v, n)
 		if not p:
-			return
+			return false
 		var cada: int = l.catalogo[p.id].preco if sinal > 0 else l.catalogo[p.id].preco / 2
 		if cada == 0: # item de missão tem preço 0
 			c.negar("sem-preco")
 		c.moedas -= sinal * cada * n
 		l.moedas += sinal * cada * n
-		(c if sinal > 0 else l).por(p))
+		(c if sinal > 0 else l).por(p)
+		return true)
 ```
 
 ## Loot com garantia (testado em `demo/teste.gd`)
@@ -341,12 +366,13 @@ Para encher um baú, use a mesma sorte nos dois passos: `sorte = Saque.sorte_de(
 func salvar() -> Dictionary:
 	return {"moedas": moedas, "vagas": vagas.duplicate(true)}
 
-## Enche a bolsa vazia. apelidos: { "id_antigo": "id_novo" }. uids: o mesmo Dictionary para todas as bolsas do save.
+## Enche a bolsa vazia. mundo: o mesmo de criar(). apelidos: { "id_antigo": "id_novo" }. uids: o mesmo Dictionary para todas as bolsas do save.
 ## O que não entra volta na lista, e nunca some: item que saiu do jogo, pilha que ficou menor, mochila que encolheu.
-func carregar(salvo: Dictionary, apelidos := {}, uids := {}) -> Array[Dictionary]:
+func carregar(salvo: Dictionary, mundo: Dictionary, apelidos := {}, uids := {}) -> Array[Dictionary]:
 	var fora: Array[Dictionary] = []
 	var resto: Array[Dictionary] = []
 	moedas = int(salvo.moedas)
+	mundo.uid = int(mundo.get("uid", 0)) # se não veio no save, sobe até o maior que aparecer, senão o próximo item repete um número
 	for v in salvo.vagas.size():
 		var p: Dictionary = salvo.vagas[v].duplicate(true)
 		if not p:
@@ -355,9 +381,15 @@ func carregar(salvo: Dictionary, apelidos := {}, uids := {}) -> Array[Dictionary
 		p.n = int(p.n) # o JSON devolve 5.0
 		if p.has("uid"):
 			p.uid = int(p.uid)
-			if uids.has(p.uid): # o mesmo exemplar duas vezes é cópia de quem achou uma falha
+			if uids.get(p.uid, "") == p.id:
+				push_warning("o save tinha duas vezes o mesmo exemplar (%s, uid %d): ficou um só" % [p.id, p.uid]) # cópia de quem achou uma falha
 				continue
-			uids[p.uid] = true
+			mundo.uid = maxi(mundo.uid, p.uid)
+			var repetido := uids.has(p.uid)
+			if repetido: # dois itens diferentes com o mesmo número: os dois ficam
+				mundo.uid += 1
+				p.uid = mundo.uid
+			uids[p.uid] = "" if repetido else str(p.id)
 		if not catalogo.has(p.id):
 			fora.append(p) # guarde no save como veio: se o item voltar ao jogo, volta para o jogador
 			continue
@@ -374,8 +406,8 @@ func carregar(salvo: Dictionary, apelidos := {}, uids := {}) -> Array[Dictionary
 	return fora
 
 ## A cada carga, tente de novo o que estava fora: o espaço abriu, o item voltou ao jogo ou ganhou apelido. Devolve o que continua fora.
-func devolver(fora: Array, apelidos := {}) -> Array[Dictionary]:
-	return carregar({"moedas": moedas, "vagas": fora}, apelidos)
+func devolver(fora: Array, mundo: Dictionary, apelidos := {}) -> Array[Dictionary]:
+	return carregar({"moedas": moedas, "vagas": fora}, mundo, apelidos)
 
 ## Sem conferir o peso: baixar o limite em uma atualização não tira nada de ninguém.
 func _caber(p: Dictionary, v: Variant = null) -> bool:
@@ -386,7 +418,7 @@ func _caber(p: Dictionary, v: Variant = null) -> bool:
 	return r.recusa == ""
 ```
 
-Carregue o corpo e a mochila com o mesmo `uids`. Junte o que sobrou dos dois com a lista que já estava no save, passe tudo por `mochila.devolver(lista, apelidos)`, grave o que continuar fora e avise a pessoa. No mesmo save vão `mundo.uid`, `str(mundo.sorte.state)` e a conta `secas` do loot. Quem grava o arquivo é a `save-system`.
+Carregue o corpo e a mochila com o mesmo `uids`. Junte o que sobrou dos dois com a lista que já estava no save, passe tudo por `mochila.devolver(lista, mundo, apelidos)`, grave o que continuar fora e avise a pessoa. No mesmo save vão `mundo.uid`, `str(mundo.sorte.state)` e a conta `secas` do loot. Quem grava o arquivo é a `save-system`.
 
 ## Servidor (testado em `demo/teste.gd`)
 
@@ -399,7 +431,9 @@ extends Node
 signal respondeu(seq: int, motivo: String, mudou: Dictionary) # seq 0: outra pessoa mexeu em uma bolsa que esta também vê
 
 var bolsas := {} # só no servidor: { "mochila:12": Bolsa, "bau:1": Bolsa }
-var alcanca: Callable # func(quem: int, nome: String) -> bool: é dele, ou o baú está aberto e perto?
+## As duas são func(quem: int, nome: String) -> bool, e não são a mesma pergunta.
+var ve: Callable # a tela dele mostra esta bolsa? A mochila dele, o baú aberto e a loja
+var mexe: Callable # pode tirar e pôr de graça? A mochila dele e o baú aberto. A loja, nunca: mover() não cobra
 var _vistos := {}
 var _seq := 0
 
@@ -424,14 +458,14 @@ func _pedido(seq: int, de: String, v: int, para: String, w: int, n: int, item: V
 	for outro in todos if motivo == "" else PackedInt32Array([quem]): # recusado também recebe: a tela dele estava velha
 		var mudou := {}
 		for nome in [de, para]:
-			if bolsas.has(nome) and alcanca.call(outro, nome):
+			if bolsas.has(nome) and ve.call(outro, nome):
 				mudou[nome] = bolsas[nome].vagas
 		if outro == quem or mudou:
 			_resposta.rpc_id(outro, seq if outro == quem else 0, motivo, mudou)
 
 func _fazer(quem: int, de: String, v: int, para: String, w: int, n: int, item: Variant) -> String:
 	for nome in [de, para]:
-		if not bolsas.has(nome) or not alcanca.call(quem, nome):
+		if not bolsas.has(nome) or not mexe.call(quem, nome):
 			return "alcance"
 	var p: Dictionary = bolsas[de].ver(v)
 	if not p or str(p.get("uid", p.id)) != str(item): # outra pessoa pegou antes
@@ -443,10 +477,13 @@ func _resposta(seq: int, motivo: String, mudou: Dictionary) -> void:
 	respondeu.emit(seq, motivo, mudou)
 ```
 
-A tela chama `pedir(...)`, deixa o ícone apagado e espera `respondeu` com aquele número. Com `seq` 0, foi outra pessoa que mexeu em uma bolsa que esta tela também mostra: só redesenhe. Quem hospeda e joga usa a mesma chamada, e a mochila dela é `mochila:1`. Em `alcanca`, responda pelos dois casos: posso mexer, e devo ver. Baú fechado não é mandado a ninguém.
+A tela chama `pedir(...)`, deixa o ícone apagado e espera `respondeu` com aquele número. Com `seq` 0, foi outra pessoa que mexeu em uma bolsa que esta tela também mostra: só redesenhe. Quem hospeda e joga usa a mesma chamada, e a mochila dela é `mochila:1`. Baú fechado não é mandado a ninguém: `ve` responde não.
+
+`mexe` nunca aceita a loja, porque `mover()` não cobra: com ela ali, um pedido forjado esvazia a prateleira de graça. A compra é outro `@rpc`, com o mesmo cuidado com `seq`, que confere `ve` e chama `Bolsa.negociar()`.
 
 ## Só no Godot
 
+- **GDScript não tem exceção.** A função que quebra no meio, por uma receita sem `da` ou um número que veio como texto, para ali e devolve `null`, e quem chamou segue como se nada fosse. Por isso `transacao()` só aceita quem chega ao `return true`, e recusa o resto com `"erro"`. Na sua transação, o `return true` é a última linha, e nunca um atalho no meio.
 - **`load()` devolve o mesmo objeto para todo mundo.** Escrever em `item.durabilidade` durante a partida muda todas as espadas. O que varia mora na vaga.
 - **O JSON devolve `5.0`,** e o índice ou o `==` com texto falha longe dali. `carregar()` converte com `int()`.
 - **O estado do `RandomNumberGenerator` tem 64 bits** e perde os últimos dígitos como número em JSON. Salve `str(sorte.state)` e volte com `int()`.

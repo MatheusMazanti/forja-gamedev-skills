@@ -55,6 +55,22 @@ public class MissoesTestes
         Assert.That(q.Entregar("estrada", Pagar), Is.True, "segundo prêmio");
     }
 
+    [Test] public void EventosDaConversa()
+    {
+        var cobrados = new List<int>(); bool Caixa(Premio p) { cobrados.Add(p.moedas); return cobrados.Count < 2; }
+        q.Aceitar("peca");
+        string Dizer(string e, Func<Premio, bool> pagar) => q.Evento(e, pagar)?.ToString() ?? "outro";
+        Assert.That(string.Join(" ", new[] { "aceitar:peca", "entregar:estrada", "entregar:peca", "cobrar:5", "cobrar:6", "cobrar:-7", "cobrar", "dormir" }.Select(e => Dizer(e, Caixa))), Is.EqualTo("False False False True False False False outro"), "a conversa mandou um evento que foi recusado, e a resposta saiu errada");
+        Assert.That(cobrados, Is.EqualTo(new[] { -5, -6 }), "moedas cobradas");
+        engrenagens = 3; espaco = false;
+        Assert.That(Dizer("entregar:peca", Pagar) + q.Estado("peca"), Is.EqualTo("Truepronta"), "mochila cheia é assunto da conversa, e não um evento errado");
+        // Etapas que já estavam cumpridas passam todas no aceite, na mesma chamada.
+        Etapa E(string id) => new Etapa { id = id, objetivos = new[] { new Objetivo { id = "o", conta = "viu:tudo", antes = true } } };
+        Montar(new Dictionary<string, int> { ["viu:tudo"] = 1 }, null, new DefMissao { id = "p", etapas = new[] { E("um"), E("dois"), E("tres") } });
+        q.Aceitar("p");
+        Assert.That(q.Estado("p") + " " + Novas(), Is.EqualTo("pronta aceita etapa etapa pronta"), "aceitar uma missão já cumprida não passou por todas as etapas na hora");
+    }
+
     [Test] public void FalhaRepeticaoEAtualizacao()
     {
         engrenagens = 3; q.Aceitar("peca"); q.Registrar("morreu:lia");

@@ -36,6 +36,15 @@ func testar_inicial() -> void:
 	confere(TranslationServer.translate("JOGAR") == "开始游戏", "o Godot parou de misturar as escritas do chinês: atualize o texto")
 	confere(Idiomas.inicial("", "zh_TW") == "en" and Idiomas.inicial("", "zh_CN") == "zh_CN", "quem lê chinês tradicional recebeu o simplificado", Idiomas.inicial("", "zh_TW"))
 	TranslationServer.remove_translation(chines)
+	var outras: Array[Translation] = []
+	for idioma in ["en_US", "pt_PT", "en_GB"]:
+		var t := Translation.new()
+		t.locale = idioma
+		outras.append(t)
+		TranslationServer.add_translation(t)
+	saiu = ["pt_AO", "pt", "en_AU", "en_US"].map(func(s): return Idiomas.inicial("", s))
+	confere(saiu == ["pt_PT", "pt_BR", "en_GB", "en_US"], "quem é de Angola recebeu o português do Brasil, com o de Portugal no jogo", str(saiu))
+	outras.map(TranslationServer.remove_translation)
 
 func contar(idioma: String, ns: Array) -> Array:
 	TranslationServer.set_locale(idioma)

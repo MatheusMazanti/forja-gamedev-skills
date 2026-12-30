@@ -85,9 +85,7 @@ public sealed class AnimadorDeQuadros
     public void Avancar(float dt, List<string> saida)
     {
         tempo += dt * 1000f * (emAcao ? 1f : ritmo);
-        int volta = 0;
-        foreach (int m in Atual.ms) volta += m;
-        if (!emAcao && tempo > 2 * volta) tempo = volta + tempo % volta; // aplicativo que voltou do fundo: no máximo uma volta de passos
+        SemRajada();
         while (tempo >= Atual.ms[Quadro] - 1e-3f) // a folga absorve o arredondamento de 6 × 1/60 s
         {
             float sobra = tempo - Atual.ms[Quadro];
@@ -99,6 +97,7 @@ public sealed class AnimadorDeQuadros
                 avisos.Add("fim:" + Atual.nome);
                 Tocar(fundo);
                 tempo = sobra;
+                SemRajada();
                 continue;
             }
             else // pulo, queda e morte seguram o último quadro
@@ -114,6 +113,14 @@ public sealed class AnimadorDeQuadros
         saida.Clear();
         saida.AddRange(avisos);
         avisos.Clear();
+    }
+
+    /// Aplicativo que voltou do fundo: a base dá no máximo uma volta de passos. Vale também para o que sobra de um golpe.
+    void SemRajada()
+    {
+        int volta = 0;
+        foreach (int m in Atual.ms) volta += m;
+        if (!emAcao && tempo > 2 * volta) tempo = volta + tempo % volta;
     }
 
     void Tocar(string nome)
@@ -183,7 +190,55 @@ public sealed class SpriteAnimado : MonoBehaviour
 
 Preencha *Clipes* no Inspector: arraste os sprites já cortados, escreva a duração de cada um e, em *Eventos*, um nome por quadro (vazio onde não há nada). No golpe, `Prioridade` 1; na morte, 3 e *Fica*.
 
-No personagem, a cada `FixedUpdate`: `sprite.Base("correr", Mathf.Abs(vx) / 3f)`, em que 3 m/s é a velocidade em que o pé da sua corrida não desliza. No evento `golpe`, pergunte na hora com `Physics2D.OverlapBox`, em vez de ligar um colisor.
+No personagem, a cada `FixedUpdate`: `sprite.Base("correr", Mathf.Abs(vx) / 3f)`, em que 3 m/s é a velocidade em que o pé da sua corrida não desliza.
+
+## Acertar no quadro do golpe
+
+Pergunte na hora, em vez de ligar um colisor. Use a versão que preenche uma lista: a que devolve um `Collider2D` só entrega o de menor Z ([documentação](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/overlapcircle), aberta em 30/12/2026), e com dois inimigos no alcance um deles não apanha.
+
+```csharp demo/unity/GolpeDoSprite.cs#golpe
+using System.Collections.Generic;
+using UnityEngine;
+
+public interface IApanha { void Apanhar(int dano); }
+
+/// Vai no personagem, com o Rigidbody2D. Acerta quem está no alcance no instante em que a animação avisa.
+[RequireComponent(typeof(Rigidbody2D))]
+public sealed class GolpeDoSprite : MonoBehaviour
+{
+    [SerializeField] SpriteAnimado sprite;                    // o filho que anima e vira
+    [SerializeField] Vector2 centro = new Vector2(1f, 0.6f);  // em metros a partir do pé, com o personagem virado para a direita
+    [SerializeField] float raio = 0.6f;
+    [SerializeField] LayerMask inimigos;                      // só a camada deles: começa vazia, e vazia não acerta ninguém
+    [SerializeField] int dano = 1;
+
+    readonly List<Collider2D> achados = new List<Collider2D>();
+    readonly HashSet<IApanha> feridos = new HashSet<IApanha>();
+    Rigidbody2D corpo;
+
+    void Awake() => corpo = GetComponent<Rigidbody2D>();
+    void OnEnable() => sprite.Evento += AoEvento;
+    void OnDisable() => sprite.Evento -= AoEvento; // sem isto, o personagem que voltou do pool bate duas vezes
+
+    void AoEvento(string nome)
+    {
+        if (nome != "golpe") return;
+        var filtro = new ContactFilter2D { useTriggers = true }; // o corpo que apanha pode ser um trigger
+        filtro.SetLayerMask(inimigos);
+        Vector2 ponto = sprite.transform.TransformPoint(centro); // segue a escala -1 do filho: o alcance vira junto
+        Physics2D.OverlapCircle(ponto, raio, filtro, achados);
+        feridos.Clear();
+        foreach (Collider2D c in achados)
+        {
+            if (c.attachedRigidbody == corpo) continue;
+            var alvo = c.GetComponentInParent<IApanha>();
+            if (alvo != null && feridos.Add(alvo)) alvo.Apanhar(dano); // inimigo com dois colisores apanha uma vez
+        }
+    }
+}
+```
+
+Ponha os inimigos em uma camada própria e marque só ela em *Inimigos*. O inimigo implementa `IApanha`.
 
 ## Cortar a folha por código
 
@@ -212,11 +267,13 @@ public static class CorteDeFolha
         return n;
     }
 
-    /// ancora é o pé, em pixels, contado do canto de cima à esquerda do quadro.
+    /// O pivô do sprite, de 0 a 1 e com y para cima. ancora é o pé, em pixels, contado do canto de cima à esquerda do quadro.
+    public static Vector2 Pivo(Vector2Int quadro, Vector2 ancora) => new Vector2(ancora.x / quadro.x, 1f - ancora.y / quadro.y);
+
     public static Sprite[] Cortar(Texture2D folha, Vector2Int quadro, Vector2 ancora, float pixelsPorUnidade, int margem = 0, int espaco = 0)
     {
         Rect[] cortes = Grade(folha.width, folha.height, quadro, margem, espaco);
-        var pivo = new Vector2(ancora.x / quadro.x, 1f - ancora.y / quadro.y); // de 0 a 1, com y para cima
+        Vector2 pivo = Pivo(quadro, ancora);
         return Array.ConvertAll(cortes, c => Sprite.Create(folha, c, pivo, pixelsPorUnidade, 0, SpriteMeshType.FullRect));
     }
 }
@@ -226,6 +283,7 @@ public static class CorteDeFolha
 
 - Ponha um objeto fino na posição do filho com o sprite. Ao virar, golpear e achatar, o pé fica em cima dele.
 - *Edit → Project Settings → Time → Fixed Timestep* em 1/30 e em 1/120: a corrida dá o mesmo número de passos em 10 s.
+- Ponha dois inimigos no alcance, um deles com dois colisores, e golpeie: cada um perde vida uma vez, e o herói, nenhuma.
 - Leve dano no meio do golpe: o Console mostra `fim:golpe`, se você ligar `Evento` a um `Debug.Log`.
 
 ## Só na Unity

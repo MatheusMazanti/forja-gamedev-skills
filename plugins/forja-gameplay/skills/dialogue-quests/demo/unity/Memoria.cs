@@ -15,9 +15,9 @@ public sealed class Memoria
     public int Ler(string nome)
     {
         if (string.IsNullOrEmpty(nome)) return 0; // missão sem falha pergunta por ninguém
-        foreach (var fonte in Fontes) if (fonte(nome) is int x) return x;
-        return Valores.TryGetValue(nome, out int v) ? v : 0;
+        return DeFonte(nome) ?? (Valores.TryGetValue(nome, out int v) ? v : 0);
     }
+    public int? DeFonte(string nome) { foreach (var fonte in Fontes) if (fonte(nome) is int x) return x; return null; }
     public void Somar(string nome, int n = 1) { Valores.TryGetValue(nome, out int v); Valores[nome] = v + n; }
 
     /// "mentiu", "!mentiu", "amizade>=3", e juntas: "peca.pronta e !brigou". O que não dá para entender vale falso.

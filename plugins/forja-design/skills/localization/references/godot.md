@@ -42,11 +42,14 @@ static func inicial(salvo: String, do_sistema: String, reserva := "en") -> Strin
 	var nota := 0
 	for idioma in tem:
 		if _escrita(idioma) == _escrita(do_sistema): # sozinho, o Godot dá o chinês simplificado a quem lê o tradicional
-			var n := TranslationServer.compare_locales(do_sistema, idioma)
+			var n := TranslationServer.compare_locales(do_sistema, idioma) * 2 - 3 * int(_da_casa(do_sistema) != _da_casa(idioma))
 			if n > nota:
 				nota = n
 				melhor = idioma
 	return melhor
+
+static func _da_casa(idioma: String) -> bool: # quem está fora destes três países lê melhor a outra versão: pt_PT em Angola, en_GB na Austrália
+	return idioma in ["pt", "es", "en"] or ["_BR", "_ES", "_US"].any(func(pais): return idioma.contains(pais))
 
 static func _escrita(idioma: String) -> String: # "zh_TW" vira "zh_Hant"; "pt_BR" vira "pt_"
 	var partes := TranslationServer.standardize_locale(idioma, true).split("_")

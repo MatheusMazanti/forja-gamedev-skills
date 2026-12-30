@@ -106,11 +106,15 @@ export function extrudar(img, corte) {
 
 export function conferirAseprite(img, json) {
   const erros = [], avisos = [], linhas = [], { animacoes, ancora } = lerAseprite(json), nomes = Object.keys(animacoes);
+  const { w = img.w, h = img.h } = json.meta.size ?? {};
+  if (w !== img.w || h !== img.h) erros.push(`a imagem tem ${img.w}x${img.h}, e o JSON é de uma folha de ${w}x${h}: não são da mesma exportação`);
   if (!nomes.length) erros.push('o JSON não tem tags: exporte com --list-tags');
   if (!ancora) avisos.push('sem slice "pe" com pivô: diga a âncora no código, ou crie a slice e exporte com --list-slices');
   for (const n of nomes) {
     const { quadros, repete, eventos } = animacoes[n], fora = quadros.filter((q) => q.x + q.w > img.w || q.y + q.h > img.h).length;
     if (fora) erros.push(`${n}: ${fora} quadro(s) fora da imagem de ${img.w}x${img.h}. O PNG e o JSON não são da mesma exportação`);
+    const vazios = quadros.flatMap((q, i) => { for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (img.px[(y * img.w + x) * 4 + 3]) return []; return [i]; });
+    if (vazios.length && !fora) avisos.push(`${n}: quadro ${vazios.join(', ')} sem nenhum pixel visível`);
     linhas.push(`${n}: ${quadros.length} quadros, ${quadros.reduce((s, q) => s + q.ms, 0)} ms (${quadros.map((q) => q.ms).join(', ')}), ${repete ? 'repete' : 'uma vez'}${Object.keys(eventos).length ? `, eventos ${JSON.stringify(eventos)}` : ''}`);
   }
   return { erros, avisos, linhas };
@@ -146,6 +150,9 @@ function teste() {
   const json = { frames: [{ frame: { x: 0, y: 0, w: 16, h: 16 }, spriteSourceSize: { x: 0, y: 0 }, duration: 120 }, { frame: { x: 24, y: 0, w: 16, h: 16 }, spriteSourceSize: { x: 0, y: 0 }, duration: 60 }], meta: { frameTags: [{ name: 'ir', from: 0, to: 1, direction: 'forward' }] } };
   const a = conferirAseprite(img, json);
   exigir(/ir: 1 quadro\(s\) fora/.test(a.erros[0]) && a.linhas[0] === 'ir: 2 quadros, 180 ms (120, 60), repete', 'JSON de outra exportação passou sem erro', a);
+  const dentro = { ...json, frames: json.frames.slice(0, 1).concat({ ...json.frames[1], frame: { x: 16, y: 0, w: 16, h: 16 } }) }, comTamanho = (w, h) => ({ ...dentro, meta: { ...json.meta, size: { w, h } } });
+  exigir(/folha de 32x16: não são da mesma/.test(conferirAseprite(img, comTamanho(32, 16)).erros[0]) && !conferirAseprite(img, comTamanho(32, 32)).erros.length, 'JSON velho de folha que cresceu passou sem erro');
+  exigir(/ir: quadro 1 sem nenhum pixel/.test(conferirAseprite(nova(32, 32, (r) => r(2, 2, 4, 4, A)), dentro).avisos.at(-1)) && !/sem nenhum/.test(conferirAseprite(img, dentro).avisos), 'quadro vazio do Aseprite passou sem aviso');
   exigir(/--list-tags/.test(conferirAseprite(img, { ...json, meta: {} }).erros[0]), 'JSON sem tags passou sem erro');
   // Pela linha de comando: o código de saída é o que o build enxerga
   const d = mkdtempSync(join(tmpdir(), 'folha-')), png = join(d, 'a.png'), novo = join(d, 'b.png');

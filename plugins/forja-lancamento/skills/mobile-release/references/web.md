@@ -1,6 +1,6 @@
 # Jogo de navegador (three.js, Phaser) no celular
 
-**Prova:** geramos os projetos de Android e iOS com o Capacitor 8.7.2, em 30/12/2026, e lemos os modelos do 9.2.1. A compilação e o envio não foram executados aqui; confirme na sua versão.
+**Prova:** geramos os projetos de Android e iOS em 30/12/2026, com o Capacitor 9.2.1 no Node 24 e com o 8.7.2 no Node 22, os quatro pacotes na mesma versão. A compilação e o envio não foram executados aqui; confirme na sua versão.
 
 ## Três caminhos
 
@@ -14,10 +14,11 @@ Meça antes de escolher: abra o jogo no Chrome de um Android de entrada e no Saf
 
 ## Capacitor
 
-O 9.2.1, atual, exige Node 24. Com Node 22, o npm instalou o 8.7.2 no nosso teste.
+O 9.2.1, atual, exige Node 24. **No Node 22, sem dizer a versão, o npm mistura:** instalou a CLI 8.7.2 com o resto em 9.2.1, sem erro, e o projeto nasce com o modelo antigo. Diga a mesma versão nos quatro: `9.2.1` com Node 24, `8.7.2` com Node 22.
 
 ```bash
-npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios
+npm install @capacitor/core@9.2.1 @capacitor/cli@9.2.1 @capacitor/android@9.2.1 @capacitor/ios@9.2.1
+npm ls --depth 0    # os quatro com o mesmo número
 npx cap init "Meu Jogo" br.estudio.jogo --web-dir dist
 npm run build && npx cap add android && npx cap add ios
 npx cap sync        # depois de cada build do jogo
@@ -39,7 +40,7 @@ O que o projeto gerado traz, e o que falta:
 3. **Pausa de verdade.** Ligue a pausa do som e do laço ao evento `pause` do plugin App, e não só ao `visibilitychange`.
 4. **Botão voltar do Android.** Trate `backButton`: abre a pausa. Sem isso, ele fecha o jogo no meio da fase.
 5. **Pareça um app.** Site embrulhado é recusado na App Store por falta de conteúdo próprio (4.2). Funcione sem internet, use tela cheia, área segura e vibração, e tire link para fora e barra de navegador.
-6. **Compra de conteúdo digital** passa pela compra da loja. O pagamento do site não serve dentro do app.
+6. **Compra de conteúdo digital** passa pela compra da loja, e não pelo pagamento do site. Na App Store do Brasil dá para oferecer [pagamento externo ao lado da compra da Apple](https://www.apple.com/newsroom/2026/06/apple-announces-changes-to-ios-in-brazil/), com comissão (busca em 30/12/2026, página não conferida).
 
 No CSS, a área segura vem de `env(safe-area-inset-top)` e irmãs, e só com `viewport-fit=cover` na meta tag.
 

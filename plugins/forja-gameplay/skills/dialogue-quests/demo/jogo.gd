@@ -10,13 +10,14 @@ const Missoes := preload("res://demo/missoes.gd")
 
 # trecho: jogo
 
-signal mudou # a tela desenha conversa.fala() de novo; {} fecha a caixa
+signal mudou # a tela desenha fala() de novo; {} fecha a caixa
 signal novidade(id: String, que: String) # "Missão atualizada"
 
 var memoria: Memoria
 var missoes: Missoes
 var conversa: Conversa
 var cena := ""
+var defeitos: Array[String] = [] # eventos da conversa que foram recusados
 ## O inventário troca as duas. fato("engrenagem") devolve quantas há, ou null se o nome não é dele. pagar tira, dá e devolve true, ou não mexe em nada.
 var fato := func(_nome: String) -> Variant: return null
 var pagar := func(_premio: Dictionary) -> bool:
@@ -32,6 +33,12 @@ func comecar(defs: Array, salvo := {}) -> void:
 	conversa = null
 	if salvo.get("no", ""):
 		falar(salvo.cena, salvo.no)
+	else:
+		mudou.emit() # carregou um save com a caixa aberta: sem isto, ela fica presa na tela
+
+## O que a tela mostra agora, com ou sem conversa.
+func fala() -> Dictionary:
+	return conversa.fala() if conversa else {}
 
 func _process(_dt: float) -> void:
 	if missoes == null:
@@ -56,12 +63,16 @@ func avancar() -> void:
 		mudou.emit()
 
 func _fazer(evento: String) -> void:
-	var partes := evento.split(":")
-	match partes[0]:
-		"aceitar": missoes.aceitar(partes[1])
-		"entregar": missoes.entregar(partes[1], pagar)
-		_: push_warning("evento '%s' da conversa: ninguém sabe o que fazer com ele" % evento) # abrir loja, tocar animação: acrescente aqui
+	var id := (evento + ":").split(":")[1]
+	var certo := false
+	match evento.split(":")[0]: # abrir loja, tocar animação: acrescente aqui
+		"aceitar": certo = missoes.aceitar(id)
+		"entregar": certo = missoes.entregar(id, pagar) or memoria.ler(id + ".pronta") == 1 # pronta e recusada é mochila cheia, e a próxima fala trata disso
+		"cobrar": certo = int(id) > 0 and pagar.call({"moedas": -int(id)}) == true
+	if not certo:
+		defeitos.append(evento)
+		push_warning("evento '%s' da conversa, recusado: missão que não está disponível ou pronta, moedas que faltam, ou nome que ninguém conhece" % evento)
 
 func salvar() -> Dictionary:
-	return {"valores": memoria.valores, "missoes": missoes.salvar(), "cena": cena, "no": conversa.no if conversa else ""}
+	return {"valores": memoria.valores.duplicate(), "missoes": missoes.salvar(), "cena": cena, "no": conversa.no if conversa else ""}
 # fim: jogo

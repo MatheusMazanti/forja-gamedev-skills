@@ -50,7 +50,7 @@ Traduzir é trabalho de quem traduz. O seu é entregar um jogo em que qualquer i
 
 Regras do [CLDR 48](https://github.com/unicode-org/cldr/blob/release-48/common/supplemental/plurals.xml), abertas em 30/12/2026, e conferidas com `Intl.PluralRules` no Node 22. O que surpreende:
 
-- **Em português, zero é "one".** A regra dá "0 moeda". Por isso a frase própria: "Nenhuma moeda".
+- **Em português e francês, zero é "one".** A regra dá "0 moeda". Por isso a frase própria: "Nenhuma moeda". Sem ela, "Uma moeda" por extenso também aparece para quem tem zero.
 - **Em russo, 21 é "one".** Escrever "одна монета" (uma moeda) nessa forma está errado: o número precisa aparecer.
 - **Em russo e polonês, 1,5 usa uma quarta forma,** `other`. Só importa se o jogo mostra fração.
 - **Português, espanhol e francês têm "many"** para milhões redondos ("1 milhão *de* moedas"). É opcional.
@@ -66,9 +66,9 @@ python3 scripts/traducao.py pseudo textos/pt-BR.json --saida textos/qps.json --m
 python3 scripts/traducao.py letras textos/ --idioma ja --saida letras-ja.txt
 ```
 
-- **ERRO,** com código de saída 1: chave que falta ou aparece duas vezes, texto vazio, variável ou marcação trocada, plural incompleto para o idioma, largura acima do limite, letra que a fonte não tem, tradução *fuzzy* no PO.
+- **ERRO,** com código de saída 1: chave que falta ou aparece duas vezes, texto vazio, variável ou marcação trocada, plural incompleto para o idioma ou perdido na tradução, cabeçalho de plural copiado de outro PO, largura acima do limite, letra que a fonte não tem, tradução *fuzzy* no PO.
 - **AVISO:** chave que sobra, texto igual ao da origem, espaço nas pontas, forma de plural que o idioma nunca usa, dois `%s` na mesma frase.
-- **Limite:** `notas.json` com `{"menu.jogar": {"max": 12, "nota": "botão do menu"}}`, colunas `_max` e `_nota` no CSV, ou `#. max: 12` no PO. A largura conta 2 para letra chinesa, japonesa e coreana.
+- **Limite:** `notas.json` com `{"menu.jogar": {"max": 12, "nota": "botão do menu"}}`, colunas `_max` e `_nota` no CSV, ou `#. max: 12` no PO. A largura conta 2 para letra chinesa, japonesa e coreana. A pseudolocalização pode ficar na mesma pasta: o limite não vale para ela.
 - **`letras`** junta os caracteres usados em um idioma, para gerar uma fonte menor: `pyftsubset NotoSansJP.ttf --text-file=letras-ja.txt` (do pacote `fonttools`; não executado aqui). Não corte a fonte de um campo em que o jogador escreve.
 
 ## Código
@@ -97,7 +97,7 @@ A folga maior nos textos curtos vem da tabela da IBM que o [W3C publica](https:/
 - Ligue a pseudolocalização e percorra o jogo inteiro: nada sem colchetes, nada cortado, nenhum quadrado.
 - Mostre 0, 1, 2, 5 e 21 de cada coisa contada, em cada idioma.
 - Troque de idioma com a tela mais cheia aberta: tudo muda, inclusive placar, dica e nome de botão.
-- Procure frase no código: `grep -rnE '"[^"]*[áéíóúãõç][^"]* [^"]*"'` nos arquivos de script. O que aparecer e for para o jogador, vira chave.
+- Procure frase no código, com o nome das suas funções que escrevem na tela: `grep -rnE "(text|textContent|SetText|botao|perguntar)\W+[\"'][^\"']*[a-z]" .`. É só um começo: quem prova é a pseudolocalização.
 - Uma pessoa que fala o idioma joga 15 minutos. O script não vê tradução ruim.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs localization`, `node bancada/scripts.mjs localization` e `node bancada/csharp.mjs localization`.

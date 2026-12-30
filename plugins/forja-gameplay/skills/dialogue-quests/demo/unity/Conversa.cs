@@ -29,15 +29,16 @@ public sealed class Conversa
 
     public Fala Fala => No == null ? null : new Fala
     {
-        Quem = cena.nos[No].quem, Texto = Texto(No, cena.nos[No].texto),
+        Quem = cena.nos[No].quem is string quem ? traduzir($"quem.{quem}", quem) : null, Texto = Texto(No, cena.nos[No].texto),
         Opcoes = Abertas(cena.nos[No]).Select(o => (o.id, Texto(o.id, o.opcao.texto))).ToList(),
     };
 
     public bool Avancar()
     {
         if (No == null || Abertas(cena.nos[No]).Count > 0) return false; // toque duplo não pula uma escolha
-        if (cena.nos[No].opcoes != null) avisar($"{No}: todas as opções sumiram, e a conversa terminou");
-        Ir(cena.nos[No].vai ?? "fim");
+        string vai = cena.nos[No].vai;
+        if (cena.nos[No].opcoes?.Length > 0) avisar($"{No}: todas as opções sumiram, e a conversa {(vai == null ? "terminou" : $"foi para '{vai}'")}");
+        Ir(vai ?? "fim");
         return true;
     }
 
@@ -56,6 +57,8 @@ public sealed class Conversa
 
     void Efeitos(Efeito x)
     {
+        foreach (string nome in (x.soma?.Keys ?? Enumerable.Empty<string>()).Append(x.marca ?? ""))
+            if (nome != "" && memoria.DeFonte(nome) != null) avisar($"'{nome}' vem da mochila ou das missões: marcar ou somar aqui não muda nada. Use um evento, como \"cobrar:5\"");
         if (x.marca != null) memoria.Valores[x.marca] = 1;
         if (x.soma != null) foreach (var par in x.soma) memoria.Somar(par.Key, par.Value);
         if (x.evento != null) fazer(x.evento);

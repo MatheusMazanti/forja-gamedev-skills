@@ -21,7 +21,7 @@ Exportar à mão funciona para um modelo. Com trinta, alguém esquece de aplicar
 
 ## Peça assim
 
-> Exporte todos os `.blend` de **[arte/]** para **[assets/]** em GLB, sem abrir o Blender e sem alterar os originais: modificadores, rotação e escala aplicados, base no chão, nomes limpos e LOD de **[50% e 15%]**. Rode antes o relatório de defeitos com limite de **[20 mil]** triângulos e me mostre só os ERROS. Depois passe o `validar_glb.py` nos arquivos prontos. Gere ícones de **[256 px]** com fundo transparente. O comando precisa sair com código diferente de zero se algum arquivo falhar.
+> Exporte todos os `.blend` de **[arte/]** para **[assets/]** em GLB, sem abrir o Blender e sem alterar os originais: modificadores, rotação e escala aplicados, base no chão, nomes limpos e LOD de **[50% e 15%]**. Rode antes o relatório de defeitos com limite de **[20 mil]** triângulos. Me mostre os ERROS dos dois e os AVISOS do export, que dizem o que ficou de fora. Depois passe o `validar_glb.py` nos arquivos prontos. Gere ícones de **[256 px]** com fundo transparente. O comando precisa sair com código diferente de zero se algum arquivo falhar.
 
 ## Os dois jeitos de rodar
 
@@ -30,7 +30,7 @@ Exportar à mão funciona para um modelo. Com trinta, alguém esquece de aplicar
 | Pacote `bpy` | `pip install bpy` e `python script.py arte/` | CI e agente: sem instalar o programa. O pacote exige a versão certa do Python: 3.11 até o 5.0, 3.13 do 5.1 em diante ([PyPI](https://pypi.org/project/bpy/), lido em 30/12/2026) |
 | Blender instalado | `blender -b --python-exit-code 1 --python script.py -- arte/` | Máquina do artista, com os add-ons dele |
 
-Os três scripts aceitam as duas formas. Aqui rodaram com o pacote `bpy`, em quatro versões; a forma `blender -b` não foi executada aqui, e muda só a linha de comando:
+Os três scripts aceitam as duas formas. Copie os três juntos: `relatar_modelo.py` e `icones.py` usam a regra do que aparece, que está em `exportar_glb.py`. Aqui rodaram com o pacote `bpy`, em quatro versões; a forma `blender -b` não foi executada aqui, e muda só a linha de comando:
 
 - **O que é seu vem depois do `--`.** O Blender entrega a linha inteira em `sys.argv`.
 - **`--python-exit-code 1` vem antes de `--python`.** Os argumentos são executados na ordem. Sem ele, um erro no script imprime o traceback e o Blender sai com código 0: o CI fica verde. `sys.exit(1)`, que os três scripts usam, vale mesmo sem ele (código do Blender, [linha de comando](https://github.com/blender/blender/blob/main/source/creator/creator_args.cc) e [saída do Python](https://github.com/blender/blender/blob/main/source/blender/python/generic/py_capi_utils.cc), lido em 30/12/2026).
@@ -57,7 +57,9 @@ def argumentos(argv):
    python scripts/exportar_glb.py arte/ --saida assets/ --lod 0.5,0.15
    ```
 
-   `--juntar` faz uma malha só, com uma chamada por material. `--pivo manter` respeita a posição do arquivo, para porta e roda. Nome terminado em `-col`, a colisão do Godot, fica separado e sem LOD. Arquivo com esqueleto, animação ou shape key é só exportado.
+   `--juntar` faz uma malha só, com uma chamada por material. `--pivo manter` respeita a posição do arquivo, para porta e roda. Nome terminado em `-col`, a colisão do Godot, fica separado e sem LOD.
+
+   As peças saem soltas, sem pai nem Empty, e o script avisa. Para torre com cano, veículo e ponto de encaixe, use `--hierarquia`: aplica só os modificadores e mantém pais, pivôs e escala. Arquivo com esqueleto, animação ou shape key já sai assim, sem LOD. Shape key e modificador não cabem no mesmo arquivo: o script dá ERRO e diz qual modificador sumiria.
 3. **Valide o GLB** com o `validar_glb.py` de `asset-pipeline-3d`, que lê o arquivo sem o Blender.
 4. **Faça os ícones** com a mesma câmera e a mesma luz para todos:
 
@@ -65,7 +67,7 @@ def argumentos(argv):
    python scripts/icones.py assets/*.glb --saida icones/ --tamanho 256
    ```
 
-   `--mesma-escala` mantém o anel menor que a espada. `--inclinar 45` põe peça comprida na diagonal. `--giro` e `--altura` mudam o ângulo. Usa o Cycles no processador, sem placa de vídeo.
+   A malha `-col` não aparece, e o `_lod1` ao lado do original é pulado. `--mesma-escala` mantém o anel menor que a espada. `--inclinar 45` põe peça comprida na diagonal. `--giro` e `--altura` mudam o ângulo. Usa o Cycles no processador, sem placa de vídeo.
 5. **Escreva o seu script a partir destes.** O padrão que aguenta crescer: abrir, ler tudo do depsgraph, montar malhas novas com `bpy.data`, esvaziar a cena, exportar e ler o arquivo de volta.
 
 ## Código (executado em `scripts/`)
@@ -75,17 +77,31 @@ def argumentos(argv):
 Ler o que o jogo vai ver, com modificadores, coleções instanciadas e Geometry Nodes:
 
 ```python scripts/exportar_glb.py#assar
+def a_mostra(colecao):
+    """O que o render mostra, descendo só pelas coleções ligadas: é na coleção que se costuma esconder molde e booleano."""
+    return set() if colecao.hide_render else {o for o in colecao.objects if not o.hide_render}.union(*map(a_mostra, colecao.children))
+
+
+def na_tela():
+    """As cópias com malha que o jogo deve ver. dono é quem está na cena: a própria peça, ou o objeto que a espalha."""
+    mostra = a_mostra(bpy.context.scene.collection)
+    grafo = bpy.context.evaluated_depsgraph_get()  # aqui os modificadores existem; em ob.data, não
+    for copia in grafo.object_instances:  # traz também coleções instanciadas e Geometry Nodes, que não estão em bpy.data.objects
+        ob, original = copia.object, copia.object.original
+        dono = copia.parent.original if copia.is_instance else original
+        # O Geometry Nodes mostra até a pedra que está escondida; a coleção instanciada, não
+        oculta = dono.instance_type == "COLLECTION" and (original.hide_render or all(c.hide_render for c in original.users_collection))
+        # Texto e curva aparecem duas vezes: como são e já em malha. Só a segunda interessa
+        if ob.type == "MESH" and ob.data.polygons and copia.show_self and dono in mostra and not oculta:
+            yield copia, original, dono
+
+
 def assar(reserva):
     """Devolve [(nome, malha, ponto de origem)] de tudo que aparece, já como o jogo vai ver. Uma malha própria por peça."""
-    grafo = bpy.context.evaluated_depsgraph_get()  # aqui os modificadores existem; em ob.data, não
     metros = bpy.context.scene.unit_settings.scale_length  # o exportador ignora: uma cena em centímetros sairia 100 vezes maior
     pecas = []
-    for copia in grafo.object_instances:  # traz também coleções instanciadas e Geometry Nodes, que não estão em bpy.data.objects
+    for copia, original, _ in na_tela():
         ob = copia.object
-        original = ob.original
-        # Texto e curva aparecem duas vezes: como são e já em malha. Só a segunda interessa
-        if ob.type != "MESH" or original.hide_render or not copia.show_self or not ob.data.polygons:
-            continue
         malha = ob.data.copy()
         for i, vaga in enumerate(ob.material_slots):  # o material pode estar no objeto, e não na malha
             if i < len(malha.materials):
@@ -104,6 +120,8 @@ def aplicar(malha, matriz):
     """Aplica rotação e escala nos vértices, sem deixar a malha do avesso nem torcer normal personalizada."""
     cantos = lambda: [(p.index, malha.loops[i].vertex_index, i) for p in malha.polygons for i in p.loop_indices]
     normais = {(p, v): malha.corner_normals[i].vector.copy() for p, v, i in cantos()} if malha.has_custom_normals else None
+    if matriz.determinant() == 0:
+        raise RuntimeError("escala zero em um eixo")
     malha.transform(matriz)
     if matriz.determinant() < 0:
         malha.flip_normals()  # escala negativa inverte a ordem dos vértices de cada face
@@ -140,7 +158,8 @@ Cada linha foi vista rodando, no Blender 4.2 e no 5.3:
 | Posição ou tamanho antigos | `matrix_world` só muda depois de avaliar a cena | `bpy.context.view_layer.update()` |
 | Tudo 100 vezes maior | cena em centímetros: o exportador de glTF ignora a unidade | multiplique por `scale_length` |
 | Peça do avesso | escala negativa, aplicada com `mesh.transform()` | `mesh.flip_normals()` se o determinante for negativo |
-| O molde escondido foi para o jogo | o exportador leva até o que está oculto | `use_renderable=True`, ou exporte só o que você montou |
+| O molde escondido foi para o jogo | o exportador leva até o que está oculto | `use_renderable=True`, ou exporte só o que você montou, sem esquecer a coleção com o render desligado |
+| O personagem saiu pela metade, sem o Mirror | sem `export_apply=True`, nenhum modificador vai para o GLB | ligue; o esqueleto continua. Com ele ligado, a shape key de peça com modificador é que some |
 | As pedras do Geometry Nodes sumiram | cópias não viram malha sozinhas | leia `depsgraph.object_instances`, ou use *Realize Instances* |
 | Texto e curva em dobro | aparecem no depsgraph como são e já em malha | fique só com `type == "MESH"` |
 | Normal map sem tangente | uma face de mais de quatro lados faz o exportador desistir, com um aviso no log | *Triangulate* com `keep_custom_normals` |
@@ -167,7 +186,7 @@ Fixe a versão no CI e suba de propósito.
 
 ## Verifique
 
-- `python3 validar_glb.py assets/*.glb --altura 1.8 --tris 20000`, da skill `asset-pipeline-3d`: nenhum ERRO.
+- `find assets -name '*.glb' -exec python3 validar_glb.py --tris 20000 {} +`, com o script de `asset-pipeline-3d`: nenhum ERRO. O `find` entra nas subpastas. `--altura 1.8` só no arquivo do personagem, porque vale para todos da lista.
 - Os `.blend` continuam iguais: `git status` limpo na pasta da arte.
 - Ponha um arquivo quebrado na pasta: o comando sai com código 1, diz qual é, e os outros são exportados.
 - Abra o LOD menor ao lado do original, na distância em que ele aparece: a silhueta é a mesma.

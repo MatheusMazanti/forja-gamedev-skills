@@ -2,13 +2,14 @@
 // Textos do jogo em vários idiomas na web: plural, variável, gênero, número, data, reserva e troca sem recarregar. Só Intl, sem biblioteca.   Uso: node idiomas.mjs --teste
 
 // trecho: escolher
+const CASA = { es: 'ES', pt: 'BR', en: 'US' };                             // quem está fora destas regiões lê melhor a outra versão: es-419 no México, pt-PT em Angola, en-GB na Austrália
 /** Que idioma usar na primeira vez. preferidos: navigator.languages. Devolve um dos disponiveis. */
 export function escolher(preferidos, disponiveis, reserva) {
   const completo = (x) => { try { return new Intl.Locale(x.replace('_', '-')).maximize(); } catch { return null; } };   // zh-TW vira zh-Hant-TW; pt vira pt-Latn-BR
   for (const p of preferidos.map(completo)) {
     if (!p) continue;
     const mesma = disponiveis.filter((d) => { const c = completo(d); return c.language === p.language && c.script === p.script; });   // chinês tradicional não vira simplificado
-    if (mesma.length) return mesma.find((d) => completo(d).region === p.region) ?? mesma[0];
+    if (mesma.length) return mesma.find((d) => completo(d).region === p.region) ?? mesma.find((d) => completo(d).region !== CASA[p.language]) ?? mesma[0];
   }
   return reserva;
 }
@@ -19,10 +20,14 @@ export class Idiomas {
   /** carregar(idioma) devolve o JSON do idioma, já lido. Reserva: o idioma de origem, que tem todas as chaves. */
   constructor({ carregar, reserva, avisar = console.warn }) { Object.assign(this, { carregar, reserva, avisar, textos: {}, ouvintes: new Set(), intl: new Map() }); }
 
-  async trocar(idioma) {
-    this.pedido = idioma;
-    for (const i of [this.reserva, idioma]) this.textos[i] ??= achatar(await this.carregar(i));
-    if (this.pedido !== idioma) return;                                     // clicaram em outro enquanto este carregava
+  /** Se o arquivo do idioma não vier, avisa e fica no idioma de agora, ou na reserva. Guarde T.idioma nas opções, e não o que foi pedido. */
+  async trocar(pedido) {
+    this.pedido = pedido;
+    const buscar = async (i) => { this.textos[i] ??= achatar(await this.carregar(i)); };
+    await buscar(this.reserva);                                             // sem ela não há o que mostrar: este erro sobe
+    let idioma = pedido;
+    try { await buscar(pedido); } catch (e) { this.avisar(`${pedido}: ${e.message}`); idioma = this.idioma ?? this.reserva; }
+    if (this.pedido !== pedido) return;                                     // clicaram em outro enquanto este carregava
     this.idioma = idioma;                                                   // só depois de carregar: a tela nunca mostra metade de cada
     this.direcao = ['Arab', 'Hebr'].includes(new Intl.Locale(idioma).maximize().script) ? 'rtl' : 'ltr';
     if (globalThis.document) Object.assign(document.documentElement, { lang: idioma, dir: this.direcao });   // vira a página, escolhe a fonte e a hifenização
@@ -73,6 +78,8 @@ async function testar() {
   certo.deepEqual([e('pt-PT'), e('es-MX'), e('ar-EG'), e('de', 'pt'), e('ko')], ['pt-BR', 'es-419', 'ar', 'pt-BR', 'en'], 'o idioma inicial saiu errado');
   certo.equal(e('zh-TW'), 'en', 'chinês tradicional recebeu o texto simplificado');
   certo.equal(escolher(['zh-TW', 'zh-HK'], ['zh-Hans', 'zh-Hant'], 'en'), 'zh-Hant', 'não achou o chinês tradicional');
+  const dois = (p) => escolher([p], ['en-US', 'es-ES', 'pt-BR', 'es-419', 'pt-PT', 'en-GB'], 'fr');
+  certo.deepEqual(['es-MX', 'es-AR', 'es', 'pt-AO', 'pt', 'en-AU', 'en'].map(dois), ['es-419', 'es-419', 'es-ES', 'pt-PT', 'pt-BR', 'en-GB', 'en-US'], 'quem é do México recebeu o espanhol da Espanha, ou outra região vizinha errada');
   certo.deepEqual([e('_quebrado_', 'pt'), escolher(['en-GB'], ['en-US', 'en-GB'], 'pt')], ['pt-BR', 'en-GB'], 'código estranho derrubou a escolha, ou a região foi ignorada');
 
   const arquivos = {
@@ -81,11 +88,11 @@ async function testar() {
     ar: { loja: { moedas: { zero: 'لا عملات', one: 'عملة واحدة', two: 'عملتان', few: '{n} عملات', many: '{n} عملة', other: '{n} عملة' }, achou: '{quem} وجد {item}' } },
     ja: { loja: { moedas: { other: 'コイン{n}枚' } } },
   };
-  const avisos = [], T = new Idiomas({ carregar: async (i) => arquivos[i], reserva: 'pt-BR', avisar: (m) => avisos.push(m) });
+  const avisos = [], T = new Idiomas({ carregar: async (i) => { if (!arquivos[i]) throw new Error('404'); return arquivos[i]; }, reserva: 'pt-BR', avisar: (m) => avisos.push(m) });
   certo.equal(T.t('menu.jogar'), '⟦menu.jogar⟧', 'pedir texto antes de carregar derrubou o jogo');
   let botao = '', vezes = 0; const cancelar = T.ouvir(() => { botao = T.t('menu.jogar'); vezes++; });
   globalThis.document = { documentElement: {} };
-  await T.trocar('pt-BR');
+  await T.trocar('klingon'); certo.ok(T.idioma === 'pt-BR' && botao === 'Jogar' && avisos.some((m) => m.includes('klingon: 404')), 'o idioma salvo que não existe mais deixou o jogo sem abrir');
   const moedas = (...ns) => ns.map((n) => T.t('loja.moedas', { n }));
   certo.deepEqual(moedas(0, 1, 2, 1234), ['Nenhuma moeda', '1 moeda', '2 moedas', '1.234 moedas'], 'plural ou milhar errado em português');
   certo.equal(moedas(1e6)[0], '1.000.000 moedas', 'um milhão pede a forma many, que não está no arquivo, e não caiu em other');
@@ -98,6 +105,7 @@ async function testar() {
   certo.deepEqual(moedas(1, 3, 5, 21, 11), ['1 монета', '3 монеты', '5 монет', '21 монета', '11 монет'], 'plural errado em russo');
   certo.equal(T.t('loja.achou', { quem: 'Lia', item: 'chave' }), 'chave: нашёл Lia', 'a ordem das variáveis ficou presa');
   certo.equal(T.t('loja.pronta', { quem: 'Lia', genero: 'f' }), 'Lia está pronta', 'chave sem tradução não caiu na reserva'); certo.ok(avisos.some((m) => m.includes('ru sem loja.pronta')), 'a falta passou calada');
+  await T.trocar('klingon'); certo.equal(T.idioma, 'ru', 'a rede caiu na troca e a tela mudou de idioma mesmo assim');
   await T.trocar('ar');
   certo.equal(document.documentElement.dir, 'rtl', 'o árabe não virou a página');
   certo.deepEqual([moedas(0, 1, 2)].flat(), ['لا عملات', 'عملة واحدة', 'عملتان'], 'plural errado em árabe'); certo.equal(new Set(moedas(3, 11, 100)).size, 3);

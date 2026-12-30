@@ -62,13 +62,17 @@ public sealed class TabelaDeSaque
     }
 }
 
-/// Item novo no mundo. Só aqui nasce uid: UltimoUid fica no save e nunca volta.
+/// Item novo no mundo. Só aqui nasce uid: UltimoUid fica no save e nunca volta. Uma por jogo.
 public sealed class Fabrica
 {
     readonly IReadOnlyDictionary<string, IItem> catalogo;
     readonly Sorte sorte;
     public int UltimoUid { get; private set; }
     public Fabrica(IReadOnlyDictionary<string, IItem> catalogo, Sorte sorte, int ultimoUid) { this.catalogo = catalogo; this.sorte = sorte; UltimoUid = ultimoUid; }
+
+    /// Para a carga: o contador sobe até o maior uid que aparecer. Sem isto, um save sem o contador repetiria um número.
+    public void Viu(int uid) => UltimoUid = Math.Max(UltimoUid, uid);
+    public int NovoUid() => ++UltimoUid;
 
     public IEnumerable<PilhaDeItem> Criar(string id, int n) => Criar(id, n, sorte);
     /// No baú, passe a sorte dele: senão recarregar troca os atributos da espada.
@@ -77,7 +81,7 @@ public sealed class Fabrica
         if (!catalogo.TryGetValue(id, out IItem item) || !item.Unico) return new[] { new PilhaDeItem(id, n) }; // id que não existe segue adiante, e o Por() recusa a transação
         return Enumerable.Range(0, n).Select(_ => new PilhaDeItem(id, 1)
         {
-            uid = ++UltimoUid, durabilidade = item.Durabilidade,
+            uid = NovoUid(), durabilidade = item.Durabilidade,
             sorteio = item.Sorteio.Select(f => new Valor { nome = f.nome, x = sorte.Entre(f.min, f.max) }).ToArray(),
         }).ToArray(); // ToArray: sem ele, percorrer de novo criaria outros exemplares
     }

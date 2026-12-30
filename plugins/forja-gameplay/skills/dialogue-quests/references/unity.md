@@ -57,9 +57,9 @@ public sealed class Memoria
     public int Ler(string nome)
     {
         if (string.IsNullOrEmpty(nome)) return 0; // missão sem falha pergunta por ninguém
-        foreach (var fonte in Fontes) if (fonte(nome) is int x) return x;
-        return Valores.TryGetValue(nome, out int v) ? v : 0;
+        return DeFonte(nome) ?? (Valores.TryGetValue(nome, out int v) ? v : 0);
     }
+    public int? DeFonte(string nome) { foreach (var fonte in Fontes) if (fonte(nome) is int x) return x; return null; }
     public void Somar(string nome, int n = 1) { Valores.TryGetValue(nome, out int v); Valores[nome] = v + n; }
 
     /// "mentiu", "!mentiu", "amizade>=3", e juntas: "peca.pronta e !brigou". O que não dá para entender vale falso.
@@ -112,15 +112,16 @@ public sealed class Conversa
 
     public Fala Fala => No == null ? null : new Fala
     {
-        Quem = cena.nos[No].quem, Texto = Texto(No, cena.nos[No].texto),
+        Quem = cena.nos[No].quem is string quem ? traduzir($"quem.{quem}", quem) : null, Texto = Texto(No, cena.nos[No].texto),
         Opcoes = Abertas(cena.nos[No]).Select(o => (o.id, Texto(o.id, o.opcao.texto))).ToList(),
     };
 
     public bool Avancar()
     {
         if (No == null || Abertas(cena.nos[No]).Count > 0) return false; // toque duplo não pula uma escolha
-        if (cena.nos[No].opcoes != null) avisar($"{No}: todas as opções sumiram, e a conversa terminou");
-        Ir(cena.nos[No].vai ?? "fim");
+        string vai = cena.nos[No].vai;
+        if (cena.nos[No].opcoes?.Length > 0) avisar($"{No}: todas as opções sumiram, e a conversa {(vai == null ? "terminou" : $"foi para '{vai}'")}");
+        Ir(vai ?? "fim");
         return true;
     }
 
@@ -139,6 +140,8 @@ public sealed class Conversa
 
     void Efeitos(Efeito x)
     {
+        foreach (string nome in (x.soma?.Keys ?? Enumerable.Empty<string>()).Append(x.marca ?? ""))
+            if (nome != "" && memoria.DeFonte(nome) != null) avisar($"'{nome}' vem da mochila ou das missões: marcar ou somar aqui não muda nada. Use um evento, como \"cobrar:5\"");
         if (x.marca != null) memoria.Valores[x.marca] = 1;
         if (x.soma != null) foreach (var par in x.soma) memoria.Somar(par.Key, par.Value);
         if (x.evento != null) fazer(x.evento);
@@ -271,6 +274,19 @@ public sealed class Missoes
         return pago;
     }
 
+    /// Os eventos da conversa que são daqui: aceitar:peca, entregar:peca e cobrar:5. false é recusado; null é evento de outra pessoa.
+    public bool? Evento(string evento, Func<Premio, bool> pagar)
+    {
+        string[] partes = (evento + ":").Split(':');
+        return partes[0] switch
+        {
+            "aceitar" => Aceitar(partes[1]),
+            "entregar" => Entregar(partes[1], pagar) || Ler(partes[1] + ".pronta") == 1, // pronta e recusada é mochila cheia, e a próxima fala trata disso
+            "cobrar" => int.TryParse(partes[1], out int n) && n > 0 && pagar(new Premio { moedas = -n }),
+            _ => null,
+        };
+    }
+
     /// Para a tela do diário, na ordem em que foram aceitas. Textos por chave: missao.peca, missao.peca.achar, missao.peca.achar.engrenagens.
     public IEnumerable<(DefMissao def, string estado, Etapa etapa)> Diario() =>
         from par in Feitas where defs.ContainsKey(par.Key) orderby par.Value.ordem
@@ -289,13 +305,14 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using UnityEngine;
 
-/// Um por jogo. A tela ouve Mudou, desenha Atual e chama Avancar ou Escolher.
+/// Um por jogo. A tela ouve Mudou, desenha Fala e chama Avancar ou Escolher.
 public sealed class DialogoNaCena : MonoBehaviour
 {
     [SerializeField] TextAsset missoes;
     public Memoria Memoria { get; private set; }
     public Missoes Missoes { get; private set; }
     public Conversa Atual { get; private set; }
+    public Fala Fala => Atual?.Fala; // null fecha a caixa
     public event Action Mudou;
     /// O inventário troca as duas. Fato("engrenagem") devolve quantas há, ou null se o nome não é dele.
     /// Pagar tira o que a missão leva e dá o prêmio em uma transação só, ou não mexe em nada e devolve false.
@@ -330,10 +347,7 @@ public sealed class DialogoNaCena : MonoBehaviour
 
     void Fazer(string evento)
     {
-        string[] partes = evento.Split(':');
-        if (partes[0] == "aceitar") Missoes.Aceitar(partes[1]);
-        else if (partes[0] == "entregar") Missoes.Entregar(partes[1], Pagar);
-        else if (!OutroEvento(evento)) Debug.LogError($"evento '{evento}' da conversa: ninguém sabe o que fazer com ele");
+        if (!(Missoes.Evento(evento, Pagar) ?? OutroEvento(evento))) Debug.LogError($"evento '{evento}' da conversa, recusado: missão que não está disponível ou pronta, moedas que faltam, ou nome que ninguém conhece");
     }
 
     public string ParaJson() => JsonConvert.SerializeObject(new Dados { valores = Memoria.Valores, feitas = Missoes.Feitas, cena = cenaAtual, no = Atual?.No });
@@ -345,13 +359,14 @@ public sealed class DialogoNaCena : MonoBehaviour
         Montar(d.valores, d.feitas);
         Atual = null;
         if (d.no != null) Falar(acharCena(d.cena), d.no);
+        else Mudou?.Invoke(); // carregou um save com a caixa aberta: sem isto, ela fica presa na tela
     }
 }
 ```
 
-Com a `Bolsa` da `inventory-items`, ligue o inventário uma vez, no `Start`: `dialogo.Fato = nome => nome == "ouro" ? (int)mochila.Itens.Moedas : catalogo.PorId.ContainsKey(nome) ? mochila.Itens.Quantos(nome) : (int?)null` e `dialogo.Pagar = p => mochila.Itens.Premiar(p.leva, p.da, p.moedas, fabrica.Criar) == null`.
+Com a `Bolsa` da `inventory-items`, ligue o inventário uma vez, no `Start`: `dialogo.Fato = nome => nome == "ouro" ? (int)mochila.Itens.Moedas : catalogo.PorId.ContainsKey(nome) ? mochila.Itens.Quantos(nome) : (int?)null` e `dialogo.Pagar = p => mochila.Avisar(mochila.Itens.Premiar(p.leva, p.da, p.moedas, mochila.Fabrica.Criar)) == null`. `Avisar` faz a mochila aberta na tela se redesenhar.
 
-Para traduzir, dê a `dialogo.Traduzir` uma função que procura a chave na sua tabela e devolve o original quando não acha. O CSV sai de `node scripts/missoes.mjs missoes.json oficina.json --textos`, e as chaves do diário estão no comentário de `Diario`.
+Para traduzir, dê a `dialogo.Traduzir` uma função que procura a chave na sua tabela e devolve o original quando não acha. O CSV sai de `node scripts/missoes.mjs missoes.json oficina.json --textos`, e as chaves do diário estão no comentário de `Diario`. O nome de quem fala vem por `quem.Lia`.
 
 ## Conferir no editor
 

@@ -62,9 +62,7 @@ public sealed class AnimadorDeQuadros
     public void Avancar(float dt, List<string> saida)
     {
         tempo += dt * 1000f * (emAcao ? 1f : ritmo);
-        int volta = 0;
-        foreach (int m in Atual.ms) volta += m;
-        if (!emAcao && tempo > 2 * volta) tempo = volta + tempo % volta; // aplicativo que voltou do fundo: no máximo uma volta de passos
+        SemRajada();
         while (tempo >= Atual.ms[Quadro] - 1e-3f) // a folga absorve o arredondamento de 6 × 1/60 s
         {
             float sobra = tempo - Atual.ms[Quadro];
@@ -76,6 +74,7 @@ public sealed class AnimadorDeQuadros
                 avisos.Add("fim:" + Atual.nome);
                 Tocar(fundo);
                 tempo = sobra;
+                SemRajada();
                 continue;
             }
             else // pulo, queda e morte seguram o último quadro
@@ -91,6 +90,14 @@ public sealed class AnimadorDeQuadros
         saida.Clear();
         saida.AddRange(avisos);
         avisos.Clear();
+    }
+
+    /// Aplicativo que voltou do fundo: a base dá no máximo uma volta de passos. Vale também para o que sobra de um golpe.
+    void SemRajada()
+    {
+        int volta = 0;
+        foreach (int m in Atual.ms) volta += m;
+        if (!emAcao && tempo > 2 * volta) tempo = volta + tempo % volta;
     }
 
     void Tocar(string nome)

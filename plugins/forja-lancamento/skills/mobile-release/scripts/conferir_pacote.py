@@ -28,8 +28,8 @@ from pathlib import Path
 
 ALVO, LIMITE_MB, SDK_IOS, IOS_MINIMO = 36, 200, 26, 13
 PAGINA = 16384
-PAR_64 = {"armeabi-v7a": "arm64-v8a", "x86": "x86_64"}
-BITS = {"arm64-v8a": 2, "x86_64": 2, "armeabi-v7a": 1, "x86": 1}  # classe do ELF: 1 é de 32 bits, 2 é de 64
+PAR_64 = {"armeabi-v7a": "arm64-v8a", "armeabi": "arm64-v8a", "x86": "x86_64"}
+BITS = {"arm64-v8a": 2, "x86_64": 2, "armeabi-v7a": 1, "x86": 1, "armeabi": 1}  # classe do ELF: 1 é de 32 bits, 2 é de 64
 # Nome do atributo quando o empacotador apagou o texto e deixou só o número do recurso do Android.
 ATRIBUTOS = {0x01010003: "name", 0x0101000F: "debuggable", 0x0101020C: "minSdkVersion", 0x0101021B: "versionCode",
              0x0101021C: "versionName", 0x01010270: "targetSdkVersion", 0x01010272: "testOnly", 0x010104EA: "extractNativeLibs"}
@@ -37,6 +37,8 @@ ATRIBUTOS = {0x01010003: "name", 0x0101000F: "debuggable", 0x0101020C: "minSdkVe
 SENSIVEIS = {"RECORD_AUDIO", "CAMERA", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "READ_CONTACTS", "GET_ACCOUNTS",
              "READ_PHONE_STATE", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "MANAGE_EXTERNAL_STORAGE", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
              "SYSTEM_ALERT_WINDOW", "QUERY_ALL_PACKAGES", "REQUEST_INSTALL_PACKAGES", "AD_ID"}
+# A Unity junta ali o manifesto do motor, dos pacotes e do projeto; as outras engines deixam na raiz do app.
+PRIVACIDADE = ("PrivacyInfo.xcprivacy", "Frameworks/UnityFramework.framework/PrivacyInfo.xcprivacy")
 
 
 # --- ELF: os segmentos que o sistema põe na memória
@@ -192,6 +194,11 @@ def valor_compilado(item):
     return ""
 
 
+def conferir_nome(r):
+    if re.match(r"com\.(example|defaultcompany|unity|unitytechnologies|godot)\b|.*com\.unity\.template", r["pacote"], re.I):
+        r["erros"].append(f"pacote {r['pacote']}: é o nome de exemplo da engine; troque antes do primeiro envio, porque depois ele não muda mais")
+
+
 # --- Android
 
 def conferir_android(z, tamanho, bruto, r, alvo, limite):
@@ -217,6 +224,8 @@ def conferir_android(z, tamanho, bruto, r, alvo, limite):
     except (KeyError, ValueError, IndexError, struct.error) as erro:
         r["erros"].append(f"não li o manifesto ({erro!r}); confira debuggable e targetSdkVersion com aapt2 ou bundletool")
     app = conferir_manifesto(elementos, r, alvo) if elementos else {}
+    if achadas and not r.get("pedaco") and not {"arm64-v8a", "armeabi-v7a", "armeabi"} & set(r["abis"]):
+        r["erros"].append(f"bibliotecas só em {', '.join(r['abis'])}: é build de emulador, e o celular comum não instala. Ligue arm64-v8a na exportação")
 
     for info, modulo, abi, nome in achadas:
         elf = ler_elf(z.read(info))
@@ -243,7 +252,7 @@ def conferir_android(z, tamanho, bruto, r, alvo, limite):
             r["erros"].append("BundleConfig.pb: o bundle pede APKs com biblioteca alinhada em 4 KB; atualize o Android Gradle Plugin do projeto")
 
     # O aparelho baixa uma arquitetura só. O resultado é estimativa por cima: a loja ainda comprime de novo e separa texturas.
-    abi = next((a for a in ("arm64-v8a", "x86_64", "armeabi-v7a", "x86") if a in r["abis"]), "")
+    abi = next((a for a in BITS if a in r["abis"]), "")
     outras = tuple(f"{base}lib/{a}/" for a in r["abis"] if a != abi)
     if aab:
         r["download_mb"] = sum(i.compress_size for i in z.infolist() if i.filename.startswith(base) and not i.filename.startswith(outras or "\0")) / 1048576
@@ -251,8 +260,10 @@ def conferir_android(z, tamanho, bruto, r, alvo, limite):
                            for m in sorted({n.split("/")[0] for n in nomes if "/manifest/AndroidManifest.xml" in n})}
     else:
         r["download_mb"] = tamanho / 1048576
-    if r["download_mb"] > limite:
-        r["erros"].append(f"{'módulo base' if aab else 'APK'} com cerca de {r['download_mb']:.0f} MB; o limite conferido é {limite} MB. Mova arte e som para asset packs")
+    if r["download_mb"] > limite and aab:
+        r["erros"].append(f"módulo base com cerca de {r['download_mb']:.0f} MB; o limite conferido é {limite:g} MB. Mova arte e som para asset packs")
+    elif r["download_mb"] > limite:
+        r["avisos"].append(f"APK de {r['download_mb']:.0f} MB, acima dos {limite:g} MB do módulo base no Google Play; na loja em que ele vai entrar, confira o limite dela")
 
     blocos = bloco_de_assinatura(bruto)
     certificados = b"".join(z.read(n) for n in nomes if re.fullmatch(r"META-INF/[^/]+\.(RSA|DSA|EC)", n, re.I))
@@ -280,6 +291,7 @@ def conferir_manifesto(elementos, r, alvo):
     r["alvo"] = sdk.get("targetSdkVersion", "")
     r["permissoes"] = sorted({a.get("name", "?").rsplit(".", 1)[-1] for n, a in elementos if n.startswith("uses-permission")})
     if manifesto.get("split"):
+        r["pedaco"] = True
         r["avisos"].append(f"é só um pedaço do jogo (split {manifesto['split']}); confira também o AAB ou o APK base")
     elif not r["alvo"].isdigit() or int(r["alvo"]) < alvo:
         r["erros"].append(f"targetSdkVersion {r['alvo'] or 'ausente'}; a loja exige {alvo} ou mais")
@@ -288,8 +300,7 @@ def conferir_manifesto(elementos, r, alvo):
             r["erros"].append(f"{marca}=true: {motivo}")
         elif app.get(marca, "").startswith("@"):
             r["avisos"].append(f"{marca} aponta para um recurso; confira o valor à mão")
-    if re.match(r"com\.(example|defaultcompany|unity|godot)\b", r["pacote"], re.I):
-        r["erros"].append(f"pacote {r['pacote']}: é o nome de exemplo da engine; troque antes do primeiro envio, porque depois ele não muda mais")
+    conferir_nome(r)
     if usa := sorted(SENSIVEIS & set(r["permissoes"])):
         r["avisos"].append(f"permissões que a loja vai perguntar: {', '.join(usa)}. Tire as que o jogo não usa e declare o resto")
     return app
@@ -305,6 +316,7 @@ def conferir_ios(z, r, sdk, minimo):
         return
     nomes, info = set(z.namelist()), plistlib.loads(z.read(raiz + "Info.plist"))
     r["pacote"], r["versao"] = info.get("CFBundleIdentifier", "?"), f"{info.get('CFBundleShortVersionString', '?')} ({info.get('CFBundleVersion', '?')})"
+    conferir_nome(r)
 
     def principal(texto):
         return int((re.search(r"\d+", str(texto)) or ["0"])[0])
@@ -312,15 +324,12 @@ def conferir_ios(z, r, sdk, minimo):
         r["erros"].append(f"feito com o SDK {usado or 'desconhecido'} do iOS; a App Store exige {sdk} ou mais. Atualize o Xcode")
     if principal(info.get("MinimumOSVersion", "")) < minimo:
         r["erros"].append(f"versão mínima do iOS {info.get('MinimumOSVersion', 'ausente')}; precisa ser {minimo} ou mais")
-    rastreia = False
-    if raiz + "PrivacyInfo.xcprivacy" not in nomes:
-        r["erros"].append("falta PrivacyInfo.xcprivacy na raiz do app; a engine usa APIs que exigem motivo declarado")
-    else:
-        privacidade = plistlib.loads(z.read(raiz + "PrivacyInfo.xcprivacy"))
-        rastreia = privacidade.get("NSPrivacyTracking", False)
-        if not privacidade.get("NSPrivacyAccessedAPITypes"):
-            r["avisos"].append("PrivacyInfo.xcprivacy sem nenhum motivo de API; confira com a lista da Apple")
-    if rastreia and not info.get("NSUserTrackingUsageDescription"):
+    privacidade = [plistlib.loads(z.read(raiz + n)) for n in PRIVACIDADE if raiz + n in nomes]
+    if not privacidade:
+        r["erros"].append("falta PrivacyInfo.xcprivacy na raiz do app (na Unity, dentro do UnityFramework.framework); a engine usa APIs que exigem motivo declarado")
+    elif not any(p.get("NSPrivacyAccessedAPITypes") for p in privacidade):
+        r["avisos"].append("PrivacyInfo.xcprivacy sem nenhum motivo de API; confira com a lista da Apple")
+    if any(p.get("NSPrivacyTracking") for p in privacidade) and not info.get("NSUserTrackingUsageDescription"):
         r["erros"].append("o manifesto de privacidade diz que rastreia, e falta NSUserTrackingUsageDescription no Info.plist")
     for chave in sorted(k for k, v in info.items() if re.fullmatch(r"NS\w+UsageDescription", k) and not str(v).strip()):
         r["avisos"].append(f"{chave} está vazio: escreva o motivo, ou tire a chave se o jogo não usa o recurso")
@@ -447,6 +456,9 @@ def fabricar_zip(caminho, arquivos, bloco=b"", torto=False, comprimir=False):
     return caminho
 
 
+EXEMPLOS = ("com.example.jogo", "com.DefaultCompany.Jogo", "com.UnityTechnologies.com.unity.template.urpblank", "com.UnityTechnologies.jogo", "com.estudio.com.unity.template.mobile2d", "com.godot.jogo")
+
+
 def testar():
     def manifesto(alvo=ALVO, pacote="br.estudio.jogo", permissoes=("INTERNET",), **app):
         sdk = {"minSdkVersion": 24, **({"targetSdkVersion": alvo} if alvo else {})}
@@ -482,17 +494,23 @@ def testar():
             assert acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(align=4096)}), "alinhado em 4 KB"), f"página de 4 KB passou, {f}"
             assert acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(1)}), "é de 32 bits, na pasta de 64"), f"arquivo de 32 bits na pasta de 64 passou, {f}"
             assert acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(relro=8192)}), "RELRO", "avisos"), f"RELRO no meio da página passou sem aviso, {f}"
-            assert not faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(relro=PAGINA)})["erros"], f"RELRO certa foi acusada, {f}"
+            assert not acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(relro=PAGINA)}), "RELRO", "avisos"), f"RELRO certa foi acusada, {f}"
+            assert acusa(faz(libs={"lib/x86_64/libjogo.so": fabricar_elf()}), "build de emulador"), f"pacote só de emulador passou, {f}"
+            assert acusa(faz(libs={"lib/armeabi/libjogo.so": fabricar_elf(1)}), "sem versão em arm64-v8a"), f"biblioteca só em armeabi passou, {f}"
             assert acusa(faz(manifesto(debuggable=True)), "debuggable=true"), f"build de depuração passou, {f}"
             assert acusa(faz(manifesto(testOnly=True)), "testOnly=true"), f"build de testOnly passou, {f}"
             assert acusa(faz(manifesto(alvo=ALVO - 1)), f"targetSdkVersion {ALVO - 1}"), f"targetSdk baixo passou, {f}"
             assert acusa(faz(manifesto(alvo=None)), "targetSdkVersion ausente"), f"manifesto sem targetSdk passou, {f}"
-            assert acusa(faz(manifesto(pacote="com.example.jogo")), "nome de exemplo"), f"pacote com.example passou, {f}"
+            for nome in EXEMPLOS:
+                assert acusa(faz(manifesto(pacote=nome)), "nome de exemplo"), f"pacote com.example passou, {f}: {nome}"
+            assert not acusa(faz(manifesto(pacote="com.unityfarm.jogo")), "nome de exemplo"), f"nome de verdade foi tratado como exemplo, {f}"
             assert acusa(faz(manifesto(permissoes=("INTERNET", "AD_ID", "RECORD_AUDIO"))), "AD_ID, RECORD_AUDIO", "avisos"), f"não listou as permissões sensíveis, {f}"
             assert acusa(faz(bloco=b""), "sem assinatura"), f"pacote sem assinatura passou, {f}"
             assert acusa(faz(bloco=b"CN=Android Debug"), "chave de depuração"), f"chave de depuração passou, {f}"
-        pedaco = apk([("manifest", {"package": "br.estudio.jogo", "split": "config.arm64_v8a"}), ("application", {})])
-        assert not pedaco["erros"] and acusa(pedaco, "é só um pedaço do jogo", "avisos"), f"o pedaço de APK foi cobrado como jogo inteiro: {pedaco['erros']}"
+            assert acusa(faz(bloco=b"CN=Godot, O=Stichting Godot"), "chave de depuração"), f"chave de depuração do Godot passou, {f}"
+        for abi in ("arm64-v8a", "x86_64"):
+            pedaco = apk([("manifest", {"package": "br.estudio.jogo", "split": "config." + abi}), ("application", {})], {f"lib/{abi}/libjogo.so": fabricar_elf()})
+            assert not pedaco["erros"] and acusa(pedaco, "é só um pedaço do jogo", "avisos"), f"o pedaço de APK foi cobrado como jogo inteiro: {pedaco['erros']}"
         assert acusa(apk(torto=True), "fora do limite de 16 KB dentro do zip"), "biblioteca fora do limite no zip passou"
         assert not apk(torto=True, comprimir=True)["erros"], "biblioteca comprimida foi cobrada pelo limite no zip"
         assert acusa(aab(alinhamento=1), "alinhada em 4 KB"), "BundleConfig que gera APK de 4 KB passou"
@@ -500,6 +518,8 @@ def testar():
         peso = bytes(3 << 20)
         grande = aab(limite=2, base__assets__fase=peso)
         assert acusa(grande, "limite conferido é 2 MB"), "pacote acima do limite passou"
+        grande = conferir(fabricar_zip(d / "a.apk", {"AndroidManifest.xml": fabricar_axml(manifesto()), **certo, "assets/fase": peso}, b"CN=Estudio"), limite=2)
+        assert not grande["erros"] and acusa(grande, "acima dos 2 MB", "avisos"), f"o limite do Google Play reprovou, ou não avisou, um APK de outra loja: {grande}"
         assert not aab(limite=2, libs={**certo, "lib/x86_64/libjogo.so": fabricar_elf() + peso})["erros"], "somou no download a arquitetura que o aparelho não baixa"
         pacote = {"musica__manifest__AndroidManifest.xml": fabricar_pxml(manifesto()), "musica__assets__tema": peso}
         separado = aab(limite=2, **pacote)
@@ -519,12 +539,21 @@ def testar():
             return conferir(fabricar_zip(d / "a.ipa", arquivos))
 
         assert not ipa()["erros"] + ipa()["avisos"], f"IPA certo reprovado: {ipa()}"
+
+        def unity(**privacidade):  # a Unity só traz o manifesto dentro do framework dela
+            quadro = "Payload/Jogo.app/Frameworks/UnityFramework.framework/"
+            return ipa(privacidade=None, mais={quadro + "UnityFramework": b"x", quadro + "PrivacyInfo.xcprivacy": plistlib.dumps(privacidade)})
+        certo_ios = unity(NSPrivacyAccessedAPITypes=[{}])
+        assert not certo_ios["erros"] + certo_ios["avisos"], f"IPA certo da Unity reprovado: {certo_ios}"
         for caso, r, trecho, onde in (
                 ("SDK antigo", ipa({"DTSDKName": "iphoneos18.5"}), "a App Store exige 26", "erros"),
                 ("versão mínima antiga", ipa({"MinimumOSVersion": "12.0"}), "versão mínima do iOS 12.0", "erros"),
                 ("sem manifesto de privacidade", ipa(privacidade=None), "falta PrivacyInfo", "erros"),
                 ("manifesto de privacidade vazio", ipa(privacidade={}), "nenhum motivo de API", "avisos"),
                 ("rastreio sem texto", ipa(privacidade={"NSPrivacyTracking": True, "NSPrivacyAccessedAPITypes": [{}]}), "NSUserTrackingUsageDescription", "erros"),
+                ("rastreio declarado na Unity", unity(NSPrivacyTracking=True, NSPrivacyAccessedAPITypes=[{}]), "NSUserTrackingUsageDescription", "erros"),
+                ("manifesto só em um SDK", ipa(privacidade=None, mais={"Payload/Jogo.app/Frameworks/Anuncio.framework/PrivacyInfo.xcprivacy": plistlib.dumps({})}), "falta PrivacyInfo", "erros"),
+                *((f"nome de exemplo {n}", ipa({"CFBundleIdentifier": n}), "nome de exemplo", "erros") for n in EXEMPLOS),
                 ("texto de câmera vazio", ipa({"NSCameraUsageDescription": ""}), "NSCameraUsageDescription está vazio", "avisos"),
                 ("sem resposta sobre criptografia", ipa({"ITSAppUsesNonExemptEncryption": None}), "criptografia", "avisos"),
                 ("SDK de terceiro sem manifesto", ipa(mais={"Payload/Jogo.app/Frameworks/Anuncio.framework/Anuncio": b"x"}), "Anuncio.framework não traz", "avisos"),
@@ -532,6 +561,15 @@ def testar():
                 ("perfil ad hoc", ipa(perfil={"ProvisionedDevices": ["x"]}), "perfil de distribuição", "erros"),
                 ("sem assinatura", ipa(perfil=None), "não foi assinado", "erros")):
             assert acusa(r, trecho, onde), f"IPA passou calado, {caso}: {r}"
+
+        def recusa(arquivo):
+            with contextlib.redirect_stderr(io.StringIO()) as s:
+                try:
+                    return rodar(arquivo)
+                except SystemExit as fim:
+                    return fim.code == 2 and "não consegui ler" in s.getvalue()
+                except Exception as erro:
+                    return repr(erro)
 
         def rodar(*args):
             with contextlib.redirect_stdout(io.StringIO()) as s:
@@ -542,6 +580,14 @@ def testar():
         codigo, saida = rodar(d / "a.apk")
         assert codigo == 0 and "0 erro(s), 1 aviso(s)" in saida and "permissões: INTERNET" in saida, f"relatório errado: {saida}"
         assert rodar(d / "a.apk", "--alvo", ALVO + 1)[0] == 1, "pacote reprovado saiu com código 0"
+        cru = bytearray(fabricar_zip(d / "a.apk", {"AndroidManifest.xml": fabricar_axml(manifesto())}, b"CN=Estudio", comprimir=True).read_bytes())
+        cru[30 + len("AndroidManifest.xml")] = 0xFF  # tipo de bloco que o zlib não conhece
+        (d / "torto.apk").write_bytes(cru)
+        app = "Payload/Jogo.app/"
+        for defeito, arquivo in (("compressão", d / "torto.apk"), ("sem Info.plist", fabricar_zip(d / "s.ipa", {app + "Jogo": b"x"})),
+                                 ("Info.plist quebrado", fabricar_zip(d / "q.ipa", {app + "Info.plist": b"<plist><a></plist>"})),
+                                 ("Info.plist sem chaves", fabricar_zip(d / "l.ipa", {app + "Info.plist": plistlib.dumps([])}))):
+            assert (r := recusa(arquivo)) is True, f"arquivo estragado não virou mensagem, {defeito}: {r}"
         skill = Path(__file__).resolve().parent.parent / "SKILL.md"
         if skill.exists():
             texto = skill.read_text(encoding="utf-8")
@@ -554,7 +600,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("pacote", nargs="?")
     p.add_argument("--alvo", type=int, default=ALVO, help=f"targetSdkVersion mínimo que a loja aceita (padrão {ALVO})")
-    p.add_argument("--limite-mb", type=float, default=LIMITE_MB, help=f"limite do módulo base ou do APK, em MB (padrão {LIMITE_MB})")
+    p.add_argument("--limite-mb", type=float, default=LIMITE_MB, help=f"limite do módulo base, em MB; no APK é só aviso (padrão {LIMITE_MB})")
     p.add_argument("--sdk-ios", type=int, default=SDK_IOS, help=f"SDK mínimo do iOS (padrão {SDK_IOS})")
     p.add_argument("--ios-minimo", type=int, default=IOS_MINIMO, help=f"menor versão do iOS que o app pode mirar (padrão {IOS_MINIMO})")
     p.add_argument("--teste", action="store_true")
@@ -565,8 +611,8 @@ def main(argv=None):
         p.error("informe o arquivo .apk, .aab ou .ipa")
     try:
         r = conferir(a.pacote, a.alvo, a.limite_mb, a.sdk_ios, a.ios_minimo)
-    except (OSError, ValueError, IndexError, struct.error, zipfile.BadZipFile) as erro:
-        p.error(f"{a.pacote}: não consegui ler ({erro})")
+    except Exception as erro:  # arquivo estragado quebra em qualquer camada: zip, compressão, XML, plist ou protobuf
+        p.error(f"{a.pacote}: não consegui ler ({type(erro).__name__}: {erro})")
     print(relatorio(r))
     return 1 if r["erros"] else 0
 

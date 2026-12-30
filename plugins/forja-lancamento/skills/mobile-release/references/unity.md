@@ -30,7 +30,7 @@ A Unity gera um projeto do Xcode, e quem compila, assina e envia é o Xcode, em 
 | *Other Settings > Identification* | *Signing Team ID* e *Automatically Sign*; *Build* sobe a cada envio |
 | *Other Settings > Configuration* | *Target minimum iOS Version*; textos de uso de câmera, microfone e local só do que o jogo usa |
 
-**Privacidade.** A Unity já declara os motivos do motor: data de arquivo, `UserDefaults` por causa do `PlayerPrefs`, tempo desde o boot e espaço em disco. O que falta é seu:
+**Privacidade.** A Unity já declara os motivos do motor: data de arquivo, `UserDefaults` por causa do `PlayerPrefs`, tempo desde o boot e espaço em disco. O arquivo que junta motor, pacotes e projeto sai em `Frameworks/UnityFramework.framework/`, e não na raiz do app ([manual](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/iphone/ios-introducing/structure-of-xcode-project), aberto em 30/12/2026); o script aceita os dois lugares. O que falta é seu:
 
 1. Se o seu C# chama `File.GetLastWriteTime` e parecidos, ou se há código nativo, crie `PrivacyInfo.xcprivacy` no Xcode e salve em `Assets/Plugins`.
 2. Cada SDK precisa trazer o próprio manifesto. O script lista os que não trazem.

@@ -21,7 +21,7 @@
 |---|---|---|---|
 | 1 | Zonas e cópias | toda cópia está em uma zona só, sempre | `turn-based-systems` |
 | 2 | Fila de efeitos | uma carta causa outra sem laço infinito | `turn-based-systems` |
-| 3 | Curva do baralho | `cartas.mjs` não acusa nada | esta ficha |
+| 3 | Curva do baralho | `cartas.mjs` sai sem ERRO, e você sabe responder a cada AVISO | esta ficha |
 | 4 | Intenção do inimigo | a pessoa decide entre bater e se defender | `combat-system` |
 | 5 | Mão, arrastar, prever | dá para ver o dano antes de soltar | `game-ui`, `input-handling` |
 | 6 | Peso | a carta forte parece forte | `game-feel` |
@@ -37,6 +37,8 @@
 ```json
 { "copias": { "c7": { "carta": "golpe", "custo": 0 } }, "compra": ["c7", "c2"], "mao": ["c9"], "descarte": [], "exilio": [], "sorteio": 40277 }
 ```
+
+O `cartas.mjs` lê outra coisa, a lista do baralho: `{ "nome", "custo", "copias" }` de cada carta, mais a mão, a compra e a energia. Gere-a das definições. A forma sai com `--exemplo comum` (um ponto por turno) ou `--exemplo construir` (energia fixa).
 
 Um efeito põe outros no fim da fila, e só um lugar a esvazia. Acima de 200 efeitos no mesmo turno, pare e registre: é combinação infinita. De `scripts/cartas.mjs` (o `sorteador` do mesmo arquivo é o `rng`):
 
@@ -74,6 +76,8 @@ turno  joga algo  energia usada  viu a chave
     6        88%            54%          51%
 AVISO no turno 6, só 54% da energia tem uso: a mão acabou, ou faltam cartas caras
 ```
+
+O AVISO é pergunta, e não defeito. Aqui, a energia que sobra no turno 6 quer dizer que a partida já devia ter acabado, ou que falta em que gastar.
 
 - **Baralho que cresce enfraquece.** A melhor carta vem na primeira mão de 5 em 50% das lutas com 10 cartas, e em 25% com 20 (`5 ÷ 20`). Por isso remover carta vale tanto quanto ganhar, e recusar precisa ser permitido.
 

@@ -10,6 +10,7 @@ Uso:
 
 Respostas: "sim", "nao" ou "?". Depois do sim, descreva a cena mais forte: "sim: espada, inimigo some, sem sangue".
 Não invente resposta: "?" fica no relatório como pendência. Sai com código 1 se houver pendência ou risco alto.
+Países: sigla de duas letras (BR, US, DE), Brasil, Estados Unidos ou mundo.
 
 Ele NÃO diz a nota: quem dá é o questionário da loja ou o Ministério da Justiça. Não substitui advogado.
 As regras vieram de busca e de prática da área, em 30/12/2026, sem abrir as páginas oficiais: confira antes de decidir.
@@ -21,11 +22,18 @@ import json
 import re
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 AVISO = "Este levantamento não dá a nota e não substitui advogado. As regras vieram de busca e de prática da área, em 30/12/2026: confira na página oficial."
 PUBLICOS = ("crianca", "adolescente", "adulto")  # até 11, de 12 a 17, 18 ou mais
 LOJAS = ("google", "apple", "steam", "itch", "fisica", "outra")
+MUNDO = ("br", "us", "mundo")
+PAISES = {"brasil": ("br",), "brazil": ("br",), "bra": ("br",), "eua": ("us",), "usa": ("us",), "estados unidos": ("us",), "united states": ("us",),
+          "mundo": MUNDO, "todos": MUNDO, "global": MUNDO, "worldwide": MUNDO}
+# Conteúdo que não combina com menor no público. Para criança, a lista toda; para adolescente, só a primeira linha.
+SO_ADULTO = ("sexo_nudez", "aposta_simulada", "relacionamento")
+NAO_CRIANCA = (*SO_ADULTO, "drogas", "sangue", "tema_sensivel")
 
 # (grupo, chave, pergunta, o que preparar quando a resposta é sim)
 PERGUNTAS = [
@@ -50,6 +58,7 @@ PERGUNTAS = [
     ("Interação", "conteudo_usuario", "Jogadores publicam fase, nome, imagem ou texto que outros veem?", "a regra de uso, a moderação e o prazo para tirar do ar"),
     ("Interação", "moderacao", "Existe denunciar, bloquear e alguém que responde?", "a tela, quem responde e em quanto tempo"),
     ("Interação", "supervisao", "O responsável consegue limitar tempo, gasto e conversa?", "a tela e o caminho para chegar nela"),
+    ("Interação", "autorizacao_responsavel", "Conversa, publicação e compra do menor começam desligadas e só ligam com a autorização do responsável?", "vídeo da conta de menor antes e depois da autorização"),
     ("Interação", "localizacao", "Mostra a localização real de alguém para outra pessoa?", "a precisão, quem vê e como desligar"),
     ("Interação", "ia_generativa", "Uma IA conversa ou cria conteúdo durante o jogo?", "os limites, os testes com pedido impróprio e o que acontece quando ela erra"),
     ("Interação", "relacionamento", "Serve para conhecer pessoas ou namorar, inclusive personagem que conversa de forma romântica?", "a cena mais forte e o bloqueio por idade"),
@@ -57,7 +66,7 @@ PERGUNTAS = [
     ("Conta e dados", "conta", "A pessoa cria conta ou entra com uma?", "os campos pedidos, a exclusão e o vínculo com o responsável"),
     ("Conta e dados", "coleta_dados", "Sai do aparelho algum dado, inclusive por SDK, telemetria ou identificador?", "a tabela de dado, motivo, destino e prazo"),
     ("Conta e dados", "pergunta_idade", "O jogo pergunta a idade?", "a tela, que precisa ser neutra, sem dizer qual idade libera"),
-    ("Conta e dados", "verifica_idade", "A idade é conferida por algo além da palavra da pessoa?", "o método, quem fornece e o que é guardado"),
+    ("Conta e dados", "verifica_idade", "A idade é conferida por algo além da palavra da pessoa? O sinal da loja pode ser só a idade que ela declarou: se for, responda nao.", "o método, a origem do sinal (declarada, do responsável ou conferida), quem fornece e o que é guardado"),
     ("Brasil", "versao_sem_caixa", "No Brasil, o sorteio pago vem desligado, ou há versão sem ele?", "vídeo da loja do jogo com conta brasileira"),
 ]
 CHAVES = {p[1]: p for p in PERGUNTAS}
@@ -65,11 +74,25 @@ CHAVES = {p[1]: p for p in PERGUNTAS}
 JUNTAS = [("item_aleatorio_pago", "compra"), ("anuncio_personalizado", "publicidade"), ("publicidade", "coleta_dados"), ("conta", "coleta_dados")]
 
 
-def ler(caminho):
-    """Lê e confere o arquivo. Devolve {chave: (resposta, descrição)}, público, países e lojas."""
-    dados = json.loads(Path(caminho).read_text(encoding="utf-8-sig"))
+def limpo(x):
+    """Minúsculas, sem acento e sem espaço sobrando."""
+    return "".join(c for c in unicodedata.normalize("NFD", str(x).strip().lower()) if not unicodedata.combining(c))
+
+
+def ler_json(caminho):
+    cru = Path(caminho).read_bytes()
+    try:  # o > do PowerShell 5 grava em UTF-16
+        dados = json.loads(cru.decode("utf-16" if cru[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"))
+    except UnicodeDecodeError:
+        raise ValueError("salve o arquivo em UTF-8") from None
     if not isinstance(dados, dict):
         raise ValueError("o arquivo precisa ser um objeto JSON, como o de --modelo")
+    return dados
+
+
+def ler(caminho):
+    """Lê e confere o arquivo. Devolve {chave: (resposta, descrição)}, público, países e lojas."""
+    dados = ler_json(caminho)
     extras = {"_ajuda", "nome", "publico", "paises", "lojas"}
     if estranhas := sorted(set(dados) - set(CHAVES) - extras):
         raise ValueError(f"não conheço {', '.join(estranhas)}; veja --perguntas")
@@ -78,17 +101,17 @@ def ler(caminho):
         cru = dados.get(chave, "?")
         cru = {True: "sim", False: "nao", None: "?"}.get(cru, cru) if isinstance(cru, (bool, type(None))) else str(cru)
         valor, _, descricao = cru.partition(":")
-        valor = valor.strip().lower().replace("ã", "a") or "?"
+        valor = limpo(valor) or "?"
         if valor not in ("sim", "nao", "?"):
             raise ValueError(f"{chave}: resposta '{cru}'; use sim, nao ou ?")
         r[chave] = (valor, descricao.strip())
     listas = []
     for nome, validos in (("publico", PUBLICOS), ("paises", None), ("lojas", LOJAS)):
-        itens = dados.get(nome, [])
-        itens = [str(x).strip().lower() for x in ([itens] if isinstance(itens, str) else itens) if str(x).strip() not in ("", "?")]
-        if ruins := [x for x in itens if validos and x not in validos]:
-            raise ValueError(f"{nome}: {', '.join(ruins)}; use {', '.join(validos)}")
-        listas.append(itens)
+        itens = dados.get(nome) or []
+        itens = [limpo(x) for x in (itens if isinstance(itens, list) else str(itens).split(",")) if x is not None and limpo(x) not in ("", "?")]
+        if ruins := [x for x in itens if x not in (validos or PAISES) and not (nome == "paises" and re.fullmatch("[a-z]{2}", x))]:
+            raise ValueError(f"{nome}: {', '.join(ruins)}; use {', '.join(validos or ('sigla de duas letras (BR, US, DE)', 'mundo'))}")
+        listas.append(list(dict.fromkeys(p for x in itens for p in PAISES.get(x, (x,)))))
     return r, *listas
 
 
@@ -127,10 +150,16 @@ def avaliar(r, publico, paises, lojas):
             risco("ALTO", "item sorteado que vira dinheiro se aproxima de jogo de azar", "O mercado de itens faz o sorteio virar jogo de azar?")
     if "aposta_simulada" in sim:
         risco("MÉDIO", "cassino com moeda do jogo costuma subir a classificação em vários países, mesmo sem dinheiro")
-    if brasil and "pergunta_idade" in sim and "verifica_idade" not in sim and sim & {"item_aleatorio_pago", "aposta_dinheiro", "sexo_nudez", "relacionamento"}:
-        risco("ALTO", "a idade é só declarada pela pessoa; no Brasil isso não basta para liberar o que é proibido a menores", "Qual método de conferir idade é proporcional ao nosso risco, e o que podemos guardar?")
+    if choca := [k for k in (NAO_CRIANCA if crianca else SO_ADULTO if menor and "verifica_idade" not in sim else ()) if k in sim]:
+        risco("ALTO", f"o público tem menor e não combina com o conteúdo ({', '.join(choca)}): corte a cena, ou mude arte, tema e divulgação até o público ser outro de verdade")
+    if brasil and sim & {"item_aleatorio_pago", "aposta_dinheiro", "sexo_nudez", "relacionamento"}:
+        if "verifica_idade" in sim:
+            advogado.append("O nosso método de conferir idade basta para liberar isso, com a origem que o sinal traz (declarada, do responsável ou conferida)?")
+        elif "pergunta_idade" in sim:
+            risco("ALTO", "a idade é só declarada pela pessoa; no Brasil isso não basta para liberar o que é proibido a menores", "Qual método de conferir idade é proporcional ao nosso risco, e o que podemos guardar?")
     if "chat" in sim or "conteudo_usuario" in sim:
-        faltam = [n for n, k in (("moderação", "moderacao"), ("supervisão do responsável", "supervisao")) if k not in sim]
+        protecoes = [("moderação", "moderacao"), ("supervisão do responsável", "supervisao")] + [("autorização do responsável", "autorizacao_responsavel")] * brasil
+        faltam = [n for n, k in protecoes if k not in sim]
         if menor and faltam:
             risco("ALTO", f"menores conversam ou publicam, e falta {' e '.join(faltam)}")
         elif menor:
@@ -147,12 +176,17 @@ def avaliar(r, publico, paises, lojas):
               "Qual é a base legal de cada dado de criança e de adolescente? Onde o consentimento do responsável é exigido, e como provamos?")
     if menor and "conta" in sim:
         risco("MÉDIO", "menor com conta: no Brasil a lei fala em vincular a conta de até 16 anos à do responsável", "O vínculo com a conta do responsável vale para o nosso jogo ou só para rede social?")
-    if menor and "compra" in sim and "supervisao" not in sim:
+    if brasil and crianca and "compra" in sim and "autorizacao_responsavel" not in sim:
+        risco("ALTO", "compra de criança no Brasil: a lei pede que venha bloqueada por padrão e só ligue com o consentimento do responsável (art. 17 da Lei 14.852/2024)")
+    elif menor and "compra" in sim and "supervisao" not in sim:
         risco("MÉDIO", "menor compra sem controle do responsável: ponha confirmação de adulto e limite de gasto")
+    if brasil and menor and (sim & {"chat", "conteudo_usuario"} or crianca and "compra" in sim):
+        advogado.append("Como provamos a autorização do responsável para o menor conversar e comprar (art. 21 da Lei 15.211/2025 e arts. 16 e 17 da Lei 14.852/2024)?")
     if "atrai_menor" in sim and publico == ["adulto"]:
         risco("ALTO", "o jogo se diz adulto e atrai menores: o que conta é o acesso provável, e não a declaração", "O nosso jogo é de acesso provável por menores? O que documentar para sustentar a resposta?")
     if "oferta_com_prazo" in sim and menor:
-        risco("MÉDIO", "contagem regressiva e perda por ausência, com menores no público, entram na avaliação de interatividade")
+        risco("MÉDIO", "contagem regressiva e perda por ausência, com menores no público, entram na avaliação de interatividade" + ", e no Brasil podem ser prática manipulativa, que o decreto manda coibir" * brasil,
+              "A nossa oferta com prazo, ou a perda por não entrar no dia, é prática manipulativa pelo art. 10 do Decreto 12.880/2026?" if brasil else None)
     for chave, texto in (("localizacao", "localização real mostrada a outra pessoa tem pergunta própria na Apple e sobe a classificação no Brasil"),
                          ("relacionamento", "relacionamento tem pergunta própria na Apple, e inclui personagem que conversa de forma romântica"),
                          ("ia_generativa", "IA que conversa ou cria na hora: o conteúdo possível conta, e não só o esperado"),
@@ -162,16 +196,22 @@ def avaliar(r, publico, paises, lojas):
             risco("MÉDIO", texto)
     if "fisica" in lojas and brasil:
         risco("MÉDIO", "cópia física no Brasil passa por análise do Ministério da Justiça; a autoclassificação das lojas digitais não serve")
-    if {"us", "eua"} & set(paises) and crianca:
+    if "us" in paises and crianca:
         advogado.append("O jogo é dirigido a menores de 13 anos nos Estados Unidos (COPPA)? Que consentimento verificável vamos usar?")
-    if not brasil and paises and menor:
+    if menor and set(paises) - {"br"}:
         advogado.append("Qual é a idade de consentimento digital em cada país de venda?")
+    if menor and not advogado:
+        advogado.append("O nosso público tem menor: que regras de proteção valem para este jogo, mesmo sem risco na lista?")
     return pendencias, contradicoes, riscos, advogado
 
 
 def comparar(antes, agora):
-    """O que mudou de resposta. Mudou: o questionário da loja precisa ser respondido de novo."""
-    return [f"{k}: {antes[k][0]} -> {agora[k][0]}" for k in CHAVES if antes[k][0] != agora[k][0]]
+    """O que mudou de resposta, de cena, de público, de país ou de loja. Mudou: o questionário da loja precisa ser respondido de novo."""
+    listas = [f"{n}: {', '.join(a) or '?'} -> {', '.join(b) or '?'}" for n, a, b in zip(("publico", "paises", "lojas"), antes[1:], agora[1:]) if set(a) != set(b)]
+    antes, agora = antes[0], agora[0]
+    respostas = [f"{k}: {antes[k][0]} -> {agora[k][0]}" for k in CHAVES if antes[k][0] != agora[k][0]]
+    cenas = [f"{k}: a cena mudou: {antes[k][1] or '?'} -> {agora[k][1] or '?'}" for k in CHAVES if antes[k][0] == agora[k][0] and antes[k][1] != agora[k][1]]
+    return listas + respostas + cenas
 
 
 def relatorio(nome, dados, anterior=None):
@@ -183,7 +223,7 @@ def relatorio(nome, dados, anterior=None):
     def secao(titulo, itens, vazio):
         t.extend(["", f"## {titulo}", "", *([f"- {i}" for i in itens] or [vazio])])
     if anterior:
-        mudou = comparar(anterior[0], r)
+        mudou = comparar(anterior, dados)
         secao("Mudou desde a última resposta", mudou, "Nada mudou.")
         if mudou:
             t.append("\nResponda de novo o questionário de cada loja antes de enviar esta versão.")
@@ -239,19 +279,23 @@ def testar():
         caixa = {"item_aleatorio_pago": 1, "compra": 1}
         assert tem(achados(**caixa)[0], "sorteio pago no Brasil"), "sorteio pago no Brasil não virou risco alto"
         assert tem(achados(**caixa, pergunta_idade=1)[0], "só declarada"), "idade declarada foi aceita para liberar sorteio"
+        for pais in ("Brasil", "Brazil", "BRA", "mundo", "todos"):
+            assert tem(achados(paises=(pais,), **caixa)[0], "sorteio pago no Brasil"), f"não reconheceu o Brasil em {pais}"
+        assert ler_dados({**jogo(), "paises": "Estados Unidos, Brasil"})[2] == ["us", "br"], "não leu a lista de países escrita em texto"
         for saida_legal in ({"versao_sem_caixa": 1}, {"verifica_idade": 1, "pergunta_idade": 1}):
             altos, medios, juridico, *_ = achados(**caixa, **saida_legal)
             assert not altos and tem(medios, "guarde a prova") and tem(juridico, "caixa de recompensa"), f"sorteio protegido continuou alto: {altos}"
         altos, medios, juridico, *_ = achados(paises=("DE",), **caixa)
         assert not altos and tem(juridico, "Em quais países"), f"cobrou a lei do Brasil fora do Brasil: {altos}"
         assert tem(achados(paises=("DE",), item_vendavel=1, **caixa)[0], "vira dinheiro"), "sorteio revendável não virou risco alto"
-        assert tem(achados(item_aleatorio_pago=1)[3], "compra é nao"), "contradição entre sorteio pago e compra passou"
         assert tem(achados(publicidade=1)[3], "coleta_dados é nao"), "disse que mostra anúncio e não coleta dado, e passou"
-        assert tem(achados(aposta_dinheiro=1)[0], "aposta com dinheiro"), "aposta com dinheiro passou"
 
         # Menores: por alvo ou por acesso provável.
+        protecoes = {"chat": 1, "moderacao": 1, "supervisao": 1, "publico": ("adolescente",)}
         assert tem(achados(chat=1, publico=("adolescente",))[0], "falta moderação e supervisão"), "chat de menores sem proteção passou"
-        assert not achados(chat=1, moderacao=1, supervisao=1, publico=("adolescente",))[0], "chat com as duas proteções continuou alto"
+        assert tem(achados(**protecoes)[0], "falta autorização do responsável"), "chat de menores sem autorização do responsável passou"
+        assert not achados(**protecoes, autorizacao_responsavel=1)[0], "chat com as três proteções continuou alto"
+        assert not achados(**protecoes, paises=("DE",))[0], "cobrou a autorização da lei do Brasil fora do Brasil"
         assert not achados(chat=1)[0] and tem(achados(chat=1)[1], "denúncia e bloqueio"), "chat de adultos foi tratado como de menores"
         assert tem(achados(atrai_menor=1)[0], "acesso provável"), "jogo adulto que atrai menores passou"
         assert tem(achados(anuncio_personalizado=1, publicidade=1, atrai_menor=1)[0], "anúncio por perfil"), "anúncio por perfil para menores passou"
@@ -259,20 +303,67 @@ def testar():
         assert tem(achados(conta=1, publico=("crianca",))[2], "vínculo com a conta"), "conta de menor sem pergunta ao advogado"
         assert tem(achados(publico=("crianca",), paises=("US",))[2], "COPPA"), "jogo de criança nos Estados Unidos sem COPPA"
         assert tem(achados(lojas=("fisica",))[1], "cópia física"), "cópia física no Brasil passou calada"
+        assert "nenhuma regra de menores" in rodar(jogo())[1] and "nenhuma regra de menores" not in rodar(jogo(publico=("crianca",)))[1], "disse que regra de menor não se aplica a jogo de criança"
+
+        # Uma linha por regra: onde ela sai (0 alto, 1 médio, 2 advogado, 3 contradição), o trecho, as respostas que a ligam e as que a desligam.
+        crianca, jovem, us, tudo = {"publico": ("crianca",)}, {"publico": ("adolescente",)}, {"paises": ("US",)}, {"autorizacao_responsavel": 1, "supervisao": 1}
+        for onde, trecho, liga, desliga in (
+                (3, "item_aleatorio_pago é sim e compra é nao", {"item_aleatorio_pago": 1}, caixa),
+                (3, "anuncio_personalizado é sim e publicidade é nao", {"anuncio_personalizado": 1}, {"anuncio_personalizado": 1, "publicidade": 1}),
+                (3, "conta é sim e coleta_dados é nao", {"conta": 1}, {"conta": 1, "coleta_dados": 1}),
+                (0, "aposta com dinheiro tem lei", {"aposta_dinheiro": 1}, {"aposta_simulada": 1}),
+                (1, "cassino com moeda do jogo", {"aposta_simulada": 1}, {}),
+                (0, "não combina com o conteúdo (sexo_nudez, aposta_simulada, relacionamento, drogas, sangue, tema_sensivel)",
+                 {**crianca, "verifica_idade": 1, **{k: 1 for k in NAO_CRIANCA}}, {k: 1 for k in NAO_CRIANCA}),
+                (0, "não combina com o conteúdo (relacionamento)", {**jovem, "relacionamento": 1, "drogas": 1}, {**jovem, "relacionamento": 1, "verifica_idade": 1}),
+                (2, "com a origem que o sinal traz", {**caixa, "verifica_idade": 1}, caixa),
+                (1, "conversa ou conteúdo de usuário sem denúncia", {"conteudo_usuario": 1}, {"conteudo_usuario": 1, "moderacao": 1}),
+                (1, "anúncio para menores", {**jovem, "publicidade": 1}, {"publicidade": 1}),
+                (0, "compra de criança no Brasil", {**crianca, "compra": 1, "supervisao": 1}, {**crianca, "compra": 1, **tudo}),
+                (1, "menor compra sem controle", {**jovem, "compra": 1}, {**jovem, "compra": 1, **tudo}),
+                (2, "Como provamos a autorização", {**crianca, "compra": 1, **tudo}, {**crianca, **us, "compra": 1, **tudo}),
+                (1, "prática manipulativa, que o decreto", {**jovem, "oferta_com_prazo": 1}, {**jovem, **us, "oferta_com_prazo": 1}),
+                (2, "art. 10 do Decreto 12.880/2026", {**jovem, "oferta_com_prazo": 1}, {"oferta_com_prazo": 1}),
+                (1, "contagem regressiva e perda por ausência", {**jovem, **us, "oferta_com_prazo": 1}, {"oferta_com_prazo": 1}),
+                (1, "localização real mostrada", {"localizacao": 1}, {}),
+                (1, "relacionamento tem pergunta própria", {"relacionamento": 1}, {}),
+                (1, "IA que conversa ou cria", {"ia_generativa": 1}, {}),
+                (1, "NFT ou blockchain muda", {"nft": 1}, {}),
+                (1, "link para fora sem barreira", {**crianca, "link_externo": 1}, {**jovem, "link_externo": 1}),
+                (2, "idade de consentimento digital", {**jovem, "paises": ("BR", "DE")}, jovem),
+                (2, "que regras de proteção valem", crianca, {})):
+            assert tem(achados(**liga)[onde], trecho), f"regra calada: {trecho}"
+            assert not tem(achados(**desliga)[onde], trecho), f"regra saiu fora de hora: {trecho}"
+        assert "declarou: se for, responda nao" in CHAVES["verifica_idade"][2], "a pergunta aceita a idade declarada à loja como conferida"
 
         # Atualização: a resposta mudou, e o questionário precisa ser refeito.
         (d / "v1.json").write_text(json.dumps(jogo()), encoding="utf-8")
         _, saida = rodar(jogo(chat=1, moderacao=1), "--anterior", d / "v1.json")
         assert "chat: nao -> sim" in saida and "Responda de novo" in saida, "mudança entre versões passou calada"
         assert "Nada mudou" in rodar(jogo(), "--anterior", d / "v1.json")[1], "acusou mudança onde não houve"
+        (d / "v1.json").write_text(json.dumps(jogo(violencia="sim: espada", paises=("US",))), encoding="utf-8")
+        _, saida = rodar(jogo(violencia="sim: decapitação", publico=("crianca",), paises=("BR", "US"), lojas=("steam",)), "--anterior", d / "v1.json")
+        assert "violencia: a cena mudou: espada -> decapitação" in saida, "cena mais forte passou como se nada tivesse mudado"
+        assert "publico: adulto -> crianca" in saida and "paises: us -> br, us" in saida and "lojas: google, apple -> steam" in saida, "público, país ou loja mudou calado"
 
-        for ruim, trecho in ((jogo(violencia="talvez"), "use sim, nao ou ?"), ({**jogo(), "lootbox": "sim"}, "não conheço lootbox"), (jogo(publico=("todos",)), "publico: todos")):
+        for ruim, trecho in ((jogo(violencia="talvez"), "use sim, nao ou ?"), ({**jogo(), "lootbox": "sim"}, "não conheço lootbox"), (jogo(publico=("todos",)), "publico: todos"),
+                             (jogo(paises=("Brasilia",)), "paises: brasilia"), ([], "objeto JSON")):
             try:
                 ler_dados(ruim)
                 raise AssertionError(f"aceitou arquivo com erro: {trecho}")
             except ValueError as erro:
                 assert trecho in str(erro), erro
         assert ler_dados({**jogo(), "violencia": True, "chat": None, "sangue": "NÃO"})[0]["violencia"][0] == "sim", "não aceitou true como sim"
+
+        def tenta(funcao, *args):
+            try:
+                return funcao(*args)
+            except (Exception, SystemExit) as erro:
+                return repr(erro)
+        assert tenta(ler_dados, {**jogo(), "publico": None, "paises": [None], "lojas": ["Física"]})[1:] == ([], [], ["fisica"]), "null em lista não virou pergunta em aberto"
+        (d / "u.json").write_bytes(json.dumps(jogo(violencia="sim: ação"), ensure_ascii=False).encode("utf-16"))
+        assert tenta(ler, d / "u.json")[0] == ler_dados(jogo(violencia="sim: ação"))[0], "não leu o UTF-16 que o PowerShell grava"
+        assert tenta(rodar, jogo(), "--saida", d / "nova" / "R.md")[0] == 0 and AVISO in (d / "nova" / "R.md").read_text(encoding="utf-8"), "não gravou o relatório em pasta nova"
         skill = Path(__file__).resolve().parent.parent / "SKILL.md"
         if skill.exists():
             conferir_texto(skill.read_text(encoding="utf-8"), ler_dados)
@@ -309,11 +400,16 @@ def main(argv=None):
     if not a.arquivo:
         p.error("informe o arquivo de respostas; comece com --modelo")
     try:
-        texto, pendente = relatorio(json.loads(Path(a.arquivo).read_text(encoding="utf-8-sig")).get("nome") or Path(a.arquivo).stem, ler(a.arquivo), a.anterior and ler(a.anterior))
-    except (OSError, ValueError, AttributeError) as erro:
-        p.error(f"{a.arquivo}: {erro}")
-    if a.saida:
-        Path(a.saida).write_text(texto, encoding="utf-8")
+        caminho = a.anterior
+        anterior = caminho and ler(caminho)
+        caminho = a.arquivo
+        texto, pendente = relatorio(ler_json(caminho).get("nome") or Path(caminho).stem, ler(caminho), anterior)
+        if a.saida:
+            caminho = Path(a.saida)
+            caminho.parent.mkdir(parents=True, exist_ok=True)
+            caminho.write_text(texto, encoding="utf-8")
+    except (OSError, ValueError) as erro:
+        p.error(f"{caminho}: {erro}")
     print(texto)
     return 1 if pendente else 0
 

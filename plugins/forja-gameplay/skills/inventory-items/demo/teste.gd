@@ -79,11 +79,19 @@ func regras() -> void:
 		conferir(Bolsa.mover(a, torto[0], a, torto[1], torto[2]) != "" and str(a.vagas) == antes, "pedido torto %s mudou a mochila" % [torto])
 	a = nova(2, 0, [p("madeira", 9)])
 	var b := nova(1, 0, [p("corda", 20)])
-	conferir(Bolsa.transacao([a, b], func(x, y) -> void: y.por(x.tirar("madeira", 5))) == "cheia" and a.quantos("madeira") == 9, "a mochila cheia do outro lado fez o item sumir")
-	conferir(Bolsa.transacao([a], func(x) -> void: x.tirar_da(0, -5)) == "quantidade" and Bolsa.transacao([a], func(x) -> void: x.tirar("madeira", -5)) != "" and a.quantos("madeira") == 9, "jogar fora -5 criou madeira: %d" % a.quantos("madeira"))
+	conferir(Bolsa.transacao([a, b], func(x, y): y.por(x.tirar("madeira", 5)); return true) == "cheia" and a.quantos("madeira") == 9, "a mochila cheia do outro lado fez o item sumir")
+	conferir(Bolsa.transacao([a], func(x): x.tirar_da(0, -5); return true) == "quantidade" and Bolsa.transacao([a], func(x): x.tirar("madeira", -5); return true) != "" and a.quantos("madeira") == 9, "jogar fora -5 criou madeira: %d" % a.quantos("madeira"))
+	# Erro de script no meio: a função quebrada devolve null, e a transação não pode chamar isso de sucesso.
+	var mundo := {"uid": 0, "sorte": Saque.sorte_de(1, "erro")}
+	Engine.print_error_messages = false
+	var erros := [a.fabricar({"gasta": {"madeira": 5}}, mundo), a.fabricar({"gasta": {"madeira": 5}, "da": {"corda": "1"}}, mundo), Bolsa.transacao([a], func(x): x.tirar("madeira", 5)), Bolsa.transacao([a], func(x): x.tirar("madeira", 5); x.por(null); return true), a.fabricar({"gasta": {"madeira": 5}, "da": {"espada": 1}}, {})]
+	Engine.print_error_messages = true
+	conferir(erros.all(func(x): return x == "erro") and a.quantos("madeira") == 9, "um erro no meio da transação deu certo, ou deixou a bolsa pela metade: %s, %d madeiras" % [erros, a.quantos("madeira")])
+	var tortas := [{"id": "corda"}, {"id": "corda", "n": "1"}, {"id": "corda", "n": -1}, {"n": 1}].map(func(q): return Bolsa.transacao([a], func(x): x.tirar("madeira", 5); x.por(q); return true))
+	conferir(tortas == ["quantidade", "quantidade", "quantidade", "item"] and a.quantos("madeira") == 9, "pilha sem id ou com a quantidade torta passou: %s" % [tortas])
 	var ana := nova(1, 0, [p("madeira", 9)])
 	var rui := nova(1, 0, [p("corda", 3)])
-	conferir(Bolsa.transacao([ana, rui], func(x, y): var m = x.tirar_da(0); var c = y.tirar_da(0); y.por(m); x.por(c)) == "" and ana.quantos("corda") == 3 and rui.quantos("madeira") == 9, "duas mochilas cheias não trocaram")
+	conferir(Bolsa.transacao([ana, rui], func(x, y): var m = x.tirar_da(0); var c = y.tirar_da(0); y.por(m); x.por(c); return true) == "" and ana.quantos("corda") == 3 and rui.quantos("madeira") == 9, "duas mochilas cheias não trocaram")
 	a = nova(4, 20, [p("madeira", 15)])
 	b = nova(4, 0, [p("corda", 5)])
 	conferir(Bolsa.mover(a, 0, b, 1, 1) == "" and Bolsa.mover(b, 0, a, 1, 1) == "pesada", "acima do peso: deveria poder tirar, e não poder pôr")
@@ -107,7 +115,13 @@ func corpo_e_uso() -> void:
 	conferir(Bolsa.atributos({"dano": 1}, corpo).dano == 1, "arma quebrada continuou somando dano")
 	a = nova(2, 0, [p("espada", 1, 1), p("espada", 1, 2)])
 	conferir(Bolsa.mover(a, 0, a, 1) == "" and a.vagas.map(func(x): return x.uid) == [2, 1], "duas espadas não trocaram de lugar, ou viraram uma pilha")
-	conferir(Bolsa.transacao([a], func(x) -> void: x.tirar("espada", 1)) == "falta", "tirar por id levou o exemplar único")
+	conferir(Bolsa.transacao([a], func(x): x.tirar("espada", 1); return true) == "escolha" and Bolsa.transacao([a], func(x): x.tirar("anel", 1); return true) == "falta", "tirar por id levou o exemplar único")
+	var comuns := itens.duplicate()
+	comuns["bone"] = itens.anel.duplicate()
+	comuns.bone.unico = false
+	corpo = Bolsa.new(comuns, ["anel"])
+	corpo.vagas[0] = p("bone")
+	conferir(Bolsa.atributos({"dano": 10}, corpo).dano == 11, "item de vestir comum, sem exemplar, não deu atributo nenhum")
 
 	var heroi := {"vida": 80, "maxima": 100}
 	var efeitos := {"cura": [func(x, _n): return x.vida < x.maxima, func(x, n): x.vida = mini(x.maxima, x.vida + n)]}
@@ -127,6 +141,11 @@ func corpo_e_uso() -> void:
 	conferir(not a.premiar(premio, mundo) and a.vagas[0].n == 5 and a.moedas == 0, "a mochila cheia pagou meia missão")
 	a.vagas[0].n = 3
 	conferir(a.premiar(premio, mundo) and a.vagas[0].has("uid") and a.moedas == 50 and a.premiar({}, mundo), "o prêmio não entrou na vaga que a missão abriu")
+	# Exemplar único como ingrediente, ou pedido por uma missão: só sai o que a pessoa escolheu.
+	var melhora := {"gasta": {"espada": 1, "madeira": 3}, "da": {"anel": 1}}
+	a = nova(3, 0, [p("espada", 1, 1), p("espada", 1, 2), p("madeira", 9)])
+	conferir(a.fabricar(melhora, mundo) == "escolha" and a.quantos("espada") == 2 and a.fabricar(melhora, mundo, 1, [1]) == "" and a.vagas[1].uid == 2 and a.quantos("espada") == 1, "o craft não gastou a espada escolhida: %s" % [a.vagas])
+	conferir(not a.premiar({"leva": {"espada": 1}}, mundo) and a.premiar({"leva": {"espada": 1}}, mundo, [2]) and a.quantos("espada") == 0, "a missão não levou a espada escolhida")
 	a = nova(1, 0, [p("madeira", 9)])
 	conferir(a.fabricar({"gasta": {"madeira": 5}, "da": {"arcoo": 1}}, mundo) == "item" and a.quantos("madeira") == 9, "receita com o id errado levou a madeira e não deu nada")
 	a = nova(2)
@@ -154,6 +173,10 @@ func loot() -> void:
 		pior = maxi(pior, seca)
 	conferir(pior == 49, "a garantia em 50 deixou passar %d tentativas secas" % pior)
 	conferir(absf(saiu.espada / 40000.0 - 0.0315) < 0.003 and absf(saiu.madeira / 40000.0 - 0.494) < 0.01, "a espada saiu em %.2f%% e a madeira em %.1f%%" % [saiu.espada / 400.0, saiu.madeira / 400.0])
+	var danos := {}
+	for k in 200:
+		danos[Bolsa.criar({"uid": 0, "sorte": sorte}, itens, "espada")[0].dados.sorteio.dano] = true
+	conferir(range(6).all(func(d): return danos.has(d)) and danos.size() == 6, "em 200 espadas, o atributo sorteado deveria passar por todos os valores de 0 a 5: %s" % [danos.keys()])
 	var baus := range(50).map(func(k): return str(Saque.sortear(BAU, Saque.sorte_de(42, "bau:%d" % k))))
 	conferir(baus == range(50).map(func(k): return str(Saque.sortear(BAU, Saque.sorte_de(42, "bau:%d" % k)))) and baus.count(baus[0]) < 50, "o baú muda ao recarregar, ou todos são iguais")
 	var espada := func(craftou: bool) -> int:
@@ -177,7 +200,9 @@ func save() -> void:
 	var salvo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(arquivo))
 	DirAccess.remove_absolute(arquivo)
 	var igual := nova(6)
-	igual.carregar(salvo)
+	var mundo := {"uid": 0}
+	igual.carregar(salvo, mundo)
+	conferir(mundo.uid == 1, "o contador de exemplares não subiu para o que já existe no save: %d" % mundo.uid)
 	conferir(typeof(igual.vagas[0].n) == TYPE_INT and str(igual.vagas[0]) == str(a.vagas[0]) and typeof(igual.vagas[3].uid) == TYPE_INT, "a quantidade voltou do JSON como 90.0: %s" % [igual.vagas[0]])
 	var velhos := itens
 	itens = itens.duplicate()
@@ -187,7 +212,7 @@ func save() -> void:
 	itens["madeira"] = itens.madeira.duplicate()
 	itens.madeira.pilha = 40
 	var b := nova(5)
-	var fora := b.carregar(salvo, {"corda": "cordel"})
+	var fora := b.carregar(salvo, mundo, {"corda": "cordel"})
 	conferir(b.quantos("madeira") + fora.reduce(func(s, x): return s + (x.n if x.id == "madeira" else 0), 0) == 90 and b.vagas.all(func(x): return not x or x.n <= itens[x.id].pilha), "mudar o tamanho da pilha perdeu madeira")
 	conferir(fora.any(func(x): return x.id == "pocao" and x.n == 7), "item que não existe mais sumiu do save")
 	conferir(b.quantos("cordel") == 20 and b.quantos("espada") == 1 and b.vagas[3].dados.dur == 33 and b.moedas == 12, "item renomeado, durabilidade ou moedas se perderam, ou o exemplar copiado entrou duas vezes")
@@ -195,8 +220,21 @@ func save() -> void:
 	itens = velhos
 	b = nova(3, 0, [p("corda", 1)])
 	b.moedas = 9
-	fora = b.devolver(JSON.parse_string('[{"id": "cura", "n": 7}, {"id": "anel", "n": 1, "uid": 8, "dados": {"dur": 5}}, {"id": "sumido", "n": 3}]'), {"cura": "pocao"})
+	fora = b.devolver(JSON.parse_string('[{"id": "cura", "n": 7}, {"id": "anel", "n": 1, "uid": 8, "dados": {"dur": 5}}, {"id": "sumido", "n": 3}]'), mundo, {"cura": "pocao"})
 	conferir(b.quantos("pocao") == 7 and b.quantos("anel") == 1 and b.quantos("corda") == 1 and b.moedas == 9 and fora == [p("sumido", 3)], "o que estava fora não voltou quando o espaço abriu e o item ganhou apelido: %s %s" % [b.vagas, fora])
+	# O mesmo exemplar em duas bolsas é cópia. Dois itens diferentes com o mesmo número são um contador que não foi salvo.
+	var copia := nova(1, 0, [p("anel", 1, 8)]).salvar()
+	var uids := {}
+	a = nova(1)
+	b = nova(1)
+	a.carregar(copia, mundo, {}, uids)
+	b.carregar(copia, mundo, {}, uids)
+	conferir(a.quantos("anel") == 1 and b.quantos("anel") == 0, "o anel copiado da mochila para o baú entrou duas vezes")
+	mundo = {}
+	a = nova(4)
+	fora = a.carregar({"moedas": 0, "vagas": [p("espada", 1, 1), p("arco", 1, 1), p("anel", 1, 2), p("arco", 1, 2)]}, mundo)
+	var numeros := a.vagas.map(func(x): return x.uid)
+	conferir(a.quantos("espada") == 1 and a.quantos("arco") == 2 and a.quantos("anel") == 1 and numeros.all(func(u): return numeros.count(u) == 1) and mundo.uid == numeros.max(), "dois itens diferentes com o mesmo uid: um sumiu na carga, ou o número continuou repetido: %s %s" % [a.vagas, mundo])
 
 func sorteadas(semente: int) -> void:
 	var s := RandomNumberGenerator.new()
@@ -230,9 +268,10 @@ func sorteadas(semente: int) -> void:
 				var id: String = (["madeira", "corda"] if s.randf() < 0.3 else itens.keys()).pick_random() # pick_random() usa a sorte global, com semente fixa em _initialize
 				var n: int = 1 if itens[id].unico else s.randi_range(1, mini(12, itens[id].pilha))
 				muda[id] = n
-				r = Bolsa.transacao([[loja, t[1], m][s.randi() % 3]], func(b) -> void:
+				r = Bolsa.transacao([[loja, t[1], m][s.randi() % 3]], func(b) -> bool:
 					for q in Bolsa.criar(mundo, itens, id, n):
-						b.por(q))
+						b.por(q)
+					return true)
 			5:
 				r = m.fabricar(ARCO, mundo)
 				muda = {"madeira": -5, "corda": -2, "arco": 1}
@@ -247,7 +286,7 @@ func sorteadas(semente: int) -> void:
 				x = [t[1], loja][s.randi() % 2]
 				v = vaga.call(x)
 				if x.ver(v): muda[x.vagas[v].id] = -x.vagas[v].n
-				r = Bolsa.transacao([x], func(b) -> void: b.tirar_da(v))
+				r = Bolsa.transacao([x], func(b): b.tirar_da(v); return true)
 		var depois := censo(t)
 		var onde := "semente %d, operação %d (%d)" % [semente, k, qual]
 		if r == "":
@@ -305,8 +344,9 @@ func rede() -> void:
 	var ana := "mochila:%d" % ids[0]
 	var rui := "mochila:%d" % ids[1]
 	var srv: Node = nos[0]
-	srv.bolsas = {ana: nova(3), rui: nova(3), "mochila:1": nova(1, 0, [p("corda", 2)]), "bau:1": nova(2, 0, [p("espada", 1, 77), p("madeira", 10)])}
-	srv.alcanca = func(quem: int, nome: String) -> bool: return nome == "bau:1" or nome == "mochila:%d" % quem
+	srv.bolsas = {ana: nova(3), rui: nova(3), "mochila:1": nova(1, 0, [p("corda", 2)]), "bau:1": nova(2, 0, [p("espada", 1, 77), p("madeira", 10)]), "loja:1": nova(1, 0, [p("pocao", 5)])}
+	srv.mexe = func(quem: int, nome: String) -> bool: return nome == "bau:1" or nome == "mochila:%d" % quem
+	srv.ve = func(quem: int, nome: String) -> bool: return nome == "loja:1" or srv.mexe.call(quem, nome)
 	nos[1].pedir("bau:1", 0, ana, 0, 1, 77)
 	nos[2].pedir("bau:1", 0, rui, 0, 1, 77) # os dois querem a mesma espada
 	nos[1].pedir("bau:1", 1, ana, 1, 4, "madeira")
@@ -314,13 +354,15 @@ func rede() -> void:
 	nos[1]._pedido.rpc_id(1, 2, "bau:1", 1, ana, 1, 4, "madeira") # o mesmo pedido, reenviado
 	nos[2].pedir(ana, 0, rui, 0, 1, 77) # mexer na mochila do outro
 	nos[2].pedir("bau:1", 1, rui, 1, -5, "madeira")
-	conferir(await esperar(func() -> bool: return respostas.has_all(["1:1", "1:2", "2:1", "2:2", "2:3"])), "faltaram respostas: %s" % [respostas.keys()])
+	nos[2].pedir("loja:1", 0, rui, 1, 5, "pocao") # a loja está na tela dele, e o pedido forjado tenta levar tudo sem pagar
+	conferir(await esperar(func() -> bool: return respostas.has_all(["1:1", "1:2", "2:1", "2:2", "2:3", "2:4"])), "faltaram respostas: %s" % [respostas.keys()])
 	var viu := func() -> bool: return respostas.get("2:0", ["", {}])[1].get("bau:1", [{}, {}])[1].get("n", 0) == 6
 	conferir(await esperar(viu) and not respostas["2:0"][1].has(ana), "quem está com o mesmo baú aberto não viu a madeira sair: %s" % [respostas.get("2:0")])
 	var motivos := [respostas.get("1:1", ["?"])[0], respostas.get("2:1", ["?"])[0]]
 	conferir(motivos.count("") == 1 and motivos.count("mudou") == 1 and srv.bolsas[ana].quantos("espada") + srv.bolsas[rui].quantos("espada") == 1, "dois jogadores levaram a mesma espada: %s" % [motivos])
 	conferir(srv.bolsas[ana].quantos("madeira") == 4 and srv.bolsas["bau:1"].quantos("madeira") == 6, "o pedido reenviado foi atendido duas vezes: %d madeiras" % srv.bolsas[ana].quantos("madeira"))
 	conferir(respostas.get("2:2", ["?"])[0] == "alcance" and not respostas.get("2:2", ["", {}])[1].has(ana) and respostas.get("2:3", ["?"])[0] == "quantidade", "o servidor deixou mexer na mochila do outro, ou aceitou quantidade negativa")
+	conferir(respostas.get("2:4", ["?"])[0] == "alcance" and respostas["2:4"][1].has("loja:1") and srv.bolsas["loja:1"].quantos("pocao") == 5, "o pedido de mover esvaziou a loja sem pagar, ou a loja não apareceu para quem a vê")
 	# Quem hospeda usa a mesma chamada, e os outros veem o que ela fez.
 	var seq: int = srv.pedir("mochila:1", 0, "bau:1", 0, 2, "corda")
 	conferir(not respostas.has("0:%d" % seq), "a resposta de quem hospeda chegou antes do número do pedido")

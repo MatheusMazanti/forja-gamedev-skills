@@ -28,13 +28,13 @@ Nenhuma página do governo, da Apple ou da Google abriu na rede em que esta skil
 ## Como fazer
 
 1. **Decida o público antes da arte.** O que vale é quem provavelmente vai jogar, e não o que a página declara (busca, no [guia da ANPD](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-publica-guia-que-esclarece-quem-deve-cumprir-e-quais-sao-as-responsabilidades-das-plataformas-na-protecao-de-criancas-e-adolescentes)). Mascote fofo com regra de adulto é o pior dos dois mundos.
-2. **Levante com o script,** e não de memória. São 30 perguntas, e cada "sim" pede a cena mais forte.
+2. **Levante com o script,** e não de memória. São 31 perguntas, e cada "sim" pede a cena mais forte.
 3. **Junte a prova:** vídeo curto da pior cena de cada tema, lista de palavrões por idioma, tela de compra, tela de denúncia. Se a loja questionar a nota, você responde no mesmo dia.
 4. **Responda pelo pior caso.** Contam a skin rara, o evento de Halloween, a música de fundo, o nome que um jogador pode escrever e o que a IA pode dizer.
 5. **Corte o que sobe a nota e não ajuda o jogo.** Um palavrão solto, sangue que podia ser faísca, cigarro no canto da arte, sorteio que podia ser venda direta.
 6. **Responda nas lojas.** O questionário do [IARC](https://support.google.com/googleplay/android-developer/answer/9859655), usado pelo Google Play e outras lojas digitais, devolve de uma vez a nota de vários países. A Apple tem o dela, e a Steam também.
 7. **Leve ao advogado** a lista que o script monta, com o vídeo do jogo.
-8. **Refaça a cada atualização.** Guarde as respostas de cada versão e rode com `--anterior`. Chat novo com questionário velho é declaração falsa.
+8. **Refaça a cada atualização.** Guarde as respostas de cada versão e rode com `--anterior`: cena mais forte, público ou país novo também conta. Chat novo com questionário velho é declaração falsa.
 
 ## O que muda a nota
 
@@ -73,11 +73,13 @@ O ECA Digital ([Lei 15.211/2025](https://www2.camara.leg.br/legin/fed/lei/2025/l
 | Tema | O que apareceu | No jogo |
 |---|---|---|
 | **Sorteio pago** (loot box, gacha) | proibido nesses jogos (art. 20 da lei). O decreto dá três saídas (art. 23): conferir a idade e bloquear, ter versão sem sorteio, ou desligar por padrão no Brasil. [Aviso, chances publicadas e nota 18 não bastam](https://www.gov.br/mj/pt-br/assuntos/noticias-1/mjsp-pede-a-anpd-que-monitore-jogos-eletronicos-com-caixas-de-recompensa-que-nao-implementaram-verificacao-de-idade) | venda direta no Brasil é a saída mais barata |
-| **Conferir idade** | nem todo jogo precisa ([perguntas da ANPD](https://www.gov.br/mj/pt-br/assuntos/sua-protecao/sedigi/eca-digital/perguntas_respostas_eca_digital_30072026.pdf)). Onde precisa, a palavra da pessoa não basta. Prazo de adaptação até [17/03/2027](https://www.mattosfilho.com.br/unico/anpd-publica-guia-mecanismos/) | não guarde documento: use o sinal de idade [do Google](https://developer.android.com/google/play/age-signals/use-age-signals-api) ou [da Apple](https://developer.apple.com/news?id=f5zj08ey), e só o resultado |
-| **Conversa e conteúdo** | proteção contra contato prejudicial, moderação e ferramenta para o responsável | chat desligado por padrão para menores, denúncia em dois toques, alguém que responde |
+| **Conferir idade** | nem todo jogo precisa ([perguntas da ANPD](https://www.gov.br/mj/pt-br/assuntos/sua-protecao/sedigi/eca-digital/perguntas_respostas_eca_digital_30072026.pdf)). Onde precisa, a palavra da pessoa não basta. Até [17/03/2027](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-publica-guia-sobre-mecanismos-de-afericao-de-idade-e-estende-prazo-para-plataformas-se-adaptarem-a-implantacao-dessas-solucoes) vai só o prazo para adaptar o método; o resto da lei, inclusive o sorteio pago, já vale | o sinal de idade [do Google](https://developer.android.com/google/play/age-signals/understand-age-signals-responses) ou [da Apple](https://developer.apple.com/support/age-assurance/) vem com a origem: no Google, `TIER_A` é a idade que a pessoa informou, `TIER_B` a do responsável, e `TIER_C` e `TIER_D` as conferidas. Guarde faixa e origem, e não documento. **Idade só declarada, ou origem desconhecida: o recurso fica desligado** |
+| **Conversa e conteúdo** | interação limitada por padrão, com consentimento do responsável (art. 21 da lei), e as salvaguardas do art. 16 do [Marco Legal dos Games](https://planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l14852.htm) (Lei 14.852/2024): moderação, proteção contra contato prejudicial, controle do responsável | chat de menor desligado até o responsável autorizar, denúncia em dois toques, alguém que responde |
+| **Compra** | bloqueada por padrão para criança, com consentimento do responsável (art. 17 da Lei 14.852) | a loja do jogo só abre depois da autorização, e com limite de gasto |
+| **Design manipulativo** | a ANPD deve coibir prática manipulativa, enganosa ou coercitiva (art. 10 do decreto). O governo publicou um [guia](https://www.gov.br/mj/pt-br/assuntos/sua-protecao/sedigi/publicacoes/guia-de-seguranca-por-design.pdf) que trata de padrões obscuros em jogos | para menor, nada de contagem regressiva em oferta nem perda por não entrar no dia; na dúvida, advogado |
 | **Conta** | até 16 anos, ligada à do responsável. As fontes oficiais falam de rede social, e um [texto jurídico](https://www.migalhas.com.br/depeso/461777/verificacao-de-idade-obrigatoria-nos-games-e-agora) estende a jogos | pergunte ao advogado; jogar sem conta evita o problema |
 | **Anúncio** | não pode usar perfil de menor para direcionar | personalização desligada até saber que é adulto |
-| **Punição** | advertência, multa de até 10% do faturamento no Brasil, com teto de R$ 50 milhões por infração, e suspensão (art. 35) | |
+| **Punição** | advertência; multa de até 10% do faturamento no Brasil ou, sem faturamento, de R$ 10 a R$ 1.000 por usuário cadastrado, com teto de R$ 50 milhões por infração; suspensão e [proibição de exercer a atividade](https://modeloinicial.com.br/lei/L-15211-2025/sancoes-@____XV) (art. 35) | não faturar não livra da multa |
 
 **Dados (LGPD).** O artigo 14 pede o melhor interesse da criança e do adolescente. Para criança, consentimento de um dos pais ou do responsável, com [entendimento da ANPD](https://www.gov.br/participamaisbrasil/enunciado-criancas-e-adolescentes) de que outras bases legais podem valer; e o jogo não pode exigir mais dado do que precisa para funcionar (busca). Na prática: sem telemetria com identificador antes de saber a idade, e nada de nome, foto ou contato.
 
@@ -108,7 +110,7 @@ python3 scripts/levantamento.py respostas-1.1.json --anterior respostas-1.0.json
 }
 ```
 
-Com "nao" no resto, este exemplo sai com 3 riscos altos e 5 perguntas para o advogado. O relatório traz o que falta responder, respostas que se contradizem ("mostra anúncio" com "não coleta dado"), riscos, provas a juntar e perguntas. Ele nunca diz a nota. Sai com código 1 enquanto houver pendência ou risco alto, e serve para travar o CI.
+Com "nao" no resto, este exemplo sai com 3 riscos altos e 7 perguntas para o advogado. O relatório traz o que falta responder, respostas que se contradizem ("mostra anúncio" com "não coleta dado"), riscos, provas a juntar e perguntas. Ele nunca diz a nota. Sai com código 1 enquanto houver pendência ou risco alto, e serve para travar o CI. Em `paises`, use a sigla, `Brasil`, `Estados Unidos` ou `mundo`.
 
 Resolver um risco é mudar o jogo e depois a resposta: `"versao_sem_caixa": "sim: no Brasil a loja vende a carta direto"`, por exemplo.
 

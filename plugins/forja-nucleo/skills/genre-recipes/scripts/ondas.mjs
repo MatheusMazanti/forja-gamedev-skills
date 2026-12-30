@@ -12,7 +12,7 @@
 //   Na onda k usa-se a mistura k (em rodízio), com vida × cresce^(k-1). raio: dano em área. armadura: desconta de cada tiro, até sobrar 1.
 // hordas: { "duracao", "teto", "jogador": { "vida", "vel" }, "arma": { "dano", "por_segundo", "alvos", "alcance" }, "xp": { "base", "soma" },
 //   "melhorias": { "força": { "dano": 1.3 }, "leque": { "alvos": 1 } }, "inimigos": { "morcego": { "vida", "vel", "dano", "xp" } },
-//   "linha": [{ "de", "ate", "inimigo", "por_segundo" }] }     alvos soma; o resto multiplica.
+//   "linha": [{ "de", "ate", "inimigo", "por_segundo" }] }     alvos soma; dano, por_segundo, alcance, vel e vida multiplicam.
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -101,18 +101,18 @@ export function nascer(jogo, estado, rng, dt, raio = 12) {
 
 /** Uma partida de hordas. escolhas: melhorias em rodízio. anda: false é quem larga o controle. */
 export function jogarHordas(j, escolhas, anda = true, semente = 1, dt = 0.05) {
-  const rng = sorteador(semente), arma = { ...j.arma }, e = { eu: { x: 0, y: 0 }, vivos: [], t: 0, resto: [] }, minutos = [];
-  let vida = j.jogador.vida, xp = 0, nivel = 0, prox = 0, imune = 0, pico = 0, vazio = 0, maiorVazio = 0, noTrecho = 0;
+  const rng = sorteador(semente), arma = { ...j.arma }, eu = { ...j.jogador }, e = { eu: { x: 0, y: 0 }, vivos: [], t: 0, resto: [] }, minutos = [];
+  let vida = eu.vida, xp = 0, nivel = 0, prox = 0, imune = 0, pico = 0, vazio = 0, maiorVazio = 0, noTrecho = 0;
   for (; e.t < j.duracao && vida > 0; e.t += dt) {
     nascer(j, e, rng, dt);
     if (anda && e.vivos.length) { // chega perto para atirar e, com alguém a menos de 3/4 do alcance, foge para o lado com menos perigo
-      const { eu } = e; let menor = Infinity, rumo = 0; const perto = [];
-      for (const i of e.vivos) { const x = i.x - eu.x, y = i.y - eu.y, d = x * x + y * y; if (d < menor) { menor = d; rumo = Math.atan2(y, x); } if (d < 64) perto.push(i); }
+      let menor = Infinity, rumo = 0; const perto = [];
+      for (const i of e.vivos) { const x = i.x - e.eu.x, y = i.y - e.eu.y, d = x * x + y * y; if (d < menor) { menor = d; rumo = Math.atan2(y, x); } if (d < 64) perto.push(i); }
       if (menor < (arma.alcance * 0.75) ** 2) {
         let melhor = Infinity;
-        for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, x = eu.x + Math.cos(a) * 1.5, y = eu.y + Math.sin(a) * 1.5; let risco = 0; for (const i of perto) risco += 1 / (0.05 + (i.x - x) ** 2 + (i.y - y) ** 2); if (risco < melhor) { melhor = risco; rumo = a; } }
+        for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, x = e.eu.x + Math.cos(a) * 1.5, y = e.eu.y + Math.sin(a) * 1.5; let risco = 0; for (const i of perto) risco += 1 / (0.05 + (i.x - x) ** 2 + (i.y - y) ** 2); if (risco < melhor) { melhor = risco; rumo = a; } }
       }
-      eu.x += Math.cos(rumo) * j.jogador.vel * dt; eu.y += Math.sin(rumo) * j.jogador.vel * dt;
+      e.eu.x += Math.cos(rumo) * eu.vel * dt; e.eu.y += Math.sin(rumo) * eu.vel * dt;
     }
     imune -= dt;
     for (const i of e.vivos) { i.d = Math.hypot(e.eu.x - i.x, e.eu.y - i.y); if (i.d > 0.5) { i.x += ((e.eu.x - i.x) / i.d) * i.vel * dt; i.y += ((e.eu.y - i.y) / i.d) * i.vel * dt; } else if (imune <= 0) { vida -= i.dano; imune = 0.5; } }
@@ -121,7 +121,7 @@ export function jogarHordas(j, escolhas, anda = true, semente = 1, dt = 0.05) {
       for (const i of alvos) if ((i.vida -= arma.dano) <= 0) xp += i.xp;
       if (alvos.length) e.vivos = e.vivos.filter((i) => i.vida > 0);
     }
-    for (; xp >= j.xp.base + j.xp.soma * nivel; nivel++) { xp -= j.xp.base + j.xp.soma * nivel; for (const [k, v] of Object.entries(j.melhorias[escolhas[nivel % escolhas.length]])) arma[k] = k === 'alvos' ? arma[k] + v : arma[k] * v; }
+    for (; xp >= j.xp.base + j.xp.soma * nivel; nivel++) { xp -= j.xp.base + j.xp.soma * nivel; for (const [k, v] of Object.entries(j.melhorias[escolhas[nivel % escolhas.length]])) { if (k === 'vida') vida += eu.vida * (v - 1); const dono = k in eu ? eu : arma; dono[k] = k === 'alvos' ? arma[k] + v : dono[k] * v; } }
     pico = Math.max(pico, e.vivos.length); noTrecho = Math.max(noTrecho, e.vivos.length); vazio = e.vivos.length ? 0 : vazio + dt; if (e.t > 10) maiorVazio = Math.max(maiorVazio, vazio);
     if (Math.floor((e.t + dt) / 60) > minutos.length) { minutos.push({ vivos: noTrecho, nivel, vida: Math.max(0, vida) }); noTrecho = 0; }
   }
@@ -136,9 +136,12 @@ export function misturas(nomes) {
 }
 
 export function conferir(j) {
+  const faltam = (j.torres ? ['dinheiro', 'vidas', 'caminho', 'lugares', 'inimigos', 'ondas'] : ['duracao', 'teto', 'jogador', 'arma', 'xp', 'melhorias', 'inimigos', 'linha']).filter((c) => j[c] === undefined); if (faltam.length) throw new Error(`falta "${faltam.join('", "')}" no arquivo: compare com o que sai de --exemplo`);
   const s = [], erros = [], avisos = [], pct = (x) => `${(x * 100).toFixed(0)}%`, col = (...xs) => xs.map((x, i) => String(x).padStart(i ? 12 : 6)).join('');
   const semFicha = [...new Set(j.torres ? j.ondas.mistura.flatMap((m) => Object.keys(m)) : j.linha.map((l) => l.inimigo))].filter((n) => !j.inimigos[n]);
   if (semFicha.length) { const e = `as ondas citam '${semFicha.join("', '")}', que não existe em "inimigos"`; return { texto: `ERRO  ${e}`, erros: [e], avisos, codigo: 1 }; }
+  const entende = ['dano', 'por_segundo', 'alcance', 'alvos', 'vel', 'vida'], estranhas = Object.entries(j.torres ? {} : j.melhorias).flatMap(([nome, m]) => Object.keys(m).filter((k) => !entende.includes(k)).map((k) => `'${nome}' muda '${k}'`));
+  if (estranhas.length) { const e = `${estranhas.join(', ')}: o modelo só entende ${entende.join(', ')}. Corrija o nome, ou tire a melhoria deste arquivo`; return { texto: `ERRO  ${e}`, erros: [e], avisos, codigo: 1 }; }
   const jogar = j.torres ? (l) => jogarTorres(j, l) : (l) => jogarHordas(j, l), nota = (r) => (j.torres ? r.ondas.length * 1000 + r.vidas : r.ate * 1000 + r.vida);
   const r = misturas(Object.keys(j.torres ?? j.melhorias)).map((m) => ({ ...m, ...jogar(m.lista) })).sort((a, b) => nota(b) - nota(a)), [melhor] = r, vencem = r.filter((x) => x.venceu).length;
   const fim = (x) => (j.torres ? (x.venceu ? `vence com ${x.vidas} vidas` : `cai na onda ${x.ondas.length}`) : x.venceu ? `chega ao fim com ${x.vida} de vida` : `morre aos ${x.ate} s`);
@@ -147,12 +150,13 @@ export function conferir(j) {
   s.push(`melhor mistura: ${melhor.nome}, ${fim(melhor)}`, `${vencem} de ${r.length} jeitos de jogar vencem`, ...r.filter((x) => x.so).map((x) => `${x.nome}: ${fim(x)}`));
   if (!vencem) erros.push('nenhum jeito de jogar vence');
   if (vencem === 1 && r.length > 1) avisos.push('só um jeito de jogar vence: é quebra-cabeça de uma resposta, e não estratégia');
-  const basta = r.find((x) => x.so && x.venceu);
+  const sozinhas = r.filter((x) => x.so && x.venceu), [basta] = sozinhas, facil = sozinhas.length > 1 || (!basta && vencem > 0.6 * r.length); // uma só vence: é ela. Duas: é a curva
+  if (facil && r.length > 1) (basta && j.torres ? erros : avisos).push(`${vencem} de ${r.length} jeitos vencem${basta ? `, até ${sozinhas.map((x) => x.nome).join(' e ')}` : ''}: a curva está fácil. Aperte a curva antes de mexer em ${j.torres ? 'torre' : 'melhoria'}`);
   if (j.torres) {
-    if (basta && r.length > 1) erros.push(`${basta.nome} já vence: as outras torres são enfeite`);
+    if (basta && !facil && r.length > 1) erros.push(`${basta.nome} já vence: as outras torres são enfeite`);
     const [nome, t] = Object.entries(j.torres)[0], c = j.lugares.map((l) => cobertura(j.caminho, l, t.alcance)).sort((a, b) => b - a);
     s.push(`caminho coberto por '${nome}': ${c[0].toFixed(1)} no melhor lugar, ${c.at(-1).toFixed(1)} no pior`); if (c[0] < c.at(-1) * 1.3) avisos.push('todo lugar cobre quase o mesmo caminho: a posição não é decisão');
-    let calmas = 0; melhor.ondas.forEach((o, i) => { calmas = o.longe < 0.5 ? calmas + 1 : 0; if (calmas === 3) avisos.push(`ondas ${i - 1} a ${i + 1}: ninguém passa da metade do caminho, sem tensão`); });
+    let calmas = 0; [...melhor.ondas, { longe: 1 }].forEach((o, i) => { if (o.longe < 0.5) calmas++; else { if (calmas >= 3) avisos.push(`ondas ${i - calmas + 1} a ${i}: ninguém passa da metade do caminho, sem tensão`); calmas = 0; } });
   } else {
     const parado = jogarHordas(j, melhor.lista, false); s.push(`parado, com a melhor mistura: ${fim(parado)}`);
     if (parado.venceu) erros.push('quem fica parado chega ao fim: não há motivo para andar');
@@ -184,6 +188,9 @@ function testar() {
   let r = conferir(TORRES); certo(r.codigo === 0 && !r.avisos.length, `o exemplo de torres tem defeito: ${r.erros} ${r.avisos}`);
   const muda = (base, f) => { const j = copia(base); f(j); return conferir(j); }, tem = (lista, t) => lista.some((x) => x.includes(t));
   certo(tem(muda(TORRES, (j) => { j.torres.flecha.dano = 14; }).erros, 'só flecha já vence'), 'a torre que vence sozinha passou sem aviso');
+  const folgada = (f = () => {}) => muda(TORRES, (j) => { Object.assign(j.ondas, { total: 30, cresce: 1.05 }); f(j); }), solta = folgada();
+  certo(tem(solta.erros, '7 de 10 jeitos vencem, até só flecha e só canhão: a curva está fácil') && !tem(solta.erros, 'enfeite'), `a curva fácil foi posta na conta da torre: ${solta.erros}`);
+  certo(solta.avisos.join() === 'ondas 4 a 30: ninguém passa da metade do caminho, sem tensão', `o trecho sem tensão não foi dito inteiro: ${solta.avisos}`);
   certo(tem(muda(TORRES, (j) => { j.ondas.cresce = 1.4; }).erros, 'nenhum jeito'), 'a curva impossível passou sem aviso');
   certo(tem(muda(TORRES, (j) => { j.caminho = [[0, 0], [40, 0]]; j.lugares = [10, 15, 20, 25, 30].map((x) => [x, 1]); }).avisos, 'a posição não é decisão'), 'lugares todos iguais passaram sem aviso');
   certo(tem(muda(TORRES, (j) => { j.dinheiro = 5000; }).avisos, 'sem tensão'), 'ondas que morrem na entrada passaram sem aviso');
@@ -199,6 +206,10 @@ function testar() {
   certo(misturas(['força', 'ritmo', 'leque']).every((m) => jogarHordas(HORDAS, m.lista).venceu === (!m.so && m.lista.includes('leque'))), 'a ficha diz que vence quem junta mais alvos com outra melhoria, e só ele');
   certo(JSON.stringify(jogarHordas(HORDAS, ['ritmo', 'leque'])) === JSON.stringify(jogarHordas(HORDAS, ['ritmo', 'leque'])), 'a mesma semente deu partidas diferentes');
   const sozinho = (f) => muda(HORDAS, f);
+  const so = (m) => { const j = copia(HORDAS); j.melhorias = { x: m }; return jogarHordas(j, ['x']).ate; };
+  certo(so({ vida: 1.5 }) > so({}) + 10 && so({ vel: 1.25 }) !== so({}), `melhoria de vida ou de velocidade não muda a partida: ${so({ vida: 1.5 })}, ${so({ vel: 1.25 })} e ${so({})} s`);
+  certo(tem(sozinho((j) => { j.melhorias.leque = { alvo: 1 }; j.melhorias.ima = { raio: 1.5 }; }).erros, "'leque' muda 'alvo', 'ima' muda 'raio'"), 'melhoria que o modelo não entende passou calada');
+  let sem = ''; try { conferir({ linha: HORDAS.linha, inimigos: HORDAS.inimigos, xp: HORDAS.xp }); } catch (x) { sem = x.message; } certo(sem.startsWith('falta "duracao", "teto", "jogador", "arma", "melhorias" no arquivo'), `arquivo pela metade sem dizer o que falta: ${sem}`);
   certo(tem(sozinho((j) => { j.duracao = 60; }).erros, 'quem fica parado'), 'partida que se vence parado passou sem aviso');
   certo(tem(sozinho((j) => { j.teto = 100; }).avisos, 'acima do teto'), 'inimigos demais passaram sem aviso');
   certo(tem(sozinho((j) => { j.jogador.vida = 1e6; j.linha = [{ de: 0, ate: 20, inimigo: 'morcego', por_segundo: 1 }]; }).avisos, 'tela vazia'), 'tela vazia passou sem aviso');
@@ -210,6 +221,10 @@ function testar() {
   if (sv !== null) certo(sv.includes(dito) && sv.includes(pico), `a ficha não traz o dano desperdiçado ou o pico: ${dito}; ${pico}`);
   const caiEm = (cresce) => Math.max(...misturas(Object.keys(TORRES.torres)).map((m) => { const j = copia(TORRES); Object.assign(j.ondas, { cresce, total: 60 }); return jogarTorres(j, m.lista).ondas.length; }));
   const td = ficha('tower-defense'); if (td !== null) for (const c of [1.08, 1.12, 1.16, 1.2]) { const linha = `| ${String(c).replace('.', ',')} | ${caiEm(c)} |`; certo(td.includes(linha), `a ficha não traz a onda em que a curva cai: ${linha}`); }
+  if (td !== null) {
+    const linha = (nome, x) => `| ${nome} | ${x.texto.match(/(\d+ de \d+) jeitos/)[1]} | ${x.avisos.filter((a) => a.includes('sem tensão')).map((a) => a.match(/\d+ a \d+/)[0]).join(', ') || 'nenhuma'} |`, premio = (k) => (j) => { for (const i of Object.values(j.inimigos)) i.premio *= k; };
+    for (const l of [linha('nada', solta), linha('prêmio pela metade', folgada(premio(0.5))), linha('vida × 1,07 por onda', folgada((j) => { j.ondas.cresce = 1.07; })), linha('prêmio × 0,6 e vida × 1,06', folgada((j) => { premio(0.6)(j); j.ondas.cresce = 1.06; })), linha('50% mais inimigos por onda', folgada((j) => { for (const m of j.ondas.mistura) for (const k in m) m[k] *= 1.5; }))]) certo(td.includes(l), `a ficha não traz o efeito de apertar a curva fácil: ${l}`);
+  }
   console.log('ok: cobertura, dano no alcance, armadura, área, prêmio, nascimentos por segundo, e curvas sem escolha, sem tensão ou impossíveis');
 }
 
@@ -219,5 +234,5 @@ if (argv[1]?.endsWith('ondas.mjs')) {
   if (op === '--teste') testar();
   else if (op === '--exemplo') console.log(JSON.stringify(qual === 'hordas' ? HORDAS : TORRES, null, 1));
   else if (!op || op === '--help') console.log('node ondas.mjs jogo.json | --exemplo torres | --exemplo hordas | --teste');
-  else { const r = conferir(JSON.parse(readFileSync(op, 'utf8'))); console.log(r.texto); process.exitCode = r.codigo; }
+  else { let r; try { r = conferir(JSON.parse(readFileSync(op, 'utf8'))); } catch (e) { r = { texto: `ERRO  ${e.message}`, codigo: 1 }; } console.log(r.texto); process.exitCode = r.codigo; }
 }

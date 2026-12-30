@@ -20,6 +20,8 @@ namespace UnityEngine.Localization
     }
 }
 
+namespace UnityEngine.Localization.Pseudo { public class PseudoLocale : Locale { } }
+
 namespace UnityEngine.Localization.SmartFormat.PersistentVariables
 {
     public interface IVariable { }

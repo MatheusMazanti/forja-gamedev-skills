@@ -10,7 +10,7 @@ Segurança construída com a própria mão. A mesma luz de fogueira que era sort
 
 ## A primeira versão jogável
 
-- 1 ilha de uns 200 m de raio, 3 materiais, 8 a 10 receitas, 1 ameaça que só vem à noite, 2 dias e 2 noites. Uns 20 minutos.
+- 1 ilha de uns 200 m de raio, 3 materiais, 8 a 10 receitas, 1 ameaça que só vem à noite, 2 dias e 2 noites. De 26 a 30 minutos.
 - Uma barra só (fome **ou** frio). A segunda entra quando a primeira já muda uma decisão.
 - **Fora:** cooperativo, terreno que se cava, 100 receitas, construção com encaixe, história, animais domésticos.
 
@@ -55,8 +55,9 @@ camada 5: machado (116 s), fogueira (123 s)
 meta: machado + fogueira + abrigo em 302 s, ou 50% do dia de 600 s
 ```
 
+- **`dia` é o tempo de luz,** do começo até a primeira noite. A noite vem depois e não entra na conta.
 - **Meta da primeira noite entre 25% e 70% do dia** (ponto de partida; o script avisa fora disso). Abaixo, não há pressa. Acima, um erro mata.
-- **Dia de 10 min, noite de 3 a 5** (ponto de partida). A noite que só faz esperar é tempo morto: dê algo para fazer no abrigo.
+- **10 min de luz e mais 3 a 5 de noite** (ponto de partida). A noite que só faz esperar é tempo morto: dê algo para fazer no abrigo.
 - **Camada com uma coisa só** é gargalo, como a da pedra no exemplo. Uma é um objetivo claro; duas seguidas são fila, e não árvore.
 
 ## O que mata em projeto pequeno

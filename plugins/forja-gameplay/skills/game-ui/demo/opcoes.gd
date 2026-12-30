@@ -4,7 +4,7 @@ extends RefCounted
 # Opções que valem na hora, sobrevivem ao fechar e aguentam arquivo velho ou editado à mão.
 
 const PADRAO := { # chave: [padrão, mínimo, máximo]. Sem mínimo, vale qualquer valor do mesmo tipo
-	volume = [80, 0, 100], interface = [100, 80, 150], tremor = [100, 0, 100], tela_cheia = [true], idioma = [""],
+	volume = [80, 0, 100], interface = [100, 80, 150], sensibilidade = [1.0, 0.1, 3.0], tremor = [100, 0, 100], tela_cheia = [true], idioma = [""],
 }
 static var arquivo := "user://opcoes.cfg" # separado do save: apagar o jogo não pode apagar o volume e as teclas
 static var valores := {}
@@ -38,7 +38,9 @@ static func _aplicar(chave: StringName) -> void:
 
 static func _aceitar(chave: StringName, valor: Variant) -> Variant:
 	var regra: Array = PADRAO[chave]
-	if typeof(valor) != typeof(regra[0]) and not (valor is float and regra[0] is int):
+	if typeof(valor) != typeof(regra[0]) and not ((valor is float or valor is int) and (regra[0] is float or regra[0] is int)):
 		return regra[0]
-	return clampi(int(valor), regra[1], regra[2]) if regra.size() == 3 else valor
+	if regra.size() < 3:
+		return valor
+	return clampf(valor, regra[1], regra[2]) if regra[0] is float else clampi(int(valor), regra[1], regra[2]) # padrão com ponto (1.0) guarda a parte quebrada
 # fim: opcoes

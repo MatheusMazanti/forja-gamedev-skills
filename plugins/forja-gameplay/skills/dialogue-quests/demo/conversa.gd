@@ -24,14 +24,15 @@ func fala() -> Dictionary:
 	if no == "":
 		return {}
 	var atual: Dictionary = cena.nos[no]
-	return {"quem": atual.get("quem", ""), "texto": _texto(no, atual.get("texto", "")),
+	var quem: String = atual.get("quem", "")
+	return {"quem": _traduzir("quem.%s" % quem, quem), "texto": _texto(no, atual.get("texto", "")),
 		"opcoes": _abertas(atual).map(func(o): return {"id": o.id, "texto": _texto(o.id, o.get("texto", ""))})}
 
 func avancar() -> bool:
 	if no == "" or not _abertas(cena.nos[no]).is_empty(): # toque duplo não pula uma escolha
 		return false
-	if cena.nos[no].has("opcoes"):
-		_avisar("%s: todas as opções sumiram, e a conversa terminou" % no)
+	if cena.nos[no].get("opcoes"): # lista vazia é só uma fala sem escolha
+		_avisar("%s: todas as opções sumiram, e a conversa %s" % [no, "foi para '%s'" % cena.nos[no].vai if cena.nos[no].has("vai") else "terminou"])
 	_ir(cena.nos[no].get("vai", "fim"))
 	return true
 
@@ -55,6 +56,9 @@ func _abertas(de: Dictionary) -> Array:
 	return saida
 
 func _efeitos(x: Dictionary) -> void:
+	for nome in x.get("soma", {}).keys() + ([x.marca] if x.has("marca") else []):
+		if memoria.de_fonte(nome) != null:
+			_avisar("'%s' vem da mochila ou das missões: marcar ou somar aqui não muda nada. Use um evento, como \"cobrar:5\"" % nome)
 	if x.has("marca"):
 		memoria.valores[x.marca] = 1
 	for nome in x.get("soma", {}):
@@ -85,13 +89,14 @@ func _ir(destino: String) -> void:
 
 ## Traduz e só depois troca {engrenagem} pelo número: cada idioma põe o número onde precisa.
 func _texto(chave: String, original: String) -> String:
-	var completa := "%s.%s" % [cena.get("id", ""), chave]
-	var saida := tr(completa) # sem tradução, tr() devolve a própria chave
-	if saida == completa:
-		saida = original
+	var saida := _traduzir("%s.%s" % [cena.get("id", ""), chave], original)
 	for m in RegEx.create_from_string("\\{([^{}]+)\\}").search_all(saida):
 		saida = saida.replace(m.get_string(), str(memoria.ler(m.get_string(1))))
 	return saida
+
+func _traduzir(chave: String, original: String) -> String:
+	var saida := tr(chave) # sem tradução, tr() devolve a própria chave
+	return original if saida == chave else saida
 
 func _avisar(mensagem: String) -> void:
 	defeitos.append(mensagem)

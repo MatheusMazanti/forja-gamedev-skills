@@ -17,9 +17,6 @@ var _trocando := false
 func _ready() -> void:
 	centered = false
 	offset = -ancora
-	for nome in prioridade:
-		if sprite_frames.has_animation(nome):
-			sprite_frames.set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE) # ação que repete nunca acaba, e o personagem trava nela
 	frame_changed.connect(_entrou_no_quadro) # sai uma vez por quadro, mesmo quando a tela atrasa
 	animation_finished.connect(_terminou)
 	_tocar(_fundo)
@@ -35,10 +32,11 @@ func base(nome: StringName, ritmo := 1.0) -> void:
 ## Golpe, dano, morte: toca uma vez por cima da base e volta sozinho. Devolve false se já toca algo de prioridade igual ou maior.
 func agir(nome: StringName) -> bool:
 	var antes := _acao
-	if antes != &"" and prioridade[nome] <= prioridade[antes]:
+	if antes != &"" and prioridade.get(nome, 0) <= prioridade.get(antes, 0): # ação fora da tabela vale 0
 		return false
 	_acao = nome
-	speed_scale = 1.0
+	speed_scale = 1.0 # o golpe não herda o ritmo da corrida
+	sprite_frames.set_animation_loop_mode(nome, SpriteFrames.LOOP_NONE) # ação que repete nunca acaba, e o personagem trava nela
 	if antes != &"":
 		acabou.emit(antes) # antes de tocar: o fim do golpe não pode apagar o que o quadro 0 do dano ligou
 	_tocar(nome)
@@ -75,8 +73,12 @@ func _terminou() -> void:
 # fim: heroi
 
 # trecho: acerto
-## Quem está no alcance do golpe agora. alcance: ShapeCast2D filho deste nó, com enabled = false e target_position = Vector2.ZERO.
-func atingidos(alcance: ShapeCast2D) -> Array:
+## Quem está no alcance do golpe agora e sabe apanhar. alcance: ShapeCast2D filho deste nó,
+## com enabled = false, target_position = Vector2.ZERO e collision_mask só da camada dos inimigos.
+func atingidos(alcance: ShapeCast2D, metodo := &"apanhar") -> Array:
+	if get_parent() is CollisionObject2D:
+		alcance.add_exception(get_parent()) # exclude_parent só tira o pai direto, que é este sprite: o herói bateria em si mesmo
 	alcance.force_shapecast_update() # na hora: ligar um Area2D só valeria no próximo passo da física
-	return range(alcance.get_collision_count()).map(func(i): return alcance.get_collider(i))
+	var todos := range(alcance.get_collision_count()).map(func(i): return alcance.get_collider(i))
+	return todos.filter(func(quem): return quem.has_method(metodo)) # chão e parede não apanham
 # fim: acerto

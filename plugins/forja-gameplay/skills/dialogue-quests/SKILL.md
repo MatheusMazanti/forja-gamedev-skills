@@ -49,14 +49,14 @@ Licenças, versões e requisitos lidos no repositório de cada um, abertos em 30
 
 ## O formato
 
-É o JSON da `narrative-design`, e o exemplo dela roda aqui sem mudar nada. Os campos novos são opcionais:
+É o JSON da `narrative-design`, e o motor toca o exemplo dela sem mudar nada. Dê só um `id` à cena: sem ele, `falou:` não conta, o texto não se traduz e o save não acha a conversa. Os outros campos novos são opcionais:
 
 | Campo | Em | Faz |
 |---|---|---|
 | `se` | opção | além de `marca` e `!marca`: `amizade>=3`, `peca.pronta`, `matou:lobo>=3 e !elogiou`. Não há "ou": use duas opções |
-| `marca`, `soma`, `evento` | fala ou opção | liga a marca; `{ "amizade": 1 }`; manda o jogo fazer `aceitar:peca`, `entregar:peca` ou `abrir:loja` |
+| `marca`, `soma`, `evento` | fala ou opção | liga a marca; `{ "amizade": 1 }`; manda o jogo fazer `aceitar:peca`, `entregar:peca`, `cobrar:5` ou `abrir:loja` |
 | `desvio` | fala | não aparece: segue a primeira opção que vale. Deixe a última sem `se`, e os textos vazios |
-| `id` | opção e cena | a chave de tradução. `--numerar` preenche a das opções |
+| `id` | opção e cena | a chave de tradução e do save. `--numerar` preenche os que faltam |
 
 ```json
 "chegada": { "desvio": true, "texto": "", "opcoes": [
@@ -91,9 +91,12 @@ bloqueada → disponivel → ativa ⇄ pronta → entregue
 | matar 5 lobos a partir de agora | `matou:lobo` | |
 | acender 2 fogueiras, valendo as que já estão acesas | `acendeu:fogueira` | `true` |
 | ter 3 engrenagens na mochila | `engrenagem` | `true` |
-| voltar e falar com Lia | `falou:oficina`, que a própria conversa soma ao terminar | |
+| levar um recado a Lia, no meio da missão | `falou:oficina`, que a própria conversa soma ao terminar | |
 | matar ou convencer o chefe | `resolveu:chefe`, que os dois caminhos registram | |
 
+- **Quem paga não pede `falou:`.** Ele só soma quando a conversa acaba. Se a última etapa pede para falar com Lia, e é Lia quem entrega o prêmio, ele só sai na segunda conversa. Deixe a missão ficar pronta quando a tarefa acaba, e a conversa entrega. `falou:` serve para etapa do meio e para missão entregue pelo código, como a `estrada` do exemplo.
+- **Quem oferece testa antes.** A opção que aceita leva `"se": "peca.disponivel"`. Sem isso, a personagem agradece por uma missão bloqueada, e nada entra no diário.
+- **Cobrar é evento, e não `soma`.** `"soma": { "ouro": -5 }` grava na memória um número que a mochila esconde, e a pessoa passa de graça para sempre. Use `"se": "ouro>=5", "evento": "cobrar:5"`, que sai pela mesma transação do prêmio.
 - **Duas missões que se excluem:** em cada uma, `"se": "!outra.entregue", "falha": "outra.entregue"`. Entregar uma fecha a outra, mesmo aceita.
 - **Missão sem ninguém para receber:** chame `entregar` quando `novas` disser `pronta`, e de novo quando a mochila mudar. Se estava cheia, a missão continua pronta, e `novas` não repete o aviso.
 
@@ -113,9 +116,9 @@ node scripts/conversa.mjs oficina.json --numerar                       # id fixo
 node scripts/missoes.mjs missoes.json oficina.json --textos > tudo.csv  # o CSV para traduzir
 ```
 
-[scripts/missoes.mjs](scripts/missoes.mjs) confere as missões e joga cada cena com o motor de [scripts/conversa.mjs](scripts/conversa.mjs): todas as escolhas, todas as combinações do que vem de fora, e de novo depois do fim. Ele acusa conversa sem saída, escolhas que somem todas, fala que ninguém alcança, nome que ninguém grava (quase sempre erro de digitação), missão que depende dela mesma, missão que fica impossível se algo acontecer antes do aceite, prêmio com item que não existe e entrega que leva mais do que a missão pede. `--itens` recebe o catálogo da `inventory-items`, e `--de-fora` lista o resto que o jogo informa por função.
+[scripts/missoes.mjs](scripts/missoes.mjs) confere as missões e joga cada cena com o motor de [scripts/conversa.mjs](scripts/conversa.mjs): todas as escolhas, todas as combinações do que vem de fora, e de novo depois do fim. Ele acusa conversa sem saída, escolhas que somem todas, fala que ninguém alcança, nome que ninguém grava (quase sempre erro de digitação), missão que depende dela mesma ou que é oferecida sem estar disponível, missão que fica impossível se algo acontecer antes do aceite, prêmio com item que não existe e entrega que leva mais do que a missão pede. `--itens` recebe o catálogo da `inventory-items`, `--de-fora` lista o resto que o jogo responde por função, e `--do-codigo`, o que o código também soma na memória. Cena com muitas marcas independentes passa do limite de 100 mil situações, e o aviso diz que a busca foi parcial.
 
-No fim ele lista os contadores que o jogo precisa registrar e os eventos que precisa atender. Procure cada um no código: `matou:lobos` lá e `matou:lobo` aqui é uma missão que nunca anda, sem erro nenhum.
+No fim ele lista os contadores que o jogo precisa registrar, os eventos que precisa atender e as missões que nenhuma conversa aceita ou entrega. Procure cada um no código: `matou:lobos` lá e `matou:lobo` aqui é uma missão que nunca anda, sem erro nenhum.
 
 O `dialogo.py` da `narrative-design` continua útil para fala longa e escolha falsa. Ele só conhece marcas: passe as condições novas inteiras em `--marcas`.
 
@@ -124,7 +127,7 @@ O `dialogo.py` da `narrative-design` continua útil para fala longa e escolha fa
 - `node scripts/missoes.mjs` com os seus dados dá 0 erro. Apague uma letra de uma condição e veja o erro aparecer.
 - Cumpra o objetivo antes de falar com a personagem, e depois fale: ela reage, e a missão começa contando certo.
 - Entregue com a mochila cheia, abra espaço e entregue de novo. Toque duas vezes no botão de entregar: um prêmio só.
-- Salve no meio da conversa, feche o jogo e volte: a mesma fala, e a amizade não subiu de novo.
+- Salve no meio da conversa, feche o jogo e volte: a mesma fala, e a amizade não subiu de novo. Com a caixa aberta, carregue um save sem conversa: ela fecha.
 - Troque o idioma no meio da conversa e com uma opção escondida: cada opção mostra o próprio texto.
 - `node scripts/conversa.mjs --teste` e `node scripts/missoes.mjs --teste` passam.
 
@@ -137,6 +140,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Etapa salva por número.** Uma etapa nova no meio, e todos os saves andam para trás. Salve o id.
 - **Personagem que morre antes de pedir ajuda.** A missão abre e nunca fecha. Ponha a falha também no `se`: `!morreu:lia`.
 - **Item de missão que dá para vender ou jogar fora.** Bloqueie no inventário, ou deixe o objetivo voltar atrás, como aqui.
+- **Missão que pede item único.** O inventário só solta o exemplar que alguém escolheu, e a entrega pela conversa é recusada sempre. Dê ao item da missão um id só dele, como `espada_do_pai`, sem `unico`. Se escolher faz parte do jogo, abra a tela com um evento seu e entregue pelo código, passando o `uid` ao premiar.
 - **Prêmio pago e save perdido.** Missão e inventário em arquivos separados pagam duas vezes para quem fecha o jogo na hora certa.
 - **Mesma marca em duas conversas.** A memória é uma só, e `mentiu` para Lia vale também para o ferreiro. Use `lia_mentiu`.
 - **Copiar e colar uma opção com o id junto.** As duas passam a dividir a tradução. O script acusa.
@@ -144,4 +148,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`narrative-design` escreve. `inventory-items` cobra e paga. `game-ui` mostra a fala, as escolhas e o diário. `localization` cuida do CSV. `save-system` grava. `level-design` põe a personagem no caminho.
+`narrative-design` escreve. `inventory-items` cobra e paga. `game-ui` mostra a fala, as escolhas e o diário. `localization` cuida do CSV, que traz também o nome de quem fala. `save-system` grava. `level-design` põe a personagem no caminho.

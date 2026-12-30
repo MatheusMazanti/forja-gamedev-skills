@@ -26,10 +26,13 @@ export function lerAseprite(json) {
   for (const camada of json.meta.layers ?? []) for (const c of camada.cels ?? []) if (c.data) (nomes[c.frame] ??= []).push(c.data);
   const animacoes = {};
   for (const t of json.meta.frameTags ?? []) {
-    let ordem = Array.from({ length: t.to - t.from + 1 }, (_, i) => t.from + i);
-    if (/reverse$/.test(t.direction)) ordem.reverse();
-    if (/^pingpong/.test(t.direction)) ordem = [...ordem, ...ordem.slice(1, -1).reverse()]; // as pontas não se repetem
-    animacoes[t.name] = { quadros: ordem.map((i) => lidos[i]), repete: !t.repeat, eventos: Object.fromEntries(ordem.map((i, k) => [k, nomes[i]]).filter(([, n]) => n)) };
+    const ida = Array.from({ length: t.to - t.from + 1 }, (_, i) => t.from + i), vaivem = /^pingpong/.test(t.direction);
+    if (/reverse$/.test(t.direction)) ida.reverse();
+    const ordem = [...ida], volta = [...ida].reverse();
+    if (vaivem && !t.repeat) ordem.push(...volta.slice(1, -1)); // as pontas não se repetem
+    for (let k = 1; k < t.repeat; k++) ordem.push(...(vaivem ? (k % 2 ? volta : ida).slice(1) : ida)); // Repeat 1 no vaivém é só a ida
+    const novos = (k) => (nomes[ordem[k]] ?? []).filter((n) => !nomes[ordem[k - 1]]?.includes(n)); // cel ligado leva o mesmo texto a todo quadro que segura: vale o primeiro
+    animacoes[t.name] = { quadros: ordem.map((i) => lidos[i]), repete: !t.repeat, eventos: Object.fromEntries(ordem.map((_, k) => [k, novos(k)]).filter(([, n]) => n.length)) };
   }
   const k = json.meta.slices?.find((s) => s.name === 'pe')?.keys[0]; // o pivô é contado a partir do canto da slice
   return { animacoes, ancora: k?.pivot && { x: k.bounds.x + k.pivot.x, y: k.bounds.y + k.pivot.y } };
@@ -64,13 +67,12 @@ export class Animador {
   /** Avança dt segundos e devolve os eventos de TODOS os quadros por que passou, na ordem, e `fim:nome` de cada ação que acabou ou foi cortada. */
   avancar(dt) {
     this.tempo += dt * 1000 * (this.acao ? 1 : this.ritmo);
-    const total = this.animacoes[this.nome].quadros.reduce((s, q) => s + q.ms, 0);
-    if (!this.acao && this.tempo > 2 * total) this.tempo = total + this.tempo % total; // aba que dormiu: no máximo uma volta de passos
+    this.#semRajada();
     while (this.tempo >= this.quadro.ms - 1e-6) { // a folga absorve o arredondamento de 6 × 1/60 s
       const { quadros, repete, fica } = this.animacoes[this.nome], sobra = this.tempo - this.quadro.ms;
       if (this.i < quadros.length - 1) this.i++;
       else if (!this.acao && repete !== false) this.i = 0;
-      else if (this.acao && !fica) { this.acao = null; this.#tocar(this.fundo); this.tempo = sobra; continue; }
+      else if (this.acao && !fica) { this.acao = null; this.#tocar(this.fundo); this.tempo = sobra; this.#semRajada(); continue; }
       else { // pulo, queda e morte seguram o último quadro
         if (this.cortavel) this.#avisar(`fim:${this.nome}`);
         Object.assign(this, { tempo: 0, cortavel: false });
@@ -82,6 +84,11 @@ export class Animador {
     return this.avisos.splice(0);
   }
 
+  /** Aba que dormiu: a base dá no máximo uma volta de passos. Vale também para o que sobra de um golpe. */
+  #semRajada() {
+    const total = this.animacoes[this.nome].quadros.reduce((s, q) => s + q.ms, 0);
+    if (!this.acao && this.tempo > 2 * total) this.tempo = total + this.tempo % total;
+  }
   #avisar(nomes) { this.avisos.push(...[nomes ?? []].flat()); }
   #tocar(nome) {
     if (this.cortavel) this.#avisar(`fim:${this.nome}`); // também quando o dano corta o golpe: é aqui que a hitbox desliga
@@ -142,6 +149,11 @@ function teste() {
   igual(a.animacoes.ir.quadros.map((f) => f.x), [0, 10, 20, 30, 20, 10], 'o vaivém repete as pontas');
   igual(a.animacoes.golpe.quadros.map((f) => f.ms), [80, 70, 60], 'a tag ao contrário perdeu a ordem ou a duração');
   igual([a.animacoes.golpe.repete, a.animacoes.golpe.eventos, a.animacoes.ir.eventos], [false, { 1: ['golpe'] }, { 2: ['golpe'], 4: ['golpe'] }], 'o evento do cel saiu do quadro dele');
+  const tocada = (tag, cels = []) => lerAseprite({ frames: lista, meta: { frameTags: [{ name: 't', from: 0, to: 3, ...tag }], layers: [{ name: 'corpo', cels }] } }).animacoes.t;
+  igual(['1', '2', '3'].map((repeat) => tocada({ direction: 'pingpong', repeat }).quadros.map((f) => f.x / 10).join('')), ['0123', '0123210', '0123210123'], 'o Repeat do vaivém não conta as idas e as voltas');
+  igual(tocada({ direction: 'pingpong_reverse', repeat: '1' }).quadros.map((f) => f.x / 10), [3, 2, 1, 0], 'o vaivém ao contrário com Repeat 1 deu a volta');
+  igual(tocada({ direction: 'forward', repeat: '2' }).quadros.length, 8, 'Repeat 2 tocou uma vez só');
+  igual(tocada({ direction: 'forward' }, [1, 2, 3].map((frame) => ({ frame, data: 'golpe' }))).eventos, { 1: ['golpe'] }, 'o cel ligado repetiu o golpe');
   igual([a.ancora, a.animacoes.ir.quadros[0].ox], [{ x: 16, y: 24 }, 3], 'a âncora ou o recorte se perderam');
 
   igual(lerAseprite({ frames: lista, meta: {} }), { animacoes: {} }, 'JSON sem tags, camadas e slices quebrou a leitura');
@@ -168,6 +180,10 @@ function teste() {
   igual(quando, [['voz', 1], ['liga', 6], ['desliga', 9], ['fim:golpe', 21]], 'o evento caiu no quadro errado da tela');
   const dormiu = new Animador(clipes(), 'correr');
   exigir(dormiu.avancar(60).length <= 4, 'a aba que dormiu volta com uma rajada de passos');
+  dormiu.agir('golpe');
+  igual(dormiu.avancar(60).filter((e) => e !== 'passo'), ['voz', 'liga', 'desliga', 'fim:golpe'], 'a aba que dormiu perdeu o golpe');
+  dormiu.agir('golpe');
+  exigir(dormiu.avancar(60).length <= 8, 'a aba que dormiu no golpe volta com uma rajada de passos');
 
   exigir(/correr: quadro sem duração/.test(falha(() => new Animador({ correr: { quadros: q(80, 0) } }, 'correr'))), 'quadro de 0 ms passou, e travaria o jogo');
 
@@ -190,6 +206,8 @@ function teste() {
   const r = new Animador(clipes(), 'correr');
   r.base('correr', 2); r.avancar(0.08);
   igual(r.i, 2, 'o ritmo não acelera a passada');
+  r.agir('golpe'); r.avancar(0.1);
+  igual(r.i, 1, 'o golpe herdou o ritmo da corrida');
   const escolha = criarEscolha(), chao = { noChao: true, vx: 90, vy: 0 }, ar = { noChao: false, vx: 90, vy: 30 };
   igual([[chao, 0.02], [ar, 0.06], [chao, 0.02], [ar, 0.06], [ar, 0.06], [{ ...ar, vy: -9 }, 0.02], [{ ...chao, vx: 3 }, 0.02]].map(([c, dt]) => escolha(c, dt)),
     ['correr', 'correr', 'correr', 'correr', 'cair', 'pular', 'parado'], 'um degrau piscou a queda, ou a base foi mal escolhida');

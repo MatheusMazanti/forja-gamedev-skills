@@ -7,16 +7,23 @@
   python icones.py --teste
 
 Lê .blend, .glb, .gltf, .obj e .fbx. Usa o Cycles no processador: sai igual com e sem placa de vídeo, inclusive no CI.
+Malha de colisão (-col) não aparece, e o _lod1 de um arquivo que também está na lista é pulado.
 Confere cada PNG: vazio ou cortado na borda conta como erro, e o código de saída é 1.
 """
 import argparse
 import math
+import re
 import sys
 import tempfile
 from pathlib import Path
 
 import bpy  # antes de bmesh e mathutils: no pacote do pip, é ele que cria os dois
 from mathutils import Euler, Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # o Blender não põe a pasta do script no caminho
+from exportar_glb import COLISAO, na_tela  # a mesma regra do que vai para o jogo
+
+LOD = re.compile(r"_lod\d+$", re.I)
 
 
 def argumentos(argv):
@@ -42,13 +49,15 @@ def abrir(arquivo):
 def projetar(giro):
     """O que aparece no render, visto pela câmera: (centro no mundo, maior lado, profundidade). giro é a rotação da câmera."""
     direita, cima, frente = (giro.to_matrix() @ Vector(e) for e in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
-    grafo, eixos = bpy.context.evaluated_depsgraph_get(), ([], [], [])
-    for copia in grafo.object_instances:  # com modificadores, coleções instanciadas e Geometry Nodes
-        if copia.object.type == "MESH" and copia.show_self and not copia.object.original.hide_render:
-            for v in copia.object.data.vertices:
-                p = copia.matrix_world @ v.co
-                for lista, e in zip(eixos, (direita, cima, frente)):
-                    lista.append(p.dot(e))
+    eixos = [], [], []
+    for o in bpy.data.objects:
+        if COLISAO.search(o.name):
+            o.hide_render = True  # a caixa de colisão cobriria a espada
+    for copia, *_ in na_tela():
+        for v in copia.object.data.vertices:
+            p = copia.matrix_world @ v.co
+            for lista, e in zip(eixos, (direita, cima, frente)):
+                lista.append(p.dot(e))
     if not eixos[0]:
         raise RuntimeError("nenhuma malha visível no render")
     meio = [(min(x) + max(x)) / 2 for x in eixos]
@@ -91,6 +100,7 @@ def ajustar_render(tamanho, amostras):
     cena.cycles.device, cena.cycles.samples, cena.cycles.seed = "CPU", amostras, 0
     r.resolution_x = r.resolution_y = tamanho
     r.resolution_percentage = 100
+    r.use_border = False  # região de render do artista: o ícone sairia pela metade
     r.film_transparent = True  # o fundo só fica transparente com isto e com RGBA no arquivo
     r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGBA"
     r.use_compositing = r.use_sequencer = False  # o .blend do artista pode ter pós-processamento ligado
@@ -127,16 +137,19 @@ def principal(argv):
     if not op.arquivos:
         p.error("informe ao menos um arquivo")
     giro = (Euler((math.radians(90 - op.altura), 0, math.radians(op.giro))).to_matrix() @ Matrix.Rotation(math.radians(op.inclinar), 3, "Z")).to_euler()
-    maior, falhas = 0, {}
-    for arquivo in op.arquivos if op.mesma_escala else []:
+    maior, falhas, prontos = 0, {}, set()
+    arquivos = [a for a in op.arquivos if not (LOD.search(a.stem) and a.with_stem(LOD.sub("", a.stem)) in op.arquivos)]
+    for arquivo in arquivos if op.mesma_escala else []:
         try:
             abrir(arquivo)
             maior = max(maior, projetar(giro)[1])
-        except RuntimeError:
+        except Exception:
             pass  # o erro aparece na segunda volta
-    for arquivo in op.arquivos:
+    for arquivo in arquivos:
         png = (op.saida / f"{arquivo.stem}.png").resolve()
         try:
+            if str(png).lower() in prontos:
+                raise RuntimeError(f"outro arquivo desta rodada já gerou {png.name}: use outra --saida")
             abrir(arquivo)
             centro, lado, fundo = projetar(giro)
             montar_estudio(giro, centro, maior or lado, fundo, op.margem)
@@ -147,8 +160,9 @@ def principal(argv):
             errado, cheios = conferir(png)
             if errado:
                 raise RuntimeError(errado)
+            prontos.add(str(png).lower())
             print(f"OK    {png} ({cheios:.0%} coberto)")
-        except RuntimeError as e:
+        except Exception as e:  # um arquivo ruim, com o erro que for, não para o lote
             falhas[arquivo] = str(e).strip()
             print(f"ERRO  {arquivo}: {falhas[arquivo]}")
     return 1 if falhas else 0
@@ -215,6 +229,19 @@ def testar():
         rodar(vara, "--saida", d / "b", "--inclinar", "45")
         reta, torta = ver(d / "a" / "vara.png"), ver(d / "b" / "vara.png")
         assert reta["l"] < 10 and torta["l"] > 50 and torta["a"] > 50, f"inclinar não pôs a peça na diagonal: {torta['l']}x{torta['a']}"
+        espada = cena(d / "espada.blend", ("lamina", (0.1, 0.1, 2), (0, 0, 0), vermelho), ("lamina-col", (2, 2, 2), (-1, -1, 0), vermelho))
+        bpy.context.scene.render.use_border, bpy.context.scene.render.border_max_y = True, 0.5
+        bpy.ops.wm.save_mainfile()
+        (d / "outra").mkdir()
+        for copia in ("espada_lod1.blend", "outra/espada.blend"):
+            (d / copia).write_bytes(espada.read_bytes())
+        codigo, texto = rodar(espada, d / "espada_lod1.blend", "--saida", d / "a")
+        lamina = ver(d / "a" / "espada.png")
+        assert codigo == 0 and lamina["l"] < 10, f"a caixa de colisão cobriu a espada: {lamina['l']}x{lamina['a']}"
+        assert lamina["a"] > 50, f"a região de render do artista cortou o ícone: {lamina['a']} de 64"
+        assert not (d / "a" / "espada_lod1.png").exists(), "o LOD ganhou ícone"
+        codigo, texto = rodar(espada, d / "outra" / "espada.blend", "--saida", d / "e")
+        assert "já gerou espada.png" in texto, f"um ícone apagou o outro: {texto}"
         vazio = cena(d / "vazio.blend")
         codigo, texto = rodar(vazio, baú, "--saida", d / "c")
         assert codigo == 1 and "nenhuma malha" in texto and (d / "c" / "bau.png").exists(), f"arquivo vazio passou, ou parou o lote: {texto}"

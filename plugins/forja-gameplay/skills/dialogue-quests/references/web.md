@@ -1,6 +1,6 @@
 # Dialogue and quests na web
 
-**Prova:** executado em Node, em `scripts/conversa.mjs --teste` e `scripts/missoes.mjs --teste`: a cena da `narrative-design` e a da oficina por todos os caminhos, onze cenas quebradas de propósito e as duas missões do aceite ao prêmio.
+**Prova:** executado em Node, em `scripts/conversa.mjs --teste` e `scripts/missoes.mjs --teste`: a cena da `narrative-design` e a da oficina por todos os caminhos, catorze cenas quebradas de propósito e as duas missões do aceite ao prêmio.
 
 Dois módulos sem dependência, para navegador e Node: [scripts/conversa.mjs](../scripts/conversa.mjs) e [scripts/missoes.mjs](../scripts/missoes.mjs), que importa o primeiro. Copie os dois.
 
@@ -21,10 +21,8 @@ export const vale = (se, ler) => termos(se)?.every((t) => CONTAS[t.sinal](ler(t.
 export class Memoria {
   /** fontes: (nome) => número, ou undefined. Para o que mora em outro lugar, como moedas e itens: copiar para cá ficaria velho. */
   constructor(valores = {}, fontes = []) { this.valores = { ...valores }; this.fontes = [...fontes]; }
-  ler(nome) {
-    for (const fonte of this.fontes) { const x = fonte(nome); if (x !== undefined) return Number(x); }
-    return this.valores[nome] ?? 0;
-  }
+  deFonte(nome) { for (const fonte of this.fontes) { const x = fonte(nome); if (x !== undefined) return Number(x); } }
+  ler(nome) { return this.deFonte(nome) ?? this.valores[nome] ?? 0; }
   somar(nome, n = 1) { this.valores[nome] = (this.valores[nome] ?? 0) + n; }
 }
 ```
@@ -44,12 +42,12 @@ export class Conversa {
   get fala() {
     const no = this.cena.nos[this.no];
     if (!no) return null;
-    return { quem: no.quem, texto: this.texto(this.no, no.texto), opcoes: this.abertas(no).map((o) => ({ id: o.id, texto: this.texto(o.id, o.texto) })) };
+    return { quem: no.quem && this.traduzir(`quem.${no.quem}`, no.quem), texto: this.texto(this.no, no.texto), opcoes: this.abertas(no).map((o) => ({ id: o.id, texto: this.texto(o.id, o.texto) })) };
   }
   avancar() {
     const no = this.cena.nos[this.no];
     if (!no || this.abertas(no).length) return false; // toque duplo não pula uma escolha
-    if (no.opcoes) this.avisar(`${this.no}: todas as opções sumiram, e a conversa terminou`);
+    if (no.opcoes?.length) this.avisar(`${this.no}: todas as opções sumiram, e a conversa ${no.vai ? `foi para '${no.vai}'` : 'terminou'}`);
     this.ir(no.vai ?? 'fim');
     return true;
   }
@@ -64,6 +62,7 @@ export class Conversa {
 
   abertas(no) { return (no.opcoes ?? []).map((o, i) => ({ ...o, id: o.id ?? `${i}` })).filter((o) => vale(o.se, (nome) => this.memoria.ler(nome))); }
   efeitos({ marca, soma = {}, evento }) {
+    for (const nome of [marca, ...Object.keys(soma)]) if (nome && this.memoria.deFonte(nome) !== undefined) this.avisar(`'${nome}' vem da mochila ou das missões: marcar ou somar aqui não muda nada. Use um evento, como "cobrar:5"`);
     if (marca) this.memoria.valores[marca] = 1;
     for (const [nome, n] of Object.entries(soma)) this.memoria.somar(nome, n);
     if (evento) this.fazer(evento);
@@ -179,12 +178,14 @@ export class Missoes {
 ## Ligar tudo
 
 ```js scripts/missoes.mjs#ligar
-/** O fazer(evento) da Conversa. pagar usa a transação do inventário; outro(evento) abre loja, toca animação, e devolve false se não conhece. */
+/** O fazer(evento) da Conversa: aceitar:peca, entregar:peca e cobrar:5. pagar usa a transação do inventário; outro(evento) abre loja, toca animação, e devolve false se não conhece. */
 export const ligar = (missoes, { pagar, outro = () => false, avisar = console.warn }) => (evento) => {
   const [acao, id] = evento.split(':');
-  if (acao === 'aceitar') missoes.aceitar(id);
-  else if (acao === 'entregar') missoes.entregar(id, pagar);
-  else if (outro(evento) === false) avisar(`evento '${evento}' da conversa: ninguém sabe o que fazer com ele`);
+  const certo = acao === 'aceitar' ? missoes.aceitar(id)
+    : acao === 'entregar' ? missoes.entregar(id, pagar) || missoes.ler(`${id}.pronta`) // pronta e recusada é mochila cheia, e a próxima fala trata disso
+    : acao === 'cobrar' ? Number(id) > 0 && pagar({ moedas: -Number(id) }) === true
+    : outro(evento) !== false;
+  if (!certo) avisar(`evento '${evento}' da conversa, recusado: missão que não está disponível ou pronta, moedas que faltam, ou nome que ninguém conhece`);
 };
 ```
 
@@ -192,35 +193,38 @@ Na abertura do jogo, nesta ordem:
 
 1. `memoria = new Memoria(save.valores, [(nome) => nome === 'ouro' ? mochila.moedas : Object.hasOwn(catalogo, nome) ? mochila.quantos(nome) : undefined])`. A função devolve `undefined` para o nome que não é dela.
 2. `missoes = new Missoes(defs, memoria, save.missoes)`.
-3. `conversa = new Conversa(cena, memoria, { fazer: ligar(missoes, { pagar, outro }), traduzir })`, a cada conversa. Para voltar ao meio dela, passe `no: save.conversa.no`.
+3. `conversa = new Conversa(cena, memoria, { fazer: ligar(missoes, { pagar, outro }), traduzir })`, a cada conversa. Para voltar ao meio dela, passe `no: save.conversa.no`. Save sem conversa fecha a caixa que estiver aberta.
 4. Uma vez por quadro, `missoes.atualizar()`, e esvazie `missoes.novas.splice(0)` para mostrar "Missão atualizada".
 
-`pagar(premio)` tira `premio.leva`, põe `premio.da`, soma `premio.moedas` e devolve se deu certo, tudo em uma transação. Com a `inventory-items`, é `premiar(mochila, mundo)`.
+`pagar(premio)` tira `premio.leva`, põe `premio.da`, soma `premio.moedas` e devolve se deu certo, tudo em uma transação. `cobrar:5` chama a mesma função com `{ moedas: -5 }`, e ela recusa se faltar. Com a `inventory-items`, é `premiar(mochila, mundo)`.
 
 ## Textos para traduzir
 
 ```js scripts/conversa.mjs#textos
 /** Dá id às opções que não têm. O contador fica no arquivo e nunca volta: id reaproveitado levaria a tradução antiga para a opção nova. */
 export function numerar(cena) {
-  for (const no of Object.values(cena.nos)) if (!no.desvio) for (const o of no.opcoes ?? []) o.id ??= `o${cena.ultimaOpcao = (cena.ultimaOpcao ?? 0) + 1}`;
+  const opcoes = Object.values(cena.nos).filter((no) => !no.desvio).flatMap((no) => no.opcoes ?? []), usados = [...Object.keys(cena.nos), ...opcoes.map((o) => o.id)];
+  cena.ultimaOpcao = Math.max(cena.ultimaOpcao ?? 0, ...usados.map((id) => Number(/^o(\d+)$/.exec(id)?.[1] ?? 0))); // alguém pode ter escrito o1 e o2 à mão
+  for (const o of opcoes) o.id ??= `o${++cena.ultimaOpcao}`;
   return cena;
 }
-/** Uma linha [chave, texto, quem] por texto da cena. */
+/** Uma linha [chave, texto, quem] por texto da cena, e uma por nome de quem fala. */
 export function textos(cena) {
+  if (!cena.id) throw torto('a cena não tem id, e a chave de cada texto começa por ele; rode --numerar antes');
   const linhas = [];
   for (const [nome, no] of Object.entries(cena.nos)) {
     if (no.desvio) continue;
     linhas.push([`${cena.id}.${nome}`, no.texto, no.quem]);
     for (const o of no.opcoes ?? []) {
-      if (!o.id) throw new Error(`${nome}: opção sem id; rode --numerar antes de mandar traduzir`);
+      if (!o.id) throw torto(`${cena.id}, ${nome}: opção sem id; rode --numerar antes de mandar traduzir`);
       linhas.push([`${cena.id}.${o.id}`, o.texto, 'jogador']);
     }
   }
-  return linhas;
+  return [...linhas, ...[...new Set(Object.values(cena.nos).filter((no) => !no.desvio && no.quem).map((no) => no.quem))].map((quem) => [`quem.${quem}`, quem, 'nome'])];
 }
 /** O CSV que o Godot importa: coluna que começa com _ é só comentário para quem traduz. */
-export const csv = (linhas, idioma = 'pt_BR') => [['keys', idioma, '_quem'], ...linhas]
-  .map((l) => l.map((x) => /[",\n]/.test(x) ? `"${x.replaceAll('"', '""')}"` : x).join(',')).join('\n');
+export const csv = (linhas, idioma = 'pt_BR') => [...new Set([['keys', idioma, '_quem'], ...linhas] // Set: a mesma pessoa fala em várias cenas
+  .map((l) => l.map((x) => /[",\n]/.test(x) ? `"${x.replaceAll('"', '""')}"` : x).join(',')))].join('\n');
 ```
 
 ## Só na web

@@ -2731,7 +2731,7 @@
     "desfazer": [
       {
         "arquivo": "demo/lista.gd",
-        "de": "mini(total, ceili(size.y / altura) + 1)",
+        "de": "mini(total, (ceili(size.y / altura) + 1) * colunas)",
         "para": "total"
       }
     ]
@@ -2744,7 +2744,7 @@
     "desfazer": [
       {
         "arquivo": "demo/lista.gd",
-        "de": "\tscroll_vertical = clampi(scroll_vertical, ceili((indice + 1) * altura - size.y), floori(indice * altura))\n",
+        "de": "\tscroll_vertical = clampi(scroll_vertical, ceili((_fileira(indice) + 1) * altura - size.y), floori(_fileira(indice) * altura))\n",
         "para": ""
       }
     ]
@@ -2952,8 +2952,8 @@
     "desfazer": [
       {
         "arquivo": "demo/interface.js",
-        "de": "const { de, ate } = janela(total, altura, el.scrollTop, el.clientHeight);",
-        "para": "const de = 0, ate = total;"
+        "de": "const { de, ate } = janela(Math.ceil(total / colunas), alto, el.scrollTop, el.clientHeight),",
+        "para": "const de = 0, ate = total,"
       }
     ]
   },
@@ -3399,8 +3399,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/inventario.mjs",
-        "de": "if (p?.id === id && p.uid === undefined) falta",
-        "para": "if (p?.id === id) falta"
+        "de": "if (p.uid !== undefined && !uids.includes(p.uid)) motivo",
+        "para": "if (p.uid < 0) motivo"
       }
     ]
   },
@@ -3555,8 +3555,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/inventario.mjs",
-        "de": "apelidos = {}, uids = new Set()) {\n  const sobra",
-        "para": "apelidos = {}, _ = 0, uids = new Set()) {\n  const sobra"
+        "de": "apelidos = {}, uids = new Map()) {\n  const sobra",
+        "para": "apelidos = {}, _ = 0, uids = new Map()) {\n  const sobra"
       }
     ]
   },
@@ -3607,7 +3607,7 @@
     "desfazer": [
       {
         "arquivo": "scripts/inventario.mjs",
-        "de": "&& this.alcanca(quem, x)))",
+        "de": "&& this.mexe(quem, x)))",
         "para": ")) "
       }
     ]
@@ -3672,8 +3672,8 @@
     "desfazer": [
       {
         "arquivo": "demo/bolsa.gd",
-        "de": "\t\tnegar(\"cheia\" if p.n > 0 else \"quantidade\")",
-        "para": "\t\tpass"
+        "de": "\tif falta != 0:\n\t\tnegar(\"cheia\")",
+        "para": "\tif falta != 0:\n\t\tpass"
       }
     ]
   },
@@ -3815,8 +3815,8 @@
     "desfazer": [
       {
         "arquivo": "demo/bolsa.gd",
-        "de": "\t\tb.moedas += int(premio.get(\"moedas\", 0))) == \"\"",
-        "para": "\t\tmoedas += int(premio.get(\"moedas\", 0))) == \"\""
+        "de": "\t\tb.moedas += int(premio.get(\"moedas\", 0))",
+        "para": "\t\tmoedas += int(premio.get(\"moedas\", 0))"
       }
     ]
   },
@@ -3932,7 +3932,7 @@
     "desfazer": [
       {
         "arquivo": "demo/servidor.gd",
-        "de": "if not bolsas.has(nome) or not alcanca.call(quem, nome):",
+        "de": "if not bolsas.has(nome) or not mexe.call(quem, nome):",
         "para": "if not bolsas.has(nome):"
       }
     ]
@@ -4023,7 +4023,7 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Bolsa.cs",
-        "de": "if (!p.Vazia && p.durabilidade > 0)",
+        "de": "if (!p.Vazia && (p.uid == 0 || p.durabilidade > 0))",
         "para": "if (!p.Vazia)"
       }
     ]
@@ -4114,8 +4114,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Bolsa.cs",
-        "de": "vagas = fora.ToArray() }, apelidos);",
-        "para": "vagas = fora.ToArray() }, apelidos) is null ? null : fora;"
+        "de": "fabrica, apelidos, null, avisar);",
+        "para": "fabrica, apelidos, null, avisar) is null ? null : fora;"
       }
     ]
   },
@@ -4283,8 +4283,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/conversa.mjs",
-        "de": "cena.ultimaOpcao = (cena.ultimaOpcao ?? 0) + 1}`",
-        "para": "cena.ultimaOpcao = (no.opcoes.length)}`"
+        "de": "cena.ultimaOpcao = Math.max(cena.ultimaOpcao ?? 0, ",
+        "para": "cena.ultimaOpcao = Math.max(0, "
       }
     ]
   },
@@ -4504,8 +4504,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/missoes.mjs",
-        "de": "else if (outro(evento) === false) avisar(",
-        "para": "else if (outro(evento) === null) avisar("
+        "de": ": outro(evento) !== false;",
+        "para": ": outro(evento) !== null;"
       }
     ]
   },
@@ -4608,8 +4608,8 @@
     "desfazer": [
       {
         "arquivo": "demo/conversa.gd",
-        "de": "var saida := tr(completa)",
-        "para": "var saida := completa"
+        "de": "var saida := tr(chave)",
+        "para": "var saida := chave"
       }
     ]
   },
@@ -4621,7 +4621,7 @@
     "desfazer": [
       {
         "arquivo": "demo/memoria.gd",
-        "de": "\treturn int(valores.get(nome, 0)) #",
+        "de": "\treturn int(x if x != null else valores.get(nome, 0)) #",
         "para": "\treturn valores.size() #"
       }
     ]
@@ -5024,7 +5024,7 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Saque.cs",
-        "de": "uid = ++UltimoUid, durabilidade",
+        "de": "uid = NovoUid(), durabilidade",
         "para": "uid = UltimoUid, durabilidade"
       }
     ]
@@ -5180,8 +5180,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/inventario.mjs",
-        "de": "vagas: sobra }, bolsa, apelidos);",
-        "para": "vagas: sobra }, bolsa);"
+        "de": "vagas: sobra }, bolsa, mundo, apelidos);",
+        "para": "vagas: sobra }, bolsa, mundo);"
       }
     ]
   },
@@ -5193,8 +5193,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/inventario.mjs",
-        "de": "[id, d.preco || Infinity]",
-        "para": "[id, d.preco]"
+        "de": "partindoDe((d) => d.preco || Infinity)",
+        "para": "partindoDe((d) => d.preco)"
       }
     ]
   },
@@ -5232,8 +5232,8 @@
     "desfazer": [
       {
         "arquivo": "demo/bolsa.gd",
-        "de": "\"vagas\": fora}, apelidos)",
-        "para": "\"vagas\": fora})"
+        "de": "\"vagas\": fora}, mundo, apelidos)",
+        "para": "\"vagas\": fora}, mundo)"
       }
     ]
   },
@@ -5284,8 +5284,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unity/Bolsa.cs",
-        "de": "vagas = fora.ToArray() }, apelidos);",
-        "para": "vagas = fora.ToArray() });"
+        "de": "fabrica, apelidos, null, avisar);",
+        "para": "fabrica, null, null, avisar);"
       }
     ]
   },
@@ -5310,8 +5310,2283 @@
     "desfazer": [
       {
         "arquivo": "scripts/inventario.mjs",
-        "de": "custo[id] = Math.min(custo[id], (gasto(r) - somar(r.da, venda) + n * venda(id)) / n);",
-        "para": "custo[id] = Math.min(custo[id], Infinity);"
+        "de": "if (novo < custo[id] - 1e-9 * Math.abs(novo))",
+        "para": "if (novo < -1)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "um sumiu na carga",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "if (uids.get(p.uid) === id) return",
+        "para": "if (uids.has(p.uid)) return"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "o contador de exemplares não subiu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "      mundo.uid = Math.max(mundo.uid, p.uid + 1);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "a cópia descartada saiu calada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "=== id) return console.warn(",
+        "para": "=== id) return void ("
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "gastar o item depois de carregar mudou o save guardado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "const p = structuredClone(vaga)",
+        "para": "const p = { ...vaga }"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "o craft não gastou a espada escolhida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "b.tirar(id, n * vezes, uids);",
+        "para": "b.tirar(id, n * vezes);"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "a missão não levou a espada escolhida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "b.tirar(id, n, uids);",
+        "para": "b.tirar(id, n);"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "o atributo sorteado deveria passar por todos os valores",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "Math.floor(sorte.proximo() * (max - min + 1));\n  return Array",
+        "para": "Math.floor(sorte.proximo() * (max - min));\n  return Array"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "item de vestir comum, sem exemplar, não deu atributo nenhum",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "p.dados?.dur === 0) continue;",
+        "para": "!p.dados) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "mais do que gasta: pepita, barra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "if (doNada.length)",
+        "para": "if (doNada.length > 9)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "a volta que gasta madeira não multiplica nada do nada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "x < 1e-6)",
+        "para": "x < 1)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "a conferência não avisou que o ingrediente único precisa de escolha",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "if (itens[id]?.unico) notas",
+        "para": "if (!itens[id]) notas"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "quantidades inteiras",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "].every(inteiro));",
+        "para": "].every((n) => n > 0));"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "falta 'id'",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "if (t.garantia && !t.id)",
+        "para": "if (!t.garantia && !t.id)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "já é da tabela bau",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "    donos.set(t.id, nome);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "script",
+    "arquivo": "scripts/inventario.mjs",
+    "caso": "arquivo que não existe deveria dar uma linha de erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inventario.mjs",
+        "de": "e.code === 'ENOENT' ? 'o arquivo não existe' : e.message",
+        "para": "e.message"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "um erro no meio da transação deu certo, ou deixou a bolsa pela metade",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "\tif not (feito is bool and feito):\n\t\treturn \"erro\"\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "um erro no meio da transação deu certo, ou deixou a bolsa pela metade",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "\tif novos.is_empty():",
+        "para": "\tif novos.size() > 999:"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "pilha sem id ou com a quantidade torta passou",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "\tif not p.get(\"n\") is int or p.n < 1:",
+        "para": "\tif p.n < 1:"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "um sumiu na carga",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "if uids.get(p.uid, \"\") == p.id:",
+        "para": "if uids.has(p.uid):"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o contador de exemplares não subiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "\t\t\tmundo.uid = maxi(mundo.uid, p.uid)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o anel copiado da mochila para o baú entrou duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "\tvar fora: Array[Dictionary] = []\n",
+        "para": "\tvar fora: Array[Dictionary] = []\n\tuids = {}\n"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o atributo sorteado deveria passar por todos os valores",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "itens[id].sorteio[nome].x, itens[id].sorteio[nome].y)",
+        "para": "itens[id].sorteio[nome].x, itens[id].sorteio[nome].x)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o craft não gastou a espada escolhida",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "receita.gasta[id] * vezes, uids)",
+        "para": "receita.gasta[id] * vezes)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a missão não levou a espada escolhida",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": "int(premio.leva[id]), uids)",
+        "para": "int(premio.leva[id]))"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "item de vestir comum, sem exemplar, não deu atributo nenhum",
+    "desfazer": [
+      {
+        "arquivo": "demo/bolsa.gd",
+        "de": ".get(\"dur\", 1) == 0:",
+        "para": ".get(\"dur\", 0) == 0:"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pedido de mover esvaziou a loja sem pagar",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": "not mexe.call(quem, nome):",
+        "para": "not ve.call(quem, nome):"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "item de vestir comum, sem exemplar, não deu atributo nenhum",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "(p.uid == 0 || p.durabilidade > 0)",
+        "para": "p.durabilidade > 0"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "o anel copiado da mochila para o baú entrou duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "uids ??= new Dictionary",
+        "para": "uids = new Dictionary"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "um sumiu na carga",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "if (dono == p.id)",
+        "para": "if (repetido)"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "dois itens diferentes continuaram com o mesmo uid",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "                fabrica.Viu(p.uid);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "a cópia descartada saiu calada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "avisar?.Invoke($\"o save",
+        "para": "_ = ($\"o save"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "o craft não gastou a espada escolhida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "g.n * vezes, uids);",
+        "para": "g.n * vezes);"
+      }
+    ]
+  },
+  {
+    "skill": "inventory-items",
+    "tipo": "unity",
+    "arquivo": "demo/unity/BolsaTestes.cs",
+    "caso": "a missão não levou a espada escolhida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Bolsa.cs",
+        "de": "par.Value, uids);",
+        "para": "par.Value);"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com o jogo pausado, a tela da cena não ouve o A nem o mouse",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "\ttela.process_mode = PROCESS_MODE_ALWAYS",
+        "para": "\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela da cena saiu da pilha sem parar com a pausa",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "\tc.tela.process_mode = c.processo",
+        "para": "\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o mouse apertou um botão da tela de baixo",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "if topo else Control.MOUSE_BEHAVIOR_DISABLED",
+        "para": "if topo else Control.MOUSE_BEHAVIOR_INHERITED"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o jogo de tiro saiu do menu com o cursor solto",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "Input.MOUSE_MODE_CAPTURED if prende_mouse",
+        "para": "Input.MOUSE_MODE_VISIBLE if prende_mouse"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "R1 e L1 não andam por página",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": ", [\"ui_page_up\", JOY_BUTTON_LEFT_SHOULDER], [\"ui_page_down\", JOY_BUTTON_RIGHT_SHOULDER]",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "R1 e L1 não andam por página",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "var pagina := maxi(",
+        "para": "var pagina := 0 * maxi("
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "um empurrão do analógico andou mais de um item",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": " and (not e is InputEventJoypadMotion or Input.is_action_just_pressed_by_event(par[0], e))",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o clique não escolheu o item que está embaixo do mouse",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "\t\t\tmarcar(i)\n\t\t\tescolhido.emit(i)",
+        "para": "\t\t\tescolhido.emit(indice)"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "encostar o dedo para rolar a lista já escolheu um item, ou ela não rolou",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "\t_miolo.mouse_filter = MOUSE_FILTER_PASS",
+        "para": "\t_miolo.mouse_filter = MOUSE_FILTER_STOP"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "encostar o dedo para rolar a lista já escolheu um item, ou ela não rolou",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "\t\t_apertado = -1",
+        "para": "\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o toque não escolheu o item que está embaixo do dedo",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "\tscroll_deadzone = 12",
+        "para": "\tscroll_deadzone = 0"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o dedo em cima de um botão não rolou a tela, ou apertou o botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela.gd",
+        "de": "\tb.mouse_filter = MOUSE_FILTER_PASS # senão",
+        "para": "\tb.mouse_filter = MOUSE_FILTER_STOP # senão"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o dedo em cima de uma barra não rolou a tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela.gd",
+        "de": "\tb.mouse_filter = MOUSE_FILTER_PASS\n\tb.scrollable",
+        "para": "\tb.scrollable"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o dedo tremeu 6 pixels e o botão não apertou",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela.gd",
+        "de": "\t_rolagem.scroll_deadzone = 12",
+        "para": "\t_rolagem.scroll_deadzone = 0"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a lista na tela de menu ficou sem altura, ou empurrou o botão para fora",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela.gd",
+        "de": "\tlista.size_flags_vertical = SIZE_EXPAND_FILL\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a chave de ligar e desligar abriu errada, ou não avisou a troca",
+    "desfazer": [
+      {
+        "arquivo": "demo/tela.gd",
+        "de": "\tb.button_pressed = ligada\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a grade não anda para os quatro lados",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "[&\"ui_right\", direita], [&\"ui_left\", -direita], ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o clique na grade pegou outra casa",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": " + _lado(clampi(floori(e.position.x / _miolo.size.x * colunas), 0, colunas - 1))",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o direcional pulou da ponta de uma fileira para a outra",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": " or (not mesma and par[0] in [&\"ui_right\", &\"ui_left\"])",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a última fileira, que é curta, prendeu o foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": " or (mesma and par[0] in [&\"ui_down\", &\"ui_up\"])",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "em árabe, o clique na grade pegou a casa espelhada",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "return colunas - 1 - coluna if is_layout_rtl() else coluna",
+        "para": "return coluna"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "em árabe, o direcional anda ao contrário na grade",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "var direita := -1 if is_layout_rtl() else 1",
+        "para": "var direita := 1"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a opção perdeu a casa decimal",
+    "desfazer": [
+      {
+        "arquivo": "demo/opcoes.gd",
+        "de": "return clampf(valor, regra[1], regra[2]) if regra[0] is float else clampi(",
+        "para": "return clampi("
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "quem clica em Continuar com o W apertado já sai andando",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "if (this.fecham.includes(e.code)) this.teclas",
+        "para": "this.teclas"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "em árabe, a barra anda para o lado que a pessoa aperta",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "getComputedStyle(a).direction === 'rtl' ? -1 : 1",
+        "para": "1"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o botão A liga a chave, e o desenho muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": ".interface [role=\"switch\"][aria-checked=\"true\"]::after { content: \"●\"; }\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "fora da lista, R1 não tira o foco do lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "    if (Math.abs(direcao[1]) === PAGINA) return;",
+        "para": "    "
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "R1 e L1 andam por página na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "aperta(4) ? 'sobe' : aperta(5) ? 'desce' : ''",
+        "para": "''"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "em 1440p, a linha da lista cresce com o botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "alto = altura * (parseFloat(getComputedStyle(el).getPropertyValue('--u')) || 1);",
+        "para": "alto = altura;"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "em 1440p, a linha da lista cresce com o botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "if (medir()) marcar(marcado); else desenhar();",
+        "para": "desenhar();"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "em árabe, a grade espelha",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "rtl() ? -dx : dx",
+        "para": "dx"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a grade para na ponta da fileira, e a última é curta",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "i !== marcado && mesma === !!dx",
+        "para": "i !== marcado"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o clique na grade pega a casa certa",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "/ alto) * colunas + x : marcado",
+        "para": "/ alto) * colunas : marcado"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "o id escrito à mão foi repetido em uma opção nova",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": ", ...usados.map((id) => Number(/^o(\\d+)$/.exec(id)?.[1] ?? 0)));",
+        "para": ");"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "cena sem id passou, ou lista de opções vazia com vai foi acusada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "if (!cena.id) erro(",
+        "para": "if (cena.id === 0) erro("
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "cena sem id passou, ou lista de opções vazia com vai foi acusada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "if (no.opcoes?.length) this.avisar",
+        "para": "if (no.opcoes) this.avisar"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "o nome de quem fala não vai para a tradução, ou não volta dela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "no.quem && this.traduzir(`quem.${no.quem}`, no.quem)",
+        "para": "no.quem"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "está com null",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "for (const x of nulos(cena.nos)) erro(",
+        "para": "for (const x of []) erro("
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "cobrar com soma falhou calado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "this.memoria.deFonte(nome) !== undefined)",
+        "para": "this.memoria.deFonte(nome) === null)"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "marca ou soma em ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "for (const x of grava) if (deFora.includes(x))",
+        "para": "for (const x of grava) if (!x)"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "uma fala que só outra cena abre foi acusada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "|| doCodigo.includes(x)), total",
+        "para": "), total"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "um evento apagou o que a própria cena acabou de marcar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "noEvento.forEach(tentar)",
+        "para": "todas.forEach(tentar)"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "trinta perguntas que somem",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "&& vistos.size < limite)",
+        "para": "&& vistos.size < 20000)"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "trinta perguntas que somem",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "{ if (!resto.length) erro(`${nome}: ninguém",
+        "para": "{ erro(`${nome}: ninguém"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/conversa.mjs",
+    "caso": "a chamada errada deveria sair em uma linha",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "if (!e.torto) throw e; console",
+        "para": "throw e; console"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "missão que leva item único passou, e a entrega dela seria sempre recusada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "if (itens?.[id]?.unico) (",
+        "para": "if (itens?.[id]?.unico === 1) ("
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "oferecer missão bloqueada passou, ou a oferta protegida foi acusada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conversa.mjs",
+        "de": "if (missao && casos[missao] && !m.valores[missao])",
+        "para": "if (missao && !casos[missao])"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "cobrar com soma passou, ou cobrar com evento foi acusado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "if (acao === 'cobrar' && !/^[1-9]\\d*$/.test(id))",
+        "para": "if (acao === 'cobrar' && !id)"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "uma fala que só outra cena abre foi acusada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "...grava.flatMap((g, k) => (k === i ? [] : [...g])), ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "a lista do que o jogo precisa registrar e atender",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "if (sem.length) notas.push(",
+        "para": "if (sem.length > 9) notas.push("
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "a conversa mandou um evento que foi recusado, e o aviso saiu errado ou não saiu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "  if (!certo) avisar(",
+        "para": "  if (certo === null) avisar("
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "a conversa mandou um evento que foi recusado, e o aviso saiu errado ou não saiu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": " || missoes.ler(`${id}.pronta`)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "aceitar uma missão já cumprida não passou por todas as etapas na hora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "k < def.etapas.length && this.completa(id)",
+        "para": "k < 1 && this.completa(id)"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "só na segunda conversa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "o.conta === `falou:${c.id}`)",
+        "para": "o.conta === c.id)"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "falta o 'texto' do objetivo engrenagens",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "if (typeof x !== 'string') erros",
+        "para": "if (x === null) erros"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "premio.da está com null",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "for (const x of nulos(d)) erros.push",
+        "para": "for (const x of []) erros.push"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "script",
+    "arquivo": "scripts/missoes.mjs",
+    "caso": "quebrou no meio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/missoes.mjs",
+        "de": "...(d.etapas ?? []).map((e) => e.id)]",
+        "para": "...d.etapas.map((e) => e.id)]"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o nome de quem fala não foi traduzido",
+    "desfazer": [
+      {
+        "arquivo": "demo/conversa.gd",
+        "de": "_traduzir(\"quem.%s\" % quem, quem)",
+        "para": "quem"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "prendeu o jogador, ou terminou calada",
+    "desfazer": [
+      {
+        "arquivo": "demo/conversa.gd",
+        "de": "\t\tif memoria.de_fonte(nome) != null:",
+        "para": "\t\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "lista de opções vazia com 'vai' foi tratada como defeito",
+    "desfazer": [
+      {
+        "arquivo": "demo/conversa.gd",
+        "de": "if cena.nos[no].get(\"opcoes\"):",
+        "para": "if cena.nos[no].has(\"opcoes\"):"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "carregar um save sem conversa deixou a caixa presa na tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogo.gd",
+        "de": "\telse:\n\t\tmudou.emit()",
+        "para": "\telse:\n\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a foto tirada antes mudou junto com o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogo.gd",
+        "de": "memoria.valores.duplicate(), \"missoes\"",
+        "para": "memoria.valores, \"missoes\""
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a conversa mandou um evento que foi recusado, e o aviso saiu errado ou não saiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogo.gd",
+        "de": "\tif not certo:",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a conversa mandou um evento que foi recusado, e o aviso saiu errado ou não saiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogo.gd",
+        "de": " or memoria.ler(id + \".pronta\") == 1",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "aceitar uma missão já cumprida não passou por todas as etapas na hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/missoes.gd",
+        "de": "for k in def.etapas.size():",
+        "para": "for k in 1:"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ConversaTestes.cs",
+    "caso": "o nome de quem fala não foi traduzido",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Conversa.cs",
+        "de": "cena.nos[No].quem is string quem ? traduzir($\"quem.{quem}\", quem) : null",
+        "para": "cena.nos[No].quem"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ConversaTestes.cs",
+    "caso": "terminou calada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Conversa.cs",
+        "de": "if (nome != \"\" && memoria.DeFonte(nome) != null) avisar",
+        "para": "if (nome == null) avisar"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ConversaTestes.cs",
+    "caso": "lista de opções vazia com 'vai' foi tratada como defeito",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Conversa.cs",
+        "de": ".opcoes?.Length > 0)",
+        "para": ".opcoes != null)"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MissoesTestes.cs",
+    "caso": "mochila cheia é assunto da conversa, e não um evento errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Missoes.cs",
+        "de": " || Ler(partes[1] + \".pronta\") == 1",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MissoesTestes.cs",
+    "caso": "moedas cobradas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Missoes.cs",
+        "de": "&& n > 0 && pagar(",
+        "para": "&& pagar("
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MissoesTestes.cs",
+    "caso": "a conversa mandou um evento que foi recusado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Missoes.cs",
+        "de": "\"aceitar\" => Aceitar(partes[1]),",
+        "para": "\"aceitar\" => Aceitar(partes[1]) || partes.Length > 0,"
+      }
+    ]
+  },
+  {
+    "skill": "dialogue-quests",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MissoesTestes.cs",
+    "caso": "aceitar uma missão já cumprida não passou por todas as etapas na hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Missoes.cs",
+        "de": "k < def.etapas.Length && Completa(par.Key)",
+        "para": "k < 1 && Completa(par.Key)"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a lista abriu com as casas amontoadas, porque a largura chega depois",
+    "desfazer": [
+      {
+        "arquivo": "demo/lista.gd",
+        "de": "\t_miolo.resized.connect(_arrumar)",
+        "para": "\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "não devolveu o estado de antes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "m.mudar(u, nome, u[nome] - 1);",
+        "para": "u[nome] -= 1;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a vez ficou com quem morreu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "m.mudar(m.e, 'vez', m.e.vez.filter((id) => id !== em)); // sem isto",
+        "para": "// sem isto"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a visão só vale para um lado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "r + ((t - r) * i) / n + e * 2)",
+        "para": "r + Math.trunc(((t - r) * i) / n))"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "na divisa de duas casas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "const lados = [1e-6, -1e-6]",
+        "para": "const lados = [1e-6]"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "viu o resultado do tiro e pôde desfazer",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "    this.mudar(this.e, 'sorte', s);\n    this.revelou = true;",
+        "para": "    this.mudar(this.e, 'sorte', s);"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a prévia do tiro de 70%",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "for (const k of bons.slice(1)) fila.push",
+        "para": "for (const k of bons.slice(2)) fila.push"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a tela, só com os fatos, ficou diferente do estado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "of this.diario.slice(this.contados)) if (alvo.lado) (muda",
+        "para": "of this.diario.slice(this.contados + 1)) if (alvo.lado) (muda"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a máquina conhece a ordem do baralho",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": ".sort((a, b) => a - b)); // em ordem antes",
+        "para": "); // em ordem antes"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a máquina pensou com a mão do adversário aberta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "const mao = u.lado === lado ? 0 : u.mao.length,",
+        "para": "const mao = 0,"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a barra de ordem mostrou uma vez que não aconteceu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "u.quando += this.espera(u, 100);",
+        "para": "u.quando += 100;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "ordem por velocidade",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "if (x.virou) for (const u of copia) u.agiu = 0;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "um erro no meio do comando deixou meia jogada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "{ Mesa.voltar(this.diario); throw erro; }",
+        "para": "{ throw erro; }"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "embaralhar vicia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "const k = this.sortear() % (i + 1);",
+        "para": "const k = this.sortear() % i;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": ": a distância de ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "x < 0 || x >= this.largura || r < 0",
+        "para": "r < 0"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "andou na diagonal por cima da quina",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "(this.livre(q + a, r) && this.livre(q, r + b))",
+        "para": "this.livre(q + a, r + b)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a conferência dos dados não acusou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "diz(Object.hasOwn(EFEITOS, x.tipo ?? '')",
+        "para": "diz(true"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "empurrar para ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": " || m.vivos.some((u) => u.em === casa)) {",
+        "para": ") {"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "aceitou comando no meio da animação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "return this.esperando ? this.mandar(cmd) : 'espere';",
+        "para": "return this.mandar(cmd);"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "as regras mudaram, e a repetição não percebeu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": " || resumo(mesa.e) !== contas[i]);",
+        "para": ");"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "recusar a pergunta deveria dar 4 de dano e levar 2 de volta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "const depois = x.reagindo ? [] : [",
+        "para": "const depois = ["
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a contramagia não anulou o golpe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "anular(m) { m.mudar(m.e, 'pilha', m.e.pilha.slice(0, -1)); }",
+        "para": "anular(m) { m.mudar(m.e, 'pilha', m.e.pilha.slice()); }"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "baratear uma cópia barateou todas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "return u.mao.includes(carta) ? { custo: this.e.copias[carta].custo,",
+        "para": "return u.mao.includes(carta) ? { custo: this.dados.acoes[this.e.copias[carta].acao].custo,"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "andou depois de cair no meio do caminho",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "    if (!u) return; // caiu no meio do caminho\n    m.mudar(u",
+        "para": "    if (!u) { m.fato('andou', { quem, casa }); return; }\n    m.mudar(u"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "a primeira mão apareceu antes de ser comprada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "new FilaDaTela(this.mesa.inicio, tocar)",
+        "para": "new FilaDaTela(this.mesa.e.unidades, tocar)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "os números do JSON continuaram com vírgula",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\treturn Mesa.inteiros(JSON.parse_string(FileAccess.get_file_as_string(caminho)))",
+        "para": "\treturn JSON.parse_string(FileAccess.get_file_as_string(caminho))"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "aceitou comando no meio da animação",
+    "desfazer": [
+      {
+        "arquivo": "demo/partida.gd",
+        "de": "\tif fila == null or fila.ocupada() or mesa",
+        "para": "\tif fila == null or mesa"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "desfazer não voltou o boneco",
+    "desfazer": [
+      {
+        "arquivo": "demo/partida.gd",
+        "de": "\t\tfila.igualar(mesa.e.unidades)\n\t\t_arrumar()",
+        "para": "\t\tfila.igualar(mesa.e.unidades)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "um erro no meio do comando deixou meia jogada",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\t\tvoltar(diario)\n\t\treturn {\"ok\": false, \"motivo\": \"erro: \"",
+        "para": "\t\treturn {\"ok\": false, \"motivo\": \"erro: \""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a prévia mudou a partida",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "for i in range(um_diario.size() - 1, -1, -1):",
+        "para": "for i in um_diario.size():"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "empurrar para ",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "if not grade.livre(p.x, p.y) or vivos()",
+        "para": "if casa < 0 or vivos()"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "morreu no contra-ataque, e a vez ficou com ",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "\tmudar(e, \"vez\", e.vez.filter(func(id): return id != x.em)) # sem isto",
+        "para": "\t# sem isto"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a máquina conhece a ordem do baralho",
+    "desfazer": [
+      {
+        "arquivo": "demo/maquina.gd",
+        "de": "\t\ttudo.sort() # em ordem",
+        "para": "\t\t# em ordem"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela, só com os fatos, ficou diferente do estado",
+    "desfazer": [
+      {
+        "arquivo": "demo/fila_da_tela.gd",
+        "de": "\t\tvisto[id].merge(fato.muda[id], true)",
+        "para": "\t\tvisto[id].merge(fato.muda[id])"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "no TileMapLayer, as casas",
+    "desfazer": [
+      {
+        "arquivo": "demo/partida.gd",
+        "de": "\treturn camada.map_to_local(c) if",
+        "para": "\treturn camada.map_to_local(Vector2i(c.y, c.x)) if"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a prévia promete ",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "for k in bons.slice(1):\n\t\t\t\texplorar",
+        "para": "for k in bons.slice(2):\n\t\t\t\texplorar"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a prévia, ou um comando recusado, mudou a partida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "for (int i = um.Count - 1; i >= 0; i--)",
+        "para": "for (int i = 0; i < um.Count; i++)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "morreu no contra-ataque, e a vez não passou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "        TirarDaVez(t); // sem isto",
+        "para": "        // sem isto"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a máquina conhece a ordem do baralho",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Adversario.cs",
+        "de": ".Take(mao)).OrderBy(c => c).ToArray()",
+        "para": ".Take(mao)).ToArray()"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "empurrar parou na casa errada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "if (casa < 0 || Grade.Custo[casa] == 0 || Vivos",
+        "para": "if (casa < 0 || Vivos"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "o alcance errou o custo de uma casa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Grade.cs",
+        "de": "if (total > pontos || saida",
+        "para": "if (total >= pontos || saida"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a prévia do tiro de 70%",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mesa.cs",
+        "de": "bons.Skip(1)",
+        "para": "bons.Skip(2)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "300 comandos sorteados deram uma partida diferente da versão web",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaEfeitos.cs",
+        "de": "n = n * s.forca / 100;",
+        "para": "n = n * 100 / 100;"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "a tela, só com os fatos, ficou com outras cartas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/FilaDaTela.cs",
+        "de": "        foreach (var (id, zona, cartas) in f.montes) Visto[id].montes[(int)zona].cartas = cartas;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "as regras mudaram, e a repetição não percebeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/GravacaoDeTurnos.cs",
+        "de": " || Resumo(m.E) != contas[i])",
+        "para": ")"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "não acusou o preenchimento errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/DadosDeTurnos.cs",
+        "de": "x.chance < 1 || x.chance > 100",
+        "para": "x.chance > 100"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "na divisa de duas casas, basta uma estar aberta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Grade.cs",
+        "de": "if (!Aberta(x + 1e-6, y + 2e-6) && !Aberta(",
+        "para": "if (!Aberta(x + 1e-6, y + 2e-6) || !Aberta("
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "script",
+    "arquivo": "scripts/atravessa.mjs",
+    "caso": "a conta diz que ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/atravessa.mjs",
+        "de": "parede: ((tamanho + parede) * hz) / 2,",
+        "para": "parede: (tamanho + parede) * hz,"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "script",
+    "arquivo": "scripts/atravessa.mjs",
+    "caso": "a conta diz que o gatilho não vê ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/atravessa.mjs",
+        "de": "gatilho: (tamanho + parede) * hz })",
+        "para": "gatilho: 1.3 * (tamanho + parede) * hz })"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "script",
+    "arquivo": "scripts/atravessa.mjs",
+    "caso": "a varredura parou em ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/atravessa.mjs",
+        "de": " || entra >= (melhor?.t ?? Infinity)) continue;",
+        "para": ") continue;"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "script",
+    "arquivo": "scripts/atravessa.mjs",
+    "caso": "saiu da sala ou entrou no pilar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/atravessa.mjs",
+        "de": " + toque.normal[i] * 1e-4);",
+        "para": ");"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tabela de camadas só vale para um lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica.gd",
+        "de": "JOGADOR: CENARIO | INIMIGO | TIRO_DO_INIMIGO | OBJETO | GATILHO,",
+        "para": "JOGADOR: CENARIO | INIMIGO | TIRO_DO_INIMIGO | OBJETO,"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as camadas ",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica.gd",
+        "de": "\tcorpo.collision_mask = VE[camada] # em quem eu bato",
+        "para": "\tcorpo.collision_mask = 127"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a varredura deveria acertar a parede de 2 cm e a área",
+    "desfazer": [
+      {
+        "arquivo": "demo/projetil.gd",
+        "de": "\t\tq.transform.origin += q.motion * parte",
+        "para": "\t\tq.transform.origin += q.motion"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o tiro que nasceu encostado na parede passou por ela",
+    "desfazer": [
+      {
+        "arquivo": "demo/projetil.gd",
+        "de": "\tvar toque := espaco.get_rest_info(q) # nasceu",
+        "para": "\tvar toque := {} # nasceu"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "tremendo na borda por 1 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/gatilho.gd",
+        "de": "\tif not novo or _usado:",
+        "para": "\tif _usado:"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a moeda com dois corpos no mesmo passo",
+    "desfazer": [
+      {
+        "arquivo": "demo/gatilho.gd",
+        "de": "\t_usado = uma_vez\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem foi apagado dentro do gatilho continua contado",
+    "desfazer": [
+      {
+        "arquivo": "demo/gatilho.gd",
+        "de": "\tfor corpo in _dentro.keys():",
+        "para": "\tfor corpo in _dentro.keys().filter(is_instance_valid):"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "andou 4 m, a pessoa ",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "extends AnimatableBody3D",
+        "para": "extends StaticBody3D"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "personagem a 3 m/s contra 20 kg",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tFisica.empurrar(self, antes, forca, delta)",
+        "para": "\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "personagem a 3 m/s contra 20 kg",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica.gd",
+        "de": "\t\t\tcaixa.apply_central_impulse(rumo.normalized() * forca * dt)",
+        "para": "\t\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a explosão atingiu ",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica.gd",
+        "de": "\t\tif espaco.intersect_ray(PhysicsRayQueryParameters3D.create(centro, c.global_position, CENARIO)): # atrás da parede\n\t\t\tcontinue\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a explosão atingiu ",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica.gd",
+        "de": "\t\tif c in atingidos: # vem",
+        "para": "\t\tif false: # vem"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "corpo dormindo, ",
+    "desfazer": [
+      {
+        "arquivo": "demo/fisica.gd",
+        "de": "\t\t\tr.collider.sleeping = false",
+        "para": "\t\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "a parede a ",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ContaDeFisica.cs",
+        "de": "/ (2f * passo);",
+        "para": "/ passo;"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "o impulso deveria levar ",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ContaDeFisica.cs",
+        "de": "massa * (d + (float)",
+        "para": "massa * ((float)"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "diferentes da tabela do texto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CamadasDoJogo.cs",
+        "de": "(Jogador, Objeto), (Jogador, Gatilho),",
+        "para": "(Jogador, Objeto),"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "um corpo com dois colisores entrou duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Presenca.cs",
+        "de": "colisores[corpo] = n + 1;",
+        "para": "colisores[corpo] = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "tremer na borda virou entrada nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Presenca.cs",
+        "de": "                if (falta > 0f) continue;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "physics-fundamentals",
+    "tipo": "unity",
+    "arquivo": "demo/unity/FisicaTestes.cs",
+    "caso": "quem foi destruído lá dentro continua contado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Presenca.cs",
+        "de": "bool foi = sumiu(corpo);",
+        "para": "bool foi = false;"
       }
     ]
   }

@@ -4,13 +4,14 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using UnityEngine;
 
-/// Um por jogo. A tela ouve Mudou, desenha Atual e chama Avancar ou Escolher.
+/// Um por jogo. A tela ouve Mudou, desenha Fala e chama Avancar ou Escolher.
 public sealed class DialogoNaCena : MonoBehaviour
 {
     [SerializeField] TextAsset missoes;
     public Memoria Memoria { get; private set; }
     public Missoes Missoes { get; private set; }
     public Conversa Atual { get; private set; }
+    public Fala Fala => Atual?.Fala; // null fecha a caixa
     public event Action Mudou;
     /// O inventário troca as duas. Fato("engrenagem") devolve quantas há, ou null se o nome não é dele.
     /// Pagar tira o que a missão leva e dá o prêmio em uma transação só, ou não mexe em nada e devolve false.
@@ -45,10 +46,7 @@ public sealed class DialogoNaCena : MonoBehaviour
 
     void Fazer(string evento)
     {
-        string[] partes = evento.Split(':');
-        if (partes[0] == "aceitar") Missoes.Aceitar(partes[1]);
-        else if (partes[0] == "entregar") Missoes.Entregar(partes[1], Pagar);
-        else if (!OutroEvento(evento)) Debug.LogError($"evento '{evento}' da conversa: ninguém sabe o que fazer com ele");
+        if (!(Missoes.Evento(evento, Pagar) ?? OutroEvento(evento))) Debug.LogError($"evento '{evento}' da conversa, recusado: missão que não está disponível ou pronta, moedas que faltam, ou nome que ninguém conhece");
     }
 
     public string ParaJson() => JsonConvert.SerializeObject(new Dados { valores = Memoria.Valores, feitas = Missoes.Feitas, cena = cenaAtual, no = Atual?.No });
@@ -60,6 +58,7 @@ public sealed class DialogoNaCena : MonoBehaviour
         Montar(d.valores, d.feitas);
         Atual = null;
         if (d.no != null) Falar(acharCena(d.cena), d.no);
+        else Mudou?.Invoke(); // carregou um save com a caixa aberta: sem isto, ela fica presa na tela
     }
 }
 // fim: componente
