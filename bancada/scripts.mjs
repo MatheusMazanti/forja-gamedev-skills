@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Roda o autoteste de cada script das skills: `<script> --teste` precisa sair com código 0.
 // Nos .mjs, cada trecho publicado no SKILL.md ("// trecho: nome") precisa ter rodado durante o autoteste.
-// Uso: node bancada/scripts.mjs <skill>... | --todas  [--exigir-bpy] [--mutante [--parte 1/2]]
+// Uso: node bancada/scripts.mjs <skill>... | --todas  [--exigir-bpy] [--mutante [--parte 1/2]]  [--arquivo nome.py: só esse script, sem conferir a cobertura]
 //   --mutante estraga o código de cada script em uma cópia e exige que o autoteste reprove: é o teste do teste.
 //   Script com a linha "# precisa: bpy" roda no Blender: BPY=/caminho/python com o pacote bpy (pip install bpy). Sem isso, aparece como PULADO.
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
@@ -10,10 +10,10 @@ import { pathToFileURL } from 'node:url';
 import { lerArgs, selecionar, parteDe, interpretador, emParalelo, rodar, linhasSemRodar, origensPublicadas, pastaTemporaria, apagarPasta } from './comum.mjs';
 import { modoMutante } from './mutacao.mjs';
 
+const { nomes, op } = lerArgs(process.argv.slice(2), ['parte', 'arquivo'], ['todas', 'mutante', 'exigir-bpy']);
 const com = (s, f) => interpretador(join(s.dir, 'scripts', f));
-const todosDe = (s) => existsSync(join(s.dir, 'scripts')) ? readdirSync(join(s.dir, 'scripts')).filter((f) => com(s, f) !== undefined).sort() : [];
+const todosDe = (s) => existsSync(join(s.dir, 'scripts')) ? readdirSync(join(s.dir, 'scripts')).filter((f) => com(s, f) !== undefined && (!op.arquivo || f === op.arquivo)).sort() : [];
 const scriptsDe = (s) => todosDe(s).filter((f) => com(s, f));
-const { nomes, op } = lerArgs(process.argv.slice(2), ['parte'], ['todas', 'mutante', 'exigir-bpy']);
 const skills = selecionar(nomes, op, (x) => todosDe(x).length);
 const pulados = skills.flatMap((s) => todosDe(s).filter((f) => !com(s, f)).map((f) => `${s.nome}/${f}`));
 for (const f of pulados) console.log(`PULADO ${f}: precisa do Blender (pip install bpy, e BPY=/caminho/python)`);
@@ -22,7 +22,7 @@ if (op.mutante) process.exit(await modoMutante('script', parteDe(skills, op.part
 
 // A cobertura junta todos os scripts da skill: um módulo de assets/ pode ser exercitado por um deles.
 const res = (await emParalelo(skills, 4, async (s) => {
-  const publicados = [...origensPublicadas(s.dir)].filter((o) => !o.startsWith('demo/')), relatos = new Map(), notas = [];
+  const publicados = op.arquivo ? [] : [...origensPublicadas(s.dir)].filter((o) => !o.startsWith('demo/')), relatos = new Map(), notas = [];
   for (const f of scriptsDe(s)) {
     const cobrir = publicados.length && f.endsWith('.mjs') ? pastaTemporaria('forja-cobertura-') : null;
     const r = await rodar(com(s, f), [join(s.dir, 'scripts', f), '--teste'], 180000, cobrir ? { env: { ...process.env, NODE_V8_COVERAGE: cobrir } } : {});

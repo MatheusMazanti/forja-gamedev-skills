@@ -59,7 +59,7 @@ export async function provar(casos) {
     return dir;
   });
   const comando = (dir, m) => m.tipo === 'bancada' ? ['--test', join(dir, relative(RAIZ, caminho(m, m.arquivo)))]
-    : [join(dir, 'bancada', EXECUTAVEIS[m.tipo]), m.skill, ...(m.tipo !== 'godot' ? [] : m.arquivo.endsWith('teste_render.gd') ? ['--so-render', '--exigir-render'] : ['--sem-render'])];
+    : [join(dir, 'bancada', EXECUTAVEIS[m.tipo]), m.skill, ...(m.tipo === 'script' ? ['--arquivo', m.arquivo.split('/').at(-1)] : m.tipo !== 'godot' ? [] : m.arquivo.endsWith('teste_render.gd') ? ['--so-render', '--exigir-render'] : ['--sem-render'])];
   const chave = (m) => comando('', m).join(' ');
   // Várias bancadas ao mesmo tempo: cada uma abre uma janela por vez, e o limite de tempo é folgado.
   const testar = (dir, m) => rodar(process.execPath, comando(dir, m), 600000, { env: { ...process.env, FORJA_JANELAS: '1' } });
