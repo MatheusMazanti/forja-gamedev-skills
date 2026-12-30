@@ -178,7 +178,7 @@ jobs:
       - run: node bancada/${{ matrix.prova }} --todas --parte ${{ matrix.parte }}
   godot:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -188,6 +188,34 @@ jobs:
         with:
           versao: ${{ env.GODOT_VERSAO }}
       - run: node bancada/godot.mjs --todas --exigir-render
+      - name: examples/cartas-godot, 500 corridas de robô e uma jogada pela tela
+        run: |
+          "$GODOT" --headless --import --path examples/cartas-godot
+          "$GODOT" --headless --path examples/cartas-godot --script testes/partidas.gd
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 60 --path examples/cartas-godot --script testes/tela.gd
+  navegador: # os modelos prontos (Phaser, web 2D, 3D) e os jogos de examples/, jogados no Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        teste:
+          - node --test bancada/testes/build-navegador.test.mjs bancada/testes/phaser.test.mjs
+          - node --test bancada/testes/web-2d.test.mjs
+          - node examples/plataforma-web/testar.mjs && node examples/plataforma-web/testar-navegador.mjs
+          - npm --prefix examples/corrida-three ci && node examples/corrida-three/testar.mjs && node examples/corrida-three/testar-navegador.mjs
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bancada/package-lock.json
+      - run: npm ci
+        working-directory: bancada
+      - run: npx playwright install --with-deps chromium
+        working-directory: bancada
+      - run: ${{ matrix.teste }}
   demos:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -202,7 +230,7 @@ jobs:
         working-directory: bancada
       - run: npx playwright install --with-deps chromium
         working-directory: bancada
-      - run: node --test bancada/testes/bancada.test.mjs bancada/testes/prova.test.mjs bancada/testes/build-navegador.test.mjs bancada/testes/phaser.test.mjs bancada/testes/web-2d.test.mjs
+      - run: node --test bancada/testes/bancada.test.mjs bancada/testes/prova.test.mjs
       - run: node bancada/defeitos.mjs --plugin bancada --desfazer
       - run: node bancada/defeitos.mjs D24 D137 --desfazer
       - run: node bancada/visual.mjs --todas

@@ -1,4 +1,6 @@
 // Câmera a 160 km/h seguindo o carro. O cenário borra na direção do movimento; o carro, parado em relação à câmera, fica nítido.
+import * as composer from './composer.js'; // a versão para a cadeia do EffectComposer
+
 export const meta = { titulo: 'Motion blur', legendaAntes: 'sem motion blur', legendaDepois: 'motion blur por velocidade', frames: 3 };
 const VEL = 160 / 3.6;
 // trecho: shader
@@ -105,6 +107,7 @@ export function measure(ctx, estado) {
   // Corte de câmera: 11 m de salto entre dois quadros. O primeiro quadro depois dele precisa sair nítido.
   const saltar = (avisar) => { update(ctx, estado, 0); ctx.render(1 / 60); if (avisar) estado.desenhar.corte(); update(ctx, estado, lento); ctx.render(1 / 60); g.drawImage(renderer.domElement, 0, 0); return faixaDoChao(g.getImageData(0, 0, w, h).data, w, h); };
   r.chaoCorte = saltar(true); r.chaoSemAviso = saltar(false);
+  r.composer = composer.medir(ctx, estado, { andar: (t) => update(ctx, estado, t), nitidez });
   return r;
 }
 
@@ -124,5 +127,6 @@ export function check({ pxAntes, pxDepois, width: w, height: h, depois }) {
     { nome: 'pausado, a imagem fica nítida', ok: chaoPausado > chao(pxAntes) * 0.9, detalhe: `nitidez ${chaoPausado?.toFixed(1)}` },
     { nome: 'depois de um corte de câmera, o primeiro quadro sai nítido', ok: chaoCorte > chao(pxAntes) * 0.9 && chaoSemAviso < chaoCorte * 0.6, detalhe: `nitidez ${chaoCorte?.toFixed(1)}; sem avisar o corte, ${chaoSemAviso?.toFixed(1)}` },
     { nome: 'o carro não deixa fantasma no asfalto', ok: fantasma < 60, detalhe: `${fantasma} pixels do asfalto ficaram azulados` },
+    ...composer.conferir(depois, w),
   ];
 }

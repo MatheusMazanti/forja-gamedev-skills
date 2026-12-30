@@ -26,17 +26,90 @@ Em uma foto de carro em alta velocidade, o fundo corre e o carro está nítido. 
 
 1. **Esgote antes o que é barato.** Câmera mais baixa e próxima, FOV abrindo de 60 para 75 graus com a velocidade, objetos passando perto da lateral e linhas no chão dão mais sensação de velocidade que o borrão.
 2. **Calcule a velocidade por pixel:** profundidade vira posição no mundo, que é projetada com a matriz do quadro anterior.
-3. **Proteja quem anda com a câmera.** A reprojeção supõe que o mundo está parado. O carro do jogador se move junto e não deveria borrar, então entra em uma máscara.
+3. **Proteja quem anda com a câmera.** A reprojeção supõe que o mundo está parado. O carro do jogador se move junto e não deveria borrar, então entra em uma máscara. A barata é uma caixa em volta dele, conferida no shader com a posição que o passo 2 já calculou: não custa nenhum desenho a mais. A que segue o contorno exato redesenha o carro inteiro a cada quadro.
 4. **Impeça o vazamento.** Ao borrar o asfalto, ignore amostras que caem sobre o carro, senão aparece um fantasma azul no chão.
 5. **Limite o comprimento** a uns 6% da tela.
-6. **Zere nos cortes.** Em teleporte ou troca de câmera, copie a matriz atual para a anterior. No código abaixo, é `desenhar.corte()`.
+6. **Zere nos cortes.** Em teleporte ou troca de câmera, copie a matriz atual para a anterior. No código abaixo, é `borrao.cortou = true` ou `desenhar.corte()`.
 7. **Normalize pelo tempo.** A 30 FPS o deslocamento entre quadros é o dobro do de 60. Multiplique por `exposição / dt`, com exposição fixa de 1/60 s, para o borrão não variar com o FPS.
 
 ## Código
 
-### Three.js (testado na demo)
+Escolha um dos dois primeiros: o jogo que já tem bloom, LUT ou outro efeito usa o `EffectComposer`.
 
-Os addons da 0.188 trazem `tsl/display/MotionBlur.js` para o `WebGPURenderer`. Para o `WebGLRenderer`, o passe é este shader e a função que o alimenta:
+### Three.js com EffectComposer (testado na demo)
+
+O passe, em um arquivo seu:
+
+```js demo/composer.js#composer
+import * as THREE from 'three';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+
+/** Vai logo depois do RenderPass, que grava a profundidade. fixo: o objeto que anda com a câmera e fica nítido. */
+export class PasseDeBorrao extends Pass {
+  constructor(camera, fixo) {
+    super();
+    const m4 = () => ({ value: new THREE.Matrix4() }), local = new THREE.Box3(), volta = new THREE.Matrix4();
+    fixo.updateWorldMatrix(true, true); volta.copy(fixo.matrixWorld).invert();
+    fixo.traverse((o) => { // caixa de todas as peças, no espaço do objeto: vale com ele girado e dentro de outro nó
+      if (o.isMesh) { o.geometry.computeBoundingBox(); local.union(o.geometry.boundingBox.clone().applyMatrix4(volta.clone().multiply(o.matrixWorld))); }
+    });
+    local.min.y += 0.02; // 2 cm acima do chão, senão o asfalto debaixo dele também fica nítido
+    this.caixa = new THREE.Matrix4().compose(local.getCenter(new THREE.Vector3()), new THREE.Quaternion(), local.getSize(new THREE.Vector3()).multiplyScalar(0.5));
+    Object.assign(this, { camera, fixo, vp: new THREE.Matrix4(), cortou: true, exposicao: 1 / 60 }); // exposicao: tempo de obturador aberto, em s
+    this.material = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+      uniforms: { cor: { value: null }, prof: { value: null }, invVP: m4(), vpAnterior: m4(), paraCaixa: m4(), obturador: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: /* glsl */`
+        varying vec2 vUv; uniform sampler2D cor, prof; uniform mat4 invVP, vpAnterior, paraCaixa; uniform float obturador;
+        vec4 mundo(vec2 uv) { vec4 m = invVP * vec4(vec3(uv, texture2D(prof, uv).r) * 2. - 1., 1.); return m / m.w; }
+        float solto(vec4 m) { vec3 q = abs((paraCaixa * m).xyz); return step(1., max(q.x, max(q.y, q.z))); } // 0 dentro da caixa do carro
+        void main() {
+          vec4 m = mundo(vUv), ant = vpAnterior * m; vec3 nitido = texture2D(cor, vUv).rgb, soma = vec3(0.); float peso = 0.;
+          vec2 vel = (vUv - (ant.xy / ant.w * .5 + .5)) * obturador;       // obturador = exposição / dt
+          vel *= min(1., .06 / max(1e-5, length(vel)));                    // teto de 6% da tela
+          float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
+          if (solto(m) > .5) for (int i = 0; i < 12; i++) {
+            vec2 uv = vUv + vel * ((float(i) + .5 + j) / 12. - .5);
+            float w = solto(mundo(uv)); soma += texture2D(cor, uv).rgb * w; peso += w; // o carro não vaza para o asfalto
+          }
+          gl_FragColor = vec4(peso > 0. ? soma / peso : nitido, 1.);
+        }` });
+    this.tela = new FullScreenQuad(this.material);
+  }
+  render(renderer, destino, origem, dt) {
+    if (!origem.depthTexture) throw new Error('Falta depthTexture no alvo entregue ao EffectComposer.'); // sem ela, nada borra e nada avisa
+    const u = this.material.uniforms, { camera, vp } = this;
+    vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    if (this.cortou) { u.vpAnterior.value.copy(vp); this.cortou = false; } // ponha cortou = true em teleporte e em troca de câmera
+    u.cor.value = origem.texture; u.prof.value = origem.depthTexture; // leia a cada quadro: o composer troca de alvo
+    u.invVP.value.copy(vp).invert();
+    u.paraCaixa.value.multiplyMatrices(this.fixo.matrixWorld, this.caixa).invert();
+    u.obturador.value = dt > 0 ? this.exposicao / dt : 0;
+    renderer.setRenderTarget(this.renderToScreen ? null : destino); this.tela.render(renderer);
+    u.vpAnterior.value.copy(vp);
+  }
+  dispose() { this.material.dispose(); this.tela.dispose(); }
+}
+```
+
+A cadeia. O detalhe que falha é o `depthTexture` no alvo, que o composer não cria sozinho:
+
+```js demo/composer.js#cadeia
+const alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h) });
+const composer = new EffectComposer(renderer, alvo); // ele clona o alvo, e a profundidade vai junto
+composer.addPass(new RenderPass(scene, camera));
+const borrao = new PasseDeBorrao(camera, carro);
+composer.addPass(borrao);
+composer.addPass(bloom);              // o bloom e os outros passes vêm depois
+composer.addPass(new OutputPass());   // tone mapping e sRGB, por último
+composer.setSize(w, h);               // em pixels de CSS, aqui e a cada resize: sem isto, em tela de densidade 2 a imagem sai pela metade
+```
+
+A cada quadro, `composer.render(dt)`, com o `dt` real em segundos, depois de mover a câmera e o carro. `borrao.exposicao` é o tempo de obturador aberto: a opção de intensidade do jogador multiplica esse valor, e com 0 vale desligar o passe (`borrao.enabled = false`). Ponha o borrão logo depois do `RenderPass`: os passes seguintes trocam de alvo, e a profundidade não vai junto.
+
+### Three.js sem composer (testado na demo)
+
+Este desenha a cena, a máscara com o contorno exato do carro e a tela, sem nenhum addon. O shader:
 
 ```js demo/demo.js#shader
 const EXPOSICAO = 1 / 60; // tempo de obturador aberto, em segundos: é ele que define o tamanho do borrão, e não o FPS
@@ -61,6 +134,8 @@ void main(){
   #include <colorspace_fragment>
 }`;
 ```
+
+A função que o alimenta:
 
 ```js demo/demo.js#passe
 /** Devolve desenhar(dt), para usar no lugar de renderer.render. fixo: o objeto que anda junto com a câmera e fica nítido; pode ser filho de qualquer nó. */
@@ -97,7 +172,9 @@ const desenhar = criarMotionBlur(ctx, carro, w, h); // ctx reúne THREE, rendere
 ctx.render = (dt) => desenhar(dt);                  // dt real do quadro, em segundos
 ```
 
-`EXPOSICAO` é o tempo de obturador aberto, em segundos. A demo usa 1/60; o cinema, a 24 quadros com obturador de 180°, usa 1/48. A opção de intensidade do jogador multiplica esse valor. Se a cena já tem um composer, leve o shader para um passe antes do `OutputPass`: dentro de um alvo, os dois `#include` do fim não fazem nada, e a curva entra só no fim da cadeia.
+`EXPOSICAO` é o tempo de obturador aberto, em segundos. A demo usa 1/60; o cinema, a 24 quadros com obturador de 180°, usa 1/48.
+
+No `WebGPURenderer`, os addons da 0.188 trazem `tsl/display/MotionBlur.js`.
 
 ### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -118,6 +195,8 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 - **Câmera de primeira pessoa girando com o mouse:** borrar a rotação causa enjoo e atrapalha a mira. Use só a translação, ou deixe desligado.
 - **Carros rivais borrados errado:** a reprojeção não sabe que eles andam. Só vetores de movimento por objeto resolvem.
+- **Nada borra depois de juntar com o composer:** falta `depthTexture` no alvo, ou há um passe entre o `RenderPass` e o borrão. O passe acima para com erro no lugar de falhar em silêncio.
+- **Mancha nítida em volta do carro:** a caixa é maior que ele. Passe só a lataria e as rodas em `fixo`, sem antena, sombra de plano ou partículas, que esticam a caixa.
 - **Céu:** a profundidade máxima vira posição muito distante. Com a câmera só avançando, ele quase não borra, o que está certo.
 
 ## Skills vizinhas

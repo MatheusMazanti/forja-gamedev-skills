@@ -14,6 +14,7 @@ func certo(passou: bool, o_que: String) -> void:
 
 func _initialize() -> void:
 	DirAccess.make_dir_absolute("res://capturas")
+	FileAccess.open("res://capturas/.gdignore", FileAccess.WRITE).close() # o editor não importa as fotos
 	for sobra in ["user://peleja.save", "user://peleja.save.bak", "user://opcoes.cfg"]:
 		DirAccess.remove_absolute(sobra)
 	RenderingServer.render_loop_enabled = false
