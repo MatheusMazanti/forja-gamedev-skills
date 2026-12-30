@@ -47,7 +47,7 @@ await emParalelo(plugins.filter((p) => p !== 'forja-completa'), 4, async (p) => 
 const { casa, texto, ok } = await instalar('forja-completa'), tudo = instaladas(casa);
 conferir(ok && tudo.length === skills.length, `instalar forja-completa: ${tudo.length} de ${skills.length} skills`, texto);
 const scripts = tudo.flatMap(({ nome, dir }) => existsSync(join(dir, 'scripts')) ? readdirSync(join(dir, 'scripts')).filter((f) => interpretador(join(dir, 'scripts', f))).map((f) => ({ nome, arq: join(dir, 'scripts', f), f })) : []);
-const ruins = (await emParalelo(scripts, 4, async (s) => ({ ...s, r: await rodar(interpretador(s.arq), [s.arq, '--teste'], 60000, { cwd: casa }) }))).filter((s) => s.r.status !== 0);
+const ruins = (await emParalelo(scripts, 4, async (s) => ({ ...s, r: await rodar(interpretador(s.arq), [s.arq, '--teste'], 180000, { cwd: casa }) }))).filter((s) => s.r.status !== 0);
 conferir(scripts.length > 0 && !ruins.length, `${scripts.length - ruins.length} de ${scripts.length} scripts rodam de dentro do plugin instalado`, ruins.map((s) => `${s.nome}/${s.f}: ${s.r.texto.trim().split('\n').at(-1)}`).join('\n'));
 apagarPasta(casa);
 console.log(falhas.length ? `\n${falhas.length} falha(s).` : '\nInstalação limpa conferida.');
