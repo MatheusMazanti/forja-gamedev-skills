@@ -106,7 +106,7 @@ O Godot não tem a curva Neutral. A interface em `CanvasLayer` já fica fora do 
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
-- **Unity URP:** *Tonemapping* no *Volume*, com *Neutral* ou *ACES*; exige HDR no *URP Asset*.
+- **Unity URP:** *Tonemapping* no *Volume*, com *Neutral* ou *ACES*; exige HDR no *URP Asset*. `hdri-sky` traz o C# que liga o tone mapping e calcula a exposição junto com o céu e o sol.
 - **Unreal:** a curva filmic já vem ligada. Ajuste a exposição em *Post Process Volume → Exposure*; em jogo, limite o alcance da exposição automática.
 
 ## Verifique
