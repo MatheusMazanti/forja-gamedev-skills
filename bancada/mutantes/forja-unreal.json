@@ -1,0 +1,587 @@
+[
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "o baú recolhido voltou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "Antes && Antes->bSumiu",
+        "para": "Antes && !Antes->bSumiu && false"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "o mesmo identificador em outra fase é outro ator",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "Fases.FindOrAdd(Fase).Atores.Add(Id, Ator);",
+        "para": "Fases.FindOrAdd(Fase).Atores.Add(Id, Ator); Fases.FindOrAdd(TEXT(\"Caverna\")).Atores.Add(Id, Ator);"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "só quem nasceu no jogo precisa ser criado de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "if (!Par.Value.Classe.IsNull()) { Ids.Add(Par.Key); }",
+        "para": "Ids.Add(Par.Key);"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "o save cresce com o que já foi gasto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "if (!bNasceuNoJogo) { FAtorSalvo Marca;",
+        "para": "{ FAtorSalvo Marca;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "a marca de quem sumiu não guarda os campos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "        F.Atores.Remove(Id);\n        if (!bNasceuNoJogo) { FAtorSalvo Marca; Marca.bSumiu = true; F.Atores.Add(Id, Marca); }",
+        "para": "        if (bNasceuNoJogo) { F.Atores.Remove(Id); } else { F.Atores.FindOrAdd(Id).bSumiu = true; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "duas gravações ao mesmo tempo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "bDeNovo = true; return false;",
+        "para": "bDeNovo = true; return true;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "o pedido do meio se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/EstadoDaPartida.h",
+        "de": "{ bDeNovo = true; return false; }",
+        "para": "{ return false; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "moedas lidas de cada versão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/BauQueLembra.h",
+        "de": "Versao < FVersaoDaPartida::MoedasSoltas ? Lidas * 10 : Lidas",
+        "para": "Lidas"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "a versão atual é a última da lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/VersaoDaPartida.h",
+        "de": "Atual = UmaDepoisDaUltima - 1",
+        "para": "Atual = UmaDepoisDaUltima"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "Continuar abre o mais novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PartidaSalva.h",
+        "de": "return A.Quando > B.Quando;",
+        "para": "return B.Quando > A.Quando;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-savegame",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PartidaTestes.cpp",
+    "caso": "o mesmo slot apareceu duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PartidaSalva.h",
+        "de": "        Esquecer(Lista, Novo.Slot);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "a 10 m, desconfia em 0,3 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "Medidor >= 0.5f)) { bSuspeita",
+        "para": "Medidor >= 0.1f)) { bSuspeita"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "e tem certeza em 0,6 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "TempoNotar = 0.6f",
+        "para": "TempoNotar = 1.2f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "a 5 m, tem certeza em 0,38 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "? 1.6f : 1.f",
+        "para": "? 1.f : 1.f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "sem ver, a certeza vira suspeita em 3 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "float Certeza = 3.f",
+        "para": "float Certeza = 5.f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "e a suspeita acaba 10 s depois do último estímulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "float Suspeita = 10.f",
+        "para": "float Suspeita = 20.f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "quem passa rápido na frente não é notado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "if (bVe && (bSuspeita || Medidor >= 0.5f))",
+        "para": "if (bVe)"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "barulho dá suspeita, e não certeza",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "bSuspeita = true; UltimoLugar = Onde; SemEstimulo = 0.f;\n        Medidor",
+        "para": "bCerteza = true; UltimoLugar = Onde; SemEstimulo = 0.f;\n        Medidor"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "desconfiado, nota na metade do tempo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "        Medidor = FMath::Max(Medidor, 0.5f); // já desconfiado, ele nota na metade do tempo\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "com certeza, um barulho não o distrai",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "if (bCerteza) { return; }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "dano dá certeza na hora, no lugar de onde veio",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "{ bSuspeita = bCerteza = true; UltimoLugar = DeOnde;",
+        "para": "{ bSuspeita = true; UltimoLugar = DeOnde;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "ver de relance renova a certeza",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MemoriaDoAlvo.h",
+        "de": "if (bVe && (bCerteza || Medidor >= 1.f)) { bCerteza = true; SemCerteza = 0.f; }",
+        "para": "if (bVe && Medidor >= 1.f) { bCerteza = true; SemCerteza = 0.f; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "0,45 s de aviso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "Aviso = 0.45f",
+        "para": "Aviso = 0.2f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "0,15 s de golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "Golpe = 0.15f",
+        "para": "Golpe = 0.3f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "0,9 s de descanso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "Descanso = 0.9f",
+        "para": "Descanso = 0.5f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "sair 62° para o lado salva",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "Arco = 120.f",
+        "para": "Arco = 130.f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "sair 58° para o lado não salva",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "Arco = 120.f",
+        "para": "Arco = 110.f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "rolar para as costas salva",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": " && NoArco(De, Ate)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "recuar para 2,1 m salva",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "Alcance * 1.1f",
+        "para": "Alcance * 1.5f"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "o golpe não atravessa a parede",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "return !bParede && FVector",
+        "para": "return FVector"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SentidosTestes.cpp",
+    "caso": "cancelar no aviso impede o golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/GolpeComAviso.h",
+        "de": "void Cancelar() { Agora = EFaseDoGolpe::Parado; }",
+        "para": "void Cancelar() { }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "na borda, o servidor pulou uma vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "E.TempoNoAr <= Borda;",
+        "para": "E.TempoNoAr <= 0.f;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "na borda, o servidor corrigiu o cliente",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "| (bSegurando ? BitSegurando : 0)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "o aperto antes de pousar valeu no servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "if (Pedido.bApertou) { E.TempoBotao = Memoria; }",
+        "para": "E.TempoBotao = Pedido.bApertou ? 0.001f : 0.f;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "soltar cedo não cortou o pulo no servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "{ VelocidadeZ = FMath::Min(VelocidadeZ, VelocidadeAoSoltar()); }",
+        "para": "{ }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "altura do pulo no servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "return 2.f * Altura / AteTopo; }",
+        "para": "return 1.8f * Altura / AteTopo; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "ao refazer os passos, o pulo da borda se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "{ DoJogo = Guardado; bPrimeiro = false; }",
+        "para": "{ bPrimeiro = false; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "ao refazer os passos, o aperto guardado se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "else { Guardado = DoJogo; }",
+        "para": "else { DoJogo = Guardado; }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PuloEmRedeTestes.cpp",
+    "caso": "com 20% de perda, algum pulo sumiu ou dobrou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PuloSimulado.h",
+        "de": "bPodePular && !E.bPulou &&",
+        "para": "bPodePular &&"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "script",
+    "arquivo": "scripts/criar_entrada.py",
+    "caso": "WASD anda para o lado errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/criar_entrada.py",
+        "de": "[\"negar\", \"trocar\"], \"MoverTras\"",
+        "para": "[\"trocar\"], \"MoverTras\""
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "script",
+    "arquivo": "scripts/criar_entrada.py",
+    "caso": "perdeu teclas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/criar_entrada.py",
+        "de": "c.set_editor_property(\"default_key_mappings\", dados)",
+        "para": "[c.set_editor_property(\"default_key_mappings\", dados) for _ in range(0)]"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "script",
+    "arquivo": "scripts/criar_entrada.py",
+    "caso": "ação do menu não dispara com o jogo pausado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/criar_entrada.py",
+        "de": "\"IA_Voltar\": (\"BOOLEAN\", True, \"\")",
+        "para": "\"IA_Voltar\": (\"BOOLEAN\", False, \"\")"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "script",
+    "arquivo": "scripts/criar_entrada.py",
+    "caso": "rodar duas vezes criou asset repetido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/criar_entrada.py",
+        "de": "if unreal.EditorAssetLibrary.does_asset_exist(caminho):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "script",
+    "arquivo": "scripts/criar_entrada.py",
+    "caso": "zona morta do analógico",
+    "desfazer": [
+      {
+        "arquivo": "scripts/criar_entrada.py",
+        "de": "m.set_editor_property(\"lower_threshold\", ZONA_MORTA)",
+        "para": "m.set_editor_property(\"lower_threshold\", 0.0)"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-character-input",
+    "tipo": "script",
+    "arquivo": "scripts/criar_entrada.py",
+    "caso": "tem a mesma tecla em duas ações",
+    "desfazer": [
+      {
+        "arquivo": "scripts/criar_entrada.py",
+        "de": "(\"IA_Atacar\", \"LeftMouseButton\", [], \"\")",
+        "para": "(\"IA_Atacar\", \"SpaceBar\", [], \"\")"
+      }
+    ]
+  }
+]

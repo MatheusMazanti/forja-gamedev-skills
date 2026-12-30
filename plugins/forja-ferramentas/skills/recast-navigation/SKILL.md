@@ -4,7 +4,7 @@ description: Faz inimigos e multidões acharem caminho e desviarem uns dos outro
 metadata:
   forja-origem: reel
   forja-fontes: cinco-ferramentas
-  forja-verificacao: godot, unity, fonte
+  forja-verificacao: godot, unity, unreal, fonte
 ---
 
 # Recast Navigation
@@ -43,7 +43,7 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 | Godot | [references/godot.md](references/godot.md) | executado |
 | Unity | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
 | Navegador (three.js) | [references/web.md](references/web.md) | só o pacote, conferido no npm |
-| Unreal | sem arquivo: comece por *Nav Mesh Bounds Volume*, e *Detour Crowd AI Controller* para multidão | não executado aqui; confirme na sua versão |
+| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 
 Em qualquer uma, o caminho decide só para onde ir **no plano**. A altura é da gravidade e do piso. E a cada quadro o inimigo está em um destes casos:
 
@@ -73,7 +73,7 @@ São pontos de partida. Raio, degrau e rampa vêm do seu personagem.
 - Solte 50 agentes para o mesmo alvo e meça o quadro. Eles param em volta, não no mesmo ponto.
 - Ponha o alvo em cima de um telhado sem acesso. Nada trava.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs recast-navigation` e `node bancada/csharp.mjs recast-navigation`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs recast-navigation`, `node bancada/csharp.mjs recast-navigation` e `node bancada/cpp.mjs recast-navigation`.
 
 ## Armadilhas
 
@@ -89,4 +89,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 `enemy-ai` decide o alvo. `performance-triage` quando há centenas de agentes. `level-design` mantém passagens com 2 vezes o raio ou mais.
 
-Fontes: [recastnavigation](https://github.com/recastnavigation/recastnavigation), [bibliotecas embutidas no Godot 4.8](https://github.com/godotengine/godot/blob/4.8-stable/thirdparty/README.md) (lidas em 29/12/2026) e execução no Godot 4.8. As da Unity estão na referência dela.
+Fontes: [recastnavigation](https://github.com/recastnavigation/recastnavigation), [bibliotecas embutidas no Godot 4.8](https://github.com/godotengine/godot/blob/4.8-stable/thirdparty/README.md) (lidas em 29/12/2026) e execução no Godot 4.8. As da Unity e as da Unreal estão na referência de cada uma.

@@ -1,0 +1,15 @@
+{
+  "name": "forja-unreal",
+  "version": "1.0.0",
+  "description": "Só o que é exclusivo da Unreal: personagem com Enhanced Input, inimigos com IA da engine, replicação e SaveGame, em C++.",
+  "author": {
+    "name": "Matheus Mazanti"
+  },
+  "repository": "https://github.com/MatheusMazanti/forja-gamedev-skills",
+  "license": "MIT",
+  "keywords": [
+    "gamedev",
+    "skills",
+    "unreal"
+  ]
+}

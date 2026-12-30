@@ -3,7 +3,7 @@ name: save-system
 description: Salva o progresso sem corromper, com gravação atômica, cópia de segurança, versão e migração entre atualizações, em código de Godot testado. Use quando o jogador perde o save, uma atualização quebra jogos antigos, o arquivo corrompe, ou quando pedirem "salvar jogo", "autosave", "cloud save" ou "localStorage".
 metadata:
   forja-origem: complementar
-  forja-verificacao: godot, unity
+  forja-verificacao: godot, unity, unreal
 ---
 
 # Save system
@@ -19,7 +19,7 @@ Perder o save é o único defeito que o jogador não perdoa. Os culpados são se
 
 ## Peça assim
 
-> Implemente save em **[Godot 4.8 ou Unity 6]** com base no código da referência dessa engine: versão, soma de verificação, gravação em arquivo temporário com troca, cópia do último bom e migração em degraus. Salve **[fases, moedas, itens]**, por identificador e nunca por posição em lista. Autosave ao terminar fase. Ao abrir, trate separado: não existe, corrompido e de versão mais nova; nunca grave por cima de um save de versão mais nova, nem na cópia. Teste: arquivo cortado no meio, versão antiga, e dois autosaves seguidos sobre um save do futuro.
+> Implemente save em **[Godot 4.8, Unity 6 ou Unreal 5.9]** com base no código da referência dessa engine: versão, soma de verificação, gravação em arquivo temporário com troca, cópia do último bom e migração em degraus. Salve **[fases, moedas, itens]**, por identificador e nunca por posição em lista. Autosave ao terminar fase. Ao abrir, trate separado: não existe, corrompido e de versão mais nova; nunca grave por cima de um save de versão mais nova, nem na cópia. Teste: arquivo cortado no meio, versão antiga, e dois autosaves seguidos sobre um save do futuro.
 
 ## Como fazer
 
@@ -41,9 +41,10 @@ Abra só a referência da sua engine:
 |---|---|---|
 | Godot | [references/godot.md](references/godot.md) | executado |
 | Unity | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 | Navegador | [references/web.md](references/web.md) | não executado aqui |
 
-Em qualquer uma, a ordem é a mesma:
+Em Godot, Unity e web, a ordem é esta:
 
 ```text
 gravar: 1. o save, ou a cópia dele, é de versão mais nova?  recuse e avise
@@ -58,6 +59,8 @@ ler:    algum dos dois é de versão mais nova?  devolva "versão mais nova", me
         nenhum dos dois existe?                "não existe"; senão, "corrompido"
 ```
 
+**Onde não dá para trocar o nome do arquivo**, como nos slots da Unreal, use dois lugares e alterne: grave sempre no que não tem o save bom, leia de volta e confira. Um número que cresce a cada gravação diz qual é o mais novo. As duas recusas, a de versão mais nova e a de soma errada, não mudam.
+
 O envelope em volta dos dados não pode mudar entre versões: a soma de verificação, a versão e o conteúdo. É por ele que uma versão antiga reconhece um save que ainda não existia. A soma cobre a versão também.
 
 Quem recebeu "versão mais nova" e quer jogar mesmo assim precisa de outro arquivo, por exemplo `save2`.
@@ -71,7 +74,7 @@ Na Steam, o *Auto-Cloud* leva a pasta dos saves de um computador para o outro se
 - Jogue na versão nova, instale a anterior, passe por dois autosaves e volte para a nova: o progresso está lá.
 - Instale em outro usuário, com acento no nome da pasta.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs save-system` e `node bancada/csharp.mjs save-system`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs save-system`, `node bancada/csharp.mjs save-system` e `node bancada/cpp.mjs save-system`.
 
 ## Armadilhas
 
@@ -83,4 +86,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`game-architecture` deixa o estado fácil de gravar. `procedural-generation` pede semente e versão do gerador. `ci-builds` roda os saves antigos.
+`unreal-savegame` cobre os atores de cada fase, os slots e o World Partition. `game-architecture` deixa o estado fácil de gravar. `procedural-generation` pede semente e versão do gerador. `ci-builds` roda os saves antigos.

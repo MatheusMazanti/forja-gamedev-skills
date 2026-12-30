@@ -13,8 +13,7 @@ APersonagem::APersonagem(const FObjectInitializer& Inicializador)
     PrimaryActorTick.bCanEverTick = true;
     Movimento = Cast<UMovimentoComPulo>(GetCharacterMovement());
     Movimento->MaxWalkSpeed = 500.f;
-    Movimento->MaxAcceleration = 5000.f;             // 500 cm/s em 0,10 s
-    Movimento->BrakingDecelerationWalking = 6250.f;  // para em 0,08 s
+    Movimento->MaxAcceleration = 5000.f; // no ar; no chão, quem manda é Corrida
     Movimento->AirControl = 0.8f;
     Movimento->bOrientRotationToMovement = true;
     bUseControllerRotationYaw = false;

@@ -116,10 +116,13 @@ def testar():
         assert "lento em parte do tempo: 10%" in saida, f"cauda lenta com alvo acima de 60 FPS: 1 em 10 a {lento} ms com alvo {alvo} deu {saida}"
     assert "engasgos em intervalo regular" in diz([33.33 if i % 200 == 7 else 16.67 for i in range(1200)]), "um quadro perdido no VSync é engasgo"
 
-    # O comando inteiro, com os dois formatos de arquivo: um tempo por linha, como o baixar() do gravar.mjs, e planilha com cabeçalho.
+    # O comando inteiro, com os três formatos de arquivo: um tempo por linha, como o baixar() do gravar.mjs; planilha com cabeçalho; e o que o gravador
+    # da Unity escreve (demo/unity/AnelDeQuadrosTestes.cs confere o mesmo texto), com o aparelho na primeira linha e colunas vazias.
+    unity = "# iPhone14.2 | Metal | 1170x2532\nms,total_ms,principal_ms,render_ms,gpu_ms,espera_ms,chamadas,setpass,gc_bytes,memoria_mb\n"
     with tempfile.TemporaryDirectory() as d:
         arq = Path(d) / "tempos.csv"
-        for formato, texto in (("um tempo por linha", "\n".join(["25.00"] * 300)), ("com cabeçalho", "cena,ms,chamadas\n" + "rua,25.00,120\n" * 300)):
+        for formato, texto in (("um tempo por linha", "\n".join(["25.00"] * 300)), ("com cabeçalho", "cena,ms,chamadas\n" + "rua,25.00,120\n" * 300),
+                               ("da Unity", unity + "25.00,33.31,8.10,6.00,24.30,12.00,310,88,,512.00\n" * 150 + "25.00,,,,,,,,,\n" * 150)):
             arq.write_text(texto, encoding="utf-8")
             for alvo, espera in (("60", "lento o tempo todo: falta cortar 8.3 ms"), ("30", "dentro do orçamento")):
                 with contextlib.redirect_stdout(io.StringIO()) as saida:

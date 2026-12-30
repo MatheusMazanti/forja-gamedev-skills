@@ -12,10 +12,14 @@ public:
     explicit UObject(const FObjectInitializer& ObjectInitializer);
     virtual UWorld* GetWorld() const;
     virtual void BeginDestroy();
+    virtual void Serialize(class FArchive& Ar);
+    virtual void PreSave(class FObjectPreSaveContext SaveContext);
     FString GetName() const;
     FName GetFName() const;
+    uint32 GetUniqueID() const;
     UClass* GetClass() const;
     UObject* GetOuter() const;
+    bool IsTemplate() const;
     virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const;
     template <class T> T* CreateDefaultSubobject(FName Nome, bool bTransiente = false);
     static UClass* StaticClass();
@@ -28,6 +32,7 @@ template <class T> bool IsValid(const T* O) { return O != nullptr; }
 template <class T> struct TObjectPtr // doc: guia:object-pointers-in-unreal-engine
 {
     TObjectPtr(T* p = nullptr) : P(p) {}
+    template <class U> requires std::is_convertible_v<U*, T*> TObjectPtr(const TObjectPtr<U>& O) : P(O.Get()) {}
     T* operator->() const { return P; }
     T& operator*() const { return *P; }
     operator T*() const { return P; }
@@ -56,7 +61,7 @@ public:
 private:
     UClass* P;
 };
-template <class T> class TSoftObjectPtr { public: bool IsNull() const { return true; } T* Get() const { return nullptr; } T* LoadSynchronous() const; }; // doc: Runtime/CoreUObject/FSoftObjectPtr + guia:object-pointers-in-unreal-engine
+template <class T> class TSoftObjectPtr { public: TSoftObjectPtr() = default; explicit TSoftObjectPtr(const struct FSoftObjectPath& ObjectPath) {} bool IsNull() const { return true; } T* Get() const { return nullptr; } T* LoadSynchronous() const; }; // doc: Runtime/CoreUObject/FSoftObjectPtr + guia:object-pointers-in-unreal-engine
 template <class T> class TScriptInterface { public: UObject* GetObject() const; T* GetInterface() const; }; // doc: Runtime/CoreUObject/FScriptInterface + guia:interfaces-in-unreal-engine
 template <class T, class U> T* Cast(U* O) { return dynamic_cast<T*>(O); }
 template <class T, class U> const T* Cast(const U* O) { return dynamic_cast<const T*>(O); }

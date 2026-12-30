@@ -4053,5 +4053,1019 @@
         "para": "TempoBotao = 0.02f;"
       }
     ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "segundos para notar a 10 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.h",
+        "de": "TempoNotar = 0.6f",
+        "para": "TempoNotar = 0.3f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "segundos para notar a 5 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "? 1.6f : 1.f",
+        "para": "? 1.f : 1.f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "o medidor de percepção desce pela metade da velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": ": -Dt / 2.f)",
+        "para": ": -Dt)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "não vê fora do cone de 110°",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.h",
+        "de": "Cone = 110.f",
+        "para": "Cone = 150.f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "não vê a 12,1 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.h",
+        "de": "Visao = 1200.f",
+        "para": "Visao = 1400.f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "percebe quem está a 2 m, nas costas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "(D < A.Perto || NaFrente(S, A.Cone))",
+        "para": "NaFrente(S, A.Cone)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "não vê através da parede",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "return !S.bParede && D <= A.Visao",
+        "para": "return D <= A.Visao"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "para de perseguir quem sumiu depois de 3 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.h",
+        "de": "Memoria = 3.f",
+        "para": "Memoria = 5.f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "vai até onde viu o jogador por último",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "Alvo = Ultimo; // onde viu",
+        "para": "Alvo = S.Jogador; // onde viu"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "procura por 4 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.h",
+        "de": "Procura = 4.f",
+        "para": "Procura = 2.f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "volta para o posto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "    Alvo = Rota[Ponto];\n    (bChegou",
+        "para": "    (bChegou"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "volta a olhar para o lado que vigiava",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "bEncarando = true; Olhar = Posto; return;",
+        "para": "bEncarando = true; return;"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "espera 2 s no ponto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.h",
+        "de": "Pausa = 2.f",
+        "para": "Pausa = 0.f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "não fica preso em um ponto sem acesso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "if (Parado < A.Pausa && Viagem < A.Paciencia) { return; }",
+        "para": "if (Parado < A.Pausa) { return; }"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "não fica preso na procura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "(S.bChegou || T > A.Paciencia)",
+        "para": "S.bChegou"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "0,45 s de aviso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.h",
+        "de": "Aviso = 0.45f",
+        "para": "Aviso = 0.2f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "0,9 s de descanso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.h",
+        "de": "Descanso = 0.9f",
+        "para": "Descanso = 0.5f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "fora do arco de 120°, o golpe não pega",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": " && NaFrente(S, A.Arco)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "recuar para 2,1 m salva",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "A.Alcance * 1.1f",
+        "para": "A.Alcance * 3.f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "o golpe não atravessa a parede",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "bAcertou = !S.bParede && ",
+        "para": "bAcertou = "
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "vira-se antes para quem está nas costas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "!Rumo.IsZero()) { Olhar = Rumo; }",
+        "para": "!Rumo.IsZero()) { }"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "quem morre no aviso devolve a vez no mesmo passo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "    if (!Atacando()) { Sair(); }\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "atordoar interrompe o golpe e devolve a vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "{ Tonto = Segundos; Mudar(EEstadoDoInimigo::Atordoado); }",
+        "para": "{ Tonto = Segundos; }"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "atingido pelas costas, reage",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "if (E == EEstadoDoInimigo::Patrulha || E == EEstadoDoInimigo::Procurar) { Mudar(EEstadoDoInimigo::Perseguir); }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "dano comum não interrompe o golpe dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "if (E == EEstadoDoInimigo::Patrulha || E == EEstadoDoInimigo::Procurar) { Mudar(",
+        "para": "{ Mudar("
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "o golpe forte pelas costas não o devolve à patrulha",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "Mudar(bViuAlguem ? EEstadoDoInimigo::Perseguir : EEstadoDoInimigo::Patrulha)",
+        "para": "Mudar(EEstadoDoInimigo::Patrulha)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "depois de um atordoamento longo, procura onde viu o jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "        Alvo = Ultimo; // de novo: depois de um atordoamento longo, ele chega aqui sem ter perseguido\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "no máximo 2 atacam juntos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/VezDeAtacar.h",
+        "de": "int32 InMaximo = 2",
+        "para": "int32 InMaximo = 3"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "a vez de quem sumiu vence em 0,5 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/VezDeAtacar.h",
+        "de": "InValidade = 0.5f",
+        "para": "InValidade = 2.f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "não toma a vez de quem ainda está agindo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/VezDeAtacar.h",
+        "de": "{ Donos[i].Espera.Empty(); }",
+        "para": "{ }"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "quem parou no meio do aviso volta para a fila",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/CerebroDoInimigo.cpp",
+        "de": "if (!Vez->Renovar(this) && (E == EEstadoDoInimigo::Aviso || E == EEstadoDoInimigo::Golpe)) { Mudar(EEstadoDoInimigo::Perseguir); }",
+        "para": "Vez->Renovar(this);"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/InimigoTestes.cpp",
+    "caso": "com passo raro, a validade precisa ser maior que o intervalo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/VezDeAtacar.h",
+        "de": "Validade(InValidade)",
+        "para": "Validade(0.5f)"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "morrer no meio da gravação perdeu o save anterior",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "Atual.Slot == SlotA ? SlotB : SlotA",
+        "para": "Atual.Slot == SlotA ? SlotA : SlotB"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "disse que gravou um arquivo pela metade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": " && Disco.Ler(Alvo, Volta) && Volta == Bytes",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "a soma não pegou um byte trocado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": " || Soma != SomaDe(Bytes)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "não reconheceu a versão do futuro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "Lido.Versao > VersaoDoJogo)",
+        "para": "Lido.Versao > VersaoDoJogo + 1)"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "dois autosaves apagaram o save de versão mais nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "        if (Atual.Estado == EEstadoDoSave::VersaoNova) { return false; }\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "não leu o último",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "A.Ordem > B.Ordem",
+        "para": "A.Ordem < B.Ordem"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "os dois estragados não é o mesmo que não ter save",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ArquivoDoSave.h",
+        "de": "{ Nenhum.Estado = EEstadoDoSave::Corrompido; }",
+        "para": "{ Nenhum.Estado = EEstadoDoSave::NaoExiste; }"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "a versão 2 repetiu o degrau 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MigracaoDoSave.h",
+        "de": "int32 V = FMath::Max(De, 1);",
+        "para": "int32 V = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/SaveTestes.cpp",
+    "caso": "fases vindas da versão 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/MigracaoDoSave.h",
+        "de": "if (D.bPassouFase1) { D.Fases.AddUnique(TEXT(\"1\")); } ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CorridaTestes.cpp",
+    "caso": "tempo de virada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDaCorrida.h",
+        "de": "bVirando ? ParaVirar * 0.5f : AteMaxima",
+        "para": "AteMaxima"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CorridaTestes.cpp",
+    "caso": "tempo de parada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDaCorrida.h",
+        "de": "bParar ? AteParar :",
+        "para": "false ? AteParar :"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CorridaTestes.cpp",
+    "caso": "arrancada depois de uma virada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContaDaCorrida.h",
+        "de": "{ bVirando = false; }",
+        "para": "{ }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "a mola depende da taxa de quadros",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDaCamera.h",
+        "de": "Velocidade = (Velocidade - W * Anda) * Cai;\n        return Alvo + (Falta + Anda) * Cai;",
+        "para": "return Atual + (Alvo - Atual) * 0.1 + Anda * 0. + Cai * 0.;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "a distância até o carro fica entre 6 e 7,5 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "Posicao = Alvo - FRotator(0., Angulo, 0.).Vector() * RecuoAgora + FVector(0., 0., Altura);",
+        "para": "{ const FVector Meta = Alvo - FRotator(0., Angulo, 0.).Vector() * RecuoAgora + FVector(0., 0., Altura); Posicao = Posicao + (Meta - Posicao) * FMath::Min(1., Dt * 8.); }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "na curva, a câmera abre de 18 a 21 graus sem dar a volta ao cruzar 180",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "Angulo + FMath::FindDeltaAngleDegrees(Angulo, Giro)",
+        "para": "Giro"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "a mira cai a menos de 1 m de onde o carro está 0,4 s depois",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "Mira = Alvo + Velocidade * Olhar;",
+        "para": "Mira = Alvo;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "campo de visão pela velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "Velocidade.Z = 0.;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "60 graus na vertical, em 16:9",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PerseguicaoDoVeiculo.h",
+        "de": "FMath::DegreesToRadians(Vertical) * 0.5) * Aspecto, 1.)",
+        "para": "FMath::DegreesToRadians(Vertical) * 0.5), 1.)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "distância no quadro em que a parede entrou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDaCamera.h",
+        "de": "if (Falta >= Encurtado) { Encurtado = Falta; Mola.Zerar(); }",
+        "para": "if (false) { }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "a parede saiu, e a câmera voltou de uma vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDaCamera.h",
+        "de": "else { Encurtado = Mola.Passo(Encurtado, Falta, TempoDeVolta, Dt); }",
+        "para": "else { Encurtado = Falta; }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "a câmera subiu com o pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDaCamera.h",
+        "de": "if (bNoChao || Z < Chao) { Chao = Z; }",
+        "para": "Chao = Z; if (false) { }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "na queda a 22 m/s, a câmera ficou longe demais",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDaCamera.h",
+        "de": "Chao < Valor ? Descer : Subir",
+        "para": "Subir"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "o teleporte deslizou em vez de cortar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDaCamera.h",
+        "de": "if (!bPronto || FVector::Dist(Alvo, Valor) > Corte)",
+        "para": "if (!bPronto)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "graus que meio analógico gira em 1 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/OlharDaCamera.h",
+        "de": "Valor * (GrausPorSegundo * Dt)",
+        "para": "Valor * GrausPorSegundo"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "o limite de baixo com o ângulo vindo de 0 a 360",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/OlharDaCamera.h",
+        "de": "FRotator::NormalizeAxis(Atual.Pitch)",
+        "para": "Atual.Pitch"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "dentro da zona morta, a câmera andou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/SeguirDeLado.h",
+        "de": "<= ZonaMorta ? Posicao.X :",
+        "para": "<= 0. ? Posicao.X :"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "a antecipação passou do limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/SeguirDeLado.h",
+        "de": "FMath::Clamp(Velocidade * Antecipar, -static_cast<double>(MaisAFrente), static_cast<double>(MaisAFrente))",
+        "para": "Velocidade * Antecipar"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/CameraTestes.cpp",
+    "caso": "o teleporte de 80 m deslizou em vez de cortar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/SeguirDeLado.h",
+        "de": "if (!bPronto || (Alvo - Posicao).Size() > Corte)",
+        "para": "if (!bPronto)"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EntradaTestes.cpp",
+    "caso": "um aperto vale uma ação",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/BotaoGuardado.h",
+        "de": "if (bSim) { Esquecer(); }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EntradaTestes.cpp",
+    "caso": "apertar 0,08 s antes de pousar vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/BotaoGuardado.h",
+        "de": "float Guardar = 0.12f;",
+        "para": "float Guardar = 0.02f;"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EntradaTestes.cpp",
+    "caso": "apertar 0,2 s antes de pousar não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/BotaoGuardado.h",
+        "de": "return Agora - Quando <= Guardar;",
+        "para": "return Quando > -1.e8;"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EntradaTestes.cpp",
+    "caso": "trocar o botão mexeu na vaga do teclado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TrocaDeTecla.h",
+        "de": "T.bControle == bControle && !bAchou",
+        "para": "!bAchou"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EntradaTestes.cpp",
+    "caso": "tecla de outra ação foi aceita",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TrocaDeTecla.h",
+        "de": "{ R.Conflito = T.Linha; }",
+        "para": "{ }"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EntradaTestes.cpp",
+    "caso": "a linha sem botão de controle perdeu a tecla",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TrocaDeTecla.h",
+        "de": "{ R.Vaga++; }",
+        "para": "{ break; }"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EntradaTestes.cpp",
+    "caso": "o DualSense mostrou botões de outro controle",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/FamiliaDeBotoes.h",
+        "de": "if (Aparelho.Contains(TEXT(\"Dual\"))) { return FName(TEXT(\"ps\")); }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "segundos que o jogo segurou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "if (Quadro != QuadroDoGolpe) { Resta =",
+        "para": "{ Resta ="
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "maior tremor, em cm",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "const double S = Trauma * Trauma * Forca;",
+        "para": "const double S = Trauma * Forca;"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "altura mínima do alvo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "float Rigidez = 320.f",
+        "para": "float Rigidez = 200.f"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "o alvo mudou de volume",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "Lados = 1. / FMath::Sqrt(Z);",
+        "para": "Lados = 1.;"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "com a opção em 0, a câmera tremeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "Trauma * Trauma * Forca;",
+        "para": "Trauma * Trauma;"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "as pausas de dois golpes seguidos somaram",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "FMath::Max(Resta, FMath::Min(Segundos, Limite))",
+        "para": "Resta + FMath::Min(Segundos, Limite)"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "uma pausa de 5 s prendeu o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "FMath::Min(Segundos, Limite)",
+        "para": "Segundos"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "em câmera lenta, o golpe acelerou o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "CameraLenta * NoGolpe : CameraLenta",
+        "para": "NoGolpe : CameraLenta"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "o tremor pula de um quadro para o outro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "return (FMath::Sin(T * 37. * K) + FMath::Sin(T * 61. * K + K)) * 0.5;",
+        "para": "return FMath::Sin(T * 40000. * K);"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "a mola depende da taxa de quadros",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "FMath::Max(1, FMath::CeilToInt(Dt * 240.f))",
+        "para": "1"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/ImpactoTestes.cpp",
+    "caso": "o alvo virou agulha",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ContasDoImpacto.h",
+        "de": "FMath::Clamp(X, 0.5, 1.6)",
+        "para": "FMath::Max(X, 0.5)"
+      }
+    ]
   }
 ]

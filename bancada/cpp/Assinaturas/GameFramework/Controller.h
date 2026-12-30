@@ -13,4 +13,5 @@ public:
     virtual void OnPossess(APawn* InPawn);
     virtual void OnUnPossess();
     bool IsLocalController() const;
+    bool IsLocalPlayerController() const;
 };

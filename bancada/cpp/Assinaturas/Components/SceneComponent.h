@@ -12,6 +12,7 @@ public:
     void SetRelativeLocation(FVector NewLocation);
     void SetRelativeRotation(FRotator NewRotation);
     void SetRelativeScale3D(FVector NewScale3D);
+    FVector GetRelativeScale3D() const;
     void SetWorldLocation(FVector NewLocation);
     void SetWorldRotation(FRotator NewRotation);
 };

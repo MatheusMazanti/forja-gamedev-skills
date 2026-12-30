@@ -3,7 +3,7 @@ name: input-handling
 description: Trata teclado, mouse, controle e toque como ações, com zona morta, botão guardado, remapeamento e troca automática de dispositivo. Use quando o jogo ignora toque rápido, o analógico puxa sozinho, o controle não funciona, ou quando pedirem "suporte a controle", "remapear teclas", "touch" ou "input buffer".
 metadata:
   forja-origem: complementar
-  forja-verificacao: godot, script, unity
+  forja-verificacao: godot, script, unity, unreal
 ---
 
 # Input handling
@@ -42,7 +42,7 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 | Godot | [references/godot.md](references/godot.md) | executado |
 | Navegador (Canvas, Phaser, three.js) | [references/web.md](references/web.md) | executado |
 | Unity, com o Input System | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
-| Unreal | sem código aqui: use *Enhanced Input*, com *Mapping Contexts* | não executado aqui; confirme na sua versão |
+| Unreal, com o Enhanced Input | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 
 Em qualquer uma, a conta é a mesma:
 
@@ -61,7 +61,7 @@ conflito:    mesma entrada, no mesmo aparelho, em outra ação do jogo; os menus
 - Tente dar a duas ações a mesma tecla: a tela recusa e diz qual ação já a usa.
 - Quem usa o módulo do navegador roda `node scripts/entrada.mjs --teste` depois de mexer nele.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs input-handling`, `node bancada/scripts.mjs input-handling` e `node bancada/csharp.mjs input-handling`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs input-handling`, `node bancada/scripts.mjs input-handling`, `node bancada/csharp.mjs input-handling` e `node bancada/cpp.mjs input-handling`.
 
 ## Armadilhas
 

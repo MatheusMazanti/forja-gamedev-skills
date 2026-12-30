@@ -1,3 +1,8 @@
 #pragma once
-#include "InputAction.h"
-class UInputMappingContext : public UObject {}; // doc: Plugins/EnhancedInput/UInputMappingContext
+#include "EnhancedActionKeyMapping.h"
+class UInputMappingContext : public UDataAsset // doc: Plugins/EnhancedInput/UInputMappingContext
+{
+public:
+    FEnhancedActionKeyMapping& MapKey(const UInputAction* Action, FKey ToKey);
+    const TArray<FEnhancedActionKeyMapping>& GetMappings() const;
+};

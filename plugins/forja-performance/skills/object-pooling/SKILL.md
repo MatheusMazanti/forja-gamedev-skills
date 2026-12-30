@@ -4,7 +4,7 @@ description: Reaproveita balas, faíscas, inimigos e textos de dano em vez de cr
 metadata:
   forja-origem: reel
   forja-fontes: lag
-  forja-verificacao: script, godot, unity
+  forja-verificacao: script, godot, unity, unreal
 ---
 
 # Object pooling
@@ -41,7 +41,7 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 | Godot | [references/godot.md](references/godot.md) | executado |
 | JavaScript, com qualquer biblioteca | [references/web.md](references/web.md) | executado |
 | Unity | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
-| Unreal | sem arquivo: atores são caros, então prefira componentes instanciados ou Niagara; se precisar de ator, desligue colisão, tick e visibilidade | não executado aqui; confirme na sua versão |
+| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 
 Em qualquer uma, são quatro operações:
 
@@ -66,7 +66,7 @@ O ganho de cada quadro é `nascimentos no quadro × (custo de criar e destruir �
 - Mate um inimigo congelado, envenenado e com alvo. O próximo que nascer precisa vir limpo.
 - O p99 do tempo de quadro caiu, medido com `quadros.py` de `performance-triage`.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs object-pooling`, `node bancada/scripts.mjs object-pooling` e `node bancada/csharp.mjs object-pooling`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs object-pooling`, `node bancada/scripts.mjs object-pooling`, `node bancada/csharp.mjs object-pooling` e `node bancada/cpp.mjs object-pooling`.
 
 ## Armadilhas
 

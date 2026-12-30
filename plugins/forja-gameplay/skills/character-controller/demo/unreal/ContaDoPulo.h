@@ -11,6 +11,7 @@ struct FContaDoPulo
     float AlturaMinima = 70.f;  // cm, soltando o botão cedo
     float Borda = 0.10f;        // s em que ainda dá para pular depois de sair do chão
     float Memoria = 0.12f;      // s em que o botão apertado cedo continua valendo
+    float QuedaMaxima = 2200.f; // cm/s
 
     float VelocidadeDoPulo() const { return 2.f * Altura / AteTopo; }
     float GravidadeDe(float VelocidadeZ) const { const float T = VelocidadeZ > 0.f ? AteTopo : Queda; return 2.f * Altura / (T * T); }

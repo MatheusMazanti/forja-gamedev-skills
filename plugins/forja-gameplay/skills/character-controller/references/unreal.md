@@ -2,11 +2,13 @@
 
 **Prova:** compila e a lógica foi testada; não rodou no editor (não executado aqui; confirme na sua versão). Escrito para a Unreal 5.9, com o Enhanced Input.
 
-Na Unreal, quem move é o `CharacterMovementComponent` do `ACharacter`. Não escreva outro: configure o que existe, calcule a gravidade pela altura e pelo tempo e some o que falta, a memória do botão e a tolerância de borda. A navegação, a escada e a rampa continuam por conta da engine.
+Na Unreal, quem move é o `CharacterMovementComponent` do `ACharacter`. Não escreva outro: responda aos pontos em que ele pergunta (gravidade, limite de queda e velocidade no chão) e some o que falta, a memória do botão e a tolerância de borda. A navegação, a escada e a rampa continuam por conta da engine.
 
-Copie os cinco arquivos para `Source/<SeuJogo>/`. No `<SeuJogo>.Build.cs`, `PublicDependencyModuleNames` precisa de `Core`, `CoreUObject`, `Engine`, `InputCore` e `EnhancedInput`.
+**O jogo tem rede?** Comece por `unreal-character-input`: lá o pulo é decidido dentro do movimento, e o servidor concorda. O que está aqui é para um jogador, ou para vários na mesma máquina.
 
-## A conta
+Copie os sete arquivos para `Source/<SeuJogo>/`. No `<SeuJogo>.Build.cs`, `PublicDependencyModuleNames` precisa de `Core`, `CoreUObject`, `Engine`, `InputCore` e `EnhancedInput`. Os testes, [PuloTestes.cpp](../demo/unreal/PuloTestes.cpp) e [CorridaTestes.cpp](../demo/unreal/CorridaTestes.cpp), vão para o mesmo módulo e aparecem no *Session Frontend* como `Forja.Pulo` e `Forja.Corrida`.
+
+## As contas
 
 ```cpp demo/unreal/ContaDoPulo.h#conta
 #pragma once
@@ -21,6 +23,7 @@ struct FContaDoPulo
     float AlturaMinima = 70.f;  // cm, soltando o botão cedo
     float Borda = 0.10f;        // s em que ainda dá para pular depois de sair do chão
     float Memoria = 0.12f;      // s em que o botão apertado cedo continua valendo
+    float QuedaMaxima = 2200.f; // cm/s
 
     float VelocidadeDoPulo() const { return 2.f * Altura / AteTopo; }
     float GravidadeDe(float VelocidadeZ) const { const float T = VelocidadeZ > 0.f ? AteTopo : Queda; return 2.f * Altura / (T * T); }
@@ -45,26 +48,82 @@ private:
 };
 ```
 
-## A gravidade certa, sem Tick
+```cpp demo/unreal/ContaDaCorrida.h#corrida
+#pragma once
+#include "CoreMinimal.h"
 
-O componente pergunta a gravidade a cada passo. Respondendo pela velocidade, a subida e a queda saem com o tempo pedido:
+/** Velocidade no chão: arrancar, parar e virar, cada um no seu tempo. */
+struct FContaDaCorrida
+{
+    float AteMaxima = 0.10f, AteParar = 0.08f, ParaVirar = 0.08f; // s
+
+    FVector Passo(const FVector& Atual, const FVector& Alvo, double Maxima, float Dt)
+    {
+        const bool bParar = Alvo.IsNearlyZero();
+        if (!bParar && Atual.SizeSquared() > 100. && (Atual.GetSafeNormal() | Alvo.GetSafeNormal()) < 0.7) { bVirando = true; } // e continua até o alvo: a segunda metade também é virada
+        else if (bParar || Atual.Equals(Alvo)) { bVirando = false; }
+        const float Tempo = bParar ? AteParar : bVirando ? ParaVirar * 0.5f : AteMaxima; // virar muda o dobro da velocidade
+        const FVector Falta = Alvo - Atual;
+        const double Cabe = Maxima / Tempo * Dt;
+        return Falta.Size() <= Cabe ? Alvo : Atual + Falta.GetSafeNormal() * Cabe;
+    }
+
+private:
+    bool bVirando = false;
+};
+```
+
+Os números ficam no código. Para ajustar no editor, sem recompilar, troque `struct` por `USTRUCT()`, ponha `GENERATED_BODY()` dentro, `UPROPERTY(EditAnywhere)` em cada número e `#include "ContaDoPulo.generated.h"` por último. Depois marque `Conta` e `Corrida` com `UPROPERTY(EditAnywhere)` no componente.
+
+## O movimento, sem Tick
+
+O componente pergunta a gravidade a cada passo. Respondendo pela velocidade, a subida e a queda saem com o tempo pedido. No chão, ele pergunta a próxima velocidade:
 
 ```cpp demo/unreal/MovimentoComPulo.h#movimento
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "ContaDaCorrida.h"
 #include "ContaDoPulo.h"
 #include "MovimentoComPulo.generated.h"
 
-/** A gravidade depende só da velocidade: menor na subida, maior na queda. Não precisa de Tick. */
+/** O movimento da engine com as nossas contas nos três pontos em que ele pergunta: gravidade, queda e velocidade no chão. */
 UCLASS()
 class UMovimentoComPulo : public UCharacterMovementComponent
 {
     GENERATED_BODY()
 public:
     FContaDoPulo Conta;
+    FContaDaCorrida Corrida;
+
     virtual float GetGravityZ() const override { return -Conta.GravidadeDe(static_cast<float>(Velocity.Z)); }
+    virtual FVector NewFallVelocity(const FVector& InitialVelocity, const FVector& Gravity, float DeltaTime) const override;
+    virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
 };
+```
+
+```cpp demo/unreal/MovimentoComPulo.cpp#movimento-corpo
+#include "MovimentoComPulo.h"
+#include "GameFramework/Character.h"
+
+FVector UMovimentoComPulo::NewFallVelocity(const FVector& InitialVelocity, const FVector& Gravity, float DeltaTime) const
+{
+    FVector Nova = Super::NewFallVelocity(InitialVelocity, Gravity, DeltaTime);
+    Nova.Z = FMath::Max(Nova.Z, static_cast<double>(-Conta.QuedaMaxima));
+    return Nova;
+}
+
+void UMovimentoComPulo::CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration)
+{
+    const ACharacter* Dono = GetCharacterOwner();
+    if (!Dono || !Dono->IsPlayerControlled() || !IsMovingOnGround()) // no ar, ou andando por NavMesh, vale a conta da engine
+    {
+        Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);
+        return;
+    }
+    const FVector Alvo = GetCurrentAcceleration().GetSafeNormal() * (GetMaxSpeed() * ComputeAnalogInputModifier()); // meio analógico, meia velocidade
+    Velocity = Corrida.Passo(Velocity, Alvo, GetMaxSpeed(), DeltaTime);
+}
 ```
 
 ## O personagem
@@ -124,8 +183,7 @@ APersonagem::APersonagem(const FObjectInitializer& Inicializador)
     PrimaryActorTick.bCanEverTick = true;
     Movimento = Cast<UMovimentoComPulo>(GetCharacterMovement());
     Movimento->MaxWalkSpeed = 500.f;
-    Movimento->MaxAcceleration = 5000.f;             // 500 cm/s em 0,10 s
-    Movimento->BrakingDecelerationWalking = 6250.f;  // para em 0,08 s
+    Movimento->MaxAcceleration = 5000.f; // no ar; no chão, quem manda é Corrida
     Movimento->AirControl = 0.8f;
     Movimento->bOrientRotationToMovement = true;
     bUseControllerRotationYaw = false;
@@ -191,19 +249,24 @@ void APersonagem::AoSoltar() { bSegurando = false; }
 ## No editor
 
 1. Crie duas *Input Action*: `IA_Mover`, com valor *Axis2D (Vector2D)*, e `IA_Pular`, *Digital (bool)*.
-2. Crie um *Input Mapping Context* com as teclas das duas. Em W e S, use os modificadores *Swizzle* e *Negate* para o eixo Y.
+2. Crie um *Input Mapping Context* com as teclas das duas. Em `IA_Mover`: D sem nada, A com *Negate*, W com *Swizzle Input Axis Values*, S com os dois, e *Gamepad Left Thumbstick 2D-Axis* com *Dead Zone*.
 3. Crie um Blueprint filho de `Personagem`, preencha *Mapa*, *Mover* e *Pular* na categoria *Controles* e ponha a malha.
 4. No *Game Mode*, escolha esse Blueprint em *Default Pawn Class*.
+
+`unreal-character-input` traz um script que cria os passos 1 e 2 sem clicar.
 
 ## Conferir no editor
 
 - Console: `p.VisualizeMovement 1` mostra velocidade e modo de movimento sobre o personagem.
 - Grave `GetActorLocation().Z` ao sair do chão e o maior valor até pousar: a diferença é `Altura`, com 2% de margem.
 - `t.MaxFPS 30` e depois `t.MaxFPS 120`: a altura não pode mudar de forma visível.
-- `PuloTestes.cpp`, copiado para o mesmo módulo, aparece no *Session Frontend* como `Forja.Pulo`.
+- Corra e inverta: `GetVelocity()` vai de 500 a −500 em 0,08 s, 5 quadros a 60 por segundo.
 
 ## Só na Unreal
 
 - **`JumpZVelocity` sozinho não define a altura.** Ela depende também da gravidade.
 - **`JumpMaxHoldTime` maior que zero** estica o pulo enquanto o botão está apertado e estraga a conta. Deixe em 0 e use a altura mínima acima.
-- **Em rede, isto é só para um jogador.** A borda, a memória e o corte do pulo são decididos na máquina de quem joga, e o servidor não os conhece: ele corrige a posição. Leve essa decisão para o componente de movimento antes de publicar com multiplayer.
+- **Os ajustes de fábrica não dão os tempos que parecem.** Com `MaxAcceleration` em 5000 e a máxima em 500, a arrancada leva 0,10 s, mas virar leva 0,16 s, porque o componente usa a mesma aceleração. E `BrakingDecelerationWalking` se soma ao atrito: 6250 pararia em 0,05 s, e não em 0,08. É por isso que `CalcVelocity` foi trocada. As contas são da fórmula do componente (conhecimento, não medido no editor).
+- **Gelo e lama:** com `Corrida`, `GroundFriction` deixa de valer no chão para o jogador. Mude `AteParar` e `AteMaxima` no piso escorregadio.
+- **`GetGravityZ` alta no chão** também aumenta a força com que o personagem empurra para baixo caixas com física. Se elas afundarem, baixe `StandingDownwardForceScale`.
+- **Em rede, isto é só para um jogador.** A borda, a memória, o corte do pulo e a virada são decididos na máquina de quem joga, e o servidor não os conhece: ele corrige a posição. Na simulação de `unreal-character-input`, com 100 ms de ping, o pulo da borda termina em um puxão de 1,7 m.

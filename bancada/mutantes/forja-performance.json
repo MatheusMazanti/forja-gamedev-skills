@@ -1433,5 +1433,694 @@
         "para": "objeto = tirar();"
       }
     ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnelDeQuadrosTestes.cs",
+    "caso": "cheio, o anel guarda os três últimos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnelDeQuadros.cs",
+        "de": "itens[(proximo - Quantos + i + itens.Length) % itens.Length]",
+        "para": "itens[i]"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnelDeQuadrosTestes.cs",
+    "caso": "bytes de lixo em 100 mil quadros",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnelDeQuadros.cs",
+        "de": "itens[proximo] = q;",
+        "para": "itens[proximo] = new[] { q }[0];"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "o arquivo não é o que o quadros.py lê",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "\"F2\", CultureInfo.InvariantCulture",
+        "para": "\"F2\", CultureInfo.CurrentCulture"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "o arquivo não é o que o quadros.py lê",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "in \",;\\t\\r\\n\")",
+        "para": "in \"\\t\\r\\n\")"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "o arquivo não é o que o quadros.py lê",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "if (v >= 0f && ",
+        "para": "if ("
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "o arquivo não é o que o quadros.py lê",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "if (v >= 0 && ",
+        "para": "if ("
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "quadros perdidos quando o sistema mata o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "Cada = 5000;",
+        "para": "Cada = 20000;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "quadros perdidos quando o sistema mata o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "{ pendente = 0; ",
+        "para": "{ "
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "saiu uma linha pela metade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "1 << 16",
+        "para": "1 << 10"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "gravar o CSV cria lixo a cada quadro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "if (v >= 0f && v.TryFormat(texto, out int n, \"F2\", CultureInfo.InvariantCulture)) saida.Write(texto, 0, n);",
+        "para": "if (v >= 0f) saida.Write(v.ToString(\"F2\", CultureInfo.InvariantCulture));"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "orçamento do alvo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Orcamento = 1000 / alvo;",
+        "para": "Orcamento = 1000 / 60.0;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "a cauda lenta sumiu na média",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "else if (P99 > limite)",
+        "para": "else if (P99 > limite * 9)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o balanço do VSync",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Math.Min(Oscilacao, OscilacaoFatia * Orcamento)",
+        "para": "Oscilacao"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o balanço do VSync",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Math.Min(Oscilacao, OscilacaoFatia * Orcamento)",
+        "para": "OscilacaoFatia * Orcamento"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o balanço do VSync virou lentidão por causa de dez quadros perdidos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Where(x => x <= Orcamento * 1.5)",
+        "para": "Where(x => x <= Orcamento * 9)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "engasgo com ritmo é tarefa periódica",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "dist.Length >= 3",
+        "para": "dist.Length >= 30"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "um quadro perdido no VSync é engasgo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "1.8 * P50",
+        "para": "2 * P50"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "jogo lento que balança de 20 para 30 ms não engasga",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "1.8 * P50",
+        "para": "1.2 * P50"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "12 ms cabem em 16,7",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Math.Max(1.8 * P50, Orcamento * 1.5)",
+        "para": "1.8 * P50"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "média do 1% pior",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Math.Max(1, n / 100)",
+        "para": "1"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o aquecimento não apareceu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (Deriva > 1.25)",
+        "para": "if (Deriva > 9)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "10% de diferença não é piora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (Deriva > 1.25)",
+        "para": "if (Deriva > 1.02)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "objetos que não somem saíram como aquecimento",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "chamadasDepois > chamadasAntes * 1.1",
+        "para": "chamadasDepois > chamadasAntes * 9"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "vazamento saiu como aquecimento",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "memoriaDepois > memoriaAntes * 1.1",
+        "para": "memoriaDepois > memoriaAntes * 9"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "sem contador, inventou o motivo da piora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "chamadasAntes < 0 || memoriaAntes < 0",
+        "para": "chamadasAntes < -5"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "a thread de render segura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "maior == render ?",
+        "para": "maior == principal ?"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o limite de 30 FPS do celular saiu como lentidão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (maior > Orcamento) return",
+        "para": "if (P50 > Orcamento) return"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "trabalho de 15,5 ms perde a vez da tela, e saiu como limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Apertado = 0.8;",
+        "para": "Apertado = 0.99;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "sem a GPU, não dá para culpar o limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (gpu < 0) return",
+        "para": "if (gpu < -9) return"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o texto escondeu que falta a GPU",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "gpu < 0 ? \". A GPU",
+        "para": "gpu < -9 ? \". A GPU"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "jogo em dia saiu com culpado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (altura == 0) return",
+        "para": "if (altura < 0) return"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "a mediana escondeu quem segura os quadros lentos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "altura > 50 ? Colunas(altura) : meio",
+        "para": "meio"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o placar usa as medianas, e não os quadros lentos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "(Principal, Render, Gpu) = (meio[0], meio[1], meio[2])",
+        "para": "(Principal, Render, Gpu) = (alto[0], alto[1], alto[2])"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o engasgo raro ficou sem culpado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Engasgos > 0 ? 100 - 50.0 * Engasgos / n : 0",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o engasgo raro ficou sem culpado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "100 - 50.0 * Engasgos / n",
+        "para": "100"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "a falta de medida saiu como -1 ms",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "ms < 0 ? \"?\" : ",
+        "para": "ms < -9 ? \"?\" : "
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o engasgo da carga levou a culpa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "P95 > limite ? 95 : P99 > limite ? 99 : Engasgos",
+        "para": "Engasgos"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o quadro sem resposta entrou na conta da GPU",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "valores.Where(x => x >= 0).OrderBy",
+        "para": "valores.OrderBy"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o relatório muda com o idioma do aparelho",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "s.ToString(CultureInfo.InvariantCulture)",
+        "para": "s.ToString()"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "o gargalo, do corte maior para o menor",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": ".OrderBy(c => Peso(c.a))",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "14% a menos virou gargalo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": "Decide = 0.2;",
+        "para": "Decide = 0.1;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "a cena normal mudou no meio do teste, e a conta valeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": "if (balanco > Decide / 2)",
+        "para": "if (balanco > 9)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "sem a GPU, o corte que derrubou o quadro passou em branco",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": "TemGpu ? a.Trabalho : a.Media",
+        "para": "a.Trabalho"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "misturou trabalho com tempo de quadro na mesma conta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": "double Peso(AnaliseDeQuadros a) => TemGpu ?",
+        "para": "double Peso(AnaliseDeQuadros a) => a.Gpu > 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "300 vivos mais 20% dão 360",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "return Vivos + (Vivos + 4) / 5;",
+        "para": "return Vivos;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "com o tamanho certo, nada nasce em jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas.SetNum(Tamanho);",
+        "para": "Vagas.SetNum(Tamanho); Vagas.Add(FVaga());"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "cresce até o pico",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "i = Livres.IsEmpty() ? Vagas.Add(FVaga()) : Livres.Pop();",
+        "para": "i = Vagas.Add(FVaga());"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "conta as faltas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "            Faltas++;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "recusar não devolve vaga, e reciclar sempre devolve",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "if (QuandoFalta == EFaltaNaPiscina::Recusar) { return INDEX_NONE; }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "recicla quem saiu há mais tempo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas[i].Vez < Vagas[Melhor].Vez",
+        "para": "Vagas[i].Vez > Vagas[Melhor].Vez"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "a segunda devolução é ignorada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "if (!Vagas.IsValidIndex(i) || !Vagas[i].bEmUso) { return false; }",
+        "para": "if (!Vagas.IsValidIndex(i)) { return false; }"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "guardado, a referência não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas[i].bEmUso && Vagas[i].Vez == QualVez",
+        "para": "Vagas[i].Vez == QualVez"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "renascido como outro, a referência velha não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas[i].bEmUso && Vagas[i].Vez == QualVez",
+        "para": "Vagas[i].bEmUso"
+      }
+    ]
   }
 ]

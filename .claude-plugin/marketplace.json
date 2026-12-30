@@ -72,6 +72,12 @@
       "category": "tecnica"
     },
     {
+      "name": "forja-unreal",
+      "source": "./plugins/forja-unreal",
+      "description": "Só o que é exclusivo da Unreal: personagem com Enhanced Input, inimigos com IA da engine, replicação e SaveGame, em C++.",
+      "category": "tecnica"
+    },
+    {
       "name": "forja-design",
       "source": "./plugins/forja-design",
       "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa e acessibilidade.",

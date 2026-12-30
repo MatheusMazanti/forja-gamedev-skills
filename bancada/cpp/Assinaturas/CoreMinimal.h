@@ -27,6 +27,7 @@ using TCHAR = char16_t; using SIZE_T = std::size_t;
 #define KINDA_SMALL_NUMBER UE_KINDA_SMALL_NUMBER
 #define INDEX_NONE (-1)
 #define FORCEINLINE inline
+#define WITH_EDITOR 1 // na engine, 0 no jogo empacotado; aqui 1, para o código só de editor também compilar
 #define UE_DEPRECATED(Versao, Mensagem) [[deprecated(Mensagem)]]
 #define check(x) do { if (!(x)) { std::abort(); } } while (0)
 #define checkf(x, ...) check(x)
@@ -163,6 +164,8 @@ template <class T> struct TRotator // doc: Runtime/Core/TRotator
         const TVector<T> EX(CP * CY, CP * SY, SP), EY(SR * SP * CY - CR * SY, SR * SP * SY + CR * CY, -SR * CP), EZ(-(CR * SP * CY + SR * SY), CY * SR - CR * SP * SY, CR * CP);
         return EX * V.X + EY * V.Y + EZ * V.Z;
     }
+    TVector<T> UnrotateVector(const TVector<T>& V) const { return {V | RotateVector(TVector<T>(1, 0, 0)), V | RotateVector(TVector<T>(0, 1, 0)), V | RotateVector(TVector<T>(0, 0, 1))}; }
+    static T NormalizeAxis(T A) { return T(FMath::UnwindDegrees(A)); }
     TRotator GetNormalized() const { return {T(FMath::UnwindDegrees(Pitch)), T(FMath::UnwindDegrees(Yaw)), T(FMath::UnwindDegrees(Roll))}; }
     static inline const TRotator ZeroRotator{};
 };
@@ -312,8 +315,20 @@ private:
 };
 template <class T> class TArrayView { public: TArrayView(const TArray<T>& A) : A_(&A) {} int32 Num() const { return A_->Num(); } const T& operator[](int32 i) const { return (*A_)[i]; } private: const TArray<T>* A_; };
 template <class T> using TConstArrayView = TArrayView<T>;
-template <class T> using TUniquePtr = std::unique_ptr<T>;
-template <class T, class... A> TUniquePtr<T> MakeUnique(A&&... a) { return std::make_unique<T>(std::forward<A>(a)...); }
+template <class T> class TUniquePtr // doc: Runtime/Core/TUniquePtr
+{
+public:
+    TUniquePtr(T* p = nullptr) : P(p) {}
+    T* Get() const { return P.get(); }
+    T* operator->() const { return P.get(); }
+    T& operator*() const { return *P; }
+    explicit operator bool() const { return P != nullptr; }
+    bool IsValid() const { return P != nullptr; }
+    void Reset(T* p = nullptr) { P.reset(p); }
+private:
+    std::unique_ptr<T> P;
+};
+template <class T, class... A> TUniquePtr<T> MakeUnique(A&&... a) { return TUniquePtr<T>(new T(std::forward<A>(a)...)); }
 
 struct FRandomStream // doc: Runtime/Core/FRandomStream
 {
