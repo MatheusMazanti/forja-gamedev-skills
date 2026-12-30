@@ -32,6 +32,22 @@ func ligar_nevoa_simples(env: Environment) -> void:
 	env.fog_sun_scatter = 0.1                    # puxa a névoa para a cor do sol, do lado dele
 	# fim: simples
 
+func por_nevoa_por_altura(env: Environment) -> FogVolume:
+	# trecho: altura
+	var ar := FogMaterial.new()
+	ar.density = 0.0102                 # por metro, na altura do nó. Acima dele, diminui
+	ar.height_falloff = 0.12            # cai pela metade a cada 1 / 0,12 = 8 m
+	ar.edge_fade = 0.0                  # com 0,1, o padrão, chega só 65% da densidade pedida
+	var baixa := FogVolume.new()
+	baixa.shape = RenderingServer.FOG_VOLUME_SHAPE_WORLD # a cena inteira. Para um vale só, use a caixa e o size
+	baixa.material = ar
+	root.add_child(baixa)               # deixe o nó na altura do chão
+	env.volumetric_fog_enabled = true   # só existe no Forward+
+	env.volumetric_fog_density = 0.0018 # a parte que não diminui, por metro
+	env.volumetric_fog_length = 200.0   # até onde a névoa existe, em metros
+	# fim: altura
+	return baixa
+
 # trecho: facho-barato
 ## Cone aditivo na frente de um farol ou poste. Funciona nos três renderizadores e não faz sombra.
 func por_facho(farol: SpotLight3D, comprimento := 14.0, boca := 0.1) -> MeshInstance3D:
@@ -100,6 +116,26 @@ func passa() -> Array:
 	var nevoa := cor(Vector3(100, 5, -10)).g
 	return PLACAS.map(func(d): return (cor(lugar(d)).g - nevoa) / (1.0 - nevoa))
 
+## Duas placas brancas a 60 m, no pé e no topo de um morro: quanto de cada uma atravessa a névoa, contra a conta passo a passo.
+func medir_altura(env: Environment) -> void:
+	var baixa := por_nevoa_por_altura(env)
+	var pontos: Array[Vector3] = [Vector3(595, 1, -60), Vector3(605, 25, -60)]
+	var olho := Vector3(600, 2, 0)
+	var placas := pontos.map(func(p): return placa(p, Vector3(5, 5, 0.1), Color.WHITE))
+	await olhar(olho, Vector3(600, 12, -60))
+	var medido := pontos.map(func(p): return cor(p).g)
+	var certo := pontos.map(func(p):
+		var ar := 0.0
+		for i in 1000:
+			ar += (0.0018 + 0.0102 * pow(2.0, -0.12 * lerpf(olho.y, p.y, i / 1000.0))) * olho.distance_to(p) / 1000.0
+		return exp(-ar))
+	for p in placas:
+		p.free()
+	baixa.free()
+	env.volumetric_fog_enabled = false
+	print("forward_plus, névoa por altura: a 60 m, passa %.2f no pé do morro e %.2f no topo; pela conta, %.2f e %.2f" % [medido[0], medido[1], certo[0], certo[1]])
+	exigir(absf(medido[0] - certo[0]) < 0.05 and absf(medido[1] - certo[1]) < 0.05, "a névoa por altura segue a conta no pé e no topo do morro")
+
 ## O facho de malha, no mesmo farol, sem névoa nenhuma: aparece, não tem linha no contorno e não pula quando a câmera o atravessa.
 func medir_facho_barato(metodo: String, farol: SpotLight3D) -> void:
 	var facho := por_facho(farol)
@@ -151,8 +187,10 @@ func medir_ceu(metodo: String, env: Environment) -> void:
 	root.add_child(sol)
 	var alto := Vector3(500, 60, -60)
 	var ceu: Array[Color] = []
+	var ligada := env.fog_enabled # o que o código ensinado deixou: volta no fim, para o resto do teste depender dele
 	var ensinado := env.fog_sky_affect
-	for caso: Array in [[false, ensinado], [true, ensinado], [true, 1.0]]:
+	var funda := env.fog_height_density
+	for caso: Array in [[false, ensinado], [ligada, ensinado], [ligada, 1.0]]:
 		env.fog_enabled = caso[0]
 		env.fog_sky_affect = caso[1]
 		await olhar(Vector3(500, 1, 0), alto)
@@ -173,7 +211,7 @@ func medir_ceu(metodo: String, env: Environment) -> void:
 	var pe_e_topo: Array = pontos.map(func(q): return cor(q).b)
 	for m in morro:
 		m.free()
-	env.fog_height_density = 0.2
+	env.fog_height_density = funda
 	sol.free()
 	env.background_mode = Environment.BG_COLOR
 	env.sky = null
@@ -242,6 +280,8 @@ func _initialize() -> void:
 	print("%s, placas a 10, 40 e 100 m: passa %.2f, %.2f e %.2f; com volumetric_fog_length em 200, %.2f a 100 m" % [metodo, volume[0], volume[1], volume[2], comprida[2]])
 
 	env.volumetric_fog_enabled = false
+	if metodo == "forward_plus":
+		await medir_altura(env)
 	await medir_facho_barato(metodo, farol)
 	ligar_nevoa_simples(env)
 	await medir_ceu(metodo, env)

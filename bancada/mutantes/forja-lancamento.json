@@ -2663,5 +2663,83 @@
         "para": ""
       }
     ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o tamanho zero estragou a câmera, e passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "width=\"0\" height=\"0\"",
+        "para": "width=\"320\" height=\"180\""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o quadro que proíbe o controle derrubou o jogo, e passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": " allow=\"gamepad 'none'\"",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o armazenamento bloqueado derrubou o jogo, e passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "sandbox=\"allow-scripts\"",
+        "para": "sandbox=\"allow-scripts allow-same-origin\""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o caminho com / no começo passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "faltam.add(pathname",
+        "para": "faltam.has(pathname"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "a imagem vazia nos dois quadros passou sem aviso, ou virou erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "if (comum.cores < 2)",
+        "para": "if (comum.cores < 0)"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "acusou um jogo certo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "Object.assign(portal, { width: 320, height: 180 }); ",
+        "para": ""
+      }
+    ]
   }
 ]

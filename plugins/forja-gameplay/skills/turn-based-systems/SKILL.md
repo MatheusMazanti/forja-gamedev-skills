@@ -139,6 +139,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 - **A vez de quem morreu.** O jogo espera para sempre um comando que ninguém pode dar. Quem cai sai da lista da vez no mesmo efeito.
 - **Intenção decidida na vez dele, ou número guardado junto.** No primeiro caso, a tela mostra uma jogada e ele faz outra. No segundo, o jogador enfraquece o inimigo e o ícone não muda. Calcular com os estados de agora também erra: `exposto` com 1 turno acaba antes do golpe. Jogue a vez dele em uma cópia.
+- **Somar o `previsto` de dois inimigos.** Cada um conta com o bloqueio inteiro: com 6 de bloqueio contra dois golpes de 6, os dois dizem 0, e saem 6 de vida. No ícone, mostre `bruto`. Para avisar quanto sai na vez toda, some os `bruto` e tire o bloqueio uma vez só.
 - **`push` em lista do estado** não passa pelo diário, e desfazer não devolve. Troque a lista por outra.
 - **Criar ou apagar campo no meio da partida.** Ao voltar, ele entra no fim, e a ordem em que os efeitos rodam muda. Todo campo nasce no começo, com zero.
 - **Carta de custo 0 que compra.** Com duas em um baralho fino, uma traz a outra sem fim, na mesma vez. Dê `exila` a elas.

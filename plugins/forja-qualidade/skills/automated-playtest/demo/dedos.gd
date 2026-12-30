@@ -1,6 +1,6 @@
 extends RefCounted
-# A mão do teste: clica, toca, arrasta e aperta pela fila de entrada da engine, como gente. Chame tudo com await.
-# botao.pressed.emit() funciona até com o botão coberto, desligado ou fora da tela. Isto não.
+# Os dedos do teste: clicam, tocam, arrastam e apertam pela fila de entrada da engine, como gente. Chame tudo com await.
+# botao.pressed.emit() funciona até com o botão coberto, desligado ou fora da tela. Estes não.
 
 var janela: Window
 var acusar := func(motivo: String) -> void: push_error(motivo)
@@ -23,7 +23,7 @@ func onde(no: CanvasItem) -> Vector2:
 
 ## no: um botão, ou um nó 2D do mundo, como a unidade do tabuleiro.
 func clicar(no: CanvasItem) -> void:
-	if not _da_para(no):
+	if not await _da_para(no):
 		return
 	var p := onde(no)
 	var anda := InputEventMouseMotion.new()
@@ -31,12 +31,13 @@ func clicar(no: CanvasItem) -> void:
 	await enviar(anda, p) # o botão só aceita o clique depois de ver o mouse entrar
 	var por_cima := janela.gui_get_hovered_control()
 	if no is Control and por_cima != no and not (por_cima and no.is_ancestor_of(por_cima)):
-		return acusar.call("%s está coberto por %s" % [no.name, por_cima.name if por_cima else "nada: ele ignora o mouse"])
+		return acusar.call("%s está coberto por %s" % [no.name, str(por_cima.name) if por_cima else "nada: ele ignora o mouse"])
 	for aperta in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
-		e.button_mask = MOUSE_BUTTON_MASK_LEFT if aperta else 0
 		e.pressed = aperta
+		if aperta:
+			e.button_mask = MOUSE_BUTTON_MASK_LEFT
 		await enviar(e, p)
 
 func tocar(no: CanvasItem, dedo := 0) -> void:
@@ -44,7 +45,7 @@ func tocar(no: CanvasItem, dedo := 0) -> void:
 
 ## quanto: em pixels da janela.
 func arrastar(no: CanvasItem, quanto: Vector2, dedo := 0) -> void:
-	if not _da_para(no):
+	if not await _da_para(no):
 		return
 	var p := onde(no)
 	await enviar(_toque(true, dedo), p)
@@ -86,6 +87,7 @@ func _toque(encosta: bool, dedo: int) -> InputEventScreenTouch:
 	return e
 
 func _da_para(no: CanvasItem) -> bool:
+	await janela.get_tree().process_frame # se a janela acabou de mudar de tamanho, a tela só se arruma no quadro seguinte
 	if not is_instance_valid(no) or not no.is_visible_in_tree():
 		acusar.call("o alvo do clique não existe ou está escondido")
 	elif not Rect2(Vector2.ZERO, janela.size).has_point(onde(no)):

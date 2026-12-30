@@ -13283,8 +13283,8 @@
     "desfazer": [
       {
         "arquivo": "demo/unreal/ArquivoDoSave.h",
-        "de": "(!Disco.Existe(Velho) || Disco.Apagar(Velho)) && (",
-        "para": "("
+        "de": "(!Disco.Existe(Velho) || Disco.Apagar(Velho)) &&",
+        "para": "(!Disco.Existe(Velho) || Disco.Existe(Velho)) &&"
       }
     ]
   },
@@ -13965,7 +13965,7 @@
       {
         "arquivo": "scripts/duelo.mjs",
         "de": "const { e } = this, acao = e.intencao;",
-        "para": "const { e } = this, acao = [this.dados.inimigos[e.inimigo].plano[e.turno % 3]].flat()[0];"
+        "para": "const { e } = this, { plano } = this.dados.inimigos[e.inimigo], acao = e.intencao && [plano[(e.plano - 1) % plano.length]].flat()[0];"
       }
     ]
   },
@@ -13992,6 +13992,11 @@
         "arquivo": "scripts/duelo.mjs",
         "de": "    d.e.heroi.vida += 9999; // senão, o golpe que mata esconderia os seguintes\n",
         "para": ""
+      },
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "Math.min(heroi.vida, heroi.vida + 9999 - d.e.heroi.vida)",
+        "para": "Math.min(heroi.vida, heroi.vida - d.e.heroi.vida)"
       }
     ]
   },
@@ -14337,7 +14342,7 @@
     "skill": "turn-based-systems",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
-    "caso": "ou aceitou clique no meio dela",
+    "caso": "a tela aceitou clique no meio da animação",
     "desfazer": [
       {
         "arquivo": "demo/duelo_na_tela.gd",
@@ -14433,7 +14438,7 @@
       {
         "arquivo": "demo/unity/MesaIntencao.cs",
         "de": "Falta(b) > Falta(a) ? b : a).id",
-        "para": "a).id"
+        "para": "Falta(b) < Falta(a) ? b : a).id"
       }
     ]
   },
@@ -14454,7 +14459,7 @@
     "skill": "turn-based-systems",
     "tipo": "unity",
     "arquivo": "demo/unity/MesaTestes.cs",
-    "caso": "desfazer não devolveu o estado de antes",
+    "caso": "a prévia, ou um comando recusado, mudou a partida",
     "desfazer": [
       {
         "arquivo": "demo/unity/Mesa.cs",
@@ -14499,6 +14504,851 @@
         "arquivo": "scripts/entrada.mjs",
         "de": "if (this.vetor[0] || this.vetor[1])",
         "para": "if (this.vetor[0])"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "    if (!this.aberta || !pedido) return;\n    if (typeof pedido === 'string' && !e.repeat) this.presas.add(e.code);",
+        "para": "    if (typeof pedido === 'string') this.presas.add(e.code);\n    if (!this.aberta || !pedido) return;"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "voltar da pausa soltou o pulo que estava no ar",
+    "desfazer": [
+      {
+        "arquivo": "assets/jogo-minimo.mjs",
+        "de": "if (telas.livre) for",
+        "para": "if (!telas.aberta) for"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": " else if (this.livre) this.doJogo.add(n);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "this.aberta.inert = 'espera' in this.aberta.dataset; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "no quadro de um portal, abrir o menu deu aviso no console",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "if (navigator.userActivation?.hasBeenActive || self === top) ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "if (this.pilha.topo && !e.repeat) {",
+        "para": "{"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "voltar da pausa soltou o pulo que estava no ar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/menu.mjs",
+        "de": "if (this.saindo) return true; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "clicaram no cenário, e o Enter deixou de valer como o primeiro botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "    if ([' ', 'Enter'].includes(e.key)",
+        "para": "    if ([' '].includes(e.key)"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "clicaram no cenário, e o botão A deixou de valer como o primeiro botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "(this.ativo ?? this.botoes()[0])?.click(); else",
+        "para": "this.ativo?.click(); else"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": " else if (this.pilha.livre) this.doJogo.add(n);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+    "desfazer": [
+      {
+        "arquivo": "assets/ligar.mjs",
+        "de": ", espera: 0.7",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "no quadro de um portal, abrir o menu deu aviso no console",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "if (podeFocar()) ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a tela que abre sozinha espera antes de aceitar botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "    if (this.pilha.topo.espera > 0) return void e.preventDefault();\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o A do pulo, preso desde antes da pausa, não aperta Continuar nem segura a volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": " else if (this.pilha.livre) this.doJogo.add(n);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "a mão tomou mais de 40% da altura da tela",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "Math.min(1, tela * 0.4 / desenho[1])",
+        "para": "1"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "a mão saiu da tela",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "Math.min(w * 1.05, (largura - w) / Math.max(1, quantas - 1))",
+        "para": "w * 1.05"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "a carta que já nasceu com foco foi usada no primeiro toque",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "vista !== carta",
+        "para": "document.activeElement !== carta"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "com o mouse, um clique deveria usar a carta marcada, e o foco passar para a vizinha",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "lista[Math.min(lugar, lista.length - 1)]",
+        "para": "lista[0]"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "tocar em outra coisa e voltar à carta deveria mostrar de novo",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "  caixa.addEventListener('focusout', () => { vista = null; });\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "soltar em cima da mão deveria desistir",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": " || leva && !fora",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "o dedo tremeu 6 px no segundo toque, e ele se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "dy < -12 &&",
+        "para": "dy < -2 &&"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "escorregar de lado deveria passar de carta em carta",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "if (outra !== dedo.carta) {",
+        "para": "if (false) {"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "o sistema tomou o toque, e a carta foi usada ou ficou no ar",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "e.type === 'pointercancel' || ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "o segundo dedo pegou outra carta",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "!e.isPrimary || ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "com a tela girada, a mão",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "  new ResizeObserver(arrumar).observe(caixa.closest('.tela'));\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "com o mouse, passar por cima pulou uma carta",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": ".mao button:focus .folha { z-index: 1;",
+        "para": ".interface .mao button:focus { z-index: 1; } .mao button:focus .folha {"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "na mesa, o Start não abriu a pausa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/menu.mjs",
+        "de": " void this.topo?.aoPedirPausa?.();",
+        "para": ";"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "no tabuleiro, o primeiro toque usou a casa",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": "tabuleiro ? Math.hypot(dx, dy) > 12 :",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão, ou voltou com o pulo solto",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "\t\t\tInput.action_release(a)",
+        "para": "\t\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "if _pilha.back().modo & SOZINHA and",
+        "para": "if false and"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "arrastar até o alvo não usou a carta nele, ou o foco ficou para trás",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "evento is InputEventMouseMotion and evento.button_mask == 0 and",
+        "para": "evento is InputEventMouseMotion and"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na mesa, que é FIXA, o B deveria pedir a pausa sem fechar nada",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": "\t\tpediu_pausa.emit(_pilha.back().tela)",
+        "para": "\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mão saiu da tela, ou tomou mais de 40% da altura",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "minf(1.0, tela * 0.4 / CARTA.y)",
+        "para": "1.0"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a carta que já nasceu com foco foi usada no primeiro toque",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "_vista != casa)",
+        "para": "not casa.has_focus())"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a carta usada levou o foco com ela: ele deveria passar para a vizinha",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\t\tproximo.grab_focus(not com_anel)",
+        "para": "\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "tocar em outra coisa e voltar à carta deveria mostrar de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\tcasa.focus_exited.connect(func(): _vista = null)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "soltar em cima da mão deveria desistir",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": " or (levou and onde.y >= global_position.y)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "escorregar de lado deveria passar de carta em carta",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\tif outra != _pega:",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o sistema tomou o toque, e a carta foi usada",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": " or tomado or",
+        "para": " or"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com o mouse, passar por cima pulou uma carta",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\tfolha.mouse_filter = MOUSE_FILTER_IGNORE",
+        "para": "\tfolha.mouse_filter = MOUSE_FILTER_PASS"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na casa do tabuleiro, o primeiro toque deveria mostrar",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\t\tif toque.dedo and not toque.vista:",
+        "para": "\t\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InterfaceTestes.cs",
+    "caso": "o A preso desde antes da pausa contou como do menu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BotaoDoMenu.cs",
+        "de": "else if (!antes && noMenu) daqui = true;",
+        "para": "else daqui = true;"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InterfaceTestes.cs",
+    "caso": "o jogo voltou com o Esc que fechou o menu ainda apertado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BotaoDoMenu.cs",
+        "de": "else if (!antes && noMenu) daqui = true;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InterfaceTestes.cs",
+    "caso": "a tela de fim aceitou o último pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Pilha.cs",
+        "de": "Topo != null && Topo.Espera > 0f",
+        "para": "false"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois da espera, a tela de fim não aceita botão",
+    "desfazer": [
+      {
+        "arquivo": "demo/pilha.gd",
+        "de": " and Time.get_ticks_msec() - _pilha.back().desde < ESPERA:",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a carta não seguiu o dedo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "lugar + _andou if",
+        "para": "lugar if"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o direcional não anda de carta em carta, ou o anel sumiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": "\t\t\t_anel.show()",
+        "para": "\t\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mão acabou, e o controle ficou sem foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/mao.gd",
+        "de": " if get_child_count() > 0 else vazia",
+        "para": " if get_child_count() > 0 else self"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "a mão acabou, e o controle ficou sem foco",
+    "desfazer": [
+      {
+        "arquivo": "assets/mao.mjs",
+        "de": " ?? vazia).focus({",
+        "para": " ?? document.body).focus({"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "sem direção, o golpe não deveria soltar lascas",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "\tif direcao != Vector2.ZERO:",
+        "para": "\tif true:"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "as lascas não aparecem, ou não crescem com o nível",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "_soltar_lascas([3, 8, 25][nivel],",
+        "para": "_soltar_lascas(8,"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "as lascas não foram para o lado do golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "p.direction = direcao",
+        "para": "p.direction = Vector2.UP"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "as lascas ficaram na tela, ou o nó delas na memória",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "\tp.finished.connect(p.queue_free)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "as lascas não saíram do ponto do golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "p.global_position = desenho.global_position if onde == Vector2.INF else onde",
+        "para": "p.global_position = desenho.global_position"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "com palco, a mesa não tremeu o que a tabela diz",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "palco.offset_transform_enabled = true",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a mesa não voltou para o lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "palco.offset_transform_position = ",
+        "para": "palco.offset_transform_position = Vector2(9, 0) + "
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o alvo com escala 0,5 não achatou a partir dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "desenho.scale = m[2] * Vector2(",
+        "para": "desenho.scale = Vector2("
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois do golpe, o alvo não voltou para a escala que tinha",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "\t\t\taltura = 1.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a árvore pausou no meio do golpe, e o menu ficou em câmera lenta",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "process_mode = Node.PROCESS_MODE_ALWAYS",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "o alvo perdeu a escala que tinha",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "r = alvo.repouso ??= { x: scale.x, y: scale.y, z: scale.z ?? 1 };",
+        "para": "r = { x: 1, y: 1, z: 1 };"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "bancada",
+    "arquivo": "/bancada/testes/godot-avisos.test.mjs",
+    "caso": "todo GDScript publicado compila junto, sem erro nem aviso",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "Vector2i(x - (y >> 1) if",
+        "para": "Vector2i(x - y / 2 if"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/turnos.mjs",
+    "caso": "com uma pergunta aberta, a intenção do outro inimigo sumiu da tela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/turnos.mjs",
+        "de": "!m.e.fim && (m.e.espera || !m.e.vez.includes(quem)); n++",
+        "para": "!m.e.fim && !m.e.vez.includes(quem); n++"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com uma pergunta aberta, a intenção do outro inimigo sumiu da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/mesa.gd",
+        "de": "m.e.fim != \"\" or (not m.e.espera and m.e.vez.has(quem))",
+        "para": "m.e.fim != \"\" or m.e.vez.has(quem)"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MesaTestes.cs",
+    "caso": "com uma pergunta aberta, a intenção do outro inimigo sumiu da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/MesaIntencao.cs",
+        "de": "(m.E.agora.espera.Aberta || !m.E.agora.vez.Contains(quem)); n++",
+        "para": "!m.E.agora.vez.Contains(quem); n++"
+      }
+    ]
+  },
+  {
+    "skill": "turn-based-systems",
+    "tipo": "script",
+    "arquivo": "scripts/duelo.mjs",
+    "caso": "a cura passou da vida máxima",
+    "desfazer": [
+      {
+        "arquivo": "scripts/duelo.mjs",
+        "de": "u.vida = Math.min(u.max, u.vida + n);",
+        "para": "u.vida += n;"
       }
     ]
   }

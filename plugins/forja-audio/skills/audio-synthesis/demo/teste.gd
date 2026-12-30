@@ -155,6 +155,11 @@ func testar_sintese() -> void:
 	acaso.seed = 3
 	var tortos := [110.0, 440.0, 880.0].map(func(hz: float) -> float: return desvio(Sintese.corda(hz, 1.2, acaso), hz))
 	exigir(tortos.all(func(c: float) -> bool: return absf(c) <= 2.0), "a corda sai afinada", "em 110, 440 e 880 Hz, erra %.0f, %.0f e %.0f centésimos de semitom" % tortos)
+	var surdo := 0.0
+	for vez in 8:
+		var x := Sintese.corda(440.0, 1.2, acaso).slice(3000, 3000 + 1002) # 20 ondas inteiras: a média delas é o degrau
+		surdo = maxf(surdo, pow(Array(x).reduce(func(a: float, b: float) -> float: return a + b) / x.size(), 2.0) / db_to_linear(2.0 * volume(x)))
+	exigir(surdo < 0.01, "a corda não carrega um degrau surdo", "em oito sorteios, até %.1f%% da força não se ouve" % (100.0 * surdo))
 	var tom := Sintese.tom(1.0, 200.0, 800.0, 0.0)
 	var voltas := 0
 	for i in tom.size() - 1:

@@ -126,9 +126,9 @@ Cada parte é um objeto. No exemplo, `LUGAR` declara `vLugar` e o ruído, e `REL
 - **Trocar a qualidade solta tudo.** Sem o `dispose()` dos passes, 4 trocas deixam 44 texturas na placa.
 - **`composer.setSize()` depois de montar.** O `EffectComposer` com alvo próprio multiplica o tamanho pela densidade outra vez: em tela de 2 pixels por ponto, o brilho trabalharia com 4 vezes mais pixels.
 - **`needsSwap = false` no último passe.** Sem ele, o composer alterna dois alvos do tamanho da tela, com as amostras e a profundidade de cada um, quando um basta.
-- **A névoa entra antes da curva de luz.** No lugar original, o three.js a soma depois. O nível leve e o alto sairiam com cores diferentes; aqui a diferença fica em 8 de 255, no máximo.
+- **A névoa entra antes da curva de luz.** No lugar original, o three.js a soma depois, e a mesma névoa sai com até 78 de 255 de diferença entre o nível leve e o alto. Aqui, com menos de 8.
 - **O céu é repintado em `webglcontextrestored`.** O celular tira o contexto do jogo em segundo plano. O three.js refaz malha e textura sozinho, mas não o que foi pintado em um alvo.
-- **A escolha da pessoa vale mais que a automática,** e o nível achado fica salvo: a próxima visita não engasga de novo.
+- **A escolha da pessoa vale mais que a automática,** e o nível achado fica salvo: a próxima visita já começa nele.
 - **O tempo da qualidade é o do relógio, sem corte,** e só conta com a partida andando.
 - **O laço para quando o jogo dá erro,** com o motivo na tela. Erro de anúncio ou de extensão não conta.
 

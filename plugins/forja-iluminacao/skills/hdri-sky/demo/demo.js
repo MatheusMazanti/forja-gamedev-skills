@@ -35,9 +35,7 @@ export function ceuPorCodigo(THREE, { direcao = [0.55, 0.16, -0.8], topo = [0.16
   }
   const dados = tipo === THREE.HalfFloatType ? new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x))) : px;
   const ceu = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, tipo);
-  ceu.magFilter = ceu.minFilter = THREE.LinearFilter;
-  ceu.mapping = THREE.EquirectangularReflectionMapping; ceu.needsUpdate = true;
-  return ceu;
+  return Object.assign(ceu, { mapping: THREE.EquirectangularReflectionMapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
 }
 // fim: ceu
 
@@ -113,13 +111,14 @@ export async function measure({ THREE, scene, camera, renderer, addon }, { luz }
   // O céu por código direto na cena, em half float, com a luz na mesma direção. Ele precisa ficar igual ao mesmo céu em float.
   const guardado = [scene.background, scene.environment, luz.position.clone()], codigo = {};
   if (scene.background.isTexture) {
+    luz.position.set(3, 8, 5); // de volta para longe do sol
     // trecho: por-codigo
     const direcao = [0.55, 0.16, -0.8];                       // da cena para o sol, 9° acima do horizonte
     scene.background = scene.environment = ceuPorCodigo(THREE, { direcao });
     luz.position.set(...direcao).multiplyScalar(30);          // a luz sai do mesmo lugar: não é preciso procurar o sol na imagem
     // fim: por-codigo
     const alvo3 = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), foto = () => { renderer.setRenderTarget(alvo3); renderer.render(scene, camera); renderer.setRenderTarget(null); const p = new Float32Array(n * n * 4); renderer.readRenderTargetPixels(alvo3, 0, 0, n, n, p); return p; };
-    codigo.desvioPorCodigo = procurarOSol(direcao); const meio = foto(), usados = [scene.background];
+    codigo.desvioPorCodigo = procurarOSol(luz.position); const meio = foto(), usados = [scene.background];
     scene.background = scene.environment = ceuPorCodigo(THREE, { direcao, tipo: THREE.FloatType }); const inteiro = foto(); usados.push(scene.background);
     codigo.difDoHalf = meio.reduce((m, v, i) => i % 4 === 3 ? m : Math.max(m, Math.abs(v - inteiro[i]) / Math.max(0.05, inteiro[i])), 0);
     codigo.kbPorCodigo = usados[0].image.data.byteLength / 1024;

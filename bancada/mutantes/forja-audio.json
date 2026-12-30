@@ -1875,5 +1875,44 @@
         "para": "this.atual = exploracao;"
       }
     ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "a corda carrega um degrau surdo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "[x - media for x in s]",
+        "para": "s"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a corda não carrega um degrau surdo",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "\t\ts[i] -= media\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a corda não carrega um degrau surdo",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "s[i] -= media;",
+        "para": "s[i] -= 0;"
+      }
+    ]
   }
 ]

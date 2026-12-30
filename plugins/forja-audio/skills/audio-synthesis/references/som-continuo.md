@@ -19,7 +19,7 @@ desce a marcha   quando o giro cai abaixo de 3000
 - **O giro de descer fica abaixo do giro em que a marcha de cima começa** (3000 contra 3472). Com os dois iguais, o carro parado na velocidade da troca fica trocando sem parar.
 - **Na troca, a força some por 0,15 s.** É o que faz a marcha ser ouvida, junto com a queda da altura.
 - **O gás muda o timbre, além do volume.** Solto, o motor fica 7 dB abaixo e abafado. Só com volume, parece um motor longe.
-- **Nada salta.** Todo valor chega em uns 0,1 s. No ensaio, bater o gás com o volume trocado de uma vez quebra a onda 16 vezes mais que o motor em gás cheio; levado até o valor, nada aparece.
+- **Nada salta.** Todo valor chega em uns 0,1 s. No navegador, bater o gás com o volume trocado de uma vez quebra a onda 16 vezes mais que o motor em gás cheio; levado até o valor, nada aparece. O Godot já suaviza o volume sozinho (medido: 1,1 vez), e ali o 0,1 s serve para a altura escorregar em vez de pular.
 
 ## Valores de partida
 

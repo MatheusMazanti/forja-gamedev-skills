@@ -48,7 +48,7 @@ O código fica em um arquivo por engine. Abra só o do seu projeto:
 | Sua engine | Abra | Prova |
 |---|---|---|
 | Navegador (three.js): névoa por altura no material, facho de malha e raymarch com sombra | [references/web.md](references/web.md) | executado |
-| Godot: névoa simples, facho de malha e névoa volumétrica | [references/godot.md](references/godot.md) | executado |
+| Godot: névoa simples, névoa por altura, facho de malha e névoa volumétrica | [references/godot.md](references/godot.md) | executado |
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 

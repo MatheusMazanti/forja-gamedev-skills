@@ -94,7 +94,7 @@ const BLOCOS = {
     certo(conta(antes) === conta(depois), `trocar a qualidade 4 vezes não deixa sobra na placa (de ${conta(antes)} para ${conta(depois)})`);
     certo(conta(antes) === conta(dez), `recomeçar 10 vezes não deixa sobra na placa (${conta(dez)})`);
 
-    const niveis = await ler(() => { const e = comecar(); Object.assign(e.luz, { x: 2, z: 0 }); __jogo.cena.mundo.clarao.visible = false; return [0, 1, 2].map((n) => { __jogo.cena.qualidade(n); por(0, 3); const { composer } = __jogo.cena.imagem; return { halo: cor(2.55, 0.9, 0, 3), chao: cor(-1, 0, 4, 21), arvore: cor(-6, 2, -14, 9), alvo: composer?.passes[1].renderTargetBright.width, tela: __jogo.cena.renderer.domElement.width }; }); });
+    const niveis = await ler(() => { const e = comecar(); Object.assign(e.luz, { x: 2, z: 0 }); __jogo.cena.mundo.clarao.visible = false; return [0, 1, 2].map((n) => { __jogo.cena.qualidade(n); por(0, 3); return { halo: cor(2.55, 0.9, 0, 3), chao: cor(-1, 0, 4, 21), arvore: cor(-6, 2, -14, 9) }; }); });
     await ler(() => { __jogo.cena.mundo.clarao.visible = true; });
     certo(soma(niveis[2].halo) > soma(niveis[0].halo) + 25, `a luz ganha halo no nível alto (${niveis.map((n) => soma(n.halo).toFixed(0)).join(', ')})`);
     const muda = Math.max(...['chao', 'arvore'].flatMap((q) => [1, 2].flatMap((n) => niveis[n][q].map((c, i) => Math.abs(c - niveis[0][q][i])))));
@@ -102,7 +102,7 @@ const BLOCOS = {
 
     const auto = await ler(() => { let agora = performance.now(); const { cena, quadro, automatica } = __jogo, rodar = (n, ms) => { for (let i = 0; i < n; i++) quadro(agora += ms); }, desenhar = cena.imagem.desenhar; cena.imagem.desenhar = () => {};
       Object.assign(automatica, { nivel: 2, maximo: 2 }); cena.qualidade(2); comecar(); rodar(1, 16); rodar(90, 50); const lento = [cena.nivel, document.querySelector('[data-imagem]').textContent, __jogo.guarda.dados.nivel];
-      document.querySelector('#titulo [data-acao="imagem"]').click(); document.querySelector('#titulo [data-acao="imagem"]').click(); const escolhida = cena.nivel; rodar(200, 50); cena.imagem.desenhar = desenhar; return { lento, escolhida, ficou: cena.nivel }; });
+      document.querySelector('#titulo [data-acao="imagem"]').click(); document.querySelector('#titulo [data-acao="imagem"]').click(); const escolhida = cena.nivel; Object.assign(automatica, { nivel: 2, maximo: 2 }); rodar(200, 50); cena.imagem.desenhar = desenhar; return { lento, escolhida, ficou: cena.nivel }; });
     certo(auto.lento.join() === '0,auto (baixa),0', `a 20 quadros por segundo, a imagem desce sozinha até a leve, e a próxima visita começa nela (${auto.lento})`);
     certo(auto.escolhida === 1 && auto.ficou === 1, 'o nível que a pessoa escolhe não muda sozinho');
     await ler(() => { __jogo.cena.qualidade(2); const e = comecar(); Object.assign(e.luz, { x: 2.6, z: -1 }); e.pedras.push({ x: -4, z: -3, ax: -4, az: -3, vx: 1, vz: 0.6 }); __jogo.avancar(20); }); await p.screenshot({ path: join(FOTOS, 'computador.png') });
@@ -121,7 +121,7 @@ const BLOCOS = {
     certo(await ler(() => __jogo.telas.aberta) === 'pausa', 'o botão de pausa funciona com o outro dedo na tela'); await tocar('touchEnd', [1, 150, 600], [3, b.x + 20, b.y + 20]);
     await ler(() => { document.querySelector('#pausa button').click(); __jogo.avancar(2); }); await p.screenshot({ path: join(FOTOS, 'celular.png') });
     const medir = () => ler(() => { __jogo.cena.qualidade(2); __jogo.avancar(1, 0); const { renderer: { domElement: c }, camera, imagem } = __jogo.cena, v = (x) => __jogo.cena.foco.clone().add({ x, y: 0, z: 0 }).project(camera);
-      return { densidade: c.width / innerWidth, brilho: imagem.composer.passes[1].renderTargetBright.width / c.width, cabe: Math.abs(v(4).x) < 1 && document.documentElement.scrollWidth <= innerWidth, estica: Math.abs((v(1).x - v(0).x) * c.width / ((v(0).clone().y - __jogo.cena.foco.clone().add({ x: 0, y: -1, z: 0 }).project(camera).y) * c.height)) }; });
+      return { densidade: c.width / innerWidth, brilho: imagem.composer.passes.find((x) => x.renderTargetBright).renderTargetBright.width / c.width, cabe: Math.abs(v(4).x) < 1 && document.documentElement.scrollWidth <= innerWidth, estica: Math.abs((v(1).x - v(0).x) * c.width / ((v(0).clone().y - __jogo.cena.foco.clone().add({ x: 0, y: -1, z: 0 }).project(camera).y) * c.height)) }; });
     const emPe = await medir(); await p.setViewportSize({ width: 844, height: 390 }); const deitado = await medir();
     certo([emPe, deitado].every((m) => Math.abs(m.densidade - 2) < 0.01), `no nível alto, o canvas para em 2 pixels por ponto, e não em 3 (${emPe.densidade} e ${deitado.densidade.toFixed(2)})`);
     certo([emPe, deitado].every((m) => Math.abs(m.brilho - 0.5) < 0.01), `o brilho trabalha na metade da tela, e não na tela multiplicada duas vezes pela densidade (${emPe.brilho.toFixed(2)})`);
@@ -137,7 +137,8 @@ const BLOCOS = {
     await parou.p.waitForFunction(() => document.getElementById('aviso').textContent.includes('O jogo parou'), null, ESPERA).catch(() => {}); certo((await parou.p.textContent('#aviso')).includes('O jogo parou'), 'erro no meio do jogo aparece na tela');
     const portal = `<!doctype html><link rel="icon" href="data:,"><iframe sandbox="allow-scripts" width="0" height="0" src="${URL_DO_JOGO}"></iframe>`;
     const { p, erros } = await abrir({}, (p) => p.route('**/portal', (r) => r.fulfill({ contentType: 'text/html', body: portal })), new URL('/portal', URL_DO_JOGO).href); const q = p.frames()[1];
-    const abriu = await pronto(q).then(() => true, () => false); await p.evaluate(() => Object.assign(document.querySelector('iframe'), { width: 400, height: 225 })); if (abriu) { await q.evaluate(() => __jogo.parar()); await q.click('#titulo button'); }
+    const abriu = await pronto(q).then(() => true, () => false); if (abriu) await q.evaluate(() => __jogo.avancar(2)); // o Chromium não chama o laço em tamanho zero; outro navegador pode chamar
+    await p.evaluate(() => Object.assign(document.querySelector('iframe'), { width: 400, height: 225 })); if (abriu) { await q.evaluate(() => __jogo.parar()); await q.click('#titulo button'); }
     certo(abriu && await q.evaluate(() => __jogo.telas.aberta) === 'jogo' && !erros.length, `abre no quadro de outro site, que nasce com tamanho zero e não deixa guardar ${erros.join(' | ')}`);
   },
 };

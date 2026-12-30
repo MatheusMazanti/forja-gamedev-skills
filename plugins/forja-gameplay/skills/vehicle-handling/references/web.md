@@ -2,13 +2,20 @@
 
 **Prova:** executado no Chromium, por `scripts/volante.mjs --teste`, que dirige a página de `assets/laco.mjs` com tecla e dedo de verdade, e em Node. O controle do teste é um objeto no formato que a página lê, porque o protocolo de teste do Chromium não simula um.
 
-Leve `carro.mjs`, `batida.mjs`, `pista.mjs` e `volante.mjs`, desta skill, e `entrada.mjs`, de `input-handling`. Nenhum deles usa biblioteca.
+Leve `carro.mjs`, `batida.mjs`, `pista.mjs` e `volante.mjs`, de `scripts/`, e `entrada.mjs`, de `input-handling`. Nenhum deles usa biblioteca. Na mesma pasta, os `import` do laço viram `./carro.mjs`, `./entrada.mjs` e assim por diante.
 
 ## O laço inteiro (testado em `scripts/volante.mjs`)
 
 Com um rival, muro e volta. `EXEMPLO` é a pista de teste, uma lista de pontos: troque pela sua. `faisca`, `abrirPausa` e `desenhar` são do seu jogo:
 
 ```js assets/laco.mjs#laco
+import { Entrada } from '../../input-handling/scripts/entrada.mjs';
+import { DIRIGIR, TELA_DE_VOLANTE, Volante } from '../scripts/volante.mjs';
+import { PADRAO, passo, comandar, deriva, noMundo } from '../scripts/carro.mjs';
+import { EXEMPLO, preparar, largar, avancar, parede, noPiso, pilotar } from '../scripts/pista.mjs';
+import { baterNoMuro, baterCarros } from '../scripts/batida.mjs';
+
+let pausado = false;
 document.body.insertAdjacentHTML('beforeend', TELA_DE_VOLANTE);
 const area = document.getElementById('toque'), entrada = new Entrada(7, { acoes: DIRIGIR }).ligar(window).ligarToque(area), volante = new Volante(entrada).ligarToque(area);
 const pista = preparar(EXEMPLO), carro = largar(pista, 0, -2.5), rival = largar(pista, 10, 2.5), DT = 1 / 60;

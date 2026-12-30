@@ -122,9 +122,11 @@ export async function apply(ctx, estado) {
 /** Quantos centésimos de semitom a corda está longe da nota: compara o som com ele mesmo quatro ondas depois. */
 function desvioDaCorda(hz, sorteio) {
   const s = criarCorda(new OfflineAudioContext(1, 1, TAXA), hz, { sorteio }).getChannelData(0), p = 4 * TAXA / hz, ini = Math.floor(p * 0.94), c = [];
+  let soma = 0, forca = 0; const ondas = Math.round(5 * p); // vinte ondas inteiras: a média delas é o degrau
+  for (let i = 0; i < ondas; i++) { soma += s[6000 + i]; forca += s[6000 + i] ** 2; }
   for (let n = ini; n < p * 1.06 + 1; n++) { let e = 0; for (let i = 6000; i < 8000; i++) e += s[i] * s[i + n]; c.push(e); }
   const k = c.indexOf(Math.max(...c.slice(1, -1)));
-  return { desvio: 1200 * Math.log2(p / (ini + k + (c[k - 1] - c[k + 1]) / (2 * (c[k - 1] - 2 * c[k] + c[k + 1])))), queda: 20 * Math.log10(pico(s, 0.1, 0.2) / pico(s, 0.7, 0.8)), pontas: Math.max(Math.abs(s[0]), Math.abs(s.at(-1))) };
+  return { surdo: soma ** 2 / forca / ondas, desvio: 1200 * Math.log2(p / (ini + k + (c[k - 1] - c[k + 1]) / (2 * (c[k - 1] - 2 * c[k] + c[k + 1])))), queda: 20 * Math.log10(pico(s, 0.1, 0.2) / pico(s, 0.7, 0.8)), pontas: Math.max(Math.abs(s[0]), Math.abs(s.at(-1))) };
 }
 
 /** O que acontece ao pedir uma rampa exponencial até zero. */
@@ -161,7 +163,8 @@ export function check({ antes, depois: d }) {
     { nome: 'moedas seguidas sobem a escala, e a pausa recomeça', ok: d.moedas.every((n, i) => Math.abs(n - [...ESCALA, ESCALA[0]][i]) < 0.05), detalhe: `notas MIDI ${notas(antes.moedas)} -> ${notas(d.moedas)}` },
     { nome: 'a música em laço emenda sem estalo e com a cauda', ok: antes.diferenca > 0.05 && antes.quebra > 5 && d.diferenca < 0.001 && d.quebra < 1.1, detalhe: `diferença para a música tocada direto: ${f(antes.diferenca)} -> ${f(d.diferenca)}; quebra da onda na emenda, contra a normal: ${v(antes.quebra)} -> ${v(d.quebra)} vezes` },
     { nome: 'a corda dedilhada sai afinada', ok: d.cordas.length === 3 && d.cordas.every((c) => Math.abs(c.desvio) < 1), detalhe: `em 110, 440 e 1318 Hz, erra ${d.cordas.map((c) => v(Math.abs(c.desvio))).join(', ')} centésimos de semitom` },
-    { nome: 'a corda some no tempo pedido e não estala nas pontas', ok: d.cordas.length === 3 && d.cordas.every((c) => c.queda > 26 && c.queda < 55 && c.pontas < 0.01), detalhe: `60 dB em 1,2 s dão 30 em 0,6 s, e saíram ${d.cordas.map((c) => v(c.queda)).join(', ')}: a aguda some antes` },
+    { nome: 'a corda some no tempo pedido e não estala nas pontas', ok: d.cordas.length === 3 && d.cordas.every((c, i) => c.queda > 26 && c.queda < [45, 55, 70][i] && c.pontas < 0.01), detalhe: `60 dB em 1,2 s dão 30 em 0,6 s, e saíram ${d.cordas.map((c) => v(c.queda)).join(', ')}: a aguda some antes` },
+    { nome: 'a corda não carrega um degrau surdo', ok: d.cordas.length === 3 && d.cordas.every((c) => c.surdo < 0.01), detalhe: `parte da força que não se ouve: ${d.cordas.map((c) => v(c.surdo * 100)).join(', ')}%` },
     ...conferir(antes.continuo, d.continuo),
     { nome: 'a rampa exponencial dá erro com zero', ok: d.zero === 'RangeError', detalhe: d.zero },
   ];

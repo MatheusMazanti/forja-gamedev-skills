@@ -99,11 +99,12 @@ export async function measure(ctx, estado) {
 function medirRaios({ THREE, scene, camera, renderer, util, width: w, height: h }, { desenhar, uniforms, poste }) {
   if (!desenhar) return {};
   const corLuz = uniforms.corLuz.value;
-  const alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(7 * 7 * 4), cor = corLuz.clone(), lugar = camera.position.clone(), giro = camera.quaternion.clone();
+  const alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(7 * 7 * 4), cor = corLuz.clone(), lugar = camera.position.clone(), giro = camera.quaternion.clone(); alvo.scissorTest = true;
   const facho = (olho, ponto) => {
     if (olho) { camera.position.copy(olho); camera.lookAt(ponto); }
     camera.updateMatrixWorld();
     const p = ponto.clone().project(camera), x = Math.round((p.x + 1) / 2 * w), y = Math.round((p.y + 1) / 2 * h);
+    alvo.scissor.set(x - 3, y - 3, 7, 7); // só os pixels lidos: o raymarch da tela inteira, por software, custa segundos
     const luz = () => { desenhar(alvo); renderer.readRenderTargetPixels(alvo, x - 3, y - 3, 7, 7, px); return px.reduce((s, v, i) => i % 4 === 3 ? s : s + v / 147, 0); };
     const com = luz(); corLuz.setRGB(0, 0, 0); const sem = luz(); corLuz.copy(cor);
     return com - sem;
@@ -119,6 +120,7 @@ function medirRaios({ THREE, scene, camera, renderer, util, width: w, height: h 
   const passa = (distancia, altura) => {
     camera.position.set(300, altura, 0); camera.lookAt(300, altura, -1); camera.updateMatrixWorld();
     if (distancia) { placa.position.set(300, altura, -distancia); placa.scale.setScalar(distancia); scene.add(placa); }
+    alvo.scissor.set(w >> 1, h >> 1, 1, 1);
     const [claro, escuro] = [0xffffff, 0x000000].map((c) => { scene.background = placa.material.color.set(c); desenhar(alvo); renderer.readRenderTargetPixels(alvo, w >> 1, h >> 1, 1, 1, meio); return meio[1]; });
     scene.remove(placa); scene.background = fundo; return claro - escuro;
   };

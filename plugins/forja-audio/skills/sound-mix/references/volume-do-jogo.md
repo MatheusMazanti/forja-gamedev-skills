@@ -57,8 +57,8 @@ O arquivo sai em WebM, e `volume.py` precisa do `ffmpeg` instalado para ler.
 ## Medir
 
 ```bash
-python3 scripts/volume.py --jogo partida.wav --alvo -18            # LUFS, pico e quanto subir ou baixar
-ffmpeg -nostats -i partida.wav -af ebur128=peak=true -f null -     # a mesma medida, com o pico real entre as amostras
+python3 scripts/volume.py --jogo partida.wav --alvo -18                                    # LUFS, pico e quanto subir ou baixar
+ffmpeg -nostats -i partida.wav -af ebur128=peak=true:framelog=quiet -f null -   # a mesma medida, com o pico real entre as amostras
 ```
 
 - O script segue a ITU-R BS.1770: um filtro que pesa o ouvido, blocos de 400 ms e duas portas, que tiram da média o silêncio e o que está 10 dB abaixo do resto. As constantes do filtro vieram do [f_ebur128.c do FFmpeg 6.1](https://github.com/FFmpeg/FFmpeg/blob/n6.1.1/libavfilter/f_ebur128.c), aberto em 30/12/2026. O autoteste compara os dois em ruído estéreo, com folga de 0,1.

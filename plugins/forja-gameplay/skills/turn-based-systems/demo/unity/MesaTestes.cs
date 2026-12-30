@@ -263,6 +263,10 @@ public sealed class MesaTestes
         m.Fazer(m.Anunciado().Value); Assert.AreEqual("mordida", lobo.intencao.acao, "depois de perder a vez, não planejou de novo");
         d.tipos[1].plano = new[] { Passo("benzer") }; d.tipos[1].acoes = new[] { "benzer" }; d.unidades = d.unidades.Append(No("m2", "ogro", "monstro")).ToArray();
         m = Mesa.Nova(d, 1); m.Vivo("m2").numeros[(int)Campo.Vida] -= 5; foreach (string h in new[] { "h1", "h2", "m1" }) m.Fazer(ComandoDeTurno.Passar(h)); Assert.AreEqual("m2", m.Vivo("m1").intencao.alvo, "a cura não vai para o aliado mais ferido");
+        d = ComIntencao(); d.tipos[0].reacoes = new[] { new ReacaoDeTurno { id = "aparar", quando = Momento.Antes, pergunta = true, alvo = Alvo.Eu, faz = new[] { Faz(TipoDeEfeito.Soma, 9, Campo.Bloqueio) } } };
+        d.tipos[2].plano = new[] { Passo("varrer") }; d.unidades = d.unidades.Where(x => x.id == "h1" || x.id == "m1" || x.id == "m2").ToArray();
+        m = Mesa.Nova(d, 1); m.Fazer(ComandoDeTurno.Passar("h1")); m.Fazer(ComandoDeTurno.Agir("m1", "mordida", "h1")); Assert.AreEqual("h1", m.E.agora.espera.quem);
+        Assert.IsTrue(m.Anuncio("m2").bruto is { } visto && visto.TryGetValue("h1", out var x1) && x1.max == 4, "com uma pergunta aberta, a intenção do outro inimigo sumiu da tela");
     }
 
     [Test] public void OrdemPrevistaEDesfazerDoJogador()

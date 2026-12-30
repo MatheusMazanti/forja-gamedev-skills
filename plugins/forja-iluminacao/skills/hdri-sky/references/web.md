@@ -19,9 +19,7 @@ export function ceuPorCodigo(THREE, { direcao = [0.55, 0.16, -0.8], topo = [0.16
   }
   const dados = tipo === THREE.HalfFloatType ? new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x))) : px;
   const ceu = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, tipo);
-  ceu.magFilter = ceu.minFilter = THREE.LinearFilter;
-  ceu.mapping = THREE.EquirectangularReflectionMapping; ceu.needsUpdate = true;
-  return ceu;
+  return Object.assign(ceu, { mapping: THREE.EquirectangularReflectionMapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
 }
 ```
 

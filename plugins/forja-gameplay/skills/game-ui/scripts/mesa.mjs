@@ -43,6 +43,7 @@ async function jogar(p) {
   certo.ok(Math.abs(subiu - 60) < 9, `a carta não seguiu o dedo: subiu ${subiu.toFixed(0)} px em 60`);
   certo.ok(await usadas() === '1 2>lobo' && Math.abs(await solta(3) - chao) < 1, 'soltar em cima da mão deveria desistir, e a carta voltar ao lugar');
   const [x5] = await meio(5); await arrastar(3, [(x3 + x5) / 2, y3 + 6], [x5, y3 + 6]); certo.deepEqual([await marcada(), await usadas()], ['5', '1 2>lobo'], 'escorregar de lado deveria passar de carta em carta, sem usar nenhuma');
+  await arrastar(3, [2, y3]); certo.deepEqual([await marcada(), await usadas()], ['3', '1 2>lobo'], 'o dedo que saiu pela ponta da mão trocou de carta, ou usou a que pegou'); await tocar(5);
   await arrastar(5, [x5 + 2, y3 - 6]); certo.equal(await usadas(), '1 2>lobo 5', 'o dedo tremeu 6 px no segundo toque, e ele se perdeu');
   await p.ler('jogo.recusa = "4", 0'); const [x4, y4] = await meio(4), base = await solta(4); await arrastar(4, [x4, y4 - 60], lobo); await p.ate('false', 200);
   certo.ok(await usadas() === '1 2>lobo 5' && Math.abs(await solta(4) - base) < 1, 'a carta recusada pelo jogo não voltou para a mão'); await p.ler('jogo.recusa = "", 0');
@@ -79,7 +80,7 @@ async function jogar(p) {
     mesa.insertAdjacentHTML('beforeend', '<div class="tabuleiro" id="tab" style="position: absolute; left: 20px; top: 20px; display: grid; grid-template-columns: repeat(3, 60px); gap: 4px">' + Array.from({ length: 9 }, (_, i) => '<button data-carta="c' + i + '">' + i + '</button>').join('') + '</div>');
     jogo.usadas = []; ligarMao(tab, { tabuleiro: true, vazia: passar, mostrar() {}, usar(casa, ponto) { jogo.usadas.push(casa.dataset.carta + (ponto ? '>' + document.elementsFromPoint(...ponto).find((x) => x.dataset.carta).dataset.carta : '')); } });
   })`);
-  await tocar('c4'); const so = await usadas(); await tocar('c4'); await arrastar('c4', await meio('c5'), await meio('c8')); certo.deepEqual([so, await usadas()], ['', 'c4 c4>c8'], 'no tabuleiro, o primeiro toque usou a casa, o segundo não, ou a peça não foi arrastada');
+  await tocar('c4'); const so = await usadas(), [cx, cy] = await meio('c4'); await arrastar('c4', [cx + 6, cy]); await arrastar('c4', await meio('c5'), await meio('c8')); certo.deepEqual([so, await usadas()], ['', 'c4 c4>c8'], 'no tabuleiro, o primeiro toque usou a casa, o segundo, com o dedo tremendo, não, ou a peça não foi arrastada');
 }
 
 async function testar() {

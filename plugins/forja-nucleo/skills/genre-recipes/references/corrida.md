@@ -41,7 +41,7 @@ O limite sob a mão: frear um pouco mais tarde do que na volta passada, e dar ce
 
 ## Números de partida
 
-Raio mínimo sem frear, pela conta acima, com a aderência de `vehicle-handling` (andando de verdade, o carro fez 82 m a 100 km/h e 338 m a 200):
+Raio mínimo sem frear, pela conta acima, com a aderência de `vehicle-handling` (andando de verdade, o carro fez 81 m a 100 km/h e 337 m a 200):
 
 | Velocidade | Asfalto (1,15) | Neve (0,5) |
 |---|---|---|
@@ -51,7 +51,7 @@ Raio mínimo sem frear, pela conta acima, com a aderência de `vehicle-handling`
 
 - **Curva de frear:** raio de 40 m se faz a 70 km/h (`√(40 × 0,84 × 1,15 × 9,81)`). Chegando a 200, a freada pede 113 m: a curva precisa aparecer bem antes disso. O `carro.mjs` mede 35 m de 100 a 0 no asfalto e 76 m na neve.
 - **Largura:** 10 a 12 m, ou três carros lado a lado com folga (ponto de partida).
-- **Curva para derrapar:** de 40 a 90 m de raio, virando mais de 90°. Derrapar só ganha tempo onde dá tempo de derrapar: na pista de teste, 3% por volta com o carro padrão. O raio é ponto de partida.
+- **Curva para derrapar:** de 40 a 90 m de raio, virando mais de 90°. Derrapar só ganha tempo onde dá tempo de derrapar: na pista de teste, 3% por volta com o carro padrão; em outras três, de 0 a 2%. O raio é ponto de partida.
 - **Rival:** velocidade alvo em cada ponto = `√(raio × 0,84 × aderência × 9,81)`, com a freada antes da curva, vezes a habilidade, de 0,85 a 1. Medido: 0,85 perde 13% da volta e 1 é o limite do carro. Sem o 0,84, o de habilidade 1 sai da pista. Ajuda de quem está atrás, até 4%, e nunca em linha reta à vista do jogador (ponto de partida).
 
 ## O que mata em projeto pequeno

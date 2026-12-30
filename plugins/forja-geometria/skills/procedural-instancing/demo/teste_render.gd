@@ -56,7 +56,7 @@ func _initialize() -> void:
 	print("%d de 500 no lugar, %d chamadas (um cubo só: %d), luz varia %.2f, %d com a quina fora do lugar, imagem igual com a mesma semente e com outra: %s" % [no_lugar, chamadas_de_todos, chamadas_de_um, variacao, girados, iguais])
 	conferir(no_lugar == 500, "as instâncias não estão nos lugares pedidos")
 	conferir(chamadas_de_todos == chamadas_de_um, "500 cópias gastam mais chamadas do que uma")
-	conferir(variacao > 0.05, "a cor por instância não aparece")
+	conferir(variacao > 0.15, "a cor por instância não aparece")
 	conferir(girados > 250 and girados < 480, "cada cópia deveria ter o seu giro")
 	conferir(iguais[0] and not iguais[1], "a mesma semente deveria dar a mesma imagem, e outra semente, outra")
 	for n in root.get_children():
@@ -93,13 +93,23 @@ func fotografar() -> Image:
 	await chamadas()
 	return root.get_texture().get_image()
 
-func escuro(foto: Image) -> float: # % da tela
+func brilho(foto: Image, x: int, y: int) -> float:
+	var c := foto.get_pixel(x, y)
+	return maxf(c.r, maxf(c.g, c.b))
+
+func escuro(foto: Image) -> float: # % da tela quase preta
 	var n := 0
 	for y in range(0, foto.get_height(), 2):
 		for x in range(0, foto.get_width(), 2):
-			var c := foto.get_pixel(x, y)
-			n += int(maxf(c.r, maxf(c.g, c.b)) < 0.25)
+			n += int(brilho(foto, x, y) < 0.2)
 	return 400.0 * n / (foto.get_width() * foto.get_height())
+
+func apagado(certa: Image, virada: Image) -> float: # % da tela que perde mais de um terço do brilho
+	var n := 0
+	for y in range(0, certa.get_height(), 2):
+		for x in range(0, certa.get_width(), 2):
+			n += int(brilho(virada, x, y) < 0.66 * brilho(certa, x, y))
+	return 400.0 * n / (certa.get_width() * certa.get_height())
 
 func vegetacao() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -137,15 +147,16 @@ func vegetacao() -> void:
 	for planta in [["arvore", Vegetacao.arvore(rng), 24, 70.0, 50.0], ["longe", Vegetacao.arvore(rng, true), 40, 90.0, 80.0], ["arbusto", Vegetacao.arbusto(rng), 40, 40.0, 30.0], ["capim", Vegetacao.capim(rng), 2000, 24.0, 24.0]]:
 		plantar(planta[1], folhagem, espalhar.call(planta[2], planta[3], planta[4]))
 		triangulos[planta[0]] = planta[1].surface_get_array_len(0) / 3
-	var certa := await fotografar()
-	var custo := await chamadas() - sem_plantas
+	folhagem.set_shader_parameter(&"sopro", Vector2.ZERO) # sem vento, as duas fotos têm as folhas no mesmo lugar
 	var codigo := folhagem.shader.code
 	folhagem.shader.code = codigo.replace("if (!FRONT_FACING) { NORMAL = -NORMAL; }", "")
 	var virada := await fotografar()
 	folhagem.shader.code = codigo
-	print("triângulos: %s; %d chamadas para as 4 plantas; escuro em %.1f%% da tela, e %.1f%% sem o conserto da normal" % [triangulos, custo, escuro(certa), escuro(virada)])
+	var certa := await fotografar()
+	var custo := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME) - sem_plantas
+	print("triângulos: %s; %d chamadas para as 4 plantas; quase preto em %.1f%% da tela, e %.1f%% sem o conserto da normal, que apaga %.1f%% da tela" % [triangulos, custo, escuro(certa), escuro(virada), apagado(certa, virada)])
 	conferir(triangulos.arvore <= 210 and triangulos.longe <= 60 and triangulos.arbusto <= 40 and triangulos.capim <= 9 and custo == 4, "as plantas são baratas")
-	conferir(escuro(certa) < 0.6 * escuro(virada) and escuro(virada) > 5.0, "nenhuma folha preta com a normal consertada")
+	conferir(apagado(certa, virada) > 5.0 and escuro(certa) < 5.0, "nenhuma folha preta com a normal consertada")
 	if OS.has_environment("FORJA_FOTO"):
 		certa.save_png(OS.get_environment("FORJA_FOTO") + "_certa.png")
 		virada.save_png(OS.get_environment("FORJA_FOTO") + "_virada.png")
@@ -158,7 +169,6 @@ func vegetacao() -> void:
 	camera.size = 6.0
 	camera.look_at_from_position(Vector3(0, 3, 10), Vector3(0, 3, 0))
 	plantar(Vegetacao.arvore(rng), folhagem, [Transform3D(Basis(), Vector3(-2.6, 0, 0)), Transform3D(Basis(Vector3.UP, PI), Vector3(2.6, 0, 0))] as Array[Transform3D])
-	folhagem.set_shader_parameter(&"sopro", Vector2.ZERO)
 	var parado := centros(await fotografar())
 	folhagem.set_shader_parameter(&"sopro", Vector2(1, 0))
 	var andou: Array[Vector4] = []
@@ -171,6 +181,21 @@ func vegetacao() -> void:
 	print("ao vento, a copa anda de %.1f a %.1f cm, a da cópia girada, de %.1f a %.1f, e o pé, até %.1f" % [copa.min(), copa.max(), outra.min(), outra.max(), pe.max()])
 	conferir(copa.max() - copa.min() > 4.0 and copa.max() > 5.0 and pe.max() < 1.0, "a copa cede ao vento e o pé fica no lugar")
 	conferir(outra.max() > 5.0 and outra.min() > -2.0, "cópia girada cede para o mesmo lado")
+
+	# O tronco ao lado de uma caixa com a mesma cor em um StandardMaterial3D, só com a luz ambiente.
+	sol.visible = false
+	var caixa := MeshInstance3D.new()
+	caixa.mesh = BoxMesh.new()
+	caixa.position.y = 1.0
+	caixa.mesh.material = StandardMaterial3D.new()
+	caixa.mesh.material.albedo_color = Color("4b3a2c")
+	caixa.mesh.material.roughness = 0.9
+	root.add_child(caixa)
+	var foto := await fotografar()
+	var tronco := foto.get_pixelv(Vector2i(camera.unproject_position(Vector3(-2.56, 1, 0))))
+	var certo := foto.get_pixelv(Vector2i(camera.unproject_position(Vector3(0, 1, 0))))
+	print("cor do tronco: %s; da caixa com a mesma cor: %s" % [tronco.to_html(false), certo.to_html(false)])
+	conferir(absf(tronco.r - certo.r) + absf(tronco.g - certo.g) + absf(tronco.b - certo.b) < 0.06, "a cor do vértice é a mesma em todo renderizador")
 
 func centros(foto: Image) -> Vector4: # centro em x, em cm, da copa e do pé: copa esquerda, copa direita, pé esquerdo, pé direito
 	var r := Vector4()

@@ -47,7 +47,7 @@ func _compor_musica(acaso: RandomNumberGenerator) -> PackedFloat32Array:
 		if p % 8 in [0, 3]:
 			Sintese.por(mix, bumbo, 0.8, p * PASSO)
 		if p % 8 in [0, 2, 3, 5, 6]:
-			var nota: int = 57 + [0, 0, -4, -2][p / 16] + [0, 7, 12, 7, 16][p % 5] # lá, lá, fá e sol
+			var nota: int = 57 + [0, 0, -4, -2][p >> 4] + [0, 7, 12, 7, 16][p % 5] # lá, lá, fá e sol
 			if nota not in cordas:
 				cordas[nota] = Sintese.corda(440.0 * pow(2.0, (nota - 69) / 12.0), 0.9, acaso)
 			Sintese.por(mix, cordas[nota], 0.4, p * PASSO)

@@ -1012,5 +1012,400 @@
         "para": "new Color(1.6f, 2.5f, 5.5f)"
       }
     ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o céu por código põe o sol na direção pedida",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "v.set(Math.cos(alto) * Math.cos(giro), Math.sin(alto), Math.cos(alto) * Math.sin(giro));",
+        "para": "v.set(Math.cos(alto) * Math.sin(giro), Math.sin(alto), Math.cos(alto) * Math.cos(giro));"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o céu por código põe o sol na direção pedida",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    luz.position.set(...direcao).multiplyScalar(30); ",
+        "para": "    "
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "em half float, o céu por código dá a mesma imagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x)))",
+        "para": "new Uint16Array(px)"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "em half float, o céu por código dá a mesma imagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "scene.background = scene.environment = ceuPorCodigo(THREE, { direcao });",
+        "para": "scene.background = ceuPorCodigo(THREE, { direcao });"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa no material tem a cor do céu dos dois lados",
+    "desfazer": [
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": "vec3 ceu = nevoaCor + nevoaCorSol * .8 * pow(max(0., dot(raio / longe, nevoaSol)), 24.);",
+        "para": "vec3 ceu = nevoaCor;"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa no material tem a cor do céu dos dois lados",
+    "desfazer": [
+      {
+        "arquivo": "demo/barata.js",
+        "de": "altura: 12, cor: CEU.horizonte, corSol",
+        "para": "altura: 12, corSol"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa no material sai igual com e sem composer",
+    "desfazer": [
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": "// nevoa\\n#ifdef USE_FOG\\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\\n#endif\\n`,",
+        "para": "// nevoa\\n`,"
+      },
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": "fog_fragment: '',",
+        "para": "fog_fragment: '#ifdef USE_FOG\\ngl_FragColor.rgb = comNevoa(gl_FragColor.rgb);\\n#endif',"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa no material afina com a altura",
+    "desfazer": [
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": "* mix(media, 1., nevoaForma.z);",
+        "para": ";"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a cor da névoa muda com o jogo rodando",
+    "desfazer": [
+      {
+        "arquivo": "demo/barata.js",
+        "de": "ar.nevoaCor.value.set([0.05, 0.07, 0.16]);",
+        "para": "ar.nevoaCor.value = new Float32Array([0.05, 0.07, 0.16]);"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o facho de malha não tem linha no contorno nem no piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.js",
+        "de": "float luz = frente * frente * resta * resta;",
+        "para": "float luz = resta * resta;"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o facho de malha não tem linha no contorno nem no piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.js",
+        "de": "        luz *= smoothstep(0., .5, vAlto - chao); ",
+        "para": "        "
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a câmera atravessa o facho de malha sem pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.js",
+        "de": "        luz *= smoothstep(0., perto, longe); ",
+        "para": "        "
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "os fachos de malha custam duas chamadas",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.js",
+        "de": "m = modelMatrix * instanceMatrix;",
+        "para": "m = modelMatrix;"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "os fachos de malha custam duas chamadas",
+    "desfazer": [
+      {
+        "arquivo": "demo/barata.js",
+        "de": "  carro.add(farois);\n",
+        "para": "\n"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o facho de malha tem a mesma luz nos três renderizadores",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.gdshader",
+        "de": "\tluz = pow(luz, 1.0 / 2.2); ",
+        "para": "\t"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o facho de malha tem a mesma luz nos três renderizadores",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tfacho.position.z = -comprimento / 2.0\n",
+        "para": "\n"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o facho de malha não tem linha no contorno",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.gdshader",
+        "de": "float luz = frente * frente * resta * resta;",
+        "para": "float luz = resta * resta;"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o facho de malha some perto da câmera",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.gdshader",
+        "de": "\tluz *= smoothstep(0.0, perto, longe); ",
+        "para": "\t"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o facho de malha não risca o piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.gdshader",
+        "de": "\tluz *= smoothstep(0.0, 0.5, alto - chao); ",
+        "para": "\t"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa simples não apaga o céu",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.fog_sky_affect = 0.0 ",
+        "para": "\tenv.fog_sky_affect = 1.0 "
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa simples puxa para a cor do sol",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.fog_sun_scatter = 0.1 ",
+        "para": "\tenv.fog_sun_scatter = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "poça de contorno livre reflete igual ao plano inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "uv.setXY(i, p.getX(i) / largura + 0.5, p.getY(i) / comprimento + 0.5);",
+        "para": "uv.setXY(i, p.getX(i), p.getY(i));"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "partículas e modelo pesado ficam fora da segunda passada",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "objeto.traverse((o) => { if (!o.isLight) o.layers.set(camada); });",
+        "para": "objeto.layers.set(camada);"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "partículas e modelo pesado ficam fora da segunda passada",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "{ fora: [gotas], trocas: [[grupo, leve]] }",
+        "para": "{ trocas: [[grupo, leve]] }"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o modelo leve aparece só no reflexo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " doReflexo.layers.enable(SO_NO_REFLEXO);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o que sai das camadas da sonda some só do reflexo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsonda.cull_mask &= ~(1 << 1) ",
+        "para": "\tpass "
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o que sai das camadas da sonda some só do reflexo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "objeto.layers = 1 << 1 ",
+        "para": "objeto.layers = 1 << 0 "
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa por altura segue a conta no pé e no topo do morro",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tar.edge_fade = 0.0 ",
+        "para": "\tar.edge_fade = 0.1 "
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa por altura segue a conta no pé e no topo do morro",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tar.height_falloff = 0.12 ",
+        "para": "\tar.height_falloff = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a névoa por altura segue a conta no pé e no topo do morro",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\troot.add_child(baixa) ",
+        "para": "\t# "
+      }
+    ]
   }
 ]

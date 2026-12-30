@@ -91,7 +91,7 @@ function arquear(c, desvio, p, dt) {
 | 2 (padrão) | 3% mais rápida | |
 | 3 | 5% mais rápida | já parece kart |
 
-Meça na sua pista: curva curta ou em S não dá tempo de derrapar, e o prêmio some.
+Meça na sua pista: em outras três, com o padrão, o prêmio foi de 0 a 2%. Curva curta ou em S não dá tempo de derrapar.
 
 ## Da tecla para o carro
 

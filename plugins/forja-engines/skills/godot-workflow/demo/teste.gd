@@ -22,17 +22,17 @@ func _initialize() -> void:
 	await testar_sinais()
 	await testar_remocao()
 	await testar_migracao()
-	testar_importacao()
-	testar_comandos()
-	testar_conferir()
-	testar_rodar()
+	if testar_importacao(): # sem ela, tudo dali para baixo falharia junto
+		testar_comandos()
+		testar_conferir()
+		testar_rodar()
 	print("OK" if falhas == 0 else "%d falha(s)" % falhas)
 	quit(1 if falhas else 0)
 
 func testar_consulta() -> void:
 	pasta.copy("res://demo/consulta.gd", pasta.get_current_dir().path_join("consulta.gd"))
 	var r := rodar(["--script", "res://consulta.gd", "--", "KinematicBody", "CharacterBody3D", "Node3D"])
-	confere(r.codigo == 0 and "KinematicBody: não existe nesta versão" in r.saida, "a consulta não disse que a classe sumiu", r.saida.left(200))
+	confere(r.codigo == 0 and "KinematicBody: não existe nesta versão" in r.saida, "a consulta não disse que a classe sumiu", fim(r.saida))
 	for metodo: String in ["CharacterBody3D.move_and_slide()", "CharacterBody3D.set_velocity(velocity)", "Node3D.look_at(target, up, use_model_front)"]:
 		confere(metodo + "\n" in r.saida, "a consulta não mostrou o método com os argumentos", metodo)
 	confere(not "CharacterBody3D.queue_free(" in r.saida, "a consulta misturou os métodos herdados", "%d linhas" % r.saida.count("\n"))
@@ -141,7 +141,7 @@ func testar_migracao() -> void:
 	var compila := rodar(["--script", "res://varios.gd"]).saida as String
 	for i in antigos.size() - 1:
 		confere(not "compila %d" % i in compila, "a sintaxe de Godot 3 passou no --check-only", antigos.keys()[i])
-	confere("compila %d" % (antigos.size() - 1) in compila, "a coluna Atual não compila", compila.right(300))
+	confere("compila %d" % (antigos.size() - 1) in compila, "a coluna Atual não compila", fim(compila))
 
 func comecar_importacao() -> void:
 	Image.create(8, 8, false, Image.FORMAT_RGB8).save_png(pasta.get_current_dir().path_join("quadro.png"))
@@ -151,11 +151,12 @@ func comecar_importacao() -> void:
 	escrever("solto.gd", "extends Node\nfunc f():\n\tvar x: int = \"a\"\n")
 	importacao.start(func() -> Dictionary: return rodar(["--import"]))
 
-func testar_importacao() -> void:
+func testar_importacao() -> bool:
 	var importou: Dictionary = importacao.wait_to_finish()
 	confere(not "solto.gd" in importou.saida and rodar(["--check-only", "--script", "res://solto.gd"]).codigo == 1, "o --import passou a acusar script que nenhuma cena usa: atualize os comandos")
 	var depois := rodar(["--script", "res://ler.gd"])
 	confere(depois.codigo == 0, "a imagem não abriu depois do --import", "código %d" % depois.codigo)
+	return depois.codigo == 0
 
 func testar_comandos() -> void:
 	escrever("quebra.gd", "extends SceneTree\nfunc _initialize():\n\tquit()\n\tvar nada = null\n\tnada.sumir()\n")
@@ -183,14 +184,14 @@ func testar_conferir() -> void: # o testar_importacao já rodou o --import, sem 
 		DirAccess.remove_absolute(caminho(sobra))
 	escrever("nova.gd", "class_name Nova\nextends Node\n")
 	var r := rodar(conferir)
-	confere(r.codigo == 1 and "a classe Nova não está registrada" in r.saida, "o conferir.gd rodou sem o --import e não avisou", r.saida.right(300))
+	confere(r.codigo == 1 and "a classe Nova não está registrada" in r.saida, "o conferir.gd rodou sem o --import e não avisou", fim(r.saida))
 	DirAccess.remove_absolute(caminho("nova.gd"))
 	r = rodar(["--check-only", "--script", "res://carta.gd"])
-	confere(r.codigo == 1 and "Identifier not found: Telas" in r.saida, "o --check-only passou a conhecer os autoloads: atualize os comandos", r.saida.right(300))
+	confere(r.codigo == 1 and "Identifier not found: Telas" in r.saida, "o --check-only passou a conhecer os autoloads: atualize os comandos", fim(r.saida))
 	escrever("certo.gd", "extends Node\nvar mapa := {}\nfunc _input(evento: InputEvent) -> void:\n\tif evento is InputEventKey and evento.pressed:\n\t\tmapa.x = evento.keycode\n\t\tprint(mapa.x)\nfunc g(alvo) -> void:\n\talvo.LevarDano()\n\talvo.jogar()\n\talvo.append(mapa)\n")
 	escrever("Alvo.cs", "public partial class Alvo : Godot.Node { public void LevarDano() { } }\n")
 	r = rodar(conferir)
-	confere(r.codigo == 0 and "OK, 7 scripts" in r.saida, "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#", r.saida.right(400))
+	confere(r.codigo == 0 and "OK, 7 scripts" in r.saida, "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#", fim(r.saida))
 	var inventado := "extends Node\nfunc f(corpo: CharacterBody3D):\n\tcorpo.pular_alto()\n"
 	confere(checar(inventado) == 0, "o --check-only passou a pegar nome inventado sozinho: atualize o passo 4")
 	DirAccess.remove_absolute(caminho("t.gd"))
@@ -206,7 +207,7 @@ func testar_conferir() -> void: # o testar_importacao já rodou o --import, sem 
 		confere("res://" + linha in r.saida, "o conferir.gd não acusou", linha)
 	for linha: String in ["\nres://errado.gd:8", "\nres://addons/", "\nres://rascunhos/", "\nres://certo.gd:", "\nres://carta.gd:"]:
 		confere(not linha in r.saida, "o conferir.gd acusou o que está certo ou fica de fora", linha.strip_edges())
-	confere(r.codigo == 1 and " em 8 scripts" in r.saida, "o conferir.gd achou problema e não saiu com 1", r.saida.right(200))
+	confere(r.codigo == 1 and " em 8 scripts" in r.saida, "o conferir.gd achou problema e não saiu com 1", fim(r.saida))
 
 func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 	escrever("telas.gd", "extends Node\nfunc abrir(nome: String) -> void:\n\tprint(\"abriu \", nome)\n")
@@ -231,7 +232,7 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 	}
 	for nome: String in corpos:
 		escrever("testes/%s.gd" % nome, "extends Node\nfunc testar() -> void:\n" + corpos[nome])
-	var casos: Array[Array] = [["carta"], ["toca"], ["acusa"], ["cai"], ["eterno"], ["quebrado"], ["carta", "acusa"], ["nao_existe"], []]
+	var casos: Array[Array] = [["carta", "toca"], ["carta", "acusa"], ["cai"], ["eterno"], ["quebrado"], ["nao_existe"], []]
 	for caso in casos:
 		pedidos.append(rapido + ["--quit-after", "3600", "--script", "res://rodar.gd", "--"] + caso.map(func(n: String) -> String: return "res://testes/%s.gd" % n))
 	var saidas := []
@@ -239,14 +240,19 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 	var grupo := WorkerThreadPool.add_group_task(func(i: int) -> void: saidas[i] = rodar(pedidos[i]), pedidos.size(), 4)
 	WorkerThreadPool.wait_for_group_task_completion(grupo)
 	for i in direto.size():
-		confere(saidas[i].codigo == 0 and "SCRIPT ERROR" in saidas[i].saida and not "OK" in saidas[i].saida, "o --script direto mudou: atualize as armadilhas", "%s: %s" % [direto[i], saidas[i].saida.right(300)])
+		confere(saidas[i].codigo == 0 and "SCRIPT ERROR" in saidas[i].saida and not "OK" in saidas[i].saida, "o --script direto mudou: atualize as armadilhas", "%s: %s" % [direto[i], fim(saidas[i].saida)])
 	confere("leaked at exit" in saidas[3].saida, "sair com som tocando deixou de acusar vazamento: atualize a armadilha")
 	for i in casos.size():
 		var r: Dictionary = saidas[4 + i]
-		var certo := i < 2
-		confere(r.codigo == (0 if certo else 1) and ("\nOK\n" in r.saida) == certo and ("FALHOU" in r.saida) != certo, "o rodar.gd errou o resultado de um teste", "%s: código %d, %s" % [casos[i], r.codigo, r.saida.right(300)])
-	confere("abriu carta" in saidas[4].saida and "abriu menu" in saidas[5].saida, "o teste aberto pelo rodar.gd não usou a classe e o autoload", saidas[4].saida.right(300))
-	confere(not "leaked at exit" in saidas[5].saida, "o rodar.gd saiu com som tocando", saidas[5].saida.right(200))
+		var certo := i == 0
+		confere(r.codigo == (0 if certo else 1) and ("\nOK\n" in r.saida) == certo and ("FALHOU" in r.saida) != certo, "o rodar.gd errou o resultado de um teste", "%s: código %d, %s" % [casos[i], r.codigo, fim(r.saida)])
+	confere("abriu carta" in saidas[4].saida and "abriu menu" in saidas[4].saida, "o teste aberto pelo rodar.gd não usou a classe e o autoload", fim(saidas[4].saida))
+	confere(not "leaked at exit" in saidas[4].saida, "o rodar.gd saiu com som tocando", fim(saidas[4].saida))
+
+## O fim da saída em uma linha, sem os erros da engine: a bancada contaria "ERROR:" como erro deste teste.
+func fim(saida: String) -> String:
+	var linhas := Array(saida.split("\n", false)).filter(func(l: String) -> bool: return not l.begins_with(" ") and not "rror" in l and not "ERROR" in l)
+	return " / ".join(linhas).right(200)
 
 func caminho(nome: String) -> String:
 	return pasta.get_current_dir().path_join(nome)

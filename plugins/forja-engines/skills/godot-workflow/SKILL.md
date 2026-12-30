@@ -32,7 +32,7 @@ godot --headless --path . --export-release "Web" build/index.html   # exige mode
 
 **Só vale com `OK` no fim.** O Godot sai com código 0 mesmo quando o script quebra, e com `--quit-after` também. Falhe se a saída tiver `SCRIPT ERROR` ou `Parse Error`.
 
-[demo/conferir.gd](demo/conferir.gd) lê todos os `.gd` do projeto e diz arquivo e linha de três coisas: o que não compila, o que o editor mostraria como aviso e o nome que não existe. Uma biblioteca de 113 scripts leva 2 a 3 s. Ele supre duas faltas: o `--import` não acusa o script quebrado que nenhuma cena usa, e o `--check-only` reprova todo script certo que cita um autoload (`Identifier not found`).
+[demo/conferir.gd](demo/conferir.gd) lê todos os `.gd` do projeto e diz arquivo e linha de três coisas: o que não compila, o que o editor mostraria como aviso e o nome que não existe. Um projeto com mais de cem scripts leva 2 a 3 s. Ele supre duas faltas: o `--import` não acusa o script quebrado que nenhuma cena usa, e o `--check-only` reprova todo script certo que cita um autoload (`Identifier not found`).
 
 Para testar muitas partidas, passe a semente depois de `--`, leia com `OS.get_cmdline_user_args()` e abra um processo por semente. No fim, imprima um resumo do estado: a mesma semente precisa dar o mesmo resumo. Sem `--fixed-fps`, 20 s de jogo levam 20 s.
 
@@ -128,7 +128,7 @@ func _initialize() -> void:
 
 3. **Crie cenas por código** e salve com `PackedScene`. Todo nó precisa de `owner = raiz`, senão some ao salvar, sem aviso.
 4. **Use tipos** em variáveis e funções, e rode o `conferir.gd` a cada mudança. Só com os tipos, `corpo.pular_alto()` em um `CharacterBody3D` ainda compila e quebra no meio do jogo; ele diz `pular_alto não existe em CharacterBody3D`. Nome que existe em outro script do projeto passa.
-   **Não ligue `unsafe_method_access` nem `unsafe_property_access` como erro** no `project.godot`. Os dois acusam também o certo: todo estado em `Dictionary`, todo JSON e `evento.keycode` depois de `evento is InputEventKey`. Medido com os 113 scripts das skills da Forja: 44 deixariam de compilar, e nenhum tinha nome inventado. O `conferir.gd` usa os dois por dentro e só mostra o nome que ninguém tem.
+   **Não ligue `unsafe_method_access` nem `unsafe_property_access` como erro** no `project.godot`. Os dois acusam também o certo: todo estado em `Dictionary`, todo JSON e `evento.keycode` depois de `evento is InputEventKey`. Medido em 30/12/2026 com os 118 scripts das skills da Forja: 49 deixariam de compilar, e nenhum tinha nome inventado. O `conferir.gd` usa os dois por dentro e só mostra o nome que ninguém tem.
 5. **Ligue sinais por código:** `botao.pressed.connect(_ao_apertar)`.
 6. **Separe regras de nós** (`game-architecture`), para testar sem cena.
 7. **Física em `_physics_process`**, desenho em `_process`.

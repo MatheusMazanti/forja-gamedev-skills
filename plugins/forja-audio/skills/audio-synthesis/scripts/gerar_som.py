@@ -70,9 +70,11 @@ def corda(hz, dur, r):
     n = int(volta)
     resto = volta - n  # nota aguda tem volta curta: sem a parte quebrada, ela desafina
     perda = 0.001 ** (1 / (hz * dur))  # cai 60 dB em 'dur' segundos; a nota aguda, um pouco antes, porque a média também tira força dela
-    s = []
-    for i in range(int(dur * TAXA)):
-        s.append(r.choice((-1.0, 1.0)) if i < n + 2 else perda * 0.5 * ((1 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2]))
+    s = [r.choice((-1.0, 1.0)) for _ in range(n)]
+    media = sum(s) / n
+    s = [0.0, 0.0] + [x - media for x in s]  # a média do sorteio não sai da fila: vira um degrau que ninguém ouve, e come o volume da nota
+    for i in range(n + 2, int(dur * TAXA)):
+        s.append(perda * 0.5 * ((1 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2]))
     return [x * envelope(i / TAXA, dur, 0.001, 0) for i, x in enumerate(s)]
 
 
@@ -211,7 +213,11 @@ def testar():
         s = corda(hz, 1.0, random.Random(1))
         assert abs(desvio(s, hz)) < 1, f"a corda de {hz} Hz desafinou {desvio(s, hz):.1f} centésimos de semitom"
         cai = 10 * math.log10(sum(x * x for x in s[4410:8820]) / sum(x * x for x in s[26460:30870]))
-        assert 28 < cai < 40, f"a corda de {hz} Hz caiu {cai:.0f} dB em 0,5 s, e o pedido são 30"
+        assert 28 < cai < (40 if hz < 1000 else 65), f"a corda de {hz} Hz caiu {cai:.0f} dB em 0,5 s, e o pedido são 30, mais o que a nota aguda perde sozinha"
+    for v in range(8):
+        x = corda(440, 1.0, random.Random(v))[6615:6615 + 2005]  # 20 ondas inteiras
+        surdo = (sum(x) / len(x)) ** 2 / (sum(y * y for y in x) / len(x))
+        assert surdo < 0.01, f"a corda carrega um degrau surdo: {surdo:.0%} da força dela não se ouve"
     for nome in EFEITOS:
         s = normalizar(efeito(nome, random.Random(1)))
         assert 0.03 < len(s) / TAXA < 2, f"{nome}: duração estranha"

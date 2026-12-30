@@ -1,11 +1,11 @@
 extends SceneTree
-# mede: tempo, entrada
+# mede: tempo
 # O bot que procura vence onde quem só anda para a direita morre ou para na porta, e o plano se repete em uma partida nova.
-# A mão aperta de verdade: o botão coberto, escondido ou fora da janela não responde, e o motivo aparece.
+# Os dedos apertam de verdade: o botão coberto, escondido ou fora da janela não responde, e o motivo aparece.
 
 const Procurar := preload("procurar.gd")
 const Regras := preload("plataforma.gd")
-const Mao := preload("mao.gd")
+const Dedos := preload("dedos.gd")
 
 var falhas := PackedStringArray()
 
@@ -52,7 +52,7 @@ class Alvo extends Control:
 		if e is InputEventScreenDrag:
 			andou += e.relative
 
-func testar_mao() -> void:
+func testar_dedos() -> void:
 	await process_frame
 	root.size = Vector2i(640, 390) # com --headless, a janela nasce com 64x64
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
@@ -95,55 +95,68 @@ func testar_mao() -> void:
 	conta.PECA = 0
 	peca.input_event.connect(func(_viewport: Node, e: InputEvent, _forma: int) -> void: conta.PECA += int(e is InputEventMouseButton and e.pressed))
 	await process_frame
-	var mao := Mao.new(root)
+	var dedos := Dedos.new(root)
 	var acusou := PackedStringArray()
-	mao.acusar = func(motivo: String) -> void: acusou.append(motivo)
-	var jogar := mao.botao("JOGAR")
-	await mao.clicar(jogar)
+	dedos.acusar = func(motivo: String) -> void: acusou.append(motivo)
+	var jogar := dedos.botao("JOGAR")
+	await dedos.clicar(jogar)
 	exigir(conta == {JOGAR = 1, OPCOES = 0, SAIR = 0, PLACA = 0, PECA = 0}, "o clique aperta o botão pedido, com a tela esticada", str(conta))
-	await mao.clicar(placa)
-	exigir(conta.PLACA == 1, "o clique acha o botão que está no mundo, sob a câmera", str(mao.onde(placa)))
-	await mao.clicar(peca)
+	await dedos.clicar(placa)
+	exigir(conta.PLACA == 1, "o clique acha o botão que está no mundo, sob a câmera", str(dedos.onde(placa)))
+	await dedos.clicar(peca)
 	await physics_frame # a física entrega o clique no passo dela
 	await physics_frame
 	exigir(conta.PECA == 1, "o clique acha a peça do tabuleiro", str(conta))
-	await mao.tocar(jogar)
+	await dedos.tocar(jogar)
 	exigir(conta.JOGAR == 2, "o toque aperta o botão", str(conta))
-	await mao.tocar(alvo)
+	await dedos.tocar(alvo)
 	exigir(alvo.toques == 1 and alvo.andou == Vector2.ZERO, "o toque chega como toque, e não como mouse", "%d toque" % alvo.toques)
-	await mao.arrastar(alvo, Vector2(40, -80))
+	await dedos.arrastar(alvo, Vector2(40, -80))
 	exigir(alvo.andou.is_equal_approx(Vector2(80, -160)), "arrastar 40 pixels da janela anda 80 unidades da tela", str(alvo.andou))
 	jogar.grab_focus()
-	await mao.controle(JOY_BUTTON_DPAD_DOWN)
-	exigir(root.gui_get_focus_owner() == mao.botao("OPCOES"), "o direcional do controle anda pelo menu", str(root.gui_get_focus_owner()))
-	await mao.tecla(KEY_DOWN)
-	await mao.tecla(KEY_ENTER)
+	await dedos.controle(JOY_BUTTON_DPAD_DOWN)
+	exigir(root.gui_get_focus_owner() == dedos.botao("OPCOES"), "o direcional do controle anda pelo menu", str(root.gui_get_focus_owner()))
+	await dedos.tecla(KEY_DOWN)
+	await dedos.tecla(KEY_ENTER)
 	exigir(conta.SAIR == 1 and not Input.is_key_pressed(KEY_ENTER), "a tecla anda, confirma e é solta", str(conta))
-	exigir(acusou.is_empty(), "a mão não reclama do que funcionou", str(acusou))
+	var canto := Button.new()
+	canto.pressed.connect(func() -> void: conta.CANTO = 1)
+	var coluna := VBoxContainer.new()
+	coluna.alignment = BoxContainer.ALIGNMENT_END
+	coluna.add_child(canto)
+	camada.add_child(coluna)
+	coluna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.size = Vector2i(390, 640)
+	await dedos.tocar(canto)
+	exigir(conta.has("CANTO"), "a janela mudou de tamanho e o toque seguinte acha o botão no lugar novo", str(dedos.onde(canto)))
+	root.size = Vector2i(640, 390)
+	exigir(acusou.is_empty(), "nenhuma reclamação do que funcionou", str(acusou))
 	conta.JOGAR = 0
 	jogar.disabled = true
-	await mao.clicar(jogar)
+	await dedos.clicar(jogar)
 	jogar.disabled = false
 	var tampa := ColorRect.new()
 	tampa.name = "Tampa"
 	tampa.size = Vector2(1280, 780)
 	camada.add_child(tampa)
-	await mao.clicar(jogar)
-	exigir("coberto por Tampa" in " ".join(acusou), "botão coberto: a mão diz por quem", str(acusou))
+	await dedos.clicar(jogar)
+	exigir("coberto por Tampa" in " ".join(acusou), "botão coberto: o teste diz por quem", str(acusou))
 	tampa.free()
 	menu.position.x = 2000
-	await mao.clicar(jogar)
-	exigir("fora da janela" in " ".join(acusou), "botão fora da janela: a mão avisa", str(acusou))
+	await dedos.clicar(jogar)
+	exigir("fora da janela" in " ".join(acusou), "botão fora da janela: o teste avisa", str(acusou))
+	menu.position.x = 900
 	menu.hide()
-	await mao.tocar(jogar)
-	mao.botao("JOGAR")
-	await mao.foto("user://nada.png")
-	exigir(acusou.size() == 5 and conta.JOGAR == 0, "escondido, sem botão e sem janela: a mão avisa, e nada foi apertado", str(acusou))
+	await dedos.tocar(jogar)
+	dedos.botao("JOGAR")
+	await dedos.foto("user://nada.png")
+	exigir(acusou.size() == 5 and conta.JOGAR == 0, "escondido, sem botão e sem janela: o teste avisa, e nada foi apertado", str(acusou))
 	for no in [mundo, camada]:
 		no.queue_free()
 
 func _initialize() -> void:
-	await testar_mao()
+	await testar_dedos()
 	var venceu := 0
 	var andando := 0
 	var repetiu := 0

@@ -1,6 +1,6 @@
 # Volumetric light no Godot
 
-**Prova:** executado no Godot 4.8, em `demo/teste_render.gd`, nos três renderizadores: a névoa simples, o céu atrás dela, o facho de malha e a névoa volumétrica com a sombra da parede.
+**Prova:** executado no Godot 4.8, em `demo/teste_render.gd`, nos três renderizadores: a névoa simples, o céu atrás dela, a névoa que afina com a altura, o facho de malha e a névoa volumétrica com a sombra da parede.
 
 `env` é o `Environment` do `WorldEnvironment`, e `farol` um `SpotLight3D`.
 
@@ -21,7 +21,27 @@ env.fog_sun_scatter = 0.1                    # puxa a névoa para a cor do sol, 
 - **`fog_sky_affect` nasce em 1 e apaga o céu.** O azul do alto vira a cor da névoa, como o resto. Com 0, o céu não muda e o horizonte continua batendo, porque `fog_light_color` é a cor dele.
 - **`fog_sun_scatter` é a cor do lado do sol.** Soma a cor da `DirectionalLight3D`, já com a energia dela. É forte: com 0,1 e energia 1, o vermelho da névoa passou de 0,21 para 0,50 na direção do sol.
 - **Não conte com `fog_aerial_perspective` para acertar o horizonte.** Ele troca a cor da névoa pela do céu atrás de cada ponto, mas borrada: em teste à parte, a 60 m da câmera, ela saiu com um quinto da luz do céu ao lado. No Compatibility, a propriedade não faz nada.
-- **A `fog_density` não afina com a altura:** a 60 m, o pé e o topo de um morro somem igual. A `fog_height` é outra conta, que cobre igualmente o que está aos pés da câmera e o que está longe. Névoa que afina subindo só com a volumétrica, em um nó `FogVolume` com `FogMaterial.height_falloff` (não executado aqui).
+- **A `fog_density` não afina com a altura:** a 60 m, o pé e o topo de um morro somem igual. A `fog_height` é outra conta, que cobre igualmente o que está aos pés da câmera e o que está longe. Névoa que afina subindo, no `Environment`, não há: ela vem de um nó, na próxima seção, e só no Forward+.
+
+## Névoa que afina com a altura, só no Forward+ (testado em `demo/teste_render.gd`)
+
+```gdscript demo/teste_render.gd#altura
+var ar := FogMaterial.new()
+ar.density = 0.0102                 # por metro, na altura do nó. Acima dele, diminui
+ar.height_falloff = 0.12            # cai pela metade a cada 1 / 0,12 = 8 m
+ar.edge_fade = 0.0                  # com 0,1, o padrão, chega só 65% da densidade pedida
+var baixa := FogVolume.new()
+baixa.shape = RenderingServer.FOG_VOLUME_SHAPE_WORLD # a cena inteira. Para um vale só, use a caixa e o size
+baixa.material = ar
+root.add_child(baixa)               # deixe o nó na altura do chão
+env.volumetric_fog_enabled = true   # só existe no Forward+
+env.volumetric_fog_density = 0.0018 # a parte que não diminui, por metro
+env.volumetric_fog_length = 200.0   # até onde a névoa existe, em metros
+```
+
+- **`edge_fade` tira densidade sem avisar.** Ele suaviza a borda de uma caixa, mas age também na névoa da cena inteira. No teste, a 60 m, passou 55% do que está no pé de um morro e 73% do que está no topo, a 25 m; a conta dá 52% e 69%.
+- **Densidade abaixo de 0,001 some.** Em teste à parte, com 0,003 no chão, já não havia névoa 17 m acima. A parte que vale para toda altura fica em `volumetric_fog_density`.
+- **Os números são os da névoa do three.js** desta skill: 0,012 por metro no chão, 15% sem cair, e a queda de 12 m, que aqui se escreve como 0,12.
 
 ## Facho de malha (testado em `demo/teste_render.gd`)
 
@@ -106,5 +126,5 @@ env.volumetric_fog_anisotropy = 0.6        # facho forte contra a luz, fraco de 
 - **O corte da sombra é gradual.** Na ordem certa, 4 m atrás da parede ainda sobram 27% do facho.
 - **`anisotropy` é uma troca.** Com 0,6, o facho visto de frente fica 30 vezes mais claro que de costas, mas de lado perde metade do brilho que teria com 0,2, o padrão. Se a câmera vê o farol de perfil, baixe.
 - **Além de `volumetric_fog_length` a névoa para de crescer.** Com os 64 m do padrão, um objeto a 100 m fica tão visível quanto um a 64 m. Aumente em cena aberta.
-- **A cor vem da luz.** Onde nenhuma luz chega, essa névoa só escurece o fundo.
+- **A cor vem da luz.** Onde nenhuma luz chega, essa névoa só escurece o fundo. `volumetric_fog_ambient_inject`, que nasce em 0, soma a luz ambiente (não medido aqui).
 - Para névoa só em um vale ou beco, use um nó `FogVolume`.

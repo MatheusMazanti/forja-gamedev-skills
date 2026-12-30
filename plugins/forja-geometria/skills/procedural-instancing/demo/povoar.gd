@@ -16,6 +16,7 @@ static func povoar(malha: Mesh, posicoes: PackedVector3Array, semente: int) -> M
 		mm.set_instance_color(i, Color.WHITE * rng.randf_range(0.8, 1.0))
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true # sem isto, a cor por instância não aparece
+	material.vertex_color_is_srgb = true       # sem isto, ela sai lavada no Forward+ e no Mobile, e certa no Compatibility
 	var no := MultiMeshInstance3D.new()
 	no.multimesh = mm
 	no.material_override = material

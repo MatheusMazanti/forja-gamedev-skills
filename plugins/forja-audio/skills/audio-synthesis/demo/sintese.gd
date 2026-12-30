@@ -33,8 +33,14 @@ static func corda(hz: float, dura: float, acaso: RandomNumberGenerator) -> Packe
 	var perda := pow(0.001, 1.0 / (hz * dura))
 	var s := PackedFloat32Array()
 	s.resize(int(dura * TAXA))
-	for i in s.size():
-		s[i] = acaso.randf_range(-1.0, 1.0) if i < n + 2 else perda * 0.5 * ((1.0 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2])
+	var media := 0.0
+	for i in range(2, n + 2):
+		s[i] = acaso.randf_range(-1.0, 1.0)
+		media += s[i] / n
+	for i in range(2, n + 2): # a média do sorteio não sai da fila: vira um degrau que ninguém ouve, e come o volume da nota
+		s[i] -= media
+	for i in range(n + 2, s.size()):
+		s[i] = perda * 0.5 * ((1.0 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2])
 	return _envelope(s, 0.0)
 
 static func _envelope(s: PackedFloat32Array, queda: float) -> PackedFloat32Array: # começa e termina em zero, para não estalar
@@ -66,6 +72,7 @@ static func onda(s: PackedFloat32Array, laco := false) -> AudioStreamWAV:
 	var blocos := PackedFloat32Array() # a força de cada 50 ms
 	var pico := 0.001
 	for i in s.size():
+		@warning_ignore("integer_division")
 		if i % (TAXA / 20) == 0:
 			blocos.append(0.0)
 		blocos[-1] += s[i] * s[i] * 20.0 / TAXA

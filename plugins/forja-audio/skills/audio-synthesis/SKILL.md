@@ -38,7 +38,7 @@ Para corrida, voo ou barco:
    - **sem nota** (passo, tiro, impacto, pulo que desliza): sorteie a altura, até 5% para cada lado;
    - **com nota** (moeda, acerto, combo): não sorteie. 5% são 0,84 semitom, e por cima da música soa desafinado. Suba um degrau da escala da música a cada disparo seguido, e recomece depois de uma pausa.
 6. **Feche o loop:** a cauda das últimas notas soa por cima do começo. Toque duas voltas e repita só a segunda.
-7. **O que nunca para é um laço só, sempre tocando.** Motor, vento e água não disparam: o jogo leva a altura e o volume de cada um até o valor do quadro, em uns 0,1 s. Ligar, parar ou trocar o volume de uma vez estala. Contas e código em [references/som-continuo.md](references/som-continuo.md).
+7. **O que nunca para é um laço só, sempre tocando.** Motor, vento e água não disparam: o jogo leva a altura e o volume de cada um até o valor do quadro, em uns 0,1 s. No navegador, ligar, parar ou trocar o volume de uma vez estala. Contas e código em [references/som-continuo.md](references/som-continuo.md).
 8. **Comprima para entregar.** WAV é formato de trabalho. No jogo, use OGG ou M4A para música e WAV curto para efeito. No navegador, OGG não abre em iPhone antes do iOS 18.4. No Godot, a música que troca no compasso precisa ser OGG com BPM (`adaptive-music`).
 
 ## Script
@@ -51,7 +51,7 @@ python3 scripts/gerar_som.py viola --variacoes 5 -o sons/                 # cord
 python3 scripts/gerar_som.py musica --bpm 132 --semente 7 -o sons/        # lá menor, com a cauda já dobrada para o começo
 ```
 
-`--variacoes 4` grava quatro alturas, de −5% a +5%, em passos de 3,3%. No `passo`, que é só ruído, muda o timbre. `moeda`, `powerup` e `viola` têm nota: cada variação sobe pela escala da música. `--tom 3` passa os quatro, com a música, de lá menor para dó menor (3 semitons acima); para uma música em tom maior, conte a partir de dó. O script iguala o **volume médio** em −18 dB, e o pico de −2 dB é só o teto: com o mesmo pico, a moeda (onda quadrada) fica 7 dB acima do pouso (ruído). O teto segura dois sons abaixo do alvo: a música, de 0,6 a 2,7 dB, com as lentas mais longe, e o `passo`, até 3,4 dB (medido em 42 músicas de 60 a 180 BPM e em 200 passos). Compense no volume do grupo.
+`--variacoes 4` grava quatro alturas, de −5% a +5%, em passos de 3,3%. No `passo`, que é só ruído, muda o timbre. `moeda`, `powerup` e `viola` têm nota: cada variação sobe pela escala da música. `--tom 3` passa os quatro, com a música, de lá menor para dó menor (3 semitons acima); para uma música em tom maior, conte a partir de dó. O script iguala o **volume médio** em −18 dB, e o pico de −2 dB é só o teto: com o mesmo pico, a moeda (onda quadrada) fica 7 dB acima do pouso (ruído). O teto segura dois sons abaixo do alvo: a música, de 0,6 a 2,7 dB, com as lentas mais longe, e o `passo`, até 3,4 dB (medido em 42 músicas de 60 a 180 BPM e em 200 passos). Uma `viola` em cada dez também fica abaixo, de 1,4 a 4,1 dB (200 violas): troque a `--semente`. Compense no volume do grupo.
 
 Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador, sem o autoteste, tem menos de 10 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
 
@@ -136,13 +136,16 @@ export function criarCorda(ctx, hz, { dura = 1.2, sorteio = Math.random } = {}) 
   const taxa = ctx.sampleRate, som = ctx.createBuffer(1, Math.round(dura * taxa), taxa), s = som.getChannelData(0);
   const volta = taxa / hz - 0.5, n = Math.floor(volta), resto = volta - n; // a média de duas amostras atrasa meia; sem o resto, nota aguda desafina
   const perda = 0.001 ** (1 / (hz * dura));
-  for (let i = 0; i < s.length; i++) s[i] = i < n + 2 ? sorteio() * 2 - 1 : perda * 0.5 * ((1 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2]);
+  let media = 0;
+  for (let i = 2; i < n + 2; i++) media += (s[i] = sorteio() * 2 - 1) / n;
+  for (let i = 2; i < n + 2; i++) s[i] -= media; // a média do sorteio não sai da fila: vira um degrau que ninguém ouve, e come o volume da nota
+  for (let i = n + 2; i < s.length; i++) s[i] = perda * 0.5 * ((1 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2]);
   for (let i = 0; i < s.length; i++) s[i] *= Math.min(1, i / 40, (s.length - 1 - i) / 400); // as pontas em zero, para não estalar
   return som;
 }
 ```
 
-Toque com `new AudioBufferSourceNode(ctx, { buffer })`. Para a viola caipira, some uma segunda corda uma oitava acima, 0,3% fora do tom, 12 ms depois e com metade do volume. Medido de 110 a 1318 Hz: erra menos de 1 centésimo de semitom. Sem a parte quebrada da volta (`resto`), o lá de 880 Hz sairia 21 centésimos acima.
+Toque com `new AudioBufferSourceNode(ctx, { buffer })`. Para a viola caipira, some uma segunda corda uma oitava acima, 0,3% fora do tom, 12 ms depois e com metade do volume. Medido de 110 a 1318 Hz: erra menos de 1 centésimo de semitom. Sem a parte quebrada da volta (`resto`), o lá de 880 Hz sairia 21 centésimos acima. Com `dura` 1,2, a corda cai 60 dB em 1,05 s no lá de 110 Hz, em 0,96 s no de 440 e em 0,54 s no mi de 1318.
 
 ### Música em laço, sem estalo na emenda (testado em `demo/demo.js`)
 

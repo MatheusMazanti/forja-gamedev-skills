@@ -609,5 +609,23 @@
         "para": "if (false) throw"
       }
     ]
+  },
+  {
+    "skill": "visual-upgrade-ladder",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada degrau usa só o que vem no plugin",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "fazer({ THREE, scene, renderer }, { amb, sol, arv })",
+        "para": "fazer({ THREE, scene, renderer, util }, { amb, sol, arv })"
+      },
+      {
+        "arquivo": "demo/demo.js",
+        "de": "ceuPorCodigo(THREE, { tipo: THREE.FloatType, ",
+        "para": "util.ceuHDR({ "
+      }
+    ]
   }
 ]

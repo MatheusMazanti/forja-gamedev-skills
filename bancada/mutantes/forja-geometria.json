@@ -1799,5 +1799,44 @@
         "para": "13"
       }
     ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor por instância não aparece",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "\tmaterial.vertex_color_is_srgb = true ",
+        "para": "\tmaterial.vertex_color_is_srgb = false "
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor do vértice é a mesma em todo renderizador",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "(OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2)))",
+        "para": "COLOR.rgb"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor do vértice é a mesma em todo renderizador",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "\tst.set_color(cor.linear_to_srgb())\n",
+        "para": "\tst.set_color(cor)\n"
+      }
+    ]
   }
 ]

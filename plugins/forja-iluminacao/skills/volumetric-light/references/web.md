@@ -41,8 +41,8 @@ vec3 comNevoa(vec3 cor) {
 ```
 
 ```js demo/barata.js#uso-nevoa
-const ar = nevoaPorAltura(THREE, { altura: ALTURA, cor: CEU.horizonte, corSol: CEU.corSol, direcao: SOL }); // antes do primeiro render
-scene.fog = new THREE.FogExp2(0xffffff, DENSIDADE); // a cor daqui não é usada; a densidade, por metro, pode mudar a cada quadro
+const ar = nevoaPorAltura(THREE, { altura: 12, cor: CEU.horizonte, corSol: CEU.corSol, direcao: SOL }); // antes do primeiro render
+scene.fog = new THREE.FogExp2(0xffffff, 0.012); // a cor daqui não é usada; a densidade, por metro, pode mudar a cada quadro
 ```
 
 - **`cor`, `corSol` e `direcao` são as do céu,** aqui guardadas em `CEU` e `SOL`. Com o céu por código de `hdri-sky`, repita `horizonte`, `corSol` e `direcao`. Com um arquivo `.hdr`, use a cor linear do céu 1° acima do horizonte, longe do sol, e em `corSol` o que falta para ela chegar à cor do lado do sol. Na demo, o chão ao longe fica a 7 níveis do céu atrás dele; com `FogExp2` de cor única, a 47 do lado do sol.
@@ -56,7 +56,8 @@ ar.nevoaCorSol.value.fill(0);
 - **Chame antes do primeiro quadro.** Material já compilado continua com a névoa antiga, sem aviso, e `needsUpdate` não resolve: o three.js reaproveita o shader pronto.
 - **`scene.fog` precisa ser `FogExp2`.** Com `Fog`, a densidade não chega ao shader e a névoa quase some.
 - **`ShaderMaterial` seu** pede `fog: true` e os uniforms de `THREE.UniformsLib.fog`, juntados com `THREE.UniformsUtils.merge` depois de chamar a função. No vértice, `<fog_pars_vertex>` e, com `mvPosition` já calculado, `<fog_vertex>`. No fragmento, `<fog_pars_fragment>` e, antes do `tonemapping_fragment`, `gl_FragColor.rgb = comNevoa(gl_FragColor.rgb);`, dentro de `#ifdef USE_FOG`.
-- **O fundo da cena não recebe névoa**, e é o que se quer: ele já tem a cor certa no horizonte.
+- **O fundo da cena não recebe névoa**, e é o que se quer: ele já tem a cor certa no horizonte. O `ShadowMaterial` também fica sem ela, porque não usa o `opaque_fragment`.
+- **Só vale no `WebGLRenderer`.** No `WebGPURenderer`, a névoa já entra antes do tone mapping, e quem a troca é `scene.fogNode`, com `fog()` e `exponentialHeightFogFactor()` de `three/tsl` (lido no código da 0.188, não executado aqui).
 
 ## Facho barato: cone de malha (testado na demo)
 
@@ -112,7 +113,7 @@ carro.add(farois);
 Para a rua, faça o mesmo com um facho de `{ comprimento: 6, angulo: 0.5, boca: 0.15, cor: 0xffb060, forca: 0.5 }`, um lugar por poste e `lookAt` para o chão.
 
 - **O que some e por quê:** no contorno e na ponta, para não haver linha; a menos de 4 m da câmera, porque sem isso a tela muda 89% da luz do facho em 5 cm de caminho, contra 7%; e no meio metro acima do piso. Em ladeira, `chao` é a altura do piso embaixo do farol: atualize a cada quadro.
-- **Sem composer, use metade da `forca`.** A soma cai em cima da imagem já em sRGB, e o mesmo facho somou 2 vezes mais luz na tela.
+- **Sem composer, use metade da `forca`.** A soma cai em cima da imagem já em sRGB, e o mesmo facho somou o dobro da luz na tela.
 - **Ele não ilumina nem faz sombra.** A luz no asfalto continua sendo um `SpotLight`, e o cone atravessa parede: encurte `comprimento` se houver uma na frente.
 - **Visto bem de frente, o cone quase some.** Ali quem brilha é a lâmpada, com `emissive-bloom`.
 

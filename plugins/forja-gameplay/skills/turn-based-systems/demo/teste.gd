@@ -38,7 +38,7 @@ func _initialize() -> void:
 	ordem_e_sorte()
 	maquina()
 	arquivo()
-	sem_aviso()
+	await sem_aviso()
 	await duelo_de_cartas()
 	await na_cena()
 	for f in falhas:
@@ -395,6 +395,14 @@ func intencao() -> void:
 	m = Mesa.nova(d, 1)
 	m.e.unidades.m2.vida -= 5
 	conferir(m.mirar(m.e.unidades.m1) == "m2", "a cura não vai para o aliado mais ferido")
+	d = ex.intencao.duplicate(true)
+	d.tipos.ladina.reacoes = {"aparar": {"quando": "antes", "pergunta": true, "alvo": "eu", "faz": [{"tipo": "soma", "campo": "bloqueio", "n": 9}]}}
+	d.tipos.ogro.plano = ["varrer"]
+	d.unidades = d.unidades.filter(func(b): return b.id in ["h1", "m1", "m2"])
+	m = Mesa.nova(d, 1)
+	m.fazer({"tipo": "passar", "quem": "h1"})
+	m.fazer({"tipo": "agir", "quem": "m1", "acao": "mordida", "alvo": "h1"})
+	conferir(m.e.espera.get("quem") == "h1" and m.anuncio("m2").get("bruto", {}).get("h1", {}).get("max", 0) == 4, "com uma pergunta aberta, a intenção do outro inimigo sumiu da tela")
 
 func ordem_e_sorte() -> void:
 	var m = duelo("bruxa", "cavaleiro", 0, 63, func(d) -> void:
@@ -463,13 +471,22 @@ func arquivo() -> void:
 
 ## Os arquivos copiados abrem sem aviso no editor, com a configuração de fábrica.
 func sem_aviso() -> void:
-	for p in ProjectSettings.get_property_list():
-		if p.name.begins_with("debug/gdscript/warnings/") and p.type == TYPE_INT and ProjectSettings.get_setting(p.name) == 1:
-			ProjectSettings.set_setting(p.name, 2) # aviso vira erro
-	for nome in ["mesa", "maquina", "fila_da_tela", "duelo"]:
-		var copia := GDScript.new()
-		copia.source_code = FileAccess.get_file_as_string("res://demo/%s.gd" % nome)
-		conferir(copia.reload() == OK, "%s.gd dá aviso no editor" % nome)
+	var ligados: Array = ProjectSettings.get_property_list().map(func(p): return p.name).filter(func(n): return n.begins_with("debug/gdscript/warnings/") and str(ProjectSettings.get_setting(n)) == "1")
+	for n in ligados:
+		ProjectSettings.set_setting(n, 2) # aviso vira erro
+	await process_frame # o compilador só lê as opções novas no quadro seguinte
+	var copia := func(texto: String) -> Error:
+		var c := GDScript.new()
+		c.source_code = texto
+		return c.reload()
+	Engine.print_error_messages = false
+	conferir(copia.call("func f(a: int) -> int:\n\treturn a / 2\n") != OK, "o teste de avisos não vê aviso nenhum")
+	for nome in ["mesa", "maquina", "fila_da_tela", "partida", "duelo", "duelo_na_tela"]:
+		conferir(copia.call(FileAccess.get_file_as_string("res://demo/%s.gd" % nome)) == OK, "%s.gd dá aviso no editor" % nome)
+	Engine.print_error_messages = true
+	for n in ligados:
+		ProjectSettings.set_setting(n, 1)
+	await process_frame
 
 ## A versão pequena, contra a da web e pelas mesmas contas à mão.
 func duelo_de_cartas() -> void:
@@ -529,6 +546,8 @@ func na_mesa_de_cartas(dados: Dictionary) -> void:
 	await espera.call()
 	conferir(tela.intencao.text == "4 x3" and tela.mao.get_child_count() == 5, "a tela não mostrou a intenção ou a mão: '%s'" % tela.intencao.text)
 	clicar.call("frasco")
+	clicar.call("golpe") # a carta ainda está na tela, e a jogada do frasco não acabou de aparecer
+	conferir(tela.duelo.e.monstro.vida == 38, "a tela aceitou clique no meio da animação")
 	await espera.call()
 	conferir(tela.intencao.text == "3 x3", "fraco não mudou o número do ícone na tela: '%s'" % tela.intencao.text)
 	clicar.call("escudo")
@@ -538,9 +557,8 @@ func na_mesa_de_cartas(dados: Dictionary) -> void:
 	await process_frame
 	await process_frame
 	conferir(tela.duelo.e.heroi.vida == 46 and tela.visto.heroi.vida == 50 and tela.intencao.text == "" and tela.passar.disabled, "a tela pulou para o fim da jogada")
-	clicar.call("golpe") if tela.mao.get_child_count() else null # no meio da animação, o clique não vale
 	await espera.call()
-	conferir(tela.visto == tela.duelo.e and tela.visto.heroi.vida == 46 and tela.visto.heroi.energia == 3, "a tela não chegou ao fim da jogada, ou aceitou clique no meio dela")
+	conferir(tela.visto == tela.duelo.e and tela.visto.heroi.vida == 46 and tela.visto.heroi.energia == 3, "a tela não chegou ao fim da jogada")
 	for caso in [["uivo", {}, "se prepara"], ["mordida", {"vida": 9}, "9 (mata)"], ["uivo", {"veneno": 1}, "se prepara (perde 3)"]]:
 		dados.inimigos.lobo.plano = [caso[0]]
 		var d = Duelo.novo(dados, "lobo", 1)

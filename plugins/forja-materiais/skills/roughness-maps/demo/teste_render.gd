@@ -45,6 +45,21 @@ func fotografar(material: Material) -> Vector2:
 			soma += Vector2(foto.get_pixel(x, y).srgb_to_linear().g, foto.get_pixel(640 - x, y).srgb_to_linear().g)
 	return soma / 300.0
 
+# Luz do céu que um espelho perfeito mostraria na faixa de água: a câmera olha para cima no ângulo em que olhava para baixo.
+func ceu_no_espelho() -> float:
+	pista.visible = false
+	camera.rotation_degrees.x *= -1.0
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	var foto := root.get_texture().get_image()
+	pista.visible = true
+	camera.rotation_degrees.x *= -1.0
+	var soma := 0.0
+	for y in range(135, 165, 3):
+		for x in range(100, 220, 4):
+			soma += foto.get_pixel(x, 359 - y).srgb_to_linear().g
+	return soma / 300.0
+
 func _initialize() -> void:
 	var mundo := WorldEnvironment.new()
 	mundo.environment = Environment.new()
@@ -95,7 +110,8 @@ func _initialize() -> void:
 	tinta.fill_rect(Rect2i(0, 0, 32, 4), Color(0.68, 0.68, 0.68))
 	clarear_agua(material, ImageTexture.create_from_image(tinta), ImageTexture.create_from_image(imagem))
 	var clara := await fotografar(material)
-	print("ao entardecer, a 40 graus: água ÷ asfalto %.2f; com metallic_specular em 1, %.2f, e o asfalto ×%.2f; com clarear_agua, %.2f, e o asfalto ×%.2f" % [perto.x / perto.y, tudo.x / tudo.y, tudo.y / perto.y, clara.x / clara.y, clara.y / perto.y])
+	var reflete := clara.x / await ceu_no_espelho()
+	print("ao entardecer, a 40 graus: água ÷ asfalto %.2f; com metallic_specular em 1, %.2f, e o asfalto ×%.2f; com clarear_agua, %.2f, e o asfalto ×%.2f; a água reflete %.2f do céu" % [perto.x / perto.y, tudo.x / tudo.y, tudo.y / perto.y, clara.x / clara.y, clara.y / perto.y, reflete])
 	print("água ÷ asfalto: %.2f antes, %.2f depois, %.2f visto de cima" % [antes.x / antes.y, depois.x / depois.y, de_cima.x / de_cima.y])
 	print("mapa ÷ material de roughness fixa: água %.3f, asfalto %.3f" % [depois.x / agua, depois.y / seco])
 	var falhas: Array[String] = []
@@ -103,7 +119,7 @@ func _initialize() -> void:
 		falhas.append("contra a luz, a água fica mais clara que o asfalto")
 	if absf(depois.x / agua - 1.0) > 0.03 or absf(depois.y / seco - 1.0) > 0.03:
 		falhas.append("cada parte fica com a roughness gravada no verde")
-	if perto.x / perto.y > 0.9 or clara.x / clara.y < 1.15 or absf(clara.y / perto.y - 1.0) > 0.03:
+	if perto.x / perto.y > 0.9 or clara.x / clara.y < 1.15 or absf(clara.y / perto.y - 1.0) > 0.03 or absf(reflete - 0.42) > 0.06:
 		falhas.append("de perto, ao entardecer, a poça se destaca e o asfalto não muda")
 	print("OK" if falhas.is_empty() else "FALHOU: " + "; ".join(falhas))
 	quit(0 if falhas.is_empty() else 1)

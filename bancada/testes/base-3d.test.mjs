@@ -32,7 +32,7 @@ after(() => apagarPasta(raiz));
 test('a base 3D passa em testes/regras.mjs e testes/navegador.mjs, e o build publicado não leva o gancho', async () => {
   const r = await jogar([]);
   assert.equal(r.status, 0, r.texto);
-  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 36, r.texto);
+  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 35, r.texto);
   const regras = await r.node('testes/regras.mjs');
   assert.equal(regras.status, 0, regras.texto);
   const publicado = await r.node(VITE, 'build', '--logLevel', 'warn');
@@ -55,9 +55,9 @@ test('laco, entrada, telas, guarda, som e qualidade são iguais aos das skills d
 // O teste do teste: cada estrago reprova pelo caso certo. O primeiro campo é o bloco de testes/navegador.mjs que o pega.
 const ESTRAGOS = [
   ['imagem', 'src/visual/imagem.js', 'for (const p of this.composer?.passes ?? []) p.dispose();', '', 'trocar a qualidade 4 vezes não deixa sobra'],
-  ['imagem', 'src/visual/imagem.js', 'c.addPass(new OutputPass());  ', 'c.insertPass(new OutputPass(), 1);  ', 'a luz ganha halo no nível alto'],
+  ['imagem', 'src/visual/imagem.js', 'c.addPass(new OutputPass());  ', 'c.insertPass(new OutputPass(), 1);  ', 'a cor do chão e da névoa não muda'],
   ['imagem', 'src/visual/imagem.js', 'type: THREE.HalfFloatType, ', '', 'a luz ganha halo no nível alto'],
-  ['imagem', 'src/visual/ceu.js', "fog_fragment: '',\n", '', 'a cor do chão e da névoa não muda'],
+  ['imagem', 'src/visual/ceu.js', 'opaque_fragment: `${THREE.ShaderChunk.opaque_fragment}\\n#ifdef', 'fog_fragment: `#ifdef', 'a cor do chão e da névoa não muda'], // a névoa de volta ao lugar original, depois da curva de luz
   ['imagem', 'src/principal.js', "if (telas.aberta === 'jogo' && guarda.dados.imagem === 'auto') automatica", "if (telas.aberta === 'jogo') automatica", 'o nível que a pessoa escolhe não muda sozinho'],
   ['imagem', 'src/principal.js', 'automatica.quadro(ms);', ';', 'a imagem desce sozinha até a leve'],
   ['celular', 'src/visual/imagem.js', ' this.composer?.setSize(l, a);', '', 'o brilho trabalha na metade da tela'],
@@ -72,7 +72,7 @@ const ESTRAGOS = [
   ['regra', 'src/visual/mundo.js', 'o.castShadow = o.receiveShadow = true;', 'o.receiveShadow = true;', 'o herói faz sombra no chão'],
   ['regra', 'src/principal.js', "laco.quadro(dt, (p) => { if (!e.fim) passo(e, entrada.ler(), p); });", 'if (!e.fim) passo(e, entrada.ler(), 1 / 60);', 'anda o mesmo a 30, 60 e 144'],
   ['quebra', 'src/principal.js', "addEventListener('error', (erro) => {", '(() => 0)((erro) => {', 'erro no meio do jogo aparece na tela'],
-  ['quebra', 'src/visual/cena.js', '!l || !a || ', '', 'abre no quadro de outro site'],
+  ['quebra', 'src/visual/cena.js', 'if (!l || !a) return false;', '', 'abre no quadro de outro site'],
   ['quebra', 'src/principal.js', "if (!erro.filename.startsWith(new URL('.', document.baseURI).href)) return;", '', 'o erro de um anúncio na página não para o jogo'],
 ];
 test('o teste da base reprova quando alguém desfaz cada cuidado', async () => {

@@ -900,6 +900,13 @@ function conferirTudo(certo) {
   { m = Mesa.nova(JOGOS.cheia, 1); const u = m.e.unidades.h1, est = m.e.copias.findIndex((c) => c.acao === 'estudo'), outras = [...m.e.copias.keys()].filter((c) => c !== est), { sorte } = m.e; Object.assign(u, { mao: [...outras.slice(0, 8), est], compra: outras.slice(8, 10), descarte: outras.slice(10) }); joga('estudo', ''); certo(u.mao.length === 10 && !u.compra.length && u.descarte.length === 3 && m.e.sorte === sorte, 'com a mão cheia, comprar reembaralhou o descarte'); }
   // A intenção: quem anunciou faz o que anunciou, com o número que a tela mostrou. Se o alvo cai, a mesma jogada vai para outro.
   const { intencao } = EXEMPLOS; let feitas = 0, trocou = 0;
+  { const so = (f) => muda(intencao, (d) => { Object.assign(d.tipos.lobo, { plano: ['mordida'] }); d.acoes.mordida.faz = [3, 3].map((n) => ({ tipo: 'golpe', chance: 100, dano: [n, n] })); d.unidades = d.unidades.filter((u) => ['h1', 'h2', 'm1'].includes(u.id)); f?.(d); });
+    m = Mesa.nova(so(), 1); const u = m.e.unidades, { contra } = u.m1, outro = contra === 'h1' ? 'h2' : 'h1', ve = () => { const a = m.anuncio('m1'); return [a.alvo, a.bruto[a.alvo]?.max, a.previsto[a.alvo]?.max ?? 0]; };
+    certo(igual(ve(), [contra, 6, 6]), `duas mordidas de 3 deveriam mostrar 6: ${ve()}`); u.m1.fraco = 1; u[contra].bloqueio = 3; certo(igual(ve(), [contra, 4, 1]), `com fraco e 3 de bloqueio, o ícone deveria dizer 4, e a perda, 1: ${ve()}`);
+    u.m1.fraco = 0; u[contra].bloqueio = 0; u[contra].vida = 2; certo(igual(ve(), [contra, 6, 2]), `o golpe que mata deveria mostrar o número inteiro: ${ve()}`);
+    m.limpar(); m.empilhar({ tipo: 'dano', em: contra, n: 99 }); m.resolver(); certo(igual(ve(), [outro, 6, 6]) && u.m1.intencao === 'mordida', `o alvo caiu, e a jogada não foi para o outro: ${ve()}`);
+    const volta = new Mesa(m.dados, JSON.parse(JSON.stringify(m.e))); certo(igual(volta.anuncio('m1'), m.anuncio('m1')), 'a intenção não sobreviveu ao save');
+    m.mudar(u.m1, 'intencao', ''); m.fazer({ tipo: 'passar', quem: outro }); certo(m.e.vez[0] === 'm1' && m.anunciado().tipo === 'passar' && m.anuncio('m1') === null, 'atordoado, deveria perder a vez'); m.fazer(m.anunciado()); certo(u.m1.intencao === 'mordida', 'depois de perder a vez, não planejou de novo'); }
   for (let s = 1; s <= 25; s++) {
     const sorteia = acaso(s); m = Mesa.nova(intencao, s); certo(['m1', 'm2', 'm3'].every((id) => m.anuncio(id)?.acao) && !m.anuncio('h1'), 'a luta começou sem a intenção à vista');
     for (let i = 0; i < 150 && !m.e.fim; i++) {
@@ -914,13 +921,12 @@ function conferirTudo(certo) {
     }
   }
   certo(feitas > 150 && trocou > 3, `quase nenhuma intenção para conferir: ${feitas} jogadas e ${trocou} trocas de alvo`);
-  { const so = (f) => muda(intencao, (d) => { Object.assign(d.tipos.lobo, { plano: ['mordida'] }); d.acoes.mordida.faz = [3, 3].map((n) => ({ tipo: 'golpe', chance: 100, dano: [n, n] })); d.unidades = d.unidades.filter((u) => ['h1', 'h2', 'm1'].includes(u.id)); f?.(d); });
-    m = Mesa.nova(so(), 1); const u = m.e.unidades, { contra } = u.m1, outro = contra === 'h1' ? 'h2' : 'h1', ve = () => { const a = m.anuncio('m1'); return [a.alvo, a.bruto[a.alvo]?.max, a.previsto[a.alvo]?.max ?? 0]; };
-    certo(igual(ve(), [contra, 6, 6]), `duas mordidas de 3 deveriam mostrar 6: ${ve()}`); u.m1.fraco = 1; u[contra].bloqueio = 3; certo(igual(ve(), [contra, 4, 1]), `com fraco e 3 de bloqueio, o ícone deveria dizer 4, e a perda, 1: ${ve()}`);
-    u.m1.fraco = 0; u[contra].bloqueio = 0; u[contra].vida = 2; certo(igual(ve(), [contra, 6, 2]), `o golpe que mata deveria mostrar o número inteiro: ${ve()}`);
-    m.limpar(); m.empilhar({ tipo: 'dano', em: contra, n: 99 }); m.resolver(); certo(igual(ve(), [outro, 6, 6]) && u.m1.intencao === 'mordida', `o alvo caiu, e a jogada não foi para o outro: ${ve()}`);
-    const volta = new Mesa(m.dados, JSON.parse(JSON.stringify(m.e))); certo(igual(volta.anuncio('m1'), m.anuncio('m1')), 'a intenção não sobreviveu ao save');
-    m.mudar(u.m1, 'intencao', ''); m.fazer({ tipo: 'passar', quem: outro }); certo(m.e.vez[0] === 'm1' && m.anunciado().tipo === 'passar' && m.anuncio('m1') === null, 'atordoado, deveria perder a vez'); m.fazer(m.anunciado()); certo(u.m1.intencao === 'mordida', 'depois de perder a vez, não planejou de novo'); }
+  { const comEscudo = (d) => { d.tipos.ladina.reacoes = { aparar: { quando: 'antes', pergunta: true, alvo: 'eu', faz: [{ tipo: 'soma', campo: 'bloqueio', n: 9 }] } }; d.unidades = d.unidades.filter((x) => ['h1', 'm1', 'm2'].includes(x.id)); d.tipos.ogro.plano = ['varrer']; };
+    m = Mesa.nova(muda(intencao, comEscudo), 1); m.fazer({ tipo: 'passar', quem: 'h1' }); m.fazer({ tipo: 'agir', quem: 'm1', acao: 'mordida', alvo: 'h1' });
+    const foto = JSON.stringify(m.e); certo(m.e.espera?.quem === 'h1' && m.anuncio('m2')?.bruto?.h1?.max === 4 && JSON.stringify(m.e) === foto, 'com uma pergunta aberta, a intenção do outro inimigo sumiu da tela'); }
+  { m = Mesa.nova(muda(intencao, (d) => { d.unidades = ['h1', 'm1', 'm2'].map((id) => boneco(id, id === 'h1' ? 'ladina' : 'lobo', id === 'h1' ? 'heroi' : 'monstro')); d.tipos.lobo.plano = ['mordida']; d.acoes.mordida.faz[0].dano = [6, 6]; }), 1); const h = m.e.unidades.h1; h.bloqueio = 6;
+    const [a, b] = ['m1', 'm2'].map((id) => m.anuncio(id)), antes = h.vida; m.fazer({ tipo: 'passar', quem: 'h1' }); while (m.anunciado()) m.fazer(m.anunciado());
+    certo(!a.previsto.h1 && !b.previsto.h1 && antes - h.vida === a.bruto.h1.max + b.bruto.h1.max - 6, 'com dois inimigos, a vida que sai é a soma dos bruto menos o bloqueio, uma vez só'); }
   for (const [f, diz] of [[(d) => { d.tipos.lobo.plano = ['pancada']; }, "a jogada 'pancada' do plano"], [(d) => { d.acoes.mordida.custo = 2; }, 'custa mais que a energia'], [(d) => { d.tipos.lobo.plano = []; }, 'plano precisa de pelo menos uma jogada']]) certo(conferirDados(muda(intencao, f)).join().includes(diz), `os dados errados passaram: ${diz}`);
   certo(conferirDados(muda(tatico, (d) => { d.tipos.arqueiro.plano = ['arco']; })).join().includes('jogo sem mapa'), 'plano com mapa passou sem aviso');
 

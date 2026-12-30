@@ -882,5 +882,96 @@
         "para": "${threshold}`;\n"
       }
     ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com clarearAgua a poça se destaca também de perto, e o seco não muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "1. - smoothstep(.1, .5, roughnessFactor)); // só",
+        "para": "1.); // só"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com clarearAgua a poça se destaca também de perto, e o seco não muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.customProgramCacheKey = () => chave; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com clarearAgua a poça se destaca também de perto, e o seco não muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.needsUpdate = true;\n}\n// fim: agua-visivel",
+        "para": "}\n// fim: agua-visivel"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o ruído se repete sem emenda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "sorte((i + di) % celulas, (j + dj) % celulas);",
+        "para": "sorte(i + di, j + dj);"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "de perto, ao entardecer, a poça se destaca e o asfalto não muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.metallic = 1.0 ",
+        "para": "\tmaterial.metallic = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "de perto, ao entardecer, a poça se destaca e o asfalto não muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "BaseMaterial3D.TEXTURE_CHANNEL_BLUE",
+        "para": "BaseMaterial3D.TEXTURE_CHANNEL_RED"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "de perto, ao entardecer, a poça se destaca e o asfalto não muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.albedo_texture = cor\n",
+        "para": "\n"
+      }
+    ]
   }
 ]

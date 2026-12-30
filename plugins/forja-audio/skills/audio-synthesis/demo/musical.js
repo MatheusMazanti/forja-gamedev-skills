@@ -41,7 +41,10 @@ export function criarCorda(ctx, hz, { dura = 1.2, sorteio = Math.random } = {}) 
   const taxa = ctx.sampleRate, som = ctx.createBuffer(1, Math.round(dura * taxa), taxa), s = som.getChannelData(0);
   const volta = taxa / hz - 0.5, n = Math.floor(volta), resto = volta - n; // a média de duas amostras atrasa meia; sem o resto, nota aguda desafina
   const perda = 0.001 ** (1 / (hz * dura));
-  for (let i = 0; i < s.length; i++) s[i] = i < n + 2 ? sorteio() * 2 - 1 : perda * 0.5 * ((1 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2]);
+  let media = 0;
+  for (let i = 2; i < n + 2; i++) media += (s[i] = sorteio() * 2 - 1) / n;
+  for (let i = 2; i < n + 2; i++) s[i] -= media; // a média do sorteio não sai da fila: vira um degrau que ninguém ouve, e come o volume da nota
+  for (let i = n + 2; i < s.length; i++) s[i] = perda * 0.5 * ((1 - resto) * s[i - n] + s[i - n - 1] + resto * s[i - n - 2]);
   for (let i = 0; i < s.length; i++) s[i] *= Math.min(1, i / 40, (s.length - 1 - i) / 400); // as pontas em zero, para não estalar
   return som;
 }

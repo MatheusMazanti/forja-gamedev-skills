@@ -137,7 +137,7 @@ func clarear_agua(material: StandardMaterial3D, cor: Texture2D, orm: Texture2D) 
 	material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 ```
 
-Assim a poça passou a 1,3 vez a luz do asfalto, que não mudou. O mesmo truque de metal serve em qualquer engine com ORM.
+Assim a poça ficou com 1,3 a 1,5 vez a luz do asfalto, que não mudou. Ela reflete 0,44 da luz do céu, perto dos 0,42 pedidos. O mesmo truque de metal serve em qualquer engine com ORM.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -163,7 +163,7 @@ São pontos de partida. O three.js trata qualquer valor abaixo de 0,045 como 0,0
 - Olhe rente ao chão e depois de cima. Rente, a poça se destaca (na demo, 1,72 vez a luz do seco); de cima ela quase some (1,03), porque a água reflete muito pouco nesse ângulo. Se a diferença também some rente ao chão, falta roughness baixa ou falta céu.
 - Procure áreas lisas mais escuras que o resto. Rente ao chão, é sinal de environment map ausente. Só perto da câmera, é a água de verdade sob céu escuro: decida se o jogo precisa vê-la.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs roughness-maps`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs roughness-maps` e `node bancada/godot.mjs roughness-maps`.
 
 ## Armadilhas
 

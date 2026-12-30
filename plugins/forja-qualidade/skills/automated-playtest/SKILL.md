@@ -144,7 +144,9 @@ console.log('ok');
 
 Conferido aqui com Vite 8.4.6, Playwright 1.66 e um jogo mínimo em three.js.
 
-No Godot, o teste do jogo aberto é um `teste.gd` com `--headless --fixed-fps 60` (`godot-workflow`).
+## Teste pela interface no Godot
+
+[references/godot-tela.md](references/godot-tela.md), executado: um teste que clica, toca, arrasta e aperta tecla e botão do controle pela entrada da engine, acha o pixel do botão com a tela esticada e a câmera, acusa o que está coberto ou fora da tela, e tira foto no Linux sem monitor. Traz também como esperar sem desenhar, que é o que deixa esse teste rápido.
 
 ## Verifique
 

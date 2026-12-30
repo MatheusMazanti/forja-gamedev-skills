@@ -32,7 +32,7 @@ export function ligarMao(caixa, { mostrar, usar, vazia, tabuleiro = false }) {
   let lugar = 0, vista = null, dedo = null;                                // vista: a carta que o primeiro toque mostrou
   const arrumar = () => {
     if (tabuleiro) return;
-    const u = parseFloat(getComputedStyle(caixa).getPropertyValue('--u')) || 1, lista = cartas(), l = leque(lista.length, caixa.clientWidth, caixa.closest('.tela').clientHeight, [156 * u, 216 * u]);
+    const u = parseFloat(getComputedStyle(caixa).getPropertyValue('--u')), lista = cartas(), l = leque(lista.length, caixa.clientWidth, caixa.closest('.tela').clientHeight, [156 * u, 216 * u]);
     caixa.style.height = `${l.altura}px`;
     lista.forEach((c, i) => { c.style.cssText = `left: ${l.de + l.passo * i}px; width: ${l.largura}px; height: ${l.altura}px; --k: ${l.k}`; });
   };

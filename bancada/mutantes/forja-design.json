@@ -1494,8 +1494,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/sequencia.py",
-        "de": "futuro[min(t + 1, len(futuro) - 1)][sobra]",
-        "para": "futuro[min(t, len(futuro) - 1)][resta]"
+        "de": "max(0, golpe(luta, t) - h[\"defesa\"] * min(h[\"acoes\"] - n, d)) + futuro",
+        "para": "max(0, (golpe(luta, t) or golpe(luta, t + 1)) - h[\"defesa\"] * min(h[\"acoes\"] - n, d)) + futuro"
       }
     ]
   },
@@ -1598,8 +1598,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/sequencia.py",
-        "de": "n + luta.get(\"cresce\", 0) * (t // len(luta[\"plano\"])) if n else 0",
-        "para": "n"
+        "de": "def simular(corrida, partidas=2000, semente=1,",
+        "para": "def simular(corrida, partidas=2000, semente=2,"
       }
     ]
   },

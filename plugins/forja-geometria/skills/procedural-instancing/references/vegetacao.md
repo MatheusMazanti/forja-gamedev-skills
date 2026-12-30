@@ -18,7 +18,7 @@ A cena da foto tem umas 80 árvores, 60 arbustos e 6 mil tufos: 85 mil triângul
 ## O que faz parecer planta
 
 1. **A normal aponta para fora da copa, e não para fora da carta.** Assim a luz lê um volume: um lado claro, outro escuro. Com a normal de cada retângulo, a copa vira um monte de papel picado.
-2. **Conserte a normal do verso.** Folha pede os dois lados desenhados, e nesse modo o three.js e o Godot viram a normal nas cartas vistas pelas costas. Com a normal do item 1, isso apaga metade das folhas. Medido no three.js: 13% da tela quase preta, contra 2% com a linha de conserto.
+2. **Conserte a normal do verso.** Folha pede os dois lados desenhados, e nesse modo o three.js e o Godot viram a normal nas cartas vistas pelas costas. Com a normal do item 1, isso apaga metade das folhas. Medido no three.js: 13% da tela quase preta, contra 2% com a linha de conserto. No Godot, sem a linha, de 10% a 15% da tela perde mais de um terço do brilho.
 3. **Escureça a folha de dentro e de baixo** na cor do vértice. Custa zero e dá profundidade mesmo sem sombra.
 4. **No capim, a normal aponta para cima,** e a folha é escura no pé e clara na ponta. Ele recebe a mesma luz do chão e não parece espetado nele.
 5. **Varie cada cópia:** giro livre, escala de 0,8 a 1,4 e matiz do amarelado ao verde.
@@ -175,7 +175,7 @@ void vertex() {
 }
 void fragment() {
 	vec4 c = texture(folhas, UV);
-	ALBEDO = c.rgb * COLOR.rgb; // cor do vértice vezes a da cópia
+	ALBEDO = c.rgb * (OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2))); // cor do vértice vezes a da cópia, em sRGB: o Compatibility converte sozinho, o Forward+ e o Mobile não
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.4; // recorte, e não transparência: não precisa ordenar
 	ROUGHNESS = 0.9;
@@ -211,8 +211,10 @@ static func _textura(rng: RandomNumberGenerator) -> ImageTexture:
 As plantas:
 
 ```gdscript demo/vegetacao.gd#plantas-godot
-const MADEIRA := Color("4b3a2c")
-const VERDE := Color("6f9a3a")
+# Em luz linear, para escurecer com uma conta: metade em sRGB seria um quinto da luz, e a copa sairia quase preta.
+static var madeira := Color("4b3a2c").srgb_to_linear()
+static var verde := Color("6f9a3a").srgb_to_linear()
+static var palha := Color("a3b855").srgb_to_linear()
 
 ## Árvore de uns 5 m. longe: a versão com poucas cartas grandes, para depois dos 40 m.
 static func arvore(rng: RandomNumberGenerator, longe := false) -> ArrayMesh:
@@ -242,7 +244,7 @@ static func capim(rng: RandomNumberGenerator) -> ArrayMesh:
 		var lado := fora.cross(Vector3.UP) * 0.022 # a base larga fica de lado para a direção em que a folha tomba
 		var ponta := pe + fora * rng.randf_range(0.1, 0.26) + Vector3.UP * rng.randf_range(0.3, 0.55)
 		for p in [pe - lado, pe + lado, ponta]: # normal para cima: o tufo recebe a mesma luz do chão
-			_vertice(st, p, Vector3.UP, Color("a3b855") * (1.0 if p == ponta else 0.4), Vector2(0.5, 0.03), 0.35 * p.y)
+			_vertice(st, p, Vector3.UP, palha * (1.0 if p == ponta else 0.4), Vector2(0.5, 0.03), 0.35 * p.y)
 	return st.commit()
 
 static func _comecar() -> SurfaceTool:
@@ -252,7 +254,7 @@ static func _comecar() -> SurfaceTool:
 
 static func _vertice(st: SurfaceTool, p: Vector3, normal: Vector3, cor: Color, uv: Vector2, cede: float) -> void:
 	st.set_normal(normal)
-	st.set_color(cor.srgb_to_linear()) # o shader recebe a cor do vértice sem conversão
+	st.set_color(cor.linear_to_srgb())
 	st.set_uv(uv)
 	st.set_uv2(Vector2(cede, 0))
 	st.add_vertex(p)
@@ -264,7 +266,7 @@ static func _galho(st: SurfaceTool, de: Vector3, ate: Vector3, raio_de: float, r
 		var b := x.rotated((ate - de).normalized(), TAU * (i + 1) / lados)
 		for v in [[de, a, raio_de], [ate, b, raio_ate], [de, b, raio_de], [de, a, raio_de], [ate, a, raio_ate], [ate, b, raio_ate]]:
 			var p: Vector3 = v[0] + v[1] * v[2]
-			_vertice(st, p, v[1], MADEIRA, Vector2(0.5, 0.03), cede.call(p.y)) # 0,03 cai na faixa branca
+			_vertice(st, p, v[1], madeira, Vector2(0.5, 0.03), cede.call(p.y)) # 0,03 cai na faixa branca
 
 ## Cartas de folha espalhadas em um elipsoide. A normal aponta para fora dele: a luz lê um volume, e não papéis soltos.
 static func _moita(st: SurfaceTool, rng: RandomNumberGenerator, cartas: int, centro: Vector3, raios: Vector3, tamanho: float, cede: Callable) -> void:
@@ -273,7 +275,7 @@ static func _moita(st: SurfaceTool, rng: RandomNumberGenerator, cartas: int, cen
 		var fundo := rng.randf_range(0.45, 1.0)
 		var torto := Vector3(rng.randf() - 0.5, rng.randf() - 0.5, rng.randf() - 0.5) * 1.4
 		var b := Basis(Quaternion(Vector3.BACK, (v + torto).normalized())) * Basis(Vector3.BACK, rng.randf() * TAU) * (tamanho * rng.randf_range(0.8, 1.2))
-		var cor := VERDE * ((0.35 + 0.65 * fundo) * (0.8 + 0.3 * v.y)) # folha de dentro e de baixo, mais escura
+		var cor := verde * ((0.35 + 0.65 * fundo) * (0.8 + 0.3 * v.y)) # folha de dentro e de baixo, mais escura
 		for q in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
 			var p := centro + v * raios * fundo + b * Vector3(q.x - 0.5, 0.5 - q.y, 0)
 			_vertice(st, p, Vector3(v.x, v.y * 0.8 + 0.4, v.z).normalized(), cor, Vector2(q.x, 0.2 + 0.8 * q.y), cede.call(p.y))
@@ -290,6 +292,7 @@ Copie [vegetacao.gd](../demo/vegetacao.gd) inteiro e plante com `MultiMesh`, um 
 ## Armadilhas
 
 - **Pontinhos soltos em volta das cartas, de longe:** a faixa branca da textura vazou para a folha. Falta o vão embaixo dela ou, no Godot, `repeat_disable`.
+- **Copa quase preta no Compatibility, ou lavada no Forward+:** no Godot, o Compatibility trata a cor do vértice como sRGB, e o Forward+ e o Mobile, como luz linear. A linha do `OUTPUT_IS_SRGB` no shader deixa os três iguais; em um `StandardMaterial3D`, é `vertex_color_is_srgb = true`.
 - **Contorno escuro em cada folha:** o vazio da textura está preto. Pinte-o com a cor da folha, transparente.
 - **Copa rala de longe:** o recorte come a folha quando a textura encolhe. Use a versão `longe`, que tem cartas maiores, ou baixe o recorte de 0,4 para 0,3.
 - **Capim no mapa inteiro:** plante só em volta do jogador e divida em células (`frustum-culling`). Um lote de 200 m é desenhado inteiro mesmo com um tufo na tela.

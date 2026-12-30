@@ -43,7 +43,7 @@ O mesmo dano parece um tapa ou uma marretada, dependendo do que acontece nos 100
 | Sua engine | Abra | Prova |
 |---|---|---|
 | Navegador (Canvas 2D em pixels, three.js) | [references/web.md](references/web.md), com [scripts/impacto.mjs](scripts/impacto.mjs) | executado |
-| Godot 2D | [references/godot.md](references/godot.md) | executado: tela, relógio e volta ao lugar |
+| Godot 2D, com câmera ou só com interface | [references/godot.md](references/godot.md) | executado: tremor, lascas, relógio e volta ao lugar |
 | Unity, com e sem Cinemachine | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
 | Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 | Outra | porte as três classes de [scripts/impacto.mjs](scripts/impacto.mjs): são cerca de 20 linhas de conta pura | a conta, executada; a ligação com a engine, não executada aqui |

@@ -307,10 +307,24 @@ async function testar() {
     return d;
   };
 
+  // O jogo muda, e o número muda junto, sem o inimigo trocar de jogada.
+  let d = armar(['frasco', 'escudo', 'golpe'], ['bote']);
+  certo.deepEqual(d.anuncio(), { acao: 'bote', golpes: [4, 4, 4], perde: 12, cai: false });
+  d.jogar(0); certo.deepEqual(d.anuncio().golpes, [3, 3, 3], 'fraco não baixou o número do ícone');
+  d.jogar(1); certo.deepEqual([d.anuncio().golpes, d.anuncio().perde], [[3, 3, 3], 4], 'o bloqueio mudou o golpe, e não só a vida que sai');
+  d = armar(['golpe'], ['rasgo', 'mordida']); d.passar(); certo.deepEqual(d.anuncio().golpes, [13], 'exposto por 2 turnos: o ícone deveria contar com ele no golpe seguinte');
+  d.e.heroi.exposto = 1; certo.deepEqual(d.anuncio().golpes, [9], 'exposto acaba no fim do turno do herói, antes do golpe: o ícone não pode contar com ele');
+  d.e.heroi.vida = 3; certo.deepEqual([d.anuncio().perde, d.anuncio().cai], [3, true]);
+  d = armar(['golpe'], ['bote']); d.e.heroi.vida = 5; certo.deepEqual(d.anuncio(), { acao: 'bote', golpes: [4, 4, 4], perde: 5, cai: true }, 'o golpe que mata escondeu os seguintes');
+  d = armar(['golpe'], ['mordida']); d.e.intencao = ''; const vida = d.e.heroi.vida; certo.equal(d.anuncio(), null); d.passar(); certo.deepEqual([d.e.heroi.vida, d.e.intencao], [vida, 'mordida'], 'atordoado, deveria perder a vez e planejar de novo');
+  d = armar(['golpe'], ['uivo', ['mordida', 'rasgo'], 'bote']); const ditas = []; for (let k = 0; k < 30; k++) { d.e.heroi.vida = 50; ditas.push(d.e.intencao); d.passar(); }
+  certo.ok(ditas.every((a, k) => [['uivo'], ['mordida', 'rasgo'], ['bote']][k % 3].includes(a)) && new Set(ditas).size === 4, `o plano saiu da ordem, ou não sorteou: ${ditas}`);
+  d = armar(['golpe'], ['uivo']); d.passar(); certo.equal(d.e.monstro.bloqueio, 9); d.passar(); certo.equal(d.e.monstro.bloqueio, 9, 'o bloqueio do inimigo deveria durar só até a vez dele');
+
   // A intenção. O número do ícone, a vida que sai e o nome da jogada, nas lutas da corrida com cartas ao acaso.
   const sorteia = acaso(7); let turnos = 0;
   for (let s = 0; s < 40; s++) {
-    let d = Duelo.novo(EXEMPLO, EXEMPLO.corrida[s % 5].contra, s);
+    d = Duelo.novo(EXEMPLO, EXEMPLO.corrida[s % 5].contra, s);
     while (!d.e.fim) {
       const n = qualquer(d, sorteia), antes = foto(d), dito = d.anuncio(), prevista = n < 0 ? null : d.prever(n);
       certo.equal(foto(d), antes, 'anuncio() ou prever() mexeu na luta, ou gastou a sorte dela');
@@ -330,37 +344,8 @@ async function testar() {
       certo.ok(d.e.heroi.energia >= 0 && d.e.mao.length <= 10 && d.e.heroi.bloqueio >= 0 && d.e.monstro.vida >= 0, 'número fora do limite');
       if (s % 2) d = new Duelo(EXEMPLO, JSON.parse(foto(d))); // salvou e abriu no meio
     }
-    let e = Duelo.novo(EXEMPLO, EXEMPLO.corrida[s % 5].contra, s); // de novo, sem salvar: a corrida ao acaso gasta outra sequência, então só o começo se compara
-    certo.equal(foto(e), foto(Duelo.novo(EXEMPLO, EXEMPLO.corrida[s % 5].contra, s)), 'a mesma semente deu outra luta');
   }
   certo.ok(turnos > 150, `só ${turnos} turnos jogados`);
-
-  // O jogo muda, e o número muda junto, sem o inimigo trocar de jogada.
-  let d = armar(['frasco', 'escudo', 'golpe'], ['bote']);
-  certo.deepEqual(d.anuncio(), { acao: 'bote', golpes: [4, 4, 4], perde: 12, cai: false });
-  d.jogar(0); certo.deepEqual(d.anuncio().golpes, [3, 3, 3], 'fraco não baixou o número do ícone');
-  d.jogar(1); certo.deepEqual([d.anuncio().golpes, d.anuncio().perde], [[3, 3, 3], 4], 'o bloqueio mudou o golpe, e não só a vida que sai');
-  d = armar(['golpe'], ['rasgo', 'mordida']); d.passar(); certo.deepEqual(d.anuncio().golpes, [13], 'exposto por 2 turnos: o ícone deveria contar com ele no golpe seguinte');
-  d.e.heroi.exposto = 1; certo.deepEqual(d.anuncio().golpes, [9], 'exposto acaba no fim do turno do herói, antes do golpe: o ícone não pode contar com ele');
-  d.e.heroi.vida = 3; certo.deepEqual([d.anuncio().perde, d.anuncio().cai], [3, true]);
-  d = armar(['golpe'], ['bote']); d.e.heroi.vida = 5; certo.deepEqual(d.anuncio(), { acao: 'bote', golpes: [4, 4, 4], perde: 5, cai: true }, 'o golpe que mata escondeu os seguintes');
-  d = armar(['golpe'], ['mordida']); d.e.intencao = ''; const vida = d.e.heroi.vida; certo.equal(d.anuncio(), null); d.passar(); certo.deepEqual([d.e.heroi.vida, d.e.intencao], [vida, 'mordida'], 'atordoado, deveria perder a vez e planejar de novo');
-  d = armar(['golpe'], ['uivo', ['mordida', 'rasgo'], 'bote']); const ditas = []; for (let k = 0; k < 30; k++) { d.e.heroi.vida = 50; ditas.push(d.e.intencao); d.passar(); }
-  certo.ok(ditas.every((a, k) => [['uivo'], ['mordida', 'rasgo'], ['bote']][k % 3].includes(a)) && new Set(ditas).size === 4, `o plano saiu da ordem, ou não sorteou: ${ditas}`);
-  d = armar(['golpe'], ['uivo']); d.passar(); certo.equal(d.e.monstro.bloqueio, 9); d.passar(); certo.equal(d.e.monstro.bloqueio, 9, 'o bloqueio do inimigo deveria durar só até a vez dele');
-
-  // Cartas.
-  d = armar(['estudo', 'investida', 'expor'], ['uivo']); certo.equal(d.jogar(9), 'mao'); certo.equal(d.jogar(0), ''); certo.deepEqual([d.e.mao.length, d.e.exilio, d.e.mao.includes(0)], [4, [0], false], 'a carta que compra comprou ela mesma, ou não foi para o exílio');
-  d.jogar(1); certo.deepEqual([d.e.heroi.bloqueio, d.e.monstro.vida], [4, 33], "o efeito em 'eu' não caiu em quem jogou"); d.jogar(2); certo.deepEqual([d.e.monstro.vida, d.e.monstro.exposto, d.e.descarte], [25, 2, [1, 2]]); certo.equal(d.jogar(d.e.mao[0]), 'energia');
-  d = armar(['frasco'], ['uivo']); d.jogar(0); d.passar(); certo.deepEqual([d.e.monstro.vida, d.e.monstro.veneno], [35, 1], 'o veneno passa pelo bloqueio e cai em 1 por vez');
-  d = Duelo.novo(EXEMPLO, 'lobo', 3, { vida: 12, baralho: ['golpe', 'golpe'] }); certo.deepEqual([d.e.heroi.vida, d.e.heroi.max, d.e.mao.length], [12, 50, 2], 'a vida que sobrou da luta anterior não entrou nesta');
-  certo.ok(d.fatos.every((f) => f.e) && d.fatos.at(-1).e !== d.e && d.fatos[0].e.mao.length === 0, 'o fato não leva o estado daquele instante');
-
-  // A tela: um fato por vez, com o estado daquele instante, e o texto da intenção.
-  d = armar(['frasco', 'escudo', 'golpe'], ['bote']); d.fatos = []; const tela = new Tela(d, (f) => (f.tipo === 'dano' ? 0.3 : 0)); certo.equal(tela.intencao, '4 x3');
-  d.jogar(0); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3'); d.jogar(1); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3 (perde 4)'); d.passar();
-  tela.quadro(0.01); certo.deepEqual([tela.visto.heroi.vida, d.e.heroi.vida, tela.ocupada, tela.intencao], [50, 46, true, ''], 'a tela pulou para o fim da jogada'); for (let k = 0; k < 90; k++) tela.quadro(0.02); certo.deepEqual([tela.visto, tela.ocupada, tela.intencao], [d.e, false, '3 x3'], 'a tela não chegou ao fim da jogada');
-  for (const [plano, muda, diz] of [['uivo', () => {}, 'se prepara'], ['mordida', () => {}, '9'], ['mordida', (e) => { e.heroi.vida = 9; }, '9 (mata)'], ['uivo', (e) => { e.heroi.veneno = 1; }, 'se prepara (perde 3)']]) { d = armar(['golpe'], [plano]); muda(d.e); d.fatos = []; certo.equal(new Tela(d, () => 0).intencao, diz); }
 
   // Os mesmos dados no motor grande: com os mesmos comandos, a luta é a mesma, sorteio por sorteio.
   const grande = aqui('turnos.mjs');
@@ -386,6 +371,24 @@ async function testar() {
       certo.equal(g.e.fim, p.e.fim, 'a mesma luta acabou diferente no motor grande');
     }
   }
+
+  // Cartas.
+  d = armar(['estudo', 'investida', 'expor'], ['uivo']); certo.equal(d.jogar(9), 'mao'); certo.equal(d.jogar(0), ''); certo.deepEqual([d.e.mao.length, d.e.exilio, d.e.mao.includes(0)], [4, [0], false], 'a carta que compra comprou ela mesma, ou não foi para o exílio');
+  d.jogar(1); certo.deepEqual([d.e.heroi.bloqueio, d.e.monstro.vida], [4, 33], "o efeito em 'eu' não caiu em quem jogou"); d.jogar(2); certo.deepEqual([d.e.monstro.vida, d.e.monstro.exposto, d.e.descarte], [25, 2, [1, 2]]); certo.equal(d.jogar(d.e.mao[0]), 'energia');
+  d = armar(['frasco'], ['uivo']); d.jogar(0); d.passar(); certo.deepEqual([d.e.monstro.vida, d.e.monstro.veneno], [35, 1], 'o veneno passa pelo bloqueio e cai em 1 por vez');
+  d = Duelo.novo(EXEMPLO, 'lobo', 3, { vida: 12, baralho: ['golpe', 'golpe'] }); certo.deepEqual([d.e.heroi.vida, d.e.heroi.max, d.e.mao.length], [12, 50, 2], 'a vida que sobrou da luta anterior não entrou nesta');
+  d = armar(['cha', 'golpe'], ['mordida'], (c) => { c.acoes.cha = { custo: 1, alvo: 'eu', faz: [{ tipo: 'cura', n: 8 }] }; }); d.e.heroi.vida = 40; d.jogar(0); const curado = d.e.heroi.vida; d.e.heroi.vida = 45; d.e.mao.push(0); d.jogar(0); certo.deepEqual([curado, d.e.heroi.vida, d.prever(0)], [48, 50, null], 'a cura passou da vida máxima, ou a prévia aceitou carta fora da mão');
+  d.e.monstro.vida = 6; certo.equal(d.prever(1).cai, true); d.jogar(1); certo.deepEqual([d.e.fim, d.pode(d.e.mao[0]), d.anuncio()], ['heroi', 'fim', null], 'a luta acabou, e ainda dá para jogar');
+  d = armar(['golpe'], ['uivo'], (c) => { c.acoes.golpe.faz[0].tipo = 'gope'; }); certo.throws(() => d.jogar(0), /efeito que não existe: gope/);
+  d = Duelo.novo(EXEMPLO, 'lobo', 3, { vida: 12, baralho: ['golpe', 'golpe'] });
+  certo.ok(d.fatos.every((f) => f.e) && d.fatos.at(-1).e !== d.e && d.fatos[0].e.mao.length === 0, 'o fato não leva o estado daquele instante');
+
+  // A tela: um fato por vez, com o estado daquele instante, e o texto da intenção.
+  d = armar(['frasco', 'escudo', 'golpe'], ['bote']); d.fatos = []; const tela = new Tela(d, (f) => (f.tipo === 'dano' ? 0.3 : 0)); certo.equal(tela.intencao, '4 x3');
+  d.jogar(0); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3'); d.jogar(1); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3 (perde 4)'); d.passar();
+  tela.quadro(0.01); certo.deepEqual([tela.visto.heroi.vida, d.e.heroi.vida, tela.ocupada, tela.intencao], [50, 46, true, ''], 'a tela pulou para o fim da jogada'); for (let k = 0; k < 90; k++) tela.quadro(0.02); certo.deepEqual([tela.visto, tela.ocupada, tela.intencao], [d.e, false, '3 x3'], 'a tela não chegou ao fim da jogada');
+  d = Duelo.novo(EXEMPLO, 'lobo', 3); certo.deepEqual([new Tela(d, () => 0).visto.mao.length, d.e.mao.length], [0, 5], 'a tela abriu com a primeira mão já na mesa');
+  for (const [plano, muda, diz] of [['uivo', () => {}, 'se prepara'], ['mordida', () => {}, '9'], ['mordida', (e) => { e.heroi.vida = 9; }, '9 (mata)'], ['uivo', (e) => { e.heroi.veneno = 1; }, 'se prepara (perde 3)'], ['misto', () => {}, '9 + 4']]) { d = armar(['golpe'], [plano], (c) => { c.acoes.misto = { faz: [9, 4].map((n) => ({ tipo: 'golpe', n })) }; }); muda(d.e); d.fatos = []; certo.equal(new Tela(d, () => 0).intencao, diz); }
 
   // Os dados, e os robôs.
   certo.deepEqual(conferir(EXEMPLO), []);

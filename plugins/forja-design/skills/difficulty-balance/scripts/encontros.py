@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simula encontros com jogadores de habilidades diferentes e mostra onde a dificuldade salta.
+"""Simula encontros em tempo real com jogadores de habilidades diferentes e mostra onde a dificuldade salta. Turnos e cartas são com sequencia.py.
 
 Uso:
   python3 encontros.py fase.json [--partidas 2000]

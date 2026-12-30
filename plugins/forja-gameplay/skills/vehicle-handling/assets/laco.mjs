@@ -1,17 +1,12 @@
 // O laço de um jogo de corrida: entrada, carro, muro, volta e rival. É a página que scripts/volante.mjs --teste dirige com tecla e dedo de verdade.
+// trecho: laco
 import { Entrada } from '../../input-handling/scripts/entrada.mjs';
 import { DIRIGIR, TELA_DE_VOLANTE, Volante } from '../scripts/volante.mjs';
 import { PADRAO, passo, comandar, deriva, noMundo } from '../scripts/carro.mjs';
 import { EXEMPLO, preparar, largar, avancar, parede, noPiso, pilotar } from '../scripts/pista.mjs';
 import { baterNoMuro, baterCarros } from '../scripts/batida.mjs';
 
-let pausado = false, batidas = 0;
-const abrirPausa = () => { pausado = true; };
-const faisca = (forca) => { if (forca > 2) batidas++; };
-/** No lugar do desenho. */
-const desenhar = (carro, rival, camera, derrapando) => { Object.assign(jogo, { camera, derrapando }); };
-
-// trecho: laco
+let pausado = false;
 document.body.insertAdjacentHTML('beforeend', TELA_DE_VOLANTE);
 const area = document.getElementById('toque'), entrada = new Entrada(7, { acoes: DIRIGIR }).ligar(window).ligarToque(area), volante = new Volante(entrada).ligarToque(area);
 const pista = preparar(EXEMPLO), carro = largar(pista, 0, -2.5), rival = largar(pista, 10, 2.5), DT = 1 / 60;
@@ -39,4 +34,10 @@ function quadro(agora) {
 }
 requestAnimationFrame(quadro);
 // fim: laco
+
+// No lugar do que é do jogo:
+let batidas = 0;
+const abrirPausa = () => { pausado = true; };
+const faisca = (forca) => { if (forca > 2) batidas++; };
+const desenhar = (carro, rival, camera, derrapando) => { Object.assign(jogo, { camera, derrapando }); };
 const jogo = window.jogo = { entrada, volante, carro, rival, pista, get batidas() { return batidas; }, get pausado() { return pausado; } };

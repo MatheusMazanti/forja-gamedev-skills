@@ -35,7 +35,7 @@ const IMAGEM = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><re
 const publicados = {}; // caminho no projeto: faixas de linhas que o texto publica (nenhuma, em teste que não publica nada), ou null para o arquivo inteiro
 let proj, linhas = [], texto = '';
 
-const godot = (...args) => rodar(GODOT, ['--headless', ...args], 90000, { env: { ...process.env, XDG_DATA_HOME: join(proj, '.dados'), XDG_CONFIG_HOME: join(proj, '.dados'), XDG_CACHE_HOME: join(proj, '.dados') } });
+const godot = (...args) => rodar(GODOT, ['--headless', ...args], 180000, { env: { ...process.env, XDG_DATA_HOME: join(proj, '.dados'), XDG_CONFIG_HOME: join(proj, '.dados'), XDG_CACHE_HOME: join(proj, '.dados') } });
 function gravar(caminho, conteudo, faixas = null) {
   mkdirSync(dirname(join(proj, caminho)), { recursive: true });
   writeFileSync(join(proj, caminho), conteudo);

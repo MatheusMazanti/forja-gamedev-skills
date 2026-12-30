@@ -440,5 +440,148 @@
         "para": "\t\tpass\n"
       }
     ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o clique aperta o botão pedido, com a tela esticada",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "return janela.get_final_transform() * (",
+        "para": "return ("
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o clique acha o botão que está no mundo, sob a câmera",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "no.get_global_transform_with_canvas()",
+        "para": "no.get_global_transform()"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o clique acha a peça do tabuleiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "if no is Control and por_cima",
+        "para": "if por_cima"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "arrastar 40 pixels da janela anda 80 unidades da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "e.relative = quanto / 8.0",
+        "para": "e.relative = quanto"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tecla anda, confirma e é solta",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "\t\te.physical_keycode = qual\n\t\te.pressed = aperta\n",
+        "para": "\t\te.physical_keycode = qual\n\t\te.pressed = true\n"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a janela mudou de tamanho e o toque seguinte acha o botão no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "\tawait janela.get_tree().process_frame # se a janela acabou",
+        "para": "\tpass # se a janela acabou"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "botão coberto: o teste diz por quem",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "if no is Control and por_cima != no and",
+        "para": "if false and por_cima != no and"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "escondido, sem botão e sem janela: o teste avisa, e nada foi apertado",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": " or not no.is_visible_in_tree():",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a segunda foto mostra o que o clique e o toque mudaram, no tamanho do celular",
+    "desfazer": [
+      {
+        "arquivo": "demo/exemplo_tela.gd",
+        "de": "\tawait dedos.tocar(dedos.botao(\"PAUSA\"))\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a pasta das fotos fica fora do jogo exportado",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "FileAccess.open(pasta.path_join(\".gdignore\"), FileAccess.WRITE).close()",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "depois da foto, o desenho volta a ficar desligado",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "RenderingServer.render_loop_enabled = ligado",
+        "para": "RenderingServer.render_loop_enabled = true"
+      }
+    ]
   }
 ]
