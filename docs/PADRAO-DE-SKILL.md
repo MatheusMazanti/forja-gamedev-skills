@@ -17,6 +17,7 @@ plugins/<plugin>/skills/<nome-da-skill>/
 ├── demo/antes-depois.jpg gerada por visual.mjs --gravar
 ├── demo/teste.gd         teste do código de Godot, sem janela (lógica, física, som, tempo)
 ├── demo/teste_render.gd  teste de Godot com janela (pixels, chamadas de desenho)
+├── demo/unity/*.cs       C# de references/unity.md; *Testes.cs testa a lógica
 ├── demo/api.gd           confere só que a API existe, quando não dá para medir o efeito
 ├── demo/override.cfg     ajustes de projeto que o teste de Godot precisa
 ├── scripts/*.py|*.mjs    ferramentas que o agente executa; aceitam --teste
@@ -35,12 +36,12 @@ description: O que faz, em uma frase. Use quando <sintoma que a pessoa descreve>
 metadata:
   forja-origem: reel            # reel | complementar
   forja-fontes: turbo, rally    # só para origem reel
-  forja-verificacao: demo, godot # demo | godot | script | api | fonte | conhecimento
+  forja-verificacao: demo, godot # demo | godot | script | api | unity | fonte | conhecimento
 ---
 ```
 
 - `description` tem de 120 a 500 caracteres. É a única parte que o agente vê antes de decidir abrir a skill. Coloque nela as palavras que a pessoa digita, inclusive as leigas ("tá travando", "parece de plástico"). Não use dois-pontos seguido de espaço: quebra o YAML.
-- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o teste reprova quando o código estraga. `api`: a propriedade ou a função existe no Godot 4.8, mas o efeito não foi medido (`demo/api.gd`). `fonte`: conferido no código, no repositório ou no pacote oficial, com link e data na mesma seção ("aberta em 29/12/2026"). `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
+- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o teste reprova quando o código estraga. `api`: a propriedade ou a função existe no Godot 4.8, mas o efeito não foi medido (`demo/api.gd`). `unity`: o C# compila e a lógica foi testada, mas nada rodou no editor (`demo/unity/`). `fonte`: conferido no código, no repositório ou no pacote oficial, com link e data na mesma seção ("aberta em 29/12/2026"). `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
 
 ## Seções, nesta ordem
 
@@ -130,6 +131,17 @@ O exemplo é `character-controller`.
 - `teste_render.gd` abre uma janela e serve para contar pixels e chamadas de desenho. A primeira linha pode escolher os métodos: `# render: forward_plus, mobile, gl_compatibility`. Sem ela, roda só no Forward+. No Linux sem tela, precisa dos pacotes `xvfb` e `mesa-vulkan-drivers`.
 - Se a técnica depende de um ajuste de projeto, ponha em `demo/override.cfg`. O Godot lê esse arquivo por cima do `project.godot`.
 
+## C# para a Unity
+
+A Unity não roda na bancada, mas quase todo erro de agente aparece antes de abrir o editor: nome inventado, API obsoleta, conta errada. `node bancada/csharp.mjs <skill>` pega esses.
+
+- **Separe a conta do componente.** A lógica fica em classe comum, sem nada da Unity ou só com `Mathf`, `Vector3` e `Quaternion`, que funcionam na bancada. O `MonoBehaviour` fica fino: lê a entrada, chama a lógica e aplica o resultado.
+- **Um arquivo por classe** em `demo/unity/`, com o nome dela. O `references/unity.md` publica cada um por trecho.
+- **`demo/unity/*Testes.cs`** testa a lógica com NUnit, o mesmo da Unity: a pessoa pode copiar para o Edit Mode dela.
+- **Assinatura que falta** vai em `bancada/csharp/Assinaturas/`, no arquivo do assunto, escrita à mão a partir da documentação. Depois rode `python3 bancada/csharp/conferir_api.py --abrir`, que procura cada nome na página oficial. O que ficou obsoleto leva `[Obsolete]`, e usar reprova.
+- **C# 9 e .NET Standard 2.1**, como na Unity 6.
+- A conferência olha nomes, e não o comportamento. Por isso o texto continua com "não executado aqui; confirme na sua versão".
+
 ## Scripts
 
 Biblioteca padrão de Python 3.10+ ou de Node 20+, sem dependências, salvo motivo forte declarado em `compatibility`. `--help` explica o uso. `--teste` roda um autoteste rápido, sem rede, e sai com código diferente de zero se algo falhar.
@@ -150,7 +162,7 @@ Todo `teste.gd`, `teste_render.gd` e script precisa de pelo menos um **mutante**
   "desfazer": [{ "arquivo": "demo/spray.gd", "de": "p.draw_pass_1 = malha", "para": "pass" }] }
 ```
 
-O `caso` é o texto que aparece no arquivo do teste e na linha de falha. Em cada trecho de Godot publicado, ao menos um mutante mexe dentro dele. `godot.mjs --mutante` e `scripts.mjs --mutante` provam todos em uma cópia do repositório; nas demos, `visual.mjs --mutante` desliga a técnica inteira e `estragar.mjs` prova as trocas registradas.
+O `caso` é o texto que aparece no arquivo do teste e na linha de falha. A troca mexe no código ensinado: estragar a condição do próprio teste não conta, a não ser que ele meça uma tabela do texto (`"tabela": true`). Em cada trecho de Godot publicado, ao menos um mutante mexe dentro dele. `godot.mjs --mutante` e `scripts.mjs --mutante` provam todos em uma cópia do repositório; nas demos, `visual.mjs --mutante` desliga a técnica inteira e `estragar.mjs` prova as trocas registradas.
 
 ## Defeito corrigido
 
@@ -159,7 +171,9 @@ Todo defeito corrigido ganha um teste que reprova com o defeito de volta. Em `ba
 ## Antes de entregar
 
 ```bash
+python3 scripts/trechos.py
 python3 scripts/validar.py
+python3 scripts/gerar_catalogo.py
 node bancada/visual.mjs <skill> --gravar
 node bancada/scripts.mjs <skill>
 GODOT=/caminho/do/godot node bancada/godot.mjs <skill>

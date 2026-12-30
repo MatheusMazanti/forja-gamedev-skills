@@ -18,11 +18,41 @@ import argparse
 import re
 import sys
 import textwrap
+from collections import namedtuple
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 MARCA = re.compile(r"^\s*(?://|#|;|/\*)\s*(trecho|fim):\s*([a-z0-9-]+)\s*(?:\*/)?\s*$")
-BLOCO = re.compile(r"^(?P<cerca>```+)(?P<lingua>[\w+-]*)(?: +(?P<origem>[^\n]*?))? *\n(?P<codigo>.*?)^(?P=cerca) *$", re.M | re.S)
+CERCA = re.compile(r"^(\s*)(`{3,}|~{3,})\s*([^`]*?)\s*$")
+Bloco = namedtuple("Bloco", "inicio fim recuo cerca lingua origem codigo")  # linhas da cerca que abre e da que fecha, a partir de 1
+
+
+def ler_blocos(texto):
+    """Todos os blocos cercados, como no CommonMark: ``` ou ~~~, com recuo, e fecho com pelo menos o mesmo número de marcas."""
+    linhas, blocos, i = texto.split("\n"), [], 0
+    while i < len(linhas):
+        m = CERCA.match(linhas[i])
+        if not m:
+            i += 1
+            continue
+        recuo, cerca, info = m.groups()
+        fecho = re.compile(rf"^\s*{re.escape(cerca[0])}{{{len(cerca)},}}\s*$")
+        fim = next((j for j in range(i + 1, len(linhas)) if fecho.match(linhas[j])), None)
+        if fim is None:
+            raise ValueError(f"o bloco aberto na linha {i + 1} não fecha")
+        partes = info.split(None, 1)
+        codigo = "\n".join(x[len(recuo):] if x.startswith(recuo) else x.lstrip() for x in linhas[i + 1:fim])
+        blocos.append(Bloco(i + 1, fim + 1, recuo, cerca, partes[0].lower() if partes else "", partes[1] if len(partes) > 1 else "", codigo))
+        i = fim + 1
+    return blocos
+
+
+def sem_codigo(texto):
+    """O texto sem os blocos cercados."""
+    linhas = texto.split("\n")
+    for b in ler_blocos(texto):
+        linhas[b.inicio - 1:b.fim] = [None] * (b.fim - b.inicio + 1)
+    return "\n".join(x for x in linhas if x is not None)
 
 
 def ler_trechos(texto):
@@ -54,7 +84,10 @@ def buscar(pasta, origem):
     alvo = (pasta / arquivo).resolve()
     if not nome or not alvo.is_file() or pasta.resolve() not in alvo.parents:
         raise ValueError(f"'{origem}' não aponta para um trecho de arquivo desta skill (use arquivo#nome)")
-    achados = ler_trechos(alvo.read_text(encoding="utf-8"))
+    try:
+        achados = ler_trechos(alvo.read_text(encoding="utf-8"))
+    except ValueError as e:
+        raise ValueError(f"{arquivo}: {e}") from None
     if nome not in achados:
         raise ValueError(f"{arquivo} não marca o trecho '{nome}'")
     if not achados[nome][0].strip():
@@ -63,7 +96,7 @@ def buscar(pasta, origem):
 
 
 def textos(pasta):
-    return [pasta / "SKILL.md", *sorted((pasta / "references").glob("*.md"))]
+    return [pasta / "SKILL.md", *sorted((pasta / "references").rglob("*.md"))]
 
 
 def atualizar(pasta, gravar):
@@ -71,23 +104,25 @@ def atualizar(pasta, gravar):
     problemas = []
     for arq in textos(pasta):
         texto = arq.read_text(encoding="utf-8")
-
-        def trocar(m):
-            if not m.group("origem") or m.group("origem") == "bancada":
-                return m.group(0)
-            linha = texto.count("\n", 0, m.start()) + 1
+        nome, linhas = arq.relative_to(pasta).as_posix(), texto.split("\n")
+        try:
+            blocos = ler_blocos(texto)
+        except ValueError as e:
+            problemas.append(f"{nome}: {e}")
+            continue
+        for b in reversed(blocos):  # de baixo para cima, para as linhas de cima não mudarem de número
+            if not b.origem or b.origem == "bancada":
+                continue
             try:
-                codigo = buscar(pasta, m.group("origem"))
+                codigo = buscar(pasta, b.origem)
             except ValueError as e:
-                problemas.append(f"{arq.name}:{linha}: {e}")
-                return m.group(0)
-            if codigo + "\n" != m.group("codigo") and not gravar:
-                problemas.append(f"{arq.name}:{linha}: o bloco é diferente de {m.group('origem')}; rode python3 scripts/trechos.py")
-            return f"{m.group('cerca')}{m.group('lingua')} {m.group('origem')}\n{codigo}\n{m.group('cerca')}"
-
-        novo = BLOCO.sub(trocar, texto)
-        if gravar and novo != texto:
-            arq.write_text(novo, encoding="utf-8")
+                problemas.append(f"{nome}:{b.inicio}: {e}")
+                continue
+            if codigo != b.codigo and not gravar:
+                problemas.append(f"{nome}:{b.inicio}: o bloco é diferente de {b.origem}; rode python3 scripts/trechos.py")
+            linhas[b.inicio:b.fim - 1] = [b.recuo + x if x else x for x in codigo.split("\n")]
+        if gravar and "\n".join(linhas) != texto:
+            arq.write_text("\n".join(linhas), encoding="utf-8")
             print(f"atualizado {arq.relative_to(RAIZ)}")
     return problemas
 

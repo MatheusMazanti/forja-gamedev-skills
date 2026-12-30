@@ -18,6 +18,7 @@ const lerPasta = (nome) => {
   return existsSync(pasta) ? readdirSync(pasta).filter((f) => f.endsWith('.json')).sort().flatMap((f) => JSON.parse(readFileSync(join(pasta, f), 'utf8')).map((d) => ({ ...d, plugin: f.slice(0, -5) }))) : [];
 };
 export const lerDefeitos = () => lerPasta('defeitos');
+export const lerMutantes = () => lerPasta('mutantes');
 
 /** Todos os estragos conhecidos, dos dois lugares. */
 export const listarMutantes = () => [
@@ -29,6 +30,7 @@ export function conferirMutante(m) {
   const teste = caminho(m, m.arquivo), problemas = [];
   if (m.skill && !skills.has(m.skill)) return [`skill inexistente: ${m.skill}`];
   if (!(m.tipo in EXECUTAVEIS)) return [`tipo de teste desconhecido: ${m.tipo}`];
+  if (m.skill && !/^forja-gameplay-|^bancada$/.test(m.plugin ?? 'bancada') && skills.get(m.skill).plugin !== m.plugin && m.plugin !== 'forja-unity') return [`${m.skill} é de ${skills.get(m.skill).plugin}, e está registrada em ${m.plugin}.json`];
   if (!existsSync(teste)) return [`arquivo inexistente: ${m.arquivo}`];
   if (!m.caso || !readFileSync(teste, 'utf8').includes(m.caso)) problemas.push(`${m.arquivo} não tem o caso "${m.caso}"`);
   if (!m.desfazer?.length) problemas.push(`o caso "${m.caso}" não diz como estragar o código`);
@@ -72,8 +74,9 @@ export async function provar(casos) {
         if (!guardados.has(f)) guardados.set(f, texto);
         writeFileSync(f, texto.replace(x.de, () => x.para));
       }
+      const teste = caminho(m, m.arquivo), estragado = readFileSync(join(dir, relative(RAIZ, teste)), 'utf8');
       const r = await rodar(process.execPath, comando(dir, m), 180000);
-      const reprovou = r.status !== 0 && r.status !== 2, certo = reprovou && reprovouPeloCaso(m.tipo, r.texto, m.caso, readFileSync(caminho(m, m.arquivo), 'utf8'));
+      const reprovou = r.status !== 0 && r.status !== 2, certo = reprovou && reprovouPeloCaso(m.tipo, r.texto, m.caso, `${readFileSync(teste, 'utf8')}\n${estragado}`);
       if (certo) { console.log(`OK    reprova com o código estragado: ${nome(m)}`); return; }
       console.log(`FALHA ${reprovou ? 'reprovou por outro motivo' : r.status === 2 ? 'o teste nem rodou' : 'passou com o código estragado'}: ${nome(m)}${r.status === 0 ? '' : `\n${fim(r.texto, 12)}`}`);
       falhas.push({ caso: m, erro: `o teste "${m.caso}" não pega o estrago` });

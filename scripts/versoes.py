@@ -14,8 +14,10 @@ import urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "scripts"))
+from validar import ler_data  # noqa: E402
 PRAZO = 180  # dias; ponto de partida, porque loja e engine mudam algumas vezes por ano
-LIDA = re.compile(r"\b(?:abert|lid|conferid|consultad)[oa]s?\b[^.\n]{0,60}?\bem (\d\d)/(\d\d)/(\d{4})", re.I)
+LIDA = re.compile(r"\b(?:abert|lid|conferid|consultad)[oa]s?\b[^.\n]{0,60}?\bem (\d\d/\d\d/\d{4})", re.I)
 
 
 def pegar(url):
@@ -36,7 +38,7 @@ def vencidas(textos, hoje):
     """Arquivos cuja leitura mais antiga de uma página oficial passou do prazo."""
     saida = []
     for nome, texto in textos:
-        datas = [datetime.date(int(a), int(m), int(d)) for d, m, a in LIDA.findall(texto)]
+        datas = [x for x in map(ler_data, LIDA.findall(texto)) if x]
         if datas and (hoje - min(datas)).days > PRAZO:
             saida.append((nome, min(datas)))
     return saida

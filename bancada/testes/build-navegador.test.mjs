@@ -9,9 +9,11 @@ import { createRequire } from 'node:module';
 import { BANCADA, listarSkills, rodar, pastaTemporaria, apagarPasta } from '../comum.mjs';
 
 const skill = (nome) => readFileSync(join(listarSkills().find((s) => s.nome === nome).dir, 'SKILL.md'), 'utf8');
+const lidos = new Set();
 const bloco = (texto, lingua, contem) => {
   const achado = [...texto.matchAll(new RegExp('```' + lingua + '[^\\n]*\\n([\\s\\S]*?)```', 'g'))].map((m) => m[1]).find((b) => b.includes(contem));
   assert.ok(achado, `não achei o bloco ${lingua} com "${contem}"`);
+  lidos.add(achado);
   return achado;
 };
 let jogo;
@@ -78,4 +80,8 @@ let n = 0; g.scene.traverse((o) => { n += o.geometry?.attributes.position.count 
   const certo = await abrir(publicado), semDecoder = await abrir(publicado.replace(/\.setMeshoptDecoder\(\w+\)/, ''));
   assert.match(certo.texto, /vértices 169/, `o loader não abriu o GLB: ${certo.texto}`);
   assert.match(semDecoder.texto, /setMeshoptDecoder/, 'sem o decoder, o arquivo deveria falhar');
+});
+
+test('todo bloco com a origem "bancada" foi lido e executado por um dos testes acima', () => {
+  for (const s of listarSkills()) for (const [, codigo] of readFileSync(join(s.dir, 'SKILL.md'), 'utf8').matchAll(/```\w+ bancada\n([\s\S]*?)```/g)) assert.ok(lidos.has(codigo), `${s.nome}: bloco marcado "bancada" que nenhum teste roda:\n${codigo.slice(0, 120)}`);
 });

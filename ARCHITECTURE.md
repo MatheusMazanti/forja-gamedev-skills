@@ -80,6 +80,7 @@ Python 3.10+ e Node 20+, só com a biblioteca padrão. O agente executa no proje
 | `visual.mjs` | serve o repositório, abre Chromium sem janela, monta a cena, captura antes e depois | um `check` falha, há erro no console ou de shader, ou a demo não tem `check` |
 | `scripts.mjs` | roda cada script com `--teste` | código de saída diferente de zero, mais de 60 s, ou trecho publicado que não rodou |
 | `godot.mjs` | copia a demo para um projeto limpo e roda `teste.gd` (sem janela) e `teste_render.gd` (com janela, para contar pixels e chamadas de desenho) | saída diferente de zero, qualquer linha `ERROR:` da engine ou erro de sintaxe |
+| `csharp.mjs` | compila o C# das skills contra assinaturas mínimas da Unity e roda os testes da lógica com `dotnet test`; **não roda o editor** | não compila em C# 9, usa nome inventado ou API obsoleta em alguma versão de 6000.0 a 6000.7, ou um teste falha |
 | `estragar.mjs`, e `--mutante` em `godot.mjs` e `scripts.mjs` | estragam o código em uma cópia, com as trocas de `bancada/mutantes/` | o teste passa com o código estragado, ou reprova por outro motivo |
 | `ativacao.mjs` | confere os pedidos em português de `bancada/ativacao/` e monta a medição às cegas ou no `claude plugin eval` | uma skill tem menos de três pedidos, ou um pedido copia a descrição |
 | `instalar.mjs` | instala cada plugin em uma pasta de usuário vazia e roda os scripts de lá | falta skill, o plugin não valida, ou um script não roda fora do repositório |

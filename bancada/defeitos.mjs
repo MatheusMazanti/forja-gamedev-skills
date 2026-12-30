@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { RAIZ, listarSkills, lerArgs } from './comum.mjs';
-import { EXECUTAVEIS, caminho, conferirMutante, lerDefeitos, provar } from './mutacao.mjs';
+import { EXECUTAVEIS, caminho, conferirMutante, lerDefeitos, lerMutantes, provar } from './mutacao.mjs';
 
 const ESPERADOS = [...Array.from({ length: 145 }, (_, i) => `D${String(i + 1).padStart(2, '0')}`), 'G01', 'G02', 'G03', 'G04', 'G05', 'G07', 'G08', 'G09', 'G10'];
 const ESTADOS = { corrigido: 'Corrigido', 'nao-reproduzido': 'Não se repetiu', 'nao-corrigido': 'Não corrigido' };
@@ -58,6 +58,8 @@ for (const d of lista) {
     } else erro(d, `tipo de teste desconhecido: ${t.tipo}`);
   }
 }
+
+if (!op.plugin && !nomes.length) for (const m of lerMutantes()) for (const p of conferirMutante(m)) erros.push(`bancada/mutantes/${m.plugin}.json, ${m.skill} "${m.caso}": ${p}`);
 
 if (op.desfazer && !erros.length) {
   const casos = lista.flatMap((d) => (d.testes ?? []).filter((t) => t.tipo in EXECUTAVEIS).map((t) => ({ ...t, id: d.id, skill: d.skill })));

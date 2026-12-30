@@ -13,8 +13,8 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
-from validar import SEM_ENGINE, ler_frontmatter, secoes, sem_codigo  # noqa: E402
-from trechos import BLOCO, textos  # noqa: E402
+from validar import SEM_ENGINE, ler_frontmatter, secoes  # noqa: E402
+from trechos import ler_blocos, sem_codigo, textos  # noqa: E402
 
 PROVA = {"demo": "demo", "godot": "Godot", "api": "só API", "unity": "C#", "script": "script", "fonte": "fonte", "conhecimento": "prática"}
 
@@ -32,10 +32,11 @@ def cobertura(pasta):
             for nome, (linguas, citada) in ENGINES.items():
                 if h2 not in SEM_ENGINE and (re.search(citada, prosa) or arq.stem == nome.lower()):
                     nivel[nome] = max(nivel[nome], 1)
-                for m in BLOCO.finditer(texto):
-                    if m.group("lingua") in linguas:
-                        origem = m.group("origem") or ""
-                        nivel[nome] = max(nivel[nome], 2 if not origem or "api.gd" in origem else 3 if nome in ("Unity", "Unreal") else 4)
+                for b in ler_blocos(texto):
+                    if b.lingua in linguas:
+                        roda = b.origem and "api.gd" not in b.origem
+                        compila = b.origem.startswith(("demo/unity/", "demo/unreal/"))
+                        nivel[nome] = max(nivel[nome], 3 if compila else 4 if roda and nome in ("Godot", "Web") else 2)
     return nivel
 
 
@@ -70,7 +71,7 @@ def gerar():
                "- código: está escrito, e não foi executado aqui;", "- orientação: diz o que fazer na engine, sem código;", "- vazio: nada sobre ela.", "",
                conta + ".", "", "| Skill | " + " | ".join(ENGINES) + " |", "|---|" + "---|" * len(ENGINES),
                *(f"| `{n}` | " + " | ".join(NIVEL[c[e]] for e in ENGINES) + " |" for n, c in com), "",
-               "Sem código de engine, valem para qualquer uma: " + ", ".join(f"`{n}`" for n in sem) + ".", ""]
+               "Sem bloco de código de engine (método, design, ferramentas e fluxos de trabalho): " + ", ".join(f"`{n}`" for n in sem) + ".", ""]
     return "\n".join(topo + corpo + engines)
 
 

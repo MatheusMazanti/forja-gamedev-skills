@@ -66,6 +66,21 @@ jobs:
       - uses: actions/checkout@v7
       - run: python3 scripts/versoes.py
       - run: python3 scripts/links.py
+  csharp: # o C# das skills compila contra as assinaturas da Unity, e a lógica passa nos testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - run: python3 bancada/csharp/conferir_api.py
+      - run: node bancada/csharp.mjs --todas
+      - run: node bancada/csharp.mjs --todas --mutante
+      - run: node --test bancada/testes/csharp.test.mjs
   mutantes: # o teste do teste: cada trecho estragado precisa reprovar
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -113,7 +128,9 @@ jobs:
         working-directory: bancada
       - run: npx playwright install --with-deps chromium
         working-directory: bancada
-      - run: node --test bancada/testes/*.test.mjs
+      - run: node --test bancada/testes/bancada.test.mjs bancada/testes/prova.test.mjs bancada/testes/build-navegador.test.mjs
+      - run: node bancada/defeitos.mjs --plugin bancada --desfazer
+      - run: node bancada/defeitos.mjs D24 D137 --desfazer
       - run: node bancada/visual.mjs --todas
       - run: node bancada/visual.mjs --todas --mutante
       - uses: actions/upload-artifact@v7

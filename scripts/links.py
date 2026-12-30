@@ -18,7 +18,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 LINK = re.compile(r"https?://[^\s<>\"'`\]]+")
-EXEMPLO = re.compile(r"^https?://(?:localhost|127\.0\.0\.1|\[|[^/]*(?:example\.(?:com|org)|seu-?\w*|<))|[<{$]|\.\.\.")
+EXEMPLO = re.compile(r"^https?://(?:localhost|127\.0\.0\.1|\[|(?:[^/]*\.)?(?:example\.(?:com|org)|seu-?(?:jogo|site|dominio|usuario))|[^/]*<)|[<{$]|\.\.\.")
 AGENTE = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
 
 
@@ -69,7 +69,7 @@ def testar():
     assert limpar("https://a.b/c).") == "https://a.b/c", "pontuação da frase entrou no link"
     assert limpar("https://a.b/c_(d)") == "https://a.b/c_(d)", "endereço com parênteses foi cortado"
     assert limpar("https://a.b/c#parte") == "https://a.b/c", "a âncora faz o mesmo endereço ser pedido duas vezes"
-    assert EXEMPLO.search("http://127.0.0.1:8000/mcp") and EXEMPLO.search("https://seu-jogo.com/x") and not EXEMPLO.search("https://docs.unity.com/en-us"), "exemplo confundido com link"
+    assert EXEMPLO.search("http://127.0.0.1:8000/mcp") and EXEMPLO.search("https://seu-jogo.com/x") and not EXEMPLO.search("https://docs.unity.com/en-us") and not EXEMPLO.search("https://museum.org/x"), "exemplo confundido com link"
     assert [julgar(c) for c in (200, 301, 404, 410, None, 403, 429, 503)] == ["ok", "ok"] + ["quebrado"] * 3 + ["aviso"] * 3, "veredito errado para o código da página"
 
     def some(req, timeout):

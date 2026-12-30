@@ -17,7 +17,7 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** (1) receber a revisão da Etapa 2 (workflow `forja-etapa2-revisar`) e consertar os achados. (2) Fechar a Etapa 3: bateria completa. (3) Etapa 4: a bancada de C# existe (`bancada/csharp.mjs`, assinaturas em `bancada/csharp/Assinaturas/`), e `character-controller` é o modelo: código em `demo/unity/*.cs`, testes em `*Testes.cs`, texto em `references/unity.md`, selo `unity`. Faltam: conferir as assinaturas na documentação (`bancada/csharp/conferir_api.py`), as outras 11 skills, `unity-workflow` nova (LTS atual é a 6.3; a Unity CLI substitui o MCP oficial) e o plugin `forja-unity`. Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
+**Agora:** três levas de agentes ao mesmo tempo, com o que falta de cada etapa. Etapa 2: consertos da revisão nas skills (`forja-etapa2-consertar`); as ferramentas já foram consertadas. Etapa 4: `unity-workflow` nova e o plugin `forja-unity` (`forja-etapa4-plugin-unity`). Depois delas: `references/unity.md` nas 11 skills restantes (modelo: `character-controller`), bateria completa, revisão independente da Etapa 4, commit. Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 
@@ -27,7 +27,10 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 
 ## Depende da pessoa
 
-Nada no momento. O que aparecer entra aqui, sem travar o resto. Na Etapa 8, ela cola à mão a descrição e os tópicos do GitHub.
+O que aparecer entra aqui, sem travar o resto:
+
+- **Liberar páginas oficiais na rede do ambiente** (pede aprovação na tela, então não dá para fazer sem ela): `support.google.com`, `developer.android.com`, `developer.apple.com`, `www.planalto.gov.br`, `www.gov.br`, `www.globalratings.com`, `game.ci`, `docs.github.com`, `create.roblox.com` e `docs.phaser.io`. Enquanto isso, `mobile-release` e `age-rating-compliance` (Etapa 5) saem com o que a busca mostra, marcado como não conferido na página. Com a rede liberada, falta abrir cada página, corrigir e trocar o selo para `fonte`.
+- Na Etapa 8, colar a descrição e os tópicos do GitHub.
 
 ## Regras do trabalho
 

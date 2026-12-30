@@ -10,7 +10,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, extname, normalize, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { RAIZ, BANCADA, lerArgs, selecionar, emParalelo, contaComoErro, linhasSemRodar } from './comum.mjs';
+import { RAIZ, BANCADA, lerArgs, selecionar, emParalelo, contaComoErro, linhasSemRodar, origensPublicadas } from './comum.mjs';
 
 const { nomes, op } = lerArgs(process.argv.slice(2), ['saida', 'tamanho'], ['todas', 'gravar', 'json', 'mutante']);
 const [largura, altura] = (op.tamanho ?? '640x360').split('x').map(Number);
@@ -49,7 +49,13 @@ const resumo = await emParalelo(alvo, 3, async (s) => {
       pagina.evaluate((a) => window.rodar(a), { url, largura, altura, mutante: !!op.mutante }),
       new Promise((_, rej) => setTimeout(() => rej(new Error('passou de 90 s')), 90000)),
     ]);
-    if (!op.mutante) for (const c of await pagina.coverage.stopJSCoverage()) if (c.source && c.url.includes(`/${s.nome}/demo/`)) erros.push(...linhasSemRodar(c.source, [c.functions]));
+    if (!op.mutante) {
+      const coberto = new Map((await pagina.coverage.stopJSCoverage()).filter((c) => c.source).map((c) => [new URL(c.url).pathname, c]));
+      for (const o of origensPublicadas(s.dir)) if (o.startsWith('demo/')) {
+        const c = coberto.get('/' + relative(RAIZ, join(s.dir, o)).split(sep).join('/'));
+        if (c) erros.push(...linhasSemRodar(c.source, [c.functions])); else erros.push(`${o} é publicado como testado, mas a demo não o carrega`);
+      }
+    }
   } catch (e) { erros.push(e.message); }
   await pagina.close();
   if (r) erros.push(...r.erros);

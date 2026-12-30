@@ -55,8 +55,8 @@
         "desfazer": [
           {
             "arquivo": "/scripts/validar.py",
-            "de": "if \"bancada/\" in linha and not",
-            "para": "if False and not"
+            "de": "if \"bancada/\" in linha and \"repositório da Forja\" not in linha:",
+            "para": "if False:"
           }
         ]
       }
@@ -76,7 +76,7 @@
         "desfazer": [
           {
             "arquivo": "/scripts/trechos.py",
-            "de": "if codigo + \"\\n\" != m.group(\"codigo\") and not gravar:",
+            "de": "if codigo != b.codigo and not gravar:",
             "para": "if False:"
           }
         ]
@@ -121,8 +121,8 @@
         "desfazer": [
           {
             "arquivo": "/scripts/validar.py",
-            "de": "if faixas and not estragado(",
-            "para": "if False and not estragado("
+            "de": "if dentro and not any(",
+            "para": "if False and not any("
           }
         ]
       }
@@ -142,8 +142,8 @@
         "desfazer": [
           {
             "arquivo": "/scripts/validar.py",
-            "de": "if h2 not in SEM_ENGINE and",
-            "para": "if False and"
+            "de": "if h2 not in SEM_ENGINE and instrui and",
+            "para": "if False and instrui and"
           }
         ]
       }

@@ -1,5 +1,5 @@
 // Funções compartilhadas pelos executores da bancada.
-import { readdirSync, existsSync, statSync, mkdtempSync, cpSync, copyFileSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, statSync, mkdtempSync, cpSync, copyFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
@@ -126,6 +126,8 @@ export function passouNoGodot({ status, texto }) {
 /** O caso reprovou de verdade? A saída também lista o que passou, então só conta a linha marcada como falha.
  *  Nos scripts, conta a mensagem do assert. O traceback também imprime a linha do código-fonte, que cita o caso mesmo quando o erro foi outro: essa não vale. */
 export function reprovouPeloCaso(tipo, texto, caso, fonte = '') {
+  if (tipo === 'script' && /^(SyntaxError|IndentationError|NameError|ReferenceError)\b/m.test(texto)) return false; // o estrago quebrou o arquivo, em vez de mudar o que ele faz
+  if (tipo === 'godot' && /Parse Error|Failed to load script/.test(texto)) return false;
   const doCodigo = new Set(fonte.split('\n').map((l) => l.trim()));
   const marca = { demo: /✗/, godot: /FALHOU|ERROR:/, unity: /^(?!\s*Passed )/, bancada: /^\s*(not ok|✖)/, script: /^(?!.*(✓|\bOK\b|\bok\b))/ }[tipo];
   return texto.split('\n').some((l) => l.includes(caso) && marca.test(l) && !(tipo === 'script' && doCodigo.has(l.trim())));
@@ -143,6 +145,14 @@ export function metodosDeRender(texto) {
 export function comoAbrirJanela() {
   if (process.platform !== 'linux' || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) return { cmd: null, args: [] };
   return spawnSync('xvfb-run', ['--help']).status === 0 ? { cmd: 'xvfb-run', args: ['-a', '-s', '-screen 0 640x360x24'] } : null;
+}
+
+/** Arquivos .js e .mjs que os textos de uma skill publicam como testados: Set de "demo/demo.js", "assets/jogo.mjs"... */
+export function origensPublicadas(dirSkill) {
+  const refs = join(dirSkill, 'references'), saida = new Set();
+  const textos = [join(dirSkill, 'SKILL.md'), ...(existsSync(refs) ? readdirSync(refs, { recursive: true }).filter((f) => f.endsWith('.md')).map((f) => join(refs, f)) : [])];
+  for (const f of textos) for (const [, origem] of readFileSync(f, 'utf8').matchAll(/^\s*(?:`{3,}|~{3,})\s*[\w#+-]+\s+(\S+\.m?js)#\S+\s*$/gm)) saida.add(origem);
+  return saida;
 }
 
 /** Linhas de cada "// trecho: nome" ... "// fim: nome" de um arquivo: { nome: [[primeira, última], ...] }. As mesmas marcas de scripts/trechos.py. */
@@ -164,6 +174,7 @@ export function linhasSemRodar(texto, relatos) {
     for (const f of funcoes) for (const r of f.ranges) conta.fill(r.count ? 1 : 0, r.startOffset, r.endOffset); // de fora para dentro: a faixa interna vale mais
     for (let i = 0; i < conta.length; i++) rodou[i] |= conta[i];
   }
+  for (const m of texto.matchAll(/(?:^|\s)\/\*[\s\S]*?\*\//g)) if (m[0].includes('trecho:')) rodou.fill(0, m.index, m.index + m[0].length); // trecho dentro de comentário não roda
   const linhas = texto.split('\n'), comeco = [];
   linhas.reduce((n, l, i) => { comeco[i] = n; return n + l.length + 1; }, 0);
   return Object.entries(faixasDosTrechos(texto)).flatMap(([nome, fs]) => fs.flatMap(([a, b]) => {

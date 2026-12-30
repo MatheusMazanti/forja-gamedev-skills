@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { lerArgs, selecionar, parteDe, emParalelo, rodar, faixasDosTrechos, linhasSemRodar, pastaTemporaria, apagarPasta } from './comum.mjs';
+import { lerArgs, selecionar, parteDe, emParalelo, rodar, linhasSemRodar, origensPublicadas, pastaTemporaria, apagarPasta } from './comum.mjs';
 import { modoMutante } from './mutacao.mjs';
 
 const RODAR = { '.py': process.env.PYTHON ?? 'python3', '.mjs': process.execPath };
@@ -15,18 +15,26 @@ const { nomes, op } = lerArgs(process.argv.slice(2), ['parte'], ['todas', 'mutan
 const skills = selecionar(nomes, op, (x) => scriptsDe(x).length);
 if (op.mutante) process.exit(await modoMutante('script', parteDe(skills, op.parte), (s) => scriptsDe(s).map((f) => `scripts/${f}`)));
 
-const res = await emParalelo(skills.flatMap((s) => scriptsDe(s).map((f) => ({ s, f }))), 4, async ({ s, f }) => {
-  const arq = join(s.dir, 'scripts', f), texto = readFileSync(arq, 'utf8');
-  const cobrir = extname(f) === '.mjs' && Object.keys(faixasDosTrechos(texto)).length ? pastaTemporaria('forja-cobertura-') : null;
-  const r = await rodar(RODAR[extname(f)], [arq, '--teste'], 60000, cobrir ? { env: { ...process.env, NODE_V8_COVERAGE: cobrir } } : {});
-  const problemas = r.status === 0 ? [] : r.texto.trim().split('\n').slice(-12);
-  if (cobrir) {
-    if (r.status === 0) problemas.push(...linhasSemRodar(texto, readdirSync(cobrir).flatMap((c) => JSON.parse(readFileSync(join(cobrir, c), 'utf8')).result.filter((x) => x.url === pathToFileURL(arq).href).map((x) => x.functions))));
-    apagarPasta(cobrir);
+// A cobertura junta todos os scripts da skill: um módulo de assets/ pode ser exercitado por um deles.
+const res = (await emParalelo(skills, 4, async (s) => {
+  const publicados = [...origensPublicadas(s.dir)].filter((o) => !o.startsWith('demo/')), relatos = new Map(), notas = [];
+  for (const f of scriptsDe(s)) {
+    const cobrir = publicados.length && extname(f) === '.mjs' ? pastaTemporaria('forja-cobertura-') : null;
+    const r = await rodar(RODAR[extname(f)], [join(s.dir, 'scripts', f), '--teste'], 60000, cobrir ? { env: { ...process.env, NODE_V8_COVERAGE: cobrir } } : {});
+    if (cobrir) {
+      for (const c of readdirSync(cobrir)) for (const x of JSON.parse(readFileSync(join(cobrir, c), 'utf8')).result) relatos.set(x.url, [...(relatos.get(x.url) ?? []), x.functions]);
+      apagarPasta(cobrir);
+    }
+    notas.push({ f, problemas: r.status === 0 ? [] : r.texto.trim().split('\n').slice(-12) });
   }
-  console.log(`${problemas.length ? 'FALHA' : 'OK   '} ${s.nome}/${f}${problemas.map((l) => `\n        ${l}`).join('')}`);
-  return !problemas.length;
-});
+  for (const o of publicados) {
+    const arq = join(s.dir, o), vistos = relatos.get(pathToFileURL(arq).href);
+    const ruins = vistos ? linhasSemRodar(readFileSync(arq, 'utf8'), vistos) : [`${o} é publicado como testado, mas nenhum autoteste o carrega`];
+    (notas.find((n) => o === `scripts/${n.f}`) ?? notas[0]).problemas.push(...ruins);
+  }
+  for (const { f, problemas } of notas) console.log(`${problemas.length ? 'FALHA' : 'OK   '} ${s.nome}/${f}${problemas.map((l) => `\n        ${l}`).join('')}`);
+  return notas.map((n) => !n.problemas.length);
+})).flat();
 const falhas = res.filter((ok) => !ok).length;
 console.log(`\n${res.length - falhas}/${res.length} autotestes de script passaram.`);
 process.exit(falhas ? 1 : 0);
