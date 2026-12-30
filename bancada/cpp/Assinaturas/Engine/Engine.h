@@ -7,5 +7,6 @@ class UEngine : public UObject // doc: Runtime/Engine/UEngine
 {
 public:
     TMulticastDelegate<void(UWorld*, UNetDriver*, ENetworkFailure::Type, const FString&)>& OnNetworkFailure();
+    TMulticastDelegate<void(UWorld*, ETravelFailure::Type, const FString&)>& OnTravelFailure();
 };
 extern UEngine* GEngine;

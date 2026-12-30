@@ -1,7 +1,7 @@
 #pragma once
 #include "GameFramework/Actor.h"
 #include "Engine/EngineTypes.h"
-class APlayerState;
+class APlayerState; class UPawnMovementComponent;
 class APawn : public AActor // doc: Runtime/Engine/APawn
 {
 public:
@@ -27,4 +27,5 @@ public:
     bool IsPlayerControlled() const;
     FVector GetPawnViewLocation() const;
     virtual FVector GetNavAgentLocation() const;
+    virtual UPawnMovementComponent* GetMovementComponent() const;
 };

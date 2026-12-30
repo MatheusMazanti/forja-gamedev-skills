@@ -13,7 +13,8 @@ export class Hud extends Phaser.Scene {
 
     const botao = (x, rotulo, apertar, soltar = () => {}) => {
       this.add.text(x, height - 26, rotulo, { fontFamily: 'monospace', fontSize: 14 }).setOrigin(0.5).setAlpha(0.6);
-      this.add.zone(x, height - 26, 46, 46).setInteractive().on('pointerdown', apertar).on('pointerup', soltar).on('pointerout', soltar);
+      this.add.zone(x, height - 26, 46, 46).setInteractive().on('pointerdown', apertar).on('pointerover', (dedo) => { if (dedo.isDown) apertar(); }) // o dedo que desliza de um botão para o outro
+        .on('pointerup', soltar).on('pointerout', soltar);
     };
     if (this.sys.game.device.input.touch) {
       botao(28, '<', () => { jogo.entrada.toque = -1; }, () => { jogo.entrada.toque = 0; });

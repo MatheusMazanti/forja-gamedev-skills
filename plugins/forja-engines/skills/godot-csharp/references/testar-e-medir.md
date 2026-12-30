@@ -27,7 +27,7 @@ public class TanqueTestes
         Assert.That(t.Resta, Is.Zero, "não fica negativo");
         Assert.That(t.Gastar(0.1f), Is.False, "vazio não gasta");
         t.Encher();
-        Assert.That(t.Resta, Is.EqualTo(1f));
+        Assert.That(t.Resta, Is.EqualTo(1f), "não encheu");
     }
 
     [Test] // Vector2, Mathf e os outros structs funcionam sem a engine. Node, GD.Print e StringName, não.

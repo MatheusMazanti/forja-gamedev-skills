@@ -1,11 +1,27 @@
 // trecho: corpo
 #include "Partida.h"
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PawnMovementComponent.h"
 #include "IdDeSave.h"
 #include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 #include "VersaoDaPartida.h"
+#include "WorldPartition/WorldPartitionRuntimeCell.h"
+#include "WorldPartition/WorldPartitionStreamingSource.h"
+#include "WorldPartition/WorldPartitionSubsystem.h"
+
+// Com o ArquivoDoSave.h da skill save-system nesta pasta, cada slot ganha soma, cópia do anterior e recusa de save mais novo.
+#if __has_include("ArquivoDoSave.h")
+#define PARTIDA_PROTEGIDA 1
+#include "ArquivoDoSave.h"
+#include "Async/Async.h"
+#include "Misc/CoreDelegates.h"
+#else
+#define PARTIDA_PROTEGIDA 0
+#endif
 
 namespace
 {
@@ -13,6 +29,46 @@ namespace
     const TCHAR* ArquivoDaLista = TEXT("lista_de_saves");
     FName FaseDe(const UObject& Quem) { return FName(*UGameplayStatics::GetCurrentLevelName(&Quem, true)); }
     template <class T> T* NovoSave() { return Cast<T>(UGameplayStatics::CreateSaveGameObject(T::StaticClass())); }
+
+    /** Em World Partition, a célula de um lugar distante ainda não chegou, e lá não há chão. */
+    bool TemChao(const UWorld& Mundo, const FVector& Onde)
+    {
+        const UWorldPartitionSubsystem* Celulas = Mundo.GetSubsystem<UWorldPartitionSubsystem>();
+        if (!Celulas || !Mundo.IsPartitionedWorld()) { return true; }
+        FWorldPartitionStreamingQuerySource Aqui(Onde);
+        Aqui.bSpatialQuery = true;
+        Aqui.bUseGridLoadingRange = false;
+        Aqui.Radius = 200.f; // cm: do meio do corpo até o chão, com folga
+        return Celulas->IsStreamingCompleted(EWorldPartitionRuntimeCellState::Activated, {Aqui}, false);
+    }
+
+#if PARTIDA_PROTEGIDA
+    /** Os slots da engine, para o FArquivoDoSave. */
+    struct FDiscoDaPartida : public IDiscoDeSlots
+    {
+        virtual bool Existe(const FString& Nome) const override { return UGameplayStatics::DoesSaveGameExist(Nome, PrimeiroUsuario); }
+        virtual bool Ler(const FString& Nome, TArray<uint8>& Bytes) const override { return UGameplayStatics::LoadDataFromSlot(Bytes, Nome, PrimeiroUsuario); }
+        virtual bool Gravar(const FString& Nome, const TArray<uint8>& Bytes) override { return UGameplayStatics::SaveDataToSlot(Bytes, Nome, PrimeiroUsuario); }
+    };
+
+    // A lista tem versão própria: um jogo mais velho continua mostrando os slots, e só recusa na hora de abrir.
+    int32 VersaoDe(const FString& Nome) { return Nome == ArquivoDaLista ? 1 : int32(FVersaoDaPartida::Atual); }
+
+    bool GravarBytes(const FString& Nome, const TArray<uint8>& Bytes) { FDiscoDaPartida Disco; return FArquivoDoSave(Disco, Nome, VersaoDe(Nome)).Gravar(Bytes); }
+
+    USaveGame* LerDoDisco(const FString& Nome, bool& bMaisNova)
+    {
+        FDiscoDaPartida Disco;
+        const FSaveLido Lido = FArquivoDoSave(Disco, Nome, VersaoDe(Nome)).Ler();
+        bMaisNova = Lido.Estado == EEstadoDoSave::VersaoNova;
+        return Lido.Estado == EEstadoDoSave::Pronto ? UGameplayStatics::LoadGameFromMemory(Lido.Dados) : nullptr;
+    }
+
+    void ApagarDoDisco(const FString& Nome) { for (const FString& Parte : FArquivoDoSave::Partes(Nome)) { UGameplayStatics::DeleteGameInSlot(Parte, PrimeiroUsuario); } }
+#else
+    USaveGame* LerDoDisco(const FString& Nome, bool&) { return UGameplayStatics::DoesSaveGameExist(Nome, PrimeiroUsuario) ? UGameplayStatics::LoadGameFromSlot(Nome, PrimeiroUsuario) : nullptr; }
+    void ApagarDoDisco(const FString& Nome) { UGameplayStatics::DeleteGameInSlot(Nome, PrimeiroUsuario); }
+#endif
 }
 
 UPartida* UPartida::De(const AActor& Ator)
@@ -24,103 +80,206 @@ UPartida* UPartida::De(const AActor& Ator)
 void UPartida::Initialize(FSubsystemCollectionBase& Colecao)
 {
     Super::Initialize(Colecao);
-    Atual = NovoSave<UPartidaSalva>(); // dar Play direto em uma fase também funciona
-    if (UGameplayStatics::DoesSaveGameExist(ArquivoDaLista, PrimeiroUsuario)) { Lista = Cast<UListaDeSaves>(UGameplayStatics::LoadGameFromSlot(ArquivoDaLista, PrimeiroUsuario)); }
-    if (!Lista) { Lista = NovoSave<UListaDeSaves>(); }
-}
-
-void UPartida::Comecar(const FString& NomeDoSlot, FName PrimeiraFase)
-{
     Atual = NovoSave<UPartidaSalva>();
-    Atual->Fase = PrimeiraFase;
-    Slot = NomeDoSlot;
-    Continuar();
+#if WITH_EDITOR
+    Slot = TEXT("teste_do_editor"); // dar Play direto em uma fase também grava
+#endif
+    bool bMaisNova = false;
+    Lista = Cast<UListaDeSaves>(LerDoDisco(ArquivoDaLista, bMaisNova));
+    if (!Lista) { Lista = NovoSave<UListaDeSaves>(); }
+    if (GEngine) { GEngine->OnTravelFailure().AddUObject(this, &UPartida::AoFalharAViagem); }
+#if PARTIDA_PROTEGIDA
+    FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddUObject(this, &UPartida::IrParaOFundo);
+#endif
 }
 
-void UPartida::Continuar()
+void UPartida::Deinitialize()
 {
-    MundoVelho = GetWorld(); // ao fechar, a fase velha não pode gravar o estado dela na partida que acabou de abrir
-    UGameplayStatics::OpenLevel(this, Atual->Fase);
+    if (GEngine) { GEngine->OnTravelFailure().RemoveAll(this); }
+#if PARTIDA_PROTEGIDA
+    FCoreDelegates::ApplicationWillEnterBackgroundDelegate.RemoveAll(this);
+#endif
+    Super::Deinitialize();
 }
 
-bool UPartida::TrocandoDePartida() const { return MundoVelho.IsValid() && GetWorld() == MundoVelho.Get(); }
+void UPartida::Comecar(const FString& NomeDoSlot, FName PrimeiraFase) { Fila.Pedir(EPassoDoDisco::Comecar, NomeDoSlot, PrimeiraFase); Andar(); }
+void UPartida::Carregar(const FString& NomeDoSlot) { Fila.Pedir(EPassoDoDisco::Carregar, NomeDoSlot); Andar(); }
 
-void UPartida::Fotografar()
+void UPartida::Apagar(const FString& NomeDoSlot)
 {
-    if (TrocandoDePartida()) { return; }
-    for (const auto& Par : Vivos) { if (const UIdDeSave* Quem = Par.Value.Get()) { Atual->Estado.Guardar(FaseDe(*Quem->GetOwner()), Par.Key, Quem->Fotografar()); } }
-    Atual->Versao = FVersaoDaPartida::Atual;
-    const APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0);
-    if (!Corpo) { return; } // no menu e na saída do jogo não há corpo: vale o último lugar conhecido
-    Atual->Fase = FaseDe(*this);
-    Atual->bTemJogador = true;
-    Atual->Jogador = Corpo->GetActorTransform();
+    if (NomeDoSlot == Slot) { Slot = FString(); } // um autosave não pode trazer de volta o que o jogador apagou
+    Fila.Pedir(EPassoDoDisco::Apagar, NomeDoSlot);
+    Andar();
 }
 
 void UPartida::Gravar()
 {
-    if (Slot.IsEmpty() || TrocandoDePartida() || !Fila.Pedir()) { return; }
-    Fotografar();
-    EmCurso.Slot = Slot;
-    EmCurso.Fase = Atual->Fase;
-    FAsyncSaveGameToSlotDelegate Depois;
-    Depois.BindUObject(this, &UPartida::AoGravar);
-    UGameplayStatics::AsyncSaveGameToSlot(Atual, Slot, PrimeiroUsuario, Depois);
-}
-
-void UPartida::AoGravar(const FString& NomeDoSlot, const int32 Usuario, bool bDeuCerto)
-{
-    const bool bPediramOutra = Fila.Terminar();
-    if (bDeuCerto)
+    if (Slot.IsEmpty() || TrocandoDePartida() || Fila.VaiTrocar())
     {
-        EmCurso.Quando = FDateTime::UtcNow();
-        UListaDeSaves::Anotar(Lista->Slots, EmCurso);
-        UGameplayStatics::AsyncSaveGameToSlot(Lista, ArquivoDaLista, Usuario);
+        UE_LOG(LogTemp, Warning, TEXT("Partida: nada foi gravado. %s"), Slot.IsEmpty() ? TEXT("Nenhum slot aberto: passe por Comecar ou Carregar.") : TEXT("Outra partida está abrindo."));
+        AoTerminar.Broadcast(EResultadoDoSave::NaoGravou);
+        return;
     }
-    AoTerminar.Broadcast(bDeuCerto ? EResultadoDoSave::Gravou : EResultadoDoSave::NaoGravou);
-    if (bPediramOutra) { Gravar(); }
+    Fotografar(); // já, e não quando chegar a vez: até lá, a fase pode ter fechado
+    Fila.Pedir(EPassoDoDisco::Gravar, Slot);
+    Andar();
 }
 
-void UPartida::Carregar(const FString& NomeDoSlot)
+void UPartida::Andar()
 {
-    FAsyncLoadGameFromSlotDelegate Depois;
-    Depois.BindUObject(this, &UPartida::AoCarregar);
-    UGameplayStatics::AsyncLoadGameFromSlot(NomeDoSlot, PrimeiroUsuario, Depois);
+    while (Fila.Comecar())
+    {
+        const FPassoDoDisco P = Fila.Agora;
+        if (P.Qual == EPassoDoDisco::Gravar) { Escrever(Atual, P.Slot); return; } // segue em AoEscrever
+        if (P.Qual == EPassoDoDisco::Lista) { Escrever(Lista, ArquivoDaLista); return; }
+        if (P.Qual == EPassoDoDisco::Apagar) { ApagarDoDisco(P.Slot); UListaDeSaves::Esquecer(Lista->Slots, P.Slot); Fila.Pedir(EPassoDoDisco::Lista); }
+        if (P.Qual == EPassoDoDisco::Comecar) { UPartidaSalva* Nova = NovoSave<UPartidaSalva>(); Nova->Jogador.Fase = P.Fase; Trocar(Nova, P.Slot); }
+        if (P.Qual == EPassoDoDisco::Carregar) { Abrir(P.Slot); }
+        Fila.Terminar(true);
+    }
+    bool bTudoCerto = false;
+    if (Fila.Acabou(bTudoCerto)) { AoTerminar.Broadcast(bTudoCerto ? EResultadoDoSave::Gravou : EResultadoDoSave::NaoGravou); }
 }
 
-void UPartida::AoCarregar(const FString& NomeDoSlot, const int32 Usuario, USaveGame* Lido)
+#if PARTIDA_PROTEGIDA
+void UPartida::Escrever(USaveGame* Objeto, const FString& Nome)
 {
-    UPartidaSalva* Nova = Cast<UPartidaSalva>(Lido);
-    if (!Nova) { AoTerminar.Broadcast(EResultadoDoSave::NaoAbriu); return; }
-    if (Nova->Versao > FVersaoDaPartida::Atual) { AoTerminar.Broadcast(EResultadoDoSave::VersaoMaisNova); return; } // a partida em andamento continua, e o slot não vira o dela
-    Usar(Nova);
-    Slot = NomeDoSlot;
-    Continuar();
+    TArray<uint8> Bytes;
+    if (!UGameplayStatics::SaveGameToMemory(Objeto, Bytes)) { AoEscrever(Nome, PrimeiroUsuario, false); return; }
+    // Os objetos do jogo só podem ser lidos na thread do jogo. O disco, que é a parte lenta, fica para a outra.
+    Tarefa = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Quem = TWeakObjectPtr<UPartida>(this), Nome, Bytes]()
+    {
+        const bool bDeuCerto = GravarBytes(Nome, Bytes);
+        Async(EAsyncExecution::TaskGraphMainTick, [Quem, Nome, bDeuCerto]() { if (UPartida* Viva = Quem.Get()) { Viva->AoEscrever(Nome, PrimeiroUsuario, bDeuCerto); } });
+        return bDeuCerto;
+    });
 }
 
-void UPartida::Apagar(const FString& NomeDoSlot)
+// No celular, o sistema pode encerrar o jogo que está no fundo sem avisar. Esta é a última chance: grava sem fila e termina antes de voltar.
+void UPartida::IrParaOFundo()
 {
-    UGameplayStatics::DeleteGameInSlot(NomeDoSlot, PrimeiroUsuario);
-    UListaDeSaves::Esquecer(Lista->Slots, NomeDoSlot);
-    UGameplayStatics::AsyncSaveGameToSlot(Lista, ArquivoDaLista, PrimeiroUsuario);
+    if (Slot.IsEmpty() || TrocandoDePartida() || Fila.VaiTrocar()) { return; }
+    if (Tarefa.IsValid()) { Tarefa.Wait(); } // duas gravações ao mesmo tempo escolheriam o mesmo arquivo
+    Fotografar();
+    TArray<uint8> Bytes;
+    if (!UGameplayStatics::SaveGameToMemory(Atual, Bytes) || !GravarBytes(Slot, Bytes)) { AoTerminar.Broadcast(EResultadoDoSave::NaoGravou); return; }
+    AnotarNaLista(Slot);
+    if (UGameplayStatics::SaveGameToMemory(Lista, Bytes)) { GravarBytes(ArquivoDaLista, Bytes); }
+}
+#else
+void UPartida::Escrever(USaveGame* Objeto, const FString& Nome)
+{
+    FAsyncSaveGameToSlotDelegate Depois;
+    Depois.BindUObject(this, &UPartida::AoEscrever);
+    UGameplayStatics::AsyncSaveGameToSlot(Objeto, Nome, PrimeiroUsuario, Depois);
+}
+#endif
+
+void UPartida::AoEscrever(const FString& Nome, const int32 Usuario, bool bDeuCerto)
+{
+    if (bDeuCerto && Fila.Agora.Qual == EPassoDoDisco::Gravar) { AnotarNaLista(Nome); Fila.Pedir(EPassoDoDisco::Lista); }
+    Fila.Terminar(bDeuCerto);
+    Andar();
+}
+
+void UPartida::AnotarNaLista(const FString& Nome)
+{
+    FResumoDoSlot Linha;
+    Linha.Slot = Nome;
+    Linha.Fase = Atual->Jogador.Fase;
+    Linha.Quando = FDateTime::UtcNow();
+    UListaDeSaves::Anotar(Lista->Slots, Linha);
+}
+
+void UPartida::Abrir(const FString& Nome)
+{
+    bool bMaisNova = false;
+    UPartidaSalva* Nova = Cast<UPartidaSalva>(LerDoDisco(Nome, bMaisNova));
+    bMaisNova = bMaisNova || (Nova && Nova->Versao > FVersaoDaPartida::Atual);
+    if (!Nova || bMaisNova) { AoTerminar.Broadcast(bMaisNova ? EResultadoDoSave::VersaoMaisNova : EResultadoDoSave::NaoAbriu); return; } // a partida em andamento continua
+    Nova->Progresso.Converter(Nova->Versao);
+    Nova->Versao = FVersaoDaPartida::Atual;
+    Trocar(Nova, Nome);
+}
+
+void UPartida::Trocar(UPartidaSalva* Nova, const FString& Nome)
+{
+    if (!TrocandoDePartida()) { Anterior = Atual; SlotAnterior = Slot; }
+    Atual = Nova;
+    Slot = Nome;
+    bChegando = true;
+    MundoVelho = GetWorld(); // ao fechar, a fase velha não pode gravar o estado dela na partida que acabou de abrir
+    UGameplayStatics::OpenLevel(this, Nova->Jogador.Fase);
+}
+
+bool UPartida::TrocandoDePartida() const { return MundoVelho.IsValid() && GetWorld() == MundoVelho.Get(); }
+
+// A fase não abriu, por nome errado ou por estar fora do jogo empacotado. O mundo de antes continua, e a partida dele também.
+void UPartida::AoFalharAViagem(UWorld* Mundo, ETravelFailure::Type Motivo, const FString& Texto)
+{
+    if (!TrocandoDePartida()) { return; }
+    UE_LOG(LogTemp, Error, TEXT("Partida: a fase \"%s\" do slot \"%s\" não abriu. %s"), *Atual->Jogador.Fase.ToString(), *Slot, *Texto);
+    Atual = Anterior;
+    Slot = SlotAnterior;
+    MundoVelho = nullptr;
+    bChegando = false;
+    AoTerminar.Broadcast(EResultadoDoSave::NaoAbriu);
+}
+
+void UPartida::Fotografar()
+{
+    for (const auto& Par : Vivos) { if (const UIdDeSave* Quem = Par.Value.Get()) { Atual->Estado.Guardar(FaseDe(*Quem->GetOwner()), Par.Key, Quem->Fotografar()); } }
+    Atual->Versao = FVersaoDaPartida::Atual;
+    const APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0);
+    if (!Corpo) { return; } // no menu e na saída do jogo não há corpo: vale o último lugar conhecido
+    const UPawnMovementComponent* Pernas = Corpo->GetMovementComponent();
+    Atual->Jogador.Anotar(FaseDe(*this), Corpo->GetActorTransform(), !Pernas || !Pernas->IsFalling());
 }
 
 void UPartida::ChegarNaFase()
 {
+    UWorld* Mundo = GetWorld();
+    const FLugarDoJogador& Volta = Atual->Jogador;
+    APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0);
+    bSegurando = false;
+    if (bChegando && Corpo && Volta.bSeguro && Volta.Fase == FaseDe(*this))
+    {
+        Corpo->TeleportTo(Volta.Lugar.GetLocation(), Volta.Lugar.Rotator());
+        if (!TemChao(*Mundo, Volta.Lugar.GetLocation())) { Segurar(true); }
+    }
+    bChegando = false;
+    Anterior = nullptr;
+    SemClasse.Empty();
+    TrazerOQueFalta();
+    Mundo->GetTimerManager().ClearTimer(Relogio);
+    if (Mundo->IsPartitionedWorld()) { Mundo->GetTimerManager().SetTimer(Relogio, this, &UPartida::TrazerOQueFalta, 0.25f, true); }
+}
+
+// O item largado e o corpo do jogador só entram onde o chão já chegou. Sem isso, em World Partition, os dois cairiam, e o item destruído na queda sairia do save.
+void UPartida::TrazerOQueFalta()
+{
+    UWorld* Mundo = GetWorld();
+    if (!Mundo || TrocandoDePartida()) { return; }
+    if (bSegurando) { const APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0); Segurar(Corpo && !TemChao(*Mundo, Corpo->GetActorLocation())); }
     const FName Fase = FaseDe(*this);
     for (const FGuid& Id : Atual->Estado.ParaCriar(Fase))
     {
-        if (Vivos.FindRef(Id).IsValid()) { continue; }
+        if (Vivos.FindRef(Id).IsValid() || SemClasse.Contains(Id)) { continue; }
         const FAtorSalvo Salvo = *Atual->Estado.Achar(Fase, Id); // cópia: o ator que nasce mexe no mapa
+        if (!TemChao(*Mundo, Salvo.Lugar.GetLocation())) { continue; }
         UClass* Classe = Salvo.Classe.TryLoadClass<AActor>();
-        AActor* Ator = Classe ? GetWorld()->SpawnActorDeferred<AActor>(Classe, Salvo.Lugar, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn) : nullptr;
-        if (!Ator) { UE_LOG(LogTemp, Error, TEXT("Um ator salvo não pôde ser criado: a classe mudou de nome ou foi apagada.")); continue; }
+        AActor* Ator = Classe ? Mundo->SpawnActorDeferred<AActor>(Classe, Salvo.Lugar, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn) : nullptr;
+        if (!Ator) { SemClasse.Add(Id); UE_LOG(LogTemp, Error, TEXT("Um ator salvo não pôde ser criado: a classe mudou de nome ou foi apagada.")); continue; }
         Recriados.Add(Ator, Id);
         Ator->FinishSpawning(Salvo.Lugar);
     }
-    APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0);
-    if (bChegando && Corpo && Atual->bTemJogador && Atual->Fase == Fase) { Corpo->TeleportTo(Atual->Jogador.GetLocation(), Atual->Jogador.Rotator()); }
-    bChegando = false;
+}
+
+void UPartida::Segurar(bool bSegura)
+{
+    const APawn* Corpo = UGameplayStatics::GetPlayerPawn(this, 0);
+    if (UPawnMovementComponent* Pernas = Corpo ? Corpo->GetMovementComponent() : nullptr) { Pernas->SetComponentTickEnabled(!bSegura); }
+    bSegurando = bSegura;
 }
 
 bool UPartida::Entrar(UIdDeSave& Quem)

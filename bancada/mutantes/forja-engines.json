@@ -910,5 +910,187 @@
         "para": "if cultura else []"
       }
     ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "depois de 10 trocas de cena, um evento chama um ouvinte só",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": "cena.events.once('shutdown', () => emissor.off(evento, funcao, cena));",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "faltantes diz o tipo e a chave do que não chegou",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": "load.on('filecomplete', (chave, tipo) => faltam.delete(`${tipo} ${chave}`));",
+        "para": "load.on('filecomplete', (chave) => { for (const f of faltam) if (f.endsWith(chave)) faltam.delete(f); });"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "contarSobras soma os ouvintes de cada emissor",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/ponte.mjs",
+        "de": "n + e.listenerCount(nome)",
+        "para": "n + 1"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "bloco virado no Tiled deixou de colidir",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "gid & 0x0fffffff",
+        "para": "gid"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "o mapa do Tiled perdeu bloco ou objeto",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "t.firstgid + b.id",
+        "para": "b.id"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "apertar no ar não pula de novo",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "e.lembra > 0 && e.noChao",
+        "para": "e.lembra > 0"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "cair no buraco tira uma vida",
+    "desfazer": [
+      {
+        "arquivo": "assets/modelo/src/sim/partida.mjs",
+        "de": "if (--e.vidas > 0) nascer(e);",
+        "para": "if (e.vidas > 0) nascer(e);"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não acusou o que o Phaser 4 tirou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "/\\bMath\\.PI2\\b/",
+        "para": "/\\bMath\\.PI3\\b/"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "reclamou de comentário ou de entries()",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "\\.entries\\b(?!\\s*\\()/",
+        "para": "\\.entries\\b/"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "--migrar não olhou o projeto do 3 como se fosse para o 4",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "quatro = migrar || ",
+        "para": "quatro = "
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não viu o ouvinte que vaza",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "if (VIVE_MAIS.test(emissor) && ",
+        "para": "if (emissor === 'this.scale' && "
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "acusou ouvinte que não vaza",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "if (VIVE_MAIS.test(emissor) && ",
+        "para": "if ("
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "não viu o HUD que fica na tela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "acusar('AVISO', a, m.index, `ninguém para a cena",
+        "para": "acusar('NADA', a, m.index, `ninguém para a cena"
+      }
+    ]
+  },
+  {
+    "skill": "phaser-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_phaser.mjs",
+    "caso": "a versão instalada vale mais do que a pedida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_phaser.mjs",
+        "de": "if (instalado) return",
+        "para": "if (instalado && !pacote.dependencies) return"
+      }
+    ]
   }
 ]

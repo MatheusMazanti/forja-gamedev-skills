@@ -193,7 +193,7 @@ async function testar() {
   const chao = 10 * fase.bloco - AJUSTE.altura, e = novo(fase);
   andar(e, () => ({}), 0.5); certo(e.noChao && e.y === chao, 'o herói pousa no chão do mapa', `y ${e.y}`);
   andar(e, () => ({ dir: 1 }), 1); certo(Math.abs(e.x - fase.inicio.x - AJUSTE.velocidade) < 0.01, 'anda 90 px por segundo', `${e.x - fase.inicio.x}`);
-  const pulo = andar(e, (_, i) => ({ pulo: i === 0 }), 1).filter((f) => f === 'pulo').length; certo(pulo === 1 && e.noChao, 'um aperto dá um pulo só', `${pulo}`);
+  const pulo = andar(e, (_, i) => ({ pulo: i === 0 || i === 5 }), 1).filter((f) => f === 'pulo').length; certo(pulo === 1 && e.noChao, 'apertar no ar não pula de novo', `${pulo}`);
   andar(e, () => ({ dir: 1 }), 3); certo(e.vidas === 2, 'cair no buraco tira uma vida', `${e.vidas}`);
   // Pula quando o chão acaba 6 px à frente: vence a fase com as moedas do caminho de baixo.
   const some = (s) => (s.noChao && !s.fase.solido[10 * s.fase.largura + Math.floor((s.x + AJUSTE.largura + 6) / 16)]), f = novo(fase), fatos = andar(f, (s) => ({ dir: 1, pulo: some(s) }), 12);

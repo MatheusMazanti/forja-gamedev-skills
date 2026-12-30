@@ -65,15 +65,79 @@ struct FEstadoDaPartida
     }
 };
 
-/** Uma gravação por vez. A engine não garante a ordem de duas gravações assíncronas: a foto velha poderia chegar por último e ficar. */
-struct FFilaDeGravacao
+/** Onde o jogador volta ao carregar. */
+USTRUCT()
+struct FLugarDoJogador
 {
-    /** Devolve true quando é para gravar já. Se há uma em curso, guarda o pedido. */
-    bool Pedir() { if (bEmCurso) { bDeNovo = true; return false; } bEmCurso = true; return true; }
-    /** A gravação acabou. Devolve true quando alguém pediu outra no meio. */
-    bool Terminar() { bEmCurso = false; const bool bOutra = bDeNovo; bDeNovo = false; return bOutra; }
+    GENERATED_BODY()
+
+    UPROPERTY() FName Fase;
+    UPROPERTY() bool bSeguro = false; // falso: vale o Player Start
+    UPROPERTY() FTransform Lugar;
+
+    /** No meio de um pulo ou de uma queda, fica o último lugar salvo com o pé no chão. */
+    void Anotar(FName FaseAtual, const FTransform& Onde, bool bNoChao)
+    {
+        if (Fase != FaseAtual) { Fase = FaseAtual; bSeguro = false; }
+        if (bNoChao) { Lugar = Onde; bSeguro = true; }
+    }
+};
+
+enum class EPassoDoDisco : uint8 { Gravar, Lista, Apagar, Comecar, Carregar };
+
+struct FPassoDoDisco
+{
+    EPassoDoDisco Qual = EPassoDoDisco::Gravar;
+    FString Slot;
+    FName Fase; // só para Comecar
+
+    bool operator==(const FPassoDoDisco& O) const { return Qual == O.Qual && Slot == O.Slot && Fase == O.Fase; }
+};
+
+/** Tudo que mexe no save passa por aqui, um por vez e na ordem do pedido. A engine não garante a ordem de duas gravações assíncronas: a foto velha poderia chegar por último e ficar. */
+struct FFilaDoDisco
+{
+    FPassoDoDisco Agora; // o que está em curso
+
+    /** Pedido igual ao último da espera não entra: quando chegar a vez dele, vai o estado mais novo. */
+    void Pedir(EPassoDoDisco Qual, const FString& Slot = FString(), FName Fase = FName())
+    {
+        FPassoDoDisco P;
+        P.Qual = Qual; P.Slot = Slot; P.Fase = Fase;
+        if (Espera.IsEmpty() || !(Espera.Last() == P)) { Espera.Add(P); }
+    }
+
+    /** Passa o próximo para Agora. Devolve false se há um em curso ou se não falta nenhum. */
+    bool Comecar()
+    {
+        if (bOcupada || Espera.IsEmpty()) { return false; }
+        bOcupada = true;
+        Agora = Espera[0];
+        Espera.RemoveAt(0);
+        return true;
+    }
+
+    void Terminar(bool bDeuCerto)
+    {
+        bOcupada = false;
+        bFalhou = bFalhou || !bDeuCerto;
+        bGravou = bGravou || Agora.Qual == EPassoDoDisco::Gravar || Agora.Qual == EPassoDoDisco::Lista;
+    }
+
+    /** Devolve true uma vez, quando a última gravação terminou e não falta nada. Antes disso, fechar o jogo perde alguma coisa. */
+    bool Acabou(bool& bTudoCerto)
+    {
+        if (bOcupada || !Espera.IsEmpty() || !bGravou) { return false; }
+        bTudoCerto = !bFalhou;
+        bGravou = bFalhou = false;
+        return true;
+    }
+
+    /** Outra partida está na espera: o que se gravar agora iria para o slot errado. */
+    bool VaiTrocar() const { return Espera.ContainsByPredicate([](const FPassoDoDisco& P) { return P.Qual == EPassoDoDisco::Comecar || P.Qual == EPassoDoDisco::Carregar; }); }
 
 private:
-    bool bEmCurso = false, bDeNovo = false;
+    TArray<FPassoDoDisco> Espera;
+    bool bOcupada = false, bGravou = false, bFalhou = false;
 };
 // fim: estado

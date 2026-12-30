@@ -55,13 +55,69 @@ bool FNasceuNoJogoTeste::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FFilaTeste, "Forja.Partida.Fila", SinaisDaPartida)
 bool FFilaTeste::RunTest(const FString& Parameters)
 {
-    FFilaDeGravacao F;
-    TestTrue(TEXT("a primeira grava já"), F.Pedir());
-    TestFalse(TEXT("duas gravações ao mesmo tempo"), F.Pedir());
-    TestFalse(TEXT("duas gravações ao mesmo tempo"), F.Pedir());
-    TestTrue(TEXT("o pedido do meio se perdeu"), F.Terminar());
-    TestTrue(TEXT("depois da primeira, dá para gravar de novo"), F.Pedir());
-    TestFalse(TEXT("gravou de novo sem ninguém pedir"), F.Terminar());
+    FFilaDoDisco F;
+    bool bTudoCerto = false;
+    TestFalse(TEXT("fila vazia não avisa nada"), F.Comecar() || F.Acabou(bTudoCerto));
+    for (int32 i = 0; i < 20; i++) { F.Pedir(EPassoDoDisco::Gravar, TEXT("um")); F.Comecar(); } // 20 cliques em um segundo, com o disco parado no primeiro
+    TestFalse(TEXT("duas gravações ao mesmo tempo"), F.Comecar());
+    int32 Gravacoes = 1;
+    F.Terminar(true);
+    TestFalse(TEXT("avisou que acabou com gravação na espera"), F.Acabou(bTudoCerto));
+    while (F.Comecar()) { Gravacoes++; F.Terminar(true); }
+    TestEqual(TEXT("20 cliques são a gravação em curso e mais uma"), Gravacoes, 2);
+    TestTrue(TEXT("não avisou que acabou"), F.Acabou(bTudoCerto) && bTudoCerto);
+    TestFalse(TEXT("avisou duas vezes"), F.Acabou(bTudoCerto));
+
+    // Checkpoint, "Salvar e sair", apagar outro slot e a lista: cada um na sua vez.
+    F.Pedir(EPassoDoDisco::Gravar, TEXT("um")); F.Comecar();
+    F.Pedir(EPassoDoDisco::Apagar, TEXT("um"));
+    F.Pedir(EPassoDoDisco::Lista);
+    F.Pedir(EPassoDoDisco::Gravar, TEXT("dois"));
+    F.Terminar(false);
+    FString Ordem;
+    while (F.Comecar()) { Ordem += F.Agora.Qual == EPassoDoDisco::Apagar ? TEXT("apagou ") : F.Agora.Qual == EPassoDoDisco::Lista ? TEXT("lista ") : TEXT("gravou "); Ordem += F.Agora.Slot; F.Terminar(true); }
+    TestTrue(TEXT("a ordem dos pedidos mudou"), Ordem == TEXT("apagou umlista gravou dois"));
+    TestTrue(TEXT("uma falha no meio se perdeu"), F.Acabou(bTudoCerto) && !bTudoCerto);
+
+    F.Pedir(EPassoDoDisco::Gravar, TEXT("um")); F.Comecar(); F.Terminar(true);
+    TestTrue(TEXT("a falha de antes contaminou a rodada seguinte"), F.Acabou(bTudoCerto) && bTudoCerto);
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTrocaTeste, "Forja.Partida.Troca", SinaisDaPartida)
+bool FTrocaTeste::RunTest(const FString& Parameters)
+{
+    FFilaDoDisco F;
+    bool bTudoCerto = false;
+    F.Pedir(EPassoDoDisco::Gravar, TEXT("um")); F.Comecar();
+    TestFalse(TEXT("gravar não troca de partida"), F.VaiTrocar());
+    for (const EPassoDoDisco Qual : {EPassoDoDisco::Comecar, EPassoDoDisco::Carregar})
+    {
+        F.Pedir(Qual, TEXT("dois"), NaPraia);
+        TestTrue(TEXT("gravaria a partida nova no slot da velha"), F.VaiTrocar());
+        F.Terminar(true); F.Comecar();
+        TestTrue(TEXT("a fase do jogo novo se perdeu na fila"), F.Agora.Qual == Qual && F.Agora.Fase == NaPraia);
+        TestFalse(TEXT("depois da troca, gravar volta a valer"), F.VaiTrocar());
+    }
+    F.Terminar(true);
+    F.Acabou(bTudoCerto);
+    F.Pedir(EPassoDoDisco::Carregar, TEXT("um")); F.Comecar(); F.Terminar(true);
+    TestFalse(TEXT("carregar não é gravação: a tela fecharia o jogo"), F.Acabou(bTudoCerto));
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLugarTeste, "Forja.Partida.Lugar", SinaisDaPartida)
+bool FLugarTeste::RunTest(const FString& Parameters)
+{
+    FLugarDoJogador L;
+    const auto Em = [](double X) { return FTransform(FRotator(0.f, 0.f, 0.f), FVector(X, 0.f, 90.f)); };
+    L.Anotar(NaPraia, Em(100.f), true);
+    L.Anotar(NaPraia, Em(500.f), false); // salvou caindo no buraco
+    TestTrue(TEXT("voltaria no meio da queda"), L.bSeguro && L.Lugar.GetLocation().X == 100.f);
+    L.Anotar(NaCaverna, Em(700.f), false); // entrou na caverna caindo
+    TestTrue(TEXT("levaria o lugar da praia para a caverna"), L.Fase == NaCaverna && !L.bSeguro);
+    L.Anotar(NaCaverna, Em(800.f), true);
+    TestTrue(TEXT("com o pé no chão, vale o lugar de agora"), L.bSeguro && L.Lugar.GetLocation().X == 800.f);
     return !HasAnyErrors();
 }
 
@@ -77,6 +133,12 @@ bool FVersaoTeste::RunTest(const FString& Parameters)
         Ar.SetCustomVersion(FVersaoDaPartida::GUID, Versao, TEXT("Partida"));
         int32 Moedas = 0; Ar << Moedas;
         TestEqual(TEXT("moedas lidas de cada versão"), ABauQueLembra::MoedasDeHoje(Moedas, Ar.CustomVer(FVersaoDaPartida::GUID)), Versao == 1 ? 30 : 3);
+    }
+    for (const int32 Versao : {1, 2})
+    {
+        FProgresso P; P.Moedas = 3;
+        P.Converter(Versao);
+        TestEqual(TEXT("moedas do jogador, lidas de cada versão"), P.Moedas, Versao == 1 ? 30 : 3);
     }
     FMemoryWriter Hoje(Bytes, true);
     Hoje.UsingCustomVersion(FVersaoDaPartida::GUID);

@@ -1,7 +1,10 @@
 // trecho: cabecalho
 #pragma once
 #include "CoreMinimal.h"
+#include "Engine/EngineBaseTypes.h"
+#include "TimerManager.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Tasks/Task.h"
 #include "EstadoDaPartida.h"
 #include "PartidaSalva.h"
 #include "Partida.generated.h"
@@ -23,26 +26,25 @@ class UPartida : public UGameInstanceSubsystem
 public:
     static UPartida* De(const AActor& Ator);
     virtual void Initialize(FSubsystemCollectionBase& Colecao) override;
+    virtual void Deinitialize() override;
 
+    // Os quatro entram em uma fila só, e AoTerminar diz quando ela esvaziou.
     UFUNCTION(BlueprintCallable, Category = "Save") void Comecar(const FString& NomeDoSlot, FName PrimeiraFase);
     UFUNCTION(BlueprintCallable, Category = "Save") void Gravar();
     UFUNCTION(BlueprintCallable, Category = "Save") void Carregar(const FString& NomeDoSlot);
-    /** Abre a fase da partida que já está na memória. Carregar chama sozinho. */
-    UFUNCTION(BlueprintCallable, Category = "Save") void Continuar();
     UFUNCTION(BlueprintCallable, Category = "Save") void Apagar(const FString& NomeDoSlot);
 
     /** Chame no Event BeginPlay do Game Mode de toda fase: recria o que nasceu durante o jogo e põe o jogador no lugar. */
     UFUNCTION(BlueprintCallable, Category = "Save") void ChegarNaFase();
 
+    /** Moedas, missões e o resto do Progresso: leia e escreva direto aqui. */
+    UFUNCTION(BlueprintPure, Category = "Save") UPartidaSalva* GetPartida() const { return Atual; }
+
     /** Do mais novo para o mais velho. O primeiro é o do botão "Continuar". */
     UFUNCTION(BlueprintPure, Category = "Save") TArray<FResumoDoSlot> GetSlots() const { return Lista->Slots; }
 
+    /** Gravou: o save e a lista estão no disco, e não falta nada. Os outros três são aviso para a tela. */
     UPROPERTY(BlueprintAssignable, Category = "Save") FResultadoDaPartida AoTerminar;
-
-    /** Passa para a partida o estado de todos os atores vivos e do jogador. */
-    void Fotografar();
-    /** Troca a partida em andamento. O arquivo pode vir de outro lugar: veja "Junto com a save-system". */
-    void Usar(UPartidaSalva* Outra) { Atual = Outra; bChegando = true; }
 
     // Para o UIdDeSave.
     bool Entrar(UIdDeSave& Quem);
@@ -50,18 +52,31 @@ public:
     FGuid IdDeQuemNasceu(const AActor& Ator);
 
 private:
-    void AoGravar(const FString& NomeDoSlot, const int32 Usuario, bool bDeuCerto);
-    void AoCarregar(const FString& NomeDoSlot, const int32 Usuario, USaveGame* Lido);
+    void Andar();
+    void Escrever(USaveGame* Objeto, const FString& Nome);
+    void AoEscrever(const FString& Nome, const int32 Usuario, bool bDeuCerto);
+    void AnotarNaLista(const FString& Nome);
+    void Abrir(const FString& Nome);
+    void Trocar(UPartidaSalva* Nova, const FString& Nome);
+    void AoFalharAViagem(UWorld* Mundo, ETravelFailure::Type Motivo, const FString& Texto);
+    void IrParaOFundo();
+    void Fotografar();
+    void TrazerOQueFalta();
+    void Segurar(bool bSegura);
     bool TrocandoDePartida() const;
 
     UPROPERTY() TObjectPtr<UPartidaSalva> Atual;
+    UPROPERTY() TObjectPtr<UPartidaSalva> Anterior; // volta a valer se a fase da nova não abrir
     UPROPERTY() TObjectPtr<UListaDeSaves> Lista;
     TMap<FGuid, TWeakObjectPtr<UIdDeSave>> Vivos;
     TMap<const AActor*, FGuid> Recriados; // só a chave: vale entre criar o ator e o BeginPlay dele
+    TSet<FGuid> SemClasse;                // já avisou que não consegue criar
     TWeakObjectPtr<UWorld> MundoVelho;    // o mundo que estava aberto quando outra partida foi carregada
-    FFilaDeGravacao Fila;
-    FResumoDoSlot EmCurso; // o da gravação que ainda não terminou
-    FString Slot;
-    bool bChegando = false; // o jogador vai para o lugar salvo uma vez, ao carregar; andando de uma fase para outra, vale o Player Start
+    FFilaDoDisco Fila;
+    FTimerHandle Relogio;
+    UE::Tasks::TTask<bool> Tarefa; // só com o arquivo da save-system
+    FString Slot, SlotAnterior;
+    bool bChegando = false;  // o jogador vai para o lugar salvo uma vez, ao carregar; andando de uma fase para outra, vale o Player Start
+    bool bSegurando = false; // o corpo está parado, à espera do chão
 };
 // fim: cabecalho

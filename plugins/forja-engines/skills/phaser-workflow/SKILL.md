@@ -118,7 +118,7 @@ Medido em um jogo de 320×180 com um xadrez de 1 px, contando os pixels da captu
 
 ## Sintoma, causa e conserto
 
-Tudo medido no 4.3.0, e quase tudo igual no 3.90.0:
+Medido no 4.3.0. No 3.90.0, os defeitos são os mesmos.
 
 | O que se vê | Causa | Conserto |
 |---|---|---|
@@ -132,13 +132,13 @@ Tudo medido no 4.3.0, e quase tudo igual no 3.90.0:
 | Personagem atravessa o chão em queda longa | o Arcade perde o bloco acima de `tileBias` × 60 px/s, ou 960 no padrão. A 1.200 px/s, 10 de 40 quedas passaram | `setMaxVelocity()`, ou `tileBias` maior que o passo da queda |
 | Tiro invisível acerta | `killAndHide` deixa o corpo ligado | `disableBody(true, true)`, e `enableBody` ao reusar |
 | A piscina entrega sempre o mesmo objeto | `get()` não ativa o que reaproveita | `setActive(true).setVisible(true)` |
-| Treme em tela de 144 Hz | o Arcade anda a 60 passos sem interpolar: em 58% dos quadros nada se mexe | regra própria interpolada, ou `arcade: { fps: 120 }` |
+| Treme em tela de 144 Hz | o Arcade anda a 60 passos sem interpolar: em 58% dos quadros nada se mexe | regra própria interpolada, ou `arcade: { fps: 120 }`, que baixa para 17% |
 
 ## Provar
 
 O teste do modelo prende o relógio do navegador com `page.clock.install()`, antes do `goto`, e avança com `page.clock.runFor(1000)`. Um segundo de jogo passa em menos de 0,1 s e dá quase o mesmo resultado em qualquer máquina. Três cuidados que ele já toma:
 
-- **Não avance chamando `game.step()`.** Os tweens leem `Date.now()`: em 60 passos seguidos, a física andou 1 s, e o tween, 0,1 s.
+- **Não avance chamando `game.step()`.** Os tweens leem `Date.now()`: em 60 passos seguidos, a física andou 1 s, e o tween, cerca de 0,1 s.
 - **`page.evaluate` conta como gesto da pessoa.** Jogo criado por ali nasce com o som solto, e o defeito do celular não aparece. Abra pelo `goto`, com `--autoplay-policy=document-user-activation-required`.
 - **Confira o renderer:** `game.renderer.type` vale 2 no WebGL. No Canvas, o teste passaria sem filtro nenhum na tela.
 
@@ -146,7 +146,7 @@ O build leva o Phaser inteiro: 1,55 MB, ou 407 kB em gzip, com o jogo vazio. O a
 
 ## O que foi executado aqui
 
-Em 30/12/2026, à mão, no Chromium: o modelo no Phaser 4.3.0 e no 3.90.0, com Vite 8.4.6 e Playwright 1.66, e cada medida desta página. O autoteste do repositório cobre o conferidor, `ponte.mjs` e as regras da partida, sem o Phaser. Não testamos em celular de verdade, em Safari nem em Firefox: o do iPhone vem da [skill de escala do pacote](https://github.com/phaserjs/phaser/blob/v4.3.0/skills/scale-and-responsive/SKILL.md), lida em 30/12/2026.
+Em 30/12/2026, à mão, no Chromium: o modelo no Phaser 4.3.0 e no 3.90.0, com Vite 8.4.6 e Playwright 1.66, e cada medida desta página. O autoteste do repositório cobre o conferidor, `ponte.mjs` e as regras da partida, sem o Phaser. Não testamos em celular de verdade, em Safari nem em Firefox. O que esta página diz do iPhone e da tela cheia no toque vem da [skill de escala do pacote](https://github.com/phaserjs/phaser/blob/v4.3.0/skills/scale-and-responsive/SKILL.md), lida em 30/12/2026.
 
 ## Verifique
 

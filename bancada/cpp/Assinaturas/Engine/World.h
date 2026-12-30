@@ -28,6 +28,7 @@ public:
     template <class T> T* GetAuthGameMode() const { return nullptr; }
     AGameStateBase* GetGameState() const;
     bool IsNetMode(ENetMode Mode) const;
+    bool IsPartitionedWorld() const;
     template <class T> T* GetGameState() const { return nullptr; }
     template <class T> T* GetSubsystem() const { return nullptr; }
 };

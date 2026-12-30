@@ -67,7 +67,11 @@ const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 
   const e = await ler(() => __jogo.estado());
   certo(e.x > antes + 20 && !e.noChao, 'um dedo anda enquanto o outro pula');
   await p.screenshot({ path: 'dist-teste/celular.png' });
-  await toque('touchEnd');
+  await toque('touchEnd', dedo(78, 154, 1)); await andar(50);
+  await toque('touchMove', dedo(28, 154, 1)); await andar(200);
+  certo((await ler(() => __jogo.cena('Jogo').partida.vx)) < 0, 'deslizar o dedo de um botão para o outro troca a direção');
+  await toque('touchEnd'); await andar(50);
+  certo((await ler(() => __jogo.cena('Jogo').partida.vx)) === 0, 'tirar o dedo para o herói');
 }
 
 { // arquivo que falta, e servidor que devolve uma página no lugar dele
