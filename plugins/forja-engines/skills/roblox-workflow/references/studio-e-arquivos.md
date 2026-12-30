@@ -100,7 +100,7 @@ Uma máquina Linux faz tudo menos jogar:
 
 1. `python3 conferir_roblox.py .`
 2. `luau testes/rodar.luau`
-3. `rojo sourcemap` e `luau-lsp analyze`: qualquer linha de erro reprova.
+3. `rojo sourcemap` e `luau-lsp analyze`. Ele sai com 0 quando só acha API obsoleta: reprove também se a saída tiver `DeprecatedApi`.
 4. `rojo build -o jogo.rbxl`.
 5. Publicar no **jogo de teste**: `rojo upload`, ou a API de lugares. Desde a 7.8.0, o Rojo pede a permissão `universe:publish`, em chave de **pessoa**, e não de grupo. Pela API, sem `"published": true` o envio vira só uma versão guardada.
 

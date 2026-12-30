@@ -56,7 +56,7 @@ private:
     UFUNCTION() void AoBater(UPrimitiveComponent* Meu, AActor* Outro, UPrimitiveComponent* CorpoDoOutro, FVector Impulso, const FHitResult& Batida);
     UFUNCTION() void OnRep_Voo();
 
-    UPROPERTY(ReplicatedUsing = OnRep_Voo) FVooDoProjetil Voo;
+    UPROPERTY(ReplicatedUsing = OnRep_Voo) FVooDoProjetil Voo; // só viaja com Replicates no Blueprint ligado
     TWeakObjectPtr<APiscinaDeProjeteis> Dona;
     int32 MinhaVaga = INDEX_NONE;
     float Resta = 0.f;

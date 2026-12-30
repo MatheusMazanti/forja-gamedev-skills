@@ -90,7 +90,6 @@ jobs:
       - run: clang++ --version || sudo apt-get install -y clang
       - run: python3 bancada/cpp/conferir_api.py
       - run: node bancada/cpp.mjs --todas
-      - run: node bancada/cpp.mjs --todas --mutante
       - run: node --test bancada/testes/cpp.test.mjs
   blender: # os scripts que usam o Blender rodam no pacote bpy
     runs-on: ubuntu-latest
@@ -114,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prova: [godot.mjs --mutante, estragar.mjs, csharp.mjs --mutante]
+        prova: [godot.mjs --mutante, estragar.mjs, csharp.mjs --mutante, cpp.mjs --mutante]
         parte: [1/3, 2/3, 3/3]
     steps:
       - uses: actions/checkout@v7
@@ -125,6 +124,8 @@ jobs:
         uses: ./.github/actions/godot
         with:
           versao: ${{ env.GODOT_VERSAO }}
+      - if: startsWith(matrix.prova, 'cpp')
+        run: clang++ --version || sudo apt-get install -y clang
       - if: startsWith(matrix.prova, 'csharp')
         uses: actions/setup-dotnet@v5
         with:

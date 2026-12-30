@@ -72,7 +72,7 @@ local function gravar(self: Estado, perfil: Perfil, soltar: boolean): boolean
 	return false
 end
 
--- Devolve o perfil, ou nil e o motivo: "saiu", "travada" ou "falhou". Sem perfil, o jogador não joga com dados vazios.
+-- Devolve o perfil, ou nil e o motivo: "saiu", "travada", "falhou" ou "formato". Sem perfil, o jogador não joga com dados vazios.
 function Perfis.abrir(self: Aberto, userId: number, padrao: () -> any, aindaAqui: () -> boolean): (Perfil?, string)
 	local meios = self.meios
 	local dono = meios.novoId() -- um por entrada, e não o JobId: quem sai e volta ao mesmo servidor também espera
@@ -105,6 +105,9 @@ function Perfis.abrir(self: Aberto, userId: number, padrao: () -> any, aindaAqui
 			return perfil, "aberta"
 		elseif not presente then
 			return nil, "saiu"
+		elseif situacao == "formato" then
+			meios.avisar(`{chave(userId)} foi gravada em outro formato: escreva Sessao.converter`)
+			return nil, "formato"
 		elseif meios.agora() >= limite then
 			return nil, if certo then "travada" else "falhou"
 		elseif not certo then

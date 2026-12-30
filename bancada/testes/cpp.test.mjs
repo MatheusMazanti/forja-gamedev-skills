@@ -46,3 +46,43 @@ test('C++: assinatura que não foi conferida na documentação reprova', async (
   assert.equal(r.status, 1);
   assert.match(r.texto, /AActor::TemAutoridadeTotal: assinatura sem conferência/);
 });
+
+test('C++: o que o linker, o UHT e a replicação da Unreal cobrariam depois também reprova', async (t) => {
+  const r = await estragar(t, [
+    ['Personagem.h', 'private:\n    void AoMover', `private:
+    UPROPERTY(BlueprintReadOnly) int32 Moedas = 0;
+    UPROPERTY() TArray<TArray<int32>> Mapa2;
+    UPROPERTY(Replicated) TMap<int32, int32> Bolsa;
+    UFUNCTION(BlueprintCallable) void Esquecida();
+    UFUNCTION() void Repetida() {}
+    UFUNCTION() void Repetida(int32 Vezes) {}
+    void NuncaEscrita();
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    void AoMover`],
+    ['Personagem.cpp', 'void APersonagem::BeginPlay()', 'void APersonagem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const\n{\n    DOREPLIFETIME(APersonagem, Bolsa);\n}\n\nvoid APersonagem::BeginPlay()'],
+    ['PortaSemRede.h', null, `#pragma once
+#include "GameFramework/Actor.h"
+#include "PortaSemRede.generated.h"
+USTRUCT()
+struct FListaMuda
+{
+    GENERATED_BODY()
+    bool NetDeltaSerialize(int32& Dados) { return true; }
+};
+UCLASS()
+class APortaSemRede : public AActor
+{
+    GENERATED_BODY()
+public:
+    UFUNCTION(Server, Reliable, WithValidation) void ServerAbrir();
+    void ServerAbrir_Implementation() {}
+};
+`]]);
+  for (const x of [/Moedas: BlueprintReadOnly ou BlueprintReadWrite em private/, /Mapa2: o UHT não aceita lista dentro de lista/, /Bolsa: a Unreal não replica TMap/, /Esquecida: declarada com UFUNCTION e nunca escrita/, /Repetida: duas UFUNCTION com o mesmo nome/,
+    /APersonagem: GetLifetimeReplicatedProps sem chamar Super/, /FListaMuda: NetDeltaSerialize sem TStructOpsTypeTraits/, /APortaSemRede: ator com réplica ou RPC sem bReplicates = true/, /falta escrever APortaSemRede::ServerAbrir_Validate/]) assert.match(r, x);
+});
+
+test('C++: função chamada e nunca escrita reprova, como no linker', async (t) => {
+  const r = await estragar(t, [['Personagem.h', 'private:\n    void AoMover', 'private:\n    void NuncaEscrita();\n    void AoMover'], ['Personagem.cpp', '    Super::BeginPlay();\n', '    Super::BeginPlay();\n    NuncaEscrita();\n']]);
+  assert.match(r, /APersonagem::NuncaEscrita\(\): usado e nunca escrito/);
+});

@@ -12,7 +12,7 @@ O que fala com o Roblox não foi executado aqui; confirme na sua versão. A trav
 6. **Servidor fechando:** `BindToClose` grava todos ao mesmo tempo. O Roblox dá 30 s.
 7. **Perdeu a trava?** Esse servidor para de gravar e tira o jogador. É melhor que dois servidores brigando pelo mesmo dado.
 
-O que os testes provam: troca rápida de servidor, volta ao mesmo servidor, servidor que cai e volta, gravação que chega mas perde a resposta, DataStore fora do ar na entrada, desistência na tela de carregar e 30 jogadores no fechamento.
+O que os testes provam: troca rápida de servidor, volta ao mesmo servidor, servidor que cai e volta, gravação que chega mas perde a resposta, DataStore fora do ar na entrada, desistência na tela de carregar, dado antigo em outro formato e 30 jogadores no fechamento.
 
 **Detalhes que não se veem de fora:**
 
@@ -23,11 +23,20 @@ O que os testes provam: troca rápida de servidor, volta ao mesmo servidor, serv
 
 | Ajuste | Partida | Mude se |
 |---|---|---|
-| `Perfis.INTERVALO` | 60 s | o perfil passa de 1 MB: a chave aceita 4 MB gravados por minuto |
+| `Perfis.INTERVALO` | 60 s | o perfil é grande: cada gravação conta inteira nos 4 MB por minuto da chave |
 | `Sessao.EXPIRA` | 200 s | sempre maior que três intervalos |
 | `Perfis.ESPERA_MAXIMA` | 240 s | sempre maior que `EXPIRA` |
 
 São pontos de partida nossos. O exemplo da Roblox salva a cada 180 s.
+
+**Jogo que já tem dados gravados:**
+
+1. Aponte `GetDataStore` e a função `chave`, em `Perfis.luau`, para o nome e a chave que o jogo já usa.
+2. Escreva `Sessao.converter`: recebe o valor antigo (`640`, ou `{ Coins = 640 }`) e devolve a tabela nova. O que faltar vem de `novoJogador`.
+3. Acrescente em `testes/rodar.luau` um caso com um dado real de cada formato antigo.
+4. Ao publicar, reinicie **todos** os servidores. Um servidor com o código velho não conhece a trava e grava por cima.
+
+**Campo novo em uma atualização** entra sozinho com o valor de `novoJogador`. Campo que muda de sentido pede `versao` e migração: `save-system`.
 
 **Mostre a espera.** Depois de 10 s na tela de carregar, diga "recuperando seu progresso". Sem isso, a pessoa sai e volta, e a fila recomeça.
 
@@ -49,7 +58,6 @@ O [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore) (Apache-2.0, a
 - **Uma chave por jogador,** com tudo que precisa mudar junto. Moedas em uma e itens em outra: a queda no meio compra sem pagar.
 - **Guarda só o que vira JSON.** Nada de `Instance`, `Vector3`, função ou NaN. Lista com buraco e índice numérico solto voltam diferentes: use texto como chave.
 - **Placar geral** é outra chave, em `OrderedDataStore`, escrita a cada poucos minutos. Ela não tem versão nem metadado.
-- **Mudou o formato?** O campo `versao` está lá para isso: `save-system` ensina a migrar. Como servidores velhos seguem abertos depois de publicar, reinicie os desatualizados.
 
 ## Exclusão de dados
 

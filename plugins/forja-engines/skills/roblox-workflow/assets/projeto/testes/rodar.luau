@@ -112,6 +112,11 @@ do
 		"trava abandonada vence, e os dados continuam os mesmos",
 		tomado and tomado.dados.moedas == 0 and tomado.trava and tomado.trava.dono == "B"
 	)
+	local velho = Sessao.abrir({ dados = { moedas = 7 } }, "A", 1, { moedas = 0, gemas = 3 })
+	confere(
+		"quem jogava antes da atualização ganha o campo novo e mantém os antigos",
+		velho and velho.dados.moedas == 7 and velho.dados.gemas == 3
+	)
 	local solto = Sessao.salvar(tomado, "B", 2000, { moedas = 9 }, true)
 	confere(
 		"quem perdeu a trava não grava, nem depois que ela foi solta",
@@ -218,6 +223,30 @@ do -- DataStore fora do ar na entrada
 	confere(
 		"sem DataStore, ninguém joga com dados vazios nem grava por cima",
 		perfil == nil and motivo == "falhou" and certa.valores.Jogador_1.dados.moedas == 900
+	)
+end
+do -- o jogo já gravava só o número de moedas
+	local certa = recomecar()
+	certa.valores.Jogador_1 = 640
+	local a = servidor(certa)
+	local perfil, motivo
+	disparar(function()
+		perfil, motivo = a:abrir(1, padrao, sempre)
+	end)
+	confere(
+		"dado em formato desconhecido não é apagado",
+		perfil == nil and motivo == "formato" and certa.valores.Jogador_1 == 640
+	)
+	Sessao.converter = function(antigo)
+		return { moedas = antigo }
+	end
+	disparar(function()
+		perfil = a:abrir(1, padrao, sempre)
+	end)
+	Sessao.converter = nil
+	confere(
+		"com a conversão, o progresso antigo entra completo",
+		perfil and perfil.dados.moedas == 640 and #perfil.dados.recibos == 0
 	)
 end
 do -- desiste durante a tela de carregar

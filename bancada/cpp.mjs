@@ -29,6 +29,7 @@ const semComentario = (t) => t.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => m.
 function uht(nome, original, cpps) {
   const texto = semComentario(original), erros = [], id = `FID_${nome.replace(/\W/g, '_')}`, corpo = [];
   const erro = (i, m) => erros.push(`${nome}:${linhaDe(texto, i)}: ${m}`);
+  const sozinhas = new Set(), todos = [texto, ...cpps].join('\n'); // funções cujo corpo é do UHT, e tudo o que a skill escreveu
   const refletido = /\b(UCLASS|USTRUCT|UINTERFACE|UENUM)\s*\(/.test(texto), incluidos = [...texto.matchAll(/^\s*#include\s+"([^"]+)"/gm)];
   const base = nome.replace(/\.h$/, '');
   if (refletido && incluidos.at(-1)?.[1] !== `${base}.generated.h`) erros.push(`${nome}: o último #include precisa ser "${base}.generated.h"`);
@@ -42,17 +43,39 @@ function uht(nome, original, cpps) {
     const letra = macro === 'USTRUCT' ? 'F' : macro === 'UINTERFACE' ? 'U' : /^A/.test(mae ?? '') ? 'A' : 'U';
     if (!classe.startsWith(letra)) erro(m.index, `${classe}: nome precisa começar por ${letra}`);
     if (macro !== 'USTRUCT' && !mae) erro(m.index, `${classe}: UCLASS sem classe mãe`);
-    const gerado = [];
+    const gerado = [], nomesDeFuncao = new Set();
+    const acesso = (i) => [...dentro.slice(0, i).matchAll(/^\s*(public|protected|private)\s*:/gm)].at(-1)?.[1] ?? 'private';
     for (const f of dentro.matchAll(/\bUFUNCTION\s*\(((?:[^()]|\([^()]*\))*)\)\s*((?:virtual\s+|static\s+)?)([\w:<>*&\s]+?)\s*\b(\w+)\s*\(([^;{]*)\)\s*(const)?/g)) {
       const [, marcas, , volta, funcao, params, constante] = f, rpc = /\b(Server|Client|NetMulticast)\b/.exec(marcas);
+      const depois = dentro.slice(f.index + f[0].length).replace(/^[\s\w]*/, '')[0], escrita = (nomeDela) => depois === '{' || new RegExp(`\\b${classe}::${nomeDela}\\s*\\(`).test(todos);
+      if (nomesDeFuncao.has(funcao)) erro(abre + f.index, `${funcao}: duas UFUNCTION com o mesmo nome; o UHT não aceita sobrecarga`);
+      nomesDeFuncao.add(funcao);
+      if (rpc || /\bBlueprint(Native|Implementable)Event\b/.test(marcas)) sozinhas.add(`${classe}::${funcao}`);
+      else if (!escrita(funcao)) erro(abre + f.index, `${funcao}: declarada com UFUNCTION e nunca escrita: na Unreal, o projeto não liga`);
+      if (rpc && /\bWithValidation\b/.test(marcas) && !escrita(`${funcao}_Validate`)) erro(abre + f.index, `${funcao}: falta escrever ${classe}::${funcao}_Validate no .cpp`);
       if (rpc && !/\b(Reliable|Unreliable)\b/.test(marcas)) erro(abre + f.index, `${funcao}: RPC precisa dizer Reliable ou Unreliable`);
       if (rpc && volta.trim() !== 'void') erro(abre + f.index, `${funcao}: RPC não devolve valor`);
       if (rpc || /\bBlueprintNativeEvent\b/.test(marcas)) gerado.push(`virtual ${volta.trim()} ${funcao}_Implementation(${params})${constante ? ' const' : ''};`);
       if (rpc && /\bWithValidation\b/.test(marcas)) gerado.push(`virtual bool ${funcao}_Validate(${params});`);
       if (rpc && !cpps.some((c) => c.includes(`${classe}::${funcao}_Implementation`))) erro(abre + f.index, `${funcao}: falta escrever ${classe}::${funcao}_Implementation no .cpp`);
     }
+    for (const p of dentro.matchAll(/\bUPROPERTY\s*\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s*([^;={]+?)\s*\b(\w+)\s*(?:=[^;]*|\{[^;]*\})?;/g)) {
+      if (macro === 'UCLASS' && /\bBlueprintRead(Only|Write)\b/.test(p[1]) && acesso(p.index) === 'private' && !/AllowPrivateAccess/.test(p[1])) erro(abre + p.index, `${p[3]}: BlueprintReadOnly ou BlueprintReadWrite em private; o UHT recusa sem meta = (AllowPrivateAccess = "true")`);
+      if (/\bReplicated(Using)?\b/.test(p[1]) && /\bT(Map|Set)\s*</.test(p[2])) erro(abre + p.index, `${p[3]}: a Unreal não replica TMap nem TSet`);
+      if (/\bT(Array|Map|Set)\s*<[^;]*\bT(Array|Map|Set)\s*</.test(p[2])) erro(abre + p.index, `${p[3]}: o UHT não aceita lista dentro de lista em UPROPERTY; ponha a de dentro em uma USTRUCT`);
+    }
+    if (macro === 'USTRUCT') {
+      for (const [metodo, traco] of [['NetDeltaSerialize', 'WithNetDeltaSerializer'], ['NetSerialize', 'WithNetSerializer']]) if (new RegExp(`\\b${metodo}\\s*\\(`).test(dentro) && !new RegExp(`TStructOpsTypeTraits\\s*<\\s*${classe}\\s*>[\\s\\S]*?${traco}\\s*=\\s*true`).test(texto)) erro(m.index, `${classe}: ${metodo} sem TStructOpsTypeTraits com ${traco} = true: a engine nunca chama`);
+      if (mae === 'FFastArraySerializer' && !/\bMark(Item|Array)Dirty\s*\(/.test(todos)) erro(m.index, `${classe}: Fast Array sem nenhum MarkItemDirty nem MarkArrayDirty: a mudança não viaja`);
+    }
     const replicadas = [...dentro.matchAll(/\bUPROPERTY\s*\(((?:[^()]|\([^()]*\))*)\)\s*([^;={]+?)\s*\b(\w+)\s*(?:=[^;]*|\{[^;]*\})?;/g)].filter((p) => /\bReplicated(Using)?\b/.test(p[1]));
     if (replicadas.length && !/GetLifetimeReplicatedProps\s*\(/.test(dentro)) erro(m.index, `${classe}: tem variável replicada e não declara GetLifetimeReplicatedProps`);
+    const props = new RegExp(`\\b${classe}::GetLifetimeReplicatedProps[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(todos);
+    if (props && !/Super::GetLifetimeReplicatedProps\s*\(/.test(props[1])) erro(m.index, `${classe}: GetLifetimeReplicatedProps sem chamar Super: as variáveis da classe mãe param de replicar`);
+    if (macro === 'UCLASS' && (replicadas.length || /\bUFUNCTION\s*\([^)]*\b(Server|Client|NetMulticast)\b/.test(dentro))) {
+      if (/^U(Actor|Scene)Component$/.test(mae) && !/SetIsReplicatedByDefault\s*\(\s*true\s*\)/.test(todos)) erro(m.index, `${classe}: componente com réplica ou RPC sem SetIsReplicatedByDefault(true) no construtor: nada viaja`);
+      if (mae === 'AActor' && !/\bbReplicates\s*=\s*true/.test(todos) && !/Replicates no Blueprint/.test(original)) erro(m.index, `${classe}: ator com réplica ou RPC sem bReplicates = true no construtor: nada viaja (se quem liga é o Blueprint, diga em um comentário: "Replicates no Blueprint")`);
+    }
     for (const p of replicadas) {
       if (!cpps.some((c) => new RegExp(`DOREPLIFETIME\\w*\\s*\\(\\s*${classe}\\s*,\\s*${p[3]}\\b`).test(c))) erro(abre + p.index, `${p[3]}: replicada sem DOREPLIFETIME(${classe}, ${p[3]}) no .cpp: nunca chega aos clientes`);
       const rep = /ReplicatedUsing\s*=\s*(\w+)/.exec(p[1]);
@@ -68,7 +91,7 @@ function uht(nome, original, cpps) {
     const linha = linhaDe(texto, abre + g);
     corpo.push(`#undef ${id}_${linha}_GENERATED_BODY`, `#define ${id}_${linha}_GENERATED_BODY public: ${mae ? `using Super = ${mae};` : ''} using ThisClass = ${classe}; ${macro === 'USTRUCT' ? 'static UScriptStruct* StaticStruct(); ' : 'static UClass* StaticClass(); '}${gerado.join(' ')} ${macro === 'USTRUCT' ? 'public:' : 'private:'}`);
   }
-  return { gerado: ['#pragma once', 'class UScriptStruct;', '#undef CURRENT_FILE_ID', `#define CURRENT_FILE_ID ${id}`, ...corpo, ''].join('\n'), erros };
+  return { gerado: ['#pragma once', 'class UScriptStruct;', '#undef CURRENT_FILE_ID', `#define CURRENT_FILE_ID ${id}`, ...corpo, ''].join('\n'), erros, sozinhas };
 }
 
 const obra = pastaTemporaria('forja-cpp-');
@@ -76,12 +99,13 @@ const vistos = new Map(), repetidas = [];
 const res = await emParalelo(alvo, 4, async (s) => {
   const dir = pasta(s), sai = join(obra, s.nome), problemas = [];
   mkdirSync(sai);
+  const doUht = new Set(), classes = new Set();
   const cpps = arquivos(s, /\.cpp$/), textos = cpps.map((f) => semComentario(readFileSync(join(dir, f), 'utf8')));
   for (const h of arquivos(s, /\.h$/)) {
     const texto = readFileSync(join(dir, h), 'utf8'), r = uht(h, texto, textos);
     writeFileSync(join(sai, h.replace(/\.h$/, '.generated.h')), r.gerado);
-    problemas.push(...r.erros);
-    for (const [, c] of semComentario(texto).matchAll(/^\s*(?:class|struct|enum class)\s+(?:\w+_API\s+)?(\w+)(?:\s+final)?\s*[:{]/gm)) { if (vistos.has(c)) repetidas.push(`${c}: em ${vistos.get(c)} e em ${s.nome}`); vistos.set(c, s.nome); }
+    problemas.push(...r.erros); for (const f of r.sozinhas) doUht.add(f);
+    for (const [, c] of semComentario(texto).matchAll(/^\s*(?:class|struct|enum class)\s+(?:\w+_API\s+)?(\w+)(?:\s+final)?\s*[:{]/gm)) { classes.add(c); if (vistos.has(c)) repetidas.push(`${c}: em ${vistos.get(c)} e em ${s.nome}`); vistos.set(c, s.nome); }
   }
   let quantos = 0;
   const compilar = async (origem, f) => {
@@ -96,6 +120,14 @@ const res = await emParalelo(alvo, 4, async (s) => {
   const junto = join(sai, 'junto.cpp');
   writeFileSync(junto, cpps.map((f) => `#include "${f}"\n`).join(''));
   if (!problemas.length) { await compilar(junto, 'junto.cpp'); if (problemas.length) problemas.unshift('os .cpp desta skill não compilam juntos, como a Unreal faz no unity build:'); }
+  if (!problemas.length) { // o que o linker da Unreal acusaria: chamado, ou posto na tabela virtual, e nunca escrito
+    const simbolos = (o, tipo) => spawnSync('nm', ['-C', o], { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout.split('\n').map((l) => /^\s*[0-9a-f]*\s+(\w) (.+)$/.exec(l)).filter((x) => x && (x[1] === 'U') === (tipo === 'U')).map((x) => x[2]);
+    const tem = new Set(objetos.flatMap((o) => simbolos(o, 'T')));
+    for (const f of new Set(objetos.flatMap((o) => simbolos(o, 'U')))) {
+      const [, dono, resto] = /^(?:vtable for )?(\w+)(?:::(~?\w+)|$)/.exec(f) ?? [];
+      if (classes.has(dono) && !tem.has(f) && !['StaticClass', 'StaticStruct'].includes(resto) && !doUht.has(`${dono}::${resto}`)) problemas.push(`${f}: usado e nunca escrito: na Unreal, o projeto não liga`);
+    }
+  }
   if (!testes(s).length) problemas.push('sem arquivo *Testes.cpp: a lógica não foi testada');
   if (!problemas.length) {
     objetos.push(await compilar(join(ASSINATURAS, 'Principal.cpp'), 'Principal.cpp'));

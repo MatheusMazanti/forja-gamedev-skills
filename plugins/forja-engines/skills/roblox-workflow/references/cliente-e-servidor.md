@@ -27,7 +27,7 @@ Players.PlayerRemoving:Connect(ritmo.esquecer) -- senão a tabela cresce para se
 
 - **Recuse em silêncio,** ou com um texto curto. Expulsar por um pedido estranho pune conexão ruim. Registre, some suspeitas e só então aja.
 - **Um limite por assunto.** Atirar pode ser 10 por segundo; comprar, 1.
-- **`tostring`, `#` e `JSONEncode` custam.** Confira o tamanho antes de trabalhar com o texto.
+- **Tamanho primeiro.** `utf8.len`, `string.split` e `JSONEncode` custam conforme o texto cresce, e `#texto` não: um pedido de vários megabytes para o servidor antes de chegar à sua regra.
 - **Tabela do cliente:** monte outra, só com os campos que você espera, já conferidos. Nunca grave a dele: chave NaN, texto inválido ou `Instance` no meio faz o DataStore recusar o perfil inteiro.
 - **Repassar a todos também é entrada.** `FireAllClients` com a posição que um cliente mandou dá a ele o alto-falante do servidor.
 

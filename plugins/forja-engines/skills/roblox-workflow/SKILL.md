@@ -1,6 +1,6 @@
 ---
 name: roblox-workflow
-description: Orienta o agente em jogos de Roblox com Luau, no Studio por MCP ou em arquivos com Rojo, com projeto pronto de RemoteEvent, DataStore e compra com Robux. Use quando o script não roda, o hacker ganha dinheiro, o jogador perdeu os dados, o jogo trava no celular ou na hora de publicar no Roblox.
+description: Orienta o agente em jogos de Roblox com Luau, pelo Studio com MCP ou em arquivos com Rojo, com projeto pronto de RemoteEvent, DataStore e compra com Robux. Use em projeto Roblox quando o script não roda, o hacker ganha dinheiro, o jogador perde os dados, o jogo trava no celular ou vai ser publicado.
 metadata:
   forja-origem: complementar
   forja-verificacao: script, fonte
@@ -10,7 +10,7 @@ metadata:
 
 O Roblox já traz servidor, rede, personagem, controles e loja. O que sobra para você é onde o jogo quebra em silêncio: o script no lugar errado, o cliente que mente, o dado que some na troca de servidor, a compra que não entrega e as regras para menores.
 
-**O que rodou aqui, em 30/12/2026:** a lógica do projeto pronto, em 37 testes no Luau 0.751; o script do servidor inteiro, contra serviços falsos do Roblox; a montagem com Rojo 7.8.1; e a conferência de tipos com luau-lsp 1.71.0. **No Studio, nada:** não executado aqui; confirme na sua versão.
+**O que rodou aqui, em 30/12/2026:** a lógica do projeto pronto, em 40 testes no Luau 0.751; o script do servidor inteiro, contra serviços falsos do Roblox; a montagem com Rojo 7.8.1; e a conferência de tipos com luau-lsp 1.71.0. **No Studio, nada:** não executado aqui; confirme na sua versão.
 
 ## Quando usar
 
@@ -33,7 +33,7 @@ O Roblox já traz servidor, rede, personagem, controles e loja. O que sobra para
 
 Terreno, mapa, `MeshPart` e quase todo ajuste de `Workspace` só existem no Studio. O MCP é da própria Roblox e vem dentro do Studio; o antigo `studio-rust-mcp-server` parou. Ligação, comandos e CI: [references/studio-e-arquivos.md](references/studio-e-arquivos.md).
 
-**O mesmo nome de arquivo muda de sentido** entre as ferramentas. Conferido montando com o Rojo 7.8.1:
+**O mesmo nome de arquivo muda de sentido** entre as ferramentas. A coluna do Script Sync vem da documentação; as do Rojo, de projetos montados aqui com a 7.8.1:
 
 | Arquivo | Script Sync | Rojo, sem ajuste | Rojo, com `"emitLegacyScripts": false` |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Terreno, mapa, `MeshPart` e quase todo ajuste de `Workspace` só existem no Stud
 | `x.client.luau` | RunContext Client | `LocalScript` | RunContext Client |
 | `x.local.luau`, `x.legacy.luau` | `LocalScript`, Legacy | `ModuleScript`: nunca roda | `ModuleScript`: nunca roda |
 
-Ponha `emitLegacyScripts` em `false`: as duas ferramentas passam a concordar. Um `x.meta.json` ao lado pode trocar o RunContext.
+Com `emitLegacyScripts` em `false`, as duas ferramentas concordam. **Em projeto que já roda, mude junto o lugar:** o `x.client.luau` de `StarterPlayerScripts` passaria a rodar duas vezes (o script desta skill acusa). Um `x.meta.json` ao lado pode trocar o RunContext.
 
 ## Quem roda onde
 
@@ -69,7 +69,7 @@ Copie `assets/projeto/` para começar, ou leve módulos soltos para um jogo que 
 | [Vendas.luau](assets/projeto/src/ServerScriptService/Vendas.luau), [Catalogo.luau](assets/projeto/src/ReplicatedStorage/Catalogo.luau) | loja com a moeda do jogo |
 | [LojaFalsa.luau](assets/projeto/src/ServerScriptService/LojaFalsa.luau) | DataStore de memória, para o Studio e os testes |
 | [Cliente.client.luau](assets/projeto/src/ReplicatedStorage/Cliente.client.luau) | exemplo de cliente que aguenta streaming |
-| [rodar.luau](assets/projeto/testes/rodar.luau) | os 37 testes, fora do Studio |
+| [rodar.luau](assets/projeto/testes/rodar.luau) | os 40 testes, fora do Studio |
 
 ```bash
 python3 <skill>/scripts/conferir_roblox.py .        # script no lugar errado, compra e dado que se perdem
@@ -78,12 +78,12 @@ rojo build -o jogo.rbxl && rojo sourcemap -o sourcemap.json --include-non-script
 luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json src
 ```
 
-O `luau-lsp` acusa API obsoleta sempre, e **API inventada só em arquivo com `--!strict`**. Sem essa linha, `humanoide:PularAlto()` passa e quebra no meio do jogo. O `globalTypes.d.luau` vem de `raw.githubusercontent.com/JohnnyMorganz/luau-lsp/<versão>/scripts/`.
+O `luau-lsp` acusa API obsoleta sempre (e aí sai com 0: leia a saída), e **API inventada só em arquivo com `--!strict`**. Sem essa linha, `humanoide:PularAlto()` passa e quebra no meio do jogo. O `globalTypes.d.luau` vem de `raw.githubusercontent.com/JohnnyMorganz/luau-lsp/<versão>/scripts/`.
 
 ## Como fazer
 
 1. **Descubra quem manda no código** (tabela acima) antes de editar. No Studio, salve uma versão antes.
-2. **Rode [conferir_roblox.py](scripts/conferir_roblox.py)** no que já existe. Em 60 projetos da própria Roblox, em 30/12/2026, ele reprovou dois: um grava dados de jogador sem `BindToClose`, e o outro guarda em `ReplicatedStorage` scripts feitos para clonar.
+2. **Rode [conferir_roblox.py](scripts/conferir_roblox.py)** no que já existe. Em 60 projetos da própria Roblox, em 30/12/2026, ele reprovou dois: um grava dados de jogador sem `BindToClose`, e o outro tem três scripts de servidor em `ReplicatedStorage`, onde não rodam.
 3. **Separe a regra do Roblox.** Módulo de regra recebe tabela e devolve tabela: roda no `luau`, em menos de um segundo. O Script só liga eventos.
 4. **Todo remote pela mesma porta:** `Pedidos.porta(limite, conferidores, regra)`. O cliente manda intenção ("quero 2 poções"), nunca resultado ("tenho 50 moedas").
 5. **Dados com trava de sessão** e gravação a cada 60 s, na saída e no `BindToClose`.
@@ -111,9 +111,10 @@ Quem troca de servidor pode chegar ao novo antes de o antigo gravar. Sem trava, 
 
 - **`UpdateAsync`, e não `SetAsync`,** para dado de jogador. A função passada pode rodar várias vezes e não pode esperar.
 - **Não abriu? Não deixe jogar** com dados vazios: a próxima gravação apaga o progresso.
+- **O jogo já tem jogadores?** Escreva `Sessao.converter` antes de trocar de sistema. Sem ele, o projeto se recusa a abrir dado que não reconhece, em vez de apagar.
 - **Erro não quer dizer que não gravou.** Repetir a gravação precisa ser inofensivo.
 - **Sem `ProcessReceipt`, a compra é confirmada sozinha,** e o recibo não volta. `NotProcessedYet` só volta quando o jogador compra de novo ou entra de novo.
-- **No Studio, o DataStore é o do jogo publicado.** O projeto usa memória ali, de propósito.
+- **No Studio, o DataStore é o do jogo publicado.** O projeto usa memória ali, de propósito: ao parar o jogo, os dados somem.
 
 Limites, passes, exclusão de dados e a alternativa pronta (`ProfileStore`): [references/dados-e-compras.md](references/dados-e-compras.md). Abra antes de mexer em dado ou dinheiro.
 
@@ -140,12 +141,12 @@ Cerca de 65% dos jogadores usam Android, e 60% desses aparelhos têm de 2 a 4 GB
 
 ## Publicar
 
-Jogo novo sai só para maiores de 16 anos com idade conferida. Chegar aos menores pede identidade verificada, taxa ou assinatura, questionário completo e 100 partidas de jogadores engajados em 60 dias. Item aleatório pago exige mostrar cada chance e perguntar ao `PolicyService` se aquele jogador pode ver. Conversa entre jogadores só por `TextChatService`. Passos, links e teste com vários jogadores: [references/publicar.md](references/publicar.md).
+Jogo novo sai só para quem tem 16 anos ou mais, com idade conferida. Chegar aos menores pede identidade verificada, taxa ou assinatura, questionário completo e 100 partidas de jogadores engajados em 60 dias. Item aleatório pago exige mostrar cada chance e perguntar ao `PolicyService` se aquele jogador pode ver. Conversa entre jogadores só por `TextChatService`. Passos, links e teste com vários jogadores: [references/publicar.md](references/publicar.md).
 
 ## Verifique
 
 - `python3 <skill>/scripts/conferir_roblox.py .` sai com 0, e você leu cada `confira:` e cada entrada do cliente que ele lista.
-- `luau testes/rodar.luau` diz `37/37`, e `luau-lsp analyze` não mostra nada, com `--!strict` em todos os arquivos.
+- `luau testes/rodar.luau` diz `40/40`, e `luau-lsp analyze` só mostra linhas `[INFO]` e `[WARN]`, com `--!strict` em todos os arquivos.
 - No Studio, com **Server & Clients** e dois jogadores: compre dos dois lados, saia no meio de uma compra, entre de novo. *Output* sem linha vermelha.
 - Pela barra de comandos, no cliente: `game.ReplicatedStorage.Jogo.Comprar:InvokeServer("pocao", 0/0)` devolve `false`, e as moedas não mudam.
 - No jogo de teste publicado: grave, feche o servidor pelo painel e entre. Os dados estão lá.
@@ -166,3 +167,5 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 ## Skills vizinhas
 
 `engine-mcp` trata do risco de dar o editor ao agente. `multiplayer-netcode` explica previsão e atraso. `save-system` ensina versão e migração dos dados. `monetization-iap` desenha a loja, e `age-rating-compliance` traz a lei. `automated-playtest` monta partidas de teste.
+
+Fontes, abertas em 30/12/2026: [lugares dos scripts](https://github.com/Roblox/creator-docs/blob/main/content/en-us/scripting/locations.md), [`Humanoid`](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/Humanoid.yaml), [agendar código](https://github.com/Roblox/creator-docs/blob/main/content/en-us/scripting/scheduler.md), [eventos adiados](https://github.com/Roblox/creator-docs/blob/main/content/en-us/scripting/events/deferred.md), [`RunService`](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/RunService.yaml), [vazamento e desempenho](https://github.com/Roblox/creator-docs/blob/main/content/en-us/performance-optimization/improve.md), [Rojo 7.8.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.8.1) e [luau-lsp 1.71.0](https://github.com/JohnnyMorganz/luau-lsp/releases/tag/1.71.0). O arquivo `content/en-us/X.md` do repositório é a página `create.roblox.com/docs/X`.

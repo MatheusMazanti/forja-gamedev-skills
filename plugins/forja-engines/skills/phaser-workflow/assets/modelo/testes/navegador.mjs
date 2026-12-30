@@ -6,7 +6,6 @@ const falhas = [], certo = (ok, caso) => { console.log(`${ok ? 'ok    ' : 'FALHO
 const site = await preview({ build: { outDir: 'dist-teste' }, logLevel: 'error' }), url = site.resolvedUrls.local[0];
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=document-user-activation-required'] });
 
-// trecho: abrir
 /** Abre o jogo com o relógio na mão do teste. Date, performance.now e requestAnimationFrame só andam com runFor. */
 async function abrir(tela, preparar = () => {}) {
   const c = await b.newContext(tela), p = await c.newPage(), erros = [];
@@ -17,7 +16,6 @@ async function abrir(tela, preparar = () => {}) {
   await p.goto(url);
   return { p, erros, andar: (ms) => p.clock.runFor(ms), ler: (f, x) => p.evaluate(f, x) };
 }
-// fim: abrir
 const pronto = (p) => p.waitForFunction(() => window.__jogo?.game.scene.isActive('Jogo') && window.__jogo.estado().noChao, null, { timeout: 15000 });
 const parar = async (p) => p.clock.pauseAt(await p.evaluate(() => Date.now()) + 100); // daqui em diante, o tempo só anda com runFor
 
