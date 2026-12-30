@@ -93,7 +93,7 @@ Mais FPS e build menor: diagnóstico, culling, batching, LOD, impostors, baking,
 | [`level-of-detail`](../plugins/forja-performance/skills/level-of-detail/SKILL.md) | Troca modelos distantes por versões mais simples com base no tamanho em pixels, sem salto visível. | vídeo: lag | demo, Godot |
 | [`light-baking`](../plugins/forja-performance/skills/light-baking/SKILL.md) | Calcula a luz do cenário uma vez e guarda em textura, trocando dezenas de luzes dinâmicas por nenhuma. | vídeo: lag | demo, Godot |
 | [`mesh-quantization`](../plugins/forja-performance/skills/mesh-quantization/SKILL.md) | Reduz o peso das malhas trocando números de 32 bits por inteiros de 8 e 16 bits e aplicando meshopt, com erro medido em milímetros. | vídeo: lag | script, fonte |
-| [`object-pooling`](../plugins/forja-performance/skills/object-pooling/SKILL.md) | Reaproveita balas, faíscas, inimigos e textos de dano em vez de criar e destruir, eliminando engasgos de coleta de lixo e de instanciação. | vídeo: lag | script, Godot |
+| [`object-pooling`](../plugins/forja-performance/skills/object-pooling/SKILL.md) | Reaproveita balas, faíscas, inimigos e textos de dano em vez de criar e destruir, eliminando engasgos de coleta de lixo e de instanciação. | vídeo: lag | script, Godot, C# |
 | [`occlusion-culling`](../plugins/forja-performance/skills/occlusion-culling/SKILL.md) | Deixa de desenhar o que está escondido atrás de paredes e prédios, com PVS calculado antes, portais ou oclusores da engine. | vídeo: lag | demo, Godot |
 | [`performance-triage`](../plugins/forja-performance/skills/performance-triage/SKILL.md) | Descobre por que o jogo está lento antes de otimizar, separando CPU, GPU, memória, engasgos e tamanho de build, e aponta a técnica certa. | complementar | script |
 | [`texture-compression`](../plugins/forja-performance/skills/texture-compression/SKILL.md) | Reduz a memória de vídeo e o download das texturas escolhendo entre KTX2, BC7, ASTC, ETC2 e WebP conforme a plataforma. | complementar | demo, script, fonte |
@@ -108,7 +108,7 @@ Bibliotecas prontas: Jolt, Terrain3D, Effekseer, Voxel Tools, Recast, Sculta e c
 | [`effekseer`](../plugins/forja-ferramentas/skills/effekseer/SKILL.md) | Usa o editor livre Effekseer para explosões, magias, golpes e rastros em camadas, tocando o efeito em Godot, Unity, Unreal ou web. | vídeo: cinco-ferramentas | fonte |
 | [`engine-mcp`](../plugins/forja-ferramentas/skills/engine-mcp/SKILL.md) | Conecta o agente ao editor de Godot, Unity, Unreal ou Blender por MCP, decidindo quando vale a pena e limitando o estrago possível. | complementar | fonte |
 | [`jolt-physics`](../plugins/forja-ferramentas/skills/jolt-physics/SKILL.md) | Ativa e ajusta o motor de física Jolt no Godot ou na web para pilhas estáveis, veículos, ragdolls e muitos corpos. | vídeo: cinco-ferramentas | Godot, fonte |
-| [`recast-navigation`](../plugins/forja-ferramentas/skills/recast-navigation/SKILL.md) | Faz inimigos e multidões acharem caminho e desviarem uns dos outros com navmesh do Recast, já embutido em Godot, Unity e Unreal e disponível na web. | vídeo: cinco-ferramentas | Godot, fonte |
+| [`recast-navigation`](../plugins/forja-ferramentas/skills/recast-navigation/SKILL.md) | Faz inimigos e multidões acharem caminho e desviarem uns dos outros com navmesh do Recast, já embutido em Godot, Unity e Unreal e disponível na web. | vídeo: cinco-ferramentas | Godot, C#, fonte |
 | [`sculta`](../plugins/forja-ferramentas/skills/sculta/SKILL.md) | Avalia e usa o Sculta, motor de modelagem 3D em Rust feito para agentes, para gerar por texto peças rígidas como caixas, engrenagens, armas e props mecânicos em GLB. | vídeo: sculta | fonte |
 | [`terrain3d`](../plugins/forja-ferramentas/skills/terrain3d/SKILL.md) | Cria mapas abertos grandes no Godot com o addon Terrain3D, com escultura, pintura de texturas, vegetação instanciada e LOD automático. | vídeo: cinco-ferramentas | fonte |
 | [`voxel-tools`](../plugins/forja-ferramentas/skills/voxel-tools/SKILL.md) | Cria terreno que o jogador cava, constrói e destrói no Godot com o Voxel Tools (godot_voxel), em blocos ou superfície lisa com cavernas. | vídeo: cinco-ferramentas | fonte |
@@ -156,16 +156,16 @@ Sistemas de jogo: arquitetura, tempo fixo, input, personagem, câmera, veículo,
 
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
-| [`camera-systems`](../plugins/forja-gameplay/skills/camera-systems/SKILL.md) | Cria câmera que acompanha sem tremer nem enjoar, com zona morta, antecipação, amortecimento que não depende do FPS, colisão e FOV por velocidade. | complementar | script |
+| [`camera-systems`](../plugins/forja-gameplay/skills/camera-systems/SKILL.md) | Cria câmera que acompanha sem tremer nem enjoar, com zona morta, antecipação, amortecimento que não depende do FPS, colisão e FOV por velocidade. | complementar | script, C# |
 | [`character-controller`](../plugins/forja-gameplay/skills/character-controller/SKILL.md) | Cria movimento de personagem com resposta boa, com pulo definido por altura e tempo, tolerância de borda, memória do botão e pulo variável, em um controlador 2D testado. | complementar | Godot, script, C# |
 | [`combat-system`](../plugins/forja-gameplay/skills/combat-system/SKILL.md) | Estrutura combate com quadros de preparo, ativo e recuperação, dano, defesa e atordoamento, e traz um analisador que aponta golpe sem resposta ou dominante. | complementar | script |
-| [`enemy-ai`](../plugins/forja-gameplay/skills/enemy-ai/SKILL.md) | Cria inimigos que parecem espertos e são justos, com percepção gradual, aviso antes do golpe, vez de atacar em grupo e estados testados sem tela. | complementar | script |
+| [`enemy-ai`](../plugins/forja-gameplay/skills/enemy-ai/SKILL.md) | Cria inimigos que parecem espertos e são justos, com percepção gradual, aviso antes do golpe, vez de atacar em grupo e estados testados sem tela. | complementar | script, C# |
 | [`fixed-timestep`](../plugins/forja-gameplay/skills/fixed-timestep/SKILL.md) | Faz o jogo se comportar igual a 30, 60 ou 144 FPS, com passo de simulação fixo, interpolação no desenho e proteção contra travadas. | complementar | script |
 | [`game-architecture`](../plugins/forja-gameplay/skills/game-architecture/SKILL.md) | Organiza o código do jogo separando simulação de desenho, com estados claros, eventos e dados fora do código, para o agente testar sem abrir o jogo. | complementar | script |
 | [`game-feel`](../plugins/forja-gameplay/skills/game-feel/SKILL.md) | Dá peso às ações com pausa no golpe, tremor de câmera controlado, mola de escala, som e partículas no mesmo quadro, na dose certa. | complementar | script, C# |
-| [`input-handling`](../plugins/forja-gameplay/skills/input-handling/SKILL.md) | Trata teclado, mouse, controle e toque como ações, com zona morta, botão guardado, remapeamento e troca automática de dispositivo. | complementar | Godot, script |
+| [`input-handling`](../plugins/forja-gameplay/skills/input-handling/SKILL.md) | Trata teclado, mouse, controle e toque como ações, com zona morta, botão guardado, remapeamento e troca automática de dispositivo. | complementar | Godot, script, C# |
 | [`multiplayer-netcode`](../plugins/forja-gameplay/skills/multiplayer-netcode/SKILL.md) | Escolhe e implementa o modelo de rede do jogo, com servidor que manda, previsão no cliente, reconciliação e interpolação, e traz um simulador de ping e perda. | complementar | script |
-| [`save-system`](../plugins/forja-gameplay/skills/save-system/SKILL.md) | Salva o progresso sem corromper, com gravação atômica, cópia de segurança, versão e migração entre atualizações, em código de Godot testado. | complementar | Godot |
+| [`save-system`](../plugins/forja-gameplay/skills/save-system/SKILL.md) | Salva o progresso sem corromper, com gravação atômica, cópia de segurança, versão e migração entre atualizações, em código de Godot testado. | complementar | Godot, C# |
 | [`vehicle-handling`](../plugins/forja-gameplay/skills/vehicle-handling/SKILL.md) | Faz carro, moto ou nave ter dirigibilidade boa, com curva de aderência, direção que endurece em alta velocidade, derrapagem controlável e pisos diferentes, com um simulador que mede tudo. | complementar | script |
 
 ## forja-audio
@@ -212,7 +212,7 @@ Calculada a partir dos blocos de código de cada skill:
 - orientação: diz o que fazer na engine, sem código;
 - vazio: nada sobre ela.
 
-Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado, 0 compila, 1 código, 5 orientação · Unity: 0 executado, 10 compila, 0 código, 40 orientação · Unreal: 0 executado, 0 compila, 1 código, 37 orientação.
+Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado, 0 compila, 1 código, 5 orientação · Unity: 0 executado, 16 compila, 0 código, 35 orientação · Unreal: 0 executado, 0 compila, 1 código, 37 orientação.
 
 | Skill | Godot | Web | Unity | Unreal |
 |---|---|---|---|---|
@@ -247,13 +247,13 @@ Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado,
 | `level-of-detail` | **executado** | **executado** | orientação | orientação |
 | `light-baking` | **executado** | **executado** | orientação | orientação |
 | `mesh-quantization` | orientação | **executado** | orientação | orientação |
-| `object-pooling` | **executado** | **executado** | orientação | orientação |
+| `object-pooling` | **executado** | **executado** | **compila** | orientação |
 | `occlusion-culling` | **executado** | **executado** | orientação | orientação |
 | `performance-triage` | orientação | **executado** | orientação | orientação |
 | `texture-compression` | orientação | **executado** | orientação | orientação |
 | `effekseer` | código |  | orientação | orientação |
 | `jolt-physics` | **executado** |  | orientação | orientação |
-| `recast-navigation` | **executado** | orientação | orientação | orientação |
+| `recast-navigation` | **executado** | orientação | **compila** | orientação |
 | `terrain3d` | código |  |  |  |
 | `voxel-tools` | código |  |  |  |
 | `godot-workflow` | **executado** |  |  |  |
@@ -263,15 +263,15 @@ Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado,
 | `unity-netcode` |  |  | **compila** |  |
 | `unity-tests-ci` |  | orientação | **compila** |  |
 | `hud-ux` | **executado** |  | orientação | orientação |
-| `camera-systems` | orientação | **executado** | orientação | orientação |
+| `camera-systems` | orientação | **executado** | **compila** | orientação |
 | `character-controller` | **executado** | **executado** | **compila** | código |
-| `enemy-ai` |  | **executado** |  |  |
+| `enemy-ai` |  | **executado** | **compila** |  |
 | `fixed-timestep` | orientação | **executado** | orientação | orientação |
 | `game-architecture` |  | **executado** |  |  |
 | `game-feel` |  | **executado** | **compila** |  |
-| `input-handling` | **executado** | **executado** | orientação | orientação |
+| `input-handling` | **executado** | **executado** | **compila** | orientação |
 | `multiplayer-netcode` | orientação | **executado** | orientação | orientação |
-| `save-system` | **executado** | orientação | orientação |  |
+| `save-system` | **executado** | orientação | **compila** |  |
 | `vehicle-handling` | orientação | **executado** | orientação | orientação |
 | `adaptive-music` | **executado** | orientação | **compila** |  |
 | `audio-synthesis` | orientação | **executado** |  |  |
