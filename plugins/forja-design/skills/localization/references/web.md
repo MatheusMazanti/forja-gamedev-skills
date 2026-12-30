@@ -20,7 +20,7 @@ Um JSON por idioma, `textos/pt-BR.json`, com grupos à vontade:
 ```
 
 - **Plural:** as formas têm o nome do CLDR, e `=0` vence a regra. A variável que conta se chama sempre `n`.
-- **Gênero, classe, tamanho:** `por` diz qual variável escolhe, e `other` é obrigatório.
+- **Gênero, classe, tamanho:** `por` diz qual variável escolhe, e `other` é obrigatório. O gênero do objeto fica no arquivo do idioma: `T.t('loja.pronta', { quem: T.t('itens.espada.nome'), genero: T.t('itens.espada.genero') })`.
 - `one`, `two`, `few`, `many`, `other`, `zero` e `por` são nomes reservados: não use como nome de grupo.
 
 ## O módulo (testado em `scripts/idiomas.mjs`)

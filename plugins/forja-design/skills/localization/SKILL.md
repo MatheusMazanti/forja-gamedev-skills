@@ -27,7 +27,7 @@ Traduzir é trabalho de quem traduz. O seu é entregar um jogo em que qualquer i
 1. **Chave no lugar do texto,** com nome de lugar e função: `loja.comprar`. Se a chave for a própria frase, corrigir uma vírgula em português derruba todas as traduções. A mesma palavra em dois lugares são duas chaves: "Abrir" a porta e "Abrir" o arquivo nem sempre são o mesmo verbo.
 2. **Frase inteira, variável com nome.** `{quem} achou {item}`, e nunca `quem + " achou " + item`: a ordem muda de um idioma para outro, e às vezes entra palavra entre os pedaços. Dois `%s` na mesma frase prendem a ordem.
 3. **Plural pela regra do idioma,** e não por `n == 1`. Veja a tabela abaixo. Escreva uma frase só para zero.
-4. **Fuja da concordância, ou passe o gênero.** "Item novo: {item}" não concorda com nada. Se a frase precisa concordar, a variável leva o gênero, e o arquivo tem uma frase para cada um.
+4. **Fuja da concordância, ou passe o gênero.** "Item novo: {item}" não concorda com nada. Se a frase precisa concordar, o arquivo tem uma versão para cada gênero. O gênero do personagem vem do jogo; o do objeto vem da tradução, ao lado do nome, porque muda com o idioma: espada é feminina em português e neutra em alemão ("das Schwert").
 5. **Número, data e moeda** saem do formato do idioma. A moeda é da loja, não do idioma: quem joga em inglês no Brasil paga em reais.
 6. **Pseudolocalize já no primeiro menu.** `[Völtár áö méñü ~~~]`, no lugar de "Voltar ao menu", mostra de uma vez o texto que ficou fora do arquivo (sem acento), a caixa apertada e a fonte sem letra. Use 40% a mais, e 100% em botão de uma palavra: textos curtos crescem mais.
 7. **Fonte principal e reservas,** uma por escrita. Confira pelo arquivo da fonte, e não olhando: no seu computador o sistema empresta a letra que falta, e em outro aparelho ela vira quadrado.
@@ -109,6 +109,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Só a língua, sem a região.** Cortar `zh-TW` para `zh`, ou `pt-PT` para `pt`, joga fora o que separa as duas.
 - **Nome do jogador no meio do árabe** embaralha parênteses e números. Isole a variável com U+2068 e U+2069, como no código da web.
 - **Nome digitado que é igual a uma chave** aparece traduzido em engine que traduz sozinha. Desligue a tradução automática nesse campo.
+- **Altura presa.** Tailandês, árabe e hindi são mais altos que o latim, e o acento some em linha justa. Deixe a fonte mandar na altura.
 - **Caixa alta por código** estraga ß, o i do turco e letras sem maiúscula. Se é estilo, use o da fonte.
 - **Ordenar por código** põe "Água" depois de "Zebra". Use a ordenação do idioma.
 - **Salvar o texto traduzido no save.** Salve a chave: quem troca de idioma vê o inventário misturado.

@@ -84,6 +84,7 @@ static func sem_desenho(fonte: Font, traducao: Translation) -> String:
 - **Ao abrir o jogo:** `TranslationServer.set_locale(Idiomas.inicial(salvo, OS.get_locale()))`. Guarde a escolha com as outras opções (`game-ui`).
 - **Na troca:** só `TranslationServer.set_locale("ru")`.
 - **Frase com variáveis:** `tr("ACHOU").format({quem = nome, item = tr(item.chave)})`.
+- **Gênero:** uma chave por forma, e o gênero do objeto no próprio arquivo: `tr("PRONTA_" + tr(item.chave + "_GENERO"))`, com `ESPADA_GENERO` valendo `F` em português.
 - **Chaves de formato:** o arquivo traz `MILHAR`, `DECIMAL` e `DATA` (`{dia}/{mes}/{ano}` em português, `{ano}/{mes}/{dia}` em japonês).
 
 ## Texto montado em código (testado em `demo/teste.gd`)
