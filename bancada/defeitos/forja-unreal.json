@@ -1,0 +1,46 @@
+[
+  {
+    "id": "N11",
+    "skill": "unreal-savegame",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O pedido de gravação que esperava o disco levava a foto dos atores da hora do pedido e as moedas da hora de gravar. Quem abria um baú nesse meio tempo voltava com as moedas e com o baú cheio.",
+    "correcao": "O pedido que espera leva uma cópia inteira da partida (DuplicateObject), feita na hora do pedido. Quando o celular manda o jogo para o fundo, o que está na espera passa a levar o estado mais novo.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/unreal-save.test.mjs",
+        "caso": "no editor",
+        "desfazer": [
+          {
+            "arquivo": "demo/unreal/Partida.cpp",
+            "de": "NaEspera = Fila.Ocupada() ? DuplicateObject<UPartidaSalva>(Atual, this) : Atual.Get();",
+            "para": "NaEspera = Atual;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N12",
+    "skill": "unreal-savegame",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Em World Partition, gravar no quarto de segundo entre o chão sair e a partida perceber guardava o item largado já caindo. Ao carregar, ele voltava enterrado.",
+    "correcao": "Toda foto de item sem chão usa o último lugar firme, também a do Gravar, e não só a de quando ele é guardado.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/unreal-save.test.mjs",
+        "caso": "no editor",
+        "desfazer": [
+          {
+            "arquivo": "demo/unreal/Partida.cpp",
+            "de": "Par.Key, FotoDe(*Quem)",
+            "para": "Par.Key, Quem->Fotografar()"
+          }
+        ]
+      }
+    ]
+  }
+]

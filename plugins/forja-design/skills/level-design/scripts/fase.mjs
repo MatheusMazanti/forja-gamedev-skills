@@ -97,8 +97,8 @@ export function conferir(dados, controle, folga = 0.75) {
   if (!inteiro.chegou) erros.push(`não dá para terminar: quem joga para em ${onde(inteiro.longe)}`);
   else if (!menor.chegou) erros.push(`há um pulo obrigatório acima de ${Math.round(folga * 100)}% do alcance: com o pulo menor, quem joga para em ${onde(menor.longe)}`);
   else texto.push(`dá para terminar, até com ${Math.round(folga * 100)}% do pulo`);
-  if (inteiro.becos.length) erros.push(`dá para ficar preso em ${onde(Math.min(...inteiro.becos))}: sem saída e sem perigo que devolva`);
-  fase.moedas.forEach((m, j) => { if (!inteiro.moedas.has(j)) erros.push(`ninguém alcança a moeda em ${onde(m.x)}`); });
+  if (inteiro.chegou && inteiro.becos.length) erros.push(`dá para ficar preso em ${onde(Math.min(...inteiro.becos))}: sem saída e sem perigo que devolva`);
+  if (inteiro.chegou) fase.moedas.forEach((m, j) => { if (!inteiro.moedas.has(j)) erros.push(`ninguém alcança a moeda em ${onde(m.x)}`); });
   return { erros, texto: [...texto, ...erros.map((e) => `ERRO  ${e}`)].join('\n') };
 }
 
@@ -165,7 +165,53 @@ async function principal(argv) {
   catch (e) { console.error(`ERRO  ${e.message}`); process.exitCode = 1; }
 }
 
-async function testar() { console.log('todo'); }
+async function testar() {
+  const falhas = [], certo = (c, m) => { if (!c) falhas.push(m); }, copia = (x) => JSON.parse(JSON.stringify(x)), virgula = (n) => n.toFixed(1).replace('.', ',');
+  const { existsSync, readFileSync } = await import('node:fs'), ler = (caminho) => { const u = new URL(caminho, import.meta.url); return existsSync(u) ? readFileSync(u, 'utf8') : null; };
+  // O leitor.
+  const f = lerFase(EXEMPLO), tem = (lista, r) => lista.some((b) => Object.entries(r).every(([k, v]) => b[k] === v));
+  certo(f.l === 1280 && f.a === 160 && f.voltas.length === 2 && f.moedas.length === 3 && f.espinhos.length === 6, 'o leitor contou errado');
+  certo(tem(f.blocos, { x: 160, y: 80, l: 80, a: 32 }) && tem(f.blocos, { x: 320, y: 112, l: 112, a: 32 }), 'o leitor não juntou os blocos em retângulos');
+  certo(tem(f.blocos, { x: 752, y: 64, l: 64, a: 4, vazada: true }), 'o leitor não marcou a plataforma vazada');
+  certo(f.inicio.x === 40 && f.inicio.y === 112 && f.fim.x === 1240 && f.fim.y === 112, 'o leitor errou o lugar do começo ou do fim');
+  const queixa = (mudar) => { const d = copia(EXEMPLO); mudar(d); try { lerFase(d); } catch (e) { return e.message; } return ''; };
+  certo(/sala "vazada": são 10 linhas/.test(queixa((d) => { d.salas[2].mapa[3] += '.'; })), 'linha de outro tamanho passou sem aviso');
+  certo(/a letra "x" não existe/.test(queixa((d) => { d.salas[0].mapa[0] = `x${'.'.repeat(19)}`; })), 'letra desconhecida passou sem aviso');
+  certo(/falta o começo/.test(queixa((d) => { d.salas[3].mapa[6] = '.'.repeat(20); })), 'fase sem fim passou sem aviso');
+  const controle = await import(VIZINHO).catch((e) => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; });
+  if (!controle) console.log('sem character-controller ao lado: só o leitor foi conferido');
+  else {
+    const jogar = (mudar = () => {}, folga) => { const d = copia(EXEMPLO); mudar(d); return conferir(d, controle, folga); }, bom = jogar(), linha = (sala, j, texto) => (d) => { d.salas[sala].mapa[j] = texto; };
+    certo(!bom.erros.length, `o exemplo não passa: ${bom.erros}`);
+    const guia = ler('../references/fase-linear.md'); if (guia !== null) certo(guia.includes(bom.texto), `references/fase-linear.md não traz a saída do exemplo:\n${bom.texto}`);
+    // Uma sala plana com um buraco: o pulo cheio passa por 9 blocos e não por 10, e 75% dele, por 7 e não por 8.
+    const buraco = (n) => conferir({ bloco: 16, corpo: { l: 16, a: 32 }, salas: [{ nome: 'buraco', mapa: [...Array(8).fill('.'.repeat(24 + n)), `P${'.'.repeat(22 + n)}F`, `${'#'.repeat(12)}${'.'.repeat(n)}${'#'.repeat(12)}`] }] }, controle).texto;
+    certo(/dá para terminar/.test(buraco(7)), `7 blocos de vão deviam caber em 75% do pulo: ${buraco(7)}`);
+    for (const n of [8, 9]) certo(/acima de 75% do alcance.*"buraco", coluna 1[23]/.test(buraco(n)), `${n} blocos de vão deviam passar só com o pulo inteiro: ${buraco(n)}`);
+    certo(/não dá para terminar: quem joga para em "buraco", coluna 1[23]/.test(buraco(10)), `10 blocos de vão são impossíveis, e passaram: ${buraco(10)}`);
+    // Defeitos plantados no exemplo.
+    certo(/ninguém alcança a moeda em "vazada", coluna 5/.test(jogar(linha(2, 8, '####o###############')).texto), 'a moeda dentro da parede passou');
+    const sem = jogar(linha(2, 4, '.............#######')); certo(/não dá para terminar: quem joga para em "vazada", coluna 14/.test(sem.texto) && sem.erros.length === 1, `sem a plataforma vazada, a fase é impossível, e passou: ${sem.texto}`);
+    const poco = jogar((d) => { d.salas[1].mapa.splice(9, 1, ...Array(4).fill('#######.....########'), '#'.repeat(20)); for (const k of [0, 2, 3]) d.salas[k].mapa.splice(9, 0, ...Array(4).fill(d.salas[k].mapa[8])); });
+    certo(/dá para ficar preso em "vão raso", coluna 8/.test(poco.texto) && poco.erros.length === 1, `o poço sem saída passou: ${poco.texto}`);
+    certo(jogar((d) => { d.salas[3].mapa[7] = d.salas[3].mapa[8] = '#######^^^^^^#######'; }).erros.length === 0, 'espinho no buraco não devia atrapalhar quem pula por cima');
+    certo(jogar((d) => { d.salas[3].mapa[6] = '.i.....^.........F..'; d.salas[3].mapa[7] = '####################'; }).erros.length === 0 && jogar((d) => { for (const j of [0, 1, 2, 3, 4, 5, 6]) d.salas[3].mapa[j] = `.......^${j === 6 ? '.........F..' : '.'.repeat(12)}`; }).erros.length > 0, 'uma parede de espinhos devia parar a fase, e um espinho só, não');
+    certo(jogar((d) => { d.ajustes = { altura: 40 }; }).erros.length > 0, 'os ajustes do fase.json não entraram na conta');
+    // O alcance de verdade: corre, pula no último passo de chão (ou depois dele, com a tolerância de borda) e vê onde a frente do corpo pousa.
+    const { passo, novoPersonagem, moverEmBlocos, AJUSTES } = controle, mover = moverEmBlocos([{ x: -9999, y: 0, l: 9999, a: 999 }], 16, 32), corre = { direcao: 1, segura: true };
+    const alcance = (atrasos) => Math.max(...Array.from({ length: 30 }, (_, fase) => Math.max(...atrasos.map((atraso) => {
+      const p = novoPersonagem(-150 - fase / 8, -32); let fora = -1, pulou = false;
+      for (let i = 0; i < 300; i++) { const q = { ...p }; passo(q, corre, DT, mover); if (!q.noChao && i > 2 && !pulou) fora++; const apertou = fora === atraso && !pulou; pulou ||= apertou; passo(p, { ...corre, apertou }, DT, mover); if (pulou && p.vy > 0 && p.y >= -32) return p.x + 16; }
+      return 0;
+    })))) / 16, seco = alcance([0]), borda = alcance([0, 1, 2, 3, 4, 5, 6]);
+    const sobe = (vezes) => { const p = novoPersonagem(-100, -32); let topo = 0; for (let i = 0; i < 200; i++) { const ali = i > 3 && !p.pulando || (vezes > 1 && p.pulando && p.vy >= 0); if (ali && i > 5) { vezes--; p.tBorda = 1; } passo(p, { direcao: 0, segura: true, apertou: ali }, DT, mover); topo = Math.min(topo, p.y + 32); if (vezes < 1 && p.vy > 0) break; } return -topo / 16; };
+    const skill = ler('../SKILL.md'), ficha = ler('../../../../forja-nucleo/skills/genre-recipes/references/plataforma-e-metroidvania.md');
+    const dito = `${virgula(seco)} blocos, e ${virgula(borda)} com a tolerância de borda`; certo(skill === null || skill.includes(dito), `o SKILL.md não traz o alcance medido: ${dito}`);
+    certo(AJUSTES.altura === 72 && sobe(1) > 4 && sobe(1) < 5 && sobe(2) > 8.9 && sobe(2) < 9.1, `o pulo devia subir 4,5 blocos, e dois seguidos, 9: ${sobe(1)} e ${sobe(2)}`);
+    certo(ficha === null || (ficha.includes(dito) && borda > 11 && borda < 12), `a ficha de plataforma não traz o alcance medido, ou o vão de 12 já não barra: ${dito}`);
+  }
+  if (falhas.length) { console.error(falhas.map((x) => `FALHOU: ${x}`).join('\n')); process.exitCode = 1; } else console.log('ok');
+}
 
 const argv = globalThis.process?.argv ?? []; // no navegador não existe process
 if (argv[1]?.endsWith('fase.mjs')) await (argv.includes('--teste') ? testar() : principal(argv.slice(2)));

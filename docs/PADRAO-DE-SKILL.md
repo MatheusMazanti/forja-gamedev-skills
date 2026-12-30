@@ -153,6 +153,7 @@ A Unity não roda na bancada, mas quase todo erro de agente aparece antes de abr
 - **Dê valor inicial a todo `FVector` e `FRotator`.** Na engine, eles nascem com o que havia na memória; na bancada, com NaN, para o teste acusar.
 - **Nomes únicos, até em namespace anônimo:** a Unreal junta os `.cpp` de um módulo ao compilar. Cada arquivo de teste usa um nome próprio (`SinaisDoPulo`), e nenhum arquivo repete o nome de outro. A bancada compila tudo junto para conferir.
 - **Um mini-UHT lê as macros** e reprova o que o UHT, a coleta de lixo ou a replicação cobrariam depois: `GENERATED_BODY()` ausente, `.generated.h` fora do fim, ponteiro sem `UPROPERTY()`, RPC sem `Reliable`, variável replicada sem `DOREPLIFETIME`, `Super` esquecido em `GetLifetimeReplicatedProps`, réplica nunca ligada, `UFUNCTION` declarada e nunca escrita, e `BlueprintReadOnly` em `private`.
+- **Classe de jogo que guarda a parte difícil** (fila, thread, troca de fase) pode rodar inteira no motor de mentira de `bancada/cpp/simular/`, com um teste em `bancada/testes/` e a lista de estragos dele. O modelo é `unreal-save.test.mjs`.
 - **Assinatura que falta** vai em `bancada/cpp/Assinaturas/`, no caminho do `#include` de verdade, com `// doc: Runtime/Engine/AActor` na linha do tipo. Depois rode `python3 bancada/cpp/conferir_api.py --abrir`.
 
 ## Luau para o Roblox

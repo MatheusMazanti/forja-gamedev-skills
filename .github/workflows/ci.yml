@@ -109,6 +109,7 @@ jobs:
       - run: python3 bancada/cpp/conferir_api.py
       - run: node bancada/cpp.mjs --todas
       - run: node --test bancada/testes/cpp.test.mjs
+      - run: node --test bancada/testes/unreal-save.test.mjs
   luau: # o projeto de Roblox: testes no Luau, servidor contra serviços falsos, montagem no Rojo e tipos
     runs-on: ubuntu-latest
     timeout-minutes: 10
