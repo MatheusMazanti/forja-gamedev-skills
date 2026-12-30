@@ -13,6 +13,12 @@ DEFINE_LOG_CATEGORY_STATIC(LogArmaEmRede, Log, All);
 
 UArmaEmRede::UArmaEmRede() { SetIsReplicatedByDefault(true); }
 
+void UArmaEmRede::BeginPlay()
+{
+    Super::BeginPlay();
+    NaMao.Intervalo = Regras.Cadencia.Intervalo = 1. / TirosPorSegundo; // a mesma conta dos dois lados
+}
+
 void UArmaEmRede::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -57,8 +63,7 @@ void UArmaEmRede::ServerAtirar_Implementation(const FVector_NetQuantize& Origem,
     if (!Corpo || Balas <= 0 || UVidaEmRede::Morto(Corpo)) { return; }
     const FCorpoNoServidor NoServidor{Corpo->GetPawnViewLocation(), Corpo->GetControlRotation().Vector(), Corpo->GetVelocity()};
     const ERecusaDeTiro Recusa = Regras.Julgar({Origem, Direcao}, NoServidor, GetWorld()->GetTimeSeconds());
-    const bool bParede = Tracar(NoServidor.Olhos, Origem).bBlockingHit; // a origem pedida pode estar do outro lado
-    if (Recusa != ERecusaDeTiro::Nenhuma || bParede)
+    if (Recusa != ERecusaDeTiro::Nenhuma || Tracar(NoServidor.Olhos, Origem).bBlockingHit) // a origem pedida pode estar do outro lado da parede
     {
         UE_LOG(LogArmaEmRede, Verbose, TEXT("%s: tiro recusado, motivo %d"), *Corpo->GetName(), static_cast<int32>(Recusa));
         return;

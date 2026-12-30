@@ -10160,5 +10160,187 @@
         "para": "* RecuoAgora + FVector(0., 0., Altura) + Resto;"
       }
     ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/LinhaDoTempoTestes.cpp",
+    "caso": "o giro vai pelo lado curto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/LinhaDoTempo.h",
+        "de": "FMath::FindDeltaAngleDegrees(A.Giro, B.Giro) * T",
+        "para": "(B.Giro - A.Giro) * T"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/LinhaDoTempoTestes.cpp",
+    "caso": "notícia fora de ordem não puxa ninguém para trás",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/LinhaDoTempo.h",
+        "de": "if (!(Novo.Quando > Antes.Quando)) { return; }",
+        "para": "if (false) { return; }"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/LinhaDoTempoTestes.cpp",
+    "caso": "meio segundo de passado continua lá",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/LinhaDoTempo.h",
+        "de": "double Guarda = 0.5;",
+        "para": "double Guarda = 0.2;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/LinhaDoTempoTestes.cpp",
+    "caso": "e o mais velho foi embora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/LinhaDoTempo.h",
+        "de": "{ Pontos.RemoveAt(0); }",
+        "para": "{ break; }"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/LinhaDoTempoTestes.cpp",
+    "caso": "quem ficou 5 s parado arranca sem dar um salto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/LinhaDoTempo.h",
+        "de": "if (Novo.Quando - Antes.Quando > Parado) {",
+        "para": "if (false) {"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/LinhaDoTempoTestes.cpp",
+    "caso": "com 100 ms de atraso, todo quadro anda 13,3 cm",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/LinhaDoTempo.h",
+        "de": "FMath::Lerp(A.Onde, B.Onde, T)",
+        "para": "A.Onde"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
+    "caso": "voltando o alvo, acerta com 100 ms",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TiroNoPassado.h",
+        "de": "return Viu >= Agora - Limite ? FMath::Min(Viu, Agora) : Agora - Limite;",
+        "para": "return Agora;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
+    "caso": "com 300 ms já passa do limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TiroNoPassado.h",
+        "de": "double Limite = 0.2;",
+        "para": "double Limite = 0.4;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
+    "caso": "quem diz que viu 5 s atrás fica com 0,2 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TiroNoPassado.h",
+        "de": "return Viu >= Agora - Limite ? FMath::Min(Viu, Agora) : Agora - Limite;",
+        "para": "return FMath::Min(Viu, Agora);"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
+    "caso": "quem diz que viu o futuro fica com agora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TiroNoPassado.h",
+        "de": "? FMath::Min(Viu, Agora) :",
+        "para": "? Viu :"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
+    "caso": "tempo que não é número fica no limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TiroNoPassado.h",
+        "de": "return Viu >= Agora - Limite ? FMath::Min(Viu, Agora) : Agora - Limite;",
+        "para": "return Viu < Agora - Limite ? Agora - Limite : Viu > Agora ? Agora : Viu;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
+    "caso": "entra pela frente da cápsula",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TiroNoPassado.h",
+        "de": "NoTiro - (Ate - De).GetSafeNormal() * FMath::Min(FMath::Sqrt(Sobra), FVector::Dist(De, NoTiro));",
+        "para": "NoTiro;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
+    "caso": "no alto da cabeça, 87 cm acima do centro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TiroNoPassado.h",
+        "de": "const FVector Eixo(0., 0., FMath::Max(0., MeiaAltura - Raio));",
+        "para": "const FVector Eixo(0., 0., 0.);"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
+    "caso": "acima da cabeça, passa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/TiroNoPassado.h",
+        "de": "MeiaAltura - Raio",
+        "para": "MeiaAltura"
+      }
+    ]
   }
 ]

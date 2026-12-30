@@ -583,5 +583,382 @@
         "para": "(\"IA_Atacar\", \"SpaceBar\", [], \"\")"
       }
     ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "em um minuto saem 600 tiros em qualquer taxa de quadros",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "double InFolga = 0.034)",
+        "para": "double InFolga = 0.)"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "com 80 ms de variação na rede, nenhum tiro honesto é recusado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "Agora >= Proximo - Folga",
+        "para": "Agora >= Proximo"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "quem pede 50 tiros por segundo leva 10",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "Proximo = FMath::Max(Proximo, Agora) + Intervalo;",
+        "para": "Proximo = Agora + Intervalo - Folga;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "um minuto parado não guarda tiro: a rajada rende 2",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "FMath::Max(Proximo, Agora) + Intervalo",
+        "para": "Proximo + Intervalo"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "relógio que não é número não libera tiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "if (!(Agora >= Proximo - Folga))",
+        "para": "if (Agora < Proximo - Folga)"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "correndo a 600 cm/s, 0,2 s de atraso ainda vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "Limite + Fixa + Velocidade * Atraso",
+        "para": "Limite + Fixa"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "parado, atirar de 2 m do corpo não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "{ return ERecusaDeTiro::Origem; }",
+        "para": "{}"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "virar 1800 graus por segundo com um pacote perdido ainda vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "double Desvio = 60.;",
+        "para": "double Desvio = 30.;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "atirar para trás não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "{ return ERecusaDeTiro::Angulo; }",
+        "para": "{}"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "direção nula não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "{ return ERecusaDeTiro::Direcao; }",
+        "para": "{}"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "origem que não é número não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "return Distancia <= Limite + Fixa + Velocidade * Atraso;",
+        "para": "return !(Distancia > Limite + Fixa + Velocidade * Atraso);"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PedidoEmRedeTestes.cpp",
+    "caso": "pedido recusado não gasta a vez do próximo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegrasDoPedido.h",
+        "de": "        const FVector Direcao = Pedido.Direcao.GetSafeNormal();\n",
+        "para": "        const FVector Direcao = Pedido.Direcao.GetSafeNormal();\n        if (!Cadencia.Passa(Agora)) { return ERecusaDeTiro::Cadencia; }\n"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaEmRedeTestes.cpp",
+    "caso": "oito golpes de 20 matam uma vez só",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegraDeVida.h",
+        "de": "return Antes > 0.f && Agora <= 0.f;",
+        "para": "return Agora <= 0.f;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaEmRedeTestes.cpp",
+    "caso": "a vida para em zero",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegraDeVida.h",
+        "de": "FMath::Max(0.f, Vida - Dano) : Vida",
+        "para": "Vida - Dano : Vida"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaEmRedeTestes.cpp",
+    "caso": "curar não ressuscita",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegraDeVida.h",
+        "de": "Quanto > 0.f && Vida > 0.f ?",
+        "para": "Quanto > 0.f ?"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaEmRedeTestes.cpp",
+    "caso": "dano negativo não cura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegraDeVida.h",
+        "de": "bVale = Dano > 0.f && Vida",
+        "para": "bVale = Vida"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/VidaEmRedeTestes.cpp",
+    "caso": "com 1,9 s de vida ainda está protegido",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/RegraDeVida.h",
+        "de": " && SegundosDeVida >= Protecao;",
+        "para": ";"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PortaEmRedeTestes.cpp",
+    "caso": "quem chega um minuto depois já a vê aberta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PortaNoTempo.h",
+        "de": "return bAberta ? Fracao : 1. - Fracao;",
+        "para": "return bAberta && Passou < 1. ? Fracao : 1. - Fracao;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PortaEmRedeTestes.cpp",
+    "caso": "sem o relógio do servidor, mostra o estado final",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PortaNoTempo.h",
+        "de": "Passou < -1. ? 1. : FMath::Clamp(",
+        "para": "FMath::Clamp("
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PortaEmRedeTestes.cpp",
+    "caso": "quem está 80 ms atrasado espera, sem pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PortaNoTempo.h",
+        "de": "Passou < -1. ? 1.",
+        "para": "Passou < 0. ? 1."
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PortaEmRedeTestes.cpp",
+    "caso": "a porta volta de onde estava",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PortaNoTempo.h",
+        "de": "MudouEm = Agora - Duracao * (bAberta ? Onde : 1. - Onde);",
+        "para": "MudouEm = Agora;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/PortaEmRedeTestes.cpp",
+    "caso": "em nenhum quadro ela anda mais que um quadro de caminho",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/PortaNoTempo.h",
+        "de": "(bAberta ? Onde : 1. - Onde)",
+        "para": "Onde"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/BolsaEmRedeTestes.cpp",
+    "caso": "completa a pilha antes de abrir outra, e devolve o que não coube",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ListaDaBolsa.cpp",
+        "de": "FMath::Clamp(Pilha - Item.Quantos, 0, Quantos)",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/BolsaEmRedeTestes.cpp",
+    "caso": "largar quantidade negativa não tira nada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ListaDaBolsa.cpp",
+        "de": "if (Lugar == INDEX_NONE || Quantos <= 0)",
+        "para": "if (Lugar == INDEX_NONE)"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/BolsaEmRedeTestes.cpp",
+    "caso": "tirar mais do que tem dá só o que tem",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ListaDaBolsa.cpp",
+        "de": "const int32 Saem = FMath::Min(Quantos, Itens[Lugar].Quantos);",
+        "para": "const int32 Saem = Quantos;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/BolsaEmRedeTestes.cpp",
+    "caso": "em 2.000 mudanças, o cliente nunca fica diferente: tudo foi marcado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ListaDaBolsa.cpp",
+        "de": "        Item.Quantos += Cabe; Quantos -= Cabe;\n        MarkItemDirty(Item);",
+        "para": "        Item.Quantos += Cabe; Quantos -= Cabe;"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/BolsaEmRedeTestes.cpp",
+    "caso": "em 2.000 mudanças, o cliente nunca fica diferente: tudo foi marcado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ListaDaBolsa.cpp",
+        "de": "Itens.RemoveAtSwap(Lugar); MarkArrayDirty(); }",
+        "para": "Itens.RemoveAtSwap(Lugar); }"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/BolsaEmRedeTestes.cpp",
+    "caso": "em 2.000 mudanças, o cliente nunca fica diferente: tudo foi marcado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ListaDaBolsa.cpp",
+        "de": "if (Itens[Lugar].Quantos > 0) { MarkItemDirty(Itens[Lugar]); }",
+        "para": "if (Itens[Lugar].Quantos > 0) {}"
+      }
+    ]
+  },
+  {
+    "skill": "unreal-replication",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/BolsaEmRedeTestes.cpp",
+    "caso": "cada item copiado tem número próprio para a rede",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/ListaDaBolsa.cpp",
+        "de": "    Item.Tipo = Tipo; Item.Quantos = Quantos; Item.Casa = Casa;\n    MarkItemDirty(Item);",
+        "para": "    Item.Tipo = Tipo; Item.Quantos = Quantos; Item.Casa = Casa;"
+      }
+    ]
   }
 ]

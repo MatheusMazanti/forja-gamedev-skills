@@ -139,8 +139,8 @@ bool FDeLadoTeste::RunTest(const FString& Parameters)
         }
         P = S.Passo(Eu + FVector2D(8000., 0.), 0., true, Dt);
         TestNearlyEqual(TEXT("o teleporte de 80 m deslizou em vez de cortar"), P.X, Eu.X + 8000., 0.01);
-        FSeguirDeLado Foguete; Foguete.Iniciar(FVector2D());
-        for (int32 i = 0; i < Fps * 3; i++) { P = Foguete.Passo(FVector2D(), 10000., true, Dt); }
+        FSeguirDeLado Foguete; Foguete.Iniciar(FVector2D::ZeroVector);
+        for (int32 i = 0; i < Fps * 3; i++) { P = Foguete.Passo(FVector2D::ZeroVector, 10000., true, Dt); }
         TestNearlyEqual(TEXT("a antecipação passou do limite"), P.X, 220., 1.);
     }
     return !HasAnyErrors();

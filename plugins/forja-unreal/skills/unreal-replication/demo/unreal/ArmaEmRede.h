@@ -25,10 +25,13 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "Arma") FAoDispararEmRede AoDisparar;
 
 protected:
+    virtual void BeginPlay() override;
+
     /** Só no servidor. Viu é o relógio do servidor que o atirador enxergava: serve para voltar os alvos no tempo. */
     virtual FHitResult Acertar(const FVector& De, const FVector& Ate, double Viu) const;
 
     UPROPERTY(EditDefaultsOnly, Category = "Arma") float Dano = 20.f;
+    UPROPERTY(EditDefaultsOnly, Category = "Arma") float TirosPorSegundo = 10.f;
     UPROPERTY(EditDefaultsOnly, Replicated, BlueprintReadOnly, Category = "Arma") int32 Balas = 30;
 
 private:
