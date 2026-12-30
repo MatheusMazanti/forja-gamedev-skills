@@ -1092,5 +1092,387 @@
         "para": "if (instalado && !pacote.dependencies) return"
       }
     ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "outra sessão não abre dados com trava recente",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Sessao.luau",
+        "de": "trava.dono ~= dono and math.abs(agora - trava.em) < Sessao.EXPIRA then\n\t\treturn nil, \"travada\"",
+        "para": "false then\n\t\treturn nil, \"travada\""
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "trava abandonada vence, e os dados continuam os mesmos",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Sessao.luau",
+        "de": "math.abs(agora - trava.em) < Sessao.EXPIRA then",
+        "para": "true then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "quem perdeu a trava não grava, nem depois que ela foi solta",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Sessao.luau",
+        "de": "if not trava or trava.dono ~= dono then",
+        "para": "if trava and trava.dono ~= dono then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "gravação final com resposta perdida termina certa, com a trava solta",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Sessao.luau",
+        "de": "registro.soltoPor == dono then",
+        "para": "false then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "o servidor que voltou não grava por cima",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Sessao.luau",
+        "de": "if not trava or trava.dono ~= dono then",
+        "para": "if false then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "a troca rápida de servidor traz a última gravação",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Perfis.luau",
+        "de": "\tperfil.aberto = false\n\tself.fechando += 1\n\tgravar(self, perfil, true)",
+        "para": "\tperfil.aberto = false\n\tself.fechando += 1\n\tperfil.dados = {}\n\tgravar(self, perfil, true)"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "voltar ao mesmo servidor também espera a gravação final",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Perfis.luau",
+        "de": "local dono = meios.novoId()",
+        "para": "local dono = \"servidor\""
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "e tira o jogador que ele ainda mostrava",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Perfis.luau",
+        "de": "\t\t\t\tmeios.aoPerder(perfil.userId)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "quem sai enquanto carrega não deixa a trava para trás",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Perfis.luau",
+        "de": "\t\t\tif not presente then\n\t\t\t\tgravar(self, perfil, true)\n",
+        "para": "\t\t\tif not presente then\n"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "depois de vencer, o jogador entra com o último salvamento",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Perfis.luau",
+        "de": "\t\t\t\t\tgravar(self, perfil, false)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "ao fechar, os 30 são gravados juntos, dentro dos 30 s",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Perfis.luau",
+        "de": "\t\tself.meios.disparar(function()\n\t\t\tself:fechar(userId)\n\t\tend)",
+        "para": "\t\tself:fechar(userId)"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "o mesmo recibo duas vezes entrega uma",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Recibos.luau",
+        "de": "if not table.find(feitos, recibo.PurchaseId) then",
+        "para": "if true then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "sem gravar, a compra não é confirmada",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Recibos.luau",
+        "de": "return gravar()",
+        "para": "gravar()\n\treturn true"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "produto sem entrega fica pendente, com aviso",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Recibos.luau",
+        "de": "fica pendente`)\n\t\t\treturn false",
+        "para": "fica pendente`)\n\t\t\treturn true"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "entrega que quebra no meio não deixa rastro",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Recibos.luau",
+        "de": "\t\t\t\tdados[campo] = valor\n",
+        "para": "\t\t\t\tdados[campo] = dados[campo]\n"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "a lista de recibos não cresce para sempre",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Recibos.luau",
+        "de": "\t\t\ttable.remove(feitos, 1)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "NaN não passa",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Pedidos.luau",
+        "de": "type(valor) == \"number\" and valor >= minimo and valor <= maximo and valor % 1 == 0",
+        "para": "type(valor) == \"number\" and not (valor < minimo or valor > maximo or valor % 1 > 0)"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "texto com acento conta letras, e não bytes",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Pedidos.luau",
+        "de": "(utf8.len(valor) or math.huge) <= maximo",
+        "para": "#valor <= maximo"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "ponto com NaN não passa por perto",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Pedidos.luau",
+        "de": "vector.magnitude(ponto - centro) <= alcance",
+        "para": "not (vector.magnitude(ponto - centro) > alcance)"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "parado uma hora, não acumula mais que a rajada",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Pedidos.luau",
+        "de": "math.min(rajada, balde.fichas + (agora - balde.em) * porSegundo)",
+        "para": "balde.fichas + (agora - balde.em) * porSegundo"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "a porta barra argumento errado, faltando ou sobrando",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Pedidos.luau",
+        "de": "if select(\"#\", ...) > #conferidores then",
+        "para": "if false then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "sem saldo, nada muda",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Vendas.luau",
+        "de": "if not (total <= dados.moedas) then",
+        "para": "if total < 0 then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "/bancada/luau/roblox-falso.luau",
+    "caso": "o recibo que chega antes dos dados espera",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Perfis.luau",
+        "de": "\twhile not self.perfis[userId] and aindaAqui() and not self.encerrando do\n",
+        "para": "\twhile false do\n"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "/bancada/luau/roblox-falso.luau",
+    "caso": "a loja recusa NaN",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Servidor.server.luau",
+        "de": "Pedidos.inteiro(1, 99)",
+        "para": "function() return true end"
+      },
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Vendas.luau",
+        "de": "if not (total <= dados.moedas) then",
+        "para": "if total > dados.moedas then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "/bancada/luau/roblox-falso.luau",
+    "caso": "o servidor fecha com tudo gravado",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Servidor.server.luau",
+        "de": "\tperfis:fecharTudo()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "/bancada/luau/roblox-falso.luau",
+    "caso": "sem os dados, o jogador sai com uma explicação, em vez de começar do zero",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Servidor.server.luau",
+        "de": "elseif motivo ~= \"saiu\" then",
+        "para": "elseif false then"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "quem jogava antes da atualização ganha o campo novo e mantém os antigos",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Sessao.luau",
+        "de": "\t\t\t\tdados[campo] = valor\n",
+        "para": "\t\t\t\tdados[campo] = nil\n"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "dado em formato desconhecido não é apagado",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Sessao.luau",
+        "de": "\t\t\treturn nil, \"formato\"",
+        "para": "\t\t\tdados = {}"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "luau",
+    "arquivo": "assets/projeto/testes/rodar.luau",
+    "caso": "com a conversão, o progresso antigo entra completo",
+    "desfazer": [
+      {
+        "arquivo": "assets/projeto/src/ServerScriptService/Sessao.luau",
+        "de": "Sessao.converter and Sessao.converter(registro)",
+        "para": "Sessao.converter and {}"
+      }
+    ]
   }
 ]

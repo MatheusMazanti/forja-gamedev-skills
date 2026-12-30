@@ -37,12 +37,12 @@ description: O que faz, em uma frase. Use quando <sintoma que a pessoa descreve>
 metadata:
   forja-origem: reel            # reel | complementar
   forja-fontes: turbo, rally    # só para origem reel
-  forja-verificacao: demo, godot # demo | godot | script | api | unity | unreal | fonte | conhecimento
+  forja-verificacao: demo, godot # demo | godot | script | api | unity | unreal | luau | fonte | conhecimento
 ---
 ```
 
 - `description` tem de 120 a 500 caracteres. É a única parte que o agente vê antes de decidir abrir a skill. Coloque nela as palavras que a pessoa digita, inclusive as leigas ("tá travando", "parece de plástico"). Não use dois-pontos seguido de espaço: quebra o YAML.
-- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o teste reprova quando o código estraga. `api`: a propriedade ou a função existe no Godot 4.8, mas o efeito não foi medido (`demo/api.gd`). `unity`: o C# compila e a lógica foi testada, mas nada rodou no editor (`demo/unity/`). `unreal`: o mesmo, com C++ (`demo/unreal/`). `fonte`: conferido no código, no repositório ou no pacote oficial, com link e data na mesma seção ("aberta em 29/12/2026"). `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
+- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o teste reprova quando o código estraga. `api`: a propriedade ou a função existe no Godot 4.8, mas o efeito não foi medido (`demo/api.gd`). `unity`: o C# compila e a lógica foi testada, mas nada rodou no editor (`demo/unity/`). `unreal`: o mesmo, com C++ (`demo/unreal/`). `luau`: a lógica rodou no binário do Luau e o servidor rodou contra serviços falsos do Roblox, mas nada rodou no Studio (`assets/<projeto>/testes/rodar.luau`). `fonte`: conferido no código, no repositório ou no pacote oficial, com link e data na mesma seção ("aberta em 29/12/2026"). `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
 
 ## Seções, nesta ordem
 
@@ -153,6 +153,15 @@ A Unity não roda na bancada, mas quase todo erro de agente aparece antes de abr
 - **Nomes únicos, até em namespace anônimo:** a Unreal junta os `.cpp` de um módulo ao compilar. Cada arquivo de teste usa um nome próprio (`SinaisDoPulo`), e nenhum arquivo repete o nome de outro. A bancada compila tudo junto para conferir.
 - **Um mini-UHT lê as macros** e reprova o que o UHT, a coleta de lixo ou a replicação cobrariam depois: `GENERATED_BODY()` ausente, `.generated.h` fora do fim, ponteiro sem `UPROPERTY()`, RPC sem `Reliable`, variável replicada sem `DOREPLIFETIME`, `Super` esquecido em `GetLifetimeReplicatedProps`, réplica nunca ligada, `UFUNCTION` declarada e nunca escrita, e `BlueprintReadOnly` em `private`.
 - **Assinatura que falta** vai em `bancada/cpp/Assinaturas/`, no caminho do `#include` de verdade, com `// doc: Runtime/Engine/AActor` na linha do tipo. Depois rode `python3 bancada/cpp/conferir_api.py --abrir`.
+
+## Luau para o Roblox
+
+`node bancada/luau.mjs <skill>` prova um projeto de `assets/` que tenha `testes/rodar.luau`: roda os testes no binário do Luau, roda o Script do servidor inteiro contra os serviços falsos de `bancada/luau/roblox-falso.luau` e, com Rojo e luau-lsp, monta o projeto e confere cada nome contra os tipos do Roblox.
+
+- **O projeto é um projeto de Rojo de verdade,** para a pessoa copiar inteiro. A regra fica em módulo que não cita `game`, `task` nem `Instance`: o que é do Roblox entra por parâmetro.
+- **`--!strict` em todo arquivo:** sem ele, o analisador deixa passar nome de API inventado.
+- **Mutante** com `"tipo": "luau"`. O caso que está no servidor falso usa `"arquivo": "/bancada/luau/roblox-falso.luau"`.
+- O texto continua com "não executado aqui; confirme na sua versão" para tudo que depende do Studio.
 
 ## Scripts
 

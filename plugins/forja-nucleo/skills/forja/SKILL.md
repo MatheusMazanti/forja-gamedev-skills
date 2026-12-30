@@ -39,10 +39,12 @@ O código de Godot e de web das skills roda nos testes da biblioteca. O de Unity
 | No projeto | Engine | Comece por | Código nas skills |
 |---|---|---|---|
 | `ProjectSettings/ProjectVersion.txt` | Unity, e a versão exata está nele | `unity-workflow` | `references/unity.md` |
-| `project.godot` | Godot; `config/features` diz a versão | `godot-workflow` | `references/godot.md` |
+| `project.godot` | Godot; `config/features` diz a versão | `godot-workflow`; com `.csproj`, `godot-csharp` | `references/godot.md` |
 | `*.uproject` | Unreal; `EngineAssociation` diz a versão | `unreal-workflow` | `references/unreal.md` |
 | `package.json` com `three` | three.js | `threejs-workflow` | `references/web.md` |
-| `package.json` com `phaser`, `pixi.js` ou só um `index.html` | web em 2D | `game-architecture` | `references/web.md` |
+| `package.json` com `phaser`, ou `phaser.min.js` no HTML | Phaser | `phaser-workflow` | `references/web.md` |
+| `package.json` com `pixi.js`, ou só um `index.html` | web em 2D | `game-architecture` | `references/web.md` |
+| `*.project.json` do Rojo, `*.rbxl` ou `*.server.luau` | Roblox | `roblox-workflow` | nenhuma: o código está em `assets/projeto` dela |
 | nada disso | ainda não há engine | `engine-choice` | |
 
 O plugin oficial da engine soma com a Forja: ele cuida do editor e dos pacotes, e a Forja, da técnica. O `unity-workflow` e o `unreal-workflow` dizem qual instalar.
@@ -88,7 +90,9 @@ Por plataforma:
 | Unreal | `unreal-workflow` → a skill do sistema, com `references/unreal.md` |
 | Celular | `input-handling` (toque) → `game-ui` (escala e área segura) → `performance-triage` → `mobile-release` |
 | Online com outras pessoas | `multiplayer-netcode` → `fixed-timestep` → `game-architecture` |
-| Navegador | `threejs-workflow` ou `game-architecture` → `web-publish` → `tree-shaking` |
+| Navegador | `threejs-workflow` (3D) ou `phaser-workflow` (2D) → `web-publish` → `tree-shaking` |
+| Roblox | `roblox-workflow` → `monetization-iap` → `age-rating-compliance` |
+| VR e AR | `xr-games` → `performance-triage` → `physics-fundamentals` |
 
 ## Todas as skills
 
@@ -97,7 +101,7 @@ Por plataforma:
 | **forja-nucleo** · método | `forja`, `name-the-technique`, `visual-upgrade-ladder`, `game-brief`, `genre-recipes`, `vertical-slice`, `agent-build-loop`, `project-memory` |
 | **forja-design** · decidir o jogo | `core-loop`, `level-design`, `difficulty-balance`, `economy-progression`, `onboarding-tutorial`, `hud-ux`, `narrative-design`, `accessibility`, `localization` |
 | **forja-gameplay** · sistemas | `game-architecture`, `fixed-timestep`, `physics-fundamentals`, `input-handling`, `game-ui`, `character-controller`, `camera-systems`, `vehicle-handling`, `enemy-ai`, `combat-system`, `turn-based-systems`, `inventory-items`, `dialogue-quests`, `game-feel`, `save-system`, `multiplayer-netcode` |
-| **forja-engines** · onde construir | `engine-choice`, `godot-workflow`, `threejs-workflow`, `unity-workflow`, `unreal-workflow` |
+| **forja-engines** · onde construir | `engine-choice`, `godot-workflow`, `godot-csharp`, `threejs-workflow`, `phaser-workflow`, `unity-workflow`, `unreal-workflow`, `roblox-workflow`, `xr-games` |
 | **forja-unity** · só para Unity | `unity-tests-ci`, `unity-addressables-build-size`, `unity-netcode` |
 | **forja-unreal** · só para Unreal | `unreal-character-input`, `unreal-ai`, `unreal-replication`, `unreal-savegame` |
 | **forja-ferramentas** · bibliotecas | `jolt-physics`, `terrain3d`, `effekseer`, `voxel-tools`, `recast-navigation`, `sculta`, `engine-mcp` |
@@ -109,7 +113,7 @@ Por plataforma:
 | **forja-audio** · som | `audio-synthesis`, `adaptive-music`, `sound-mix` |
 | **forja-performance** · FPS e peso | `performance-triage`, `frustum-culling`, `occlusion-culling`, `draw-call-batching`, `level-of-detail`, `billboard-impostors`, `light-baking`, `object-pooling`, `mesh-quantization`, `texture-compression`, `tree-shaking` |
 | **forja-qualidade** · provar | `automated-playtest`, `visual-regression`, `human-playtest`, `bug-hunting` |
-| **forja-lancamento** · publicar | `web-publish`, `ci-builds`, `steam-release`, `mobile-release`, `age-rating-compliance`, `store-page-trailer`, `asset-licensing`, `game-telemetry` |
+| **forja-lancamento** · publicar | `web-publish`, `ci-builds`, `steam-release`, `mobile-release`, `monetization-iap`, `age-rating-compliance`, `store-page-trailer`, `asset-licensing`, `game-telemetry` |
 
 ## Verifique
 

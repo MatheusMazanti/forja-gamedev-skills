@@ -14,7 +14,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 from trechos import atualizar, ler_blocos, ler_trechos, sem_codigo, textos  # noqa: E402
 
 ORIGENS = {"reel", "complementar"}
-VERIFICACOES = {"demo", "script", "godot", "api", "unity", "unreal", "fonte", "conhecimento"}
+VERIFICACOES = {"demo", "script", "godot", "api", "unity", "unreal", "luau", "fonte", "conhecimento"}
 FONTES = {"turbo", "lag", "hover", "rally", "cinco-ferramentas", "sculta", "talos"}
 SECOES = ["Quando usar", "Peça assim", "Como fazer", "Verifique", "Armadilhas", "Skills vizinhas"]
 MAX_LINHAS = 260
@@ -24,7 +24,7 @@ MIN_DESC = 120
 NAO_CODIGO = {"bash", "sh", "powershell", "console", "text", "json", "yaml", "xml", "markdown", "csv", "mermaid"}
 # De que arquivo cada linguagem pode sair. JavaScript guardado como texto dentro de um .py, por exemplo, nunca rodou.
 ORIGENS_DE = {".js": {"js", "glsl"}, ".mjs": {"js", "glsl"}, ".gd": {"gdscript"}, ".gdshader": {"gdshader", "glsl"}, ".py": {"python"}, ".cs": {"csharp"},
-              ".cfg": {"ini"}, ".ini": {"ini"}, ".cpp": {"cpp"}, ".h": {"cpp"}}
+              ".cfg": {"ini"}, ".ini": {"ini"}, ".cpp": {"cpp"}, ".h": {"cpp"}, ".luau": {"luau"}}
 AVISO = re.compile(r"\bnão (?:foi |foram )?executad[oa]s?\b", re.I)
 DATA = re.compile(r"\b(?:abert|lid|conferid|consultad|executad|medid)[oa]s?\b[^.\n]{0,60}?\bem (\d\d/\d\d/\d{4})", re.I)
 # O que um teste de Godot pode dizer que mede, e a chamada que prova a medição. Gravar e ler a mesma propriedade não mede nada.
@@ -247,7 +247,7 @@ def validar_prova(d, onde, verif, mutantes):
             for x in medidas:
                 if x in MEDIDAS and not re.search(MEDIDAS[x], codigo):
                     erro(onde, f"{f} diz que mede {x}, mas não usa nenhuma chamada que meça isso")
-    for f in ["demo/teste.gd", "demo/teste_render.gd", *(f"demo/unity/{x.name}" for x in sorted((d / "demo" / "unity").glob("*Testes.cs"))), *(f"demo/unreal/{x.name}" for x in sorted((d / "demo" / "unreal").glob("*Testes.cpp"))),
+    for f in ["demo/teste.gd", "demo/teste_render.gd", *(x.relative_to(d).as_posix() for x in sorted((d / "assets").glob("*/testes/rodar.luau"))), *(f"demo/unity/{x.name}" for x in sorted((d / "demo" / "unity").glob("*Testes.cs"))), *(f"demo/unreal/{x.name}" for x in sorted((d / "demo" / "unreal").glob("*Testes.cpp"))),
               *(f"scripts/{x.name}" for x in sorted((d / "scripts").glob("*")) if x.suffix in (".py", ".mjs"))]:
         if (d / f).is_file() and not validos.get(f):
             erro(onde, f"{f} não tem mutante no código ensinado: um teste vazio passaria (registre em bancada/mutantes/{d.parents[1].name}.json)")
@@ -291,6 +291,7 @@ def validar_skill(arq, nomes, mutantes):
         "api": (d / "demo" / "api.gd").exists(),
         "unity": any((d / "demo" / "unity").glob("*Testes.cs")),
         "unreal": any((d / "demo" / "unreal").glob("*Testes.cpp")),
+        "luau": any((d / "assets").glob("*/testes/rodar.luau")),
         "script": any((d / "scripts").glob("*.py")) or any((d / "scripts").glob("*.mjs")),
     }
     for tipo, existe in provas.items():

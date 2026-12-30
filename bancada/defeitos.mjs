@@ -66,7 +66,7 @@ if (op.desfazer && !erros.length) {
   for (const { caso, erro: e } of await provar(casos)) erro(caso, e);
 }
 
-const COMO = { script: 'autoteste do script', godot: 'teste no Godot', demo: 'demo', unity: 'teste da lógica em C#', unreal: 'teste da lógica em C++', bancada: 'teste da bancada', texto: 'regra de texto' };
+const COMO = { script: 'autoteste do script', godot: 'teste no Godot', demo: 'demo', unity: 'teste da lógica em C#', unreal: 'teste da lógica em C++', luau: 'teste da lógica em Luau', bancada: 'teste da bancada', texto: 'regra de texto' };
 if ((op.gravar || op.conferir) && !op.plugin && !nomes.length) {
   const cel = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ');
   const novos = lista.filter((d) => d.id.startsWith('N')).length, conta = (e) => lista.filter((d) => d.estado === e && !d.id.startsWith('N')).length;

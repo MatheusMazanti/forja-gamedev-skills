@@ -17,6 +17,7 @@ A Forja ensina técnica, números e método, e prova o que ensina em Godot e thr
 | **Phaser** | [skills do Phaser](https://github.com/phaserjs/skills), oficiais; há uma cópia por versão | MIT | `/plugin marketplace add phaserjs/skills`<br>`/plugin install phaser@phaserjs` |
 | **Roblox** | [plugin da Roblox](https://github.com/Roblox/roblox-studio-agent-plugin), oficial | MIT | `/plugin`, busque "Roblox Studio" |
 | **Roblox**, em Luau | [roblox-skills](https://github.com/EL4CTEO/roblox-skills), da comunidade | MIT | `/plugin marketplace add EL4CTEO/roblox-skills`<br>`/plugin install roblox-skills@roblox-skills` |
+| **Roblox**, para dados de jogador | [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), da comunidade | Apache-2.0 | copie o módulo para o projeto; veja `roblox-workflow` |
 | **Realidade virtual no Quest** | [agentic-tools](https://github.com/meta-quest/agentic-tools), da Meta | Apache-2.0 | `/plugin marketplace add meta-quest/agentic-tools`<br>`/plugin install meta-vr@meta-vr` |
 
 ## Para arte e publicação
@@ -28,6 +29,7 @@ A Forja ensina técnica, números e método, e prova o que ensina em Godot e thr
 | Build e teste de Unity no GitHub | [GameCI](https://github.com/game-ci/unity-builder) | MIT | precisa de uma licença da Unity ativada, e a ação recebe a senha da conta: use uma conta só para isso |
 | Enviar para Google Play e App Store | [fastlane](https://github.com/fastlane/fastlane) | MIT | |
 | Projeto Roblox em arquivos de texto | [Rojo](https://github.com/rojo-rbx/rojo) | MPL-2.0 | |
+| Conferir tipos de Luau fora do Studio | [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) | veja no repositório | rodou aqui em 30/12/2026, versão 1.71.0; veja `roblox-workflow` |
 | Escrever diálogo ramificado | [Ink](https://github.com/inkle/ink) | MIT | |
 
 ## Cuidados

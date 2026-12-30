@@ -62,7 +62,7 @@
     {
       "name": "forja-engines",
       "source": "./plugins/forja-engines",
-      "description": "Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity e Unreal.",
+      "description": "Escolha de engine e fluxo de trabalho do agente em Godot, C#, three.js, Phaser, Unity, Unreal, Roblox e realidade virtual.",
       "category": "tecnica"
     },
     {
@@ -104,7 +104,7 @@
     {
       "name": "forja-lancamento",
       "source": "./plugins/forja-lancamento",
-      "description": "Do projeto à loja: build automático, web, Steam, Google Play, App Store, classificação indicativa, página de loja, licenças e telemetria.",
+      "description": "Do projeto à loja: build automático, web, Steam, Google Play, App Store, compra dentro do app, classificação indicativa, página de loja, licenças e telemetria.",
       "category": "processo"
     }
   ]

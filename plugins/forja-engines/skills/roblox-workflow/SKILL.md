@@ -3,7 +3,7 @@ name: roblox-workflow
 description: Orienta o agente em jogos de Roblox com Luau, pelo Studio com MCP ou em arquivos com Rojo, com projeto pronto de RemoteEvent, DataStore e compra com Robux. Use em projeto Roblox quando o script não roda, o hacker ganha dinheiro, o jogador perde os dados, o jogo trava no celular ou vai ser publicado.
 metadata:
   forja-origem: complementar
-  forja-verificacao: script, fonte
+  forja-verificacao: luau, script, fonte
 ---
 
 # Roblox workflow
@@ -152,7 +152,7 @@ Jogo novo sai só para quem tem 16 anos ou mais, com idade conferida. Chegar aos
 - No jogo de teste publicado: grave, feche o servidor pelo painel e entre. Os dados estão lá.
 - Dez minutos em um celular de 2 a 4 GB: `F9` ou o menu mostra a memória parada, e não subindo.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs roblox-workflow`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/luau.mjs roblox-workflow` e `node bancada/scripts.mjs roblox-workflow`.
 
 ## Armadilhas
 

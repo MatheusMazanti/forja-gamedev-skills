@@ -12,12 +12,12 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 2. Fazer os testes provarem o que o texto ensina | **pronta** em 30/12/2026: revisão independente feita, com os 87 achados tratados; CI verde (commit `db6ad9c`) |
 | 3. Abrir espaço para todas as engines | **pronta** em 30/12/2026: revisada junto com a 4 |
 | 4. Unity | **pronta** em 30/12/2026: 17 skills com C#, revisão independente feita, 65 achados consertados |
-| 5. O que falta para todo mundo | as onze skills escritas; dez revisadas; falta fechar os testes |
-| 6. Unreal | **em andamento**: bancada de C++ pronta; três das quatro frentes escritas e em revisão |
-| 7. Outras engines e plataformas | **em andamento** |
-| 8. Vitrine | a fazer |
+| 5. O que falta para todo mundo | as onze skills escritas e revisadas; último conserto rodando |
+| 6. Unreal | tudo escrito; revisão da replicação e consertos rodando |
+| 7. Outras engines e plataformas | **em andamento**: Roblox pronta, três quase prontas, uma a escrever |
+| 8. Vitrine | **em andamento**: como contribuir, modelos de issue e primeiro jogo de exemplo |
 
-**Agora:** Etapas 1 a 4 prontas. **Etapa 5:** as onze skills já estão neste ramo, ligadas às vizinhas e com pedidos de ativação; falta juntar o conserto de `turn-based-systems` e `physics-fundamentals`, que roda na cópia separada (git worktree do ramo local `etapa5-local`, no rascunho; `forja-etapa5-revisar-turnos-fisica`): depois, `git merge etapa5-local`. **Etapa 6**, nesta pasta: tudo escrito, menos `unreal-replication` e a referência de `multiplayer-netcode` (`forja-etapa6-unreal`); revisão e consertos do resto em `forja-etapa6-revisar`; depois, revisar a replicação. **Etapa 7**, nesta pasta: `forja-etapa7-engines` escreve `phaser-workflow`, `godot-csharp`, `roblox-workflow`, `xr-games` e `monetization-iap`; depois, índice, pedidos de ativação (`aplicar_pedidos.py`), tabela em `engine-choice`, revisão e consertos. Para fechar 5, 6 e 7 juntas: catálogo, README, versões, bateria, CI, ativação com o `claude plugin eval` (uma medida só, com teto) e o resumo de cada uma. O validador reclama até as skills em escrita entrarem. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
+**Agora:** o limite de uso cortou os agentes às 11:58 UTC e voltou às 13:40. A leva `forja-retomada-5-6-7-8` roda tudo nesta pasta: conserta os achados de `turn-based-systems` e `physics-fundamentals` (Etapa 5) e das skills de Unreal (6); revisa e conserta a replicação (6); termina `phaser-workflow`, `godot-csharp`, `xr-games` e `monetization-iap`, e revisa e conserta as cinco da Etapa 7; faz e joga o exemplo `examples/plataforma-web` (8). Já prontos: índice da `forja`, tabela "Outras engines", bancada de Luau (`bancada/luau.mjs`), CONTRIBUTING e modelos de issue. Quando acabar: pedidos dos agentes, `aplicar_pedidos.py` (os de `bancada/ativacao/proximos.json`), `trechos.py`, catálogo, README (com a tabela "Sua engine" e a seção "Primeira vez"), README em inglês, CHANGELOG, versões, bateria, CI, ativação com o `claude plugin eval` (uma medida só, com teto), ícone dos plugins, inscrição no diretório público, resumos das Etapas 5 a 8, mensagem final. O validador reclama até as skills em escrita entrarem. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 
@@ -29,7 +29,7 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 
 O que aparecer entra aqui, sem travar o resto:
 
-- **Liberar páginas oficiais na rede do ambiente** (pede aprovação na tela, então não dá para fazer sem ela): `support.google.com`, `play.google.com`, `www.planalto.gov.br`, `www.gov.br`, `www.globalratings.com`, `game.ci`, `docs.github.com`, `create.roblox.com` e `docs.phaser.io`. `developer.android.com` e `developer.apple.com` abrem, e as skills já usam essas páginas. O que depende das outras em `mobile-release` e `age-rating-compliance` (Etapa 5) está marcado como visto em busca. Com a rede liberada, falta abrir cada página, corrigir e trocar o selo para `fonte`.
+- **Liberar páginas oficiais na rede do ambiente** (pede aprovação na tela, então não dá para fazer sem ela): `support.google.com`, `play.google.com`, `www.planalto.gov.br`, `www.gov.br`, `www.globalratings.com`, `docs.phaser.io` e `www.blender.org`. `developer.android.com` e `developer.apple.com` abrem, e as skills já usam essas páginas. O que depende das outras em `mobile-release` e `age-rating-compliance` (Etapa 5) está marcado como visto em busca. Com a rede liberada, falta abrir cada página, corrigir e trocar o selo para `fonte`.
 - Na Etapa 8, colar a descrição e os tópicos do GitHub.
 
 ## Regras do trabalho

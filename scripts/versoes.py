@@ -31,6 +31,8 @@ def fixadas():
     ci = (RAIZ / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     v = {n: (x, f"https://registry.npmjs.org/{n}/latest", "version") for n, x in {**pacote["dependencies"], **pacote["devDependencies"]}.items()}
     v["Godot"] = (re.search(r"GODOT_VERSAO: (\S+)", ci).group(1), "https://api.github.com/repos/godotengine/godot/releases/latest", "tag_name")
+    for nome, repo, regra in (("Luau", "luau-lang/luau", r"luau/releases/download/([\d.]+)/luau"), ("Rojo", "rojo-rbx/rojo", r"rojo/releases/download/(v[\d.]+)/"), ("luau-lsp", "JohnnyMorganz/luau-lsp", r"luau-lsp/releases/download/([\d.]+)/")):
+        v[nome] = (re.search(regra, ci).group(1), f"https://api.github.com/repos/{repo}/releases/latest", "tag_name")
     return v
 
 

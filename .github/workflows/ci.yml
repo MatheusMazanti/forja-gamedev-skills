@@ -91,6 +91,29 @@ jobs:
       - run: python3 bancada/cpp/conferir_api.py
       - run: node bancada/cpp.mjs --todas
       - run: node --test bancada/testes/cpp.test.mjs
+  luau: # o projeto de Roblox: testes no Luau, servidor contra serviços falsos, montagem no Rojo e tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LUAU: ${{ github.workspace }}/ferramentas/luau
+      ROJO: ${{ github.workspace }}/ferramentas/rojo
+      LUAU_LSP: ${{ github.workspace }}/ferramentas/luau-lsp
+      ROBLOX_TIPOS: ${{ github.workspace }}/ferramentas/globalTypes.d.luau
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: |
+          mkdir ferramentas && cd ferramentas
+          curl -fsSLo luau.zip https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip
+          curl -fsSLo rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
+          curl -fsSLo lsp.zip https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux-x86_64.zip
+          curl -fsSLo globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.71.0/scripts/globalTypes.d.luau
+          printf '%s  %s\n' 5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9 luau.zip 4d451aa970f3c5f2bd28382fab7998c4e4e15c2090ba5dbd59b807d6eeacd863 rojo.zip 8da6ed202c577bca5907ba40d43eb8f50c8807f427a866622c8831fdc11418c2 lsp.zip e722cb7e0c4f50402f29c1d60d45fa9be107a5166627b0d3fa503c307df4069f globalTypes.d.luau | sha256sum -c -
+          for z in luau rojo lsp; do unzip -oq $z.zip; done && chmod +x luau rojo luau-lsp
+      - run: node bancada/luau.mjs --todas --exigir-tipos
+      - run: node bancada/luau.mjs --todas --mutante
   blender: # os scripts que usam o Blender rodam no pacote bpy
     runs-on: ubuntu-latest
     timeout-minutes: 15

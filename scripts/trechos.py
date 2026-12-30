@@ -22,7 +22,7 @@ from collections import namedtuple
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-MARCA = re.compile(r"^\s*(?://|#|;|/\*)\s*(trecho|fim):\s*([a-z0-9-]+)\s*(?:\*/)?\s*$")
+MARCA = re.compile(r"^\s*(?://|#|;|--|/\*)\s*(trecho|fim):\s*([a-z0-9-]+)\s*(?:\*/)?\s*$")
 CERCA = re.compile(r"^(\s*)(`{3,}|~{3,})\s*([^`]*?)\s*$")
 Bloco = namedtuple("Bloco", "inicio fim recuo cerca lingua origem codigo")  # linhas da cerca que abre e da que fecha, a partir de 1
 
