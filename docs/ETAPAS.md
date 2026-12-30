@@ -11,13 +11,13 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 1. Corrigir o que está errado | **pronta** em 30/12/2026 (commits `6cc50d5`, `4486df8`, `34db6da`; CI passou) |
 | 2. Fazer os testes provarem o que o texto ensina | **pronta** em 30/12/2026: revisão independente feita, com os 87 achados tratados; CI verde (commit `db6ad9c`) |
 | 3. Abrir espaço para todas as engines | feita, falta a bateria final e a revisão |
-| 4. Unity | **em andamento**: plugin `forja-unity` e 8 das 12 skills com C# prontos; faltam camera-systems, input-handling, save-system e enemy-ai, que estão rodando |
+| 4. Unity | **em andamento**: tudo escrito; revisão independente e consertos rodando |
 | 5. O que falta para todo mundo | **primeira leva em andamento** |
 | 6. Unreal | a fazer |
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** Etapa 2 com todos os consertos da revisão feitos. Etapa 4, rodando nesta pasta: `forja-etapa4-luz-unity` (hdri-sky, soft-shadows), `forja-etapa4-navegacao-piscina-unity` (recast-navigation, object-pooling) e `forja-etapa4-gameplay-unity` (camera-systems, input-handling, save-system, enemy-ai). Quando acabarem: `conferir_api.py`, bateria completa, versões dos plugins, catálogo e números do README, CI na branch, revisão independente da Etapa 4 (e da 3), consertos, resumo. Etapa 5, primeira leva (`forja-etapa5-primeira-leva`: sprite-animation-2d, blender-automation, mobile-release, age-rating-compliance, genre-recipes) roda em uma cópia separada, o git worktree do ramo local `etapa5-local`, no rascunho da sessão; juntar aqui só depois de fechar a 4. Segunda leva da 5: game-ui, localization, inventory-items, dialogue-quests, turn-based-systems, physics-fundamentals. Os pedidos de ativação das skills que faltam estão em `bancada/ativacao/proximos.json`: passe os de cada skill quando ela entrar. A LTS atual da Unity é a 6.7. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
+**Agora:** Etapa 4: as 12 skills da lista têm C#, e o plugin `forja-unity` está pronto. Rodando nesta pasta: `forja-etapa4-consertar-a-revisar-b` (conserta os 19 achados da revisão do plugin; revisa as outras 12 e conserta). Quando acabar: bateria completa, versões dos plugins, catálogo e números do README, CI na branch, resumo da 4. Etapa 5 roda em uma cópia separada, o git worktree do ramo local `etapa5-local`, no rascunho da sessão (`forja-etapa5-primeira-leva` e `forja-etapa5-segunda-leva`; `mobile-release` e `age-rating-compliance` já prontas lá); juntar aqui só depois de fechar a 4. Os pedidos de ativação das skills que faltam estão em `bancada/ativacao/proximos.json`: passe os de cada skill quando ela entrar. A LTS atual da Unity é a 6.7. Defeito achado fora da avaliação usa código N01, N02... Lembrete de hora em hora desta sessão: `trig_01MEan3ru67NJHEwCrUWM3oG` (apagar no fim da Etapa 8).
 
 ## Decisões da pessoa
 
