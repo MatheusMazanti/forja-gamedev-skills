@@ -3,7 +3,7 @@
 
 Uso:
   python3 conferir_pacote.py jogo.aab
-  python3 conferir_pacote.py jogo.apk --alvo 36 --limite-mb 200
+  python3 conferir_pacote.py jogo.apk --alvo 36 --limite-mb 500
   python3 conferir_pacote.py jogo.ipa --sdk-ios 26
   python3 conferir_pacote.py --teste
 
@@ -13,7 +13,7 @@ iOS: SDK usado, versão mínima, PrivacyInfo.xcprivacy, textos de permissão e t
 
 ERRO: a loja recusa, ou o jogo não abre em parte dos aparelhos. AVISO: confira à mão. Sai com código 1 se houver ERRO.
 O script não valida a assinatura (use apksigner ou jarsigner) nem substitui o relatório da loja.
-Os números das opções mudam todo ano: confira nas páginas citadas no SKILL.md.
+Os números das opções mudam todo ano: foram lidos em 30/12/2026 nas páginas citadas no SKILL.md. Confira antes de enviar.
 """
 import argparse
 import contextlib
@@ -25,8 +25,11 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from unittest import mock
 
-ALVO, LIMITE_MB, SDK_IOS, IOS_MINIMO = 36, 200, 26, 13
+ALVO, LIMITE_ANTIGO_MB, SDK_IOS, IOS_MINIMO = 36, 200, 26, 13
+LIMITE_MB = 500  # o FAQ do app bundle diz 500; outras páginas da Google ainda trazem o número antigo
+PROXIMO_SDK_IOS, PROXIMO_IOS, PROXIMA_DATA = 27, 15, "abril de 2027"  # já anunciado pela Apple
 PAGINA = 16384
 PAR_64 = {"armeabi-v7a": "arm64-v8a", "armeabi": "arm64-v8a", "x86": "x86_64"}
 BITS = {"arm64-v8a": 2, "x86_64": 2, "armeabi-v7a": 1, "x86": 1, "armeabi": 1}  # classe do ELF: 1 é de 32 bits, 2 é de 64
@@ -38,6 +41,16 @@ SENSIVEIS = {"RECORD_AUDIO", "CAMERA", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LO
              "READ_PHONE_STATE", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "MANAGE_EXTERNAL_STORAGE", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
              "SYSTEM_ALERT_WINDOW", "QUERY_ALL_PACKAGES", "REQUEST_INSTALL_PACKAGES", "AD_ID"}
 # A Unity junta ali o manifesto do motor, dos pacotes e do projeto; as outras engines deixam na raiz do app.
+# A Apple recusa app novo que traz um destes sem o manifesto dentro dele, e atualização que acrescenta um.
+LISTA_DA_APPLE = set("""abseil afnetworking alamofire appauth boringssl openssl_grpc capacitor charts connectivity_plus cordova device_info_plus
+dkimagepickercontroller dkphotogallery fbaemkit fblpromises fbsdkcorekit fbsdkcorekit_basics fbsdkloginkit fbsdksharekit file_picker firebaseabtesting
+firebaseauth firebasecore firebasecorediagnostics firebasecoreextension firebasecoreinternal firebasecrashlytics firebasedynamiclinks firebasefirestore
+firebaseinstallations firebasemessaging firebaseremoteconfig flutter flutter_inappwebview flutter_local_notifications fluttertoast fmdb geolocator_apple
+googledatatransport googlesignin googletoolboxformac googleutilities grpcpp gtmappauth gtmsessionfetcher hermes image_picker_ios iqkeyboardmanager
+iqkeyboardmanagerswift kingfisher leveldb lottie mbprogresshud nanopb onesignal onesignalcore onesignalextension onesignaloutcomes openssl orderedset
+package_info package_info_plus path_provider path_provider_ios promises protobuf reachability realmswift rxcocoa rxrelay rxswift sdwebimage share_plus
+shared_preferences_ios snapkit sqflite starscream svprogresshud swiftygif swiftyjson toast unityframework url_launcher url_launcher_ios
+video_player_avfoundation wakelock webview_flutter_wkwebview""".split())
 PRIVACIDADE = ("PrivacyInfo.xcprivacy", "Frameworks/UnityFramework.framework/PrivacyInfo.xcprivacy")
 
 
@@ -214,7 +227,8 @@ def conferir_android(z, tamanho, bruto, r, alvo, limite):
     for modulo, abi, nome in sorted(libs, key=str):
         par = PAR_64.get(abi)
         if par and (modulo, par, nome) not in libs:
-            r["erros"].append(f"lib/{abi}/{nome}: sem versão em {par}; o Google Play exige 64 bits, e no aparelho de 64 bits o jogo fecha ao carregar essa biblioteca")
+            motivo = "no aparelho de 64 bits o jogo fecha ao carregar essa biblioteca" if par in r["abis"] else f"o Google Play exige {par} junto de {abi}"
+            r["erros"].append(f"lib/{abi}/{nome}: sem versão em {par}; {motivo}")
     if not achadas:
         r["avisos"].append("nenhuma biblioteca nativa: normal em jogo web embrulhado, estranho em Godot e Unity")
 
@@ -240,7 +254,7 @@ def conferir_android(z, tamanho, bruto, r, alvo, limite):
             if menor < PAGINA:
                 r["erros"].append(f"{info.filename}: segmento LOAD alinhado em {menor // 1024} KB; precisa de 16 KB. Atualize a engine ou o plugin dono da biblioteca")
             elif relro_no_meio(segmentos):
-                r["avisos"].append(f"{info.filename}: a área RELRO termina no meio de uma página de 16 KB; teste em aparelho ou emulador de 16 KB")
+                r["erros"].append(f"{info.filename}: a área RELRO termina no meio de uma página de 16 KB, e o jogo fecha com SIGSEGV nesse aparelho. Recompile com o NDK r28 ou atualize a engine")
         if not aab and classe == 2 and info.compress_type == zipfile.ZIP_STORED and app.get("extractNativeLibs") == "false":
             n, e = struct.unpack_from("<HH", bruto, info.header_offset + 26)
             if (info.header_offset + 30 + n + e) % PAGINA:
@@ -248,8 +262,10 @@ def conferir_android(z, tamanho, bruto, r, alvo, limite):
     if aab and achadas and "BundleConfig.pb" in nomes:
         otimiza = dict(ler_proto(dict(ler_proto(z.read("BundleConfig.pb"))).get(2, b"")))
         nativas = dict(ler_proto(otimiza.get(2, b"")))
-        if nativas.get(1) and nativas.get(2) == 1:  # 0 é "não disse", e o bundletool atual então usa 16 KB
+        if nativas.get(1) and nativas.get(2) == 1:
             r["erros"].append("BundleConfig.pb: o bundle pede APKs com biblioteca alinhada em 4 KB; atualize o Android Gradle Plugin do projeto")
+        elif nativas.get(1) and not nativas.get(2):  # o bundletool 1.18.3 usa 16 KB aqui, mas a Google avisa que o bundle do AGP 8.3 a 8.5 não instala
+            r["avisos"].append("BundleConfig.pb não diz o alinhamento das bibliotecas; use o Android Gradle Plugin 8.5.1 ou mais novo, que pede 16 KB")
 
     # O aparelho baixa uma arquitetura só. O resultado é estimativa por cima: a loja ainda comprime de novo e separa texturas.
     abi = next((a for a in BITS if a in r["abis"]), "")
@@ -264,6 +280,8 @@ def conferir_android(z, tamanho, bruto, r, alvo, limite):
         r["erros"].append(f"módulo base com cerca de {r['download_mb']:.0f} MB; o limite conferido é {limite:g} MB. Mova arte e som para asset packs")
     elif r["download_mb"] > limite:
         r["avisos"].append(f"APK de {r['download_mb']:.0f} MB, acima dos {limite:g} MB do módulo base no Google Play; na loja em que ele vai entrar, confira o limite dela")
+    elif aab and r["download_mb"] > LIMITE_ANTIGO_MB:
+        r["avisos"].append(f"módulo base com cerca de {r['download_mb']:.0f} MB: cabe em {limite:g} MB, mas parte da documentação da Google ainda diz {LIMITE_ANTIGO_MB} MB; veja no Play Console")
 
     blocos = bloco_de_assinatura(bruto)
     certificados = b"".join(z.read(n) for n in nomes if re.fullmatch(r"META-INF/[^/]+\.(RSA|DSA|EC)", n, re.I))
@@ -322,8 +340,12 @@ def conferir_ios(z, r, sdk, minimo):
         return int((re.search(r"\d+", str(texto)) or ["0"])[0])
     if (usado := principal(info.get("DTSDKName", info.get("DTPlatformVersion", "")))) < sdk:
         r["erros"].append(f"feito com o SDK {usado or 'desconhecido'} do iOS; a App Store exige {sdk} ou mais. Atualize o Xcode")
-    if principal(info.get("MinimumOSVersion", "")) < minimo:
+    elif usado < PROXIMO_SDK_IOS:
+        r["avisos"].append(f"feito com o SDK {usado} do iOS: vale hoje, e a App Store passa a exigir o {PROXIMO_SDK_IOS} em {PROXIMA_DATA}")
+    if (menor := principal(info.get("MinimumOSVersion", ""))) < minimo:
         r["erros"].append(f"versão mínima do iOS {info.get('MinimumOSVersion', 'ausente')}; precisa ser {minimo} ou mais")
+    elif menor < PROXIMO_IOS:
+        r["avisos"].append(f"versão mínima do iOS {info['MinimumOSVersion']}: vale hoje, e a App Store passa a exigir {PROXIMO_IOS} em {PROXIMA_DATA}")
     privacidade = [plistlib.loads(z.read(raiz + n)) for n in PRIVACIDADE if raiz + n in nomes]
     if not privacidade:
         r["erros"].append("falta PrivacyInfo.xcprivacy na raiz do app (na Unity, dentro do UnityFramework.framework); a engine usa APIs que exigem motivo declarado")
@@ -337,7 +359,11 @@ def conferir_ios(z, r, sdk, minimo):
         r["avisos"].append("sem ITSAppUsesNonExemptEncryption: o App Store Connect vai perguntar sobre criptografia a cada envio")
     for quadro in sorted({m[0] for n in nomes if (m := re.match(re.escape(raiz) + r"Frameworks/[^/]+\.framework/", n))}):
         if not any(n.startswith(quadro) and n.endswith("PrivacyInfo.xcprivacy") for n in nomes):
-            r["avisos"].append(f"{quadro.split('/')[-2]} não traz PrivacyInfo.xcprivacy; pergunte ao dono do SDK")
+            nome = quadro.split("/")[-2]
+            if nome.removesuffix(".framework").lower() in LISTA_DA_APPLE:
+                r["erros"].append(f"{nome} não traz PrivacyInfo.xcprivacy e está na lista da Apple de SDKs que precisam dele; atualize o SDK")
+            else:
+                r["avisos"].append(f"{nome} não traz PrivacyInfo.xcprivacy; pergunte ao dono do SDK")
     if raiz + "embedded.mobileprovision" in nomes:
         cru = z.read(raiz + "embedded.mobileprovision")
         perfil = plistlib.loads(cru[cru.index(b"<?xml"):cru.index(b"</plist>") + 8])
@@ -491,10 +517,12 @@ def testar():
             f = faz.__name__
             assert acusa(faz(libs={"lib/armeabi-v7a/libjogo.so": fabricar_elf(1)}), "sem versão em arm64-v8a"), f"biblioteca só de 32 bits passou, {f}"
             assert acusa(faz(libs={**certo, "lib/armeabi-v7a/libanuncio.so": fabricar_elf(1)}), "libanuncio.so: sem versão"), f"um plugin sem 64 bits passou, {f}"
+            falta, manca = faz(libs={"lib/armeabi-v7a/libjogo.so": fabricar_elf(1)}), faz(libs={**certo, "lib/armeabi-v7a/libanuncio.so": fabricar_elf(1)})
+            assert acusa(falta, "exige arm64-v8a junto") and acusa(manca, "o jogo fecha ao carregar"), f"trocou o motivo dos 64 bits, {f}: {falta['erros'] + manca['erros']}"
             assert acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(align=4096)}), "alinhado em 4 KB"), f"página de 4 KB passou, {f}"
             assert acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(1)}), "é de 32 bits, na pasta de 64"), f"arquivo de 32 bits na pasta de 64 passou, {f}"
-            assert acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(relro=8192)}), "RELRO", "avisos"), f"RELRO no meio da página passou sem aviso, {f}"
-            assert not acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(relro=PAGINA)}), "RELRO", "avisos"), f"RELRO certa foi acusada, {f}"
+            assert acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(relro=8192)}), "RELRO"), f"RELRO no meio da página passou sem aviso, {f}"
+            assert not acusa(faz(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf(relro=PAGINA)}), "RELRO"), f"RELRO certa foi acusada, {f}"
             assert acusa(faz(libs={"lib/x86_64/libjogo.so": fabricar_elf()}), "build de emulador"), f"pacote só de emulador passou, {f}"
             assert acusa(faz(libs={"lib/armeabi/libjogo.so": fabricar_elf(1)}), "sem versão em arm64-v8a"), f"biblioteca só em armeabi passou, {f}"
             assert acusa(faz(manifesto(debuggable=True)), "debuggable=true"), f"build de depuração passou, {f}"
@@ -515,9 +543,13 @@ def testar():
         assert not apk(torto=True, comprimir=True)["erros"], "biblioteca comprimida foi cobrada pelo limite no zip"
         assert acusa(aab(alinhamento=1), "alinhada em 4 KB"), "BundleConfig que gera APK de 4 KB passou"
         assert not aab(alinhamento=0)["erros"], "BundleConfig sem alinhamento foi acusado"
+        assert acusa(aab(alinhamento=0), "não diz o alinhamento", "avisos"), "BundleConfig sem alinhamento passou sem aviso"
         peso = bytes(3 << 20)
         grande = aab(limite=2, base__assets__fase=peso)
         assert acusa(grande, "limite conferido é 2 MB"), "pacote acima do limite passou"
+        with mock.patch.dict(globals(), LIMITE_ANTIGO_MB=2):
+            grande = aab(base__assets__fase=peso)
+        assert not grande["erros"] and acusa(grande, "ainda diz 2 MB", "avisos"), f"módulo base entre os dois limites passou sem aviso: {grande}"
         grande = conferir(fabricar_zip(d / "a.apk", {"AndroidManifest.xml": fabricar_axml(manifesto()), **certo, "assets/fase": peso}, b"CN=Estudio"), limite=2)
         assert not grande["erros"] and acusa(grande, "acima dos 2 MB", "avisos"), f"o limite do Google Play reprovou, ou não avisou, um APK de outra loja: {grande}"
         assert not aab(limite=2, libs={**certo, "lib/x86_64/libjogo.so": fabricar_elf() + peso})["erros"], "somou no download a arquitetura que o aparelho não baixa"
@@ -529,7 +561,7 @@ def testar():
         assert acusa(apk(libs={"lib/arm64-v8a/libjogo.so": fabricar_elf()[:80]}), "não é uma biblioteca", "avisos"), "biblioteca cortada passou calada"
 
         def ipa(plist={}, privacidade={"NSPrivacyAccessedAPITypes": [{}]}, perfil={}, mais={}):
-            info = {"CFBundleIdentifier": "br.estudio.jogo", "CFBundleShortVersionString": "1.2", "CFBundleVersion": "7", "DTSDKName": "iphoneos26.1",
+            info = {"CFBundleIdentifier": "br.estudio.jogo", "CFBundleShortVersionString": "1.2", "CFBundleVersion": "7", "DTSDKName": "iphoneos27.1",
                     "MinimumOSVersion": "15.0", "ITSAppUsesNonExemptEncryption": False, **plist}
             arquivos = {"Payload/Jogo.app/Info.plist": plistlib.dumps({k: v for k, v in info.items() if v is not None}, fmt=plistlib.FMT_BINARY), **mais}
             if privacidade is not None:
@@ -548,6 +580,8 @@ def testar():
         for caso, r, trecho, onde in (
                 ("SDK antigo", ipa({"DTSDKName": "iphoneos18.5"}), "a App Store exige 26", "erros"),
                 ("versão mínima antiga", ipa({"MinimumOSVersion": "12.0"}), "versão mínima do iOS 12.0", "erros"),
+                ("SDK que vence logo", ipa({"DTSDKName": "iphoneos26.5"}), "exigir o 27 em abril de 2027", "avisos"),
+                ("versão mínima que vence logo", ipa({"MinimumOSVersion": "14.0"}), "exigir 15 em abril de 2027", "avisos"),
                 ("sem manifesto de privacidade", ipa(privacidade=None), "falta PrivacyInfo", "erros"),
                 ("manifesto de privacidade vazio", ipa(privacidade={}), "nenhum motivo de API", "avisos"),
                 ("rastreio sem texto", ipa(privacidade={"NSPrivacyTracking": True, "NSPrivacyAccessedAPITypes": [{}]}), "NSUserTrackingUsageDescription", "erros"),
@@ -557,6 +591,7 @@ def testar():
                 ("texto de câmera vazio", ipa({"NSCameraUsageDescription": ""}), "NSCameraUsageDescription está vazio", "avisos"),
                 ("sem resposta sobre criptografia", ipa({"ITSAppUsesNonExemptEncryption": None}), "criptografia", "avisos"),
                 ("SDK de terceiro sem manifesto", ipa(mais={"Payload/Jogo.app/Frameworks/Anuncio.framework/Anuncio": b"x"}), "Anuncio.framework não traz", "avisos"),
+                ("SDK da lista da Apple sem manifesto", ipa(mais={"Payload/Jogo.app/Frameworks/FirebaseCore.framework/FirebaseCore": b"x"}), "lista da Apple", "erros"),
                 ("perfil de desenvolvimento", ipa(perfil={"Entitlements": {"get-task-allow": True}}), "perfil de distribuição", "erros"),
                 ("perfil ad hoc", ipa(perfil={"ProvisionedDevices": ["x"]}), "perfil de distribuição", "erros"),
                 ("sem assinatura", ipa(perfil=None), "não foi assinado", "erros")):
@@ -591,7 +626,7 @@ def testar():
         skill = Path(__file__).resolve().parent.parent / "SKILL.md"
         if skill.exists():
             texto = skill.read_text(encoding="utf-8")
-            for numero in (f"API {ALVO}", f"{LIMITE_MB} MB", f"SDK do iOS {SDK_IOS}", f"iOS {IOS_MINIMO}", f"{PAGINA // 1024} KB"):
+            for numero in (f"API {ALVO}", f"{LIMITE_MB} MB", f"{LIMITE_ANTIGO_MB} MB", f"SDK do iOS {SDK_IOS}", f"iOS {IOS_MINIMO}", f"SDK {PROXIMO_SDK_IOS}", f"iOS {PROXIMO_IOS}", PROXIMA_DATA, f"{PAGINA // 1024} KB"):
                 assert numero in texto, f"o SKILL.md não traz o número que o script usa: {numero}"
     print("ok")
 
@@ -599,7 +634,7 @@ def testar():
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("pacote", nargs="?")
-    p.add_argument("--alvo", type=int, default=ALVO, help=f"targetSdkVersion mínimo que a loja aceita (padrão {ALVO})")
+    p.add_argument("--alvo", type=int, default=ALVO, help=f"targetSdkVersion mínimo que a loja aceita (padrão {ALVO}; 35 em Wear OS e Android Automotive, 34 em TV e XR)")
     p.add_argument("--limite-mb", type=float, default=LIMITE_MB, help=f"limite do módulo base, em MB; no APK é só aviso (padrão {LIMITE_MB})")
     p.add_argument("--sdk-ios", type=int, default=SDK_IOS, help=f"SDK mínimo do iOS (padrão {SDK_IOS})")
     p.add_argument("--ios-minimo", type=int, default=IOS_MINIMO, help=f"menor versão do iOS que o app pode mirar (padrão {IOS_MINIMO})")

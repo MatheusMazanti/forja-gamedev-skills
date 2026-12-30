@@ -1142,5 +1142,148 @@
         "para": "chave != \"link_externo\""
       }
     ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "trocou o motivo dos 64 bits",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "if par in r[\"abis\"] else",
+        "para": "if False else"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "RELRO no meio da página passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "                r[\"erros\"].append(f\"{info.filename}: a área RELRO",
+        "para": "                r[\"avisos\"].append(f\"{info.filename}: a área RELRO"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "BundleConfig sem alinhamento passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif nativas.get(1) and not nativas.get(2):",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "módulo base entre os dois limites passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif aab and r[\"download_mb\"] > LIMITE_ANTIGO_MB:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "o SKILL.md não traz o número que o script usa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "LIMITE_MB = 500 ",
+        "para": "LIMITE_MB = 550 "
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "SDK que vence logo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif usado < PROXIMO_SDK_IOS:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "versão mínima que vence logo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif menor < PROXIMO_IOS:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "SDK da lista da Apple sem manifesto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": ".lower() in LISTA_DA_APPLE:",
+        "para": ".lower() in ():"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "leva à nota máxima no Brasil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and \"apple\" in lojas:",
+        "para": "        if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "regra saiu fora de hora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and \"apple\" in lojas:",
+        "para": "        if brasil:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "a App Store exige a chance",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"sorteio pago: a App Store exige a chance",
+        "para": "\"sorteio pago: a loja pede a chance"
+      }
+    ]
   }
 ]

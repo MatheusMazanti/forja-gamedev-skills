@@ -1,6 +1,6 @@
 # Fora do Brasil: menores, notas e sorteio pago
 
-Resumo de **conhecimento**, para saber o que perguntar. Não substitui advogado do país. **(busca)** marca o que foi visto em busca em 30/12/2026, página não conferida; o resto não foi conferido em lugar nenhum. Nada aqui foi lido no texto da lei.
+Resumo de **conhecimento**, para saber o que perguntar. Não substitui advogado do país. Só as páginas da Apple foram abertas, em 30/12/2026. **(busca)** marca o que veio só do resultado da busca, no mesmo dia; o resto não foi conferido em lugar nenhum. Nada aqui foi lido no texto da lei.
 
 ## Dados de criança
 
@@ -18,7 +18,7 @@ O caminho barato é o mesmo nos dois: jogar sem conta, sem identificador e sem a
 | **PEGI**, Europa | 3, 7, 12, 16, 18 | desde junho de 2026, sorteio pago começa em 16; cassino social e NFT, em 18; conversa sem limite também pesa ([resumo jurídico](https://www.lewissilkin.com/insights/2026/03/18/pegi-announces-major-update-to-age-rating-criteria-what-games-businesses-need-to-102mn9y)) (busca) |
 | **ESRB**, América do Norte | E, E10+, T, M, AO | a nota vem do conteúdo; compra, sorteio e conversa entram como aviso separado, no estilo "In-Game Purchases (Includes Random Items)" |
 | **USK**, Alemanha | 0, 6, 12, 16, 18 | também olha compra e conversa; símbolo proibido tem regra própria |
-| **App Store**, mundo | 4+, 9+, 13+, 16+, 18+ | [questionário da Apple](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/), separado do IARC (busca) |
+| **App Store**, mundo | 4+, 9+, 13+, 16+, 18+ | [questionário da Apple](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/), separado do IARC (aberta em 30/12/2026). Sorteio pago: 9+ no mundo, 12+ no Vietnã, 16+ na Austrália, A18 no Brasil, livre na Coreia do Sul. Relacionamento leva ao máximo de cada país |
 
 O questionário do IARC devolve PEGI, ESRB, USK e a nota brasileira de uma vez, para loja digital. Disco e cartucho pedem processo pago em cada sistema.
 

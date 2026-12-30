@@ -13,7 +13,7 @@ Nomes de opção e menus vêm da documentação do ramo 4.8 ([Android](https://g
 | Opção | Valor | Por quê |
 |---|---|---|
 | *Gradle Build > Use Gradle Build* | ligado | sem ele não existe AAB |
-| *Gradle Build > Export Format* | AAB | o Google Play não aceita APK em app novo |
+| *Gradle Build > Export Format* | AAB | o Google Play [não aceita APK](https://developer.android.com/guide/app-bundle) em app novo (aberta em 30/12/2026) |
 | *Gradle Build > Target SDK* | vazio | vazio já é 36 no 4.8 |
 | *Gradle Build > Min SDK* | decida | vazio é 24 no *Compatibility* e **29** com Vulkan, que é o padrão do *Mobile*. Android 9 e anteriores ficam de fora sem aviso |
 | *Architectures* | `arm64-v8a` | é o padrão. `armeabi-v7a` serve só a aparelho antigo e aumenta o arquivo |
@@ -35,7 +35,7 @@ python3 <skill>/scripts/conferir_pacote.py build/jogo.aab
 O que medimos no projeto vazio, sem Gradle: APK de 24,7 MB só com `arm64-v8a`, alvo 36, mínimo 24, e as bibliotecas do Godot já em páginas de 16 KB. O script reprovou o pacote `com.example.meujogo`.
 
 - **Ícones:** em *Launcher Icons*, frente e fundo de 432 × 432. O que importa cabe em um círculo de 264 pixels no centro; o resto o aparelho pode cortar. Sem o fundo, entra o padrão do Godot.
-- **Arte e som não entram no módulo base.** No AAB, o Godot põe o conteúdo do jogo em um asset pack chamado `assetPackInstallTime`, instalado junto. O limite que aperta é o do pacote, e não o do módulo base. O script mostra os dois tamanhos.
+- **Arte e som não entram no módulo base.** No AAB, o Godot põe o conteúdo do jogo em um asset pack chamado `assetPackInstallTime`, instalado junto. O módulo base quase não enche. O que conta é o total de 4 GB, que inclui esse pacote. O script mostra os dois tamanhos.
 
 ## iOS
 
@@ -45,7 +45,7 @@ A documentação pede um Mac. No Linux, o 4.8 gerou o projeto do Xcode, saiu com
 |---|---|
 | *Application > App Store Team ID* | os 10 caracteres do time, e não o seu nome |
 | *Application > Bundle Identifier* | o mesmo pacote, sem `_` |
-| *Application > Min iOS Version* | 15.0 é o padrão do 4.8 |
+| *Application > Min iOS Version* | 15.0 é o padrão do 4.8, e já atende à regra de abril de 2027 |
 | *Application > Export Project Only* | ligado, se quem compila é o Xcode ou o CI |
 | ícone do projeto | obrigatório: sem ele, a exportação falha com "Invalid icon" |
 

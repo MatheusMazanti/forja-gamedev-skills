@@ -10,7 +10,7 @@ metadata:
 
 Exportar o jogo para celular leva uma tarde. Publicar pela primeira vez leva perto de dois meses, porque conta, teste obrigatório e revisão têm relógio próprio. Quem começa a papelada com o jogo pela metade não perde a data.
 
-As páginas da Google e da Apple não abriram na rede em que esta skill foi escrita. O que está marcado **(busca)** foi visto em busca em 30/12/2026, página não conferida: abra o link antes de decidir. Só tem data de leitura o que lemos de verdade. O resto é prática da área.
+Lemos as páginas da Apple e do developer.android.com citadas aqui; a data está em cada seção. As da ajuda do Play Console (support.google.com) não abriram na rede em que esta skill foi escrita: **(busca)** marca o que veio só do resultado da busca, em 30/12/2026. Abra o link antes de decidir. O resto é prática da área.
 
 ## Quando usar
 
@@ -41,17 +41,17 @@ Com conta que já publicou, corte as semanas 1, 3 e 4.
 
 ## O que cada loja exige hoje
 
-Tudo nesta tabela é **(busca)**, menos onde há data de leitura.
+Links de developer.android.com e developer.apple.com: página aberta em 30/12/2026. O resto está marcado.
 
 | | Google Play | App Store |
 |---|---|---|
-| Conta | [US$ 25, uma vez](https://support.google.com/googleplay/android-developer/answer/6112435), com documento e [aparelho Android físico](https://support.google.com/googleplay/android-developer/answer/13628312) | [anual e paga](https://developer.apple.com/programs/), US$ 99 pelo que se sabe na área |
-| Teste | conta pessoal criada depois de 13/11/2023: [12 inscritos por 14 dias seguidos](https://support.google.com/googleplay/android-developer/answer/14151465) | [TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/): 100 internos, 10.000 externos, cada build vale 90 dias |
-| Versão do sistema | [API 36](https://support.google.com/googleplay/android-developer/answer/11926878) para app novo e atualização, desde 31/08/2026 | [Xcode 26 e SDK do iOS 26](https://developer.apple.com/news/upcoming-requirements/) desde 28/04/2026; mínimo iOS 13 desde 09/09/2026 |
-| Arquivo | AAB, com 64 bits ([documentação do Godot](https://github.com/godotengine/godot-docs/blob/4.8/tutorials/export/exporting_for_android.rst) e [da Unity](https://docs.unity.com/en-us/engine/6000.3/manual/platform-specific/android/building-and-delivering/distribution/google-play), abertas em 30/12/2026) | IPA, compilado e assinado em um Mac (prática da área) |
-| Memória | [páginas de 16 KB](https://developer.android.com/guide/practices/page-sizes) em app que mira API 35 ou mais. App novo já precisa; atualização sem suporte para de entrar em 01/02/2027 | – |
-| Tamanho | módulo base de [200 MB ou 500 MB](https://support.google.com/googleplay/android-developer/answer/9859372): a busca trouxe as duas versões da página, e a Unity documenta 200 MB | – |
-| Uso de memória | [limites por faixa de RAM](https://developer.android.com/google/play/vitals/memory-usage) a partir de 15/02/2027, com efeito na visibilidade e na publicação. Jogo em primeiro plano: 2,25 GB no aparelho de 4 GB e 3,5 GB no de 8 GB, no percentil 90 do uso | – |
+| Conta | [US$ 25](https://developer.android.com/developer-verification/guides/faq), [uma vez](https://support.google.com/googleplay/android-developer/answer/6112435), com documento e [aparelho Android físico](https://support.google.com/googleplay/android-developer/answer/13628312) (busca) | [US$ 99 por ano](https://developer.apple.com/help/account/membership/program-enrollment/); empresa precisa de número D-U-N-S e site próprio |
+| Teste | conta pessoal criada depois de 13/11/2023: [12 inscritos por 14 dias seguidos](https://support.google.com/googleplay/android-developer/answer/14151465) (busca) | [TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/): 100 internos, 10.000 externos, cada build vale 90 dias |
+| Versão do sistema | [API 36](https://developer.android.com/google/play/requirements/target-sdk) para app novo e atualização, desde 31/08/2026. A extensão, pedida no Play Console, acabou em 01/11/2026 | [Xcode 26 e SDK do iOS 26](https://developer.apple.com/news/upcoming-requirements/) desde 28/04/2026; mínimo iOS 13 desde 09/09/2026. Em [abril de 2027](https://developer.apple.com/app-store/submitting/): SDK 27 e mínimo iOS 15 |
+| Arquivo | [AAB](https://developer.android.com/guide/app-bundle) em app novo, com [64 bits](https://developer.android.com/google/play/requirements/64-bit) ao lado de cada arquitetura de 32 | IPA, compilado e assinado em um Mac (prática da área) |
+| Memória | [páginas de 16 KB](https://developer.android.com/guide/practices/page-sizes) em todo app que mira API 35 ou mais. Atualização sem suporte para de entrar em 01/02/2027 | – |
+| Tamanho | módulo base de até [500 MB comprimidos](https://developer.android.com/guide/app-bundle/faq), e [4 GB](https://developer.android.com/studio/publish/upload-bundle) com os outros módulos e os asset packs instalados junto. [Outra página](https://developer.android.com/topic/performance/reduce-apk-size) da Google ainda diz 200 MB: entre os dois, confira no Play Console | [4 GB descomprimido](https://developer.apple.com/help/app-store-connect/reference/app-uploads/maximum-build-file-sizes/), com até 500 MB de código no executável |
+| Uso de memória | [limites por faixa de RAM](https://developer.android.com/google/play/vitals), com efeito na visibilidade a partir de 15/02/2027, no Android 13 ou mais novo. Jogo em primeiro plano: 2,25 GB no aparelho de 4 GB e 3,5 GB no de 8 GB, no percentil 90 de cada dia, em janela de 7 dias. Efeito também na publicação (busca) | – |
 
 ## Como fazer
 
@@ -59,18 +59,18 @@ Tudo nesta tabela é **(busca)**, menos onde há data de leitura.
 2. **Escolha o nome do pacote uma vez.** `br.estudio.jogo` nas duas lojas. Depois do primeiro envio ele não muda, e trocar é publicar outro jogo.
 3. **Crie a chave de envio e guarde duas cópias** fora do computador, com a senha em um gerenciador. No Google há duas chaves: a de envio, sua, e a do app, que fica com o Google no Play App Signing.
 
-| Perdeu | O que acontece |
+| Perdeu | O que acontece (páginas abertas em 30/12/2026) |
 |---|---|
-| a chave de envio, com Play App Signing | o dono da conta [pede a troca](https://support.google.com/googleplay/android-developer/answer/9842756), e quem já instalou não percebe (busca) |
-| a chave do app, sem Play App Signing | não há conserto: só publicando outro app, com outro pacote (busca) |
-| o certificado da Apple | revogue e crie outro; o app na loja continua no ar |
+| a chave de envio, com Play App Signing | [peça a troca no Play Console](https://developer.android.com/studio/publish/app-signing). A chave do app não muda, e as atualizações continuam. Só o [dono da conta](https://support.google.com/googleplay/android-developer/answer/9842756) pede (busca) |
+| a chave do app, sem Play App Signing | [acabaram as atualizações](https://developer.android.com/studio/publish/app-signing). Vale para app anterior a agosto de 2021 e para APK fora da loja: o app novo no Google Play já nasce com o Play App Signing |
+| o certificado da Apple | revogue e crie outro. O app na loja [continua no ar](https://developer.apple.com/help/account/certificates/certificates-overview) enquanto a anuidade estiver paga |
 
 4. **Exporte em release e rode o script** antes de cada envio. A recusa do arquivo aparece aqui em segundos, e não depois do envio.
 5. **Suba um build mínimo já na semana 2.** O primeiro envio é o que descobre pacote errado, chave de depuração e formulário esquecido.
 6. **Preencha privacidade a partir da lista de SDKs,** nunca de memória. Conta o que anúncio, analytics e login enviam, mesmo sem você usar. O formulário do Google, os rótulos da Apple e a sua política precisam dizer a mesma coisa.
 7. **Teste no aparelho de quem compra.** Um Android de entrada com 4 GB, um iPhone antigo que ainda recebe o iOS mínimo e uma tela com recorte. Toque e botão na tela: `input-handling`. Área segura: `hud-ux`.
 8. **Meça bateria e calor em 20 minutos,** não em 1. Trave em 30 ou 60 quadros, baixe a resolução antes dos efeitos e pare de desenhar com o app em segundo plano. Comece por `performance-triage`.
-9. **Lance pequeno.** O lançamento gradual das duas lojas vale para atualização. Na estreia, abra em um ou dois países, espere dois dias sem falha nova e abra o resto. Nas atualizações do Google, use 5%, 20%, 50% e 100%, com um dia em cada. São pontos de partida.
+9. **Lance pequeno.** O lançamento gradual das duas lojas vale para atualização, e o da Apple é fixo: [7 dias, de 1% a 100%](https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases/) (aberta em 30/12/2026). Na estreia, abra em um ou dois países, espere dois dias sem falha nova e abra o resto. Nas atualizações do Google, use 5%, 20%, 50% e 100%, com um dia em cada. São pontos de partida.
 
 Detalhe de cada loja: [references/google-play.md](references/google-play.md) (trilhas, formulários, imagens, chave, fora da loja) e [references/app-store.md](references/app-store.md) (certificado, privacidade, rastreio, capturas, recusas e como responder). Abra só a que for usar.
 
@@ -91,18 +91,18 @@ python3 scripts/conferir_pacote.py jogo.ipa
 
 | Reprova | Por quê |
 |---|---|
-| `.so` sem par de 64 bits, no diretório errado, ou só para emulador | a loja recusa, e o jogo não instala ou fecha ao carregar a biblioteca |
-| segmento LOAD com menos de 16 KB, ou biblioteca fora do limite dentro do APK | não abre em aparelho de página de 16 KB |
+| `.so` sem par de 64 bits, no diretório errado, ou só para emulador | a loja recusa se falta a arquitetura inteira; se falta uma biblioteca, o jogo fecha ao carregá-la |
+| segmento LOAD com menos de 16 KB, área RELRO que termina no meio da página, ou biblioteca fora do limite dentro do APK | não abre, ou fecha, em aparelho de página de 16 KB |
 | `BundleConfig.pb` que pede 4 KB | o AAB passa na conferência das bibliotecas, e os APKs que a loja gera saem errados |
 | `debuggable`, `testOnly`, chave de depuração, sem assinatura | build errado |
 | alvo abaixo da API 36 | a loja recusa |
 | pacote `com.example`, `com.DefaultCompany` ou de modelo pronto, nas duas lojas | é o padrão da engine, e não muda depois |
-| módulo base do AAB acima de 200 MB | use `--limite-mb 500` se a página atual confirmar o limite maior |
-| IPA com SDK antigo, sem `PrivacyInfo.xcprivacy`, com perfil de desenvolvimento, ou que rastreia sem texto | recusa no envio ou na revisão |
+| módulo base do AAB acima de 500 MB | a loja recusa. Entre 200 e 500 MB ele só avisa |
+| IPA com SDK antigo, sem `PrivacyInfo.xcprivacy`, com SDK da lista da Apple sem o dele, com perfil de desenvolvimento, ou que rastreia sem texto | recusa no envio ou na revisão |
 
-Também avisa sobre APK acima do limite, permissão que pede declaração, texto de permissão vazio e SDK sem manifesto de privacidade. O download é estimativa para um aparelho arm64.
+Também avisa sobre a regra da Apple de abril de 2027, bundle que não diz o alinhamento, permissão que pede declaração, texto de permissão vazio e outro SDK sem manifesto de privacidade. O download é estimativa para um aparelho arm64.
 
-O autoteste fabrica cada caso. Conferimos também com arquivos de verdade: o APK oficial do Godot 4.8, e AABs montados com o [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3) da Google, executado em 30/12/2026. Com `PAGE_ALIGNMENT_4K` no bundle, os APKs gerados saíram fora do limite de 16 KB; com 16K ou sem o campo, dentro.
+O autoteste fabrica cada caso. Conferimos também com arquivos de verdade: o APK oficial do Godot 4.8, e AABs montados com o [bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3) da Google, executado em 30/12/2026. Com `PAGE_ALIGNMENT_4K` no bundle, os APKs gerados saíram fora do limite de 16 KB; com 16K ou sem o campo, dentro. Mesmo assim, use o Android Gradle Plugin 8.5.1 ou mais novo: a [página da Google](https://developer.android.com/guide/practices/page-sizes) (aberta em 30/12/2026) diz que o bundle feito com o 8.3 ao 8.5 não instala nesse aparelho.
 
 **O que ele não vê:** se a assinatura é válida (`apksigner verify`, `jarsigner -verify`), se a chave é a que a loja conhece e o que o jogo faz com os dados.
 
@@ -123,11 +123,11 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 - **Deixar o teste fechado para o fim.** São 14 dias seguidos, e quem sai e volta recomeça a própria contagem (busca). Chame 20 para ter 12, e peça que joguem: falta de uso também leva a mais teste.
 - **Testador preso no teste interno.** Quem está no interno [não recebe o fechado](https://support.google.com/googleplay/android-developer/answer/9845334), mesmo listado nele (busca). A pessoa sai do interno pelo link e só depois aceita o outro. Confira o número de inscritos no Play Console no primeiro dia.
-- **Plugin de anúncio sem 64 bits ou com página de 4 KB.** A engine está certa, e a biblioteca de terceiro derruba o envio. O script diz qual é.
+- **Plugin de anúncio sem 64 bits ou com página de 4 KB.** A engine está certa, e a biblioteca de terceiro derruba o envio ou fecha o jogo no aparelho. O script diz qual é.
 - **Código de versão repetido.** Todo envio pede número maior, inclusive o que foi recusado.
-- **Botão de comprar por fora da loja.** A Apple [mudou a regra no Brasil](https://www.apple.com/ca/newsroom/2026/06/apple-announces-changes-to-ios-in-brazil/) em junho de 2026: lá dá para oferecer outro pagamento ao lado da compra da Apple, com comissão, e com barreira para menor de 18 (busca). Leia a página atual das duas lojas antes de desenhar a tela.
+- **Botão de comprar por fora da loja.** Cada país tem a sua regra. Na App Store do Brasil, [desde o iOS 26.5](https://developer.apple.com/support/app-distribution-in-brazil/) (aberta em 30/12/2026), dá para oferecer outro pagamento, com quatro condições: a compra da Apple aparece ao lado, a comissão continua (21%, ou 10% no programa de pequenas empresas), o menor de 18 passa por barreira do responsável, e para ele não pode haver oferta de compra em site. No Google Play, leia a página atual antes de desenhar a tela.
 - **Atualizar o SDK de anúncio e esquecer os formulários.** A coleta mudou, e a declaração virou falsa.
-- **Trocar o jogo depois da aprovação,** com conteúdo escondido ou ligado pelo servidor. Leva à remoção e pode custar a conta.
+- **Trocar o jogo depois da aprovação,** com conteúdo escondido ou ligado pelo servidor. Leva à remoção e pode custar a conta ([2.5.19](https://developer.apple.com/app-store/review/guidelines/) da Apple, aberta em 30/12/2026).
 - **Prometer a data antes da aprovação.** Anuncie depois que a loja aceitar o build.
 
 ## Skills vizinhas

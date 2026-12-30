@@ -13,7 +13,7 @@ Não invente resposta: "?" fica no relatório como pendência. Sai com código 1
 Países: sigla de duas letras (BR, US, DE), Brasil, Estados Unidos ou mundo.
 
 Ele NÃO diz a nota: quem dá é o questionário da loja ou o Ministério da Justiça. Não substitui advogado.
-As regras vieram de busca e de prática da área, em 30/12/2026, sem abrir as páginas oficiais: confira antes de decidir.
+As regras da App Store foram lidas na página da Apple em 30/12/2026. As leis e as regras do Google Play vieram de busca e de prática da área: confira antes de decidir.
 """
 import argparse
 import contextlib
@@ -25,7 +25,7 @@ import tempfile
 import unicodedata
 from pathlib import Path
 
-AVISO = "Este levantamento não dá a nota e não substitui advogado. As regras vieram de busca e de prática da área, em 30/12/2026: confira na página oficial."
+AVISO = "Este levantamento não dá a nota e não substitui advogado. As regras da App Store foram lidas na página da Apple em 30/12/2026; as leis e as regras do Google Play vieram de busca e de prática da área: confira na página oficial."
 PUBLICOS = ("crianca", "adolescente", "adulto")  # até 11, de 12 a 17, 18 ou mais
 LOJAS = ("google", "apple", "steam", "itch", "fisica", "outra")
 MUNDO = ("br", "us", "mundo")
@@ -55,8 +55,8 @@ PERGUNTAS = [
     ("Dinheiro", "anuncio_personalizado", "O anúncio usa perfil, interesse ou identificador de publicidade?", "o ajuste do SDK que desliga isso, por idade e por país"),
     ("Dinheiro", "nft", "Usa NFT ou blockchain?", "o papel no jogo e se é obrigatório"),
     ("Interação", "chat", "Jogadores conversam por texto, voz, desenho ou figurinha livre?", "quem fala com quem, o padrão para menores, filtro, denúncia e bloqueio"),
-    ("Interação", "conteudo_usuario", "Jogadores publicam fase, nome, imagem ou texto que outros veem?", "a regra de uso, a moderação e o prazo para tirar do ar"),
-    ("Interação", "moderacao", "Existe denunciar, bloquear e alguém que responde?", "a tela, quem responde e em quanto tempo"),
+    ("Interação", "conteudo_usuario", "Jogadores publicam fase, nome, imagem ou texto que outros veem?", "a regra de uso, a moderação, o prazo para tirar do ar e se há feed com curtida ou comentário, que a Apple pergunta à parte"),
+    ("Interação", "moderacao", "Existe filtro, denunciar, bloquear e alguém que responde?", "a tela, o filtro, quem responde, em quanto tempo e o contato publicado"),
     ("Interação", "supervisao", "O responsável consegue limitar tempo, gasto e conversa?", "a tela e o caminho para chegar nela"),
     ("Interação", "autorizacao_responsavel", "Conversa, publicação e compra do menor começam desligadas e só ligam com a autorização do responsável?", "vídeo da conta de menor antes e depois da autorização"),
     ("Interação", "localizacao", "Mostra a localização real de alguém para outra pessoa?", "a precisão, quem vê e como desligar"),
@@ -145,7 +145,9 @@ def avaliar(r, publico, paises, lojas):
             risco("MÉDIO", "sorteio pago no Brasil: guarde a prova de que uma conta de menor não chega nele")
         if brasil:
             advogado.append("O nosso sorteio cabe na definição de caixa de recompensa da Lei 15.211/2025? E quando a moeda é comprada, e o sorteio é pago com ela?")
-        risco("MÉDIO", "sorteio pago: a loja pede as chances antes da compra, e há país que proíbe ou restringe", "Em quais países de venda o sorteio pago é proibido, restrito ou precisa de aviso?")
+        risco("MÉDIO", "sorteio pago: a App Store exige a chance de cada tipo de item antes da compra (diretriz 3.1.1), e há país que proíbe ou restringe", "Em quais países de venda o sorteio pago é proibido, restrito ou precisa de aviso?")
+        if brasil and "apple" in lojas:  # o questionário da Apple é um só para o app: desligar o sorteio no Brasil não muda a resposta
+            risco("MÉDIO", "sorteio pago na App Store: o sim no questionário leva à nota máxima no Brasil, mesmo com ele desligado aqui, e só baixa quem a Apple confirmou como adulto")
         if "item_vendavel" in sim:
             risco("ALTO", "item sorteado que vira dinheiro se aproxima de jogo de azar", "O mercado de itens faz o sorteio virar jogo de azar?")
     if "aposta_simulada" in sim:
@@ -165,7 +167,7 @@ def avaliar(r, publico, paises, lojas):
         elif menor:
             risco("MÉDIO", "menores conversam ou publicam: confira o padrão de fábrica, que precisa ser o mais fechado")
         elif "moderacao" not in sim:
-            risco("MÉDIO", "conversa ou conteúdo de usuário sem denúncia e bloqueio é motivo de recusa nas lojas")
+            risco("MÉDIO", "conversa ou conteúdo de usuário sem filtro, denúncia e bloqueio é motivo de recusa na App Store (diretriz 1.2)")
         advogado.append("O que precisamos guardar e em quanto tempo precisamos agir quando há denúncia que envolve menor?")
     if menor and "anuncio_personalizado" in sim:
         risco("ALTO", "anúncio por perfil com menores no público: desligue para todos ou até ter certeza da idade", "Nosso SDK de anúncio, com a personalização desligada, ainda faz perfil de menor?")
@@ -188,7 +190,7 @@ def avaliar(r, publico, paises, lojas):
         risco("MÉDIO", "contagem regressiva e perda por ausência, com menores no público, entram na avaliação de interatividade" + ", e no Brasil podem ser prática manipulativa, que o decreto manda coibir" * brasil,
               "A nossa oferta com prazo, ou a perda por não entrar no dia, é prática manipulativa pelo art. 10 do Decreto 12.880/2026?" if brasil else None)
     for chave, texto in (("localizacao", "localização real mostrada a outra pessoa tem pergunta própria na Apple e sobe a classificação no Brasil"),
-                         ("relacionamento", "relacionamento tem pergunta própria na Apple, e inclui personagem que conversa de forma romântica"),
+                         ("relacionamento", "relacionamento tem pergunta própria na Apple, inclui personagem que conversa de forma romântica e leva à nota máxima em todos os países"),
                          ("ia_generativa", "IA que conversa ou cria na hora: o conteúdo possível conta, e não só o esperado"),
                          ("nft", "NFT ou blockchain muda a classificação e a regra da loja em vários lugares"),
                          ("link_externo", "link para fora sem barreira para criança")):
@@ -296,7 +298,7 @@ def testar():
         assert tem(achados(**protecoes)[0], "falta autorização do responsável"), "chat de menores sem autorização do responsável passou"
         assert not achados(**protecoes, autorizacao_responsavel=1)[0], "chat com as três proteções continuou alto"
         assert not achados(**protecoes, paises=("DE",))[0], "cobrou a autorização da lei do Brasil fora do Brasil"
-        assert not achados(chat=1)[0] and tem(achados(chat=1)[1], "denúncia e bloqueio"), "chat de adultos foi tratado como de menores"
+        assert not achados(chat=1)[0] and tem(achados(chat=1)[1], "filtro, denúncia e bloqueio"), "chat de adultos foi tratado como de menores"
         assert tem(achados(atrai_menor=1)[0], "acesso provável"), "jogo adulto que atrai menores passou"
         assert tem(achados(anuncio_personalizado=1, publicidade=1, atrai_menor=1)[0], "anúncio por perfil"), "anúncio por perfil para menores passou"
         assert tem(achados(coleta_dados=1, publico=("crianca",))[0], "dado de menor") and not achados(coleta_dados=1)[0], "dado de criança não virou risco alto"
@@ -313,11 +315,14 @@ def testar():
                 (3, "conta é sim e coleta_dados é nao", {"conta": 1}, {"conta": 1, "coleta_dados": 1}),
                 (0, "aposta com dinheiro tem lei", {"aposta_dinheiro": 1}, {"aposta_simulada": 1}),
                 (1, "cassino com moeda do jogo", {"aposta_simulada": 1}, {}),
+                (1, "leva à nota máxima no Brasil", {**caixa, "versao_sem_caixa": 1}, {**caixa, "lojas": ("google",)}),
+                (1, "leva à nota máxima no Brasil", caixa, {**caixa, "paises": ("US",)}),
+                (1, "a App Store exige a chance", caixa, {"compra": 1}),
                 (0, "não combina com o conteúdo (sexo_nudez, aposta_simulada, relacionamento, drogas, sangue, tema_sensivel)",
                  {**crianca, "verifica_idade": 1, **{k: 1 for k in NAO_CRIANCA}}, {k: 1 for k in NAO_CRIANCA}),
                 (0, "não combina com o conteúdo (relacionamento)", {**jovem, "relacionamento": 1, "drogas": 1}, {**jovem, "relacionamento": 1, "verifica_idade": 1}),
                 (2, "com a origem que o sinal traz", {**caixa, "verifica_idade": 1}, caixa),
-                (1, "conversa ou conteúdo de usuário sem denúncia", {"conteudo_usuario": 1}, {"conteudo_usuario": 1, "moderacao": 1}),
+                (1, "conversa ou conteúdo de usuário sem filtro, denúncia", {"conteudo_usuario": 1}, {"conteudo_usuario": 1, "moderacao": 1}),
                 (1, "anúncio para menores", {**jovem, "publicidade": 1}, {"publicidade": 1}),
                 (0, "compra de criança no Brasil", {**crianca, "compra": 1, "supervisao": 1}, {**crianca, "compra": 1, **tudo}),
                 (1, "menor compra sem controle", {**jovem, "compra": 1}, {**jovem, "compra": 1, **tudo}),
