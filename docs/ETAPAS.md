@@ -19,13 +19,16 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 
 **Agora:** Etapa 2. Ferramentas prontas (`scripts/trechos.py`, `bancada/mutacao.mjs`, regras novas em `scripts/validar.py`). Falta migrar as skills (a lista de erros do validador é a lista de trabalho), criar os pedidos de ativação e ampliar o CI.
 
+## Decisões da pessoa
+
+- **30/12/2026:** pode gastar com `claude plugin eval`. Uso sempre com teto (`--max-cost-usd`) e digo no resumo quanto custou.
+- **30/12/2026:** pode apagar skill desnecessária. A `talos-engine` vira uma linha em `engine-choice` na Etapa 3. Se outra for apagada, o resumo diz qual e por quê.
+
 ## Depende da pessoa
 
 Nada disto trava o resto. Fica aqui até ela responder:
 
-- **Gastar com `claude plugin eval`** para medir a ativação e a ajuda real das skills. Sem isso, a medição usa agentes às cegas.
-- **Apagar a skill `talos-engine`** e trocar por uma linha em `engine-choice` (Etapa 3).
-- **Publicar fora do repositório** (loja de plugins, por exemplo). A descrição e os tópicos do GitHub ela cola à mão (Etapa 8).
+- **Publicar fora do repositório** (por exemplo, inscrever os plugins em um diretório público). Sem um sim, não acontece. A descrição e os tópicos do GitHub ela cola à mão (Etapa 8).
 
 ## Regras do trabalho
 
@@ -37,7 +40,7 @@ Nada disto trava o resto. Fica aqui até ela responder:
 - Nunca marcar como testado o que não rodou. Unity e Unreal não rodam na bancada: usar o aviso padrão.
 - Cuidar do espaço das descrições (o Claude Code reserva 1% do contexto). Se couber em `references/` de uma skill que já existe, não criar skill nova. Referência: 28.675 caracteres, cerca de 12,7 mil tokens, em 30/12/2026.
 - Subir a `version` no `plugin.json` de cada plugin alterado e rodar `python3 scripts/gerar_catalogo.py`.
-- Perguntar antes de gastar com `claude plugin eval`, apagar skill ou publicar algo fora do repositório.
+- Perguntar antes de publicar algo fora do repositório. (Gastar com `claude plugin eval` e apagar skill já estão liberados: ver "Decisões da pessoa".)
 - Trabalhar na branch `claude/tender-gates-kpt4xy`. Não abrir pull request sem pedido.
 
 Ao fim de cada etapa, o resumo diz: o que mudou, em linguagem simples; o resultado de cada teste; o que não deu para fazer ou conferir; quantos tokens as descrições somam; o que vem na próxima.
@@ -63,7 +66,7 @@ Pronto quando: um teste vazio ou um trecho adulterado reprova.
 2. O roteador `forja` descobre a engine pelos arquivos do projeto (`ProjectSettings/`, `project.godot`, `.uproject`, `package.json`) e abre o caminho dela. Criar caminhos para Unity, Unreal, celular, multiplayer e os gêneros comuns.
 3. O catálogo gera uma tabela de cobertura por engine: código executado, código não executado, só orientação ou nada.
 4. Criar `docs/COMPLEMENTOS.md` com o que instalar junto em cada engine, a licença e o cuidado de cada um. Citar o plugin oficial da Unity em `unity-workflow`, `engine-mcp` e no README.
-5. Transformar `talos-engine` em uma linha de `engine-choice`. Confirmar com a pessoa antes de apagar.
+5. Transformar `talos-engine` em uma linha de `engine-choice` (apagar já foi autorizado).
 
 Pronto quando: o total de tokens das descrições não cresceu e uma skill de exemplo já tem as quatro referências.
 
