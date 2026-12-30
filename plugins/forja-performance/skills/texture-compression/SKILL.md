@@ -15,7 +15,7 @@ Um JPG de 400 KB vira 21 MB na placa de vídeo, porque a GPU não lê JPG: ele �
 - Celular ou navegador fecha o jogo sem erro claro.
 - Textura é a maior fatia do build (o caso comum).
 
-**Não é esta skill:** há textura demais para pouca variedade (`trim-sheets`); pixel art pequena, em que compressão estraga a cor e economiza pouco.
+**Não é esta skill:** há textura demais para pouca variedade (`trim-sheets`); pixel art pequena, em que compressão estraga a cor e economiza pouco; build da Unity grande sem saber o que pesa (`unity-addressables-build-size`).
 
 ## Peça assim
 

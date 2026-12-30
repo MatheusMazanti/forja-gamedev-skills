@@ -70,9 +70,11 @@ for (const sinal of ['SIGINT', 'SIGTERM']) process.on(sinal, () => {
 });
 
 /** Roda um programa e devolve { status, texto }. No limite de tempo, derruba também os filhos e volta, mesmo que algum segure a saída aberta. */
-export function rodar(cmd, args, ms, opcoes = {}) {
+export function rodar(cmd, args, ms, { folga = 10, ...opcoes } = {}) {
   return new Promise((ok) => {
-    const p = spawn(cmd, args, { ...opcoes, detached: process.platform !== 'win32' }), partes = [];
+    // No Linux, o timeout do sistema vai junto: se a bancada for morta à força, o programa não fica rodando para sempre.
+    const comando = process.platform === 'linux' ? ['timeout', ['-k', '5', String(Math.ceil(ms / 1000) + folga), cmd, ...args]] : [cmd, args];
+    const p = spawn(...comando, { ...opcoes, detached: process.platform !== 'win32' }), partes = [];
     abertos.add(p);
     let espera;
     const fim = (status) => { clearTimeout(limite); clearTimeout(espera); abertos.delete(p); ok({ status, texto: partes.join('') }); };

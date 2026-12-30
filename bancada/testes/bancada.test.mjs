@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { spawn, spawnSync } from 'node:child_process';
 import { RAIZ, BANCADA, contaComoErro, listarSkills, prepararProjetoGodot, passouNoGodot, metodosDeRender, reprovouPeloCaso, interpretador, rodar, pastaTemporaria, apagarPasta } from '../comum.mjs';
 
 const msg = (tipo, texto, url) => ({ type: () => tipo, text: () => texto, location: () => ({ url }) });
@@ -107,4 +108,15 @@ test('script que precisa do Blender não vira aprovado quando o Blender falta', 
   process.env.BPY = '/x/python'; assert.equal(interpretador(arq), '/x/python');
   writeFileSync(arq, 'print("ok")\n'); assert.notEqual(interpretador(arq), '/x/python');
   assert.equal(interpretador(join(dir, 'leia.md')), undefined);
+});
+
+test('se a bancada for morta à força, o programa que ela abriu também acaba', { skip: process.platform !== 'linux' }, async () => {
+  const marca = `61.${process.pid}`, codigo = `import { rodar } from ${JSON.stringify(pathToFileURL(join(BANCADA, 'comum.mjs')).href)}; rodar('sleep', ['${marca}'], 2000, { folga: 1 });`;
+  const mae = spawn(process.execPath, ['--input-type=module', '-e', codigo]);
+  const vivos = () => spawnSync('pgrep', ['-f', `sleep ${marca}`], { encoding: 'utf8' }).stdout.trim();
+  for (let i = 0; i < 100 && !vivos(); i++) await new Promise((ok) => setTimeout(ok, 50));
+  assert.ok(vivos(), 'o programa abriu');
+  mae.kill('SIGKILL');
+  for (let i = 0; i < 100 && vivos(); i++) await new Promise((ok) => setTimeout(ok, 100));
+  assert.equal(vivos(), '', 'o programa ficou órfão');
 });

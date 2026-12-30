@@ -752,5 +752,239 @@
         "para": "\tfarol.shadow_enabled = true\n\tenv.volumetric_fog_enabled = true\n\tawait facho_de_lado()\n"
       }
     ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "o pixel aponta para outro lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SolDoCeu.cs",
+        "de": "(0.5f - u) * 2f * Mathf.PI",
+        "para": "(u - 0.5f) * 2f * Mathf.PI"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "a luz não vem do sol do céu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SolDoCeu.cs",
+        "de": "|| !(Luminancia(px[n]) > minimo)) continue;",
+        "para": "|| n != claro) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "um brilho forte na água desviou o sol",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SolDoCeu.cs",
+        "de": "        fila.Push(claro);\n",
+        "para": "        for (int n = 0; n < px.Length; n++) fila.Push(n);\n"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "o sol na emenda da imagem foi achado pela metade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SolDoCeu.cs",
+        "de": "fila.Push(linha + (x + 1) % largura); fila.Push(linha + (x + largura - 1) % largura);",
+        "para": "fila.Push(linha + Mathf.Min(x + 1, largura - 1)); fila.Push(linha + Mathf.Max(x - 1, 0));"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "o Rotation do céu gira para o outro lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SolDoCeu.cs",
+        "de": "Quaternion.AngleAxis(-rotation, Vector3.up)",
+        "para": "Quaternion.AngleAxis(rotation, Vector3.up)"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "a luz não olha do sol para a cena",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SolDoCeu.cs",
+        "de": "Quaternion.LookRotation(-paraOSol)",
+        "para": "Quaternion.LookRotation(paraOSol)"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "o sol não foi para o azimute pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SolDoCeu.cs",
+        "de": "Mathf.Atan2(daImagem.x, daImagem.z)",
+        "para": "Mathf.Atan2(daImagem.z, daImagem.x)"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "o teto mudou a cor do sol",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Exposicao.cs",
+        "de": "new Color(c.r * k, c.g * k, c.b * k, c.a)",
+        "para": "new Color(Mathf.Min(c.r, maximo), Mathf.Min(c.g, maximo), Mathf.Min(c.b, maximo), c.a + 0f * k)"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "luz do céu no chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Exposicao.cs",
+        "de": "linha * Mathf.Sin(lat) * Mathf.Cos(lat)",
+        "para": "linha * Mathf.Cos(lat)"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "fração da luz que sobra na sombra",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Exposicao.cs",
+        "de": " / SolDoCeu.Luminancia(linear);",
+        "para": " * linear.r;"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CeuTestes.cs",
+    "caso": "cinza de 18% ao sol, depois da exposição",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Exposicao.cs",
+        "de": "Mathf.Log(luzNaSombra / luzDoCeu)",
+        "para": "Mathf.Log(1f / luzDoCeu)"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CascatasTestes.cs",
+    "caso": "lado do mapa de cada cascata",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cascatas.cs",
+        "de": "cascatas > 1 ? resolucao / 2 : resolucao",
+        "para": "cascatas > 1 ? resolucao : resolucao"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CascatasTestes.cs",
+    "caso": "largura coberta pela cascata",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cascatas.cs",
+        "de": "(perto + longe) * 0.5f * (1f + k2)",
+        "para": "(perto + longe) * 0.5f"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CascatasTestes.cs",
+    "caso": "largura coberta pela cascata",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cascatas.cs",
+        "de": "t * t * (1f + aspecto * aspecto)",
+        "para": "t * t * aspecto * aspecto"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CascatasTestes.cs",
+    "caso": "texel na primeira cascata",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cascatas.cs",
+        "de": "(k2 < 1f ? 1f + k2 : 2f * Mathf.Sqrt(k2))",
+        "para": "(2f * Mathf.Sqrt(k2))"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CascatasTestes.cs",
+    "caso": "o salto entre cascatas não é igual",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cascatas.cs",
+        "de": "primeira * Mathf.Pow(alcance / primeira, i / (cascatas - 1f))",
+        "para": "primeira + (alcance - primeira) * i / (cascatas - 1f)"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CascatasTestes.cs",
+    "caso": "tamanho do texel em cm",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cascatas.cs",
+        "de": "cobertura / lado;",
+        "para": "cobertura * 0.5f / lado;"
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CascatasTestes.cs",
+    "caso": "Normal Bias fora da regra (raio + 1) x texel",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cascatas.cs",
+        "de": "(raioDoFiltro + 1f) / raioDoFiltro;",
+        "para": "raioDoFiltro + 1f;"
+      }
+    ]
   }
 ]

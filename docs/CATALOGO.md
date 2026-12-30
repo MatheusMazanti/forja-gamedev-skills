@@ -2,7 +2,7 @@
 
 Arquivo gerado por `scripts/gerar_catalogo.py`. Não edite à mão.
 
-88 skills: 38 vieram dos vídeos e 50 completam a biblioteca. 68 têm código executado nos testes.
+91 skills: 38 vieram dos vídeos e 53 completam a biblioteca. 70 têm código executado nos testes.
 
 **Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* mede o efeito em teste no Godot 4.8; *só API* confere que as propriedades existem no Godot 4.8, sem medir o efeito; *C#* compila contra assinaturas da Unity e tem a lógica testada, sem rodar no editor; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.
 
@@ -41,7 +41,7 @@ Modelos e mundo: malha de destaque, instancing, geração procedural, animação
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`asset-pipeline-3d`](../plugins/forja-geometria/skills/asset-pipeline-3d/SKILL.md) | Leva modelos 3D do Blender, de loja ou de gerador de IA até a engine com escala, eixo, pivô, nomes e peso certos, e traz um script que reprova GLB com defeito. | complementar | script |
-| [`character-animation`](../plugins/forja-geometria/skills/character-animation/SKILL.md) | Faz personagens se moverem com peso, com máquina de estados, transições, pés que não patinam, IK em rampa e animação procedural quando não há clipes. | complementar | script, Godot |
+| [`character-animation`](../plugins/forja-geometria/skills/character-animation/SKILL.md) | Faz personagens se moverem com peso, com máquina de estados, transições, pés que não patinam, IK em rampa e animação procedural quando não há clipes. | complementar | script, Godot, C# |
 | [`high-poly-hero`](../plugins/forja-geometria/skills/high-poly-hero/SKILL.md) | Gasta polígonos onde o olho está, na silhueta, nos chanfros e no recorte de peças do objeto principal, com orçamento por tamanho na tela. | vídeo: turbo | demo |
 | [`procedural-generation`](../plugins/forja-geometria/skills/procedural-generation/SKILL.md) | Gera mapas, cidades, masmorras e fases a partir de uma semente, com regras, validação automática de que dá para jogar e o mesmo resultado em qualquer máquina. | vídeo: lag | demo, script |
 | [`procedural-instancing`](../plugins/forja-geometria/skills/procedural-instancing/SKILL.md) | Povoa ruas, florestas e fachadas com milhares de peças variadas em poucas chamadas de desenho, usando InstancedMesh ou MultiMesh e regras de distribuição. | vídeo: hover | demo, Godot |
@@ -63,7 +63,7 @@ Luz e atmosfera: céu HDRI, sombras suaves, oclusão, reflexos planares e luz vo
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
 | [`ambient-occlusion`](../plugins/forja-iluminacao/skills/ambient-occlusion/SKILL.md) | Escurece cantos, frestas e o encontro entre objetos, onde a luz ambiente chega menos, por SSAO na tela ou assado em textura. | vídeo: turbo, rally | demo, Godot |
-| [`hdri-sky`](../plugins/forja-iluminacao/skills/hdri-sky/SKILL.md) | Ilumina a cena com um céu HDR, que dá luz ambiente, reflexo e hora do dia de uma vez, e alinha o sol da engine com o sol do céu. | vídeo: rally, turbo | demo, Godot |
+| [`hdri-sky`](../plugins/forja-iluminacao/skills/hdri-sky/SKILL.md) | Ilumina a cena com um céu HDR, que dá luz ambiente, reflexo e hora do dia de uma vez, e alinha o sol da engine com o sol do céu. | vídeo: rally, turbo | demo, Godot, C# |
 | [`planar-reflections`](../plugins/forja-iluminacao/skills/planar-reflections/SKILL.md) | Reflete o cenário em piso molhado, lago, gelo ou espelho, com máscara de poça, ondulação e reforço em ângulo raso. | vídeo: turbo, hover, rally | demo, Godot |
 | [`soft-shadows`](../plugins/forja-iluminacao/skills/soft-shadows/SKILL.md) | Prende os objetos ao chão com sombra direcional de borda macia, sol baixo e shadow map bem enquadrado. | vídeo: turbo, rally | demo, Godot |
 | [`volumetric-light`](../plugins/forja-iluminacao/skills/volumetric-light/SKILL.md) | Torna visível a luz no ar com névoa baixa, facho de farol, raio de sol entre árvores e profundidade atmosférica. | vídeo: turbo, hover, rally | demo, Godot |
@@ -122,8 +122,18 @@ Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity e Unre
 | [`engine-choice`](../plugins/forja-engines/skills/engine-choice/SKILL.md) | Escolhe a engine ou biblioteca do jogo (Godot, Unity, Unreal, three.js, Phaser ou outra) pelo tipo de jogo, plataforma, licença e pelo quanto um agente consegue trabalhar nela. | complementar | prática |
 | [`godot-workflow`](../plugins/forja-engines/skills/godot-workflow/SKILL.md) | Mostra como um agente cria, roda e testa jogos no Godot 4 pela linha de comando, sem quebrar cenas e sem inventar API antiga. | complementar | Godot, fonte |
 | [`threejs-workflow`](../plugins/forja-engines/skills/threejs-workflow/SKILL.md) | Mostra como um agente estrutura, roda e confere jogos three.js no navegador, com a API da versão instalada, laço de passo fixo, descarte de memória e captura por Playwright. | complementar | fonte |
-| [`unity-workflow`](../plugins/forja-engines/skills/unity-workflow/SKILL.md) | Orienta o agente em projetos Unity 6, com o que editar por texto, o que fazer pelo editor, testes em batchmode, cuidados com GUID e arquivos .meta. | complementar | prática, fonte |
+| [`unity-workflow`](../plugins/forja-engines/skills/unity-workflow/SKILL.md) | Orienta o agente em projetos Unity 6, com o que editar por texto e o que fazer pelo editor, Unity CLI, .asmdef, APIs de cada versão e cuidados com GUID e .meta. | complementar | C#, script, fonte |
 | [`unreal-workflow`](../plugins/forja-engines/skills/unreal-workflow/SKILL.md) | Orienta o agente em projetos Unreal Engine 5, com divisão entre C++ e Blueprint, macros de reflexão, testes por linha de comando e a integração oficial da Epic com agentes. | complementar | prática, fonte |
+
+## forja-unity
+
+Só o que é exclusivo da Unity: testes e builds no CI, Addressables com tamanho do build e multiplayer com Netcode.
+
+| Skill | O que faz | Origem | Prova |
+|---|---|---|---|
+| [`unity-addressables-build-size`](../plugins/forja-unity/skills/unity-addressables-build-size/SKILL.md) | Emagrece o build da Unity medindo antes de cortar, e usa Addressables para carregar e soltar conteúdo sem deixar memória presa. | complementar | C#, fonte |
+| [`unity-netcode`](../plugins/forja-unity/skills/unity-netcode/SKILL.md) | Monta multiplayer na Unity com Netcode for GameObjects, com servidor que manda, previsão no cliente, RPC e NetworkVariable no lugar certo e partida por código. | complementar | C#, fonte |
+| [`unity-tests-ci`](../plugins/forja-unity/skills/unity-tests-ci/SKILL.md) | Escreve testes de Edit Mode e Play Mode na Unity e monta o CI no GitHub Actions, com GameCI ou Unity CLI, licença em segredo, cache e build para web e Windows. | complementar | C#, script, fonte |
 
 ## forja-design
 
@@ -152,7 +162,7 @@ Sistemas de jogo: arquitetura, tempo fixo, input, personagem, câmera, veículo,
 | [`enemy-ai`](../plugins/forja-gameplay/skills/enemy-ai/SKILL.md) | Cria inimigos que parecem espertos e são justos, com percepção gradual, aviso antes do golpe, vez de atacar em grupo e estados testados sem tela. | complementar | script |
 | [`fixed-timestep`](../plugins/forja-gameplay/skills/fixed-timestep/SKILL.md) | Faz o jogo se comportar igual a 30, 60 ou 144 FPS, com passo de simulação fixo, interpolação no desenho e proteção contra travadas. | complementar | script |
 | [`game-architecture`](../plugins/forja-gameplay/skills/game-architecture/SKILL.md) | Organiza o código do jogo separando simulação de desenho, com estados claros, eventos e dados fora do código, para o agente testar sem abrir o jogo. | complementar | script |
-| [`game-feel`](../plugins/forja-gameplay/skills/game-feel/SKILL.md) | Dá peso às ações com pausa no golpe, tremor de câmera controlado, mola de escala, som e partículas no mesmo quadro, na dose certa. | complementar | script |
+| [`game-feel`](../plugins/forja-gameplay/skills/game-feel/SKILL.md) | Dá peso às ações com pausa no golpe, tremor de câmera controlado, mola de escala, som e partículas no mesmo quadro, na dose certa. | complementar | script, C# |
 | [`input-handling`](../plugins/forja-gameplay/skills/input-handling/SKILL.md) | Trata teclado, mouse, controle e toque como ações, com zona morta, botão guardado, remapeamento e troca automática de dispositivo. | complementar | Godot, script |
 | [`multiplayer-netcode`](../plugins/forja-gameplay/skills/multiplayer-netcode/SKILL.md) | Escolhe e implementa o modelo de rede do jogo, com servidor que manda, previsão no cliente, reconciliação e interpolação, e traz um simulador de ping e perda. | complementar | script |
 | [`save-system`](../plugins/forja-gameplay/skills/save-system/SKILL.md) | Salva o progresso sem corromper, com gravação atômica, cópia de segurança, versão e migração entre atualizações, em código de Godot testado. | complementar | Godot |
@@ -164,7 +174,7 @@ Som: síntese por código, música adaptativa e mixagem.
 
 | Skill | O que faz | Origem | Prova |
 |---|---|---|---|
-| [`adaptive-music`](../plugins/forja-audio/skills/adaptive-music/SKILL.md) | Faz a trilha acompanhar o jogo com camadas sincronizadas e trocas no compasso, sem corte brusco nem loop cansativo. | complementar | Godot |
+| [`adaptive-music`](../plugins/forja-audio/skills/adaptive-music/SKILL.md) | Faz a trilha acompanhar o jogo com camadas sincronizadas e trocas no compasso, sem corte brusco nem loop cansativo. | complementar | Godot, C# |
 | [`audio-synthesis`](../plugins/forja-audio/skills/audio-synthesis/SKILL.md) | Cria efeitos sonoros e música em loop por código, sem banco de sons, com um script que gera WAV ou síntese em tempo real no navegador. | vídeo: lag | script, demo |
 | [`sound-mix`](../plugins/forja-audio/skills/sound-mix/SKILL.md) | Equilibra música, efeitos, voz e ambiente para o jogador ouvir o que importa, com grupos, prioridade, abafamento automático e medição dos arquivos. | complementar | script, Godot, demo |
 
@@ -202,7 +212,7 @@ Calculada a partir dos blocos de código de cada skill:
 - orientação: diz o que fazer na engine, sem código;
 - vazio: nada sobre ela.
 
-Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 49 executado, 0 compila, 0 código, 3 orientação · Unity: 0 executado, 1 compila, 0 código, 41 orientação · Unreal: 0 executado, 0 compila, 1 código, 37 orientação.
+Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 48 executado, 0 compila, 1 código, 5 orientação · Unity: 0 executado, 8 compila, 0 código, 41 orientação · Unreal: 0 executado, 0 compila, 1 código, 37 orientação.
 
 | Skill | Godot | Web | Unity | Unreal |
 |---|---|---|---|---|
@@ -214,14 +224,14 @@ Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 49 executado,
 | `roughness-maps` | **executado** | **executado** | orientação | orientação |
 | `subsurface-scattering` | **executado** | **executado** | orientação | orientação |
 | `trim-sheets` | orientação | **executado** | orientação | orientação |
-| `character-animation` | **executado** | **executado** | orientação | orientação |
+| `character-animation` | **executado** | **executado** | **compila** | orientação |
 | `high-poly-hero` |  | **executado** |  |  |
 | `procedural-generation` |  | **executado** |  |  |
 | `procedural-instancing` | **executado** | **executado** | orientação | orientação |
 | `lighting-2d` | **executado** | **executado** | orientação |  |
 | `tilemaps` | **executado** | orientação | orientação |  |
 | `ambient-occlusion` | **executado** | **executado** | orientação | orientação |
-| `hdri-sky` | **executado** | **executado** |  |  |
+| `hdri-sky` | **executado** | **executado** | orientação |  |
 | `planar-reflections` | **executado** | **executado** |  | orientação |
 | `soft-shadows` | **executado** | **executado** |  |  |
 | `volumetric-light` | **executado** | **executado** | orientação | orientação |
@@ -248,22 +258,26 @@ Godot: 35 executado, 0 compila, 3 código, 14 orientação · Web: 49 executado,
 | `voxel-tools` | código |  |  |  |
 | `godot-workflow` | **executado** |  |  |  |
 | `threejs-workflow` |  | **executado** |  |  |
+| `unity-workflow` |  |  | **compila** |  |
+| `unity-addressables-build-size` |  |  | **compila** |  |
+| `unity-netcode` |  |  | **compila** |  |
+| `unity-tests-ci` |  | orientação | **compila** |  |
 | `hud-ux` | **executado** |  | orientação | orientação |
 | `camera-systems` | orientação | **executado** | orientação | orientação |
 | `character-controller` | **executado** | **executado** | **compila** | código |
 | `enemy-ai` |  | **executado** |  |  |
 | `fixed-timestep` | orientação | **executado** | orientação | orientação |
 | `game-architecture` |  | **executado** |  |  |
-| `game-feel` |  | **executado** |  |  |
+| `game-feel` |  | **executado** | **compila** |  |
 | `input-handling` | **executado** | **executado** | orientação | orientação |
 | `multiplayer-netcode` | orientação | **executado** | orientação | orientação |
 | `save-system` | **executado** | orientação | orientação |  |
 | `vehicle-handling` | orientação | **executado** | orientação | orientação |
-| `adaptive-music` | **executado** |  |  |  |
+| `adaptive-music` | **executado** | orientação | **compila** |  |
 | `audio-synthesis` | orientação | **executado** |  |  |
 | `sound-mix` | **executado** | **executado** | orientação | orientação |
 | `automated-playtest` | orientação | **executado** |  |  |
 | `bug-hunting` |  | **executado** |  |  |
-| `web-publish` | orientação | **executado** | orientação |  |
+| `web-publish` | orientação | código | orientação |  |
 
-Sem código de engine, valem para qualquer uma: `forja`, `game-brief`, `name-the-technique`, `project-memory`, `vertical-slice`, `visual-upgrade-ladder`, `asset-pipeline-3d`, `pixel-art`, `tree-shaking`, `engine-mcp`, `sculta`, `engine-choice`, `unity-workflow`, `unreal-workflow`, `accessibility`, `core-loop`, `difficulty-balance`, `economy-progression`, `level-design`, `narrative-design`, `onboarding-tutorial`, `combat-system`, `human-playtest`, `visual-regression`, `asset-licensing`, `ci-builds`, `game-telemetry`, `steam-release`, `store-page-trailer`.
+Sem bloco de código de engine (método, design, ferramentas e fluxos de trabalho): `forja`, `game-brief`, `name-the-technique`, `project-memory`, `vertical-slice`, `visual-upgrade-ladder`, `asset-pipeline-3d`, `pixel-art`, `tree-shaking`, `engine-mcp`, `sculta`, `engine-choice`, `unreal-workflow`, `accessibility`, `core-loop`, `difficulty-balance`, `economy-progression`, `level-design`, `narrative-design`, `onboarding-tutorial`, `combat-system`, `human-playtest`, `visual-regression`, `asset-licensing`, `ci-builds`, `game-telemetry`, `steam-release`, `store-page-trailer`.

@@ -15,7 +15,7 @@ metadata:
 - Antes de qualquer otimização, sem exceção.
 - Depois de cada otimização, para achar o próximo gargalo.
 
-**Não é esta skill:** o problema já foi medido e tem nome (vá direto à técnica na tabela abaixo).
+**Não é esta skill:** o problema já foi medido e tem nome (vá direto à técnica na tabela abaixo); build ou memória demais em projeto Unity (`unity-addressables-build-size`).
 
 ## Peça assim
 

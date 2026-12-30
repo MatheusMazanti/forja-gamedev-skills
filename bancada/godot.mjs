@@ -39,14 +39,14 @@ const executar = async (t) => {
   }
   const proj = prepararProjetoGodot(t.s.dir);
   const args = [...t.args, '--path', proj, '--script', `res://demo/${t.script}`];
-  const r = await (t.janela && janela.cmd ? rodar(janela.cmd, [...janela.args, godot, ...args], 90000) : rodar(godot, args, 60000));
+  const r = await (t.janela && janela.cmd ? rodar(janela.cmd, [...janela.args, godot, ...args], 240000) : rodar(godot, args, 60000));
   const ok = passouNoGodot(r);
   console.log(`${ok ? 'OK   ' : 'FALHA'} ${t.nome}${ok ? '' : `\n${r.texto.trim().split('\n').slice(-15).map((l) => `        ${l}`).join('\n')}`}`);
   apagarPasta(proj);
   return ok;
 };
-// O Vulkan por software usa todos os núcleos, então os testes com janela vão de dois em dois.
-const res = [...await emParalelo(semJanela, 4, executar), ...await emParalelo(comJanela, 2, executar)];
+// O Vulkan por software usa todos os núcleos, então os testes com janela vão de dois em dois (ou um por vez, quando a prova dos mutantes já roda várias bancadas juntas).
+const res = [...await emParalelo(semJanela, 4, executar), ...await emParalelo(comJanela, Number(process.env.FORJA_JANELAS ?? 2), executar)];
 const falhas = res.filter((ok) => !ok).length;
 console.log(`\n${res.length - falhas - (op['exigir-render'] ? 0 : pulados)}/${res.length} testes de Godot passaram${pulados ? `, ${pulados} sem tela para rodar` : ''}.`);
 process.exit(falhas ? 1 : 0);

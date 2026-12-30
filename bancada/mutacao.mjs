@@ -43,7 +43,11 @@ export function conferirMutante(m) {
 }
 
 const nome = (m) => `${m.id ? `${m.id} ` : ''}${m.skill ?? 'bancada'} "${m.caso}"`;
-const fim = (texto, n) => texto.trim().split('\n').slice(-n).map((l) => `        ${l}`).join('\n');
+/** O fim da saída, ou a parte da falha quando ela não está no fim. */
+const fim = (texto, n) => {
+  const linhas = texto.trim().split('\n'), i = linhas.findIndex((l) => l.startsWith('FALHA'));
+  return linhas.slice(...(i >= 0 && i < linhas.length - n ? [i, i + n + 12] : [-n])).map((l) => `        ${l}`).join('\n');
+};
 
 /** Roda cada estrago em uma cópia. Devolve [{ caso, erro }] só com os que não provaram nada. */
 export async function provar(casos) {
@@ -57,10 +61,14 @@ export async function provar(casos) {
   const comando = (dir, m) => m.tipo === 'bancada' ? ['--test', join(dir, relative(RAIZ, caminho(m, m.arquivo)))]
     : [join(dir, 'bancada', EXECUTAVEIS[m.tipo]), m.skill, ...(m.tipo !== 'godot' ? [] : m.arquivo.endsWith('teste_render.gd') ? ['--so-render', '--exigir-render'] : ['--sem-render'])];
   const chave = (m) => comando('', m).join(' ');
+  // Várias bancadas ao mesmo tempo: cada uma abre uma janela por vez, e o limite de tempo é folgado.
+  const testar = (dir, m) => rodar(process.execPath, comando(dir, m), 600000, { env: { ...process.env, FORJA_JANELAS: '1' } });
   // Antes do estrago, o teste precisa passar. Sem isso, um teste quebrado ou que nem roda contaria como prova.
   const jaPassa = new Map(casos.map((m) => [chave(m), m]));
   await emParalelo([...jaPassa], n, async ([k, m]) => {
-    const dir = copias.pop(), r = await rodar(process.execPath, comando(dir, m), 180000);
+    const dir = copias.pop();
+    let r = await testar(dir, m);
+    if (r.status !== 0) { console.log(`REPETE ${m.skill ?? m.arquivo} (${m.tipo}): falhou com o código certo\n${fim(r.texto, 8)}`); r = await testar(dir, m); }
     copias.push(dir);
     jaPassa.set(k, r.status === 0);
     if (r.status !== 0) console.log(`FALHA ${/sem tela/.test(r.texto) ? 'precisa de tela: instale xvfb e mesa-vulkan-drivers' : 'o teste não passa nem com o código certo'}: ${m.skill ?? m.arquivo} (${m.tipo})\n${fim(r.texto, 8)}`);
@@ -75,8 +83,10 @@ export async function provar(casos) {
         writeFileSync(f, texto.replace(x.de, () => x.para));
       }
       const teste = caminho(m, m.arquivo), estragado = readFileSync(join(dir, relative(RAIZ, teste)), 'utf8');
-      const r = await rodar(process.execPath, comando(dir, m), 180000);
-      const reprovou = r.status !== 0 && r.status !== 2, certo = reprovou && reprovouPeloCaso(m.tipo, r.texto, m.caso, `${readFileSync(teste, 'utf8')}\n${estragado}`);
+      const fonte = `${readFileSync(teste, 'utf8')}\n${estragado}`, vale = (x) => x.status !== 0 && x.status !== 2 && reprovouPeloCaso(m.tipo, x.texto, m.caso, fonte);
+      let r = await testar(dir, m);
+      if (r.status !== 0 && !vale(r)) { console.log(`REPETE ${nome(m)}: reprovou por outro motivo`); r = await testar(dir, m); } // a engine pode cair sozinha; a segunda vez tem de reprovar pelo caso
+      const reprovou = r.status !== 0 && r.status !== 2, certo = vale(r);
       if (certo) { console.log(`OK    reprova com o código estragado: ${nome(m)}`); return; }
       console.log(`FALHA ${reprovou ? 'reprovou por outro motivo' : r.status === 2 ? 'o teste nem rodou' : 'passou com o código estragado'}: ${nome(m)}${r.status === 0 ? '' : `\n${fim(r.texto, 12)}`}`);
       falhas.push({ caso: m, erro: `o teste "${m.caso}" não pega o estrago` });

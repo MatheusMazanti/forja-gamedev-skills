@@ -81,7 +81,7 @@ Quem reconecta ganha uma sessão nova: crie `new Servidor(estadoGuardado)` e `ne
 O que cada engine já traz (não executado aqui; confirme na sua versão):
 
 - **Godot:** `MultiplayerSpawner`, `MultiplayerSynchronizer` e `@rpc`. Não trazem previsão pronta.
-- **Unity:** Netcode for GameObjects (casual) ou Netcode for Entities (com previsão).
+- **Unity:** Netcode for GameObjects (casual) ou Unity Netcode, antes Netcode for Entities (com previsão). A escolha e o código estão em `unity-netcode`.
 - **Unreal:** replicação e previsão de movimento já vêm no `CharacterMovementComponent`.
 - **Web:** WebSocket para turnos e casual; WebRTC ou WebTransport quando a perda atrapalha.
 
