@@ -87,9 +87,8 @@ static func em_dois(botao: BaseButton, mostrar: Callable, usar: Callable) -> voi
 	var toque := {dedo = false, vista = false}
 	botao.focus_entered.connect(mostrar)
 	botao.focus_exited.connect(func(): toque.vista = false)
-	botao.gui_input.connect(func(e: InputEvent):
-		if not (e is InputEventScreenTouch or e is InputEventScreenDrag): # o dedo chega duas vezes: como toque, e disfarçado de mouse, que é quem aperta
-			toque.dedo = e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION)
+	botao.gui_input.connect(func(e: InputEvent): # o dedo chega como toque e, se for o primeiro, também disfarçado de mouse
+		toque.dedo = e is InputEventScreenTouch or e is InputEventScreenDrag or (e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION))
 	botao.pressed.connect(func():
 		if toque.dedo and not toque.vista:
 			toque.vista = true
@@ -198,7 +197,7 @@ func _process(dt: float) -> void:
 
 ## Só no Godot
 
-- **O dedo chega duas vezes ao mesmo `Control`:** como `InputEventScreenTouch` e disfarçado de mouse, com `device` igual a `InputEvent.DEVICE_ID_EMULATION`. É o segundo que aperta botão, e é por ele que `mao.gd` sabe que foi dedo.
+- **O dedo chega duas vezes ao mesmo `Control`:** como `InputEventScreenTouch` e disfarçado de mouse, com `device` igual a `InputEvent.DEVICE_ID_EMULATION`. `mao.gd` escuta o segundo, e é pelo `device` que sabe que foi dedo.
 - **`z_index` muda o desenho, e não quem recebe o toque.** A marcada aparece por cima, e a faixa da vizinha continua respondendo.
 - **Só o primeiro dedo vira mouse.** Com um na carta, o segundo não pega outra.
 - **`Control.scale` dentro de um `Container`** volta a 1 a cada arrumação. Por isso `Mao` é um `Control` que arruma as casas por conta própria.

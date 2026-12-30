@@ -40,9 +40,8 @@ static func em_dois(botao: BaseButton, mostrar: Callable, usar: Callable) -> voi
 	var toque := {dedo = false, vista = false}
 	botao.focus_entered.connect(mostrar)
 	botao.focus_exited.connect(func(): toque.vista = false)
-	botao.gui_input.connect(func(e: InputEvent):
-		if not (e is InputEventScreenTouch or e is InputEventScreenDrag): # o dedo chega duas vezes: como toque, e disfarçado de mouse, que é quem aperta
-			toque.dedo = e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION)
+	botao.gui_input.connect(func(e: InputEvent): # o dedo chega como toque e, se for o primeiro, também disfarçado de mouse
+		toque.dedo = e is InputEventScreenTouch or e is InputEventScreenDrag or (e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION))
 	botao.pressed.connect(func():
 		if toque.dedo and not toque.vista:
 			toque.vista = true

@@ -168,7 +168,7 @@ console.log(await p.ler('meuJogo.x'), p.erros); await p.fechar();
 - **O aperto que fecha o menu vira pulo.** O jogo parado não conta passos, então o aperto guardado não envelhece. É `livre()` que o recusa.
 - **Botão do HUD clicado com o mouse fica com o foco,** e o Espaço passa a ser dele. Faça-o com `data-acao`, ou passe um `livre()` seu.
 - **`touch-action: none` na área de toque.** Sem isso, o dedo que sobe vira rolagem, o navegador manda `pointercancel` e o personagem para no meio da corrida.
-- **O segundo dedo não gera `click`.** Botão que precisa responder com outro dedo na tela, como o de pausa, escuta `pointerdown`. Aqui, basta o `data-acao`.
+- **O segundo dedo não gera `click`.** Botão que precisa responder com outro dedo na tela, como o de pausa, escuta `pointerdown`. Aqui, basta o `data-acao`; no seu HUD, `botao.addEventListener('pointerdown', …)`. Medido: `click` não veio nem depois de os dois dedos saírem.
 - **Lugar do botão guardado no começo do jogo** fica errado quando a tela gira. Pergunte a cada evento, como em `embaixo()`.
 - **Guardar o objeto do controle.** `getGamepads()` devolve uma cópia do momento: peça a lista a cada quadro. Ela vem vazia até alguém apertar um botão, e lança erro em iframe sem `allow="gamepad"`.
 - **Número do botão só vale com `mapping === 'standard'`:** 0 a 3 são baixo, direita, esquerda e cima; 4 a 7, os de cima do controle; 8 e 9, Select e Start; 12 a 15, o direcional. Sem esse nome, os números mudam de aparelho para aparelho: ofereça remapeamento.

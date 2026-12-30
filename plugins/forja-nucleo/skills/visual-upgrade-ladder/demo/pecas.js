@@ -1,4 +1,4 @@
-// As cinco peças que a escada usa. Ficam aqui para a demo abrir com um plugin só; cada skill citada traz a versão explicada e o teste próprio.
+// As peças que a escada usa. Ficam aqui para a demo abrir com um plugin só; cada skill citada traz a versão explicada e o teste próprio.
 
 // procedural-noise: variação de cor em coordenadas de mundo, dentro do MeshStandardMaterial.
 const GLSL_RUIDO = /* glsl */`
@@ -45,6 +45,23 @@ export async function carroHeroi({ THREE, addon }, cor) {
   return g;
 }
 
+// hdri-sky: o céu por código, sem arquivo de imagem.
+export function ceuPorCodigo(THREE, { direcao = [0.55, 0.16, -0.8], topo = [0.16, 0.22, 0.5], horizonte = [1.5, 0.75, 0.4], chao = [0.35, 0.33, 0.4], corSol = [1, 0.62, 0.32], sol = 60, w = 512, h = 256, tipo = THREE.HalfFloatType } = {}) {
+  const paraOSol = new THREE.Vector3(...direcao).normalize(), v = new THREE.Vector3(), px = new Float32Array(w * h * 4).fill(1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const giro = ((x + 0.5) / w - 0.5) * 2 * Math.PI, alto = ((y + 0.5) / h - 0.5) * Math.PI; // o meio da imagem é +X, e a linha de baixo vem primeiro
+    v.set(Math.cos(alto) * Math.cos(giro), Math.sin(alto), Math.cos(alto) * Math.sin(giro));
+    const perto = Math.max(0, v.dot(paraOSol)), subida = Math.sqrt(Math.max(0, v.y)); // a raiz junta o degradê perto do horizonte
+    const brilho = 0.8 * perto ** 24 + sol * THREE.MathUtils.clamp((perto - 0.9965) / 0.0025, 0, 1); // halo largo mais o disco
+    for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = (v.y < 0 ? chao[k] : THREE.MathUtils.lerp(horizonte[k], topo[k], subida)) + corSol[k] * brilho;
+  }
+  const dados = tipo === THREE.HalfFloatType ? new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x))) : px;
+  const ceu = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, tipo);
+  ceu.magFilter = ceu.minFilter = THREE.LinearFilter;
+  ceu.mapping = THREE.EquirectangularReflectionMapping; ceu.needsUpdate = true;
+  return ceu;
+}
+
 // hdri-sky: direção do ponto mais brilhante do céu, para o sol da cena sair do mesmo lugar.
 export function direcaoDoSol(THREE, textura) {
   const { data, width: w, height: h } = textura.image; // precisa ser FloatType
@@ -60,6 +77,23 @@ export function direcaoDoSol(THREE, textura) {
     soma.addScaledVector(p.set(Math.cos(lat) * Math.cos(fi), Math.sin(lat), Math.cos(lat) * Math.sin(fi)), Math.cos(lat));
   }
   return soma.normalize();
+}
+
+// roughness-maps: ruído que se repete sem emenda, para a máscara das poças e para as ondas.
+export function ruido(u, v, celulas, semente = 1) {
+  const sorte = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(semente, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const x = u * celulas, y = v * celulas, i = Math.floor(x), j = Math.floor(y), suave = (t) => t * t * (3 - 2 * t), a = suave(x - i), b = suave(y - j);
+  const canto = (di, dj) => sorte((i + di) % celulas, (j + dj) % celulas); // a última célula olha para a primeira: é o que fecha a emenda
+  return (canto(0, 0) * (1 - a) + canto(1, 0) * a) * (1 - b) + (canto(0, 1) * (1 - a) + canto(1, 1) * a) * b;
+}
+export const relevo = (u, v) => [0, 1, 2, 3, 4].reduce((s, o) => s + ruido(u, v, 4 << o, 11 + o) * 0.5 ** o, 0) / 1.9375;
+/** Textura de dados n × n, que se repete, a partir de fn(u, v) => [r, g, b] de 0 a 1. */
+export function textura(THREE, n, fn) {
+  const px = new Uint8Array(n * n * 4).fill(255);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) px.set(fn(x / n, y / n).map((c) => c * 255), (y * n + x) * 4);
+  const t = new THREE.DataTexture(px, n, n);
+  Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
+  return t;
 }
 
 // planar-reflections: o reflexo só aparece onde a máscara diz que há poça, mais forte de raspão.

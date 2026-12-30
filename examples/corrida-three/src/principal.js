@@ -61,7 +61,7 @@ function aplicar(qual) {
   if (qual === 'imagem') cena.qualidade(NIVEL[opcoes.imagem] ?? automatica.nivel);
 }
 function ensinar() { // uma dica por corrida, e só até a pessoa conseguir uma vez
-  if (modo !== 'correndo' || juntou || avisou || e.tempo < 1) return; avisou = true;
+  if (juntou || avisou || e.tempo < 1) return; avisou = true;
   const botao = { toque: telas.t('derrapar'), controle: 'A' }[entrada.aparelho] ?? telas.t('espaco');
   telas.aviso(`${telas.t('dica').replace('{botao}', `<em>${botao}</em>`)}<small>${telas.t('dica2')}</small>`, 6500);
 }
@@ -88,7 +88,7 @@ function desenhar(alfa) {
   const correndo = modo === 'correndo', vulto = eu.cruzou !== null && eu.chegou === null ? fantasmaEm(opcoes.volta, Math.max(0, relogio(e) - PASSO * (1 - alfa))) : null;
   if (modo === 'titulo' && !opcoes.calmo) girou += quadroDt * 0.07;
   cena.quadro(carros, vulto, quadroDt, { parado: !correndo, orbita: modo === 'titulo' ? -0.62 + Math.sin(girou) * 0.34 : null });
-  if (correndo || modo === 'pausa') telas.painel(e, vulto, opcoes.volta); ensinar();
+  if (correndo) { telas.painel(e, vulto, opcoes.volta); ensinar(); }
   const perto = carros.slice(1).map((c) => ({ c, longe: Math.hypot(c.x - eu.x, c.z - eu.z) })).sort((a, b) => a.longe - b.longe)[0], { c } = perto;
   som.quadro(eu, comandos.gas ?? 0, { longe: perto.longe, v: Math.hypot(c.vx, c.vz), lado: Math.sin(Math.atan2(c.z - eu.z, c.x - eu.x) - eu.ang) * 0.7 }, correndo);
 }

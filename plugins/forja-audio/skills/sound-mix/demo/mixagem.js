@@ -4,7 +4,7 @@ export const GRUPOS = { voz: 0, efeitos: -6, interface: -9, musica: -14, ambient
 
 /** Grupos de som, voz que abaixa a música e limite de cópias. Serve para AudioContext e OfflineAudioContext.
  *  ganho: o do jogo inteiro, em dB. É a diferença que volume.py --jogo mostra, e entra antes do limitador. */
-export function criarMixagem(ctx, { abafar = -8, copias = 3, ganho = 0 } = {}) {
+export function criarMixagem(ctx, { abafar = -8, ganho = 0, copias = 3 } = {}) {
   const limitador = new GainNode(ctx, { gain: dB(ganho) }), fim = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
   limitador.connect(fim).connect(ctx.destination);
   const grupos = {}, tocando = new Map();

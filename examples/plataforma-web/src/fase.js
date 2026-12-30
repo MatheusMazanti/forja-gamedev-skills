@@ -2,7 +2,7 @@
 //   #  chão     S  plataforma de sol, firme de dia     L  plataforma de lua, firme de noite
 //   o  moeda    c  caracol    b  besouro    ^  espinho    i  poste (ponto de volta)    P  começo    F  casa
 // Cada sala faz uma pergunta. `sobe` é quantos blocos o chão dela fica acima do chão da sala anterior.
-// Limite do pulo (alcance.py, da skill level-design): 4,8 blocos no mesmo nível; 4,5 para subir 1 bloco; 4,0 para subir 2; 3,4 para subir 3.
+// Limite do pulo (alcance.py --corpo 22 --bloco 24, da skill level-design): 5,7 blocos no mesmo nível; 5,4 para subir 1 bloco; 4,9 para subir 2; 4,3 para subir 3.
 export const FASE = [
   {
     nome: 'Acordar', pergunta: 'consigo andar e pular? O que muda quando eu pulo?',

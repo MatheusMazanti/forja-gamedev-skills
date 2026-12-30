@@ -181,8 +181,8 @@ func testar_som() -> void:
 	var laco := amostras(jogo.musica.stream as AudioStreamWAV)
 	var fim := laco.size()
 	var emenda := absf(laco[fim - 2] - 2.0 * laco[fim - 1] + laco[0])
-	var cauda := volume(laco.slice(0, 40)) # o bumbo e a corda do primeiro tempo ainda estão subindo: o que soa é o fim da volta
-	exigir(cauda > -40.0 and emenda < quebra(laco.slice(0, 22050)), "a música em laço emenda sem estalo e com a cauda", "%.0f dB no primeiro instante; quebra de %.3f na emenda, e até %.3f no meio" % [cauda, emenda, quebra(laco.slice(0, 22050))])
+	var ataque := quebra(laco.slice(0, 60))
+	exigir(laco[0] != 0.0 and emenda < ataque, "a música em laço emenda sem estalo e com a cauda", "o bumbo e a corda do primeiro tempo nascem em zero, e a volta começa em %.3f, que é a cauda; quebra de %.4f na emenda, e até %.4f logo depois, no ataque" % [laco[0], emenda, ataque])
 	exigir(jogo.musica.playing, "a música começa sozinha", "")
 	jogo.musica.stop()
 	som.clear()

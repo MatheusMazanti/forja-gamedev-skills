@@ -45,7 +45,7 @@ Na `turn-based-systems`, a cobertura é `mapa.cobertura`: uma lista com um intei
 - **Distância entre os lados no começo:** `movimento + alcance + 1`, pelo menos. Menos que isso, quem começa já atira. Movimento 3 e alcance 3 pedem 7 casas e cabem em 8 × 8; movimento 4 e alcance 5 pedem 10. Muito mais que o mínimo só acrescenta rodada vazia.
 - **Opções do inimigo:** movimento 3 em campo aberto dá 25 casas (`2 × 3 × 4 + 1`). Com 3 ações, são umas 75 opções por unidade: pontue todas, sem busca esperta.
 - **A sorte dói mais do que parece.** Três tiros de 65% erram todos em 4% das vezes; em 10 tiros de 90%, pelo menos um erra em 65% das partidas (`1 − 0,9¹⁰`). Se um erro perde a missão, a missão está errada, e não a sorte.
-- **Sem sorte também serve:** dano fixo e intenção do inimigo à vista. É mais fácil de balancear e de testar. Escolha antes de escrever o golpe.
+- **Sem sorte também serve:** dano fixo e intenção do inimigo à vista. É mais fácil de balancear e de testar. Escolha antes de escrever o golpe. No tático, a intenção é o lugar: mostre a `ameaca()` da `turn-based-systems`. O `plano` de lá, que anuncia a jogada, é para jogo sem mapa.
 
 ## O que mata em projeto pequeno
 
@@ -56,6 +56,6 @@ Na `turn-based-systems`, a cobertura é `mapa.cobertura`: uma lista com um intei
 ## Teste sozinho
 
 - O mesmo bot dos dois lados, 400 partidas em mapa espelhado: quem começa vence de 45% a 55%. A margem com 400 é de 5 pontos (`1,96 × √(0,25 ÷ 400)`).
-- Um bot que nunca sai da cobertura e outro que só avança. Nenhum vence sempre. Contra a máquina, os alvos por perfil estão em `difficulty-balance`.
+- Um bot que nunca sai da cobertura e outro que só avança. Nenhum vence sempre. Contra a máquina, os alvos por perfil estão em `difficulty-balance`; em campanha com feridos que não se curam, o que conta é a sequência: `sequencia.py --medido`, de lá.
 - Em `automated-playtest`, `conferir` cobra: uma unidade por casa, ninguém age duas vezes, e a chance mostrada igual à frequência de 10 mil sorteios do mesmo golpe.
 - `dominancia.py`, de `core-loop`, com uma linha por ação e uma coluna por situação do tabuleiro.

@@ -407,5 +407,165 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N19",
+    "skill": "camera-systems",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A antecipação e a zona morta estavam em metros, sem dizer. Com personagem em pixels, a 220 px/s, a câmera ficava 40 px atrás dele. Em metros, na Unity e na Unreal, ela mostrava só 2,5% da tela à frente, e o texto pede de 10 a 15%.",
+    "correcao": "Tudo é fração da tela, e o alvo devolve o atraso da mola. A câmera mostra 13% da tela à frente, igual em pixels e em metros, a 30, 60 e 240 FPS. O Godot ganhou a câmera pronta.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/camera.mjs",
+        "caso": "em pixels, fração da tela que a câmera vai à frente de quem corre",
+        "desfazer": [
+          {
+            "arquivo": "scripts/camera.mjs",
+            "de": "{ tela: vista.l, vmax });",
+            "para": "{ tela: 18, vmax });"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "fração da tela que a câmera vai à frente",
+        "desfazer": [
+          {
+            "arquivo": "demo/camera_de_lado.gd",
+            "de": " + alvo.velocity.x * tempo #",
+            "para": " #"
+          }
+        ]
+      },
+      {
+        "tipo": "unity",
+        "arquivo": "demo/unity/CameraTestes.cs",
+        "caso": "unidades que a câmera vai à frente do jogador",
+        "desfazer": [
+          {
+            "arquivo": "demo/unity/SeguirDeLado.cs",
+            "de": "        meta += velocidadeX * tempo; //",
+            "para": "        //"
+          }
+        ]
+      },
+      {
+        "tipo": "unreal",
+        "arquivo": "demo/unreal/CameraTestes.cpp",
+        "caso": "cm que a câmera vai à frente do jogador",
+        "desfazer": [
+          {
+            "arquivo": "demo/unreal/SeguirDeLado.h",
+            "de": "        Meta += Velocidade * Tempo; //",
+            "para": "        //"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N20",
+    "skill": "camera-systems",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto mandava esperar o pouso na vertical e não dizia a exceção. Quem obedecia perdia o personagem por baixo da tela em 0,3 s de queda. Na web e no Godot, não havia código para a vertical.",
+    "correcao": "Abaixo do último chão, a câmera desce junto. Em queda de 100 blocos a 720 px/s, o pé fica entre 60 e 67% da altura da tela.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/camera.mjs",
+        "caso": "na queda longa, o pé saiu do lugar na tela",
+        "desfazer": [
+          {
+            "arquivo": "scripts/camera.mjs",
+            "de": "  else if (noChao || caindo) {",
+            "para": "  else if (noChao) {"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "na queda longa, o pé foi de",
+        "desfazer": [
+          {
+            "arquivo": "demo/camera_de_lado.gd",
+            "de": "\telif alvo.is_on_floor() or caindo:\n",
+            "para": "\telif alvo.is_on_floor():\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N22",
+    "skill": "character-controller",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Faltavam a plataforma que só segura quem vem de cima, a descida dela e o desvio de quina: 3 px de cabeça sob um bloco paravam em 20 px um pulo de 72. E o texto dizia que plataforma mais fina que um passo é atravessada, o que é falso com corpo mais alto que o passo.",
+    "correcao": "Os três estão na web e no Godot, testados de 30 a 240 Hz. O texto diz quando a queda atravessa mesmo: corpo mais baixo que um passo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/plataforma.mjs",
+        "caso": "pulou por baixo da plataforma vazada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/plataforma.mjs",
+            "de": "const entrou = (b) => !b.vazada && toca(b)",
+            "para": "const entrou = (b) => toca(b)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/plataforma.mjs",
+        "caso": "a quina não deixou passar",
+        "desfazer": [
+          {
+            "arquivo": "scripts/plataforma.mjs",
+            "de": "{ p.x = s; if (!blocos.some(entrou)) return bateu; }",
+            "para": "{ p.x = s; }"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "baixo + pulo não desceu da plataforma vazada",
+        "desfazer": [
+          {
+            "arquivo": "demo/jogador.gd",
+            "de": "\tposition.y += DENTRO\n",
+            "para": "\tpass\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a quina parou o pulo",
+        "desfazer": [
+          {
+            "arquivo": "demo/jogador.gd",
+            "de": "\t_desviar_da_quina(dt)\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/web.md",
+        "tem": [
+          "pousa até em plataforma de 2 px"
+        ],
+        "naoTem": [
+          "Plataforma com menos que isso é atravessada"
+        ]
+      }
+    ]
   }
 ]

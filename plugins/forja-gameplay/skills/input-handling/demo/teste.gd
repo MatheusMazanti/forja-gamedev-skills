@@ -126,6 +126,30 @@ func toque_na_tela() -> void:
 	await mandar(arrasta(1, Vector2(900, 200)))
 	conferir(not Input.is_action_pressed("pular"), "o dedo que escorregou para fora do botão continuou pulando")
 	await mandar(dedo(1, Vector2(900, 200), false))
+	# A pausa, com o outro polegar no analógico: Button também ouve o segundo dedo, embora só o primeiro vire mouse. No navegador, o segundo não vira clique.
+	var pausas := []
+	var comum := Button.new()
+	comum.position = Vector2(1000, 20)
+	comum.size = Vector2(60, 60)
+	comum.pressed.connect(func(): pausas.append("comum"))
+	var de_toque := TouchScreenButton.new()
+	de_toque.position = Vector2(1200, 50)
+	de_toque.shape = RectangleShape2D.new()
+	de_toque.shape.size = Vector2(60, 60)
+	de_toque.texture_normal = PlaceholderTexture2D.new()
+	de_toque.pressed.connect(func(): pausas.append("de toque"))
+	root.add_child(comum)
+	root.add_child(de_toque)
+	await process_frame
+	for no_analogico: bool in [false, true]:
+		await mandar(dedo(0, Vector2(300, 400), no_analogico))
+		for onde: Vector2 in [Vector2(1030, 50), Vector2(1200, 50)]:
+			for encostou: bool in [true, false]:
+				await mandar(dedo(1, onde, encostou))
+	await mandar(dedo(0, Vector2(300, 400), false))
+	conferir(pausas == ["comum", "de toque", "comum", "de toque"], "com um dedo no analógico, o botão de pausa não ouviu o segundo: corrija o texto (%s)" % [pausas])
+	comum.free()
+	de_toque.free()
 	# O celular gira com o jogo aberto.
 	root.size = Vector2i(720, 1280)
 	await process_frame

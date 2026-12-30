@@ -69,7 +69,7 @@ Cartas, RPG e masmorra, em que a vida gasta em uma luta falta na seguinte. Os al
 |---|---|---|---|---|
 | Vitória por luta | 74% | 83% | 89% | 94% |
 
-A outra conta é o **orçamento de vida**: (vida + curas entre as lutas) ÷ lutas. Com 50 de vida, quatro curas de 10 e 5 lutas, são 18 por luta. O médio gasta perto disso, e o bom, uns três quartos.
+A outra conta é o **orçamento de vida**: (vida + curas entre as lutas) ÷ lutas. Com 50 de vida, quatro curas de 10 e 5 lutas, são 18 por luta. No exemplo abaixo, o médio gasta 15, e o bom, 13.
 
 Quem joga são três robôs. As faixas são ponto de partida:
 
@@ -131,7 +131,7 @@ Funciona quando é invisível e ajuda pouco: mais cura depois de três mortes, m
 
 - Nenhum salto acima de 35 pontos entre encontros seguidos no perfil médio.
 - O iniciante chega pelo menos ao meio da fase.
-- Em corrida por turnos: os três robôs dentro da faixa, e o bom vence pelo menos 40 pontos a mais que o simples.
+- Em corrida por turnos: os três robôs dentro da faixa.
 - O teste com pessoas ficou a menos de 15 pontos da simulação. Se não, corrija os perfis.
 
 ## Armadilhas

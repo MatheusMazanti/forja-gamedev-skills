@@ -71,12 +71,12 @@ def escolher(robo, h, luta, futuro, t, resta, a, d, r):
     return min(range(maximo + 1), key=lambda n: preco(h, luta, futuro, t, resta, n, d))  # troca vida de agora por luta mais curta
 
 
-def simular(corrida, partidas=2000, semente=1):
-    """As corridas dos três robôs, no formato de medido.json."""
-    saida = {robo: [] for robo in FAIXAS}
+def simular(corrida, partidas=2000, semente=1, robos=tuple(FAIXAS)):
+    """As corridas de cada robô, no formato de medido.json."""
+    saida = {robo: [] for robo in robos}
     preparo, h = [], dict(corrida["heroi"])
     for luta in corrida["lutas"]:
-        preparo.append((dict(h), luta, custo_do_plano(h, luta), maos(h)))
+        preparo.append((dict(h), luta, custo_do_plano(h, luta) if "bom" in robos else None, maos(h)))
         for campo, n in luta.get("ganha", {}).items():
             h[campo] += n
     for robo, corridas in saida.items():
@@ -163,7 +163,7 @@ def alavancas(corrida, partidas=2000):
     def com(muda):
         c = json.loads(json.dumps(corrida))
         muda(c)
-        return resumir(simular(c, partidas))["medio"]["corrida"]
+        return resumir(simular(c, partidas, robos=("medio",)))["medio"]["corrida"]
 
     def golpes(c):
         for x in c["lutas"]:

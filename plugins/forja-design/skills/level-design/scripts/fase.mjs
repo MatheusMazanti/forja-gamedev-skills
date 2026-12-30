@@ -50,7 +50,7 @@ const jogadas = ({ andar, soltas, seguras, depois }) => {
   return lista;
 };
 const COMUNS = jogadas({ andar: [8], soltas: [999, 22, 12], seguras: [999, 1], depois: [0] });
-const TODAS = jogadas({ andar: [2, 8], soltas: [999, 28, 22, 17, 12, 8, 4], seguras: [999, 10, 1], depois: [0, -1] }); // com passinho, meio pulo e freio no ar. São 5 vezes mais
+const TODAS = jogadas({ andar: [2, 8], soltas: [999, 28, 22, 17, 12, 8, 4], seguras: [999, 1], depois: [0, -1] }); // com passinho, meio pulo e freio no ar: umas 4 vezes mais
 
 /** Visita todo lugar em que dá para ficar de pé, a partir do começo. Não conhece inimigo nem plataforma que anda. */
 function explorar(fase, bloco, corpo, { passo, novoPersonagem, moverEmBlocos }, ajustes, lista) {

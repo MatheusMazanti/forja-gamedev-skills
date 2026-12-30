@@ -36,7 +36,7 @@ Sem o Node, copie a pasta `assets/web-2d/` e troque à mão "Meu jogo" em `index
 1. Troque as regras de `jogo.js` pelas suas, com `ax` e `ay` guardando a posição do passo anterior. Rode `node testes/regras.mjs`.
 2. Pinte com formas simples em `desenho.js`. Jogue até ser divertido.
 3. Só então arte, som e telas. Cada imagem entra em `IMAGENS` e cada som em `SONS`, no topo de `principal.js`, com caminho sem `/` no começo.
-4. Publique com `web-publish`. O que vai ao ar é só isto: `mkdir -p dist && cp -r index.html estilo.css src arte dist/`.
+4. Publique com `web-publish`. O que vai ao ar é só isto, mais a pasta dos sons, se você criou uma: `mkdir -p dist && cp -r index.html estilo.css src arte dist/`.
 
 ## A tela (testada em `scripts/comecar.mjs` e em `demo/demo.js`)
 
@@ -115,11 +115,11 @@ O desenho mistura a posição do passo anterior com a atual, na proporção `alf
 | fase em blocos, desenhada em letras | `tilemaps`, com `references/web.md` | `montarFase()` em `novaPartida`; em `desenho.js`, logo depois de `tela.olhar(...)`, `terreno.desenhar(ctx, tela.x, tela.y, tela.zoom)` |
 | correr e pular | `character-controller`, com `references/web.md` | em `jogo.js`, o `passo` de lá no lugar do movimento. `x` e `y` viram o canto do corpo, e `ax` e `ay` continuam sendo seus |
 | controle, botões na tela e teclas | `input-handling`, com `references/web.md` | `new Entrada(7, { livre: () => telas.aberta === 'jogo' })`; `lerControle()` depois de `tela.medir()`, `fimDoPasso()` no fim de cada passo. Tire o `entrada.soltar()` e um dos dois botões de pausa |
-| título, pausa e fim que o controle também aperta | `game-ui`, com `references/web.md` | no lugar de `src/telas.js` e das `<section>` |
+| título, pausa e fim que o controle também aperta | `game-ui`, com `references/web.md` | no lugar de `src/telas.js` e das `<section>`; `telas.livre` toma o lugar de `telas.aberta === 'jogo'` |
 | opções com barra, telas empilhadas e lista longa | `game-ui`, com `references/web-completa.md` | o mesmo |
-| câmera que olha para a frente | `camera-systems`, com `references/web.md` | o ponto que vai para `tela.olhar` |
+| câmera que olha para a frente | `camera-systems`, com `references/web.md` | `vista` é a própria `tela`. Ela devolve o canto, e `olhar` quer o meio: `tela.olhar(canto.x + tela.l / 2, canto.y + tela.a / 2, mundo)` |
 | música e efeitos melhores | `audio-synthesis` → `sound-mix` | `src/som.js`. Música que muda com o jogo: `adaptive-music` |
 
-As três primeiras linhas foram conferidas à mão, juntas, em um jogo de plataforma no Chromium 159, com teclado e dois dedos, em 30/12/2026.
+As três primeiras linhas foram conferidas à mão, juntas, em um jogo de plataforma no Chromium 159, com teclado e dois dedos, em 30/12/2026. A da câmera, em Node.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs game-architecture` e `node bancada/scripts.mjs game-architecture`.

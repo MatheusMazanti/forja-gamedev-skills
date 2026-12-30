@@ -91,9 +91,9 @@ Medido na cena de exemplo, a 1280 × 720, com a sombra na conta:
 
 | Nível | Chamadas | Triângulos | Texturas na placa | O que tem |
 |---|---|---|---|---|
-| baixa | 15 | 28 mil | 7 | sombra de 1024, 30% do capim, sem passes. É onde o celular começa |
-| média | 29 | 44 mil | 19 | com brilho, 60% do capim, até 1,5 pixel por ponto |
-| alta | 29 | 66 mil | 19 | sombra de 2048, 4 amostras por pixel, até 2 pixels por ponto |
+| baixa | 16 | 28 mil | 7 | sombra de 1024, 30% do capim, sem passes. É onde o celular começa |
+| média | 30 | 44 mil | 19 | com brilho, 60% do capim, até 1,5 pixel por ponto |
+| alta | 30 | 66 mil | 19 | sombra de 2048, 4 amostras por pixel, até 2 pixels por ponto |
 
 ## Vários códigos no mesmo material (testado em `material.js`)
 
@@ -130,7 +130,7 @@ Cada parte é um objeto. No exemplo, `LUGAR` declara `vLugar` e o ruído, e `REL
 - **O céu é repintado em `webglcontextrestored`.** O celular tira o contexto do jogo em segundo plano. O three.js refaz malha e textura sozinho, mas não o que foi pintado em um alvo.
 - **A escolha da pessoa vale mais que a automática,** e o nível achado fica salvo: a próxima visita não engasga de novo.
 - **O tempo da qualidade é o do relógio, sem corte,** e só conta com a partida andando.
-- **O laço para quando dá erro,** com o motivo na tela.
+- **O laço para quando o jogo dá erro,** com o motivo na tela. Erro de anúncio ou de extensão não conta.
 
 `laco.js`, `entrada.js`, `telas.js`, `guarda.js` e `som.js` são os de `game-architecture` (`assets/web-2d`), que explica os cuidados de cada um.
 

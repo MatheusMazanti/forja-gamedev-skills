@@ -78,7 +78,7 @@ Os quatro rodam sem engine, com o JSON do seu jogo, e `--exemplo` imprime um par
 
 | Script | Para as fichas | O que acha |
 |---|---|---|
-| [scripts/progresso.mjs](scripts/progresso.mjs) | plataforma-e-metroidvania, sobrevivencia-e-craft, puzzle | lugar de onde não se sai, item perdível, chave gasta na porta errada, receita impossível, fase que se resolve sem a ideia nova |
+| [scripts/progresso.mjs](scripts/progresso.mjs) | plataforma-e-metroidvania (só o metroidvania; a fase linear usa `fase.mjs`, de `level-design`), sobrevivencia-e-craft, puzzle | lugar de onde não se sai, item perdível, chave gasta na porta errada, receita impossível, fase que se resolve sem a ideia nova |
 | [scripts/ondas.mjs](scripts/ondas.mjs) | tower-defense, survivors | onda que ninguém vence, curva fácil demais, torre que vence sozinha, trecho sem tensão, horda que se vence parado |
 | [scripts/idle.mjs](scripts/idle.mjs) | idle | espera que vira muro, reinício que nunca compensa |
 | [scripts/cartas.mjs](scripts/cartas.mjs) | cartas, roguelike, survivors | mão inicial morta, energia sem uso, combinação que quase nunca aparece |

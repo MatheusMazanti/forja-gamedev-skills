@@ -1,7 +1,7 @@
 # trecho: mao
 extends RefCounted
-# A mão do teste: clica, toca, arrasta e aperta pela fila de entrada da engine, como gente.
-# botao.pressed.emit() passa até com o botão coberto, apagado ou fora da tela; isto não.
+# A mão do teste: clica, toca, arrasta e aperta pela fila de entrada da engine, como gente. Chame tudo com await.
+# botao.pressed.emit() funciona até com o botão coberto, desligado ou fora da tela. Isto não.
 
 var janela: Window
 var acusar := func(motivo: String) -> void: push_error(motivo)
@@ -96,17 +96,21 @@ func _da_para(no: Control) -> bool:
 # fim: mao
 
 # trecho: foto
-## Desenha a tela agora e grava em PNG. Pede janela: com --headless, não há imagem.
-func foto(arquivo: String) -> Image:
+## Desenha a tela agora e grava em PNG. Partícula, TAA e SDFGI só andam em quadro desenhado: para eles, peça uns 30 quadros.
+func foto(arquivo: String, quadros := 2) -> Image:
 	if DisplayServer.get_name() == "headless":
-		acusar.call("sem janela não há foto: tire o --headless e use o xvfb-run")
+		acusar.call("com --headless não há imagem: a foto pede janela")
 		return null
 	var ligado := RenderingServer.render_loop_enabled
 	RenderingServer.render_loop_enabled = true
-	for quadro in 2: # o primeiro pode ter começado antes da última mudança
+	for quadro in quadros:
 		await RenderingServer.frame_post_draw
 	var imagem := janela.get_texture().get_image()
 	RenderingServer.render_loop_enabled = ligado
+	var pasta := arquivo.get_base_dir()
+	if not DirAccess.dir_exists_absolute(pasta):
+		DirAccess.make_dir_recursive_absolute(pasta)
+		FileAccess.open(pasta.path_join(".gdignore"), FileAccess.WRITE).close() # sem ele, a foto é importada e vai no jogo exportado
 	imagem.save_png(arquivo)
 	return imagem
 # fim: foto

@@ -9,7 +9,7 @@ metadata:
 
 # Audio synthesis
 
-Som é uma lista de números, e uma função pode calculá-la. Para efeitos curtos e estilo retrô, a síntese dá som próprio, sem licença e sem download. O limite é claro: voz, instrumento acústico e ambiente realista pedem gravação.
+Som é uma lista de números, e uma função pode calculá-la. Para efeito curto, estilo retrô, corda dedilhada e som de motor, a síntese dá som próprio, sem licença e sem download. O limite é claro: voz, instrumento de sopro ou de arco e ambiente realista pedem gravação.
 
 ## Quando usar
 
@@ -53,7 +53,7 @@ python3 scripts/gerar_som.py musica --bpm 132 --semente 7 -o sons/        # lá 
 
 `--variacoes 4` grava quatro alturas, de −5% a +5%, em passos de 3,3%. No `passo`, que é só ruído, muda o timbre. `moeda`, `powerup` e `viola` têm nota: cada variação sobe pela escala da música. `--tom 3` passa os quatro, com a música, de lá menor para dó menor (3 semitons acima); para uma música em tom maior, conte a partir de dó. O script iguala o **volume médio** em −18 dB, e o pico de −2 dB é só o teto: com o mesmo pico, a moeda (onda quadrada) fica 7 dB acima do pouso (ruído). O teto segura dois sons abaixo do alvo: a música, de 0,6 a 2,7 dB, com as lentas mais longe, e o `passo`, até 3,4 dB (medido em 42 músicas de 60 a 180 BPM e em 200 passos). Compense no volume do grupo.
 
-Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador, sem o autoteste, tem menos de 9 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
+Medido: `pulo.wav` tem 19 KB, `explosao.wav` tem 112 KB, e a música de 14,5 s tem 1,2 MB. O gerador, sem o autoteste, tem menos de 10 KB. Por isso, no navegador, vale levar a receita e não o arquivo.
 
 ## Web Audio em tempo real
 

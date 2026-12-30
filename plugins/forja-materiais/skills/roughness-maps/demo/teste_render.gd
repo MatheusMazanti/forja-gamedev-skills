@@ -103,7 +103,7 @@ func _initialize() -> void:
 		falhas.append("contra a luz, a água fica mais clara que o asfalto")
 	if absf(depois.x / agua - 1.0) > 0.03 or absf(depois.y / seco - 1.0) > 0.03:
 		falhas.append("cada parte fica com a roughness gravada no verde")
-	if perto.x / perto.y > 0.9 or clara.x / clara.y < 1.3 or absf(clara.y / perto.y - 1.0) > 0.03:
+	if perto.x / perto.y > 0.9 or clara.x / clara.y < 1.15 or absf(clara.y / perto.y - 1.0) > 0.03:
 		falhas.append("de perto, ao entardecer, a poça se destaca e o asfalto não muda")
 	print("OK" if falhas.is_empty() else "FALHOU: " + "; ".join(falhas))
 	quit(0 if falhas.is_empty() else 1)

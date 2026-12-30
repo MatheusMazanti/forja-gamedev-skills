@@ -352,5 +352,39 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N21",
+    "skill": "level-design",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O alcance tratava o personagem como um ponto. Com o corpo de 16 px do próprio controlador, o pulo atravessa 9,9 blocos, e não 8,8. Pela conta antiga, 10,2 com a tolerância de borda, um vão de 11 barrava; jogado a 60 Hz, ele passa.",
+    "correcao": "alcance.py soma a largura do corpo. O número publicado é medido com o passo de character-controller: 9,9 blocos, e 11,1 com a tolerância de borda.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/alcance.py",
+        "caso": "a conta do vão difere do pulo simulado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/alcance.py",
+            "de": "return corpo + velocidade *",
+            "para": "return velocidade *"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/fase.mjs",
+        "caso": "o SKILL.md não traz o alcance medido",
+        "desfazer": [
+          {
+            "arquivo": "SKILL.md",
+            "de": "9,9 blocos, e 11,1 com a tolerância de borda",
+            "para": "8,8 blocos, e 10,2 com a tolerância de borda"
+          }
+        ]
+      }
+    ]
   }
 ]

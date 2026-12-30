@@ -20,8 +20,20 @@ export function setup({ THREE, scene, camera, util }) {
   }
   camera.position.set(0, 1.5, 6.5);
   camera.lookAt(0, 0.35, -4);
-  return { chao, luz, altura: (u, v) => util.fbm(u, v, 4, 5, 11) };
+  return { chao, luz, altura: relevo };
 }
+
+// trecho: ruido
+/** Ruído que se repete sem emenda: u e v de 0 a 1, celulas inteiro, saída de 0 a 1. */
+export function ruido(u, v, celulas, semente = 1) {
+  const sorte = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(semente, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const x = u * celulas, y = v * celulas, i = Math.floor(x), j = Math.floor(y), suave = (t) => t * t * (3 - 2 * t), a = suave(x - i), b = suave(y - j);
+  const canto = (di, dj) => sorte((i + di) % celulas, (j + dj) % celulas); // a última célula olha para a primeira: é o que fecha a emenda
+  return (canto(0, 0) * (1 - a) + canto(1, 0) * a) * (1 - b) + (canto(0, 1) * (1 - a) + canto(1, 1) * a) * b;
+}
+/** Cinco oitavas dele: manchas grandes de borda irregular. Serve de altura para a poça. */
+export const relevo = (u, v) => [0, 1, 2, 3, 4].reduce((s, o) => s + ruido(u, v, 4 << o, 11 + o) * 0.5 ** o, 0) / 1.9375;
+// fim: ruido
 
 // trecho: pocas
 const LIMITE = 0.47, BORDA = 0.06; // altura em que a água para e largura da transição
@@ -59,10 +71,11 @@ export function clarearAgua(material, forca = 0.2) {
 }
 // fim: agua-visivel
 
-export function apply({ THREE, util }, { chao, altura }) {
-  const { material } = chao, mapa = mapaDePocas(THREE, altura, (u, v) => util.ruido(u, v, 96));
-  mapa.repeat.set(2, 4);
+export function apply({ THREE }, { chao }) {
+  const { material } = chao;
   // trecho: uso
+  const mapa = mapaDePocas(THREE, relevo, (u, v) => ruido(u, v, 96));
+  mapa.repeat.set(2, 4); // quantas vezes o mapa cabe na pista: o mesmo da cor, senão a água sai do lugar
   material.roughnessMap = mapa;
   material.roughness = 1; // multiplica o mapa; deixar em 0,5 corta tudo pela metade
   material.needsUpdate = true;
@@ -101,7 +114,8 @@ export function measure(ctx, estado) {
   scene.environment = null; const semAmbiente = separa(); scene.environment = environment;
   camera.position.set(0, 12, -4); camera.rotation.set(-Math.PI / 2, 0, 0); const deCima = separa();
   camera.position.copy(onde); camera.quaternion.copy(giro); separa();
-  return { ...rente, semAmbiente, deCima, ...(estado.chao.material.roughnessMap ? pocaNoEntardecer(ctx, estado) : {}), borda: estado.chao.material.roughnessMap && larguraDaBorda(estado) };
+  const emenda = Math.max(...Array.from({ length: 64 }, (_, i) => Math.max(Math.abs(relevo(0, i / 64) - relevo(1, i / 64)), Math.abs(relevo(i / 64, 0) - relevo(i / 64, 1)))));
+  return { ...rente, emenda, semAmbiente, deCima, ...(estado.chao.material.roughnessMap ? pocaNoEntardecer(ctx, estado) : {}), borda: estado.chao.material.roughnessMap && larguraDaBorda(estado) };
 }
 
 // A mesma pista sob um céu de fim de tarde, claro no horizonte e escuro no alto. Primeiro, água e asfalto na pista inteira, com o olhar a 10°, 20° e 40° do chão, sem o sol na frente; depois, uma foto das poças.
@@ -149,6 +163,7 @@ export function check({ antes, depois, dif, pxAntes, pxDepois, width, height }) 
     { nome: 'sem environment map a poça escurece em vez de brilhar', ok: depois.semAmbiente < 0.6, detalhe: `poça ÷ seco: ${depois.semAmbiente.toFixed(2)} sem ele` },
     { nome: 'ao entardecer, a poça de perto fica mais escura que o asfalto', ok: depois.fisica?.[2] < 0.9 && depois.fisica[0] > 2 && depois.ceu[0] > depois.ceu[2] * 2, detalhe: `poça ÷ seco com o olhar a 10°, 20° e 40° do chão: ${depois.fisica?.map((x) => x.toFixed(2)).join(', ')}; luz do céu nesses mesmos ângulos: ${depois.ceu?.map((x) => x.toFixed(2)).join(', ')}` },
     { nome: 'com clarearAgua a poça se destaca também de perto, e o seco não muda', ok: depois.clara?.[2] > 1.5 && Math.abs(depois.secoIgual - 1) < 0.01, detalhe: `com 0,2: ${depois.clara?.map((x) => x.toFixed(2)).join(', ')}; com 0,42: ${depois.forte?.map((x) => x.toFixed(2)).join(', ')}` },
+    { nome: 'o ruído se repete sem emenda', ok: depois.emenda < 1e-6 && antes.luzPoca > 0, detalhe: `diferença entre as bordas: ${depois.emenda.toFixed(6)}` },
     { nome: 'só um mapa a mais', ok: depois.texturas - antes.texturas === 1, detalhe: `+${depois.texturas - antes.texturas} textura` },
     { nome: 'mesma geometria', ok: antes.triangulos === depois.triangulos },
   ];

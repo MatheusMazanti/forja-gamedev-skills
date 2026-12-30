@@ -105,16 +105,15 @@ export function capim(rng) {
 
 /** Um morro com tudo isso plantado. conserto: false tira a linha da normal, para comparar. */
 function cena({ criarRng }, criarLote, conserto) {
-  const rng = criarRng(14), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 640 / 360, 0.1, 300), material = materialDePlanta(texturaDeFolhas(rng));
-  if (!conserto) { const f = material.onBeforeCompile; material.onBeforeCompile = (sh) => { f(sh); sh.fragmentShader = sh.fragmentShader.replace(/\n[^\n]*normal = nonPerturbedNormal[^\n]*/, ''); }; material.customProgramCacheKey = () => 'sem conserto'; }
+  const rng = criarRng(14), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 640 / 360, 0.1, 300);
   scene.background = new THREE.Color(0xa9c6dd); scene.fog = new THREE.Fog(0xa9c6dd, 30, 130);
   const sol = new THREE.DirectionalLight(0xffe6c0, 3.4); sol.position.set(9, 12, 10); sol.castShadow = true; scene.add(sol, new THREE.HemisphereLight(0xdbe9ff, 0x5c5a3c, 1.6));
   Object.assign(sol.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, far: 70 }); sol.shadow.mapSize.set(2048, 2048); sol.shadow.normalBias = 0.06;
   const morro = (x, z) => 1.6 * Math.sin(x * 0.09 + 1) * Math.cos(z * 0.07) + 0.4 * Math.sin(x * 0.31 + z * 0.23);
   const g = new THREE.PlaneGeometry(160, 160, 80, 80).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, morro(p.getX(i), p.getZ(i))); g.computeVertexNormals();
   const chao = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x5f7034, roughness: 1 })); chao.receiveShadow = true; scene.add(chao);
-  const varia = (de, ate) => de + (ate - de) * rng(), lugar = (largo, fundo) => { const x = varia(-largo, largo), z = 6 - fundo * rng(); return [x, z, Math.hypot(x, z - 9)]; };
   // trecho: plantar
+  const material = materialDePlanta(texturaDeFolhas(rng)), varia = (de, ate) => de + (ate - de) * rng(); // rng: sorteio de 0 a 1 com semente
   const lotes = {
     arvore: criarLote(THREE, arvore(rng), material), longe: criarLote(THREE, arvore(rng, true), material),
     arbusto: criarLote(THREE, arbusto(rng), material), capim: criarLote(THREE, capim(rng), material),
@@ -123,6 +122,8 @@ function cena({ criarRng }, criarLote, conserto) {
     const t = varia(0.8, 1.4); lotes[nome].por(x, morro(x, z) - 0.03, z, t, t, t, varia(0, 6.28), new THREE.Color().setHSL(varia(0.14, 0.27), 0.35, varia(0.6, 0.85)));
   };
   // fim: plantar
+  if (!conserto) { const f = material.onBeforeCompile; material.onBeforeCompile = (sh) => { f(sh); sh.fragmentShader = sh.fragmentShader.replace(/\n[^\n]*normal = nonPerturbedNormal[^\n]*/, ''); }; material.customProgramCacheKey = () => 'sem conserto'; }
+  const lugar = (largo, fundo) => { const x = varia(-largo, largo), z = 6 - fundo * rng(); return [x, z, Math.hypot(x, z - 9)]; };
   for (let i = 0; i < 90; i++) { const [x, z, longe] = lugar(45, 72); if (longe > 11 && (Math.abs(x) > 3.5 || z < -20)) plantar(longe < 38 ? 'arvore' : 'longe', x, z); }
   for (let i = 0; i < 70; i++) { const [x, z, longe] = lugar(22, 34); if (longe > 7) plantar('arbusto', x, z); }
   for (let i = 0; i < 6000; i++) { const [x, z] = lugar(17, 34); plantar('capim', x, z); }
@@ -145,8 +146,9 @@ function balanco({ renderer, criarRng }, criarLote) {
   const lote = criarLote(THREE, arvore(criarRng(3)), material); lote.por(-3, 0, 0); lote.por(3, 0, 0, 1, 1, 1, Math.PI); scene.add(lote.construir()); scene.background = new THREE.Color(1, 0, 1); camera.position.z = 10;
   const meio = (x0, y0, y1) => { let s = 0, n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x0 + w / 2; x++) { const i = (y * w + x) * 4; if (px[i] < 200 || px[i + 1] > 40) { s += x; n++; } } return (s / n) * 1200 / w; };
   const medir = (forca, t) => { sopro.value.set(forca, 0); tempo.value = t; renderer.setRenderTarget(alvo); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px); return [0, w / 2].map((x) => [meio(x, 130, 230), meio(x, 2, 12)]); };
-  const parado = medir(0, 0), a = medir(1, 0.9), cheia = medir(1, 0.04), vazia = medir(1, 1.79); alvo.dispose();
-  return { copa: a.map((k, i) => k[0] - parado[i][0]), pe: a.map((k, i) => k[1] - parado[i][1]), rajada: [vazia, cheia].map((k) => k[0][0] - parado[0][0]) };
+  const parado = medir(0, 0), a = medir(1, 0.9), cheia = medir(1, 0.04), vazia = medir(1, 1.79);
+  scene.clear(); const avulsa = new THREE.Mesh(arvore(criarRng(3)), material); avulsa.position.x = -3; scene.add(avulsa); const fora = medir(1, 0.9)[0]; alvo.dispose(); // a mesma árvore em um Mesh comum
+  return { avulsa: fora[0] - parado[0][0], copa: a.map((k, i) => k[0] - parado[i][0]), pe: a.map((k, i) => k[1] - parado[i][1]), rajada: [vazia, cheia].map((k) => k[0][0] - parado[0][0]) };
 }
 
 export function medir(ctx, criarLote) {
@@ -168,4 +170,5 @@ export const conferir = ({ vegetacao: v }) => v ? [
   { nome: 'as plantas são baratas', ok: v.triangulos.arvore <= 210 && v.triangulos.longe <= 60 && v.triangulos.arbusto <= 40 && v.triangulos.capim <= 9 && v.chamadas === 7, detalhe: `triângulos: ${Object.entries(v.triangulos).map((x) => x.join(' ')).join(', ')}; a cena toda, com sombra, ${v.chamadas} chamadas e ${v.total} triângulos` },
   { nome: 'a copa cede ao vento e o pé fica no lugar', ok: v.balanco.copa.every((x) => x > 4 && x < 20) && v.balanco.pe.every((x) => Math.abs(x) < 0.5) && v.balanco.rajada[1] - v.balanco.rajada[0] > 5, detalhe: `a copa vai de ${v.balanco.rajada[0].toFixed(1)} a ${v.balanco.rajada[1].toFixed(1)} cm; o pé, ${v.balanco.pe[0].toFixed(1)}` },
   { nome: 'cópia girada cede para o mesmo lado', ok: v.balanco.copa[0] * v.balanco.copa[1] > 0, detalhe: `${v.balanco.copa.map((x) => x.toFixed(1)).join(' e ')} cm` },
+  { nome: 'a planta também balança fora de um lote', ok: v.balanco.avulsa > 4, detalhe: `${v.balanco.avulsa.toFixed(1)} cm` },
 ] : [{ nome: 'nenhuma folha preta com a normal consertada', ok: false }];

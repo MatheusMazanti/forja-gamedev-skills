@@ -1,5 +1,6 @@
 // A mesma pista, subindo um degrau por vez, na ordem da tabela "A ordem" do SKILL.md.
 import { comRuido, carroHeroi, direcaoDoSol, SHADER_POCA, grade } from './pecas.js';
+import { ceuPorCodigo, relevo, ruido, textura } from './pecas.js';
 export const meta = { titulo: 'Escada visual', legendaAntes: 'ponto de partida' };
 
 export async function setup({ THREE, scene, camera, rng, util }) {
@@ -24,9 +25,9 @@ const superficie = { nome: 'procedural noise', skills: ['procedural-noise'], faz
   comRuido(pista.material, 'vec2 p = vMundo.xz; float m = fbm(p*.18), d = fbm(p*1.3+40.), g = ruido(p*60.)*.6+ruido(p*27.)*.4; diffuseColor.rgb *= .12 + .7*m + .45*d + .5*(g-.5);');
   comRuido(terra.material, 'vec2 p = vMundo.xz; vec2 t = p + 3.*vec2(fbm(p*.15), fbm(p*.15+9.)); float s = smoothstep(.45,.62,fbm(t*.2)); vec3 g = mix(vec3(.05,.09,.02), vec3(.2,.22,.07), fbm(p*1.7)); diffuseColor.rgb = mix(g, vec3(.24,.16,.09), s)*(.75+.5*ruido(p*20.));'); } };
 
-const ceu = { nome: 'HDRI sky', skills: ['hdri-sky'], fazer({ THREE, scene, renderer, util }, { amb, sol, arv }) {
+const ceu = { nome: 'HDRI sky', skills: ['hdri-sky'], fazer({ THREE, scene, renderer }, { amb, sol, arv }) {
   renderer.toneMapping = THREE.NoToneMapping;
-  const hdr = util.ceuHDR({ direcao: [0.42, 0.17, -0.9], sol: 9, topo: [0.2, 0.24, 0.5], horizonte: [1.35, 0.68, 0.36], chao: [0.2, 0.17, 0.17], corSol: [1.5, 0.85, 0.4], w: 512, h: 256 });
+  const hdr = ceuPorCodigo(THREE, { tipo: THREE.FloatType, direcao: [0.42, 0.17, -0.9], sol: 9, topo: [0.2, 0.24, 0.5], horizonte: [1.35, 0.68, 0.36], chao: [0.2, 0.17, 0.17], corSol: [1.5, 0.85, 0.4] });
   scene.background = scene.environment = hdr; scene.remove(amb); arv.material.color.set(0x2a3a24);
   sol.position.copy(direcaoDoSol(THREE, hdr)).multiplyScalar(40); sol.color.set(0xffa860); sol.intensity = 4; } };
 
@@ -35,11 +36,11 @@ const sombra = { nome: 'soft shadows', skills: ['soft-shadows'], fazer({ THREE, 
   Object.assign(sol.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); sol.shadow.camera.updateProjectionMatrix(); sol.shadow.radius = 3; sol.shadow.normalBias = 0.05;
   carro.traverse((o) => { o.castShadow = true; }); pista.receiveShadow = terra.receiveShadow = true; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } };
 
-const reflexo = { nome: 'clear coat + planar reflection', skills: ['clear-coat', 'planar-reflections'], async fazer({ THREE, scene, width, height, addon, util }, { carro }) {
+const reflexo = { nome: 'clear coat + planar reflection', skills: ['clear-coat', 'planar-reflections'], async fazer({ THREE, scene, width, height, addon }, { carro }) {
   Object.assign(carro.userData.tinta, { clearcoat: 1, clearcoatRoughness: 0.05, needsUpdate: true });
   const { Reflector } = await addon('objects/Reflector.js'), g = new THREE.PlaneGeometry(9, 100); { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 4); }
   const r = new Reflector(g, { textureWidth: width, textureHeight: height, clipBias: 0.003, shader: SHADER_POCA }); r.material.transparent = true;
-  r.material.uniforms.mascara.value = util.textura(256, (u, v) => 1 - Math.min(1, Math.max(0, (util.fbm(u, v, 3, 5, 11) - 0.5) / 0.05))); r.material.uniforms.ondas.value = util.textura(128, (u, v) => [util.ruido(u, v, 8, 3), util.ruido(u, v, 8, 4), 0]);
+  r.material.uniforms.mascara.value = textura(THREE, 256, (u, v) => [1 - THREE.MathUtils.clamp((relevo(u, v) - 0.5) / 0.05, 0, 1), 0, 0]); r.material.uniforms.ondas.value = textura(THREE, 128, (u, v) => [ruido(u, v, 8, 3), ruido(u, v, 8, 4), 0]);
   r.rotation.x = -Math.PI / 2; r.position.set(0, 0.014, -40); scene.add(r); } };
 
 // Névoa por distância, calculada em cada material. Não é a marcha de raios da volumetric-light, e o rótulo diz isso.
@@ -76,6 +77,7 @@ export function check({ etapas, depois }) {
     { nome: 'o resultado não estourou', ok: depois.fracEstourada < 0.08, detalhe: `${(depois.fracEstourada * 100).toFixed(1)}%` },
     { nome: 'a demo segue a ordem que a skill ensina', ok: feitos.every((n, i) => n >= (feitos[i - 1] ?? 1)), detalhe: `degraus ${feitos.join(', ')}` },
     { nome: 'a demo abre só com os arquivos desta skill', ok: !fora.length, detalhe: fora.join(', ') || 'nenhum arquivo de outra pasta' },
+    { nome: 'cada degrau usa só o que vem no plugin', ok: passos.every((p) => !/\butil\b/.test(p.fazer.toString())), detalhe: passos.filter((p) => /\butil\b/.test(p.fazer.toString())).map((p) => p.nome).join(', ') || 'nenhum chama a bancada' },
     { nome: 'o rótulo do quadro diz a névoa que foi usada', ok: etapas.every((e) => !/volumetric/.test(e.nome) || !cena.fog?.isFogExp2), detalhe: cena.fog?.isFogExp2 ? 'FogExp2, por distância' : 'sem FogExp2' },
     { nome: 'a skill avisa quais degraus não têm quadro', ok: semQuadro.every((n) => medido.some((l) => Number(l[0]) === n && /sem quadro/.test(l[2]))), detalhe: `sem quadro: ${semQuadro.join(', ')}` },
     { nome: 'a tabela da skill traz os números medidos', ok: etapas.every((e) => Math.abs(pct(linha(e)) - e.dif.media * 100) < 0.5), detalhe: etapas.map((e) => `${e.nome} ${linha(e)?.[2] ?? 'fora da tabela'}`).join('; ') },

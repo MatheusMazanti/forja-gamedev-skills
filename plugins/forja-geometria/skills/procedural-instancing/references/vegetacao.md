@@ -137,6 +137,7 @@ export function capim(rng) {
 Plante com o `criarLote` do `SKILL.md`, um lote por tipo:
 
 ```js demo/vegetacao.js#plantar
+const material = materialDePlanta(texturaDeFolhas(rng)), varia = (de, ate) => de + (ate - de) * rng(); // rng: sorteio de 0 a 1 com semente
 const lotes = {
   arvore: criarLote(THREE, arvore(rng), material), longe: criarLote(THREE, arvore(rng, true), material),
   arbusto: criarLote(THREE, arbusto(rng), material), capim: criarLote(THREE, capim(rng), material),

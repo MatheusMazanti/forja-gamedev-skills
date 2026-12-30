@@ -190,5 +190,24 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N23",
+    "skill": "genre-recipes",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A ficha de plataforma misturava fase linear com metroidvania: pedia mundo em JSON e progresso.mjs antes da segunda sala de um jogo que não tem portas.",
+    "correcao": "São duas receitas com o começo em comum. A linear usa fase.json, em letras, e fase.mjs, de level-design, que joga a fase com o personagem do jogo e diz se dá para terminar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "references/plataforma-e-metroidvania.md",
+        "tem": [
+          "## Plataforma linear",
+          "## Metroidvania",
+          "node scripts/fase\\.mjs fase\\.json"
+        ]
+      }
+    ]
   }
 ]

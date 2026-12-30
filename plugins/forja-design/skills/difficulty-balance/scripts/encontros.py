@@ -89,7 +89,7 @@ def avisos(fase, res):
 def conferir_tabela(skill):
     """Compara a tabela e os avisos de exemplo do SKILL.md com o que o simulador dá hoje."""
     res = simular(EXEMPLO)
-    linhas = re.findall(r"^\| (.+?) \| (\d+)% \| (\d+)% \| (\d+)% \|$", skill, re.M)
+    linhas = re.findall(r"^\| ([^|]+?) \| (\d+)% \| (\d+)% \| (\d+)% \|$", skill, re.M)
     certo = [(e["nome"], *(f"{x[k]['vence'] or 0:.0%}"[:-1] for x in res.values())) for k, e in enumerate(EXEMPLO["encontros"])]
     assert linhas == certo, f"a tabela do SKILL.md difere do simulador: {linhas} e {certo}"
     assert "\n".join(f"! {x}" for x in avisos(EXEMPLO, res)) in skill, f"os avisos do SKILL.md diferem do simulador: {avisos(EXEMPLO, res)}"

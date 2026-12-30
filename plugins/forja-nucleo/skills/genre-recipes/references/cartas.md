@@ -11,6 +11,7 @@
 ## A primeira versão jogável
 
 - **Contra a máquina, montando o baralho no caminho:** 10 cartas iniciais, 15 para ganhar, 3 inimigos que mostram o que vão fazer, 5 lutas seguidas.
+  O motor disso está pronto e é pequeno: o `Duelo`, da `turn-based-systems` (`references/cartas-contra-um.md`), em Godot e na web, com a intenção, a prévia, o save e três robôs. Troque os dados e comece a jogar.
 - **Um contra um:** dois baralhos prontos de 30 a 40 cartas, na mesma tela ou contra um bot.
 - Jogue em papel antes de programar: uma tarde responde a pergunta.
 - **Fora:** coleção, pacotes, montador de baralho, online, efeitos na carta, 100 cartas.
@@ -22,7 +23,7 @@
 | 1 | Zonas e cópias | toda cópia está em uma zona só, sempre | `turn-based-systems` |
 | 2 | Pilha de efeitos | uma carta causa outra sem laço infinito | `turn-based-systems` |
 | 3 | Curva do baralho | `cartas.mjs` sai sem ERRO, e você sabe responder a cada AVISO | esta ficha |
-| 4 | Intenção do inimigo | a pessoa decide entre bater e se defender | `combat-system` |
+| 4 | Intenção do inimigo | o número do ícone é a vida que sai, e a pessoa decide entre bater e se defender | `turn-based-systems` |
 | 5 | Mão, arrastar, prever | dá para ver o dano antes de soltar | `game-ui`, `input-handling` |
 | 6 | Peso | a carta forte parece forte | `game-feel` |
 | 7 | Recompensa entre lutas | recusar é uma opção boa | `economy-progression` |
@@ -31,8 +32,10 @@
 ## Dados do jogo
 
 ```json
-{ "id": "golpe", "custo": 1, "alvo": "inimigo", "faz": [{ "tipo": "dano", "n": 6 }], "etiquetas": ["ataque"] }
+{ "id": "golpe", "custo": 1, "alvo": "inimigo", "faz": [{ "tipo": "golpe", "n": 6 }], "etiquetas": ["ataque"] }
 ```
+
+O inimigo usa a mesma lista de ações, e um `plano`: `"javali": { "vida": 60, "plano": ["uivo", "pancada", ["mordida", "rasgo"]] }`. Ele roda em ordem, e uma lista dentro dele é sorteio. A próxima jogada é decidida no fim da vez dele e guardada no estado pelo nome; o dano no ícone sai das regras, com o jogo de agora.
 
 ```json
 { "copias": { "c7": { "carta": "golpe", "custo": 0 } }, "compra": ["c7", "c2"], "mao": ["c9"], "descarte": [], "exilio": [], "sorteio": 40277 }
@@ -89,6 +92,7 @@ O AVISO é pergunta, e não defeito. Aqui, a energia que sobra no turno 6 quer d
 
 ## Teste sozinho
 
-- Bot ao acaso e bot guloso (gasta toda a energia no maior dano), 1.000 lutas com semente em `automated-playtest`. Se o guloso vence tanto quanto você, não há decisão. Para as 5 lutas em sequência, use os alvos por perfil de `difficulty-balance`.
+- Bot ao acaso e bot guloso (gasta toda a energia no maior dano), 1.000 lutas com semente em `automated-playtest`. Se o guloso vence tanto quanto você, não há decisão.
+- As 5 lutas em sequência: `node duelo.mjs dados.json --robos 200 > medido.json`, da `turn-based-systems`, e `python3 sequencia.py --medido medido.json`, da `difficulty-balance`. O robô que não olha a intenção vence até 15% das corridas, o que olha, de 25% a 55%, e o que planeja o turno, de 80% a 95% (pontos de partida).
 - `conferir`: soma das cópias em todas as zonas constante, energia nunca negativa, pilha vazia no fim do turno.
 - Vitórias por carta que entrou no baralho: as extremas são as que mudam. `dominancia.py`, de `core-loop`, compara duas da mesma faixa de custo.

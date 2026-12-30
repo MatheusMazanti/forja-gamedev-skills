@@ -29,7 +29,7 @@ O jogo não deveria saber que tecla foi apertada, só o que o jogador quis fazer
 4. **Guarde o botão** por 0,1 a 0,15 s. Quem aperta pulo 80 ms antes de pousar quis pular. Apague o aperto ao usá-lo, senão um toque vira vários ataques. Com `character-controller`, a memória do pulo é a de lá: entregue o aperto em todo passo, sem olhar o chão, e use a daqui para o resto (ataque, esquiva).
 5. **Separe apertou, segurando e soltou.** Cada um pertence a uma ação diferente.
 6. **Detecte o dispositivo ativo** e troque os ícones na hora.
-7. **Toque:** área maior que o desenho (mínimo de 48 px), analógico que nasce onde o dedo encosta, nada embaixo do polegar. Um dedo por ação, e o dedo vale pelo que está embaixo dele agora: ele escorrega de um botão para o outro, e a tela gira. Toque cancelado pelo sistema solta o botão.
+7. **Toque:** área maior que o desenho (mínimo de 48 px), analógico que nasce onde o dedo encosta, nada embaixo do polegar. Um dedo por ação, e o dedo vale pelo que está embaixo dele agora: ele escorrega de um botão para o outro, e a tela gira. Toque cancelado pelo sistema solta o botão. No navegador, com um dedo na tela, o segundo não gera `click`: botão usado durante o jogo, como o de pausa, escuta `pointerdown`.
 8. **Remapeie por aparelho.** Trocar a tecla do pulo não pode apagar o botão do controle. Recuse entrada que já é de outra ação, grave em arquivo e **reaplique ao abrir o jogo**: a engine sempre começa com as teclas do projeto.
 9. **Pause ao perder o foco** e ao desconectar o controle.
 10. **Uma tela, um dono.** No jogo, as teclas são da entrada; com menu aberto, são do menu, até o botão que o fechou ser solto. Sem isso, o Espaço não aperta "Continuar", ou aperta e vira pulo.
@@ -56,7 +56,7 @@ conflito:    mesma entrada, no mesmo aparelho, em outra ação do jogo; os menus
 ## Verifique
 
 - Toque o botão por 1 quadro, 20 vezes: 20 respostas.
-- Jogue uma fase só com teclado, só com controle e só com toque. No toque, corra com um dedo e pule com o outro, e gire o celular no meio.
+- Jogue uma fase só com teclado, só com controle e só com toque. No toque, corra com um dedo e pule com o outro, pause sem soltar o primeiro, e gire o celular no meio.
 - Feche o menu com a tecla do pulo: ele fecha, e o personagem não pula.
 - Desconecte o controle no meio da ação: o jogo pausa.
 - Remapeie uma tecla, feche, abra: continua remapeada, e o botão do controle ainda funciona.

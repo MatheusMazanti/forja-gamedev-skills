@@ -1485,5 +1485,135 @@
         "para": "dá para terminar"
       }
     ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "não aproveitou o turno de preparo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "futuro[min(t + 1, len(futuro) - 1)][sobra]",
+        "para": "futuro[min(t, len(futuro) - 1)][resta]"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "a conta de atacar ou defender errou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "min(h[\"acoes\"] - n, d)) + futuro",
+        "para": "min(h[\"acoes\"], d)) + futuro"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "a vida não passou de uma luta para a outra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "                vida = min(corrida[\"heroi\"][\"vida\"], vida + luta.get(\"cura\", 0))\n",
+        "para": "                vida = corrida[\"heroi\"][\"vida\"]\n"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "a vida perdida por luta saiu errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "c[k - 1] + m[\"lutas\"][k - 1].get(\"cura\", 0)",
+        "para": "c[k - 1]"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o orçamento contou a cura depois da última luta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "for x in m[\"lutas\"][:-1])",
+        "para": "for x in m[\"lutas\"])"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o robô simples vence demais, e ninguém avisou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "if x[\"corrida\"] > alto else None",
+        "para": "if x[\"corrida\"] > 2 else None"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o simples não chega ao meio, e ninguém avisou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "        if chega < 0.5:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o médio perde tudo na última, e o aviso foi",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "antes - agora > 0.35",
+        "para": "antes - agora > 0.95"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o SKILL.md não traz a saída do exemplo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "n + luta.get(\"cresce\", 0) * (t // len(luta[\"plano\"])) if n else 0",
+        "para": "n"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o arquivo errado passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "or 0 in c[:-1] or (len(c) < len(lutas) and c[-1] != 0)",
+        "para": "or 0 in c[:-1]"
+      }
+    ]
   }
 ]

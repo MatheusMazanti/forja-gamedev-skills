@@ -24,7 +24,7 @@ Roughness controla o quanto o reflexo se espalha, de espelho (0) a giz (1). Um n
 
 ## Como fazer
 
-1. **Garanta algo para refletir.** O molhado brilha porque reflete o céu. Sem environment map, ele escurece: na demo, a poça passa de 1,72 para 0,44 vez a luz do seco. Resolva `hdri-sky` antes.
+1. **Garanta algo para refletir.** O molhado brilha porque reflete o céu. Sem environment map, ele escurece: na demo, a poça passa de 1,72 para 0,44 vez a luz do seco. Resolva `hdri-sky` antes. Se a poça é informação de jogo, veja também *A poça escurece perto da câmera*.
 2. **Escolha a causa.** Água fica no fundo, desgaste fica na quina, gordura fica onde a mão toca. Derive o mapa da mesma altura que gerou a normal.
 3. **Faça a transição curta.** Borda de poça tem centímetros: na demo, 17 cm da água ao seco. Um degradê longo parece mancha de tinta, não água.
 4. **Escureça a cor onde molha.** Material poroso molhado reflete menos luz difusa: multiplique a cor por 0,5 a 0,7 no molhado. Asfalto, terra e tecido escurecem; plástico e metal não.
@@ -34,6 +34,11 @@ Roughness controla o quanto o reflexo se espalha, de espelho (0) a giz (1). Um n
 ## Código
 
 ### Three.js (testado na demo)
+
+`altura` e `grao` são funções `(u, v) => 0 a 1` que se repetem. Se você já tem o height map da pista, leia dele; senão, estas servem:
+
+```js demo/demo.js#ruido
+```
 
 ```js demo/demo.js#pocas
 const LIMITE = 0.47, BORDA = 0.06; // altura em que a água para e largura da transição
@@ -65,6 +70,24 @@ material.needsUpdate = true;
 
 A demo muda só a roughness, para a diferença ser toda dela. Para aplicar os passos 4 e 5, use o mesmo valor `seco` como máscara na cor e na normal.
 
+#### A poça escurece perto da câmera
+
+Vista de longe, a água reflete muito e reflete o horizonte, que é claro. De perto o olhar desce, e as duas coisas pioram juntas: ela devolve perto de 4% da luz e reflete o alto do céu, que ao entardecer é escuro. O resultado é mais escuro que o asfalto, porque o passo 4 ainda baixou a cor dela. É o certo pela física e ruim para quem precisa desviar da poça. Medido na demo, com a câmera a 2,2 m do chão, luz da poça dividida pela do seco:
+
+| Olhar, medido do chão | Distância | Água de verdade (4%) | `clarearAgua` em 0,2 | em 0,42 |
+|---|---|---|---|---|
+| 10° | 13 m | 4,40 | 5,88 | 7,92 |
+| 20° | 6 m | 1,85 | 3,49 | 5,74 |
+| 40° | 2,6 m | 0,78 | 1,95 | 3,56 |
+
+```js demo/demo.js#agua-visivel
+```
+
+```js demo/demo.js#uso-agua
+```
+
+Comece em 0,2 e suba até 0,42 se o alto do céu for quase preto. A função acha a água pela própria roughness e não toca no seco. O antes e o depois estão em [demo/poca-de-perto.jpg](demo/poca-de-perto.jpg). Com `planar-reflections` por cima, ela é dispensável: o shader de lá já soma uma parte fixa ao reflexo.
+
 ### Godot 4 (testado em `demo/teste_render.gd`)
 
 ```gdscript demo/teste_render.gd#roughness
@@ -76,6 +99,13 @@ func aplicar_roughness(material: StandardMaterial3D, mapa: Texture2D) -> void:
 ```
 
 No teste, com sol e céu, a faixa de água fica 1,5 vez mais clara que o asfalto contra a luz, e cada faixa sai igual à de um material de roughness fixa com o mesmo valor. O `mapa` pode ser o ORM do pacote inteiro: só o verde é lido aqui.
+
+A poça de perto escurece do mesmo jeito: com céu de entardecer e o olhar a 40° do chão, ela fica com 0,7 a 0,8 da luz do asfalto. `metallic_specular` não resolve, porque vale para o material inteiro: em 1, o asfalto clareou 1,7 vez e a poça sumiu mais. O que resolve cabe nas texturas:
+
+```gdscript demo/teste_render.gd#agua-visivel
+```
+
+Assim a poça passou a 1,3 vez a luz do asfalto, que não mudou. O mesmo truque de metal serve em qualquer engine com ORM.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -99,7 +129,7 @@ São pontos de partida. O three.js trata qualquer valor abaixo de 0,045 como 0,0
 - Compare um ponto dentro da poça e outro no seco, antes e depois, olhando contra a luz. A poça clareia, porque reflete o céu, e o seco quase não muda (na demo, 1,47 e 0,92 vez a luz de antes). Se for o seco que clareia, o mapa está invertido.
 - Veja o mapa sozinho, em tons de cinza. Se ele não conta onde está molhado ou gasto, a cena final também não vai contar.
 - Olhe rente ao chão e depois de cima. Rente, a poça se destaca (na demo, 1,72 vez a luz do seco); de cima ela quase some (1,03), porque a água reflete muito pouco nesse ângulo. Se a diferença também some rente ao chão, falta roughness baixa ou falta céu.
-- Procure áreas lisas mais escuras que o resto, olhando rente ao chão: é sinal de environment map ausente.
+- Procure áreas lisas mais escuras que o resto. Rente ao chão, é sinal de environment map ausente. Só perto da câmera, é a água de verdade sob céu escuro: decida se o jogo precisa vê-la.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs roughness-maps`.
 
