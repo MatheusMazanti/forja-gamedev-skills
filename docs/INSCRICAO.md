@@ -57,6 +57,7 @@ plugins/forja-unreal
 ## O que esperar
 
 - **`forja-unity` e `forja-unreal` podem demorar.** Nome que lembra marca conhecida vai para revisão de uma pessoa. A descrição já diz que o projeto é independente. Se pedirem outro nome, avise o agente: ele muda antes de o plugin ir ao ar, porque depois o nome não muda mais.
+- **`forja-audio` e `forja-performance` também,** porque trazem arquivos de teste em `.ogg` e `.ktx2`, que o validador não abre.
 - **Os textos estão em português.** Não há regra de idioma nas páginas lidas. Cada README tem um resumo em inglês para quem revisa.
 - **"Approved" ainda não é "publicado".** Na primeira versão, volte ao portal e clique em **Publish**.
 - **Depois,** toda versão nova do `main` é conferida de novo, e a antiga fica no ar até lá.

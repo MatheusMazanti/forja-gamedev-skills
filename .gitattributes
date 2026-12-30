@@ -1,8 +1,2 @@
-# Os testes comparam trechos de código byte a byte, então o fim de linha é o mesmo em todo sistema.
-* text=auto eol=lf
-*.jpg binary
-*.png binary
-*.ktx2 binary
-*.ogg binary
-*.wav binary
-*.glb binary
+# Os testes comparam trechos de código byte a byte. Sem conversão de fim de linha, o arquivo é o mesmo em todo sistema, inclusive no Windows.
+* -text
