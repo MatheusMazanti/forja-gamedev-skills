@@ -25,9 +25,11 @@ public class EntradaTestes
         return (guardado, direto);
     }
 
-    [TestCase(30)] [TestCase(60)] [TestCase(144)] [TestCase(240)]
-    public void ACadaToqueUmaAcao(int tela) =>
-        Assert.That(VinteToques(tela, 50).guardado, Is.EqualTo(20), "ações com vinte toques de um quadro");
+    [Test]
+    public void ACadaToqueUmaAcao()
+    {
+        foreach (int tela in new[] { 30, 60, 144, 240 }) Assert.That(VinteToques(tela, 50).guardado, Is.EqualTo(20), $"ações com vinte toques de um quadro, com a tela a {tela}");
+    }
 
     [Test]
     public void LerNoFixedUpdatePerdeERepete()

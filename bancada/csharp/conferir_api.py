@@ -30,7 +30,7 @@ AQUI = Path(__file__).resolve().parent
 REGISTRO = AQUI / "api_conferida.json"
 MOTOR = "6000.3"  # a LTS mais antiga para a qual o código é escrito; a mais nova é conferida com --motor
 PACOTES = {  # espaço de nomes, ou tipo inteiro: pacote@versão em que a página foi procurada
-    "UnityEngine.InputSystem": "com.unity.inputsystem@1.14", "UnityEngine.TestTools": "com.unity.test-framework@1.6", "Unity.Cinemachine": "com.unity.cinemachine@3.1", "Unity.AI.Navigation": "com.unity.ai.navigation@2.0",
+    "UnityEngine.InputSystem": "com.unity.inputsystem@1.14", "UnityEngine.TestTools": "com.unity.test-framework@1.6", "UnityEngine.EventSystems": "com.unity.ugui@2.0", "UnityEngine.UI": "com.unity.ugui@2.0", "Unity.Cinemachine": "com.unity.cinemachine@3.1", "Unity.AI.Navigation": "com.unity.ai.navigation@2.0",
     "UnityEngine.AddressableAssets": "com.unity.addressables@2.10", "UnityEngine.ResourceManagement": "com.unity.addressables@2.10", "UnityEditor.AddressableAssets": "com.unity.addressables@2.10",
     "Unity.Netcode": "com.unity.netcode.gameobjects@2.14", "Unity.Services": "com.unity.services.multiplayer@2.6",
     "Unity.Services.Core": "com.unity.services.core@1.16", "Unity.Services.Authentication": "com.unity.services.authentication@3.6", "Unity.Networking": "com.unity.transport@2.6",
@@ -39,7 +39,10 @@ PACOTES = {  # espaço de nomes, ou tipo inteiro: pacote@versão em que a págin
     **{f"UnityEngine.Rendering.{t}": "com.unity.render-pipelines.core@17.0" for t in ("Volume", "VolumeProfile", "VolumeComponent", "VolumeParameter`1", "FloatParameter")},
 }
 # Existem, mas a página do tipo não as lista. O valor é onde foram lidas.
-OUTRA_FONTE = {"UnityEngine.Object.GetEntityId": "UnityCsReference 6000.3, Runtime/Export/Scripting/UnityEngineObject.bindings.cs, 29/12/2026"}
+OUTRA_FONTE = {"UnityEngine.Object.GetEntityId": "UnityCsReference 6000.3, Runtime/Export/Scripting/UnityEngineObject.bindings.cs, 29/12/2026",
+    # O que Awaitable.MainThreadAsync e BackgroundThreadAsync devolvem: a documentação cita os nomes, sem página deles.
+    **{f"UnityEngine.{t}{m}": "UnityCsReference 6000.3, Runtime/Export/Scripting/Awaitable.Threading.cs, 30/12/2026"
+       for t in ("MainThreadAwaitable", "BackgroundThreadAwaitable") for m in ("", ".GetAwaiter", ".GetResult", ".IsCompleted", ".OnCompleted")}}
 # O que está marcado com [Obsolete] fica de fora: a documentação nova já não mostra, e o papel dele é só reprovar.
 LISTAR = """using System; using System.Linq; using System.Reflection;
 foreach (var t in Assembly.Load("UnityAssinaturas").GetTypes().Where(t => t.IsPublic || t.IsNestedPublic)) {

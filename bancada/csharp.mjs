@@ -41,7 +41,8 @@ if (alvo.length > 1) {
 // Um projeto que aponta para todos: o MSBuild compila em paralelo e restaura os pacotes uma vez só.
 writeFileSync(join(obra, 'Tudo.proj'), `<Project DefaultTargets="Build"><ItemGroup>${itens('P', [...alvo.map((s) => join(obra, `${s.nome}-testes`, `${s.nome}-testes.csproj`)), ...(alvo.length > 1 ? [join(obra, 'todas-juntas', 'todas-juntas.csproj')] : [])])}</ItemGroup>
 <Target Name="Restore"><MSBuild Projects="@(P)" Targets="Restore" BuildInParallel="true" /></Target><Target Name="Build"><MSBuild Projects="@(P)" Targets="Build" BuildInParallel="true" ContinueOnError="true" /></Target></Project>`);
-const env = { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1', DOTNET_CLI_UI_LANGUAGE: 'en', MSBUILDDISABLENODEREUSE: '1' };
+const env = { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1', DOTNET_CLI_UI_LANGUAGE: 'en', MSBUILDDISABLENODEREUSE: '1',
+  UseSharedCompilation: 'false' }; // sem isto, cada rodada deixa um servidor de compilação de 200 MB aberto
 const restaurar = await rodar(dotnet, ['msbuild', join(obra, 'Tudo.proj'), '-t:Restore', '-v:q', '-nologo', '-m'], 240000, { env });
 const compilar = await rodar(dotnet, ['msbuild', join(obra, 'Tudo.proj'), '-t:Build', '-v:q', '-nologo', '-m'], 300000, { env });
 const erros = (restaurar.texto + compilar.texto).split('\n').filter((l) => /error /.test(l)), limpar = (l) => l.trim().replace(/ \[.*\]$/, '');
