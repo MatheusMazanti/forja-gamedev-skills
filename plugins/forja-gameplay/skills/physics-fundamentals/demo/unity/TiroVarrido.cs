@@ -2,7 +2,7 @@
 using System;
 using UnityEngine;
 
-/// Tiro sem Rigidbody: a cada passo, varre do ponto de antes ao de agora. Nenhuma velocidade atravessa, e ele enxerga gatilho também.
+/// Tiro sem Rigidbody, na camada TiroDoJogador ou TiroDoInimigo: é ela que diz em quem ele bate. A cada passo, varre do ponto de antes ao de agora. Nenhuma velocidade atravessa, e ele enxerga gatilho também.
 public sealed class TiroVarrido : MonoBehaviour
 {
     [SerializeField] float velocidade = 200f, raio = 0.05f, vida = 2f;
@@ -11,7 +11,11 @@ public sealed class TiroVarrido : MonoBehaviour
     static readonly Collider[] encostado = new Collider[1];
     int mascara;
 
-    void Awake() => mascara = CamadasDoJogo.Mascara(CamadasDoJogo.TiroDoJogador); // a máscara já deixa de fora quem atirou
+    void Awake()
+    {
+        mascara = CamadasDoJogo.Mascara(gameObject.layer); // já deixa de fora quem atirou
+        if (mascara == 0) Debug.LogError("o tiro está em uma camada que não bate em nada", this);
+    }
 
     void FixedUpdate()
     {

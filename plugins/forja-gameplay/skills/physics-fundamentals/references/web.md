@@ -1,6 +1,6 @@
 # Physics fundamentals na web
 
-**Prova:** executado em Node, em `scripts/atravessa.mjs --teste`: a conta do atravessamento contra 11 mil simulações, a varredura contra 3 mil trajetos andados de milésimo em milésimo, e 6 mil passos em uma sala fechada a até 5.000 m/s.
+**Prova:** executado em Node, em `scripts/atravessa.mjs --teste`: a conta do atravessamento contra 11 mil simulações, a varredura contra 3 mil trajetos andados de milésimo em milésimo, 6 mil passos em uma sala fechada a até 5.000 m/s, e 300 personagens que nascem pousados.
 
 Muito jogo web não precisa de motor de física: caixas alinhadas, um personagem e tiros cabem em 40 linhas. Precisa de pilha, junta ou corpo que gira? Use um motor pronto, como o Rapier ou o Jolt (`jolt-physics`). O passo fixo, nos dois casos, é o da `fixed-timestep`.
 
@@ -22,14 +22,28 @@ export function varrer(a, b, raio, caixas) {
       if (Math.min(t1, t2) > entra) { entra = Math.min(t1, t2); eixo = i; }
       sai = Math.min(sai, Math.max(t1, t2));
     }
-    if (eixo < 0 || entra < 0 || entra > 1 || entra >= sai || entra >= (melhor?.t ?? Infinity)) continue; // quem já começa dentro pode sair
+    if (eixo < 0 || entra < 0 || entra > 1 || entra >= sai || entra >= (melhor?.t ?? Infinity)) continue; // quem já começa dentro não é varrido: deslizar() o tira antes
     melhor = { t: entra, caixa, normal: a.map((_, i) => (i === eixo ? -Math.sign(b[i] - a[i]) : 0)) };
   }
   return melhor;
 }
+/** Tira de dentro das caixas, pelo lado mais perto: quem nasceu pousado (0,3 não é 0,1 + 0,2), a plataforma que subiu, a porta que fechou. */
+export function soltar(pos, raio, caixas) {
+  const p = [...pos];
+  for (let volta = 0, mexeu = true; mexeu && volta < 4; volta++) { // saindo de uma, pode entrar na vizinha
+    mexeu = false;
+    for (const { min, max } of caixas) {
+      const saidas = p.flatMap((x, i) => [[x - min[i] + raio, i, min[i] - raio - 1e-4], [max[i] + raio - x, i, max[i] + raio + 1e-4]]); // quanto falta para sair por cada lado
+      if (saidas.some(([falta]) => falta <= 0)) continue;
+      const [, eixo, ate] = saidas.reduce((a, b) => (b[0] < a[0] ? b : a));
+      p[eixo] = ate; mexeu = true;
+    }
+  }
+  return p;
+}
 /** Anda e desliza pelas paredes, em qualquer velocidade. Devolve a posição nova e a velocidade que sobrou. */
 export function deslizar(pos, vel, raio, caixas, dt) {
-  let p = [...pos], v = [...vel], resta = dt;
+  let p = soltar(pos, raio, caixas), v = [...vel], resta = dt;
   for (let k = 0; k < 4 && resta > 1e-9; k++) { // cada volta gasta uma parede: canto de sala usa duas, ou três em 3D
     const ate = p.map((x, i) => x + v[i] * resta), toque = varrer(p, ate, raio, caixas);
     if (!toque) return { pos: ate, vel: v };
@@ -42,7 +56,7 @@ export function deslizar(pos, vel, raio, caixas, dt) {
 ```
 
 - **Tiro:** `const t = varrer(antes, agora, raio, alvos)`. `t.caixa` é quem levou. Ponha o dono do dado na própria caixa: `{ min, max, inimigo }`.
-- **Personagem:** `({ pos, vel } = deslizar(pos, vel, raio, paredes, dt))`. Está no chão quando a velocidade para baixo voltou zerada.
+- **Personagem:** `({ pos, vel } = deslizar(pos, vel, raio, paredes, dt))`. Está no chão quando a velocidade para baixo voltou zerada. Plataforma e porta: mova a caixa antes. Quem ficou dentro dela é empurrado para fora; de lado, some você o que a plataforma andou.
 - **Camadas:** passe só a lista em que aquele corpo bate. A tabela da skill vira uma lista por linha.
 - **Muitas caixas:** com mais de umas 200 por corpo, separe em casas de uma grade e varra só as vizinhas.
 - **Parede girada:** não cabe aqui. É a hora do motor pronto.

@@ -13,6 +13,8 @@ var contados := 0
 var revelou := false
 var erro := "" # defeito nos dados ou no código: a jogada inteira volta
 var explorar := {} # só dentro de ramos()
+var aproximou := false # ramos() sorteou, em vez de contar
+var recusas: Variant = null # só dentro de prever()
 
 func _init(uns_dados: Dictionary, estado: Dictionary) -> void:
 	dados = uns_dados
@@ -23,19 +25,22 @@ static func nova(uns_dados: Dictionary, semente: int):
 	var m = new(uns_dados, {"versao": uns_dados.versao, "sorte": semente & 0xFFFFFFFF, "rodada": 0, "vez": [], "pilha": [], "espera": {}, "fim": "", "copias": [], "unidades": {}})
 	for b in uns_dados.unidades:
 		var t: Dictionary = uns_dados.tipos[b.tipo]
-		var u := {"id": b.id, "tipo": b.tipo, "lado": b.lado, "em": b.get("em", -1), "vida": t.vida, "bloqueio": 0, "energia": 0, "passos": 0, "reacao": 1 if t.has("reacoes") else 0, "agiu": 0, "demora": 0, "quando": 10000 / t.vel}
+		var u := {"id": b.id, "tipo": b.tipo, "lado": b.lado, "em": b.get("em", -1), "vida": t.vida, "bloqueio": 0, "energia": 0, "passos": 0, "reacao": _reage(t), "agiu": 0, "demora": 0, "quando": 10000 / t.vel}
 		for nome in uns_dados.estados:
 			u[nome] = 0 # todo campo nasce aqui, com zero. Criar ou apagar campo depois mudaria a ordem deles
 		var compra := []
 		for acao in t.get("baralho", []): # cada cópia da carta é uma, e a mão guarda o número dela
 			compra.append(m.e.copias.size())
-			m.e.copias.append({"acao": acao, "custo": uns_dados.acoes[acao].custo})
-		u.merge({"compra": m.embaralhar(compra), "mao": [], "descarte": [], "exilio": []})
+			m.e.copias.append({"carta": m.e.copias.size(), "acao": acao, "custo": uns_dados.acoes[acao].custo})
+		u.merge({"compra": m.embaralhar(compra), "mao": [], "descarte": [], "exilio": [], "jogo": []})
 		m.e.unidades[b.id] = u
 	m.limpar()
-	m.inicio = m.e.unidades.duplicate(true) # a tela parte daqui e toca m.fatos: a primeira mão chega carta por carta
+	m.inicio = {"unidades": m.e.unidades, "copias": m.e.copias}.duplicate(true) # a tela parte daqui e toca m.fatos: a primeira mão chega carta por carta
 	m.resolver()
 	return m
+
+static func _reage(t: Dictionary) -> int: # quantas vezes por rodada
+	return t.get("reage", 1) if t.has("reacoes") else 0
 
 ## O que veio de JSON volta com 5.0 no lugar de 5, e casa 12.0 não serve de índice. Passe por aqui os dados e o save.
 static func inteiros(x: Variant) -> Variant:
@@ -72,17 +77,20 @@ static func voltar(um_diario: Array) -> void:
 	for i in range(um_diario.size() - 1, -1, -1):
 		um_diario[i][0][um_diario[i][1]] = um_diario[i][2]
 
-## O que a tela vai mostrar. "muda" leva todo campo de boneco que mudou desde o fato anterior: nada muda sem a tela saber.
+## O que a tela vai mostrar. "muda" leva todo campo de boneco que mudou desde o fato anterior, e "cartas", o das cópias de carta: nada muda sem a tela saber.
 func fato(tipo: String, extra := {}) -> void:
 	if explorar:
 		return
 	var muda := {}
+	var cartas := {}
 	for k in range(contados, diario.size()):
 		var alvo: Dictionary = diario[k][0]
 		if alvo.has("lado"):
 			muda.get_or_add(alvo.id, {})[diario[k][1]] = alvo[diario[k][1]]
+		elif alvo.has("carta"):
+			cartas.get_or_add(alvo.carta, {})[diario[k][1]] = alvo[diario[k][1]]
 	contados = diario.size()
-	fatos.append({"tipo": tipo, "muda": muda}.merged(extra))
+	fatos.append({"tipo": tipo, "muda": muda, "cartas": cartas}.merged(extra))
 
 ## Confere, aplica e devolve os fatos. Um erro no meio devolve o estado de antes.
 func fazer(cmd: Dictionary) -> Dictionary:
@@ -95,8 +103,8 @@ func fazer(cmd: Dictionary) -> Dictionary:
 	if erro != "": # em GDScript não há exceção: quem achou o defeito anotou, e a jogada volta aqui
 		voltar(diario)
 		return {"ok": false, "motivo": "erro: " + erro, "fatos": []}
-	if diario.slice(contados).any(func(x): return x[0].has("lado")):
-		fato("ajuste") # efeito novo que mudou um boneco e esqueceu de avisar
+	if diario.slice(contados).any(func(x): return not x[0].has("sorte")): # tudo menos o próprio estado
+		fato("ajuste") # efeito novo que mudou um boneco ou uma carta e esqueceu de avisar
 	historico.append({"cmd": cmd, "diario": diario, "revelou": revelou})
 	return {"ok": true, "motivo": "", "fatos": fatos}
 
@@ -107,7 +115,7 @@ func desfazer() -> Dictionary:
 	voltar(h.diario)
 	return h.cmd
 
-## Para o jogador: só volta o que não sorteou, não comprou carta e não passou a vez. Senão, desfazer vira espiar.
+## Para o jogador: só volta o que não sorteou, não comprou carta, não causou reação e não passou a vez. Senão, desfazer vira espiar.
 func pode_desfazer() -> bool:
 	return not historico.is_empty() and not historico[-1].revelou
 
@@ -130,7 +138,7 @@ func resolver() -> void:
 			erro = "laço de efeitos: %s" % x.tipo
 		elif not has_method("ef_" + x.tipo):
 			erro = "efeito que não existe: %s" % x.tipo
-		else:
+		elif not x.has("de") or vivo(x.de): # quem cai no meio da própria ação não termina o resto dela
 			call("ef_" + x.tipo, x)
 # fim: miolo
 
@@ -149,7 +157,9 @@ func escolha(pesos: Array) -> int:
 	if bons.size() == 1: # o que é certo não gasta sorte
 		return bons[0]
 	var total: int = pesos.reduce(func(a, b): return a + b)
-	if explorar:
+	if explorar and explorar.dado:
+		explorar.dado = explorar.dado * 16807 % 2147483647
+	elif explorar:
 		if explorar.i == explorar.roteiro.size():
 			for k in bons.slice(1):
 				explorar.fila.append(explorar.roteiro + [k])
@@ -158,7 +168,7 @@ func escolha(pesos: Array) -> int:
 		explorar.i += 1
 		explorar.peso *= pesos[k] / float(total)
 		return k
-	var x := sortear() % total
+	var x: int = (explorar.dado if explorar else sortear()) % total
 	for k in bons:
 		x -= pesos[k]
 		if x < 0:
@@ -217,11 +227,13 @@ func uso(u: Dictionary, c: Dictionary) -> Dictionary:
 		return {"def": dados.acoes[e.copias[c.carta].acao], "custo": e.copias[c.carta].custo} if u.mao.has(c.carta) else {}
 	return {"def": dados.acoes[c.acao], "custo": dados.acoes[c.acao].custo} if tipo(u).acoes.has(c.get("acao")) else {}
 
-## Por que não vale mirar aí: "" quando vale.
-func mira(u: Dictionary, def: Dictionary, alvo: Variant) -> String:
+## Por que não vale mirar aí: "" quando vale. Com alvo "carta", outra é uma carta da mão que não é a jogada.
+func mira(u: Dictionary, def: Dictionary, c: Dictionary) -> String:
 	var quer: String = def.get("alvo", "inimigo")
-	if quer == "eu" or quer == "todos":
-		return "" if alvo is String and alvo == "" else "alvo"
+	var alvo: Variant = c.get("alvo")
+	if quer in ["eu", "todos", "carta"]:
+		var serve: bool = quer != "carta" or (u.mao.has(c.get("outra")) and c.outra != c.get("carta"))
+		return "" if serve and alvo is String and alvo == "" else "alvo"
 	var t := vivo(alvo) if alvo is String else {}
 	if not t or (t.lado == u.lado) != (quer == "aliado"):
 		return "alvo"
@@ -246,7 +258,7 @@ func validar(c: Dictionary) -> String:
 	var x := uso(u, c) if que == "agir" else {}
 	if not x:
 		return "comando"
-	return "energia" if x.custo > u.energia else mira(u, x.def, c.get("alvo"))
+	return "energia" if x.custo > u.energia else mira(u, x.def, c)
 
 ## Tudo o que dá para fazer agora. A tela acende, a máquina escolhe e o teste sorteia a partir daqui.
 func comandos() -> Array[Dictionary]:
@@ -261,30 +273,52 @@ func comandos() -> Array[Dictionary]:
 		var u: Dictionary = e.unidades[quem]
 		saida.append({"tipo": "passar", "quem": quem})
 		for x in tipo(u).acoes.map(func(a): return {"acao": a}) + u.mao.map(func(a): return {"carta": a}):
-			for alvo in [""] + e.unidades.keys():
-				var c := {"tipo": "agir", "quem": quem, "alvo": alvo}.merged(x)
+			var alvos: Array = u.mao.map(func(c): return {"alvo": "", "outra": c}) if uso(u, x).def.get("alvo", "") == "carta" else ([""] + e.unidades.keys()).map(func(a): return {"alvo": a})
+			for y in alvos:
+				var c := {"tipo": "agir", "quem": quem}.merged(x).merged(y)
 				if validar(c) == "":
 					saida.append(c)
 		for para in destinos(u).casas:
 			saida.append({"tipo": "mover", "quem": quem, "para": para})
 	return saida
 
-## Todos os resultados possíveis de um comando, cada um com o peso dele. Joga de verdade e desfaz: a prévia e o golpe não têm como discordar.
+# trecho: acerto
+## O único lugar em que atacante, alvo e casa mexem no golpe. Defesa, altura e vantagem de arma entram aqui: a prévia e a máquina já contam com elas.
+func acerto(a: Dictionary, t: Dictionary, x: Dictionary) -> Dictionary:
+	var por := 100 # do dano, em porcentagem
+	for nome in dados.estados:
+		if a[nome] > 0:
+			por = por * dados.estados[nome].get("forca", 100) / 100
+		if t[nome] > 0:
+			por = por * dados.estados[nome].get("sofre", 100) / 100
+	return {"chance": maxi(0, x.chance - (grade.cobertura[t.em] if grade else 0)), "por": por}
+# fim: acerto
+
+## Todos os resultados possíveis de um comando, cada um com o peso dele. Joga de verdade e desfaz: a prévia e o golpe são a mesma conta.
+## Com resultados demais, sorteia quatro vezes o limite, com um gerador só dela, e liga aproximou: parar no meio daria uma chance errada.
 func ramos(cmd: Dictionary, ler: Callable, limite := 256) -> Array[Dictionary]:
 	var saida: Array[Dictionary] = []
 	var fila: Array[Array] = [[]]
-	while fila and saida.size() < limite:
-		var este := {"roteiro": fila.pop_back(), "i": 0, "peso": 1.0, "fila": fila}
+	var dado := 0 # 0 enquanto conta; depois, o gerador do sorteio
+	aproximou = false
+	while fila:
+		if dado == 0 and saida.size() == limite:
+			aproximou = true
+			dado = 1
+			saida.clear()
+			fila.assign(range(4 * limite).map(func(_k): return []))
+		var este := {"roteiro": fila.pop_back(), "i": 0, "peso": 1.0, "fila": fila, "dado": dado}
 		explorar = este
 		var r := fazer(cmd)
+		dado = este.dado
 		if r.ok:
-			saida.append({"peso": este.peso, "valor": ler.call()})
+			saida.append({"peso": 0.25 / limite if dado else este.peso, "valor": ler.call()})
 			desfazer()
 	explorar = {}
 	return saida
 
-## Para a tela, antes de confirmar: { "b1": { "chance": 0.7, "min": 2, "max": 4, "cai": 0.2 } }. Perda negativa é cura.
-## Para na pergunta ao adversário: a resposta é dele.
+## Para a tela, antes de confirmar: { "b1": { "chance": 0.7, "min": 2, "max": 4, "cai": 0.2, "pergunta": ["aparar"], "aproximado": false } }. Perda negativa é cura.
+## Os números são os de quem recusa toda pergunta; pergunta diz com o que ele ainda pode responder.
 func prever(cmd: Dictionary) -> Dictionary:
 	var r := {}
 	if validar(cmd) != "":
@@ -292,16 +326,24 @@ func prever(cmd: Dictionary) -> Dictionary:
 	var vidas := func() -> Array: return e.unidades.values().map(func(u): return u.vida)
 	var antes: Array = vidas.call()
 	var ids: Array = e.unidades.keys()
-	for ramo in ramos(cmd, vidas):
+	recusas = []
+	var todos := ramos(cmd, vidas)
+	var perguntas: Array = recusas
+	recusas = null
+	var linha := func(id: String) -> Dictionary: return r.get_or_add(id, {"chance": 0.0, "min": 0, "max": 0, "cai": 0.0, "pergunta": [], "aproximado": aproximou})
+	for ramo in todos:
 		for k in ids.size():
 			var perde: int = antes[k] - ramo.valor[k]
 			if perde == 0:
 				continue
-			var x: Dictionary = r.get_or_add(ids[k], {"chance": 0.0, "min": perde, "max": perde, "cai": 0.0})
+			var x: Dictionary = linha.call(ids[k])
+			x.min = mini(x.min, perde) if x.chance else perde
+			x.max = maxi(x.max, perde) if x.chance else perde
 			x.chance += ramo.peso
-			x.min = mini(x.min, perde)
-			x.max = maxi(x.max, perde)
 			x.cai += ramo.peso if ramo.valor[k] == 0 else 0.0
+	for p in perguntas:
+		var x: Dictionary = linha.call(p.quem)
+		x.pergunta += p.opcoes.filter(func(o): return not x.pergunta.has(o))
 	return r
 
 ## Quem age agora, e se a rodada virou. Os três modos usam a mesma função, e a barra de ordem também.
@@ -345,20 +387,24 @@ func ordem(n: int) -> Array:
 		quem = x.quem
 	return saida.slice(0, n)
 
-func cmd_mover(c: Dictionary) -> void: # casa a casa, para a reação caber no meio
-	empilhar(Grade.caminho(destinos(e.unidades[c.quem]).veio, c.para).map(func(casa): return {"tipo": "passo", "quem": c.quem, "casa": casa}))
+func cmd_mover(c: Dictionary) -> void:
+	var u: Dictionary = e.unidades[c.quem]
+	empilhar([{"tipo": "passo", "quem": c.quem, "sai": u.em, "casas": Grade.caminho(destinos(u).veio, c.para)}])
 
 func cmd_agir(c: Dictionary) -> void:
 	var u: Dictionary = e.unidades[c.quem]
 	var x := uso(u, c)
 	mudar(u, "energia", u.energia - x.custo)
 	mudar(u, "demora", u.demora + x.def.get("tempo", 100))
-	if c.has("carta"): # sai da mão antes do efeito: "compre 2" com a mão cheia já conta esta vaga
-		var destino := "exilio" if x.def.get("exila", false) else "descarte"
+	if c.has("carta"): # sai da mão já: "compre 2" com a mão cheia conta esta vaga
 		mudar(u, "mao", u.mao.filter(func(k): return k != c.carta))
-		mudar(u, destino, u[destino] + [c.carta])
+		mudar(u, "jogo", u.jogo + [c.carta])
 	fato("agiu", {"quem": c.quem, "acao": e.copias[c.carta].acao if c.has("carta") else c.acao, "alvo": c.alvo})
-	lancar(x.def, c.quem, c.alvo)
+	if x.def.get("encerra", false):
+		empilhar([{"tipo": "fimDaVez", "quem": c.quem}])
+	if c.has("carta"): # embaixo dos efeitos: no descarte antes da hora, "compre 1" devolveria a própria carta
+		empilhar([{"tipo": "guardar", "quem": c.quem, "carta": c.carta, "onde": "exilio" if x.def.get("exila", false) else "descarte"}])
+	lancar(x.def, c.quem, c.alvo, {"reagindo": false, "outra": c.get("outra")})
 
 func cmd_passar(c: Dictionary) -> void:
 	empilhar([{"tipo": "fimDaVez", "quem": c.quem}])
@@ -366,20 +412,21 @@ func cmd_passar(c: Dictionary) -> void:
 func cmd_responder(c: Dictionary) -> void:
 	var contra: String = e.espera.contra
 	mudar(e, "espera", {})
+	revelou = true # senão, quem atacou desfaz a decisão do outro
 	if c.reacao != "":
 		empilhar([{"tipo": "reagir", "quem": c.quem, "contra": contra, "reacao": c.reacao}])
 
-## Põe na pilha os efeitos de uma ação, carta ou reação, para cada alvo.
-func lancar(def: Dictionary, de: String, alvo: String, reagindo := false) -> void:
+## Põe na pilha os efeitos de uma ação, carta ou reação: um efeito de cada vez, em todos os alvos. Com em "eu", ele cai em quem usou, uma vez só.
+func lancar(def: Dictionary, de: String, alvo: String, resto: Dictionary) -> void:
 	var u: Dictionary = e.unidades[de]
 	var alvos := [alvo]
 	match def.get("alvo", "inimigo"):
-		"eu": alvos = [de]
+		"eu", "carta": alvos = [de]
 		"todos": alvos = inimigos(u).filter(func(x): return grade == null or not def.has("alcance") or grade.distancia(u.em, x.em) <= def.alcance).map(func(x): return x.id)
 	var lista := []
-	for em in alvos:
-		for x in def.faz:
-			lista.append(x.merged({"de": de, "em": em, "reagindo": reagindo}, true))
+	for x in def.faz:
+		for em in [de] if x.get("em", "") == "eu" else alvos:
+			lista.append(x.merged({"de": de, "em": em}, true).merged(resto))
 	empilhar(lista)
 
 # Uma função por tipo de efeito, chamada pelo nome que está nos dados. Carta, golpe, veneno e reação nova entram nos dados, e não aqui.
@@ -398,15 +445,23 @@ func ef_proximaVez(_x: Dictionary) -> void:
 func ef_comecoDaVez(x: Dictionary) -> void:
 	var u: Dictionary = e.unidades[x.quem]
 	var t := tipo(u)
-	var novos := {"energia": t.energia, "passos": t.get("passos", 0), "reacao": 1 if t.has("reacoes") else 0, "bloqueio": 0, "demora": 0}
+	var novos := {"energia": t.energia, "passos": t.get("passos", 0), "reacao": _reage(t), "bloqueio": 0, "demora": 0}
 	for campo in novos:
 		mudar(u, campo, novos[campo])
 	fato("comecou", {"quem": x.quem})
 	if t.has("mao"):
 		empilhar([{"tipo": "comprar", "em": x.quem, "n": t.mao}])
 
-func ef_fimDaVez(x: Dictionary) -> void:
+func ef_guardar(x: Dictionary) -> void:
 	var u: Dictionary = e.unidades[x.quem]
+	mudar(u, "jogo", u.jogo.filter(func(k): return k != x.carta))
+	mudar(u, x.onde, u[x.onde] + [x.carta])
+	fato("guardou", {"quem": x.quem, "carta": x.carta})
+
+func ef_fimDaVez(x: Dictionary) -> void:
+	var u := vivo(x.quem)
+	if not u: # a ação encerrava a vez, e ele caiu no contra-ataque
+		return
 	var dores := []
 	mudar(u, "descarte", u.descarte + u.mao)
 	mudar(u, "mao", [])
@@ -421,45 +476,62 @@ func ef_fimDaVez(x: Dictionary) -> void:
 	fato("terminou", {"quem": x.quem})
 	empilhar(dores)
 
+## Anda até a próxima casa livre e abre a janela de quem vigia. Por cima de aliado passa direto: assim, quem é parado no caminho sempre tem casa para ficar.
 func ef_passo(x: Dictionary) -> void:
 	var u := vivo(x.quem)
-	if not u: # caiu no meio do caminho
+	var trecho := []
+	var gasto := 0
+	for casa in x.casas:
+		var dono: Array = vivos().filter(func(y): return y.em == casa)
+		trecho.append(casa)
+		gasto += grade.custo[casa]
+		if dono.is_empty():
+			break
+		if not u or dono[0].lado != u.lado or casa == x.casas[-1]: # fecharam o caminho
+			return
+	if not u or u.em != x.sai or gasto > u.passos: # caiu, foi empurrado, ou perdeu os passos: larga o resto
 		return
-	mudar(u, "passos", u.passos - grade.custo[x.casa])
-	mudar(u, "em", x.casa)
-	fato("andou", {"quem": x.quem, "casa": x.casa})
-	empilhar(inimigos(u).map(func(i): return {"tipo": "janela", "quando": "passo", "quem": i.id, "contra": x.quem}))
+	for casa in trecho:
+		mudar(u, "passos", u.passos - grade.custo[casa])
+		mudar(u, "em", casa)
+		fato("andou", {"quem": x.quem, "casa": casa})
+	var depois: Array = inimigos(u).map(func(i): return {"tipo": "janela", "quando": "passo", "quem": i.id, "contra": x.quem})
+	if trecho.size() < x.casas.size():
+		depois.append({"tipo": "passo", "quem": x.quem, "sai": u.em, "casas": x.casas.slice(trecho.size())})
+	empilhar(depois)
 
 func ef_golpe(x: Dictionary) -> void:
-	var a := vivo(x.de)
-	if not a or not vivo(x.em):
+	var t := vivo(x.em)
+	if not t:
 		return
 	if not x.has("avisado"): # volta para a pilha, embaixo da reação
 		empilhar([{"tipo": "janela", "quando": "antes", "quem": x.em, "contra": x.de}, x.merged({"avisado": true})])
 		return
 	var depois := [] if x.reagindo else [{"tipo": "janela", "quando": "depois", "quem": x.em, "contra": x.de}] # ninguém revida um revide
-	if escolha([x.chance, 100 - x.chance]) == 1:
+	var conta := acerto(vivo(x.de), t, x)
+	if escolha([conta.chance, 100 - conta.chance]) == 1:
 		fato("errou", {"quem": x.de, "alvo": x.em})
 		empilhar(depois)
 		return
 	var iguais := range(x.dano[0], x.dano[1] + 1).map(func(_k): return 1)
-	var n: int = x.dano[0] + escolha(iguais)
-	for nome in dados.estados:
-		if a[nome] > 0:
-			n = n * dados.estados[nome].get("forca", 100) / 100
-	empilhar([{"tipo": "dano", "em": x.em, "n": n}] + x.get("mais", []).map(func(y): return y.merged({"de": x.de, "em": x.em}, true)) + depois)
+	var n: int = (x.dano[0] + escolha(iguais)) * conta.por / 100
+	var mais: Array = x.get("mais", []).map(func(y): return y.merged({"de": x.de, "em": x.de if y.get("em", "") == "eu" else x.em}, true))
+	empilhar([{"tipo": "dano", "em": x.em, "n": n}] + mais + depois)
 
 ## O momento de reagir: antes do golpe, depois dele, ou a cada passo na área vigiada.
 func ef_janela(x: Dictionary) -> void:
 	var u := vivo(x.quem)
-	if not u or u.reacao < 1 or not vivo(x.contra): # cada um reage uma vez por rodada
+	if not u or u.reacao < 1 or not vivo(x.contra):
 		return
-	var todas: Dictionary = tipo(u).reacoes
-	var opcoes := todas.keys().filter(func(nome): return todas[nome].quando == x.quando and (todas[nome].get("alvo", "") == "eu" or mira(u, todas[nome], x.contra) == ""))
+	var todas: Dictionary = tipo(u).get("reacoes", {})
+	var opcoes := todas.keys().filter(func(nome): return todas[nome].quando == x.quando and (todas[nome].get("alvo", "") == "eu" or mira(u, todas[nome], {"alvo": x.contra}) == ""))
 	if opcoes.is_empty():
 		return
 	if not opcoes.any(func(nome): return todas[nome].get("pergunta", false)):
 		empilhar([{"tipo": "reagir", "quem": x.quem, "contra": x.contra, "reacao": opcoes[0]}])
+		return
+	if recusas != null: # na prévia da tela, segue como se ele recusasse
+		recusas.append({"quem": x.quem, "opcoes": opcoes})
 		return
 	mudar(e, "espera", {"quem": x.quem, "contra": x.contra, "opcoes": opcoes}) # a partida para aqui, com a pilha guardada, até vir o comando "responder"
 	revelou = true
@@ -470,10 +542,17 @@ func ef_reagir(x: Dictionary) -> void:
 	mudar(u, "reacao", u.reacao - 1)
 	revelou = true
 	fato("reagiu", {"quem": x.quem, "contra": x.contra, "reacao": x.reacao})
-	lancar(tipo(u).reacoes[x.reacao], x.quem, x.contra, true)
+	lancar(tipo(u).reacoes[x.reacao], x.quem, x.contra, {"reagindo": true})
 
-func ef_anular(_x: Dictionary) -> void: # o que está embaixo da reação é o golpe que ela interrompeu
-	mudar(e, "pilha", e.pilha.slice(0, -1))
+func ef_anular(x: Dictionary) -> void: # tira o golpe que a reação interrompeu. Ele pode estar embaixo de outros efeitos dela
+	for i in range(e.pilha.size() - 1, -1, -1):
+		if e.pilha[i].has("avisado") and e.pilha[i].em == x.de:
+			mudar(e, "pilha", e.pilha.slice(0, i) + e.pilha.slice(i + 1))
+			return
+
+func ef_parar(x: Dictionary) -> void: # quem anda fica onde está
+	mudar(e, "pilha", e.pilha.filter(func(y): return y.tipo != "passo" or y.quem != x.em))
+	fato("parou", {"quem": x.em})
 
 func ef_dano(x: Dictionary) -> void:
 	var t := vivo(x.em)
@@ -500,20 +579,20 @@ func ef_cura(x: Dictionary) -> void:
 		mudar(t, "vida", mini(tipo(t).vida, t.vida + x.n))
 		fato("curou", {"quem": x.em, "n": x.n})
 
-func ef_soma(x: Dictionary) -> void: # bloqueio, energia, veneno, fraco
+func ef_soma(x: Dictionary) -> void: # bloqueio, energia, veneno, fraco. Sem o piso, antídoto a mais vira imunidade
 	var t := vivo(x.em)
 	if t:
-		mudar(t, x.campo, t.get(x.campo, 0) + x.n)
+		mudar(t, x.campo, maxi(0, t.get(x.campo, 0) + x.n))
 		fato("somou", {"quem": x.em, "campo": x.campo, "n": x.n})
 
 func ef_comprar(x: Dictionary) -> void:
 	var u := vivo(x.em)
 	for k in x.n if u else 0:
+		if u.mao.size() >= 10 or (u.compra.is_empty() and u.descarte.is_empty()): # antes de embaralhar: a mão cheia não gasta sorte
+			return
 		if u.compra.is_empty():
 			mudar(u, "compra", embaralhar(u.descarte))
 			mudar(u, "descarte", [])
-		if u.compra.is_empty() or u.mao.size() >= 10:
-			return
 		var carta: int = u.compra[-1]
 		mudar(u, "compra", u.compra.slice(0, -1))
 		mudar(u, "mao", u.mao + [carta])
@@ -521,15 +600,15 @@ func ef_comprar(x: Dictionary) -> void:
 		fato("comprou", {"quem": x.em, "carta": carta})
 
 # trecho: empurrar
-## Empurra o alvo n casas para longe de quem bateu de perto. Parede, beirada do mapa ou outro boneco no caminho: para ali e leva 2 de dano.
+## Empurra o alvo n casas para longe de quem bateu. Parede, beirada do mapa ou outro boneco no caminho: para ali e leva 2 de dano.
 func ef_empurrar(x: Dictionary) -> void:
 	var alvo := vivo(x.em)
 	if not alvo: # o golpe que veio antes já derrubou
 		return
-	var de := grade.eixo(e.unidades[x.de].em)
+	var rumo := grade.rumo(e.unidades[x.de].em, alvo.em)
 	var em := grade.eixo(alvo.em)
 	for i in range(1, x.n + 1):
-		var p := em + (em - de) * i
+		var p := em + rumo * i
 		var casa := grade.casa(p.x, p.y)
 		if not grade.livre(p.x, p.y) or vivos().any(func(u): return u.em == casa):
 			empilhar([{"tipo": "dano", "em": x.em, "n": 2}]) # o dano é outro efeito: a morte, a vez e o fim já estão lá
@@ -538,12 +617,20 @@ func ef_empurrar(x: Dictionary) -> void:
 		fato("empurrado", {"quem": x.em, "casa": casa})
 # fim: empurrar
 
+# trecho: baratear
+## Muda outra carta da mão, a que o comando trouxe em "outra". Cada cópia é um registro em e.copias: as outras iguais não mudam. Para melhorar, troque acao em vez de custo.
+func ef_baratear(x: Dictionary) -> void:
+	var copia: Dictionary = e.copias[x.outra]
+	mudar(copia, "custo", maxi(0, copia.custo - x.n))
+	fato("barateou", {"quem": x.de, "carta": x.outra})
+# fim: baratear
+
 ## Um número que resume o estado. Igual nas três engines, para achar em que comando duas partidas se separaram.
 func resumo() -> int:
 	var texto := func(x: Variant) -> String: return ",".join(x.map(func(y): return str(y))) if x is Array else str(x)
 	var partes := [str(e.sorte), str(e.rodada), texto.call(e.vez), str(e.pilha.size()), e.espera.get("quem", ""), e.fim]
 	for c in e.copias:
-		partes.append(str(c.custo))
+		partes.append(c.acao + str(c.custo))
 	for u in e.unidades.values():
 		for campo in u:
 			partes.append(texto.call(u[campo]))
@@ -571,12 +658,14 @@ class Grade extends RefCounted:
 	var largura: int
 	var altura: int
 	var custo: Array # um inteiro por casa, o preço de ENTRAR nela. 0 é parede: não passa e não deixa ver
+	var cobertura: Array # quantos pontos de chance perde o golpe contra quem está em cada casa
 	var vizinhos: Array[Array] = []
 
 	func _init(mapa: Dictionary) -> void:
 		forma = mapa.get("forma", "quadrada")
 		largura = mapa.largura
 		custo = mapa.custo
+		cobertura = mapa.get("cobertura", custo.map(func(_c): return 0))
 		altura = custo.size() / largura
 		for c in custo.size():
 			var p := eixo(c)
@@ -608,6 +697,18 @@ class Grade extends RefCounted:
 			"quadrada": return absi(d.x) + absi(d.y)
 			"diagonal": return maxi(absi(d.x), absi(d.y))
 		return (absi(d.x) + absi(d.y) + absi(d.x + d.y)) / 2
+
+	## De casa em casa, a direção que mais se afasta de a, para quem está em b.
+	func rumo(a: int, b: int) -> Vector2i:
+		var d := eixo(b) - eixo(a)
+		var melhor := Vector2i.ZERO
+		var maior := -1
+		for f in FORMAS[forma]:
+			var quanto: int = f[0] * d.x + f[1] * d.y + ((f[0] + f[1]) * (d.x + d.y) if forma == "hex" else 0)
+			if quanto > maior:
+				maior = quanto
+				melhor = Vector2i(f[0], f[1])
+		return melhor
 
 	## Até onde dá para ir com tantos pontos. Uma fila por custo, lida em ordem. O preço é da casa de chegada, então a primeira vez que uma casa aparece já é a mais barata. Se subir morro passar a custar mais que descer, compare os totais. barra: { casa: true }.
 	func alcance(de: int, pontos: int, barra := {}) -> Dictionary:

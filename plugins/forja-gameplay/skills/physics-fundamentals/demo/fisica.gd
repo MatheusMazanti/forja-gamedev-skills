@@ -58,13 +58,18 @@ static func explodir(espaco: PhysicsDirectSpaceState3D, centro: Vector3, raio: f
 # trecho: empurrar
 ## O CharacterBody3D não empurra nada sozinho: para ele, a caixa é parede. Chame depois do move_and_slide(), com a velocidade de antes dele. forca em N.
 static func empurrar(pessoa: CharacterBody3D, antes: Vector3, forca: float, dt: float) -> void:
+	var ja := []
 	for i in pessoa.get_slide_collision_count():
 		var toque := pessoa.get_slide_collision(i)
 		var caixa := toque.get_collider() as RigidBody3D
-		if caixa == null:
+		if caixa == null or caixa in ja: # a mesma caixa aparece até quatro vezes no mesmo passo
 			continue
 		var rumo := -toque.get_normal()
 		rumo.y = 0.0 # sem isto, quem pisa na caixa a enterra no chão
-		if rumo.length() > 0.5 and (antes - caixa.linear_velocity).dot(rumo) > 0.0: # nunca mais rápida do que quem empurra
-			caixa.apply_central_impulse(rumo.normalized() * forca * dt)
+		if rumo.length() < 0.5:
+			continue
+		ja.append(caixa)
+		rumo = rumo.normalized()
+		var falta := (antes - caixa.linear_velocity).dot(rumo) # nunca mais rápida do que quem empurra
+		caixa.apply_central_impulse(rumo * clampf(falta * caixa.mass, 0.0, forca * dt))
 # fim: empurrar

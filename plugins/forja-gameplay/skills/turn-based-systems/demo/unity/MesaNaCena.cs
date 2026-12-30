@@ -12,10 +12,14 @@ public sealed class MesaNaCena : MonoBehaviour
     [SerializeField] Transform[] bonecos;
     [SerializeField] string ladoDaMaquina = "rubro";
     [SerializeField] float casa = 1f, tempoPorCasa = 0.12f, tempoDoDano = 0.3f;
+    public float Velocidade = 1f; // 3 no botão de acelerar
 
     public Mesa Mesa { get; private set; }
+    public IReadOnlyDictionary<string, Boneco> Visto => fila?.Visto; // desenhe isto, e nunca Mesa.E: ela já está no fim da jogada
+    public CopiaDeCarta[] Cartas => fila?.Cartas;
     public event Action<string> Recusou, Acabou; // "longe", "energia", "visao"...: a tela explica
     readonly Dictionary<string, Transform> porId = new Dictionary<string, Transform>();
+    readonly Dictionary<string, Coroutine> andando = new Dictionary<string, Coroutine>();
     GravacaoDeTurnos gravacao;
     FilaDaTela fila;
     Task<ComandoDeTurno> pensando;
@@ -40,6 +44,7 @@ public sealed class MesaNaCena : MonoBehaviour
     void Update()
     {
         if (fila == null) return;
+        fila.Velocidade = Velocidade;
         fila.Quadro(Time.deltaTime);
         if (fila.Ocupada) return; // a próxima jogada só sai depois da animação da anterior
         if (Mesa.E.agora.fim != "") { fila = null; Acabou?.Invoke(Mesa.E.agora.fim); return; }
@@ -67,19 +72,37 @@ public sealed class MesaNaCena : MonoBehaviour
         Arrumar();
     }
 
-    Vector3 Lugar(int c) => new Vector3(c % Mesa.Grade.Largura, 0f, -(c / Mesa.Grade.Largura)) * casa;
-    void Arrumar() { foreach (Boneco b in fila.Visto.Values) { porId[b.id].position = Lugar(b[Campo.Em]); porId[b.id].gameObject.SetActive(b.Vivo); } }
+    /// Botão de pular: o resultado é o mesmo, sem esperar.
+    public void Pular() { if (fila == null) return; fila.Pular(); Arrumar(); }
+
+    /// null em jogo sem mapa: ali, o lugar de cada um é o da sua cena.
+    public static Vector3? Lugar(Grade g, int c, float casa) => g == null || c < 0 ? (Vector3?)null : new Vector3(c % g.Largura, 0f, -(c / g.Largura)) * casa;
+    void Arrumar()
+    {
+        foreach (Coroutine c in andando.Values) StopCoroutine(c); // senão, depois de pular ou desfazer, a animação velha ainda leva o boneco embora
+        andando.Clear();
+        foreach (Boneco b in fila.Visto.Values)
+        {
+            if (Lugar(Mesa.Grade, b[Campo.Em], casa) is Vector3 p) porId[b.id].position = p;
+            porId[b.id].gameObject.SetActive(b.Vivo);
+        }
+    }
 
     float Tocar(FatoDeTurno f)
     {
-        if (f.casa >= 0) { StartCoroutine(Andar(porId[f.quem], Lugar(f.casa))); return tempoPorCasa; } // andou, ou foi empurrado
+        if (Lugar(Mesa.Grade, f.casa, casa) is Vector3 p) // andou, ou foi empurrado
+        {
+            if (andando.TryGetValue(f.quem, out Coroutine antes)) StopCoroutine(antes);
+            andando[f.quem] = StartCoroutine(Andar(porId[f.quem], p));
+            return tempoPorCasa;
+        }
         if (f.tipo == TipoDeFato.Caiu) porId[f.quem].gameObject.SetActive(false);
         return f.tipo == TipoDeFato.Dano ? tempoDoDano : 0f; // número, som e tremor entram aqui, com f.n e f.seguro
     }
     IEnumerator Andar(Transform t, Vector3 ate)
     {
         Vector3 de = t.position;
-        for (float p = 0f; p < 1f; p += Time.deltaTime / tempoPorCasa) { t.position = Vector3.Lerp(de, ate, p); yield return null; }
+        for (float p = 0f; p < 1f; p += Time.deltaTime * Velocidade / tempoPorCasa) { t.position = Vector3.Lerp(de, ate, p); yield return null; }
         t.position = ate;
     }
 }

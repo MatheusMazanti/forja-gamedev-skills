@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public enum FormaDaGrade { Quadrada, Diagonal, Hex }
-[Serializable] public sealed class MapaDaGrade { public FormaDaGrade forma; public int largura; public int[] custo; }
+[Serializable] public sealed class MapaDaGrade { public FormaDaGrade forma; public int largura; public int[] custo; public int[] cobertura = { }; }
 
 /// O tabuleiro. Casa é um número: linha × largura + coluna. No hex, as linhas ímpares ficam meia casa para a direita.
 public sealed class Grade
@@ -14,6 +15,7 @@ public sealed class Grade
         new[] { (1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1) }, // em coordenada axial
     };
     public readonly int[] Custo;    // o preço de ENTRAR em cada casa. 0 é parede: não passa e não deixa ver
+    public readonly int[] Cobertura; // quantos pontos de chance perde o golpe contra quem está em cada casa
     public readonly int[][] Vizinhos;
     public readonly int Largura, Altura;
     readonly FormaDaGrade forma;
@@ -21,6 +23,7 @@ public sealed class Grade
     public Grade(MapaDaGrade mapa)
     {
         forma = mapa.forma; Largura = mapa.largura; Custo = mapa.custo; Altura = Custo.Length / Largura;
+        Cobertura = mapa.cobertura.Length > 0 ? mapa.cobertura : new int[Custo.Length];
         Vizinhos = new int[Custo.Length][];
         for (int c = 0; c < Custo.Length; c++)
         {
@@ -47,6 +50,13 @@ public sealed class Grade
         var (q, r) = Eixo(a); var (s, t) = Eixo(b);
         int dq = Math.Abs(s - q), dr = Math.Abs(t - r);
         return forma == FormaDaGrade.Quadrada ? dq + dr : forma == FormaDaGrade.Diagonal ? Math.Max(dq, dr) : (dq + dr + Math.Abs(s - q + t - r)) / 2;
+    }
+
+    /// De casa em casa, a direção que mais se afasta de a, para quem está em b.
+    public (int q, int r) Rumo(int a, int b)
+    {
+        var (q, r) = Eixo(a); var (s, t) = Eixo(b); int x = s - q, y = t - r;
+        return formas[(int)forma].OrderByDescending(d => d.q * x + d.r * y + (forma == FormaDaGrade.Hex ? (d.q + d.r) * (x + y) : 0)).First(); // empate fica com a primeira
     }
 
     /// Até onde dá para ir com tantos pontos: as casas em Ordem, o Gasto de cada uma e de onde Veio. Uma fila por custo, lida em ordem. O preço é da casa de chegada, então a primeira vez que uma casa aparece já é a mais barata. Se subir morro passar a custar mais que descer, compare os totais.
