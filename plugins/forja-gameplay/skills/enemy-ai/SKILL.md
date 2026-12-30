@@ -3,7 +3,7 @@ name: enemy-ai
 description: Cria inimigos que parecem espertos e são justos, com percepção gradual, aviso antes do golpe, vez de atacar em grupo e estados testados sem tela. Use quando o inimigo vê através da parede, ataca sem aviso, todos batem juntos, fica preso, ou quando pedirem "IA de inimigo", "patrulha", "behavior tree", "chefe" ou "NPC".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script
+  forja-verificacao: script, unity
 ---
 
 # Enemy AI
@@ -18,7 +18,7 @@ Bom inimigo não é o que vence, é o que o jogador entende. Ele precisa ser lid
 
 ## Peça assim
 
-> Crie o inimigo **[guarda]** a partir de `scripts/inimigo.mjs`: cone de visão de **[110°]** e **[12 m]**, com linha de visão; nota o jogador em **[0,6 s]**, mais rápido de perto; persegue até onde o viu pela última vez; procura por 4 s e desiste. Golpe com **[0,45 s]** de aviso e **[0,9 s]** de descanso, só acerta em um arco de **[120°]** à frente, e a direção trava quando o aviso começa. No máximo **[2]** atacam ao mesmo tempo, e quem morre, some ou fica atordoado devolve a vez. Teste sem tela: costas, parede, desistência, rolar para trás durante o aviso e matar inimigos no meio do aviso.
+> Crie o inimigo **[guarda]** a partir do código desta skill para **[Unity com NavMesh]**: cone de visão de **[110°]** e **[12 m]**, com linha de visão; nota o jogador em **[0,6 s]**, mais rápido de perto; persegue até onde o viu pela última vez; procura por 4 s e desiste. Golpe com **[0,45 s]** de aviso e **[0,9 s]** de descanso, só acerta em um arco de **[120°]** à frente, e a direção trava quando o aviso começa. No máximo **[2]** atacam ao mesmo tempo, e quem morre, some ou fica atordoado devolve a vez. Teste sem tela: costas, parede, desistência, rolar para trás durante o aviso e matar inimigos no meio do aviso.
 
 ## Como fazer
 
@@ -32,7 +32,15 @@ Bom inimigo não é o que vence, é o que o jogador entende. Ele precisa ser lid
 8. **Escolha a estrutura pelo tamanho:** máquina de estados até uns 8 estados; árvore de comportamento acima disso; pontuação por utilidade quando há muitas opções parecidas.
 9. **Pense 5 a 10 vezes por segundo,** em quadros alternados. Mova todo quadro.
 
-## Script
+## Código
+
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Navegador (three.js, Canvas) | [scripts/inimigo.mjs](scripts/inimigo.mjs), explicado abaixo | executado |
+| Unity, com NavMesh | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+| Outra | porte as duas classes de [scripts/inimigo.mjs](scripts/inimigo.mjs): são conta pura | a conta, executada; a ligação com a engine, não executada aqui |
+
+### Navegador (testado em `scripts/inimigo.mjs`)
 
 [scripts/inimigo.mjs](scripts/inimigo.mjs) traz `Inimigo` e `Vez`, sem depender de engine. Um grupo com a vez compartilhada, ligado à engine:
 
@@ -69,7 +77,7 @@ Três fases, cada uma com 2 a 4 golpes já ensinados e uma combinação nova. Mo
 - Deixe 20 inimigos rodando 10 minutos: nenhum preso.
 - `node scripts/inimigo.mjs --teste` confere percepção, aviso, arco do golpe e fila de ataque. Mudou `AJUSTE`? Ele aponta cada número que ficou diferente do texto.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs enemy-ai`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs enemy-ai` e `node bancada/csharp.mjs enemy-ai`.
 
 ## Armadilhas
 

@@ -3,7 +3,7 @@ name: camera-systems
 description: Cria câmera que acompanha sem tremer nem enjoar, com zona morta, antecipação, amortecimento que não depende do FPS, colisão e FOV por velocidade. Use quando a câmera treme, atrasa, atravessa parede, dá enjoo, não mostra o que vem, ou quando pedirem "câmera", "follow", "terceira pessoa", "screen shake" ou "split screen".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script
+  forja-verificacao: script, unity
 ---
 
 # Camera systems
@@ -33,6 +33,14 @@ A câmera decide o que o jogador sabe. Quando está boa, ninguém nota. O defeit
 9. **Corte em vez de deslizar** acima de umas 2 telas de distância.
 
 ## Código
+
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Navegador (three.js, Canvas) | [scripts/camera.mjs](scripts/camera.mjs), explicado abaixo | executado |
+| Unity, com e sem Cinemachine | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+| Godot e Unreal | porte `seguir`, `acompanhar` e `perseguir`, que são conta pura, e veja os nós no fim desta seção | a conta, executada; a ligação com a engine, não executada aqui |
+
+### Navegador (testado em `scripts/camera.mjs`)
 
 [scripts/camera.mjs](scripts/camera.mjs) traz `seguir` (a mola), `zonaMorta`, `antecipar`, `fovPorVelocidade` e duas câmeras prontas: leve o arquivo inteiro. A pé, um eixo por vez, com `cam = { x, mola: { v: 0 } }`:
 
@@ -79,10 +87,9 @@ export function enquadrar(camera, cam, alvo) {
 
 Medido: depois de 0,3 s, a mola está em 6,91 tanto a 30 quanto a 240 FPS. O `lerp` por quadro dá 6,13 e 9,99.
 
-Nas engines (não executado aqui; confirme na sua versão):
+### Godot e Unreal (não executado aqui; confirme na sua versão)
 
 - **Godot:** `SpringArm3D` cuida da colisão; em 2D, `Camera2D` com `position_smoothing_enabled` e margens de arrasto.
-- **Unity:** Cinemachine 3 (`CinemachineCamera`), com *Damping* e *Deoccluder*.
 - **Unreal:** *Spring Arm* com *Camera Lag*. Ele atrasa a posição no mundo: em veículo, limite com *Camera Lag Max Distance*.
 
 ## Valores de partida
@@ -105,11 +112,12 @@ Pontos de partida: ajuste jogando.
 - Teste com a pessoa mais sensível a enjoo que você conhece.
 - `node scripts/camera.mjs --teste` confere, com os números que vêm no arquivo, a distância, a mira, a volta pelo lado curto ao cruzar 180° e a resposta igual a 30 e 240 FPS.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs camera-systems`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs camera-systems` e `node bancada/csharp.mjs camera-systems`.
 
 ## Armadilhas
 
 - **Tremor constante ao seguir corpo físico:** atualização em ritmo diferente. Ligue interpolação (`fixed-timestep`).
+- **Tremor só na mira, com o alvo já interpolado:** a velocidade da física também muda em degraus. Com física a 50 por segundo e tela a 144, a mira de 0,4 s à frente dá trancos de 5 px (1080 linhas) em curva a 20 m/s. Interpole a velocidade como você interpola a posição.
 - **Seguir cada pulo na vertical** cansa. Espere o pouso.
 - **Câmera de cima sem marcação de altura:** ponha sombra redonda embaixo do personagem.
 - **Balanço de cabeça obrigatório** em primeira pessoa. Sempre com opção de desligar.

@@ -2514,5 +2514,1050 @@
         "para": "Math.Max(0.001f, x)"
       }
     ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "gravou por cima de versão mais nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "            if (Ler().Estado == EstadoDoSave.VersaoNova) throw new InvalidOperationException(\"O save é de uma versão mais nova do jogo.\");\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "não reconheceu a versão do futuro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "versao > versaoDoJogo ? new SaveLido(EstadoDoSave.VersaoNova, versao)",
+        "para": "versao > versaoDoJogo ? ruim"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "corrompido sem cópia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "new SaveLido(nenhum ? EstadoDoSave.NaoExiste : EstadoDoSave.Corrompido)",
+        "para": "new SaveLido(EstadoDoSave.NaoExiste)"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "a soma não pegou um número trocado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "if (texto.Substring(0, espaco) != Soma(corpo)) return ruim;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "a soma não pegou a versão trocada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "Soma(corpo) + \" \" + corpo",
+        "para": "Soma(json) + \" \" + corpo"
+      },
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "!= Soma(corpo))",
+        "para": "!= Soma(corpo.Substring(corpo.IndexOf(' ') + 1)))"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "o arquivo pela metade entrou no lugar do bom",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "            if (LerUm(temporario).Json != json) throw new IOException(\"O arquivo temporário não confere com o que foi gravado.\");\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "a cópia boa foi trocada pelo arquivo corrompido",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "LerUm(caminho).Estado == EstadoDoSave.Pronto ? copia : null",
+        "para": "copia"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "sem o principal, não abriu a cópia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "if (reserva.Estado == EstadoDoSave.Pronto) return reserva;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "a foto velha apagou a nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "if (ordem < ultimaOrdem) return;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "duas gravações ao mesmo tempo se atropelaram",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeSave.cs",
+        "de": "(string json, long ordem)\n    {\n        lock (trava)",
+        "para": "(string json, long ordem)\n    {\n        lock (new object())"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "a versão 2 repetiu o degrau 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Migracao.cs",
+        "de": "int v = save.Versao;",
+        "para": "int v = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "fases vindas da versão 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Migracao.cs",
+        "de": "if (d.passou_fase_1) novo.fases.Add(\"1\");",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "o campo novo não ficou com o valor inicial",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/DadosDoJogo.cs",
+        "de": "objetos = new List<string>();",
+        "para": "objetos;"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "unity",
+    "arquivo": "demo/unity/SaveTestes.cs",
+    "caso": "identificadores a trocar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/IdEstavel.cs",
+        "de": " || !vistos.Add(ids[i])",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "segundos para notar a 10 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "tempoNotar = 0.6f",
+        "para": "tempoNotar = 0.3f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "segundos para notar a 5 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "? 1.6f : 1f",
+        "para": "? 1f : 1f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "o medidor de percepção não desceu pela metade da velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": ": -dt / 2f)",
+        "para": ": -dt)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "o cone de visão não tem 110°",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "cone = 110f",
+        "para": "cone = 150f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "a visão não vai até 12 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "visao = 12f",
+        "para": "visao = 14f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "perdeu de vista quem andava em volta dele, a 1,5 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "(d < a.perto || NaFrente(s, a.cone))",
+        "para": "NaFrente(s, a.cone)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "viu através da parede",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "return !s.parede && d <= a.visao",
+        "para": "return d <= a.visao"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "segundos até parar de perseguir quem sumiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "memoria = 3f",
+        "para": "memoria = 5f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "terminou onde viu o jogador por último",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "Destino = ultimo;",
+        "para": "Destino = s.jogador;"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "segundos de procura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "procura = 4f",
+        "para": "procura = 2f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "não voltou para o posto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "        Destino = rota[ponto];\n        if (chegou)",
+        "para": "        if (chegou)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "não esperou no ponto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "pausa = 2f",
+        "para": "pausa = 0f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "ficou preso em um ponto sem acesso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "if (parado < a.pausa && viagem < a.paciencia) return;",
+        "para": "if (parado < a.pausa) return;"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "ficou preso na procura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "(s.chegou || t > a.paciencia)",
+        "para": "s.chegou"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "segundos de aviso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "aviso = 0.45f",
+        "para": "aviso = 0.2f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "o golpe não respeita o arco de 120°",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": " && NaFrente(s, a.arco)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "recuar durante o aviso não evitou o golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "a.alcance * 1.1f",
+        "para": "a.alcance * 3f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "o golpe atravessou a parede",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "bool pegou = !s.parede && ",
+        "para": "bool pegou = "
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "não se virou para quem ficou nas costas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "if (rumo != Vector3.zero) Frente = rumo;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "a morte no aviso não devolveu a vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "if (!Atacando) vez.Soltar(this);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "atordoar não interrompeu o golpe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "{ tonto = segundos; Mudar(EstadoDoInimigo.Atordoado); }",
+        "para": "tonto = segundos;"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "quem parou no meio do aviso voltou batendo sem a vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CerebroDoInimigo.cs",
+        "de": "if (!vez.Renovar(this) && (Estado == EstadoDoInimigo.Aviso || Estado == EstadoDoInimigo.Golpe)) Mudar(EstadoDoInimigo.Perseguir);",
+        "para": "vez.Renovar(this);"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "quantos atacaram juntos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VezDeAtacar.cs",
+        "de": "int maximo = 2",
+        "para": "int maximo = 3"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "segundos até a vez de quem sumiu vencer",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VezDeAtacar.cs",
+        "de": "validade = 0.5f",
+        "para": "validade = 2f"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "unity",
+    "arquivo": "demo/unity/InimigoTestes.cs",
+    "caso": "tomou a vez de quem ainda estava agindo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VezDeAtacar.cs",
+        "de": "if (i >= 0) donos[i].espera.Clear();",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "e a câmera deu a volta inteira",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "angulo + Mathf.DeltaAngle(angulo, graus)",
+        "para": "graus"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "metros de diferença para 60 quadros por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "angulo = Mathf.SmoothDamp(angulo, angulo + Mathf.DeltaAngle(angulo, graus), ref vAngulo, tempo, Mathf.Infinity, dt);",
+        "para": "angulo += Mathf.DeltaAngle(angulo, graus) * 0.1f;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "maior distância até o carro, de 0 a 230 km/h",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "recuo + folga * rapidez",
+        "para": "recuo"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "quadros em que a câmera não ficou atrás e acima do carro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "new Vector3(0f, altura, -Recuo)",
+        "para": "new Vector3(0f, altura, Recuo)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "metros entre a mira e onde o carro está 0,4 s depois",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "alvo + velocidade * olhar",
+        "para": "alvo"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "metros que a câmera pula em um quadro, na batida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "Recuo = Mathf.SmoothDamp(Recuo, recuo + folga * rapidez, ref vRecuo, tempo, Mathf.Infinity, dt);",
+        "para": "Recuo = recuo + folga * rapidez;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "campo de visão pela velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "Mathf.Pow(rapidez, 1.5f)",
+        "para": "rapidez"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "campo de visão pela velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Perseguicao.cs",
+        "de": "        velocidade.y = 0f; //",
+        "para": "        //"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "graus de tranco na mira, de um quadro para o outro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VelocidadeNoQuadro.cs",
+        "de": "Vector3.Lerp(antes, agora, (tempo - tempoFixo) / passo)",
+        "para": "agora"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "distância no quadro em que a parede entrou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Braco.cs",
+        "de": "{ encurtado = falta; v = 0f; }",
+        "para": "{ encurtado = Mathf.SmoothDamp(encurtado, falta, ref v, 0.1f, Mathf.Infinity, dt); }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "m/s com que a câmera volta quando a parede sai",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Braco.cs",
+        "de": "else encurtado = Mathf.SmoothDamp(encurtado, falta, ref v, tempoDeVolta, Mathf.Infinity, dt);",
+        "para": "else encurtado = falta;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "sem parede, o braço atrasou o recuo da mola",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Braco.cs",
+        "de": "return desejada - encurtado;",
+        "para": "return Mathf.Min(desejada, 6.5f) - encurtado;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "metros que a câmera fica para trás a 6 m/s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Orbita.cs",
+        "de": "tempo = 0.15f;",
+        "para": "tempo = 0.5f;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "graus que 600 px de mouse giram",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Olhar.cs",
+        "de": "mouse ? grausPorPixel :",
+        "para": "mouse ? grausPorPixel * dt * 60f :"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "graus que meio analógico gira em 1 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Olhar.cs",
+        "de": "grausPorSegundo * dt)",
+        "para": "grausPorSegundo / 60f)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "mouse para cima deveria olhar para cima, até o limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Olhar.cs",
+        "de": "inverterY ? g.y : -g.y",
+        "para": "inverterY ? -g.y : g.y"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "a opção de inverter não inverteu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Olhar.cs",
+        "de": "inverterY ? g.y : -g.y",
+        "para": "-g.y"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "a câmera subiu com o pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AlturaDePouso.cs",
+        "de": "noChao || y < chao",
+        "para": "noChao || y != chao"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "quem sobe sem pousar saiu da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AlturaDePouso.cs",
+        "de": "chao = y - folga;",
+        "para": "chao += 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "metros que a câmera fica para trás em queda de 22 m/s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AlturaDePouso.cs",
+        "de": "chao < Valor ? descer : subir",
+        "para": "subir"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "a câmera andou com o jogador dentro da zona morta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SeguirDeLado.cs",
+        "de": "<= zonaMorta ? x",
+        "para": "<= 0f ? x"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "unidades que a câmera vai à frente do jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SeguirDeLado.cs",
+        "de": "alvo.x + Mathf.Clamp(velocidadeX * antecipar, -maisAFrente, maisAFrente)",
+        "para": "alvo.x"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "a antecipação passou do limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SeguirDeLado.cs",
+        "de": "Mathf.Clamp(velocidadeX * antecipar, -maisAFrente, maisAFrente)",
+        "para": "velocidadeX * antecipar"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "o teleporte de 80 unidades deslizou em vez de cortar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/SeguirDeLado.cs",
+        "de": "> corte)",
+        "para": "> 9999f)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CameraTestes.cs",
+    "caso": "graus que a Cinemachine abre em curva de 0,8 rad/s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CamerasCinemachine.cs",
+        "de": "tempoDaMola * 4.605f",
+        "para": "tempoDaMola"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "um aperto no chão deveria valer uma ação só",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BotaoGuardado.cs",
+        "de": "if (sim) Esquecer();",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "ações com vinte toques de um quadro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BotaoGuardado.cs",
+        "de": "guardar = 0.12f;",
+        "para": "guardar = 0.01f;"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "o aperto de 0,08 s antes de pousar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BotaoGuardado.cs",
+        "de": "guardar = 0.12f;",
+        "para": "guardar = 0.05f;"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "o aperto de 0,14 s antes já não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BotaoGuardado.cs",
+        "de": "guardar = 0.12f;",
+        "para": "guardar = 0.2f;"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "esquecer não esqueceu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BotaoGuardado.cs",
+        "de": "public void Esquecer() => quando = float.NegativeInfinity;",
+        "para": "public void Esquecer() => quando += 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "ninguém apertou, e o jogo começou pulando",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BotaoGuardado.cs",
+        "de": "float quando = float.NegativeInfinity;",
+        "para": "float quando;"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "botão que já é de outra ação",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Conflitos.cs",
+        "de": "return l.nome;",
+        "para": "return l.parte ? l.nome : null;"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "tecla de outra parte do mesmo WASD",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Conflitos.cs",
+        "de": "StringComparison.OrdinalIgnoreCase",
+        "para": "StringComparison.Ordinal"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "por causa do Ctrl+S",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Conflitos.cs",
+        "de": "if (l.parte && atalho) continue; //",
+        "para": "//"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "escolher a mesma tecla de antes",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Conflitos.cs",
+        "de": "l.id != propria && ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "família de cada aparelho",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Icones.cs",
+        "de": "\"DualShockGamepad\"",
+        "para": "\"DualShock4GamepadHID\""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "o botão da tela mostrou ícone de Xbox",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Icones.cs",
+        "de": "naTela || ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "nome do sprite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Icones.cs",
+        "de": "controle.Replace('/', '_')",
+        "para": "controle"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "duas ações do asset com a mesma entrada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Controles.inputactions",
+        "de": "\"path\": \"<Gamepad>/buttonWest\"",
+        "para": "\"path\": \"<Gamepad>/buttonSouth\""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "aparelhos da ação",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Controles.inputactions",
+        "de": "\"path\": \"2DVector\", \"interactions\": \"\", \"processors\": \"\", \"groups\": \"Teclado\"",
+        "para": "\"path\": \"2DVector\", \"interactions\": \"\", \"processors\": \"\", \"groups\": \"\""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EntradaTestes.cs",
+    "caso": "ação que o código procura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Controles.inputactions",
+        "de": "{\"name\": \"Atacar\", \"type\"",
+        "para": "{\"name\": \"Atirar\", \"type\""
+      }
+    ]
   }
 ]

@@ -38,7 +38,9 @@
     ]},
   {"id": "D46", "skill": "input-handling", "gravidade": "médio", "estado": "corrigido", "problema": "O texto dizia o contrário do que acontece: o toque curto se perde quando a tela é mais rápida que a física, e não mais lenta.", "correcao": "A armadilha diz quando o toque se perde e separa Godot, navegador e Unity, com o que foi medido no Godot 4.8 e no Chromium.",
     "testes": [
-      {"tipo": "texto", "arquivo": "SKILL.md", "tem": ["Acontece quando a tela é mais rápida que a física", "`is_action_just_pressed` viu 20 e `is_action_pressed` viu 3", "perde o toque se a tela é mais rápida que a física"], "naoTem": ["quando o passo é menor que o quadro"]}
+      {"tipo": "texto", "arquivo": "SKILL.md", "tem": ["Acontece quando a tela é mais rápida que a física"], "naoTem": ["quando o passo é menor que o quadro"]},
+      {"tipo": "texto", "arquivo": "references/godot.md", "tem": ["`is_action_just_pressed` viu 20 e `is_action_pressed` viu 3"]},
+      {"tipo": "texto", "arquivo": "references/unity.md", "tem": ["perde o toque se a tela é mais rápida que a física"]}
     ]},
   {"id": "D47", "skill": "input-handling", "gravidade": "médio", "estado": "corrigido", "problema": "O teste dizia simular teclado e controle, mas só mexia o analógico. Memória do botão, conflito, toque e reabrir o jogo não tinham teste, e os dois últimos nem código.", "correcao": "Há código para os quatro, e o teste manda eventos de tecla, botão e dedo pela engine e confere o remapeamento em um segundo processo.",
     "testes": [
