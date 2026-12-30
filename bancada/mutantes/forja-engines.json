@@ -273,5 +273,44 @@
         "para": "if len(metas) > 9:"
       }
     ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "deu por presente um script que só existe em Samples~",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "if not ignorado(meta.relative_to(pasta).with_suffix(\"\")) and (m := DONO.search(ler(meta))):",
+        "para": "if m := DONO.search(ler(meta)):"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "chamou de GUID repetido o exemplo importado de um pacote",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "if not ignorado(meta.relative_to(pasta).with_suffix(\"\")) and (m := DONO.search(ler(meta))):",
+        "para": "if m := DONO.search(ler(meta)):"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "leu a cena de uma pasta que a Unity não importa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "        if ignorado(nome):\n            continue\n",
+        "para": ""
+      }
+    ]
   }
 ]

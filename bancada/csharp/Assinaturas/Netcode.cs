@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Unity.Netcode
 {
@@ -33,10 +34,27 @@ namespace Unity.Netcode
 
     public class NetworkClient { public ulong ClientId; public NetworkObject PlayerObject; }
 
+    public enum SceneEventProgressStatus { None, Started, SceneNotLoaded, SceneEventInProgress, InvalidSceneName, SceneFailedVerification, InternalNetcodeError, SceneManagementNotEnabled, ServerOnlyAction, SessionOwnerOnlyAction }
+
+    public class NetworkSceneManager
+    {
+        public delegate void OnLoadCompleteDelegateHandler(ulong clientId, string sceneName, LoadSceneMode loadSceneMode);
+        public delegate void OnEventCompletedDelegateHandler(string sceneName, LoadSceneMode loadSceneMode, List<ulong> clientsCompleted, List<ulong> clientsTimedOut);
+        public event OnLoadCompleteDelegateHandler OnLoadComplete;
+        public event OnEventCompletedDelegateHandler OnLoadEventCompleted;
+        public SceneEventProgressStatus LoadScene(string sceneName, LoadSceneMode loadSceneMode) => throw So.Assinatura;
+    }
+
     public class NetworkManager : MonoBehaviour
     {
         public static NetworkManager Singleton => throw So.Assinatura;
         public IReadOnlyDictionary<ulong, NetworkClient> ConnectedClients => throw So.Assinatura;
+        public IReadOnlyList<NetworkClient> ConnectedClientsList => throw So.Assinatura;
+        public NetworkSceneManager SceneManager => throw So.Assinatura;
+        public bool IsServer => throw So.Assinatura;
+        public bool ShutdownInProgress => throw So.Assinatura;
+        public event Action OnServerStarted;
+        public event Action<bool> OnClientStopped;
         public NetworkTime LocalTime => throw So.Assinatura;
         public NetworkTime ServerTime => throw So.Assinatura;
         public NetworkTickSystem NetworkTickSystem => throw So.Assinatura;

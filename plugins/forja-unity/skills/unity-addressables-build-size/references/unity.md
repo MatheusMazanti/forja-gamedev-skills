@@ -37,6 +37,13 @@ public static class Peso
         _ => "Outros",
     };
 
+    /// Por que o último build não serve de medida, ou null se serve. Gravar um relatório vazio faria tudo "sumir" na próxima comparação.
+    public static string Recusa(string tipo, bool deuCerto, int pecas) =>
+        tipo != "Player" ? $"o último build foi de {tipo}, e não do Player: faça o do Player de novo"
+        : !deuCerto ? "o último build do Player falhou ou foi cancelado"
+        : pecas == 0 ? "o último build aproveitou o conteúdo do anterior e não o lista: faça um Clean build"
+        : null;
+
     /// O que mudou de um build para o outro, maior mudança primeiro. Negativo é o que emagreceu.
     public static List<(string nome, long mudou)> Comparar(IEnumerable<(string nome, long bytes)> antes, IEnumerable<(string nome, long bytes)> depois) =>
         Somar(antes.Select(a => (a.nome, -a.bytes)).Concat(depois)).Where(p => p.bytes != 0).OrderByDescending(p => Math.Abs(p.bytes)).ToList();
@@ -50,6 +57,7 @@ public static class Peso
 ```
 
 ```csharp demo/unity/RelatorioDePeso.cs#relatorio
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -66,7 +74,7 @@ public static class RelatorioDePeso
     public static void Mostrar()
     {
         BuildReport relatorio = BuildReport.GetLatestReport();
-        if (relatorio == null) { Debug.LogError("faça um build do Player antes"); return; }
+        if (relatorio == null) throw new InvalidOperationException("faça um build do Player antes"); // exceção, e não LogError: sem janela, só ela sai com erro
 
         var arquivos = new List<(string nome, long bytes)>();
         var categorias = new List<(string nome, long bytes)>();
@@ -77,9 +85,18 @@ public static class RelatorioDePeso
                 categorias.Add((Peso.Categoria(p.type?.Name), (long)p.packedSize));
             }
 
+        // Na 6.7, o último build pode ser o dos Addressables. Sai antes de gravar.
+        string recusa = Peso.Recusa(relatorio.summary.buildType.ToString(), relatorio.summary.result == BuildResult.Succeeded, arquivos.Count);
+        if (recusa != null) throw new InvalidOperationException(recusa);
+
         List<(string nome, long bytes)> agora = Peso.Somar(arquivos);
-        Escrever("Por categoria, antes da compressão", Peso.Somar(categorias));
-        Escrever("Os 20 maiores arquivos", agora.Take(20));
+        Escrever("Assets por categoria, antes da compressão", Peso.Somar(categorias));
+        Escrever("Os 20 maiores assets", agora.Take(20));
+
+        // Código, motor e StreamingAssets não são assets empacotados: só aparecem entre os arquivos da saída.
+        BuildFile[] saida = relatorio.GetFiles();
+        Escrever("A saída, pelo papel de cada arquivo", Peso.Somar(saida.Select(f => (f.role, (long)f.size))));
+        Escrever("Os 20 maiores arquivos da saída", Peso.Somar(saida.Select(f => (f.path, (long)f.size))).Take(20));
         if (File.Exists(Arquivo))
         {
             string antes = File.ReadAllText(Arquivo);
@@ -102,10 +119,13 @@ Unity -batchmode -quit -projectPath . -executeMethod RelatorioDePeso.Mostrar -lo
 ```
 
 - Guarde o `peso-do-build.tsv` junto da versão: é o "antes" do próximo corte.
-- A soma é maior que o build: são bytes antes da compressão. O conteúdo das próprias cenas (`level0`, `level1`) não aparece, só o que elas usam.
+- As duas listas de assets somam bytes **antes** da compressão, e não têm código, motor nem a pasta `StreamingAssets`, onde ficam vídeo solto, banco de som e os bundles locais. O que falta para fechar a conta está nas duas listas da saída.
+- Na 6.7, a lista da saída inclui também os arquivos que estão dentro de um pacote comprimido: não some o pacote e o conteúdo dele.
+- O conteúdo das próprias cenas (`level0`, `level1`) só aparece na 6.7. Na 6.3, aparece o que elas usam.
+- **O último build precisa ser o do Player.** Na 6.7, refazer os Addressables em *Content Directory* depois dele troca o relatório. O script reprova nesse caso, e também se o build falhou ou não listou os assets, sem mexer no `.tsv`.
 - Addressables têm outro relatório, em `Library/com.unity.addressables/buildlayout.json`.
 - A fonte do TextMesh Pro conta como textura: procure os `.asset` grandes.
-- Sem o script, o mesmo resumo está no Editor.log, logo depois do build: `%LOCALAPPDATA%\Unity\Editor\Editor.log` no Windows, `~/Library/Logs/Unity/Editor.log` no macOS e `~/.config/unity3d/Editor.log` no Linux.
+- Sem o script, o mesmo resumo está no Editor.log, logo depois do build. Na 6.5 ou mais nova, ele fica no projeto, em `Logs/Editor.log`. Antes disso: `%LOCALAPPDATA%\Unity\Editor\Editor.log` no Windows, `~/Library/Logs/Unity/Editor.log` no macOS e `~/.config/unity3d/Editor.log` no Linux.
 
 ## Acervo.cs: quem usa, quem soltou
 
@@ -270,6 +290,8 @@ public static class FasePorEndereco
 
 Deixe na *Scene List* só uma cena pequena de abertura. As fases viram Addressable e saem de lá, senão entram duas vezes no build.
 
+**Jogo em rede é exceção.** O Netcode for GameObjects [recusa cena fora da lista](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/develop-2.0.0/com.unity.netcode.gameobjects/Runtime/SceneManagement/NetworkSceneManager.cs), com `InvalidSceneName` (lido em 30/12/2026). Com ele, as fases ficam na *Scene List*, e só prefabs e arte viram Addressable.
+
 ## ConteudoRemoto.cs
 
 ```csharp demo/unity/ConteudoRemoto.cs#remoto
@@ -330,17 +352,18 @@ O build do Player já refaz os Addressables, se *Build Addressables on Player Bu
 
 1. Em *Addressables → Settings*, ligue *Build Remote Catalog* e aponte *Build & Load Paths* para *Remote*. Isso precisa estar ligado **no build que vai para a loja**: sem ele, o jogo nunca procura catálogo novo.
 2. No perfil (*Addressables → Profiles*), troque o endereço remoto pelo do seu servidor. O padrão só serve para testar na própria máquina.
-3. Nos grupos baixados, *Build & Load Paths* em *Remote* e compressão LZMA. Ligue *Prevent Updates* nos grupos grandes que mudam pouco.
+3. Nos grupos baixados, *Build & Load Paths* em *Remote* e compressão LZMA. Ligue *Prevent Updates* nos grupos grandes que mudam pouco e em **todo grupo local**: é o que deixa trocar depois um asset que saiu dentro do jogo. Decida antes do build da loja, porque mudar essa opção mais tarde pede outro build completo.
 4. Envie tudo o que saiu em `ServerData/<plataforma>`: bundles, catálogo e `.hash`.
 5. Guarde o `addressables_content_state.bin` de cada versão publicada, por plataforma. Sem ele, não há atualização parcial.
-6. Para atualizar: *Build → Update a Previous Build* e envie os arquivos novos. Só assets mudam. Código novo pede versão nova na loja.
+6. Para atualizar, crie um ramo no Git e, na janela *Groups*, rode *Tools → Check for Content Update Restrictions*. Ele passa o que mudou nos grupos com *Prevent Updates* para um grupo remoto novo. O ramo existe porque essa arrumação não serve para o próximo build da loja.
+7. No mesmo ramo, *Build → Update a Previous Build*, e envie os arquivos novos. Só assets mudam. Código novo pede versão nova na loja.
 
 ## Conferir no editor
 
-- O Console mostra as categorias, os 20 maiores arquivos e o tamanho da saída. Da segunda vez em diante, mostra também o que mudou.
-- No Profiler, ligue o módulo *Addressable Assets*. Ligando e desligando o objeto do `PrefabSobDemanda`, *Handles* vai a 1, a cópia some na hora, e o bundle fecha 10 s depois.
-- Dois `PrefabSobDemanda` com o mesmo prefab continuam com *Handles* em 1: o acervo faz um pedido só.
-- Escreva `AcervoDePrefabs.EmUso()` no Console ao chegar no menu. Vazio é o certo.
+- O Console mostra as categorias, os 20 maiores assets, os 20 maiores arquivos da saída e o tamanho dela. Da segunda vez em diante, mostra também o que mudou.
+- Escreva `AcervoDePrefabs.EmUso()` no Console. Com dois `PrefabSobDemanda` do mesmo prefab ligados, a conta é 2. Ao chegar no menu, vazio é o certo.
+- Só com grupo de **bundles**, ligue no Profiler o módulo *Addressable Assets*. Ligando e desligando o objeto do `PrefabSobDemanda`, *Handles* vai a 1, a cópia some na hora, e o bundle fecha 10 s depois. Com dois objetos, continua em 1: o acervo faz um pedido só.
+- Com *Content Directory*, esse módulo fica vazio. Tire uma foto no Memory Profiler com o objeto ligado e outra 15 s depois de desligar: a textura e a malha do prefab sumiram da segunda.
 - Derrube a rede e carregue um prefab remoto: aparece o erro. Ligue de novo e tente: carrega.
 
 ## Só na Unity

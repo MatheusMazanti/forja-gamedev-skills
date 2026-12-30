@@ -64,6 +64,32 @@ public class AutoridadeTestes
         Assert.That(c.Atual.posicao.x, Is.EqualTo(s.Estado.posicao.x).Within(0.001f), "o cliente acelerado seguiu andando sozinho na tela dele");
     }
 
+    // Solta o jogador a 10 m do chão e devolve a altura depois de 1,7 s: os 0,9 s da queda, a folga de 0,6 s e 0,2 s de sobra.
+    static float Altura(Func<int, int> comandosAteOPasso)
+    {
+        var s = new Autoridade(new Estado { posicao = new Vector3(0f, 10f, 0f) }, 0);
+        for (int q = 1; q <= 85; q++) { int n = comandosAteOPasso(q); s.Receber(n, Frente(Math.Min(n, 25)), q * 0.02, Mundo); s.Passar(Mundo); }
+        return s.Estado.posicao.y;
+    }
+
+    [Test]
+    public void QuemParaDeMandarNaoFlutua()
+    {
+        Assert.That(Altura(q => Math.Min(q, 5)), Is.EqualTo(0f), "quem parou de mandar comandos ficou no ar");
+        Assert.That(Altura(q => 1 + q / 25), Is.EqualTo(0f), "um comando a cada 0,5 s virou queda em câmera lenta");
+    }
+
+    [Test]
+    public void SilencioNoChaoNaoMudaNada()
+    {
+        var s = new Autoridade(default, 0);
+        for (int n = 1; n <= 20; n++) s.Receber(n, Frente(n), n * 0.02, Mundo);
+        Estado antes = s.Estado;
+        for (int q = 0; q < 500; q++) s.Passar(Mundo);
+        Assert.That(s.Estado.posicao, Is.EqualTo(antes.posicao), "o servidor andou sozinho com um jogador no chão");
+        Assert.That(s.Estado.velocidade, Is.EqualTo(antes.velocidade), "a volta da rede daria um puxão");
+    }
+
     [Test]
     public void PacoteEstragadoNaoFazNada()
     {

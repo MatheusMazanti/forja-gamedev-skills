@@ -24,7 +24,8 @@ public static class MontarNivel
     static void Montar(Nivel nivel)
     {
         var pecas = PlantaDoNivel.Ler(nivel.planta.text, nivel.celula); // erro no texto aparece antes de mexer em qualquer cena
-        Scene cena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single); // já vem com câmera e luz
+        // DefaultGameObjects já traz câmera e luz. Se elas vêm em fixos, a cena começa vazia, ou ficaria com duas de cada.
+        Scene cena = EditorSceneManager.NewScene(nivel.fixos.Length > 0 ? NewSceneSetup.EmptyScene : NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
         Transform raiz = new GameObject("Nivel").transform;
         foreach (Peca p in pecas)
@@ -34,6 +35,8 @@ public static class MontarNivel
             PrefabUtility.RecordPrefabInstancePropertyModifications(objeto.transform); // sem isto, a posição se perde ao salvar e reabrir
         }
         foreach (GameObject fixo in nivel.fixos) PrefabUtility.InstantiatePrefab(fixo);
+        int cameras = cena.GetRootGameObjects().Sum(o => o.GetComponentsInChildren<Camera>().Length);
+        if (cameras != 1) Debug.LogWarning($"{nivel.name}: {cameras} câmeras. O normal é uma, em fixos ou no prefab do jogador");
 
         if (!AssetDatabase.IsValidFolder(Pasta)) AssetDatabase.CreateFolder("Assets", "NiveisGerados"); // SaveScene não cria pasta
         string caminho = $"{Pasta}/{nivel.name}.unity";

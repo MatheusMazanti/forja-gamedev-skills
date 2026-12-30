@@ -17,7 +17,8 @@ public class PrevisaoTestes
         public float ping = 0.15f, variacao = 0.02f, perda = 0.1f, paredeDoServidor = 1e9f;
         public double quedaDe = -1, quedaAte = -1;
         public int semente = 1;
-        public Vector3 empurraoEm; public double empurraoAos = -1;
+        public Estado inicio;
+        public (double aos, Func<Estado, Estado> muda)[] ordens = new (double, Func<Estado, Estado>)[0]; // o que o servidor impõe, e quando
 
         public float maiorCorrecao, maiorSalto;
         public int travados;
@@ -30,10 +31,10 @@ public class PrevisaoTestes
             var sorte = new System.Random(semente);
             var ida = new List<(double chega, int numero, sbyte[] eixos)>();
             var volta = new List<(double chega, int confirmado, Estado estado)>();
-            cliente = new Previsao(default); servidor = new Autoridade(default, 0);
+            cliente = new Previsao(inicio); servidor = new Autoridade(inicio, 0);
             var aqui = Mundo(); var la = Mundo(paredeDoServidor);
             double chegada() => ping / 2 + sorte.NextDouble() * variacao;
-            int ms = (int)(segundos * 1000), fisica = 0, rede = 0, quadro = 0;
+            int ms = (int)(segundos * 1000), fisica = 0, rede = 0, quadro = 0, ordem = 0;
             for (int m = 0; m <= ms; m++)
             {
                 double t = m / 1000.0;
@@ -44,17 +45,17 @@ public class PrevisaoTestes
                     if (obedeceuAos < 0 && t >= quedaAte && servidor.Confirmado > antes) obedeceuAos = t;
                     ida.RemoveAt(i--);
                 }
-                if (empurraoAos >= 0 && t >= empurraoAos) { var e = servidor.Estado; e.posicao += empurraoEm; servidor.Impor(e); empurraoAos = -1; }
+                if (ordem < ordens.Length && t >= ordens[ordem].aos) servidor.Impor(ordens[ordem++].muda(servidor.Estado));
                 for (int i = 0; i < volta.Count; i++) if (volta[i].chega <= t)
                 {
-                    Vector3 antes = cliente.Atual.posicao, vistaAntes = cliente.Mostrar(1f, 0f);
+                    Vector3 antes = cliente.Atual.posicao, vistaAntes = cliente.Mostrar(0.5f, 0f);
                     cliente.Receber(volta[i].confirmado, volta[i].estado, aqui);
                     float correcao = (cliente.Atual.posicao - antes).magnitude;
                     maiorCorrecao = Mathf.Max(maiorCorrecao, correcao);
-                    if (correcao < 3f) maiorSalto = Mathf.Max(maiorSalto, (cliente.Mostrar(1f, 0f) - vistaAntes).magnitude);
+                    if (correcao < 3f) maiorSalto = Mathf.Max(maiorSalto, (cliente.Mostrar(0.5f, 0f) - vistaAntes).magnitude);
                     volta.RemoveAt(i--);
                 }
-                if (m >= fisica * 20) { fisica++; if (!cliente.Andar(controle(t), aqui)) travados++; }
+                if (m >= fisica * 20) { fisica++; servidor.Passar(la); if (!cliente.Andar(controle(t), aqui)) travados++; }
                 if (m >= rede * 1000.0 / 30) // o Tick da rede: o cliente manda os comandos, o servidor manda o estado
                 {
                     rede++;
@@ -91,6 +92,32 @@ public class PrevisaoTestes
     }
 
     [Test]
+    public void AQuedaDuraOQueAGravidadeManda()
+    {
+        var c = new Previsao(new Estado { posicao = new Vector3(0f, 10f, 0f) });
+        int passos = 0;
+        while (c.Atual.posicao.y > 0f && passos < 200) { c.Andar(Vector2.zero, Mundo()); passos++; var (n, _) = c.Pacote(); c.Receber(n, c.Atual, Mundo()); }
+        Assert.That(passos * Movimento.Passo, Is.EqualTo(0.9f).Within(0.021f), "queda de 10 m em 0,9 s"); // raiz de 2 x 10 / 25
+    }
+
+    [Test]
+    public void AMalhaAndaPorIgualEntreDoisPassos()
+    {
+        var c = new Previsao(default);
+        Vector3 antes = Origem;
+        for (int passo = 1; passo <= 20; passo++)
+        {
+            c.Andar(new Vector2(1f, 0f), Mundo());
+            for (int q = 0; q < 4; q++) // tela a 200 por segundo, física a 50
+            {
+                Vector3 v = c.Mostrar(q / 4f, 0.005f);
+                if (passo > 12) Assert.That(v.x - antes.x, Is.EqualTo(0.04f).Within(0.0005f), "a malha treme entre dois passos de física");
+                antes = v;
+            }
+        }
+    }
+
+    [Test]
     public void RedeRuimNaoMexeNoJogadorLocal()
     {
         for (int semente = 1; semente <= 10; semente++)
@@ -98,6 +125,8 @@ public class PrevisaoTestes
             var p = new Partida { semente = semente }.Jogar(10, VaiEVem);
             Assert.That(p.maiorCorrecao, Is.LessThan(0.001f), "correção sem motivo com 150 ms de ping e 10% de perda");
             Assert.That(p.travados, Is.EqualTo(0), "travou o controle com a rede só ruim");
+            p = new Partida { semente = semente, inicio = new Estado { posicao = new Vector3(0f, 20f, 0f) } }.Jogar(3, VaiEVem);
+            Assert.That(p.maiorCorrecao, Is.LessThan(0.001f), "o servidor derrubou antes da hora quem só está com a rede ruim");
         }
     }
 
@@ -119,9 +148,31 @@ public class PrevisaoTestes
     [Test]
     public void EmpurraoDoServidorChegaNoCliente()
     {
-        var p = new Partida { empurraoEm = new Vector3(0f, 0f, 2f), empurraoAos = 1 }.Jogar(4, t => t < 3 ? Correr(t) : Vector2.zero);
+        var p = new Partida { ordens = new (double, Func<Estado, Estado>)[] { (1, e => { e.posicao.z += 2f; return e; }) } }.Jogar(4, t => t < 3 ? Correr(t) : Vector2.zero);
         Assert.That(p.cliente.Atual.posicao.z, Is.EqualTo(2f).Within(0.01f), "o empurrão do servidor se perdeu");
         Assert.That(p.maiorSalto, Is.LessThan(0.001f), "a malha pulou na hora da correção");
+    }
+
+    [Test]
+    public void QuemRenasceFicaNoLugarNovo()
+    {
+        var p = new Partida { ordens = new (double, Func<Estado, Estado>)[] { (1, e => new Estado { posicao = new Vector3(50f, 0f, 0f) }) } }.Jogar(3, t => t < 2 ? Correr(t) : Vector2.zero);
+        Assert.That(p.cliente.Atual.posicao.x, Is.GreaterThan(50f), "o teleporte se desfez no comando seguinte");
+        Assert.That(p.Diferenca, Is.LessThan(0.001f), "cliente e servidor terminaram em lugares diferentes");
+    }
+
+    [Test]
+    public void MortoNaoAndaESoVoltaQuandoOServidorSolta()
+    {
+        (double, Func<Estado, Estado>) prende = (1, e => { e.parado = true; return e; }), solta = (3, e => { e.parado = false; return e; });
+        float x = 0f;
+        var p = new Partida { inicio = new Estado { posicao = new Vector3(0f, 5f, 0f) }, ordens = new[] { prende, solta } };
+        p.Jogar(4.5, t => { if (Math.Abs(t - 1.5) < 0.001) x = p.cliente.Atual.posicao.x; if (Math.Abs(t - 3) < 0.001) x = p.cliente.Atual.posicao.x - x; return t < 4 ? Correr(t) : Vector2.zero; });
+        Assert.That(x, Is.EqualTo(0f).Within(0.001f), "o morto continuou andando com o direcional");
+        Assert.That(p.servidor.Estado.posicao.y, Is.EqualTo(0f), "o corpo parado ficou no ar");
+        Assert.That(p.cliente.Atual.posicao.x, Is.GreaterThan(12f), "quem renasceu continuou preso");
+        Assert.That(p.maiorCorrecao, Is.LessThan(2f), "a morte puxou a tela mais que o atraso da rede explica");
+        Assert.That(p.Diferenca, Is.LessThan(0.001f), "cliente e servidor terminaram em lugares diferentes");
     }
 
     [Test]
@@ -186,9 +237,10 @@ public class PrevisaoTestes
     [Test]
     public void OsOutrosAndamSemSolavanco()
     {
-        for (int semente = 1; semente <= 3; semente++)
+        for (int semente = 1; semente <= 20; semente++)
         {
-            Assert.That(MaiorPassoNaTela(true, 0, semente), Is.EqualTo(8f / 60f).Within(0.002f), "solavanco com a interpolação");
+            foreach (double perda in new[] { 0, 0.04, 0.1 })
+                Assert.That(MaiorPassoNaTela(true, perda, semente), Is.EqualTo(8f / 60f).Within(0.002f), "solavanco com a interpolação");
             Assert.That(MaiorPassoNaTela(false, 0, semente), Is.EqualTo(0.267f).Within(0.002f), "sem interpolação deveria dar solavanco");
         }
     }
@@ -201,8 +253,8 @@ public class PrevisaoTestes
         i.Guardar(1.0, new Vector3(1f, 0f, 0f)); i.Guardar(1.1, new Vector3(2f, 0f, 0f)); i.Guardar(1.05, new Vector3(9f, 0f, 0f));
         i.Em(1.05, out Vector3 meio); Assert.That(meio.x, Is.EqualTo(1.5f).Within(0.001f), "posição entre duas fotos");
         i.Em(5.0, out Vector3 fim); Assert.That(fim.x, Is.EqualTo(2f), "sem foto nova, ele espera parado");
-        i.Guardar(1.2, new Vector3(50f, 0f, 0f));
-        i.Em(1.19, out Vector3 antes); Assert.That(antes.x, Is.EqualTo(2f), "deslizou pelo mapa em um teleporte");
-        i.Em(1.2, out Vector3 depois); Assert.That(depois.x, Is.EqualTo(50f), "não chegou ao destino do teleporte");
+        i.Guardar(5.1, new Vector3(50f, 0f, 0f)); i.Guardar(5.2, new Vector3(51f, 0f, 0f));
+        i.Em(5.0, out Vector3 nasceu); Assert.That(nasceu.x, Is.EqualTo(50f), "quem renasceu apareceu onde morreu, ou deslizou até o lugar novo");
+        i.Em(5.15, out Vector3 seguiu); Assert.That(seguiu.x, Is.EqualTo(50.5f).Within(0.001f), "não andou depois do teleporte");
     }
 }

@@ -315,12 +315,12 @@
     "skill": "unity-netcode",
     "tipo": "unity",
     "arquivo": "demo/unity/PrevisaoTestes.cs",
-    "caso": "deslizou pelo mapa em um teleporte",
+    "caso": "quem renasceu apareceu onde morreu, ou deslizou até o lugar novo",
     "desfazer": [
       {
         "arquivo": "demo/unity/Interpolador.cs",
-        "de": "(depois - posicao).magnitude > Teleporte",
-        "para": "(depois - posicao).magnitude > 1000f"
+        "de": "(posicao - ultima.posicao).magnitude > Teleporte",
+        "para": "(posicao - ultima.posicao).magnitude > 1000f"
       }
     ]
   },
@@ -594,6 +594,279 @@
         "arquivo": "demo/unity/Peso.cs",
         "de": "1048576.0",
         "para": "1000000.0"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "aceitou um relatório que não mede o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "tipo != \"Player\" ?",
+        "para": "tipo == \"\" ?"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "aceitou um relatório que não mede o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": ": !deuCerto ?",
+        "para": ": !deuCerto && pecas < 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "aceitou um relatório que não mede o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": ": pecas == 0 ?",
+        "para": ": pecas < 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "recusou um build bom do Player",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "pecas == 0 ?",
+        "para": "pecas >= 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "queda de 10 m em 0,9 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Movimento.cs",
+        "de": "e.velocidade.y - Gravidade * Passo",
+        "para": "e.velocidade.y"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "a malha treme entre dois passos de física",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "Vector3.Lerp(anterior, Atual.posicao, fracao)",
+        "para": "Atual.posicao"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "a malha treme entre dois passos de física",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "        anterior = Atual.posicao;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "a malha pulou na hora da correção",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "anterior += mudou;",
+        "para": "anterior += mudou * 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "solavanco com a interpolação",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Interpolador.cs",
+        "de": "Atraso = 0.1;",
+        "para": "Atraso = 0.05;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o servidor derrubou antes da hora quem só está com a rede ruim",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "if (calado <= Folga) return;",
+        "para": "if (calado <= 0.05) return;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o morto continuou andando com o direcional",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Movimento.cs",
+        "de": "if (e.parado) x = z = 0;",
+        "para": "if (e.parado) z = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o teleporte se desfez no comando seguinte",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "=> Estado = novo;",
+        "para": "=> Estado = new Estado { posicao = Estado.posicao, velocidade = novo.velocidade };"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "quem parou de mandar comandos ficou no ar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "if (calado <= Folga) return;",
+        "para": "if (calado <= 1e9) return;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "um comando a cada 0,5 s virou queda em câmera lenta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "calado = Math.Max(0, calado - Movimento.Passo);",
+        "para": "calado = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "a volta da rede daria um puxão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "new Vector3(v.x, caiu.velocidade.y, v.z)",
+        "para": "caiu.velocidade"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "o segundo tiro contou outra morte",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VidaNoServidor.cs",
+        "de": "if (Atual == 0 || dano <= 0",
+        "para": "if (dano <= 0"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "renasce 3 s depois de morrer, mesmo se atirarem no corpo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VidaNoServidor.cs",
+        "de": "Espera = 3;",
+        "para": "Espera = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "morreu de novo ao nascer",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VidaNoServidor.cs",
+        "de": "Protecao = 2;",
+        "para": "Protecao = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "dano negativo virou cura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VidaNoServidor.cs",
+        "de": "|| dano <= 0 ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "dois jogadores nasceram no mesmo ponto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Nascimento.cs",
+        "de": "Mathf.Min(maisPerto",
+        "para": "Mathf.Max(maisPerto"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "renasceu ao lado de quem matou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Nascimento.cs",
+        "de": "if (maisPerto <= melhor) continue;",
+        "para": "if (maisPerto >= melhor && melhor >= 0f) continue;"
       }
     ]
   }

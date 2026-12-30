@@ -75,7 +75,7 @@ public sealed class Nivel : ScriptableObject
     public TextAsset planta;                    // um .txt em Assets/, que se edita como texto
     [Min(0.1f)] public float celula = 2f;       // metros por letra
     public GameObject parede, moeda, jogador;
-    public GameObject[] fixos = { };            // câmera, HUD e o que mais todo nível tem
+    public GameObject[] fixos = { };            // câmera, luz, HUD: tudo o que todo nível tem. Vazio, a cena nasce com a câmera e a luz da Unity
 
     public GameObject Prefab(char tipo) => tipo == PlantaDoNivel.Parede ? parede : tipo == PlantaDoNivel.Moeda ? moeda : jogador;
 }
@@ -111,7 +111,8 @@ public static class MontarNivel
     static void Montar(Nivel nivel)
     {
         var pecas = PlantaDoNivel.Ler(nivel.planta.text, nivel.celula); // erro no texto aparece antes de mexer em qualquer cena
-        Scene cena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single); // já vem com câmera e luz
+        // DefaultGameObjects já traz câmera e luz. Se elas vêm em fixos, a cena começa vazia, ou ficaria com duas de cada.
+        Scene cena = EditorSceneManager.NewScene(nivel.fixos.Length > 0 ? NewSceneSetup.EmptyScene : NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
         Transform raiz = new GameObject("Nivel").transform;
         foreach (Peca p in pecas)
@@ -121,6 +122,8 @@ public static class MontarNivel
             PrefabUtility.RecordPrefabInstancePropertyModifications(objeto.transform); // sem isto, a posição se perde ao salvar e reabrir
         }
         foreach (GameObject fixo in nivel.fixos) PrefabUtility.InstantiatePrefab(fixo);
+        int cameras = cena.GetRootGameObjects().Sum(o => o.GetComponentsInChildren<Camera>().Length);
+        if (cameras != 1) Debug.LogWarning($"{nivel.name}: {cameras} câmeras. O normal é uma, em fixos ou no prefab do jogador");
 
         if (!AssetDatabase.IsValidFolder(Pasta)) AssetDatabase.CreateFolder("Assets", "NiveisGerados"); // SaveScene não cria pasta
         string caminho = $"{Pasta}/{nivel.name}.unity";
@@ -145,7 +148,7 @@ Com o editor aberto, ele pergunta se quer salvar a cena atual, e o comando esper
 
 A cena é refeita do zero a cada vez:
 
-- O que alguém pôs nela à mão some. Câmera, HUD e luz própria entram como prefab em `fixos`, ou em outra cena carregada por cima.
+- O que alguém pôs nela à mão some. Câmera, luz e HUD entram como prefab em `fixos`, ou em outra cena carregada por cima. Com `fixos` vazio, a cena nasce com a câmera e a luz da Unity. Com qualquer prefab ali, ela nasce sem as duas: ponha as suas. Vale também para a câmera que vem dentro do prefab do jogador: ponha a luz em `fixos`, e a câmera da Unity não entra. O Console avisa quando a conta não dá uma câmera.
 - O arquivo `.unity` muda inteiro no Git, porque os identificadores internos são novos. Rode só quando o nível mudar, e revise o `.txt`, não a cena.
 
 ## Prefab
@@ -211,6 +214,7 @@ public sealed class Moeda : MonoBehaviour
 
 - O Console mostra `Assets/NiveisGerados/Nivel1.unity: 33 peças` para o mapa acima, e a cena abre com o jogador perto do canto do fundo, à esquerda.
 - No *Hierarchy*, os objetos do nível aparecem em azul: continuam ligados ao prefab. Mude o prefab da parede, e todas mudam.
+- A cena tem uma câmera só e um *Audio Listener* só, com `fixos` vazio ou cheio.
 - Rode duas vezes seguidas: o `.meta` da cena não muda. É ele que segura quem aponta para ela.
 - `python3 <skill>/scripts/referencias.py .` não acusa nada novo.
 

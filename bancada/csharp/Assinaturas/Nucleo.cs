@@ -85,6 +85,7 @@ namespace UnityEngine
         public GameObject() { }
         public GameObject(string name) { }
         public GameObject(string name, params Type[] components) { }
+        public static GameObject[] FindGameObjectsWithTag(string tag) => throw So.Assinatura;
         public Transform transform => throw So.Assinatura;
         public int layer { get => throw So.Assinatura; set => throw So.Assinatura; }
         public bool activeSelf => throw So.Assinatura;
@@ -93,6 +94,7 @@ namespace UnityEngine
         public void SetActive(bool value) => throw So.Assinatura;
         public T AddComponent<T>() where T : Component => throw So.Assinatura;
         public T GetComponent<T>() => throw So.Assinatura;
+        public T[] GetComponentsInChildren<T>() => throw So.Assinatura;
         public bool TryGetComponent<T>(out T component) => throw So.Assinatura;
         public T GetComponentInChildren<T>() => throw So.Assinatura;
         public bool CompareTag(string tag) => throw So.Assinatura;
