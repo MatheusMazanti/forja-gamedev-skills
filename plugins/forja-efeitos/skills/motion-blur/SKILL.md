@@ -29,34 +29,75 @@ Em uma foto de carro em alta velocidade, o fundo corre e o carro está nítido. 
 3. **Proteja quem anda com a câmera.** A reprojeção supõe que o mundo está parado. O carro do jogador se move junto e não deveria borrar, então entra em uma máscara.
 4. **Impeça o vazamento.** Ao borrar o asfalto, ignore amostras que caem sobre o carro, senão aparece um fantasma azul no chão.
 5. **Limite o comprimento** a uns 6% da tela.
-6. **Zere nos cortes.** Em teleporte ou troca de câmera, copie a matriz atual para a anterior.
+6. **Zere nos cortes.** Em teleporte ou troca de câmera, copie a matriz atual para a anterior. No código abaixo, é `desenhar.corte()`.
 7. **Normalize pelo tempo.** A 30 FPS o deslocamento entre quadros é o dobro do de 60. Multiplique por `exposição / dt`, com exposição fixa de 1/60 s, para o borrão não variar com o FPS.
 
 ## Código
 
 ### Three.js (testado na demo)
 
-Os addons da 0.188 trazem `tsl/display/MotionBlur.js` para o `WebGPURenderer`. Para o `WebGLRenderer`, o passe completo está em [demo/demo.js](demo/demo.js), na constante `BLUR`:
+Os addons da 0.188 trazem `tsl/display/MotionBlur.js` para o `WebGPURenderer`. Para o `WebGLRenderer`, o passe é este shader e a função que o alimenta:
 
-```glsl
-vec4 mundo = invVP * vec4(vec3(vUv, texture2D(prof, vUv).r) * 2. - 1., 1.); mundo /= mundo.w;
-vec4 ant = vpAnterior * mundo;                                   // onde este ponto estava no quadro anterior
-vec2 vel = (vUv - (ant.xy / ant.w * .5 + .5)) * obturador;       // obturador = exposição / dt
-vel *= min(1., .06 / max(1e-5, length(vel)));                    // teto de 6% da tela
-for (int i = 0; i < 12; i++) {
-  vec2 uv = vUv + vel * ((float(i) + .5 + j) / 12. - .5);
-  float w = 1. - texture2D(mascara, uv).r;                       // o carro não vaza para o asfalto
-  soma += texture2D(cor, uv).rgb * w; peso += w;
+```js demo/demo.js#shader
+const EXPOSICAO = 1 / 60; // tempo de obturador aberto, em segundos: é ele que define o tamanho do borrão, e não o FPS
+
+export const BLUR = /* glsl */`
+varying vec2 vUv; uniform sampler2D cor, prof, mascara; uniform mat4 invVP, vpAnterior; uniform float obturador;
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+void main(){
+  float fixo = texture2D(mascara, vUv).r, peso = 0., j = ign(gl_FragCoord.xy) - .5; vec3 soma = vec3(0.);
+  vec4 mundo = invVP * vec4(vec3(vUv, texture2D(prof, vUv).r) * 2. - 1., 1.); mundo /= mundo.w;
+  vec4 ant = vpAnterior * mundo;                                   // onde este ponto estava no quadro anterior
+  vec2 vel = (vUv - (ant.xy / ant.w * .5 + .5)) * obturador;       // obturador = exposição / dt
+  vel *= min(1., .06 / max(1e-5, length(vel)));                    // teto de 6% da tela
+  for (int i = 0; i < 12; i++) {
+    vec2 uv = vUv + vel * ((float(i) + .5 + j) / 12. - .5);
+    float w = 1. - texture2D(mascara, uv).r;                       // o carro não vaza para o asfalto
+    soma += texture2D(cor, uv).rgb * w; peso += w;
+  }
+  vec3 nitido = texture2D(cor, vUv).rgb;
+  gl_FragColor = vec4(mix(peso > 0. ? soma / peso : nitido, nitido, fixo), 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+```
+
+```js demo/demo.js#passe
+/** Devolve desenhar(dt), para usar no lugar de renderer.render. fixo: o objeto que anda junto com a câmera e fica nítido. */
+export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) {
+  const alvo = () => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  const cena = alvo(), mascara = alvo(), vp = new THREE.Matrix4(), so = new THREE.Scene();
+  cena.depthTexture = new THREE.DepthTexture(w, h);
+  const material = new THREE.ShaderMaterial({ fragmentShader: BLUR, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    uniforms: { cor: { value: cena.texture }, prof: { value: cena.depthTexture }, mascara: { value: mascara.texture }, invVP: { value: new THREE.Matrix4() }, vpAnterior: { value: new THREE.Matrix4() }, obturador: { value: 0 } } });
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material), u = material.uniforms;
+  tela.frustumCulled = false;
+  so.background = new THREE.Color(0x000000); so.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }); // máscara: só o objeto fixo, em branco
+  let cortou = true;
+  const desenhar = (dt) => {
+    u.obturador.value = dt > 0 ? EXPOSICAO / dt : 0; // sem isto, a 30 FPS o borrão dobra; jogo pausado tem dt 0
+    camera.updateMatrixWorld();
+    vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    if (cortou) { u.vpAnterior.value.copy(vp); cortou = false; } // primeiro quadro: não há de onde vir
+    u.invVP.value.copy(vp).invert();
+    renderer.setRenderTarget(cena); renderer.render(scene, camera);
+    const pai = fixo.parent;
+    so.add(fixo); renderer.setRenderTarget(mascara); renderer.render(so, camera); pai.add(fixo);
+    renderer.setRenderTarget(null); renderer.render(tela, camera);
+    u.vpAnterior.value.copy(vp);
+  };
+  desenhar.corte = () => { cortou = true; }; // chame em teleporte e em troca de câmera
+  return desenhar;
 }
 ```
 
-`vpAnterior` é `projectionMatrix * matrixWorldInverse` guardada no fim do quadro anterior. O `obturador` muda a cada quadro, com o `dt` real dele:
-
-```js
-p.uniforms.obturador.value = dt > 0 ? EXPOSICAO / dt : 0; // sem isto, a 30 FPS o borrão dobra; jogo pausado tem dt 0
+```js demo/demo.js#uso
+const desenhar = criarMotionBlur(ctx, carro, w, h); // ctx reúne THREE, renderer, scene e camera
+ctx.render = (dt) => desenhar(dt);                  // dt real do quadro, em segundos
 ```
 
-`EXPOSICAO` é o tempo de obturador aberto, em segundos. A demo usa 1/60; o cinema, a 24 quadros com obturador de 180°, usa 1/48. A opção de intensidade do jogador multiplica esse valor.
+`EXPOSICAO` é o tempo de obturador aberto, em segundos. A demo usa 1/60; o cinema, a 24 quadros com obturador de 180°, usa 1/48. A opção de intensidade do jogador multiplica esse valor. Se a cena já tem um composer, leve o shader para um passe antes do `OutputPass`: dentro de um alvo, os dois `#include` do fim não fazem nada, e a curva entra só no fim da cadeia.
 
 ### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -68,10 +109,10 @@ p.uniforms.obturador.value = dt > 0 ? EXPOSICAO / dt : 0; // sem isto, a 30 FPS 
 
 - Na demo, a nitidez do chão cai a um terço (de 10,2 para 3,3) e a do carro não cai. Meça assim no seu jogo também.
 - Pare o carro. O borrão precisa ser zero.
-- Troque de câmera e capture o primeiro quadro. Ele não pode sair borrado.
+- Troque de câmera e capture o primeiro quadro. Ele não pode sair borrado. Na demo, com `corte()`, o chão sai com nitidez 10,0; sem avisar, com 3,2.
 - Compare 30, 60 e 120 FPS na mesma velocidade. O borrão deve ter o mesmo tamanho. Meça devagar: em alta velocidade tudo bate no teto de 6% e o erro se esconde. Na demo, a 40 km/h, a nitidez do chão dá 4,6 a 30 FPS e 4,5 a 60 e a 120. Sem o passo 7, dá 3,4, 4,5 e 6,0.
 
-Demo: `node bancada/visual.mjs motion-blur`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs motion-blur`.
 
 ## Armadilhas
 

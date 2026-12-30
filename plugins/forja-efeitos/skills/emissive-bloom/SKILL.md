@@ -38,7 +38,7 @@ Uma tela não emite mais que branco. O bloom simula o excesso espalhando luz em 
 
 `EffectComposer`, `RenderPass`, `UnrealBloomPass` e `OutputPass` vêm de `three/addons/postprocessing/`. Primeiro, a medida e a força de cada letreiro:
 
-```js
+```js demo/demo.js#medida
 const luminancia = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** Luminância de um branco fosco no ponto mais iluminado que a câmera vê. É acima dela que o threshold do bloom precisa ficar. */
@@ -69,7 +69,7 @@ export function acender(m, limite) {
 
 `brancoMaisClaro` só vê o que a câmera vê: aponte-a para a superfície mais ensolarada. A função troca todos os materiais por branco fosco e os devolve no fim; deles, só a luz assada em `lightMap` entra na conta. Como ela lê pixels da GPU e trava o quadro, chame ao carregar a fase e quando a luz mudar, nunca a cada quadro. Em `acender`, parta de uma cor com um canal em 255: quem dá a força é a intensidade, e cor escura receberia branco demais. Depois, o bloom, em que `letreiros` é a lista dos materiais emissivos:
 
-```js
+```js demo/demo.js#uso
 const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx)); // 20% acima da parede branca ao sol
 for (const m of letreiros) acender(m, limite);
 
@@ -87,7 +87,7 @@ No `WebGPURenderer`, use `bloom()` de `three/addons/tsl/display/BloomNode.js`.
 
 ### Godot 4 (testado em `demo/teste_render.gd`, nos três renderizadores)
 
-```gdscript
+```gdscript demo/teste_render.gd#brilho
 # O branco de frente para o sol brilha tanto quanto a energia dele, mais o ambiente. O limite fica 20% acima disso.
 var limite := 1.2 * (sol.light_energy + env.ambient_light_energy)
 material.emission_enabled = true
@@ -96,14 +96,23 @@ material.emission_energy_multiplier = 2.5 * limite
 env.glow_enabled = true
 env.glow_hdr_threshold = limite
 env.glow_intensity = 0.4
-env.glow_bloom = 0.0   # acima de 0, a tela inteira brilha, não só o que passou do limite
 ```
 
-O Godot compara o canal mais forte, e não a luminância, então o azul puro não precisa de compensação. O glow cresce aos poucos do limite até limite + `glow_hdr_scale` (2,0). No teste, com sol de energia 2, o limite de 1,0 somou 0,53 de brilho em volta da parede; com o cálculo acima, somou zero.
+`sol` é a `DirectionalLight3D` principal, `env` é o `Environment` da cena e `material` é o `StandardMaterial3D` do letreiro.
 
-No renderizador Mobile o brilho é cortado em 2,0. Com sol de energia 2, parede e letreiro saturam iguais e nenhum limite separa os dois. Mantenha sol mais ambiente até uns 1,2.
+- **O limite importa.** No teste, com sol de energia 2, o limite de 1,0 somou 0,53 de brilho em volta da parede branca. Com o cálculo acima, somou zero.
+- **Deixe `glow_bloom` em 0**, o padrão. Ele faz a tela inteira brilhar, e não só o que passou do limite: em 0,2, a parede ganhou 0,35.
+- **Azul puro não precisa de compensação.** O Godot compara o canal mais forte, e não a luminância. O glow cresce aos poucos, do limite até limite + `glow_hdr_scale` (2,0).
+- **No Mobile, ligue o HDR 2D** (`rendering/viewport/hdr_2d`). Sem ele, a imagem 3D é cortada em 2,0: o limite de 2,64 do teste fica fora de alcance, e nada brilha.
 
-Em jogo 2D, ative *Project Settings → Rendering → Viewport → HDR 2D* e use `modulate` acima de 1.
+Em jogo 2D, as quatro linhas são necessárias. Faltando uma, não há brilho nenhum, e nada avisa:
+
+```gdscript demo/teste_render.gd#brilho-2d
+viewport.use_hdr_2d = true                  # em um nó, viewport é get_viewport(); o ajuste de projeto é rendering/viewport/hdr_2d
+env.background_mode = Environment.BG_CANVAS # sem isto, o glow ignora o que é 2D
+env.glow_enabled = true
+letreiro.modulate = Color(4, 4, 4)          # só o que passa de 1 brilha
+```
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -117,7 +126,7 @@ Em jogo 2D, ative *Project Settings → Rendering → Viewport → HDR 2D* e use
 - Repita com todos os letreiros em azul puro e olhe canal por canal: o azul pesa só 7% na luminância, e a média esconde a névoa. Na demo, o azul do alto da imagem sobe 39 de 255; sem o passo 4, subiria 98.
 - Desligue o bloom. O letreiro ainda deve parecer aceso. Se morrer, falta emissivo.
 
-Demo: `node bancada/visual.mjs emissive-bloom`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs emissive-bloom`.
 
 ## Armadilhas
 

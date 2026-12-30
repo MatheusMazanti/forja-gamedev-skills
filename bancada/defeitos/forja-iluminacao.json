@@ -14,8 +14,8 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "oc += step(q.z + .02, cena) * perto;",
-            "para": "oc += step(q.z + .02, cena);"
+            "de": "oc += step(q.z, cena) * perto;",
+            "para": "oc += step(q.z, cena);"
           }
         ]
       }

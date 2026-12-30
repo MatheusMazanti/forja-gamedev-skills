@@ -1,23 +1,28 @@
 extends SceneTree
-# A textura de ruído só tem pixels depois do sinal changed, porque é gerada em outra thread.
+# mede: pixels
+# A textura de ruído é gerada em outra thread. Lê os pixels antes e depois do sinal changed.
 
 func _initialize() -> void:
-	var n := FastNoiseLite.new()
-	n.seed = 7
-	var t := NoiseTexture2D.new()
-	t.width = 64
-	t.height = 64
-	t.seamless = true
-	t.noise = n
-	var cedo := t.get_image()
-	await t.changed
-	var img := t.get_image()
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 7
+	var textura := NoiseTexture2D.new()
+	textura.width = 64
+	textura.height = 64
+	textura.seamless = true
+	textura.noise = ruido
+	var cedo := textura.get_image()
+	# trecho: ler
+	await textura.changed # antes disso, get_image() devolve null
+	var imagem := textura.get_image()
+	# fim: ler
 	var menor := 1.0
 	var maior := 0.0
-	for i in 64:
-		var v := img.get_pixel(i, i).r
-		menor = minf(menor, v)
-		maior = maxf(maior, v)
+	if imagem != null:
+		for i in 64:
+			var v := imagem.get_pixel(i, i).r
+			menor = minf(menor, v)
+			maior = maxf(maior, v)
+	print("antes do sinal: %s; depois: de %.2f a %.2f" % [cedo, menor, maior])
 	var ok := cedo == null and maior - menor > 0.2
-	print("OK" if ok else "FALHOU: antes do sinal %s, variação %.2f" % [cedo, maior - menor])
+	print("OK" if ok else "FALHOU: a textura só tem pixels depois do sinal changed")
 	quit(0 if ok else 1)

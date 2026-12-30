@@ -48,12 +48,12 @@ O vídeo termina com "a cidade inteira agora é um número". É verdade: guarda-
 ```bash
 node scripts/cidade.mjs --semente 7            # mapa em texto
 node scripts/cidade.mjs --semente 7 --json     # dados para a engine
-node scripts/cidade.mjs --teste                # 500 sementes, determinismo e ligação das ruas
+node scripts/cidade.mjs --teste                # 500 sementes, determinismo, sorteio e validador
 ```
 
 O sorteio por célula, para portar para qualquer linguagem com inteiros de 32 bits:
 
-```js
+```js scripts/cidade.mjs#sorteio
 export function sorteio(semente, x, y, canal = 0) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul((semente | 0) + 1013 * canal, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -62,15 +62,17 @@ export function sorteio(semente, x, y, canal = 0) {
 }
 ```
 
+Para conferir o porte, `sorteio(7, 6, 2)` precisa dar 0,9057366. Multiplicação que não corta em 32 bits, ou deslocamento que mantém o sinal, dá outro número e outra cidade.
+
 ## Verifique
 
 - A mesma semente gera bytes idênticos duas vezes e em outra máquina.
-- 500 sementes passam na validação. Anote quantas precisaram de nova tentativa; se forem muitas, a regra está ruim.
-- Quebre um mapa de propósito e confirme que o validador reprova. O `--teste` faz isso.
+- 500 sementes passam na validação. Anote quantas precisaram de nova tentativa; se forem muitas, a regra está ruim. No script, nenhuma em 500 com o mapa de 48×48; em 20×20, cerca de uma em cada quatro, porque faltam quadras.
+- Quebre um mapa de propósito e confirme que o validador reprova: feche uma rua, encha o mapa de rua, tire quadras. O `--teste` faz os três.
 - Meça o tempo de geração no aparelho mais fraco. Acima de um quadro, gere em partes ou atrás de uma transição.
 - Olhe 20 mapas lado a lado. Se todos parecem o mesmo, falta variação de estrutura, não de enfeite.
 
-Demo: `node bancada/visual.mjs procedural-generation`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs procedural-generation`.
 
 ## Armadilhas
 

@@ -42,7 +42,9 @@ Cada chamada de desenho tem um custo fixo na CPU, não importa se são 10 ou 10 
 
 ### Three.js (testado na demo)
 
-```js
+`geos` são os três formatos e `objetos`, as 900 malhas soltas. Cada malha guarda em `userData.g` o número do formato dela. As malhas estão presas direto na cena; dentro de um grupo, use `matrixWorld` no lugar de `matrix`.
+
+```js demo/demo.js#lote
 const vert = (lista) => lista.reduce((s, g) => s + g.attributes.position.count, 0);
 const ind = (lista) => lista.reduce((s, g) => s + g.index.count, 0);
 const [caixa, cilindro, cone] = geos;
@@ -61,11 +63,22 @@ for (const o of objetos) {
 scene.add(lote);
 ```
 
-Na demo, 784 chamadas viraram 2, com imagem idêntica, e o lote cresceu de 256 para 1.024 lugares. Redimensionar copia os dados para um espaço novo: dobre a capacidade em vez de crescer de um em um, e já crie com o tamanho certo quando souber a conta. Todas as geometrias precisam ter os mesmos atributos. O `BatchedMesh` usa a extensão `WEBGL_multi_draw`; onde ela falta, o navegador volta a fazer uma chamada por item.
+Na demo, 784 chamadas viraram 2, com imagem idêntica, e o lote cresceu de 256 para 1.024 lugares. Redimensionar copia os dados para um espaço novo: dobre a capacidade em vez de crescer de um em um, e já crie com o tamanho certo quando souber a conta. Todas as geometrias precisam ter os mesmos atributos: `addGeometry` recusa a que vier sem UV, por exemplo. O `BatchedMesh` usa a extensão `WEBGL_multi_draw`; onde ela falta, o navegador volta a fazer uma chamada por item.
 
-Depois: `lote.setMatrixAt(i, m)` move, `lote.setVisibleAt(i, false)` esconde e `lote.deleteInstance(i)` libera o lugar.
+Depois de pronto, com `i` e `j` devolvidos por `addInstance`:
 
-Cenário parado: `mergeGeometries(listaDeGeometrias)` de `three/addons/utils/BufferGeometryUtils.js`, com `applyMatrix4` antes.
+```js demo/demo.js#mexer
+lote.setMatrixAt(i, m);        // move
+lote.setVisibleAt(i, false);   // esconde, sem sair do lote
+lote.deleteInstance(j);        // tira do lote: a próxima addInstance usa este lugar
+```
+
+Cenário parado, com `mergeGeometries` de `three/addons/utils/BufferGeometryUtils.js`:
+
+```js demo/demo.js#fundir
+const pecas = objetos.map((o) => { o.updateMatrix(); return o.geometry.clone().applyMatrix4(o.matrix); }); // a posição de cada peça vai para os vértices
+const fundida = new THREE.Mesh(mergeGeometries(pecas), material);
+```
 
 ### Godot 4 (testado em `demo/teste_render.gd`)
 
@@ -77,11 +90,11 @@ Só o Forward+ agrupa sozinho malhas iguais. No Mobile e no Compatibility, que s
 | Mobile | 200 chamadas | 1 |
 | Compatibility | 200 chamadas | 1 |
 
-```gdscript
+```gdscript demo/teste_render.gd#agrupar
 func agrupar(nos: Array[MeshInstance3D]) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D  # antes de instance_count
-	mm.mesh = nos[0].mesh.duplicate()
+	mm.mesh = nos[0].mesh.duplicate()  # a troca de material abaixo não pode chegar aos outros nós que usam esta malha
 	for s in mm.mesh.get_surface_count():
 		mm.mesh.surface_set_material(s, nos[0].get_active_material(s))  # o MultiMesh não enxerga o material posto no nó
 	mm.instance_count = nos.size()
@@ -93,7 +106,7 @@ func agrupar(nos: Array[MeshInstance3D]) -> MultiMeshInstance3D:
 	return lote
 ```
 
-Passe só nós com a mesma `Mesh` e o mesmo material: o lote inteiro sai com a malha e o material do primeiro, estejam eles na malha ou no nó. A função apaga os nós e devolve o lote; ponha-o na cena com `add_child`, em um pai na origem.
+Passe só nós com a mesma `Mesh` e o mesmo material, já dentro da cena: o lote inteiro sai com a malha e o material do primeiro, estejam eles na malha ou no nó. A função apaga os nós e devolve o lote; ponha-o na cena com `add_child`, em um pai na origem.
 
 Compartilhe `Mesh` e `Material` como recurso: com um material duplicado por nó, nem o Forward+ agrupa (200 chamadas no mesmo teste). Em 2D, os três métodos agrupam sozinhos sprites da mesma textura.
 
@@ -104,12 +117,12 @@ Compartilhe `Mesh` e `Material` como recurso: com um material duplicado por nó,
 
 ## Verifique
 
-- As chamadas caem para perto do número de materiais por região.
+- As chamadas caem para perto do número de materiais por região: `renderer.info.render.calls` no three.js, *Debugger → Monitors* no Godot.
 - A imagem é idêntica (0,000% na demo).
 - O tempo de CPU cai. Se não cair, o gargalo era outro: volte à triagem.
-- Mover um objeto do lote continua funcionando.
+- Mova, esconda e tire um objeto do lote. Os outros não podem mudar.
 
-Demo: `node bancada/visual.mjs draw-call-batching`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs draw-call-batching` e `node bancada/godot.mjs draw-call-batching`.
 
 ## Armadilhas
 

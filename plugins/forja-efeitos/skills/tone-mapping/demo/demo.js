@@ -1,6 +1,7 @@
 // Cena HDR com sol, metal e chamas muito acima de 1,0. Sem curva, tudo que passa de 1 vira branco chapado.
 export const meta = { titulo: 'Tone mapping', legendaAntes: 'corte em 1,0', legendaDepois: 'ACES filmic' };
 
+// trecho: calibrar
 /** Exposição que faz um cartão cinza de 18%, virado para o sol, aparecer com 46% na tela. */
 export function calibrarExposicao({ THREE, renderer, scene }, sol, curva) {
   const cartao = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.18, 0.18, 0.18), roughness: 1 }));
@@ -19,6 +20,7 @@ export function calibrarExposicao({ THREE, renderer, scene }, sol, curva) {
   scene.remove(cartao);
   return renderer.toneMappingExposure;
 }
+// fim: calibrar
 
 export function setup({ THREE, scene, camera, renderer, rng, util }) {
   renderer.toneMapping = THREE.NoToneMapping;
@@ -37,8 +39,10 @@ export function setup({ THREE, scene, camera, renderer, rng, util }) {
 
 export function apply(ctx, { sol }) {
   const { THREE, renderer } = ctx;
+  // trecho: uso
   renderer.toneMapping = THREE.ACESFilmicToneMapping; // ou AgXToneMapping, NeutralToneMapping
   renderer.toneMappingExposure = calibrarExposicao(ctx, sol, renderer.toneMapping);
+  // fim: uso
 }
 
 // Mede as curvas na mesma cena, cada uma com a exposição que ela pede, para a tabela da skill.
@@ -56,9 +60,11 @@ export async function measure(ctx, { sol }) {
   // A mesma curva com composer: o renderer não a aplica no alvo interno, e o OutputPass a aplica uma vez.
   const [{ EffectComposer }, { RenderPass }, { OutputPass }] = await Promise.all(['EffectComposer', 'RenderPass', 'OutputPass'].map((n) => addon(`postprocessing/${n}.js`)));
   calibrarExposicao(ctx, sol, THREE.ACESFilmicToneMapping); renderer.render(scene, camera); const direto = foto();
+  // trecho: composer
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new OutputPass()); // aplica renderer.toneMapping e converte para sRGB
+  // fim: composer
   const comComposer = () => { composer.render(0); return foto(); };
   const mudou = (a, b, conta = () => true) => { let n = 0, total = 0; for (let i = 0; i < a.length; i += 4) if (conta(a, i)) { total++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 15) n++; } return n / total; };
   r.composerMudou = mudou(direto, comComposer());
@@ -66,6 +72,15 @@ export async function measure(ctx, { sol }) {
   const ceu = scene.background, noFundo = (p, i) => p[i] === 159 && p[i + 1] === 182 && p[i + 2] === 208;
   scene.background = new THREE.Color(0x9fb6d0); renderer.render(scene, camera); const claro = foto(), curvo = comComposer(); scene.background = ceu;
   r.fundoMudou = mudou(claro, curvo, noFundo); r.objetosMudaram = mudou(claro, curvo, (p, i) => !noFundo(p, i));
+  // Placa que cobre a tela, com e sem toneMapped: a cor escolhida é 200 de 255.
+  const olho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2), cena = new THREE.Scene(), placa = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0xc8c8c8, toneMapped: false }));
+  cena.add(placa); olho.position.z = 1;
+  const nivel = (desenhar) => { desenhar(); return foto()[1]; }, direta = () => renderer.render(cena, olho);
+  r.placaFora = nivel(direta);
+  composer.passes[0].scene = cena; composer.passes[0].camera = olho; r.placaComposer = nivel(() => composer.render(0));
+  composer.passes[0].scene = scene; composer.passes[0].camera = camera;
+  placa.material = new THREE.MeshBasicMaterial({ color: 0xc8c8c8 }); r.placaCurva = nivel(direta);
+  renderer.toneMapping = THREE.NoToneMapping; r.placaSemCurva = nivel(direta); renderer.toneMapping = THREE.ACESFilmicToneMapping; // a exposição continua em 0,43
   composer.addPass(new OutputPass()); r.doisOutputMudou = mudou(direto, comComposer());
   [renderer.toneMapping, renderer.toneMappingExposure] = antes; renderer.render(scene, camera);
   return r;
@@ -79,5 +94,7 @@ export function check({ antes, depois }) {
     { nome: 'sobra detalhe onde antes era branco', ok: depois.canalEstouradoACES < depois.canalEstouradoCorte * 0.5, detalhe: `corte ${depois.canalEstouradoCorte}%, ACES ${depois.canalEstouradoACES}%` },
     { nome: 'com composer e OutputPass, a curva entra uma vez só', ok: depois.composerMudou < 0.03 && depois.doisOutputMudou > 0.5, detalhe: `diferem do render direto: ${(depois.composerMudou * 100).toFixed(1)}% dos pixels; com um segundo OutputPass, ${(depois.doisOutputMudou * 100).toFixed(0)}%` },
     { nome: 'com composer, o fundo de cor única muda e os objetos não', ok: depois.fundoMudou > 0.95 && depois.objetosMudaram < 0.05, detalhe: `diferem do render direto: ${(depois.fundoMudou * 100).toFixed(0)}% do fundo e ${(depois.objetosMudaram * 100).toFixed(1)}% dos objetos` },
+    { nome: 'toneMapped = false tira o material da curva, mas só no render direto', ok: depois.placaFora === 200 && depois.placaCurva < 170 && depois.placaComposer < 170, detalhe: `placa de 200: ${depois.placaFora} fora da curva, ${depois.placaCurva} dentro dela, ${depois.placaComposer} com composer` },
+    { nome: 'NoToneMapping ignora a exposição', ok: depois.placaSemCurva === 200 && depois.exposicaoACES < 0.8, detalhe: `placa de 200 sai com ${depois.placaSemCurva}, com exposição ${depois.exposicaoACES}` },
   ];
 }

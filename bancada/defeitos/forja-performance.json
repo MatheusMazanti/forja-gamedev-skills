@@ -398,8 +398,8 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "vec4(c.rgb / c.a, 1.);",
-            "para": "vec4(c.rgb, 1.);"
+            "de": "vec4(c.rgb / c.a * luz",
+            "para": "vec4(c.rgb * luz"
           },
           {
             "arquivo": "demo/demo.js",

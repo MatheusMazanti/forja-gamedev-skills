@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Copia para os textos das skills o código que os testes rodam.
+
+No arquivo testado, o trecho fica entre duas marcas, no comentário da linguagem:
+    # trecho: spray
+    ...
+    # fim: spray
+No SKILL.md (ou em references/*.md), a cerca do bloco diz de onde ele vem:
+    ```gdscript demo/spray.gd#spray
+O mesmo nome pode marcar mais de um pedaço: eles saem juntos, na ordem do arquivo.
+Quando um teste de bancada/testes/ lê o bloco direto do SKILL.md e o executa, a origem é a palavra "bancada".
+
+Uso:
+  python3 scripts/trechos.py             reescreve os blocos a partir dos arquivos testados
+  python3 scripts/trechos.py --conferir  falha se algum bloco for diferente do arquivo (o validador faz o mesmo)
+"""
+import argparse
+import re
+import sys
+import textwrap
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+MARCA = re.compile(r"^\s*(?://|#|;|/\*)\s*(trecho|fim):\s*([a-z0-9-]+)\s*(?:\*/)?\s*$")
+BLOCO = re.compile(r"^(?P<cerca>```+)(?P<lingua>[\w+-]*)(?: +(?P<origem>[^\n]*?))? *\n(?P<codigo>.*?)^(?P=cerca) *$", re.M | re.S)
+
+
+def ler_trechos(texto):
+    """Devolve {nome: (código, [(primeira linha, última linha), ...])}, com as linhas contadas a partir de 1."""
+    abertos, partes, faixas = {}, {}, {}
+    for n, linha in enumerate(texto.split("\n"), 1):
+        m = MARCA.match(linha)
+        if m and m.group(1) == "trecho":
+            if m.group(2) in abertos:
+                raise ValueError(f"trecho '{m.group(2)}' aberto duas vezes (linha {n})")
+            abertos[m.group(2)] = (n, [])
+        elif m:
+            if m.group(2) not in abertos:
+                raise ValueError(f"'fim: {m.group(2)}' sem começo (linha {n})")
+            inicio, linhas = abertos.pop(m.group(2))
+            partes.setdefault(m.group(2), []).append(textwrap.dedent("\n".join(linhas)).strip("\n"))
+            faixas.setdefault(m.group(2), []).append((inicio + 1, n - 1))
+        else:
+            for _, linhas in abertos.values():
+                linhas.append(linha)
+    if abertos:
+        raise ValueError(f"trecho sem fim: {', '.join(abertos)}")
+    return {nome: ("\n".join(p), faixas[nome]) for nome, p in partes.items()}
+
+
+def buscar(pasta, origem):
+    """Código de 'demo/arquivo.gd#nome', contado a partir da pasta da skill."""
+    arquivo, _, nome = origem.partition("#")
+    alvo = (pasta / arquivo).resolve()
+    if not nome or not alvo.is_file() or pasta.resolve() not in alvo.parents:
+        raise ValueError(f"'{origem}' não aponta para um trecho de arquivo desta skill (use arquivo#nome)")
+    achados = ler_trechos(alvo.read_text(encoding="utf-8"))
+    if nome not in achados:
+        raise ValueError(f"{arquivo} não marca o trecho '{nome}'")
+    if not achados[nome][0].strip():
+        raise ValueError(f"o trecho '{nome}' de {arquivo} está vazio")
+    return achados[nome][0]
+
+
+def textos(pasta):
+    return [pasta / "SKILL.md", *sorted((pasta / "references").glob("*.md"))]
+
+
+def atualizar(pasta, gravar):
+    """Confere (e, com gravar, reescreve) os blocos de uma skill. Devolve a lista de problemas."""
+    problemas = []
+    for arq in textos(pasta):
+        texto = arq.read_text(encoding="utf-8")
+
+        def trocar(m):
+            if not m.group("origem") or m.group("origem") == "bancada":
+                return m.group(0)
+            linha = texto.count("\n", 0, m.start()) + 1
+            try:
+                codigo = buscar(pasta, m.group("origem"))
+            except ValueError as e:
+                problemas.append(f"{arq.name}:{linha}: {e}")
+                return m.group(0)
+            if codigo + "\n" != m.group("codigo") and not gravar:
+                problemas.append(f"{arq.name}:{linha}: o bloco é diferente de {m.group('origem')}; rode python3 scripts/trechos.py")
+            return f"{m.group('cerca')}{m.group('lingua')} {m.group('origem')}\n{codigo}\n{m.group('cerca')}"
+
+        novo = BLOCO.sub(trocar, texto)
+        if gravar and novo != texto:
+            arq.write_text(novo, encoding="utf-8")
+            print(f"atualizado {arq.relative_to(RAIZ)}")
+    return problemas
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("skills", nargs="*", help="nomes das skills (sem nome, todas)")
+    ap.add_argument("--conferir", action="store_true", help="só confere, não grava")
+    op = ap.parse_args()
+    pastas = [a.parent for a in sorted((RAIZ / "plugins").glob("*/skills/*/SKILL.md")) if not op.skills or a.parent.name in op.skills]
+    faltam = set(op.skills) - {p.name for p in pastas}
+    if faltam:
+        print(f"skill não encontrada: {', '.join(sorted(faltam))}")
+        return 2
+    problemas = [f"{p.name}/{m}" for p in pastas for m in atualizar(p, not op.conferir)]
+    print("\n".join(problemas) if problemas else "trechos em dia")
+    return 1 if problemas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -12,10 +12,13 @@ economia.json: { "ganho_por_min": 40, "itens": [ {"nome":"espada","custo":100,"c
 Sai com 1 se a economia tem ganho infinito, mesmo com max, quando ele é alto demais para segurar a conta.
 """
 import argparse
+import contextlib
+import io
 import json
 import math
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 EXEMPLO = {"ganho_por_min": 40, "itens": [
@@ -141,17 +144,42 @@ def testar():
         c, s, _ = simular(EXEMPLO, 120)
         assert f"aos {c[-1]['min']:.0f} minutos e {s / 1000:.0f} mil" in texto, f"o SKILL.md não traz o resultado do exemplo: {c[-1]['min']:.0f} min, {s:.0f}"
     muro = {"ganho_por_min": 10, "itens": [{"nome": "x", "custo": 10, "cresce": 4, "ganho": 1.0}]}
-    assert any("espera" in x for x in avisos(muro, *simular(muro, 180), 180))
+    assert any("espera de" in x for x in avisos(muro, *simular(muro, 180), 180)), "espera longa passou sem aviso"
+    tarde = {"ganho_por_min": 10, "itens": [{"nome": "x", "custo": 100, "cresce": 1.2, "ganho": 1.1, "max": 20}]}
+    assert avisos(tarde, *simular(tarde, 60), 60) == ["a primeira compra só vem aos 10 min"], "primeira compra tardia passou sem aviso"
+    miuda = {"ganho_por_min": 100, "itens": [{"nome": "bala", "custo": 10, "cresce": 1, "ganho": 1}]}
+    assert avisos(miuda, *simular(miuda, 60), 60) == ["600 compras em 60 min: cada uma vale pouco"], "compras demais e sem valor passaram sem aviso"
+    assert avisos(EXEMPLO, *simular(EXEMPLO, 60), 60) == [], f"acusou a hora em que o exemplo vai bem: {avisos(EXEMPLO, *simular(EXEMPLO, 60), 60)}"
+    try:
+        simular({"ganho_por_min": 10, "itens": [{"nome": "x", "custo": 0, "cresce": 1.2, "ganho": 1}]}, 10)
+        raise AssertionError("aceitou item de graça")
+    except SystemExit as erro:
+        assert "maiores que zero" in str(erro), erro
+    with tempfile.TemporaryDirectory() as d:
+        arq = Path(d) / "economia.json"
+
+        def rodar(*args):
+            with contextlib.redirect_stdout(io.StringIO()) as s:
+                codigo = main(list(args))
+            return codigo, s.getvalue()
+
+        arq.write_text(rodar("--exemplo")[1], encoding="utf-8")
+        codigo, saida = rodar(str(arq), "--minutos", "120")
+        assert codigo == 0 and "força da renda: 0.89" in saida and "! tudo comprado aos 70 min" in saida, f"o exemplo não saiu como o SKILL.md conta: {codigo}"
+        arq.write_text(json.dumps({"ganho_por_min": 100, "itens": [{"nome": "mina", "custo": 50, "cresce": 1.05, "ganho": 1.2}]}), encoding="utf-8")
+        codigo, saida = rodar(str(arq), "--minutos", "120")
+        assert codigo == 1, "ganho infinito saiu com código 0"
+        assert "dispara aos 4 min" in saida, f"não disse em que minuto a conta dispara: {saida.splitlines()[-1]}"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("arquivo", nargs="?")
     p.add_argument("--minutos", type=int, default=180)
     p.add_argument("--exemplo", action="store_true")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if a.exemplo:

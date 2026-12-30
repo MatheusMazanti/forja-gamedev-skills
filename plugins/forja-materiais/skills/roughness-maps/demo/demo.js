@@ -23,6 +23,7 @@ export function setup({ THREE, scene, camera, util }) {
   return { chao, altura: (u, v) => util.fbm(u, v, 4, 5, 11) };
 }
 
+// trecho: pocas
 const LIMITE = 0.47, BORDA = 0.06; // altura em que a água para e largura da transição
 // altura e grao: funções (u, v) => 0 a 1. A poça fica onde a altura é baixa.
 export function mapaDePocas(THREE, altura, grao, n = 512) {
@@ -42,17 +43,20 @@ export function mapaDePocas(THREE, altura, grao, n = 512) {
   mapa.needsUpdate = true;
   return mapa;
 }
+// fim: pocas
 
 export function apply({ THREE, util }, { chao, altura }) {
   const { material } = chao, mapa = mapaDePocas(THREE, altura, (u, v) => util.ruido(u, v, 96));
   mapa.repeat.set(2, 4);
+  // trecho: uso
   material.roughnessMap = mapa;
   material.roughness = 1; // multiplica o mapa; deixar em 0,5 corta tudo pela metade
   material.needsUpdate = true;
+  // fim: uso
 }
 
 // Luz média nos pontos da tela que caem com folga na poça e no seco, achados por raio na mesma altura que gera o mapa.
-export function measure({ THREE, scene, camera, renderer, width, height }, { chao, altura }) {
+function luzNaPista({ THREE, scene, camera, renderer, width, height }, { chao, altura }) {
   const gl = renderer.getContext(), px = new Uint8Array(width * height * 4), raio = new THREE.Raycaster(), ponto = new THREE.Vector2();
   gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, px); // a linha 0 é a de baixo
   const soma = { poca: 0, seco: 0 }, n = { poca: 0, seco: 0 };
@@ -66,6 +70,15 @@ export function measure({ THREE, scene, camera, renderer, width, height }, { cha
   return { luzPoca: soma.poca / n.poca, luzSeco: soma.seco / n.seco };
 }
 
+export function measure(ctx, estado) {
+  const { scene, camera, render } = ctx, rente = luzNaPista(ctx, estado), { environment } = scene, onde = camera.position.clone(), giro = camera.quaternion.clone();
+  const separa = () => { camera.updateMatrixWorld(); render(); const { luzPoca, luzSeco } = luzNaPista(ctx, estado); return luzPoca / luzSeco; };
+  scene.environment = null; const semAmbiente = separa(); scene.environment = environment;
+  camera.position.set(0, 12, -4); camera.rotation.set(-Math.PI / 2, 0, 0); const deCima = separa();
+  camera.position.copy(onde); camera.quaternion.copy(giro); separa();
+  return { ...rente, semAmbiente, deCima };
+}
+
 // Contraste entre vizinhos na metade de baixo da imagem, onde está a pista.
 const contraste = (px, w, h) => {
   let s = 0, n = 0;
@@ -75,10 +88,12 @@ const contraste = (px, w, h) => {
 
 export function check({ antes, depois, dif, pxAntes, pxDepois, width, height }) {
   const a = contraste(pxAntes, width, height), d = contraste(pxDepois, width, height);
-  const poca = depois.luzPoca / antes.luzPoca, seco = depois.luzSeco / antes.luzSeco;
+  const poca = depois.luzPoca / antes.luzPoca, seco = depois.luzSeco / antes.luzSeco, rente = depois.luzPoca / depois.luzSeco;
   return [
     { nome: 'molhado e seco se separam', ok: d > a * 1.4 && dif.fracMudou > 0.2, detalhe: `contraste na pista ${a.toFixed(2)} → ${d.toFixed(2)}` },
     { nome: 'a poça reflete o céu e o seco continua fosco', ok: poca > 1.25 && seco > 0.85 && seco < 1, detalhe: `luz na poça ×${poca.toFixed(2)}, no seco ×${seco.toFixed(2)}` },
+    { nome: 'rente ao chão a poça se destaca; de cima, quase não', ok: rente > 1.4 && Math.abs(depois.deCima - 1) < 0.15, detalhe: `poça ÷ seco: ${rente.toFixed(2)} rente, ${depois.deCima.toFixed(2)} de cima` },
+    { nome: 'sem environment map a poça escurece em vez de brilhar', ok: depois.semAmbiente < 0.6, detalhe: `poça ÷ seco: ${depois.semAmbiente.toFixed(2)} sem ele` },
     { nome: 'só um mapa a mais', ok: depois.texturas - antes.texturas === 1, detalhe: `+${depois.texturas - antes.texturas} textura` },
     { nome: 'mesma geometria', ok: antes.triangulos === depois.triangulos },
   ];

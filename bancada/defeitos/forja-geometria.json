@@ -98,18 +98,6 @@
             "para": "\tmm.instance_count = posicoes.size()\n\tmm.transform_format = MultiMesh.TRANSFORM_3D\n\tmm.use_colors = true\n\tmm.mesh = malha\n"
           }
         ]
-      },
-      {
-        "tipo": "godot",
-        "arquivo": "demo/teste.gd",
-        "caso": "o MultiMesh recusou o formato 3D ou as cores",
-        "desfazer": [
-          {
-            "arquivo": "demo/povoar.gd",
-            "de": "\tmm.transform_format = MultiMesh.TRANSFORM_3D\n\tmm.use_colors = true        # formato e cores ANTES de instance_count: depois, o Godot recusa a troca\n\tmm.mesh = malha\n\tmm.instance_count = posicoes.size()\n",
-            "para": "\tmm.instance_count = posicoes.size()\n\tmm.transform_format = MultiMesh.TRANSFORM_3D\n\tmm.use_colors = true\n\tmm.mesh = malha\n"
-          }
-        ]
       }
     ]
   },
@@ -261,8 +249,8 @@
         "desfazer": [
           {
             "arquivo": "demo/teste.gd",
-            "de": "volta.xfade_time = 0.2",
-            "para": "volta.xfade_time = 0.0"
+            "de": "volta.xfade_time = 0.2 ",
+            "para": "volta.xfade_time = 0.0 "
           }
         ]
       },

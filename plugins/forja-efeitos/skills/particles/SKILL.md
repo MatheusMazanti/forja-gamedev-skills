@@ -36,45 +36,58 @@ Partículas ligam o jogador ao mundo: o pneu toca a neve, e a neve responde. Doi
 
 ### Three.js (testado na demo)
 
-```js
-const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
-geo.index = base.index;
-geo.setAttribute('position', base.attributes.position);
-geo.setAttribute('uv', base.attributes.uv);
-geo.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4)); // x inicial, vx, vy, vz
-geo.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4)); // nascimento, tamanho, giro, sorteio
-geo.instanceCount = N;
+A posição é função do tempo, calculada no vertex shader, e o retângulo fica sempre de frente para a câmera:
+
+```js demo/demo.js#spray
+/** a: x inicial e velocidade (vx, vy, vz). b: nascimento, tamanho, giro e sorteio. Quatro números por partícula em cada lista. */
+export function criarSpray(THREE, a, b, { vida, g }) {
+  const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.setAttribute('position', base.attributes.position);
+  geo.setAttribute('uv', base.attributes.uv);
+  geo.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
+  geo.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4));
+  const material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, // com depthWrite, os retângulos recortam uns aos outros
+    uniforms: { tempo: { value: 0 }, vida: { value: vida }, g: { value: g }, luz: { value: new THREE.Color(1, 0.96, 0.9) }, sombra: { value: new THREE.Color(0.62, 0.7, 0.85) } },
+    vertexShader: /* glsl */`
+      attribute vec4 a, b; uniform float tempo, vida, g; varying vec2 vUv; varying float vAlfa;
+      void main(){
+        float t = mod(tempo + vida - b.x, vida), k = t / vida;                           // idade em segundos e de 0 a 1
+        vec3 p = vec3(a.x + a.y * t, max(.03, .15 + a.z * t - g * t * t * .5), 1.4 + a.w * t);
+        float s = b.y * (1. + 2.2 * k), c = cos(b.z + t * 2.), n = sin(b.z + t * 2.);   // cresce e gira
+        vec4 v = viewMatrix * modelMatrix * vec4(p, 1.);
+        v.xy += mat2(c, n, -n, c) * position.xy * s;                                     // sempre de frente para a câmera
+        vAlfa = smoothstep(0., .08, k) * pow(1. - k, 1.5) * mix(1., .35, step(.16, b.y)); // as grandes são mais fracas
+        vUv = uv;
+        gl_Position = projectionMatrix * v;
+      }`,
+    fragmentShader: /* glsl */`
+      varying vec2 vUv; varying float vAlfa; uniform vec3 luz, sombra;
+      void main(){
+        vec2 q = vUv - .5; float d = 1. - smoothstep(.08, .5, length(q)); if (d * vAlfa < .01) discard; // círculo que some na borda
+        gl_FragColor = vec4(mix(sombra, luz, smoothstep(-.3, .3, q.y - q.x * .5)), d * vAlfa);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  const spray = new THREE.Mesh(geo, material);
+  spray.frustumCulled = false; // a caixa calculada é a do retângulo 1×1 na origem: fora da tela, o jato todo sumiria
+  return spray;
+}
 ```
 
-```js
-const spray = new THREE.Mesh(geo, material); // material com transparent: true e depthWrite: false
-spray.frustumCulled = false;                 // a caixa calculada é a do retângulo 1×1
-```
-
-No vertex shader, a posição é função do tempo e o retângulo fica sempre de frente para a câmera:
-
-```glsl
-float t = mod(tempo + vida - b.x, vida), k = t / vida;                           // idade em segundos e de 0 a 1
-vec3 p = vec3(a.x + a.y * t, max(.03, .15 + a.z * t - g * t * t * .5), 1.4 + a.w * t);
-float s = b.y * (1. + 2.2 * k), c = cos(b.z + t * 2.), n = sin(b.z + t * 2.);   // cresce e gira
-vec4 v = viewMatrix * modelMatrix * vec4(p, 1.);
-v.xy += mat2(c, n, -n, c) * position.xy * s;                                     // sempre de frente para a câmera
-vAlfa = smoothstep(0., .08, k) * pow(1. - k, 1.5) * mix(1., .35, step(.16, b.y)); // as grandes são mais fracas
-```
-
-O shader inteiro está em [demo/demo.js](demo/demo.js). O laço contínuo serve para emissão constante; para emissão variável, grave o nascimento de cada partícula em um buffer circular.
+Preencha as listas com `particula` da [demo](demo/demo.js): sorteio desigual no tamanho (`aleatorio³`) e nascimentos espalhados pela vida. A cada quadro, só `material.uniforms.tempo.value` muda. O laço contínuo serve para emissão constante; para emissão variável, grave o nascimento de cada partícula em um buffer circular.
 
 ### Godot 4 (testado em `demo/teste_render.gd`, nos três renderizadores)
 
-São três peças: o emissor, o movimento e a malha com material. Sem a malha em `draw_pass_1`, o sistema roda e nada aparece, sem erro no console. O trecho está em [demo/spray.gd](demo/spray.gd):
+São três peças: o emissor, o movimento e a malha com material. `derrapagem` vai de 0 a 1.
 
-```gdscript
+```gdscript demo/spray.gd#spray
 # 1. Quantas partículas nascem
 var p := GPUParticles3D.new()
 p.amount = 1600
 p.lifetime = 0.9
 p.amount_ratio = clampf(derrapagem, 0.0, 1.0)  # varia a emissão sem reiniciar o sistema
-p.visibility_aabb = AABB(Vector3(-4, -1, -1), Vector3(8, 4, 8))  # sem isto, some quando a origem sai da tela
+p.visibility_aabb = AABB(Vector3(-4, -1, -1), Vector3(8, 4, 8))  # caixa que cobre o jato inteiro: quando ela sai da tela, tudo some
 
 # 2. Como cada uma se move, cresce e some
 var m := ParticleProcessMaterial.new()
@@ -118,9 +131,9 @@ quad.material = material
 p.draw_pass_1 = quad
 ```
 
-Falta pôr o emissor na cena. Use `carro.add_child(p)` e ponha `p.position` onde o pneu toca o chão. Não o prenda à malha da roda: ela gira, e o jato giraria junto. O jato sai para o +Z do carro. A cada quadro, atualize `p.amount_ratio` com a derrapagem, de 0 a 1.
+Falta pôr o emissor na cena. Use `carro.add_child(p)` e ponha `p.position` onde o pneu toca o chão. Não o prenda à malha da roda: ela gira, e o jato giraria junto. O jato sai para o +Z do carro. A cada quadro, atualize `p.amount_ratio` com a derrapagem. Não mexa em `amount`: trocar esse número apaga as partículas vivas e recomeça o jato.
 
-No teste, o spray pinta de 33 mil a 43 mil dos 230 mil pixels, conforme o renderizador, em uma chamada. Mudar `amount` em jogo reinicia o sistema; use `amount_ratio`.
+No teste, o spray acende de 33 mil a 39 mil dos 230 mil pixels, conforme o renderizador, em uma chamada. Se você aumentar a velocidade ou a vida, aumente a caixa: a padrão tem 8 m de lado, e o fim deste jato já passa dela.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -134,14 +147,14 @@ No teste, o spray pinta de 33 mil a 43 mil dos 230 mil pixels, conforme o render
 - Encoste a câmera no efeito e meça. É o pior caso de sobreposição.
 - Mostre a silhueta em preto. O formato geral deve dizer o que é: neve, fumaça ou faísca.
 
-Demo: `node bancada/visual.mjs particles`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs particles`.
 
 ## Armadilhas
 
-- **`depthWrite` ligado em transparência:** retângulos recortam uns aos outros.
+- **`depthWrite` ligado em transparência:** retângulos recortam uns aos outros. Na demo, sobra um quarto da neve.
 - **Partículas aditivas em cena clara** somem. Aditivo é para fogo e magia no escuro; neve e poeira usam mistura normal.
 - **Godot: nada aparece, e sem erro:** falta a malha em `draw_pass_1` ou faltou o `add_child`.
-- **Efeito some na borda da tela:** a caixa de visibilidade está errada.
+- **Efeito some na borda da tela:** a caixa de visibilidade é menor que o alcance das partículas. No three.js, é a falta de `frustumCulled = false`.
 - **Ordem errada entre camadas transparentes:** defina `renderOrder`.
 
 ## Skills vizinhas

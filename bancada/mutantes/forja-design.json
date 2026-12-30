@@ -1,0 +1,379 @@
+[
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o HUD engoliu o clique do botão que está embaixo",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "\tmouse_filter = MOUSE_FILTER_IGNORE # sem isto, o HUD cobre os botões que estão embaixo dele\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "texto do HUD fora da área segura",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "\t_ajustar()\n\nfunc texto(",
+        "para": "\nfunc texto("
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "texto do HUD fora da área segura",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "\tget_viewport().size_changed.connect(_ajustar)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "HUD embaixo do recorte do celular",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "var escala := tela / janela.size #",
+        "para": "var escala := Vector2.ONE #"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "HUD embaixo do recorte do celular",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "janela.get_area() * 0.7:",
+        "para": "janela.get_area() * 0.9:"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o segundo controle não volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": "\t\tbotao.device = -1 # qualquer controle\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "voltar na primeira tela fechou o menu",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": "if _pilha.size() < 2:",
+        "para": "if _pilha.size() < 1:"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "voltar focou um botão que estava sendo apagado",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": "return no.get_parent() == null or _vivo(no.get_parent())",
+        "para": "return true"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela abriu sem foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": "\ttela.show()\n\t_focar(tela)\n",
+        "para": "\ttela.show()\n"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as faixas pretas da tela larga mudaram",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "Window.CONTENT_SCALE_ASPECT_KEEP,",
+        "para": "Window.CONTENT_SCALE_ASPECT_EXPAND,"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "a conta do vão difere do pulo simulado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/alcance.py",
+        "de": "g = 2 * altura / t_desce ** 2",
+        "para": "g = 2 * altura / t_sobe ** 2"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "plataforma mais alta que o pulo passou por alcançável",
+    "desfazer": [
+      {
+        "arquivo": "scripts/alcance.py",
+        "de": "        return None\n",
+        "para": "        return 0.0\n"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "a tolerância de borda não somou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/alcance.py",
+        "de": "b + a.velocidade * a.borda / a.bloco",
+        "para": "b + a.borda"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "o SKILL.md não traz os vãos que a tabela mostra",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "Normal: 6,2.",
+        "para": "Normal: 7,2."
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "os exemplos do SKILL.md não saem como o texto diz",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "        falhou |= bool(ruins)\n",
+        "para": "        pass\n"
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "para Lab está errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "500 * (f[0] - f[1])",
+        "para": "50 * (f[0] - f[1])"
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "não viu a confusão entre vermelho e verde",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "[(\"visão comum\", None), *TIPOS.items()]",
+        "para": "[(\"visão comum\", None)]"
+      }
+    ]
+  },
+  {
+    "skill": "core-loop",
+    "tipo": "script",
+    "arquivo": "scripts/dominancia.py",
+    "caso": "tarefa sem decisão saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dominancia.py",
+        "de": "    return 1 if any(x.startswith(\"tarefa\") for x in avs) else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "core-loop",
+    "tipo": "script",
+    "arquivo": "scripts/dominancia.py",
+    "caso": "opção inútil passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dominancia.py",
+        "de": "            a.append(f\"'{n}' nunca é",
+        "para": "            print(f\"'{n}' nunca é"
+      }
+    ]
+  },
+  {
+    "skill": "core-loop",
+    "tipo": "script",
+    "arquivo": "scripts/dominancia.py",
+    "caso": "o SKILL.md não traz a saída do exemplo",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "escolhendo conforme a situação: 6  (decidir vale 2)",
+        "para": "escolhendo conforme a situação: 6  (decidir vale 4)"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/encontros.py",
+    "caso": "a tabela do SKILL.md difere do simulador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/encontros.py",
+        "de": "fila[:enc.get(\"juntos\", 2)]",
+        "para": "fila[:2]"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/encontros.py",
+    "caso": "os avisos do SKILL.md diferem do simulador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/encontros.py",
+        "de": "m[k - 1][\"vence\"] - v > 0.35:",
+        "para": "m[k - 1][\"vence\"] - v > 0.95:"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "primeira compra tardia passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "if compras[0][\"min\"] > 5:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "espera longa passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "if esperas and max(esperas)[0] > max(15, minutos * 0.12):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "compras demais e sem valor passaram sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "if len(compras) > minutos * 1.5:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "ganho infinito saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "    return 1 if infinito(e, c, r) else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "narrative-design",
+    "tipo": "script",
+    "arquivo": "scripts/dialogo.py",
+    "caso": "fala longa passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dialogo.py",
+        "de": "if len(nos[n][\"texto\"]) > maximo:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "narrative-design",
+    "tipo": "script",
+    "arquivo": "scripts/dialogo.py",
+    "caso": "diálogo quebrado saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dialogo.py",
+        "de": "    return 1 if erros else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "narrative-design",
+    "tipo": "script",
+    "arquivo": "scripts/dialogo.py",
+    "caso": "confundiu uma marca com a outra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dialogo.py",
+        "de": "any(c == m and n in depois for _, m, depois in gravadas)",
+        "para": "any(n in depois for _, m, depois in gravadas)"
+      }
+    ]
+  }
+]

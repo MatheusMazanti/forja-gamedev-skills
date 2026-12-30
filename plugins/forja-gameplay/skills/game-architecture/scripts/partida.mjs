@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 // ---------- dados: números de design, sem lógica ----------
 export const DADOS = {
@@ -61,6 +62,7 @@ function conferirFim(e) {
   if (e.jogador.vida <= 0) e.fim = 'derrota'; else if (e.abatidos === DADOS.total) e.fim = 'vitoria';
   if (e.fim) emitir(e, 'fim', { resultado: e.fim });
 }
+// trecho: passo
 /** Um passo da simulação. Só acrescenta eventos: quem esvazia a fila é quem escuta. */
 export function passo(e, intencao, dt) {
   if (e.fim) return e;
@@ -68,6 +70,7 @@ export function passo(e, intencao, dt) {
   for (const sistema of [nascer, mover, golpear, morder, remover, conferirFim]) sistema(e, intencao, dt);
   return e;
 }
+// fim: passo
 
 // ---------- entrada: vira intenção. Um bot e um teclado devolvem o mesmo formato ----------
 export function bot(e) {
@@ -89,6 +92,7 @@ export function visualDeTexto() {
 
 // ---------- ligação ----------
 /** Devolve a função que o jogo chama uma vez por quadro, com o tempo real em segundos. */
+// trecho: laco
 export function criarLaco({ estado, entrada, visual, dt = 1 / 60 }) {
   let acumulado = 0;
   return (decorrido) => {
@@ -97,7 +101,9 @@ export function criarLaco({ estado, entrada, visual, dt = 1 / 60 }) {
     visual.quadro(estado, estado.eventos.splice(0)); // esvazia a fila uma vez, depois de todos os passos do quadro
   };
 }
+// fim: laco
 /** Uma partida inteira sem tela. Sem visual, é ela que esvazia a fila. */
+// trecho: jogar
 export function jogar({ semente, limite = 60 }) {
   const e = novoEstado({ semente }), eventos = [];
   for (let i = 0; i < limite * 60 && !e.fim; i++) {
@@ -108,22 +114,38 @@ export function jogar({ semente, limite = 60 }) {
   assert.ok(e.fim, `semente ${semente}: a partida não terminou em ${limite} s de jogo`);
   return { estado: e, eventos };
 }
+// fim: jogar
 
 function testar() {
+  const igual = (a, b, m) => assert.ok(isDeepStrictEqual(a, b), m); // a mensagem curta, sem o estado inteiro impresso
   const sozinha = jogar({ semente: 7 }), emitidos = sozinha.eventos.map((ev) => ev.tipo).join(' ');
-  assert.deepEqual(jogar({ semente: 7 }).estado, sozinha.estado, 'a mesma semente terminou em outro estado');
-  assert.notDeepEqual(jogar({ semente: 8 }).estado, sozinha.estado, 'a semente não muda nada');
+  igual(jogar({ semente: 7 }).estado, sozinha.estado, 'a mesma semente terminou em outro estado');
+  assert.ok(!isDeepStrictEqual(jogar({ semente: 8 }).estado, sozinha.estado), 'a semente não muda nada');
   // O mesmo jogo com tela: a 20 FPS há 3 passos por quadro; a 144, a maioria dos quadros não tem passo.
   for (const fps of [20, 60, 144]) {
     const estado = novoEstado({ semente: 7 }), visual = visualDeTexto(), quadro = criarLaco({ estado, entrada: bot, visual });
     for (let i = 0; i < fps * 60; i++) quadro(1 / fps);
     assert.ok(visual.sons.join(' ') === emitidos, `evento perdido ou repetido a ${fps} FPS: ${visual.sons.length} ouvidos, ${sozinha.eventos.length} emitidos`);
-    assert.deepEqual(estado, sozinha.estado, `a ${fps} FPS a partida terminou em outro estado`);
+    igual(estado, sozinha.estado, `a ${fps} FPS a partida terminou em outro estado`);
   }
+  assert.equal(sozinha.eventos.length, 59, 'as regras mudaram: conte de novo os eventos da partida 7 e corrija o SKILL.md');
+  // O erro comum, limpar a fila no começo do passo: quantos eventos o visual ouve até o fim da partida.
+  for (const [fps, ouvidos] of [[20, 15], [60, 59], [144, 137]]) {
+    const e = novoEstado({ semente: 7 }); let acumulado = 0, n = 0;
+    while (!e.fim) { for (acumulado += 1 / fps; acumulado >= 1 / 60 - 1e-9; acumulado -= 1 / 60) { e.eventos.length = 0; passo(e, bot(e), 1 / 60); } n += e.eventos.length; }
+    assert.equal(n, ouvidos, `limpando a fila no passo, a ${fps} FPS, eventos ouvidos`);
+  }
+  // Uma travada de 10 s vira no máximo 0,25 s de jogo. E a 60 FPS cada quadro dá um passo só, mesmo com o relógio em milissegundos quebrados.
+  const parado = novoEstado({ semente: 7 }), quadro = criarLaco({ estado: parado, entrada: bot, visual: visualDeTexto() });
+  quadro(10); assert.ok(Math.abs(parado.tempo - 0.25) < 1e-9, `uma travada de 10 s virou ${parado.tempo.toFixed(2)} s de jogo em um quadro`);
+  for (let i = 1; i <= 300; i++) { const antes = parado.tempo; quadro(((i + 1) * 1000 / 60 - i * 1000 / 60) / 1000); assert.ok(Math.abs(parado.tempo - antes - 1 / 60) < 1e-9, 'a 60 FPS um quadro ficou sem passo ou deu dois'); }
+  // Acrescentar um inimigo mexe só nos dados.
+  DADOS.inimigos.blindado = { vida: 3, velocidade: 1, recarga: 1.5 };
+  try { assert.ok(jogar({ semente: 7 }).eventos.some((ev) => ev.alvo === 'blindado'), 'o inimigo acrescentado só nos dados não apareceu no jogo'); } finally { delete DADOS.inimigos.blindado; }
   // Estado é dado simples: passa por JSON no meio da partida e continua igual.
   let a = novoEstado({ semente: 3 }); for (let i = 0; i < 400; i++) passo(a, bot(a), 1 / 60);
   const b = JSON.parse(JSON.stringify(a)); for (let i = 0; i < 1200; i++) { passo(a, bot(a), 1 / 60); passo(b, bot(b), 1 / 60); }
-  assert.deepEqual(b, a, 'o estado salvo em JSON não continua a mesma partida');
+  igual(b, a, 'o estado salvo em JSON não continua a mesma partida');
   // O comando precisa reprovar quando a partida falha: em 2 s de jogo, nenhuma termina.
   const eu = fileURLToPath(import.meta.url), rodar = (...x) => spawnSync(process.execPath, [eu, '--partidas', '5', ...x], { encoding: 'utf8' });
   assert.equal(rodar().status, 0, 'cinco partidas normais deveriam passar');
@@ -131,7 +153,7 @@ function testar() {
   assert.notEqual(rodar('--limite', '2').status, 0, 'partida que falhou saiu com código 0: o CI continuaria verde');
   // O exemplo do SKILL.md precisa ser este código, e não um parecido.
   const md = new URL('../SKILL.md', import.meta.url), fonte = readFileSync(eu, 'utf8');
-  if (existsSync(md)) for (const [, bloco] of readFileSync(md, 'utf8').matchAll(/```js\n(.*?)```/gs)) assert.ok(fonte.includes(bloco), `o exemplo do SKILL.md não é código que roda aqui:\n${bloco}`);
+  if (existsSync(md)) for (const [, bloco] of readFileSync(md, 'utf8').matchAll(/```js[^\n]*\n(.*?)```/gs)) assert.ok(fonte.includes(bloco), `o exemplo do SKILL.md não é código que roda aqui:\n${bloco}`);
   console.log(`ok: ${sozinha.eventos.length} eventos, cada um ouvido uma vez a 20, 60 e 144 FPS`);
 }
 

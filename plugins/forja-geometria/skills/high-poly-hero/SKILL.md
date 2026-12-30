@@ -37,7 +37,7 @@ O vídeo diz "malha high poly transforma a caixa em carro esportivo". A dica fun
 
 ### Three.js (testado na demo)
 
-```js
+```js demo/demo.js#pecas
 /** Lataria: o perfil lateral é a silhueta que o jogador reconhece, então recebe curvas de verdade. O resto é extrusão com chanfro. */
 function lataria(THREE) {
   const s = new THREE.Shape();
@@ -97,7 +97,7 @@ São faixas de partida; quem decide é a medição no aparelho alvo.
 - Cada quina visível mostra uma linha de luz ao girar o objeto.
 - Só o objeto de destaque ganhou triângulos, e as chamadas de desenho não subiram junto.
 
-Demo: `node bancada/visual.mjs high-poly-hero`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs high-poly-hero`.
 
 ## Armadilhas
 

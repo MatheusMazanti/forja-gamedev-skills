@@ -1,60 +1,14 @@
 # render: forward_plus, mobile, gl_compatibility
 extends SceneTree
+# mede: pixels
 # Pinta um chão visto de cima e mede, nos pixels, se o desenho se repete e se as três escalas aparecem.
-
-const RUIDO_NO_MUNDO := """
-shader_type spatial;
-uniform vec3 cor : source_color = vec3(0.47, 0.47, 0.48);
-uniform float variacao = 0.35; // ±35% de brilho
-varying vec3 mundo;
-
-float hash12(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-float ruido(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-	float s = 0.0;
-	float a = 0.5;
-	mat2 giro = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
-	for (int i = 0; i < 5; i++) {
-		s += a * ruido(p);
-		p = giro * p * 2.03 + 17.0;
-		a *= 0.5;
-	}
-	return s;
-}
-
-void vertex() {
-	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; // metros de mundo: a escala não depende de UV nem do tamanho da peça
-}
-
-void fragment() {
-	vec2 p = mundo.xz;
-	float mancha = fbm(p / 5.0) - 0.48;         // 5 m
-	float remendo = fbm(p / 0.7 + 40.0) - 0.48; // 70 cm
-	float grao = ruido(p / 0.02) - 0.5;         // 2 cm
-	grao *= 1.0 - smoothstep(0.3, 1.0, max(fwidth(p.x), fwidth(p.y)) / 0.02); // apaga o grão menor que um pixel
-	float brilho = 1.0 + variacao * clamp(2.8 * mancha + 1.6 * remendo + 0.8 * grao, -1.0, 1.0);
-	ALBEDO = cor * (OUTPUT_IS_SRGB ? pow(brilho, 1.0 / 2.2) : brilho); // no Compatibility o shader recebe e devolve cor em sRGB
-	ROUGHNESS = 0.9;
-}
-"""
 
 var camera := Camera3D.new()
 var chao := MeshInstance3D.new()
 
 func _material_da_skill() -> Material:
-	var shader := Shader.new()
-	shader.code = RUIDO_NO_MUNDO
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = load("res://demo/chao.gdshader")
 	return material
 
 # Uma textura só, projetada em metros de mundo: serve de controle, porque se repete a cada 1 / uv1_scale metros.
@@ -123,6 +77,13 @@ func _variacao(v: PackedFloat32Array, lado: int) -> float:
 			n += 1
 	return soma / n
 
+# Diferença média entre duas fotos, em fração do brilho médio.
+func _diferenca(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
+	var s := 0.0
+	for i in a.size():
+		s += absf(a[i] - b[i])
+	return s / a.size()
+
 func _initialize() -> void:
 	var ambiente := WorldEnvironment.new()
 	ambiente.environment = Environment.new()
@@ -156,7 +117,18 @@ func _initialize() -> void:
 				onde = passo
 		if pior[eixo] > 0.5:
 			falhas.append("o chão se repete a cada %.1f m em %s (autocorrelação %.2f)" % [onde * 0.1, eixo, pior[eixo]])
+	camera.position.x += 0.05 # meio pixel para o lado
+	var tremor := _diferenca(longe, await _foto(36.0))
+	camera.position.x -= 0.05
+	if tremor > 0.025:
+		falhas.append("o grão menor que um pixel cintila quando a câmera anda (%.3f)" % tremor)
 	var perto := await _foto(0.36) # 1 mm por pixel
+	(chao.mesh as PlaneMesh).size = Vector2(25, 25)
+	chao.scale = Vector3.ONE * 4.0
+	chao.position = Vector3(1.0, 0.0, 1.0)
+	var outra_peca := _diferenca(perto, await _foto(0.36))
+	if outra_peca > 0.01:
+		falhas.append("o desenho muda com o tamanho e o lugar da peça (%.3f)" % outra_peca)
 	# 0,04 fica acima do que os detalhes de uma escala vazam para a outra: sem o remendo, a mancha ainda varia 0,027 no tamanho dele.
 	var escalas := {"falta a escala: mancha": [_variacao(longe, 40), 0.04], "falta a escala: remendo": [_variacao(longe, 5), 0.04], "falta a escala: grão": [_variacao(perto, 15), 0.02]}
 	for caso in escalas:
@@ -170,5 +142,6 @@ func _initialize() -> void:
 		falhas.append("o brilho não fica perto de ±35%% (vai de %.2f a %.2f)" % [escuro, claro])
 	print("autocorrelação a 5 m: controle %.2f, skill %.2f; pior: %.2f em x, %.2f em z" % [controle, _autocorrelacao(longe, 50), pior.x, pior.z])
 	print("variação: mancha %.3f, remendo %.3f, grão %.3f; brilho de %.2f a %.2f" % (escalas.values().map(func(e): return e[0]) + [escuro, claro]))
+	print("câmera meio pixel para o lado muda %.3f; outra peça no mesmo lugar muda %.3f" % [tremor, outra_peca])
 	print("OK" if falhas.is_empty() else "FALHOU: " + "; ".join(falhas))
 	quit(0 if falhas.is_empty() else 1)

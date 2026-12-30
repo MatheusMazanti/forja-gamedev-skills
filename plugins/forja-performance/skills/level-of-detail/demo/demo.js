@@ -12,6 +12,7 @@ export function setup({ THREE, scene, camera }) {
   return { malhas, niveis, mat };
 }
 
+// trecho: lod
 /** Distância a partir da qual um objeto de raio r ocupa menos que px pixels de altura. */
 export const distanciaPara = (camera, alturaTela, r, px) => (2 * r * alturaTela) / (px * 2 * Math.tan((camera.fov * Math.PI) / 360));
 
@@ -25,6 +26,7 @@ export function criarLOD(THREE, camera, alturaTela, raio, niveis, material) {
   });
   return lod; // o renderer chama lod.update(camera) sozinho
 }
+// fim: lod
 
 export function apply({ THREE, scene, camera, height }, estado) {
   estado.lods = estado.malhas.map((m) => {
@@ -34,9 +36,17 @@ export function apply({ THREE, scene, camera, height }, estado) {
   });
 }
 
-export function measure({ THREE, renderer, scene, camera, width, height }, { lods }) {
+/** Altura, em pixels, de uma bola de raio 1,1 na distância em que o primeiro nível troca. */
+function alturaNaTroca({ THREE, renderer, camera, width, height }, distancia) {
+  const cena = new THREE.Scene(), cam = camera.clone(), alvo = new THREE.WebGLRenderTarget(width, height), px = new Uint8Array(height * 4);
+  cena.add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 64, 48), new THREE.MeshBasicMaterial())); cam.position.set(0, 0, distancia); cam.rotation.set(0, 0, 0);
+  renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.readRenderTargetPixels(alvo, width / 2, 0, 1, height, px); renderer.setRenderTarget(null); alvo.dispose();
+  return px.filter((x, i) => i % 4 === 0 && x > 128).length;
+}
+
+export function measure(ctx, { lods }) {
   if (!lods) return {};
-  const cam = camera.clone(), r = {};
+  const { THREE, renderer, scene, camera, width, height } = ctx, cam = camera.clone(), r = { alturaNaTroca: alturaNaTroca(ctx, lods[0].levels[1].distance) };
   // Na fronteira: a câmera passa 40 vezes de um lado para o outro da distância de troca, 3% além dela.
   const lod = lods[20], alvoZ = (d) => { cam.position.copy(lod.position); cam.position.z += d; cam.updateMatrixWorld(); lod.updateWorldMatrix(true, false); lod.update(cam); return lod.getCurrentLevel(); };
   const trocas = () => { const d = lod.levels[2].distance; let nivel = alvoZ(d * 0.8), n = 0; for (let i = 0; i < 40; i++) { const novo = alvoZ(d * (i % 2 ? 0.97 : 1.03)); if (novo !== nivel) n++; nivel = novo; } return n; };
@@ -62,6 +72,7 @@ export function check({ antes, depois, dif }) {
   return [
     { nome: 'corta mais de 80% dos triângulos', ok: depois.triangulos < antes.triangulos * 0.2, detalhe: `${antes.triangulos.toLocaleString('pt-BR')} → ${depois.triangulos.toLocaleString('pt-BR')}` },
     { nome: 'a imagem quase não muda', ok: dif.media < 0.006, detalhe: `diferença média ${(dif.media * 100).toFixed(2)}%` },
+    { nome: 'a primeira troca acontece com 150 pixels de altura', ok: Math.abs(depois.alturaNaTroca - 150) <= 5, detalhe: `${depois.alturaNaTroca} pixels` },
     { nome: 'na fronteira, o nível não fica trocando', ok: depois.trocasNaFronteira <= 1, detalhe: `${depois.trocasNaFronteira} trocas em 40 passagens` },
     { nome: 'a troca não salta ao andar', ok: depois.trocasNoPasseio > 20 && depois.salto < depois.passo * 0.1, detalhe: `${depois.trocasNoPasseio} trocas; a pior muda ${(depois.salto * 100).toFixed(3)}% da imagem, e um passo de 0,5 m muda ${(depois.passo * 100).toFixed(2)}%` },
   ];

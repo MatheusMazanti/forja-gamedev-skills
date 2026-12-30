@@ -3,7 +3,7 @@ name: bug-hunting
 description: Encontra a causa de defeito difícil de jogo com reprodução, hipótese, medição e bisseção, em vez de tentativa e erro. Use quando o erro é intermitente, "às vezes acontece", o agente já tentou corrigir duas vezes, o jogo fecha sozinho, há NaN, memória crescendo, ou quando pedirem "debug" ou "achar o bug".
 metadata:
   forja-origem: complementar
-  forja-verificacao: conhecimento
+  forja-verificacao: conhecimento, script
 ---
 
 # Bug hunting
@@ -45,11 +45,21 @@ Agentes têm um vício: leem o erro, imaginam a causa e já corrigem. Quando ace
 | Um quadro de atraso | ordem entre lógica, física, animação e câmera |
 | Só em um celular | precisão do shader, memória, formato de textura |
 
-Armadilha para `NaN`, no modo de desenvolvimento:
+O `NaN` nasce em um lugar e aparece em outro: a nave divide por zero, e quem some é a câmera. Esta armadilha para o jogo no quadro certo. Copie [scripts/checar.mjs](scripts/checar.mjs) para o projeto e use só no desenvolvimento:
 
-```js
-const checar = (o, n) => { for (const k of ['x', 'y', 'z']) if (!Number.isFinite(o[k])) { console.trace(n, k, o); debugger; } };
+```js scripts/checar.mjs#checar
+const avisados = new Set();
+// Chame depois de cada sistema que mexe no objeto: checar(nave.position, 'nave, depois da física')
+export function checar(vetor, nome) {
+  const ruim = ['x', 'y', 'z', 'w'].filter((k) => k in vetor && !Number.isFinite(vetor[k])); // em 2D não há z
+  if (!ruim.length || avisados.has(nome)) return; // o NaN se espalha: só o primeiro aviso interessa
+  avisados.add(nome);
+  console.trace(`${nome}: ${ruim.map((k) => `${k} = ${vetor[k]}`).join(', ')}`);
+  debugger; // com as ferramentas do navegador abertas, o jogo para nesta linha
+}
 ```
+
+No autoteste, a divisão por zero acontece no quadro 37 e é pega ali. Sem a armadilha, só se vê no quadro 60, quando a câmera passa a seguir a nave.
 
 ## Verifique
 

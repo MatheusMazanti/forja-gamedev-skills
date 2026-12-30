@@ -49,20 +49,24 @@ function encherMargem(px, n, voltas) {
   }
 }
 
+// trecho: assar
 /** Troca as luzes por um lightmap. cenario: grupo com as malhas paradas. Devolve os dados do atlas. */
 export function assarCenario(THREE, unwrapUVs, scene, cenario, luzes, amb, sombra) {
-  const n = 1024, atlas = unwrapUVs(cenario, { attribute: 'uv1', resolution: n, padding: 4, texelsPerUnit: 6 }); // cria uv1 sem sobreposição
-  if (!atlas) throw new Error('as ilhas não cabem: aumente resolution ou baixe texelsPerUnit');
+  const n = 1024, texels = 6; // lado do atlas e texels por metro
+  const atlas = unwrapUVs(cenario, { attribute: 'uv1', resolution: n, padding: 4, texelsPerUnit: texels }); // cria uv1 sem sobreposição
+  if (!(atlas?.texelsPerUnit >= texels)) throw new Error(`não cabe a ${texels} texels por metro: aumente n ou divida o cenário`); // o addon só avisa no console e borra a sombra
   const ambiente = amb.color.toArray().map((c) => c * amb.intensity);
   const malhas = []; cenario.traverse((o) => { if (o.isMesh) malhas.push(o); }); // inclui as que estão em subgrupos, como em todo GLB
   const lightMap = assarLuz(THREE, malhas, luzes, ambiente, n, sombra);
   lightMap.channel = 1; // lê uv1; 0 leria a UV comum, que repete a textura
   const assado = ({ color, map, side, alphaTest }) => new THREE.MeshBasicMaterial({ color, map, side, alphaTest, lightMap }); // nenhuma conta de luz no shader
   for (const m of malhas) m.material = Array.isArray(m.material) ? m.material.map(assado) : assado(m.material);
-  scene.remove(amb, ...luzes); // ligadas, somariam a luz duas vezes
+  scene.remove(amb, ...luzes); // o material assado as ignora, mas os materiais comuns que sobraram na cena ainda pagariam por elas
   return atlas;
 }
+// fim: assar
 
+// trecho: so-reflexo
 /** Tira do material a luz difusa do environment, que já está no lightmap, e deixa só o reflexo. */
 export function soReflexo(THREE, material) {
   const alvo = 'irradiance += getIBLIrradiance( geometryNormal );', trecho = THREE.ShaderChunk.lights_fragment_maps;
@@ -74,6 +78,7 @@ export function soReflexo(THREE, material) {
   };
   material.customProgramCacheKey = () => `${chave}|so-reflexo`;
 }
+// fim: so-reflexo
 
 export function setup({ THREE, scene, camera, renderer, util }) {
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.7; scene.background = new THREE.Color(0x05060a);
@@ -125,6 +130,13 @@ async function testarGLB({ THREE, renderer, addon }) {
   return viva.reduce((s, x, i) => s + Math.abs(x - assada[i]), 0) / (n * n * 3) / 255;
 }
 
+/** Os dois avisos de quem não pode seguir calado: cenário grande demais para o atlas e versão do three com outro shader. */
+async function recusas({ THREE, addon }) {
+  const { unwrapUVs } = await addon('utils/unwrapUVs.js'), campo = new THREE.Group(); campo.add(new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial()));
+  const motivo = (f) => { try { f(); return 'nenhum'; } catch (e) { return e.message; } };
+  return [motivo(() => assarCenario(THREE, unwrapUVs, new THREE.Scene(), campo, [], new THREE.AmbientLight())), motivo(() => soReflexo({ ShaderChunk: { lights_fragment_maps: '' } }, new THREE.MeshStandardMaterial()))];
+}
+
 export async function measure(ctx, { cenario, atlas }) {
   const { THREE, renderer, scene, util } = ctx;
   let luzes = 0; scene.traverse((o) => { luzes += o.isLight ? 1 : 0; });
@@ -133,18 +145,20 @@ export async function measure(ctx, { cenario, atlas }) {
   const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, 0.1, 10), alvo = new THREE.WebGLRenderTarget(8, 8, { type: THREE.FloatType }), px = new Float32Array(8 * 8 * 4); cam.position.z = 2;
   const cinza = new THREE.DataTexture(new Float32Array([0.5, 0.5, 0.5, 1]), 1, 1, THREE.RGBAFormat, THREE.FloatType); cinza.needsUpdate = true;
   const plano = new THREE.PlaneGeometry(4, 4); plano.setAttribute('uv1', plano.attributes.uv); cinza.channel = 1;
-  const brilho = (preparar, ambiente) => { const m = new THREE.MeshStandardMaterial({ lightMap: cinza, lightMapIntensity: 2, roughness: 0.6 }); preparar(m); cena.environment = ambiente; cena.add(new THREE.Mesh(plano, m)); renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.readRenderTargetPixels(alvo, 0, 0, 8, 8, px); renderer.setRenderTarget(null); cena.clear(); return px[4 * 36]; };
-  const ceu = util.ceuHDR({ sol: 0 }), so = brilho(() => {}, null), dobro = brilho(() => {}, ceu), certo = brilho((m) => soReflexo(THREE, m), ceu);
-  return { luzes, ilhas: atlas.charts.length, texels: atlas.texelsPerUnit, malhasComUV1: cenario.children.filter((m) => m.geometry.attributes.uv1).length, malhas: cenario.children.length, difusaExtra: dobro / so - 1, reflexoExtra: certo / so - 1, difGLB: await testarGLB(ctx) };
+  const brilho = (preparar, ambiente, ...acesas) => { const m = new THREE.MeshStandardMaterial({ lightMap: cinza, lightMapIntensity: 2, roughness: 0.6 }); preparar(m); cena.environment = ambiente; cena.add(new THREE.Mesh(plano, m), ...acesas); renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.readRenderTargetPixels(alvo, 0, 0, 8, 8, px); renderer.setRenderTarget(null); cena.clear(); return px[4 * 36]; };
+  const ceu = util.ceuHDR({ sol: 0 }), so = brilho(() => {}, null), dobro = brilho(() => {}, ceu), certo = brilho((m) => soReflexo(THREE, m), ceu), somada = brilho(() => {}, null, new THREE.AmbientLight(0xffffff, 1));
+  return { luzes, ilhas: atlas.charts.length, texels: atlas.texelsPerUnit, malhasComUV1: cenario.children.filter((m) => m.geometry.attributes.uv1).length, malhas: cenario.children.length, difusaExtra: dobro / so - 1, reflexoExtra: certo / so - 1, luzSomada: somada / so - 1, difGLB: await testarGLB(ctx), recusas: await recusas(ctx) };
 }
 
 export function check({ antes, depois, dif, etapas }) {
   const pct = (x) => `${(x * 100).toFixed(2)}%`, semSombra = etapas[0]?.dif.media;
   return [
     { nome: 'nenhuma luz dinâmica', ok: antes.luzes === 25 && depois.luzes === 0, detalhe: `${antes.luzes} → ${depois.luzes} luzes` },
-    { nome: 'lido pela segunda UV, o lightmap repete a luz dinâmica', ok: semSombra < 0.02 && depois.malhasComUV1 === depois.malhas, detalhe: `diferença média ${pct(semSombra)}, ${depois.ilhas} ilhas a ${depois.texels} texels por metro` },
+    { nome: 'lido pela segunda UV, o lightmap repete a luz dinâmica', ok: semSombra < 0.001 && depois.malhasComUV1 === depois.malhas, detalhe: `diferença média ${pct(semSombra)}, ${depois.ilhas} ilhas a ${depois.texels} texels por metro` },
     { nome: 'a sombra das caixas entrou no lightmap', ok: dif.fracMudou > 0.05 && depois.luzMedia < antes.luzMedia, detalhe: `${pct(dif.fracMudou)} dos pixels mudaram` },
     { nome: 'o environment só acrescenta reflexo ao lightmap', ok: depois.reflexoExtra > 0.01 && depois.reflexoExtra < 0.2 && depois.difusaExtra > 0.5, detalhe: `luz a mais: ${pct(depois.difusaExtra)} no material comum, ${pct(depois.reflexoExtra)} com soReflexo` },
+    { nome: 'luz acesa soma ao lightmap em material que calcula luz', ok: Math.abs(depois.luzSomada - 1) < 0.05, detalhe: `lightmap de irradiância 1 mais luz ambiente 1: ${pct(depois.luzSomada)} a mais` },
     { nome: 'subgrupo, cor sem textura e caixa de seis materiais saem iguais do bake', ok: depois.difGLB < 0.01, detalhe: `diferença média ${pct(depois.difGLB)}` },
+    { nome: 'avisa quando não cabe no atlas e quando o three mudou', ok: /não cabe a 6/.test(depois.recusas?.[0]) && /mudou/.test(depois.recusas?.[1]), detalhe: depois.recusas?.join('; ') },
   ];
 }

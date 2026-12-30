@@ -1,0 +1,1047 @@
+[
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "floor((a - giro) /",
+        "para": "floor(a /"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "* ANG + .5), ANG)",
+        "para": "* ANG), ANG)"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "vAngulo = giro + quadro",
+        "para": "vAngulo = quadro"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "* 2. - 1.); // normal como",
+        "para": "* 2. - 1.); v = vec3(0., 0., 1.); // normal como"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        #include <tonemapping_fragment>\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        #include <colorspace_fragment>\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        #include <fog_fragment>\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "0xffffff, Math.PI)); // luz ambiente",
+        "para": "0xffffff, 1)); // luz ambiente"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a imagem com MultiMesh é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmm.transform_format = MultiMesh.TRANSFORM_3D  # antes de instance_count\n",
+        "para": ""
+      },
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmm.instance_count = nos.size()\n",
+        "para": "\tmm.instance_count = nos.size()\n\tmm.transform_format = MultiMesh.TRANSFORM_3D\n"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o lote mantém o material posto no nó",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\t\tmm.mesh.surface_set_material(s, nos[0].get_active_material(s))",
+        "para": "\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a malha original continua com o material dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "nos[0].mesh.duplicate()",
+        "para": "nos[0].mesh"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a imagem com MultiMesh é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "nos[i].global_transform",
+        "para": "nos[i].transform"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "MultiMesh desenha 200 cópias em uma chamada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\t\tnos[i].queue_free()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "sprites da mesma textura saem em uma chamada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "sprite.texture = textura",
+        "para": "sprite.texture = textura.duplicate()"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "mover, esconder e tirar um objeto do lote funciona",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "lote.setMatrixAt(i, m);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "mover, esconder e tirar um objeto do lote funciona",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "lote.setVisibleAt(i, false);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "fundidas, as malhas dão a mesma imagem em uma chamada",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": ".applyMatrix4(o.matrix)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a imagem é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    lote.setColorAt(i, o.material.color);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a distância máxima esconde a 130 m e devolve a 110 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tno.visibility_range_end = 120.0 ",
+        "para": "\tno.visibility_range_end = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a distância máxima esconde a 130 m e devolve a 110 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tno.visibility_range_end_margin = 10.0 ",
+        "para": "\tno.visibility_range_end_margin = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "extra_cull_margin também traz de volta a malha deformada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tbandeira.extra_cull_margin = 12.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "dividir em células corta os triângulos fora da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "floori(p.z / CELULA)",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a pedra movida aparece no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  lote.computeBoundingSphere(); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a pedra movida aparece no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  lote.instanceMatrix.needsUpdate = true;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "menos da metade dos triângulos",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "${Math.floor(p.x / lado)},${Math.floor(p.z / lado)}",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a malha detalhada some a 63 m e volta a 57 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tdetalhado.visibility_range_end_margin = folga\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a malha detalhada some a 63 m e volta a 57 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsimples.visibility_range_begin_margin = folga\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a troca manual mostra uma malha de cada vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tdetalhado.visibility_range_end = fronteira\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a troca manual mostra uma malha de cada vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsimples.visibility_range_begin = fronteira\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "mesh_lod_threshold e lod_bias cortam triângulos",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "root.mesh_lod_threshold = 2.0",
+        "para": "root.mesh_lod_threshold = 0.5"
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "mesh_lod_threshold e lod_bias cortam triângulos",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "malha.lod_bias = 0.5 ",
+        "para": "malha.lod_bias = 2.0 "
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o LOD automático corta triângulos ao se afastar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\timportada.generate_lods(60, 25, [])\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a malha com níveis guarda o material",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "malha.surface_get_arrays(s), [], {}, malha.surface_get_material(s))",
+        "para": "malha.surface_get_arrays(s))"
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a primeira troca acontece com 150 pixels de altura",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(2 * r * alturaTela)",
+        "para": "(r * alturaTela)"
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a imagem quase não muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "LIMITES = [0, 150, 70, 32]",
+        "para": "LIMITES = [0, 600, 500, 400]"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o editor assa a cena pela linha de comando",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\t\tmalha.mesh.add_uv2 = true ",
+        "para": "\t\tmalha.mesh.add_uv2 = false "
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o bake cobre as duas malhas",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tbola.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC ",
+        "para": "\tbola.mesh.add_uv2 = true "
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "acesa, a lâmpada assada só ilumina o que se mexe",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tlampada.light_bake_mode = Light3D.BAKE_STATIC ",
+        "para": "\tlampada.light_bake_mode = Light3D.BAKE_DYNAMIC "
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o editor assa a cena pela linha de comando",
+    "desfazer": [
+      {
+        "arquivo": "demo/assar_lightmap/assar_lightmap.gd",
+        "de": "\tEditorInterface.edit_node(gi)  #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "lido pela segunda UV, o lightmap repete a luz dinâmica",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  encherMargem(px, n, 3);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "lido pela segunda UV, o lightmap repete a luz dinâmica",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "padding: 4",
+        "para": "padding: 0"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "nenhuma luz dinâmica",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  scene.remove(amb, ...luzes); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a piscina cria tudo no carregamento",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\t\t_guardar(_criar())  # tudo",
+        "para": "\t\t\tpass  # tudo"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "devolvida no sinal de colisão, a bala sai da física",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "_guardar.call_deferred(no)",
+        "para": "_guardar(no)"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "dois toques no mesmo quadro guardam a bala uma vez só",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tif no.process_mode == Node.PROCESS_MODE_DISABLED:\n\t\t\treturn",
+        "para": "\t\tif false:\n\t\t\treturn"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a bala aparece ao ser pega e some ao ser guardada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.hide()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a bala aparece ao ser pega e some ao ser guardada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.show()\n\t\tno.process_mode",
+        "para": "\t\tno.process_mode"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o timer do objeto guardado para",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.process_mode = Node.PROCESS_MODE_DISABLED  #",
+        "para": "\t\t#"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a bala guardada não acerta ninguém",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.process_mode = Node.PROCESS_MODE_INHERIT\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo rígido renasce em pé",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tcorpo.rotation = 0.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo rígido renasce em pé",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tcorpo.angular_velocity = 0.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo rígido renasce onde foi pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.position = onde\n\t\tno.show()",
+        "para": "\t\tno.show()"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "reaproveita o objeto devolvido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "    this.livres.push(o);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "o objeto volta sem o estado da vida anterior",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "    this.limpar(o);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "recusa devolução em dobro e objeto de fora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "if (!this.emUso.delete(o)) throw new Error('devolvido duas vezes, ou não é desta piscina');",
+        "para": "this.emUso.delete(o);"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "cresce quando falta e conta o pico",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "this.faltas++;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "cria tudo no carregamento",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "for (let i = 0; i < tamanho; i++) this.livres.push(criar());",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "abre no navegador, onde não existe process",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "globalThis.process?.argv ?? []",
+        "para": "process.argv"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o oclusor esconde só o que está atrás do prédio",
+    "desfazer": [
+      {
+        "arquivo": "demo/override.cfg",
+        "de": "use_occlusion_culling=true",
+        "para": "use_occlusion_culling=false"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o oclusor esconde só o que está atrás do prédio",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tpredio.add_child(oclusor)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o oclusor esconde só o que está atrás do prédio",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\toclusor.occluder = caixa\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o oclusor esconde só o que está atrás do prédio",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "caixa.size = Vector3(7, 12, 7)",
+        "para": "caixa.size = Vector3(14, 12, 7)"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "grupo, placa vista por trás e cópias entram na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  cena.background = new THREE.Color(0); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "grupo, placa vista por trás e cópias entram na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "      if (!m.isMesh || (m !== o && !m.visible)) return;",
+        "para": "      if (!m.isMesh) return;"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "grupo, placa vista por trás e cópias entram na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "copia.matrix.copy(m.matrixWorld)",
+        "para": "copia.matrix.copy(m.matrix)"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "nada some no passeio inteiro pela rua",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "new THREE.WebGLRenderTarget(px, px); //",
+        "para": "new THREE.WebGLRenderTarget(px, px, { samples: 4 }); //"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "fora das células assadas, tudo aparece",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  if (!pvs[`${cx},${cz}`]) return null;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/gravar.mjs",
+    "caso": "a carga antes do primeiro quadro fica fora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gravar.mjs",
+        "de": "const tempos = []; let inicio, antes;",
+        "para": "const tempos = []; let inicio = performance.now(), antes = inicio;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/gravar.mjs",
+    "caso": "no fim, o jogo continua rodando sem a gravação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gravar.mjs",
+        "de": "      renderer.setAnimationLoop(jogo);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/gravar.mjs",
+    "caso": "baixa um tempo por linha, como o quadros.py espera",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gravar.mjs",
+        "de": ".join('\\n')])",
+        "para": ".join(' ')])"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "engasgos em intervalo regular sai como tarefa periódica",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "ritmo = len(dist) >= 3 and",
+        "para": "ritmo = False and"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "engasgos sem ritmo saem como irregulares",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "max(dist) - min(dist) <= 0.2 * (sum(dist) / len(dist))",
+        "para": "True"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "tempo que cresce até o fim sai como piora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "if fim > inicio * 1.25:",
+        "para": "if fim > inicio * 9:"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "mipmaps somam um terço",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "n = 0, niveis or (99 if mipmaps else 1)",
+        "para": "n = 0, niveis or 1"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "bloco incompleto conta inteiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "-(-w // lado) * -(-h // (lado_y or lado))",
+        "para": "w // lado * (h // (lado_y or lado))"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "conta só os mipmaps que o arquivo traz",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "niveis or (99 if mipmaps else 1)",
+        "para": "(99 if mipmaps else 1)"
+      }
+    ]
+  },
+  {
+    "skill": "tree-shaking",
+    "tipo": "script",
+    "arquivo": "scripts/medir_bundle.mjs",
+    "caso": "soma os bytes de cada módulo pelo source map",
+    "desfazer": [
+      {
+        "arquivo": "scripts/medir_bundle.mjs",
+        "de": "      if (v.length > 1) fonte += v[1];\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tree-shaking",
+    "tipo": "script",
+    "arquivo": "scripts/medir_bundle.mjs",
+    "caso": "mede o JavaScript inicial e a pasta inteira, sem contar o mapa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/medir_bundle.mjs",
+        "de": "    if (extname(f) === '.map') continue;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tree-shaking",
+    "tipo": "script",
+    "arquivo": "scripts/medir_bundle.mjs",
+    "caso": "mede o JavaScript inicial e a pasta inteira, sem contar o mapa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/medir_bundle.mjs",
+        "de": "if (iniciais.has(basename(f))) {",
+        "para": "if (extname(f) === '.js') {"
+      }
+    ]
+  },
+  {
+    "skill": "tree-shaking",
+    "tipo": "script",
+    "arquivo": "scripts/medir_bundle.mjs",
+    "caso": "sem source map, diz como gerar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/medir_bundle.mjs",
+        "de": "  if (!lidos) throw new Error",
+        "para": "  if (false) throw new Error"
+      }
+    ]
+  }
+]

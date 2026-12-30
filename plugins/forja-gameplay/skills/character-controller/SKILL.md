@@ -39,7 +39,7 @@ O jogador não mede física, mede obediência. Bons controladores mentem a favor
 
 O controlador completo está em [demo/jogador.gd](demo/jogador.gd). Correr e virar, com uma taxa para cada caso:
 
-```gdscript
+```gdscript demo/jogador.gd#andar
 func _andar(dt: float) -> void:
 	var alvo := direcao * velocidade
 	if direcao * velocity.x < 0.0:
@@ -56,7 +56,7 @@ func _andar(dt: float) -> void:
 
 Pular e cair:
 
-```gdscript
+```gdscript demo/jogador.gd#pular
 func _pular_e_cair(dt: float) -> void:
 	var g_subida := 2.0 * altura_pulo / (tempo_ate_topo * tempo_ate_topo)
 	var g_queda := 2.0 * altura_pulo / (tempo_de_queda * tempo_de_queda)
@@ -66,11 +66,11 @@ func _pular_e_cair(dt: float) -> void:
 		_pulando = false
 	if _botao > 0.0 and _borda > 0.0:
 		velocity.y = -g_subida * tempo_ate_topo
-		_botao = 0.0
-		_borda = 0.0
+		_botao = 0.0 # sem isto, um aperto dá dois pulos embaixo de teto baixo
+		_borda = 0.0 # sem isto, apertar de novo logo depois dá um pulo duplo
 		_pulando = true
-	if _pulando and not segurando and velocity.y < 0.0:
-		# Corta a subida para a velocidade que ainda alcança a altura mínima.
+	if _pulando and not segurando and velocity.y < 0.0: # só no pulo: a subida de um trampolim não é cortada
+		# Corta para a velocidade que ainda alcança a altura mínima.
 		velocity.y = maxf(velocity.y, -sqrt(2.0 * g_subida * altura_minima))
 	# Metade da gravidade antes de mover e metade depois: a altura sai igual em qualquer taxa de física.
 	var meio_passo := (g_subida if velocity.y < 0.0 else g_queda) * dt * 0.5
@@ -80,7 +80,7 @@ func _pular_e_cair(dt: float) -> void:
 		velocity.y = minf(velocity.y + meio_passo, queda_maxima)
 ```
 
-O teste joga sozinho: mede altura, subida, queda e toque curto a 30, 60 e 240 Hz, cronometra arrancada, virada e parada, pula depois de sair da borda, aperta antes de pousar e solta cedo.
+O teste joga sozinho: mede altura, subida, queda e toque curto a 30, 60 e 240 Hz, cronometra arrancada, virada e parada, pula depois de sair da borda, aperta antes de pousar e solta cedo. Depois aperta duas vezes seguidas, pula embaixo de teto baixo, cai de 4.000 px, sobe em um trampolim e anda sobre blocos soltos.
 
 ### 3D
 
@@ -100,15 +100,16 @@ Pontos de partida: ajuste jogando.
 
 ## Verifique
 
-- `node bancada/godot.mjs character-controller` passa.
-- A altura medida bate com a pedida, com 2% de margem, a 30, 60 e 240 Hz.
+- Meça o pulo no seu jogo: guarde `position.y` ao sair do chão e o menor valor até pousar. A diferença bate com a altura pedida, com 2% de margem, a 30, 60 e 240 Hz (`Engine.physics_ticks_per_second`).
 - Dê a alguém que nunca jogou e observe quantas vezes ele reclama do botão.
 - Ande rente a paredes, quinas e rampas por 2 minutos: não prende nem treme.
 
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs character-controller`.
+
 ## Armadilhas
 
-- **Tolerância de borda depois de pular** vira pulo duplo. Zere os dois contadores ao pular.
-- **Forma retangular presa em emenda de blocos.** Use cápsula ou margem.
+- **Contador que sobra depois de pular.** Tolerância de borda que não zera vira pulo duplo: 96 px no lugar de 72. Memória do botão que não zera dá dois pulos com um aperto embaixo de teto baixo.
+- **Forma retangular presa em emenda de blocos.** Blocos alinhados não prendem no Godot 4.8. Basta um ficar 0,1 px mais alto que o vizinho, e o retângulo para ali. Uma cápsula de 16 px de largura passa por diferenças de até 2 px.
 - **Pulo mais baixo do que o pedido.** Somar a gravidade inteira antes de mover rouba altura, e mais em taxa baixa: com 72 px pedidos, medimos 65,5 px a 30 Hz, 68,8 a 60 Hz e 71,2 a 240 Hz. Com as duas metades, 72 px nas três.
 - **Virada com a taxa da arrancada** leva o dobro do tempo dela, e o personagem parece escorregar.
 - **Pulo que depende do FPS da tela:** veja `fixed-timestep`.

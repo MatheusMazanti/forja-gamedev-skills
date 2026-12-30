@@ -42,11 +42,11 @@ O jogador olha para o centro da tela e percebe o resto de canto de olho. Uma boa
 
 ### Godot 4 (testado em `demo/teste.gd`)
 
-O teste mede o HUD em 1280×720, 3440×1440 e 844×390, com a letra e o texto 40% maiores, com o recorte do celular de cada lado e com a área segura de outro monitor. Depois percorre o menu só com botões de controle.
+O teste mede o HUD em 1280×720, 3440×1440 e 844×390, com a letra e o texto 40% maiores, com o recorte do celular de cada lado e com a área segura de outro monitor. Também clica em um botão coberto pelo HUD. Depois percorre o menu só com botões de controle.
 
 HUD, em `demo/hud.gd`. Ponha o nó dentro de um `CanvasLayer`:
 
-```gdscript
+```gdscript demo/hud.gd#hud
 extends MarginContainer
 # HUD por contêiner: cada informação vai para um canto e cresce sem sair da tela. Nenhuma posição fixa.
 
@@ -54,7 +54,7 @@ const LETRA := 24
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	mouse_filter = MOUSE_FILTER_IGNORE # o clique passa para o jogo
+	mouse_filter = MOUSE_FILTER_IGNORE # sem isto, o HUD cobre os botões que estão embaixo dele
 	theme = Theme.new() # um tema só: a opção de tamanho da letra muda tudo de uma vez
 	theme.default_font_size = LETRA
 
@@ -97,7 +97,7 @@ Uso: `hud.texto(Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END)` cria um texto
 
 Pilha de telas, em `demo/telas.gd`. Cada tela é um `Control` filho deste nó, e começa escondida:
 
-```gdscript
+```gdscript demo/telas.gd#telas
 extends CanvasLayer
 # Pilha de telas: abrir foca o primeiro botão da tela, e voltar devolve o foco ao botão de onde a pessoa saiu.
 
@@ -147,7 +147,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 Uso: `telas.abrir(titulo)` mostra a primeira tela, `botao.pressed.connect(func(): telas.abrir(ajustes))` leva à próxima, e o botão B volta. Tela sem botão, como os créditos, abre sem foco e também volta com B.
 
-No projeto, use *Stretch Mode* `canvas_items` e *Aspect* `expand`, com 1280×720 de base. Com `keep`, a tela larga ganha faixas pretas.
+No projeto, use *Stretch Mode* `canvas_items` e *Aspect* `expand`, com 1280×720 de base. Com `keep`, a tela de 3440×1440 ganha uma faixa preta de 440 pixels de cada lado.
 
 ### Outras engines (não executado aqui; confirme na sua versão)
 
@@ -163,10 +163,13 @@ No projeto, use *Stretch Mode* `canvas_items` e *Aspect* `expand`, com 1280×720
 - Abra o menu, entre em uma opção e volte: o foco está no botão de onde você saiu.
 - Reduza a captura a 25%: o importante ainda se destaca.
 
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs hud-ux`.
+
 ## Armadilhas
 
 - **Controle anda no menu do Godot e não confirma.** Na 4.8, `ui_accept` e `ui_cancel` vêm só com teclado. Some os botões A e B, como no código.
 - **Apagar o botão focado com a tela aberta** deixa o controle sem foco. Foque o vizinho antes: o código acima só cuida do foco ao abrir e ao voltar.
+- **HUD em um `Control` comum engole o clique** dos botões que estão embaixo dele, porque o filtro de fábrica é `STOP`. Em contêiner é `PASS`: o clique chega ao código do jogo, mas não ao botão de outra camada. O `MOUSE_FILTER_IGNORE` resolve os dois.
 - **`set_anchors_preset` em nó que já está na cena** muda a âncora e mantém o tamanho antigo, que é zero em nó novo. Use `set_anchors_and_offsets_preset`.
 - **Animar números com atraso:** a vida real já é zero e a barra ainda desce. Mostre o valor real na hora e anime um rastro.
 - **Confirmar com botão diferente** em cada tela.

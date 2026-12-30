@@ -41,7 +41,7 @@ Multiplayer não é uma funcionalidade, é uma arquitetura. Acrescentar depois c
 6. **Mostre os outros no passado,** interpolando entre dois estados, com uns 100 ms de atraso.
 7. **Para acertar tiros,** o servidor volta o mundo ao momento que o atirador via, com limite de uns 200 ms.
 8. **Simule rede ruim sempre,** inclusive o cabo fora da tomada por 2 s. Em `localhost`, tudo funciona.
-9. **Valide entradas:** valor, distância e posse. O que foi recusado é confirmado mesmo assim, para não travar os seguintes.
+9. **Valide entradas:** valor, distância e posse. Confirme também o que foi recusado. Sem isso, o cliente nunca é corrigido e continua andando sozinho na tela dele: 15 m em 1 s, no teste.
 10. **O tempo é do servidor.** O comando não leva duração: vale sempre um passo fixo. E cada cliente só simula um segundo de jogo por segundo real, com uma folga para pacotes atrasados. Sem esse limite, quem manda mais comandos corre mais rápido.
 
 ## Script
@@ -50,11 +50,11 @@ Multiplayer não é uma funcionalidade, é uma arquitetura. Acrescentar depois c
 node scripts/rede.mjs --medir --ping 120 --perda 0.05 --queda 2
 ```
 
-Medido: sem previsão, o comando leva 200 ms para aparecer; com previsão, 17 ms (um quadro), sem correção visível. Em uma queda de 2 s com o jogador correndo a 8 m/s, o servidor volta a obedecer 83 ms depois que a rede volta, com uma única correção de 12 m. Para evitar esse puxão, trave o controle e avise "sem conexão" depois de 0,5 s sem resposta.
+Medido: sem previsão, o comando leva 200 ms para aparecer (mediana de 101 partidas, com ping de 120 ms); com previsão, 17 ms (um quadro), sem correção visível. Em uma queda de 2 s com o jogador correndo a 8 m/s, o servidor volta a obedecer 83 ms depois que a rede volta, com uma única correção de 12 m. Para evitar esse puxão, trave o controle e avise "sem conexão" depois de 0,5 s sem resposta.
 
-`Cliente` e `Servidor`, em [scripts/rede.mjs](scripts/rede.mjs), podem servir de base. Crie um `Servidor` por jogador, chame `servidor.receber(lote)` a cada pacote que chegar e mande de volta `{ seq: servidor.ultimo, estado: servidor.estado }`, que o cliente entrega a `cliente.receber()`, pulando resposta mais velha que a última. O servidor, igual ao do arquivo:
+`Cliente` e `Servidor`, em [scripts/rede.mjs](scripts/rede.mjs), podem servir de base. Crie um `Servidor` por jogador, chame `servidor.receber(lote)` a cada pacote que chegar e mande de volta `{ seq: servidor.ultimo, estado: servidor.estado }`, que o cliente entrega a `cliente.receber()`, pulando resposta mais velha que a última. O servidor:
 
-```js
+```js scripts/rede.mjs#servidor
 export class Servidor {
   /** relogio devolve segundos e é o do próprio servidor. Nunca use tempo informado pelo cliente. */
   constructor(estado, relogio = () => performance.now() / 1000) { Object.assign(this, { estado, relogio, ultimo: 0, visto: relogio(), credito: FOLGA }); }
@@ -63,7 +63,7 @@ export class Servidor {
     const agora = this.relogio(); this.credito = Math.min(FOLGA, this.credito + (agora - this.visto)); this.visto = agora;
     for (const c of lote.slice(-REENVIO)) {
       if (!Number.isSafeInteger(c?.seq) || c.seq <= this.ultimo) continue;   // repetido
-      this.ultimo = c.seq;                                                   // confirma mesmo com buraco ou recusa, senão o jogador fica preso
+      this.ultimo = c.seq;                                                   // confirma mesmo com buraco ou recusa, senão o cliente nunca é corrigido
       if (typeof c.entrada !== 'number' || !(Math.abs(c.entrada) <= 1)) continue; // assim também recusa NaN
       if (!(this.credito >= PASSO)) continue;                                // um segundo de jogo por segundo real; com relógio quebrado (NaN), nada anda
       this.credito -= PASSO; this.estado = mover(this.estado, c.entrada);
@@ -78,7 +78,7 @@ No teste, mandar 5 vezes mais comandos por 10 s rende 84 m contra 79 m do jogado
 
 Quem reconecta ganha uma sessão nova: crie `new Servidor(estadoGuardado)` e `new Cliente(estadoGuardado)` juntos, porque a contagem `seq` recomeça do zero nos dois.
 
-O que cada engine já traz:
+O que cada engine já traz (não executado aqui; confirme na sua versão):
 
 - **Godot:** `MultiplayerSpawner`, `MultiplayerSynchronizer` e `@rpc`. Não trazem previsão pronta.
 - **Unity:** Netcode for GameObjects (casual) ou Netcode for Entities (com previsão).
@@ -87,11 +87,13 @@ O que cada engine já traz:
 
 ## Verifique
 
-- `node scripts/rede.mjs --teste` passa: 10% de perda, quedas de 0,4 a 8 s, comandos em excesso, rajada depois de silêncio, relógio quebrado e entrada trapaceada.
 - Jogue 10 minutos com 150 ms e 5% de perda: dá para jogar?
 - Desligue a rede de um cliente por 2 s, andando: ele volta a responder em menos de 1 s.
 - Feche um cliente no meio e traga de volta.
 - Grave as duas telas lado a lado e compare quem morreu.
+- `node scripts/rede.mjs --teste` passa: 10% de perda, quedas de 0,4 a 8 s, comandos em excesso, rajada depois de silêncio, relógio quebrado e entrada trapaceada.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs multiplayer-netcode`.
 
 ## Armadilhas
 

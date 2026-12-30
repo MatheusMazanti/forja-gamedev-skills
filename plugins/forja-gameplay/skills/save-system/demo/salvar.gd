@@ -17,11 +17,11 @@ static func gravar(caminho: String, dados: Dictionary) -> Error:
 	if f == null:
 		return FileAccess.get_open_error()
 	f.store_string(pacote)
-	f.close() # só depois de fechado o arquivo está completo no disco
+	f.close() # antes de fechar, o arquivo ainda está pela metade
 	if _ler_um(tmp).estado != Estado.PRONTO:
 		return ERR_FILE_CORRUPT
 	if _ler_um(caminho).estado == Estado.PRONTO:
-		DirAccess.rename_absolute(caminho, caminho + ".bak") # guarda o último que funcionava
+		DirAccess.rename_absolute(caminho, caminho + ".bak") # guarda o último que funcionava, e nunca um corrompido
 	return DirAccess.rename_absolute(tmp, caminho) # troca de uma vez: nunca existe meio arquivo
 
 ## Devolve {"estado": Estado, "dados": Dictionary}. Só há dados quando o estado é PRONTO.

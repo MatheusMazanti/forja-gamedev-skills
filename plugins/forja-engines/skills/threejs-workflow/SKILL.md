@@ -49,21 +49,30 @@ ls node_modules/three/examples/jsm/postprocessing   # o que existe de verdade
 | `useLegacyLights` | removido; intensidades físicas |
 | cascatas de sombra com `CSM` | `SunLight` (`three/addons/lights/SunLight.js`) traz pronto |
 
+Lido no [pacote do npm](https://www.npmjs.com/package/three/v/0.188.0) e no [guia de migração](https://github.com/mrdoob/three.js/wiki/Migration-Guide), abertos em 30/12/2026. O guia lista o que mudou em cada versão: leia os itens entre a do exemplo e a sua.
+
 ## Capturar sem abrir janela
 
-```js
+Com o jogo aberto em `npx vite`, rode `node captura.mjs http://localhost:5173 captura.png`:
+
+```js bancada
+// captura.mjs
 import { chromium } from 'playwright';
+const [url, arquivo] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-p.on('console', (m) => console.log(m.type(), m.text()));   // erro de shader aparece aqui
+p.on('console', (m) => console.log(m.type(), m.text())); // erro de shader aparece aqui
 p.on('pageerror', (e) => console.log('ERRO', e.message));
-await p.goto('http://localhost:5173');
-await p.evaluate(() => window.__jogo?.avancar(120));       // gancho de teste; veja agent-build-loop
-await p.screenshot({ path: 'captura.png' });
+await p.goto(url);
+await p.waitForFunction(() => window.__jogo, null, { timeout: 15000 }); // o goto não espera o modelo que ainda carrega
+await p.evaluate(() => window.__jogo.avancar(120)); // 2 s de jogo, pelo gancho de agent-build-loop
+await p.screenshot({ path: arquivo });
 await b.close();
 ```
 
-Assim o desenho roda por software: serve para ver a imagem, não para medir FPS.
+Conferido aqui com Playwright 1.66, Vite 8.4.6 e uma cena com um cubo que anda: a captura mostra o cubo 2 s à frente, inclusive quando a cena demora 0,8 s para carregar, e um shader com erro imprime `THREE.WebGLProgram: Shader Error` no terminal. Sem o gancho, a espera estoura em 15 s em vez de fotografar o jogo parado.
+
+As duas opções do `launch` pedem o desenho por software. Ele serve para ver a imagem, não para medir FPS. Em máquina sem placa de vídeo, o Chromium já faz isso sozinho.
 
 ## Verifique
 

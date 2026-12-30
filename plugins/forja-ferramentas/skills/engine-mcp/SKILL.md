@@ -10,6 +10,8 @@ metadata:
 
 Um servidor MCP dá ao agente mãos dentro do editor: criar objeto, ligar material, tirar captura. Também dá a um programa de terceiros o direito de executar código na sua máquina. Vale quando a cena só existe no editor; quando a linha de comando resolve, ela é mais simples, repetível e segura.
 
+Os servidores de Unity, Blender e Godot foram abertos aqui, sem editor conectado. O que acontece dentro dos editores, inclusive tudo da Unreal, não foi executado aqui; confirme na sua versão.
+
 ## Quando usar
 
 - Unity, Unreal ou Blender, onde a cena não é texto confiável.
@@ -76,7 +78,7 @@ Para a Unity sem porta HTTP aberta, escolha `stdio` nas configurações da mesma
 { "command": "uvx", "args": ["--from", "mcpforunityserver==10.4.0", "mcp-for-unity", "--transport", "stdio"] }
 ```
 
-Em 29/12/2026, em Linux, os servidores de Unity (nos dois modos), Blender e Godot abriram com essas versões e responderam ao protocolo, com 49, 14 e 14 ferramentas, sem editor conectado. O da Unreal vem do guia da Epic e não foi executado aqui. Confirme na sua versão da engine.
+Em 29/12/2026, em Linux, os servidores de Unity (nos dois modos), Blender e Godot abriram com essas versões e responderam ao protocolo, com 49, 14 e 14 ferramentas, sem editor conectado. O da Unreal vem do guia da Epic.
 
 Guarde o arquivo no repositório, para a equipe inteira usar a mesma versão.
 

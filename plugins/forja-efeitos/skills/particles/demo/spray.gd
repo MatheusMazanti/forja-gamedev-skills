@@ -1,13 +1,14 @@
 extends RefCounted
-## Spray de neve ou poeira de uma roda. É o mesmo código do SKILL.md, para o teste rodar exatamente o que a skill ensina.
+## Spray de neve ou poeira de uma roda.
 
 static func criar(derrapagem: float) -> GPUParticles3D:
+	# trecho: spray
 	# 1. Quantas partículas nascem
 	var p := GPUParticles3D.new()
 	p.amount = 1600
 	p.lifetime = 0.9
 	p.amount_ratio = clampf(derrapagem, 0.0, 1.0)  # varia a emissão sem reiniciar o sistema
-	p.visibility_aabb = AABB(Vector3(-4, -1, -1), Vector3(8, 4, 8))  # sem isto, some quando a origem sai da tela
+	p.visibility_aabb = AABB(Vector3(-4, -1, -1), Vector3(8, 4, 8))  # caixa que cobre o jato inteiro: quando ela sai da tela, tudo some
 
 	# 2. Como cada uma se move, cresce e some
 	var m := ParticleProcessMaterial.new()
@@ -49,4 +50,5 @@ static func criar(derrapagem: float) -> GPUParticles3D:
 	quad.size = Vector2(0.4, 0.4)
 	quad.material = material
 	p.draw_pass_1 = quad
+	# fim: spray
 	return p

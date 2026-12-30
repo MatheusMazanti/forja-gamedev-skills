@@ -20,6 +20,7 @@ export class Cliente {
   }
 }
 
+// trecho: servidor
 export class Servidor {
   /** relogio devolve segundos e é o do próprio servidor. Nunca use tempo informado pelo cliente. */
   constructor(estado, relogio = () => performance.now() / 1000) { Object.assign(this, { estado, relogio, ultimo: 0, visto: relogio(), credito: FOLGA }); }
@@ -28,13 +29,14 @@ export class Servidor {
     const agora = this.relogio(); this.credito = Math.min(FOLGA, this.credito + (agora - this.visto)); this.visto = agora;
     for (const c of lote.slice(-REENVIO)) {
       if (!Number.isSafeInteger(c?.seq) || c.seq <= this.ultimo) continue;   // repetido
-      this.ultimo = c.seq;                                                   // confirma mesmo com buraco ou recusa, senão o jogador fica preso
+      this.ultimo = c.seq;                                                   // confirma mesmo com buraco ou recusa, senão o cliente nunca é corrigido
       if (typeof c.entrada !== 'number' || !(Math.abs(c.entrada) <= 1)) continue; // assim também recusa NaN
       if (!(this.credito >= PASSO)) continue;                                // um segundo de jogo por segundo real; com relógio quebrado (NaN), nada anda
       this.credito -= PASSO; this.estado = mover(this.estado, c.entrada);
     }
   }
 }
+// fim: servidor
 
 const VAIVEM = (t) => (Math.floor(t) % 2 === 0 ? 1 : -1);
 /** queda: [início, fim] em segundos, sem nenhum pacote nos dois sentidos. O jogador solta o controle no último segundo, para comparar as duas pontas paradas. */
@@ -56,7 +58,17 @@ export function simular({ ping = 100, variacao = 20, perda = 0.05, previsao = tr
 }
 
 function testar() {
-  const certo = (c, m) => { if (!c) throw new Error(m); }, parado = () => ({ x: 0, v: 0, parede: Infinity });
+  const falhas = []; try { conferir((c, m) => { if (!c) falhas.push(m); }); } catch (e) { falhas.push(`quebrou no meio: ${e.message}`); }
+  if (falhas.length) { console.error([...new Set(falhas)].map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; return; }
+  console.log('ok: responde na hora, volta de queda de até 8 s, e comando demais, duração falsa ou entrada impossível não aceleram ninguém');
+}
+function conferir(certo) {
+  const parado = () => ({ x: 0, v: 0, parede: Infinity }), perto = (v, alvo, folga, m) => certo(Math.abs(v - alvo) <= folga, `${m}: ${v.toFixed(1)}, esperado ${alvo}`);
+  // Os números do texto: ping de 120 ms e 5% de perda. A resposta varia com a sorte da rede, então vale a mediana de 101 sementes.
+  const mediana = (previsao) => Array.from({ length: 101 }, (_, k) => simular({ ping: 120, previsao, segundos: 2, semente: k + 1 }).respostaMs).sort((a, b) => a - b)[50];
+  perto(mediana(true), 16.7, 0.1, 'com previsão, ms até o comando aparecer'); perto(mediana(false), 200, 10, 'sem previsão, ms até o comando aparecer');
+  const caiu = (s) => simular({ ping: 120, segundos: s + 8, queda: [3, 3 + s], controle: () => 1 }), dois = caiu(2);
+  perto(dois.voltouMs, 83, 1, 'depois da queda de 2 s, ms até obedecer'); perto(dois.correcao, 12.1, 0.2, 'depois da queda de 2 s, metros de correção'); certo(caiu(0.25).correcao < 1e-9, 'o reenvio não cobriu uma queda de 0,25 s');
   const com = simular({ ping: 150, perda: 0.1 }), sem = simular({ ping: 150, perda: 0.1, previsao: false });
   certo(com.respostaMs < 20, `com previsão demorou ${com.respostaMs} ms`); certo(sem.respostaMs > 140, `sem previsão deveria sentir o ping: ${sem.respostaMs}`);
   certo(com.correcao < 1e-9, `correção sem motivo: ${com.correcao}`); certo(com.atraso < REENVIO, 'o servidor parou de receber');
@@ -73,11 +85,11 @@ function testar() {
   // Trapaça: o cliente escolhe o que mandar, então tudo aqui é hostil. A régua é um jogador honesto correndo 10 s.
   const comandos = (n, de, extra) => Array.from({ length: n }, (_, k) => ({ seq: de + k, entrada: 1, ...extra }));
   const correr = (porPasso, extra) => { let t = 0; const s = new Servidor(parado(), () => t); for (let q = 1; q <= 600; q++) { t = q * PASSO; s.receber(comandos(porPasso, q * porPasso, extra)); } return s.estado.x; };
-  const honesto = correr(1); certo(honesto > 78 && honesto < 80, `o honesto deveria andar perto de 79 m: ${honesto}`);
+  const honesto = correr(1); perto(honesto, 79.3, 0.1, 'em 10 s, metros do jogador honesto'); perto(correr(5), 84, 0.1, 'em 10 s, metros de quem manda 5 vezes mais');
   certo(correr(5) < honesto + 5, `mandar 5 vezes mais comandos acelerou o jogador: ${correr(5).toFixed(0)} m contra ${honesto.toFixed(0)} m`); // a folga de 0,6 s vale 4,8 m a 8 m/s
   // Silêncio não junta crédito: um minuto parado e depois uma rajada de 3.600 comandos no mesmo instante.
   { let t = 0; const s = new Servidor(parado(), () => t); s.receber(comandos(1, 1)); t = 60; for (let k = 1; k <= 120; k++) s.receber(comandos(30, k * 30));
-    certo(s.estado.x < 5, `ficar parado juntou crédito para uma rajada: ${s.estado.x.toFixed(1)} m de uma vez`); }
+    perto(s.estado.x, 4.1, 0.1, 'metros da rajada depois de um minuto parado'); certo(s.estado.x < 5, `ficar parado juntou crédito para uma rajada: ${s.estado.x.toFixed(1)} m de uma vez`); }
   // O relógio que vem pronto, medido em 50 ms de verdade, e um relógio que não devolve número.
   { const s = new Servidor(parado()), t0 = performance.now(); let k = 0; while (performance.now() < t0 + 50) s.receber(comandos(30, ++k * 30));
     certo(s.estado.x > 1 && s.estado.x < 5 + (8 * (performance.now() - t0)) / 1000, `o relógio padrão não conta em segundos: ${s.estado.x.toFixed(1)} m em 50 ms`); }
@@ -88,13 +100,17 @@ function testar() {
     const s = new Servidor(parado()); s.receber([{ seq: 1, entrada }]); certo(s.estado.x === 0, `aceitou entrada impossível: ${entrada}`);
     s.receber([{ seq: 2, entrada: 1 }]); certo(s.estado.x > 0, `um comando recusado travou os seguintes: ${entrada}`);
   }
-  console.log('ok: responde na hora, volta de queda de até 8 s, e comando demais, duração falsa ou entrada impossível não aceleram ninguém');
+  // O cliente que só manda comando recusado precisa ser puxado de volta. Sem a confirmação, ele seguiria andando sozinho na própria tela.
+  const s = new Servidor(parado()), solto = new Cliente(parado()); for (let k = 0; k < 60; k++) { solto.entrar(2); s.receber(solto.pacote()); solto.receber({ seq: s.ultimo, estado: s.estado }); }
+  certo(solto.estado.x === 0, `o servidor recusou tudo e o cliente continuou andando na tela dele: ${solto.estado.x.toFixed(1)} m`);
 }
 const a = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
 const num = (k, p) => (a.includes(`--${k}`) ? Number(a[a.indexOf(`--${k}`) + 1]) : p);
-if (a.includes('--teste')) testar();
-else if (a.includes('--medir')) {
-  const o = { ping: num('ping', 120), perda: num('perda', 0.05) }, s = num('queda', 0);
-  for (const previsao of [false, true]) { const r = simular({ ...o, previsao }); console.log(`${previsao ? 'com' : 'sem'} previsão: resposta ao comando em ${r.respostaMs.toFixed(0)} ms, maior correção ${r.correcao.toFixed(3)} m`); }
-  if (s) { const r = simular({ ...o, segundos: s + 8, queda: [3, 3 + s], controle: () => 1 }); console.log(`queda de ${s} s, correndo sem parar: o servidor volta a obedecer em ${r.voltouMs.toFixed(0)} ms, correção de ${r.correcao.toFixed(1)} m`); }
-} else if (a[1]?.endsWith('rede.mjs')) console.log('node rede.mjs --medir [--ping 120] [--perda 0.1] [--queda 2] | --teste');
+if (a[1]?.endsWith('rede.mjs')) { // só quando este arquivo é o comando, e não quando o jogo o importa
+  if (a.includes('--teste')) testar();
+  else if (a.includes('--medir')) {
+    const o = { ping: num('ping', 120), perda: num('perda', 0.05) }, s = num('queda', 0);
+    for (const previsao of [false, true]) { const r = simular({ ...o, previsao }); console.log(`${previsao ? 'com' : 'sem'} previsão: resposta ao comando em ${r.respostaMs.toFixed(0)} ms, maior correção ${r.correcao.toFixed(3)} m`); }
+    if (s) { const r = simular({ ...o, segundos: s + 8, queda: [3, 3 + s], controle: () => 1 }); console.log(`queda de ${s} s, correndo sem parar: o servidor volta a obedecer em ${r.voltouMs.toFixed(0)} ms, correção de ${r.correcao.toFixed(1)} m`); }
+  } else console.log('node rede.mjs --medir [--ping 120] [--perda 0.1] [--queda 2] | --teste');
+}

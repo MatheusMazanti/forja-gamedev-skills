@@ -10,7 +10,7 @@ metadata:
 
 Na Unity, o agente escreve C# muito bem e estraga cenas com facilidade. Cenas e prefabs são YAML ligados por GUID, e uma linha errada vira "Missing Script". A regra é dividir: código por texto, cena pelo editor ou por script de editor.
 
-A Forja não executa Unity. Os comandos de teste seguem o manual oficial, consultado por busca. Na tabela de APIs, as linhas de busca de objeto e de identificador foram lidas no código de referência da Unity. O resto é prática da área. Confirme na sua versão.
+Os comandos e o código desta página não foram executados aqui: confirme na sua versão. Os comandos de teste seguem o manual oficial. Na tabela de APIs, as linhas de busca de objeto e de identificador foram lidas no código de referência da Unity, e `linearVelocity` e `simulationMode`, na documentação. O resto é prática da área.
 
 ## Quando usar
 
@@ -30,7 +30,7 @@ Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults re
 Unity -batchmode -quit -projectPath . -executeMethod Build.Web -logFile -
 ```
 
-Não use `-quit` com `-runTests`: a documentação diz que não é suportado durante testes, e o editor pode fechar antes de rodá-los. Se o XML não apareceu, os testes não rodaram. Feche o editor antes: o projeto só abre em um processo.
+Não use `-quit` com `-runTests`: a documentação diz que não é suportado durante testes, e o editor pode fechar antes de rodá-los. Se o XML não apareceu, os testes não rodaram. O manual avisa que não há padrão para o código de saída: leia o XML e o log. Feche o editor antes: o projeto só abre em um processo.
 
 ## Como fazer
 
@@ -74,4 +74,4 @@ Não use `-quit` com `-runTests`: a documentação diz que não é suportado dur
 
 `game-architecture` separa lógica e cena. `ci-builds` automatiza. `engine-mcp` dá olhos ao agente dentro do editor.
 
-Fontes: [testes por linha de comando](https://docs.unity3d.com/6000.3/Documentation/Manual/test-framework/run-tests-from-command-line.html) e [referência](https://docs.unity3d.com/6000.5/Documentation/Manual/test-framework/reference-command-line.html), por busca; `UnityEngineObject.bindings.cs` nas versões [6.3](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.3/Runtime/Export/Scripting/UnityEngineObject.bindings.cs), [6.4](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.4/Runtime/Export/Scripting/UnityEngineObject.bindings.cs) e [6.5](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.5/Runtime/Export/Scripting/UnityEngineObject.bindings.cs), lido em 29/12/2026.
+Fontes: [testes por linha de comando](https://docs.unity3d.com/6000.3/Documentation/Manual/test-framework/run-tests-from-command-line.html), [opções dos testes](https://docs.unity3d.com/6000.3/Documentation/Manual/test-framework/reference-command-line.html), [`linearVelocity`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody-linearVelocity.html) e [`simulationMode`](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics-simulationMode.html), abertas em 30/12/2026; `UnityEngineObject.bindings.cs` nas versões [6.3](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.3/Runtime/Export/Scripting/UnityEngineObject.bindings.cs), [6.4](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.4/Runtime/Export/Scripting/UnityEngineObject.bindings.cs) e [6.5](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.5/Runtime/Export/Scripting/UnityEngineObject.bindings.cs), lido em 29/12/2026.

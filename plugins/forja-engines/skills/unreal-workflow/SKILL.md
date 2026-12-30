@@ -10,7 +10,7 @@ metadata:
 
 Blueprints e mapas são binários: o agente não os lê nem escreve por texto. O caminho produtivo é C++ para sistemas, com pontos de ajuste expostos, e Blueprint para montar e afinar. Para mexer no que está dentro do editor, a Epic oferece hoje um servidor MCP próprio.
 
-A Forja não executa Unreal. A parte da integração com agentes foi lida no repositório oficial da Epic; o resto é prática da área. Confirme na sua versão.
+Os comandos e o código desta página não foram executados aqui: confirme na sua versão. O comando dos testes segue a documentação da 5.9, e a integração com agentes, o repositório oficial da Epic. O resto é prática da área.
 
 ## Quando usar
 
@@ -28,7 +28,7 @@ A Forja não executa Unreal. A parte da integração com agentes foi lida no rep
 # compilar (Linux; no Windows, Build.bat)
 Engine/Build/BatchFiles/Linux/Build.sh MeuJogoEditor Linux Development -project=/caminho/MeuJogo.uproject
 # testes, sem janela e sem GPU
-UnrealEditor-Cmd MeuJogo.uproject -ExecCmds="Automation RunTests MeuJogo;Quit" -unattended -nosplash -nullrhi -stdout -ReportOutputPath=relatorio
+UnrealEditor-Cmd MeuJogo.uproject -ExecCmds="Automation RunTest MeuJogo;Quit" -unattended -nosplash -nullrhi -stdout -ReportExportPath=relatorio
 # empacotar
 Engine/Build/BatchFiles/RunUAT.sh BuildCookRun -project=/caminho/MeuJogo.uproject -platform=Linux -clientconfig=Shipping -build -cook -stage -pak -archive -archivedirectory=saida
 ```
@@ -44,7 +44,7 @@ Engine/Build/BatchFiles/RunUAT.sh BuildCookRun -project=/caminho/MeuJogo.uprojec
 
 ## Integração oficial com agentes
 
-A Epic publica um plugin de skills para Claude Code que controla o editor por MCP: atores, Blueprints, materiais, Niagara, Sequencer e testes. O README pede os plugins **ModelContextProtocol** e **AllToolsets** ativos, e o editor aberto.
+A Epic publica um plugin de skills para Claude Code que controla o editor por MCP: atores, Blueprints, materiais, Niagara, Sequencer e testes. O README pede os plugins **ModelContextProtocol** e **AllToolsets** ativos, o editor aberto e o servidor ligado com `ModelContextProtocol.StartServer` no console.
 
 ```text
 /plugin install unreal-engine-skills-for-claude-code@claude-plugins-official
@@ -70,4 +70,4 @@ Prefira este a servidores da comunidade. Buscas de dezembro de 2026 o descrevem 
 
 `engine-mcp` trata do risco de dar o editor ao agente. `game-architecture` para a divisão dos sistemas. `level-of-detail` e `light-baking` explicam quando Nanite e Lumen substituem técnicas antigas.
 
-Fonte: [unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin), lido em 27/12/2026.
+Fontes, abertas em 30/12/2026: [testes de automação](https://dev.epicgames.com/documentation/en-us/unreal-engine/run-automation-tests-in-unreal-engine) e [unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin).

@@ -232,6 +232,11 @@ async function testar() {
   certo(tem(await com('fracos', { semFim: todos }), 'nenhum bot venceu'), 'vitória sem ninguém vencer');
   const esperto = await com('esperto', { semFim: todos }); certo(!esperto.problemas.size && esperto.contagem.esperto.vitoria === 30, 'o bot exportado pelo jogo não recebeu o estado');
 
+  // O jogo de exemplo que o SKILL.md publica: todas as funções do formato, e um bot que sabe jogar.
+  const publicado = await rodar(new URL('../assets/jogo.mjs', import.meta.url).href, { partidas: 40 });
+  certo(!publicado.invalido && !publicado.problemas.size, `o jogo de exemplo do SKILL.md não passa no bot: ${publicado.invalido ?? [...publicado.problemas.keys()]}`);
+  certo(publicado.contagem.esperto.vitoria === 40 && publicado.contagem.teimoso.derrota > 0, `o bot esperto do SKILL.md não joga melhor que os outros: ${JSON.stringify(publicado.contagem)}`);
+
   const preso = await Promise.race([com('laco', { espera: 2 }), new Promise((ok) => { setTimeout(ok, 20000, null).unref(); })]);
   certo(preso && tem(preso, 'preso em passo'), 'laço infinito dentro de passo prendeu o script');
 
@@ -241,8 +246,8 @@ async function testar() {
   const a = { p: [{ x: 1, y: 2 }], m: new Map([['k', 1]]), v: new Float32Array(2) }, b = structuredClone(a); certo(impressao(a) === impressao(b), 'estados iguais com impressões diferentes');
   b.v[1] = 1; certo(impressao(a) !== impressao(b), 'não viu mudança em Float32Array'); b.v[1] = 0; b.p[0].x = -1; b.p[0].y = -2; certo(impressao(a) !== impressao(b), 'dois sinais trocados se anularam');
 
-  // Um mapa de 200x200 no estado: comparar tudo a cada passo levaria mais de um minuto aqui.
-  const limite = (p) => Promise.race([p, new Promise((ok) => { setTimeout(ok, 25000, null).unref(); })]), pesado = await limite(com('mapa', { passos: 7200, semFim: Object.keys(BOTS) }));
+  // Um mapa de 200x200 no estado: comparar tudo a cada passo levaria mais de um minuto. Conta o tempo de processador, e não o do relógio, para não reprovar em máquina ocupada.
+  const limite = (p) => { const c0 = process.cpuUsage(); return Promise.race([p, new Promise((ok) => { setInterval(() => { const c = process.cpuUsage(c0); if (c.user + c.system > 25e6) ok(null); }, 200).unref(); })]); }, pesado = await limite(com('mapa', { passos: 7200, semFim: Object.keys(BOTS) }));
   certo(pesado?.total === 90 && !pesado.problemas.size, 'estado com um mapa grande deixou a rodada lenta demais');
   const foraNoMapa = await limite(com(['mapa', 'sorteTardia'], { partidas: 5, semFim: Object.keys(BOTS) })), campo = [...foraNoMapa?.problemas ?? []].find(([k]) => k.includes('estado.brilho'));
   certo(campo?.[1].passo === 100, `Math.random em estado com mapa grande sem o passo certo: ${campo?.[1].passo}`);

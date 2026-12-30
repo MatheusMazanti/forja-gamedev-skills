@@ -34,9 +34,9 @@ A câmera decide o que o jogador sabe. Quando está boa, ninguém nota. O defeit
 
 ## Código
 
-[scripts/camera.mjs](scripts/camera.mjs) traz `seguir` (a mola), `zonaMorta`, `antecipar` e `fovPorVelocidade`, e duas câmeras prontas, que usam essas funções: leve o arquivo inteiro. A pé, um eixo por vez, com `cam = { x, mola: { v: 0 } }`:
+[scripts/camera.mjs](scripts/camera.mjs) traz `seguir` (a mola), `zonaMorta`, `antecipar`, `fovPorVelocidade` e duas câmeras prontas: leve o arquivo inteiro. A pé, um eixo por vez, com `cam = { x, mola: { v: 0 } }`:
 
-```js
+```js scripts/camera.mjs#a-pe
 export function acompanhar(cam, jogador, dt, tempo = 0.2) {
   const alvo = zonaMorta(cam.x, jogador.x + antecipar(jogador.vx), 0.8);
   cam.x = seguir(cam.x, alvo, cam.mola, tempo, dt); // a velocidade da mola fica guardada em cam.mola.v
@@ -48,9 +48,9 @@ Atrás de um veículo, crie com `novaPerseguicao(alvo)` e chame `perseguir` a ca
 - posição e ângulo já interpolados, em radianos, com a frente do veículo em (cos `ang`, sen `ang`);
 - `vx` e `vz` nos eixos **do mundo**. O carro de `vehicle-handling` guarda a velocidade nos eixos dele mesmo, então passe `noMundo(carro)`, de `carro.mjs`. Em outro carro, com a velocidade para a `frente` e para o `lado`: `vx = cos(ang) * frente - sen(ang) * lado` e `vz = sen(ang) * frente + cos(ang) * lado`.
 
-Trocar os eixos não dá erro nenhum, só aponta a câmera para o lado errado. Medido com aquele carro, em 15 s de curva com meio volante e 40% do gás: a mira cai a até 0,8 m de onde ele está 0,4 s depois; sem a conversão, a até 23 m.
+Trocar os eixos não dá erro nenhum, só aponta a câmera para o lado errado. Medido com aquele carro, em 15 s de curva saindo de parado, com meio volante e 40% do gás: a mira cai a até 0,8 m de onde ele está 0,4 s depois; sem a conversão, a até 13 m.
 
-```js
+```js scripts/camera.mjs#perseguir
 export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5, altura = 2.2, olhar = 0.4, vmax = 64 } = {}) {
   const falta = Math.atan2(Math.sin(alvo.ang - cam.ang), Math.cos(alvo.ang - cam.ang)); // pelo lado curto, senão ela dá a volta ao cruzar 180°
   cam.ang = seguir(cam.ang, cam.ang + falta, cam.molaAng, tempo, dt);
@@ -64,7 +64,7 @@ export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5,
 export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.z, ang: alvo.ang, recuo, molaAng: { v: 0 }, molaRecuo: { v: 0 } });
 ```
 
-A posição sai do ângulo e do recuo, então a câmera não perde o carro: no teste, a distância fica entre 6 e 7,5 m de 0 a 230 km/h, com curva e freada, a 30, 60 e 240 FPS. A mola na posição do mundo ficaria 15,5 m mais longe. Em curva de 0,8 rad/s, a câmera abre 11° para o lado, e é isso que mostra o carro virando. No three.js, ponha a câmera em `cam.x`, `cam.y` e `cam.z`, aponte com `lookAt` para `cam.mira` na altura do carro, e chame `camera.updateProjectionMatrix()` depois de mudar o FOV.
+A posição sai do ângulo e do recuo, então a câmera não perde o carro: no teste, a distância fica entre 6 e 7,5 m de 0 a 230 km/h, com curva e freada, a 30, 60 e 240 FPS. A mola na posição do mundo ficaria 15,5 m mais longe. Em curva de 0,8 rad/s, a câmera abre 11° para o lado, e é isso que mostra o carro virando. No three.js, ponha a câmera em `cam.x`, `cam.y` e `cam.z`, aponte com `lookAt` para `cam.mira` na altura do carro, e chame `camera.updateProjectionMatrix()` depois de passar `fovPorVelocidade(rapidez, 64)` para `camera.fov`.
 
 Medido: depois de 0,3 s, a mola está em 6,91 tanto a 30 quanto a 240 FPS. O `lerp` por quadro dá 6,13 e 9,99.
 
@@ -76,6 +76,8 @@ Nas engines (não executado aqui; confirme na sua versão):
 
 ## Valores de partida
 
+Pontos de partida: ajuste jogando.
+
 | Jogo | Tempo da mola | Antecipação | FOV |
 |---|---|---|---|
 | Plataforma 2D | 0,15 a 0,25 s | 10 a 15% da tela | – |
@@ -85,12 +87,14 @@ Nas engines (não executado aqui; confirme na sua versão):
 
 ## Verifique
 
-- `node scripts/camera.mjs --teste` passa. Ele confere a distância, a mira e a volta pelo lado curto ao cruzar 180°.
 - Parado, a câmera não se mexe 1 pixel.
 - Corra e inverta 10 vezes: sem tranco nem enjoo.
 - Acelere ao máximo em reta: a distância até o alvo fica na faixa que você escolheu.
 - Encoste em cada canto da fase: a câmera nunca mostra o lado de fora.
 - Teste com a pessoa mais sensível a enjoo que você conhece.
+- `node scripts/camera.mjs --teste` confere, com os números que vêm no arquivo, a distância, a mira, a volta pelo lado curto ao cruzar 180° e a resposta igual a 30 e 240 FPS.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs camera-systems`.
 
 ## Armadilhas
 

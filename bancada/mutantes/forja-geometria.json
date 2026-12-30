@@ -1,0 +1,550 @@
+[
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor por instância não aparece",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "\tmaterial.vertex_color_use_as_albedo = true #",
+        "para": "\tmaterial.vertex_color_use_as_albedo = false #"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "as instâncias não estão nos lugares pedidos",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "Transform3D(giro, posicoes[i])",
+        "para": "Transform3D(giro, posicoes[0])"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a rua ganhou detalhe",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        o.updateMatrix();                // Object3D",
+        "para": "        // Object3D"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada peça tem a sua cor",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        lote.setColorAt(i, cor.set(c));",
+        "para": "        "
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "uma peça movida depois aparece no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  lote.instanceMatrix.needsUpdate = true; ",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "uma peça movida depois aparece no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  lote.computeBoundingSphere();  ",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "modelo em centímetros passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": " if 60 < dim[1] / altura < 160 else",
+        "para": " if False else"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "modelo deitado passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": " if 0.8 <= dim[2] / altura <= 1.25 else",
+        "para": " if False else"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "textura grande demais passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if t and max(t) > textura:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "textura sem UV passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if mat and \"TEXCOORD_0\" not in a and",
+        "para": "if False and"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "normal map sem tangentes ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if \"normalTexture\" in mat and \"TANGENT\" not in a:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "malha sem normais ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if \"NORMAL\" not in a:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "pivô fora do chão ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if medido and abs(mn[1]) > 0.05 * max(dim):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "arquivo pesado demais passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if bytes_ > mb * 1048576:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "nome genérico ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "    if ruins:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "tamanho de JPEG lido errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "return w, h",
+        "para": "return h, w"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "os pesos das juntas não foram usados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "sum(p / soma * aplicar(juntas[j], v)[k] for j, p in zip(js, ps) if p)",
+        "para": "aplicar(juntas[js[0]], v)[k] if False else aplicar(juntas[0], v)[k]"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "aceitou arquivo truncado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if versao != 2 or total != len(d):",
+        "para": "if versao != 2:"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o sorteio mudou: as cidades salvas por semente também",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  h = Math.imul(h ^ (h >>> 13), 1274126177);",
+        "para": "  h = ((h ^ (h >>> 13)) * 1274126177) | 0;"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o sorteio repete o padrão: ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "certo(sorteio(7, 6, 2) === 0.9057365730404854,",
+        "para": "certo(true,"
+      },
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "(semente | 0) + 1013 * canal",
+        "para": "(semente | 0)"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "a mesma semente gerou cidades diferentes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "const praca = sorteio(semente, q.k, 2) < 0.08;",
+        "para": "const praca = Math.random() < 0.08;"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o validador aceitou uma cidade sem ligação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  if (ilhadas) problemas",
+        "para": "  if (false) problemas"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o validador aceitou uma cidade quase só de rua",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  if (frac < 0.12 || frac > 0.45) problemas",
+        "para": "  if (false) problemas"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o validador aceitou uma cidade com poucas quadras",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  if (c.quadras.length < 8) problemas",
+        "para": "  if (false) problemas"
+      },
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  certo(pequenas > 10,",
+        "para": "  certo(true,"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "nenhuma cidade válida em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "tentativas = 8",
+        "para": "tentativas = 1"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "os prédios não são mais altos no centro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "Math.max(0, centro) ** 2 * 11",
+        "para": "Math.max(0, 0.5) ** 2 * 11"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o sorteio mudou: as cidades salvas por semente também",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  h = Math.imul(h ^ (h >>> 16), 2246822519);",
+        "para": "  h = Math.imul(h ^ (h >> 16), 2246822519);"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "a perna ficou reta, e o joelho estala",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "(a + b) * 0.9995",
+        "para": "(a + b)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "o lado do joelho não mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "base + lado * Math.acos",
+        "para": "base + Math.acos"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "não alcançou alvo alcançável",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "Math.abs(a - b) + 1e-4",
+        "para": "Math.abs(a - b) + 0.3"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "passada errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "Math.min(max, Math.max(min, velocidade / velocidadeDoClipe))",
+        "para": "velocidade / velocidadeDoClipe"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "suavização depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "(atual - alvo) * 2 ** (-dt / meiaVida)",
+        "para": "(atual - alvo) * (1 - dt / meiaVida)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "com os giros aplicados na cena, o pé não chega ao chão",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "p.angulos[1] - p.angulos[0];",
+        "para": "p.angulos[1];"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na rampa, o pé fica preso no ponto em que encostou",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tesqueleto.add_child(prender) #",
+        "para": "\t#"
+      },
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tesqueleto.add_child(ik)\n",
+        "para": "\tesqueleto.add_child(ik)\n\tesqueleto.add_child(prender)\n"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o joelho dobra para a frente",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "-0.1 if i == 0 else 0.1, 0.5, -2.0)",
+        "para": "-0.1 if i == 0 else 0.1, 0.5, 2.0)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com a passada certa, o pé apoiado não patina",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tarvore.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o IK roda uma vez por passo de física, junto com o corpo",
+    "desfazer": [
+      {
+        "arquivo": "demo/boneco.gd",
+        "de": "Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS",
+        "para": "Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o golpe toca até o fim antes de voltar a andar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tvolta.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois do ataque, volta a andar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tvolta.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na rampa, o pé fica preso no ponto em que encostou",
+    "desfazer": [
+      {
+        "arquivo": "demo/pes_no_chao.gd",
+        "de": "var baixo := clampf(minf(desvios[0].y, desvios[1].y), -CORRECAO_MAXIMA, 0.0)",
+        "para": "var baixo := 0.0"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o passo toca uma vez por apoio na mistura de dois clipes",
+    "desfazer": [
+      {
+        "arquivo": "demo/passos.gd",
+        "de": "\tagora += delta #",
+        "para": "\tagora = Time.get_ticks_msec() / 1000.0 #"
+      }
+    ]
+  }
+]

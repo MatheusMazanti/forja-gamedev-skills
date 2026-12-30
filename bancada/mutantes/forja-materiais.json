@@ -1,0 +1,613 @@
+[
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "há um brilho estreito e branco sobre um largo e azul",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  tinta.clearcoat = 1;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "há um brilho estreito e branco sobre um largo e azul",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "new THREE.MeshPhysicalMaterial({ //",
+        "para": "new THREE.MeshStandardMaterial({ //"
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "há um brilho estreito e branco sobre um largo e azul",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  tinta.clearcoatRoughness = 0.05;\n",
+        "para": "  tinta.clearcoatRoughness = 0.5;\n"
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o verniz põe um brilho estreito e branco sobre o largo e azul da tinta",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.clearcoat_enabled = true # a força, clearcoat, já começa em 1.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "brilha do mesmo tamanho que uma base com a mesma roughness",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "material.clearcoat_roughness = (roughness * roughness - 0.001) / 0.099 #",
+        "para": "material.clearcoat_roughness = roughness #"
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "brilha do mesmo tamanho que uma base com a mesma roughness",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.clearcoat_roughness = (roughness * roughness - 0.001) / 0.099 # o Godot usa outra escala aqui\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "normal-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o relevo aparece na luz rasante",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.normal_enabled = true #",
+        "para": "\tmaterial.normal_enabled = false #"
+      }
+    ]
+  },
+  {
+    "skill": "normal-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o relevo aparece na luz rasante",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.normal_texture = textura\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "pbr-textures",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "só a cor é convertida de sRGB; a normal chega como foi gravada",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  m.color.set(0xffffff); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "pbr-textures",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "ferrugem chega ao shader áspera e sem metal; aço, liso e com metal",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  m.roughness = m.metalness = 1; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "pbr-textures",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "ORM empacotado: 3 texturas por material, não 5",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  m.needsUpdate = true;\n}\n// fim: aplicar",
+        "para": "}\n// fim: aplicar"
+      }
+    ]
+  },
+  {
+    "skill": "pbr-textures",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor da textura não chega ao pixel",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tm.albedo_texture = cor\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "pbr-textures",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o verde do ORM não vira roughness",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tm.orm_texture = orm\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "pbr-textures",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o normal map não muda a luz",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tm.normal_enabled = true        # também vem desligado\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "pbr-textures",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o normal map não muda a luz",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tm.normal_texture = normal\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a superfície deixou de ser chapada",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.needsUpdate = true;\n}\n// fim: ruido",
+        "para": "}\n// fim: ruido"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "dois materiais com ruídos diferentes não dividem o shader",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.customProgramCacheKey = () => chave; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a textura só tem pixels depois do sinal changed",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tawait textura.changed # antes disso, get_image() devolve null\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o grão menor que um pixel cintila quando a câmera anda",
+    "desfazer": [
+      {
+        "arquivo": "demo/chao.gdshader",
+        "de": "\tgrao *= 1.0 - smoothstep(0.3, 1.0, max(fwidth(p.x), fwidth(p.y)) / 0.02); // apaga o grão menor que um pixel\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o desenho muda com o tamanho e o lugar da peça",
+    "desfazer": [
+      {
+        "arquivo": "demo/chao.gdshader",
+        "de": "mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;",
+        "para": "mundo = VERTEX;"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o brilho não fica perto de",
+    "desfazer": [
+      {
+        "arquivo": "demo/chao.gdshader",
+        "de": "(OUTPUT_IS_SRGB ? pow(brilho, 1.0 / 2.2) : brilho)",
+        "para": "brilho"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a poça reflete o céu e o seco continua fosco",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.roughness = 1; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a poça reflete o céu e o seco continua fosco",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.roughness = 1; //",
+        "para": "  material.roughness = 0.5; //"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a poça reflete o céu e o seco continua fosco",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.needsUpdate = true;\n  // fim: uso",
+        "para": "  // fim: uso"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a poça reflete o céu e o seco continua fosco",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "mapa.colorSpace = THREE.NoColorSpace;",
+        "para": "mapa.colorSpace = THREE.SRGBColorSpace;"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cada parte fica com a roughness gravada no verde",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.roughness = 1.0 # multiplica a textura; deixar em 0,5 corta tudo pela metade\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "contra a luz, a água fica mais clara que o asfalto",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.roughness_texture = mapa\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "contra a luz, a água fica mais clara que o asfalto",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "dois ruídos com a mesma dispersão não dividem o shader",
+    "desfazer": [
+      {
+        "arquivo": "/plugins/forja-materiais/skills/procedural-noise/demo/demo.js",
+        "de": "  material.customProgramCacheKey = () => chave; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o lado escuro clareou",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.needsUpdate = true;\n}\n// fim: dispersao",
+        "para": "}\n// fim: dispersao"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "fora do Forward+ a neve continua com a cor dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tif RenderingServer.get_current_rendering_method() != \"forward_plus\":\n\t\treturn #",
+        "para": "\tif false:\n\t\treturn #"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a placa fina acende azulada na contraluz e a grossa não",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "a peça perde a cor\n\tmaterial.subsurf_scatter_enabled = true\n",
+        "para": "a peça perde a cor\n"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a placa fina acende azulada na contraluz e a grossa não",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.subsurf_scatter_strength = 1.0 # também multiplica a transmissão\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a placa fina acende azulada na contraluz e a grossa não",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.subsurf_scatter_transmittance_enabled = true\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a placa fina acende azulada na contraluz e a grossa não",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.subsurf_scatter_transmittance_color = Color(0.32, 0.62, 1.0)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a placa fina acende azulada na contraluz e a grossa não",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.subsurf_scatter_transmittance_depth = 1.0 #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a placa fina acende azulada na contraluz e a grossa não",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsol.shadow_enabled = true #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a placa fina acende azulada na contraluz e a grossa não",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsol.shadow_transmittance_bias = 0.0 #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "com a escala maior a luz passa da linha da sombra",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "sub_surface_scattering_set_scale(0.5, 0.01)",
+        "para": "sub_surface_scattering_set_scale(0.05, 0.01)"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a folha deixa de ser preta contra o sol, dos dois lados",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.backlight_enabled = true\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a folha deixa de ser preta contra o sol, dos dois lados",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.cull_mode = BaseMaterial3D.CULL_DISABLED # a folha é um plano: precisa dos dois lados\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a folha tem o mesmo brilho em todo renderizador",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tif RenderingServer.get_current_rendering_method() == \"gl_compatibility\":\n\t\tmaterial.backlight = material.backlight.srgb_to_linear() # ele não converte esta cor, e a folha estoura\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "trim-sheets",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a imagem não mudou",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  folha.wrapS = THREE.RepeatWrapping; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "trim-sheets",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a imagem não mudou",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  folha.colorSpace = THREE.SRGBColorSpace; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "trim-sheets",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "malhas que dividem a geometria ficam cada uma na sua faixa",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "m.geometry.clone(); //",
+        "para": "m.geometry; //"
+      }
+    ]
+  },
+  {
+    "skill": "trim-sheets",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "uma chamada de desenho",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  for (const m of malhas) m.removeFromParent(); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "trim-sheets",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a folga segura a faixa vizinha",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "const folga = 0.02 * (v1 - v0);",
+        "para": "const folga = 0;"
+      }
+    ]
+  }
+]

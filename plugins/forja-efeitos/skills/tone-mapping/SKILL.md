@@ -46,7 +46,7 @@ Os vídeos recomendam ACES. É uma escolha válida para corrida ao pôr do sol, 
 
 ### Three.js (testado na demo)
 
-```js
+```js demo/demo.js#calibrar
 /** Exposição que faz um cartão cinza de 18%, virado para o sol, aparecer com 46% na tela. */
 export function calibrarExposicao({ THREE, renderer, scene }, sol, curva) {
   const cartao = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.18, 0.18, 0.18), roughness: 1 }));
@@ -67,28 +67,39 @@ export function calibrarExposicao({ THREE, renderer, scene }, sol, curva) {
 }
 ```
 
-```js
+```js demo/demo.js#uso
 renderer.toneMapping = THREE.ACESFilmicToneMapping; // ou AgXToneMapping, NeutralToneMapping
 renderer.toneMappingExposure = calibrarExposicao(ctx, sol, renderer.toneMapping);
 ```
 
+`ctx` é qualquer objeto com `{ THREE, renderer, scene }`, e `sol` é a `DirectionalLight` principal.
+
 Com `EffectComposer`, a curva só entra no `OutputPass`; sem ele, a imagem sai escura e crua:
 
-```js
+```js demo/demo.js#composer
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new OutputPass()); // aplica renderer.toneMapping e converte para sRGB
 ```
 
-Para excluir um material, use `material.toneMapped = false`. Isso só vale ao desenhar direto na tela: o `OutputPass` age na imagem inteira.
+Para excluir um material, use `material.toneMapped = false`. Isso só vale ao desenhar direto na tela: o `OutputPass` age na imagem inteira. Na demo, uma placa de valor 200 sai com 200 no render direto e com 151 no composer.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`, nos três renderizadores)
 
-```gdscript
+```gdscript demo/teste_render.gd#curva
 env.tonemap_mode = Environment.TONE_MAPPER_AGX
-env.tonemap_exposure = 1.0
-env.tonemap_agx_white = 16.29   # brilho que vira branco
-env.tonemap_agx_contrast = 1.25
+env.tonemap_exposure = 1.0 / sol.light_energy # um cartão cinza de 18% virado para o sol sai com 46% na tela
+```
+
+`env` é o `Environment` da cena e `sol` é a `DirectionalLight3D` principal. No teste, com um céu de 1,25 a 20, a parte sem detalhe caiu de 52% para 3% (no Compatibility, de 69% para 37%).
+
+- **A exposição acima só conta o sol.** Com luz do céu junto, baixe até o cartão voltar a 118 de 255.
+- **Trocou de curva, recalibre.** Com a mesma exposição, o ACES deixa o cartão em 149. Multiplicar por 0,68 traz de volta para 118.
+- **O brilho que vira branco** é `tonemap_agx_white`, contado depois da exposição. O padrão, 16,29, serve para quase tudo: em 4, a parte sem detalhe sobe de 3% para 14%.
+- **No Mobile, a curva sozinha não salva o céu.** A imagem 3D guarda no máximo 2,0, e o corte acontece antes da curva: 59% do céu ficou chapado, e `tonemap_agx_white` não fez efeito. O HDR 2D resolve (caiu para 3%), e custa 8 bytes por pixel (16 MB em 1080p):
+
+```gdscript demo/teste_render.gd#mobile
+viewport.use_hdr_2d = true # em um nó, viewport é get_viewport(); vale o mesmo que o ajuste de projeto rendering/viewport/hdr_2d
 ```
 
 O Godot não tem a curva Neutral. A interface em `CanvasLayer` já fica fora do tone mapping do 3D.
@@ -105,7 +116,7 @@ O Godot não tem a curva Neutral. A interface em `CanvasLayer` já fica fora do 
 - Fotografe o cartão cinza de 18%. Ele deve aparecer com 46%, ou 118 de 255.
 - Com composer, compare com o render direto na mesma câmera. Na demo, só 1,4% dos pixels diferem, nas bordas serrilhadas. Isso vale com céu HDR. Fundo de cor única ou de imagem sRGB não passa pela curva no render direto, mas passa no `OutputPass`: o céu muda de cor, sem que a curva tenha entrado duas vezes. Nesse caso, compare só os objetos e escolha de novo a cor do fundo com o composer ligado.
 
-Demo: `node bancada/visual.mjs tone-mapping` imprime a tabela acima.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs tone-mapping` imprime a tabela das curvas.
 
 ## Armadilhas
 

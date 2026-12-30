@@ -1,6 +1,7 @@
 extends RefCounted
 # Cópias de uma malha em uma chamada de desenho, com giro e cor por instância.
 
+# trecho: povoar
 static func povoar(malha: Mesh, posicoes: PackedVector3Array, semente: int) -> MultiMeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = semente
@@ -19,3 +20,4 @@ static func povoar(malha: Mesh, posicoes: PackedVector3Array, semente: int) -> M
 	no.multimesh = mm
 	no.material_override = material
 	return no
+# fim: povoar

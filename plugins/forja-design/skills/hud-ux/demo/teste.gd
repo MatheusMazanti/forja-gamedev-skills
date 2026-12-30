@@ -1,25 +1,31 @@
 extends SceneTree
+# mede: entrada
 # HUD em três telas, com letra e texto 40% maiores, e menu percorrido só com botões de controle.
 
 const Hud := preload("res://demo/hud.gd")
 const Telas := preload("res://demo/telas.gd")
 const OBJETIVO := "Colete a bateria e volte ao carro antes da tempestade"
-var falhas := 0
+var falhas: Array[String] = []
 
 func confere(ok: bool, caso: String, detalhe := "") -> void:
 	if not ok:
-		falhas += 1
-		print("FALHOU: %s (%s)" % [caso, detalhe])
+		falhas.append("%s (%s)" % [caso, detalhe])
 
 func _initialize() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	root.content_scale_size = Vector2i(1280, 720)
 	await process_frame # a janela sem tela só aceita o tamanho depois do primeiro quadro
+	root.size = Vector2i(1280, 720) # o HUD nasce com a janela já no tamanho, como no jogo
+	await process_frame
 	await testar_hud()
+	await testar_clique()
+	await testar_faixas()
 	await testar_telas()
-	print("OK" if falhas == 0 else "%d falha(s)" % falhas)
-	quit(1 if falhas else 0)
+	for f in falhas:
+		print("FALHOU: ", f)
+	print("OK" if falhas.is_empty() else "%d falha(s)" % falhas.size())
+	quit(0 if falhas.is_empty() else 1)
 
 func testar_hud() -> void:
 	var camada := CanvasLayer.new()
@@ -73,6 +79,54 @@ func testar_hud() -> void:
 	confere(solto.size == root.get_visible_rect().size, "set_anchors_and_offsets_preset não encheu a tela", str(solto.size))
 	solto.free()
 
+func clicar(onde: Vector2) -> void:
+	for apertado in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = apertado
+		e.position = onde
+		Input.parse_input_event(e)
+		await process_frame
+
+# Um botão da tela de baixo, coberto pelo HUD: o clique precisa chegar nele.
+func testar_clique() -> void:
+	root.size = Vector2i(1280, 720)
+	var botao := Button.new()
+	botao.position = Vector2(600, 330)
+	botao.size = Vector2(80, 60)
+	root.add_child(botao)
+	var cliques := {}
+	for tipo: String in ["sem HUD", "hud.gd", "Control de fábrica"]:
+		var camada := CanvasLayer.new()
+		root.add_child(camada)
+		var conta := [0]
+		var contar := func(): conta[0] += 1
+		botao.pressed.connect(contar)
+		if tipo != "sem HUD":
+			camada.add_child(Hud.new() if tipo == "hud.gd" else Control.new())
+			camada.get_child(0).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		await process_frame
+		await clicar(Vector2(640, 360))
+		botao.pressed.disconnect(contar)
+		camada.free()
+		cliques[tipo] = conta[0]
+	print("cliques que chegaram ao botão de baixo: ", cliques)
+	confere(cliques["sem HUD"] == 1, "o clique de teste não aperta nem o botão descoberto")
+	confere(cliques["hud.gd"] == 1, "o HUD engoliu o clique do botão que está embaixo")
+	confere(cliques["Control de fábrica"] == 0, "um Control de tela cheia deixou de engolir o clique: atualize a armadilha")
+	botao.free()
+
+# Tela larga de 3440x1440 com base de 1280x720: quanto sobra de cada lado?
+func testar_faixas() -> void:
+	root.size = Vector2i(3440, 1440)
+	var faixa := {}
+	for aspecto: int in [Window.CONTENT_SCALE_ASPECT_KEEP, Window.CONTENT_SCALE_ASPECT_EXPAND]:
+		root.content_scale_aspect = aspecto
+		await process_frame
+		faixa[aspecto] = root.get_screen_transform().origin.x
+	print("faixa preta de cada lado em 3440x1440: %d px com keep, %d com expand" % faixa.values())
+	confere(faixa.values() == [440.0, 0.0], "as faixas pretas da tela larga mudaram: atualize o texto", str(faixa))
+
 func menu(textos: Array) -> VBoxContainer:
 	var caixa := VBoxContainer.new()
 	for t: String in textos:
@@ -83,9 +137,10 @@ func menu(textos: Array) -> VBoxContainer:
 	caixa.hide()
 	return caixa
 
-func apertar(botao: JoyButton) -> void:
+func apertar(botao: JoyButton, controle := 0) -> void:
 	for apertado in [true, false]:
 		var e := InputEventJoypadButton.new()
+		e.device = controle
 		e.button_index = botao
 		e.pressed = apertado
 		Input.parse_input_event(e)
@@ -110,7 +165,8 @@ func testar_telas() -> void:
 	await apertar(JOY_BUTTON_A)
 	confere(ajustes.visible and not titulo.visible and focado() == "Som", "o botão A do controle não confirma", focado())
 	await apertar(JOY_BUTTON_DPAD_DOWN)
-	await apertar(JOY_BUTTON_B)
+	await apertar(JOY_BUTTON_B, 1)
+	confere(titulo.visible, "o segundo controle não volta", focado())
 	confere(titulo.visible and not ajustes.visible and focado() == "Ajustes", "voltar não devolveu o foco ao botão de origem", focado())
 	await apertar(JOY_BUTTON_B)
 	confere(titulo.visible and focado() == "Ajustes", "voltar na primeira tela fechou o menu", focado())
@@ -142,3 +198,12 @@ func testar_telas() -> void:
 	await process_frame
 	await process_frame
 	confere(focado() == "Escudo", "voltar focou um botão que estava sendo apagado", focado())
+	# Apagar o botão focado com a tela aberta: o direcional fica sem saída.
+	loja.get_node("LinhaEscudo").queue_free()
+	var outra := menu(["Poção"])
+	outra.show()
+	loja.add_child(outra)
+	await process_frame
+	await process_frame
+	await apertar(JOY_BUTTON_DPAD_DOWN)
+	confere(focado() == "nada", "o direcional passou a achar foco sozinho: atualize a armadilha", focado())

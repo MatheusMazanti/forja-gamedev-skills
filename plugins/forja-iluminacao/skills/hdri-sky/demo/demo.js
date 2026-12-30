@@ -3,6 +3,7 @@ export const meta = { titulo: 'HDRI sky', legendaAntes: 'cor de fundo + ambiente
 
 const SOL = [0.55, 0.16, -0.8]; // direção do sol desenhado no céu
 
+// trecho: direcao
 /** Direção do sol em um equiretangular float, na convenção do three.js: o meio da mancha em volta do pixel mais claro. */
 export function direcaoDoSol(THREE, textura) {
   const { data, width: w, height: h } = textura.image; // precisa ser FloatType
@@ -19,6 +20,7 @@ export function direcaoDoSol(THREE, textura) {
   }
   return soma.normalize();
 }
+// fim: direcao
 
 export function setup({ THREE, scene, camera, renderer, rng, util }) {
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -37,15 +39,29 @@ export function setup({ THREE, scene, camera, renderer, rng, util }) {
 
 export function apply({ THREE, scene, util }, { ambiente, luz }) {
   const ceu = util.ceuHDR({ direcao: SOL, sol: 300, topo: [0.16, 0.22, 0.5], horizonte: [1.5, 0.75, 0.4], chao: [0.35, 0.33, 0.4], corSol: [1, 0.62, 0.32], w: 512, h: 256 });
+  ceu.mapping = THREE.UVMapping;                        // como sai do HDRLoader
+  // trecho: uso
   ceu.mapping = THREE.EquirectangularReflectionMapping; // sem isto a imagem vira papel de parede plano
   scene.background = scene.environment = ceu;           // o renderer gera o PMREM sozinho
   scene.remove(ambiente);                               // o céu substitui a luz ambiente fixa
   luz.position.copy(direcaoDoSol(THREE, ceu)).multiplyScalar(30);
   luz.color.set(0xffb066); luz.intensity = 3;
+  // fim: uso
+}
+
+/** Radiance .hdr sem compressão: cabeçalho e 4 bytes por pixel, com a linha do topo primeiro. */
+function arquivoHDR({ data, width: w, height: h }) {
+  const px = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const de = ((h - 1 - y) * w + x) * 4, para = (y * w + x) * 4, e = Math.ceil(Math.log2(Math.max(data[de], data[de + 1], data[de + 2]) + 1e-6));
+    for (let k = 0; k < 3; k++) px[para + k] = Math.min(255, data[de + k] / 2 ** e * 256);
+    px[para + 3] = e + 128;
+  }
+  return [`#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${h} +X ${w}\n`, px];
 }
 
 // Aponta uma câmera para onde a luz vem e mede a quantos graus do centro está o sol que aparece no céu.
-export function measure({ THREE, scene, renderer, util }, { luz }) {
+export async function measure({ THREE, scene, renderer, util, addon }, { luz }) {
   const n = 256, abertura = 40, alvo = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), px = new Float32Array(n * n * 4);
   const cam = new THREE.PerspectiveCamera(abertura, 1, 0.1, 1); cam.position.set(0, 100, 0); cam.lookAt(luz.position.clone().add(cam.position));
   renderer.setRenderTarget(alvo); renderer.render(scene, cam); renderer.setRenderTarget(null);
@@ -57,13 +73,30 @@ export function measure({ THREE, scene, renderer, util }, { luz }) {
   const ceu = util.ceuHDR({ direcao: SOL, sol: 300 }), agua = util.ceuHDR({ direcao: [0.55, -0.3, -0.8], sol: 200 });
   ceu.image.data.forEach((v, i, d) => { d[i] = v + agua.image.data[i]; });
   const comBrilho = direcaoDoSol(THREE, ceu).angleTo(new THREE.Vector3(...SOL).normalize()) * 180 / Math.PI;
-  return { desvioDoSol: s ? Math.atan(desvio) * 180 / Math.PI : null, desvioComBrilho: comBrilho };
+  // Esfera cinza fosca, com o sol à direita da tela. De cada lado, a cor com a luz direcional ligada e desligada.
+  const paraOSol = luz.position.clone().normalize(), outros = scene.children.filter((o) => !o.isLight && o.visible); outros.forEach((o) => { o.visible = false; });
+  const esfera = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 1 })), frente = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  frente.position.set(-paraOSol.z, 0, paraOSol.x).normalize().multiplyScalar(5); frente.lookAt(0, 0, 0); scene.add(esfera);
+  const alvo2 = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), lados = () => {
+    renderer.setRenderTarget(alvo2); renderer.render(scene, frente); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo2, 0, 0, n, n, px);
+    return [0.1, 0.9].map((x) => { const i = (n / 2 * n + Math.floor(x * n)) * 4; return [px[i], px[i + 1], px[i + 2]]; });
+  };
+  const [frio, quente] = lados(); luz.visible = false; const [escuro, claro] = lados(); luz.visible = true;
+  scene.remove(esfera); outros.forEach((o) => { o.visible = true; }); for (const x of [alvo2, esfera.geometry, esfera.material]) x.dispose();
+  // O mesmo céu, gravado como arquivo .hdr e lido de volta pelo HDRLoader.
+  const { HDRLoader } = await addon('loaders/HDRLoader.js'), url = URL.createObjectURL(new Blob(arquivoHDR(ceu.image)));
+  const doArquivo = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(url), semTipo = await new HDRLoader().loadAsync(url);
+  const erro = (t) => direcaoDoSol(THREE, t).angleTo(new THREE.Vector3(...SOL).normalize()) * 180 / Math.PI;
+  return { quente: quente[0] / quente[2], frio: frio[0] / frio[2], escuro: escuro[0], volume: claro[0] / escuro[0], desvioDoArquivo: erro(doArquivo), desvioEmHalf: erro(semTipo), desvioDoSol: s ? Math.atan(desvio) * 180 / Math.PI : null, desvioComBrilho: comBrilho };
 }
 
 export function check({ antes, depois, dif }) {
   return [
     { nome: 'a luz vem do sol que aparece no céu', ok: depois.desvioDoSol !== null && depois.desvioDoSol < 1, detalhe: depois.desvioDoSol === null ? 'o sol não está onde a luz aponta' : `${depois.desvioDoSol.toFixed(2)}° de desvio` },
     { nome: 'um brilho forte na água não desvia o sol', ok: depois.desvioComBrilho < 1, detalhe: `${depois.desvioComBrilho.toFixed(2)}° de desvio` },
+    { nome: 'o sol também é achado em arquivo .hdr', ok: depois.desvioDoArquivo < 1 && depois.desvioEmHalf > 5, detalhe: `${depois.desvioDoArquivo.toFixed(2)}° de desvio em FloatType e ${depois.desvioEmHalf.toFixed(0)}° no padrão, half float` },
+    { nome: 'sem a luz direcional, o céu ainda ilumina e dá volume', ok: depois.escuro > 0.05 && depois.volume > 2.6, detalhe: `na esfera fosca, o lado do sol é ${antes.volume.toFixed(1)} → ${depois.volume.toFixed(1)} vezes mais claro que o outro` },
+    { nome: 'há um lado quente e um lado frio', ok: depois.quente > depois.frio * 2, detalhe: `vermelho ÷ azul: ${depois.quente.toFixed(1)} do lado do sol e ${depois.frio.toFixed(1)} do outro; antes, ${antes.quente.toFixed(1)} e ${antes.frio.toFixed(1)}` },
     { nome: 'a luz da cena inteira mudou', ok: dif.fracMudou > 0.8, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels` },
     { nome: 'há mais contraste', ok: depois.luzDesvio > antes.luzDesvio, detalhe: `${antes.luzDesvio.toFixed(3)} → ${depois.luzDesvio.toFixed(3)}` },
     { nome: 'nenhum objeto novo', ok: depois.geometrias <= antes.geometrias + 2, detalhe: `${antes.geometrias} → ${depois.geometrias}` },

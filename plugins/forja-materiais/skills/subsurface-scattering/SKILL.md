@@ -36,7 +36,8 @@ Em neve, pele e cera, parte da luz entra, espalha e sai ao lado, tingida pelo ma
 
 O three.js não traz SSS no material padrão, e o antigo `SubsurfaceScatteringShader` dos addons não existe mais na 0.188. `MeshPhysicalMaterial.transmission` simula vidro, não neve. A aproximação:
 
-```js
+```js demo/demo.js#dispersao
+// Aproximação barata: wrap lighting na sombra + transmissão contra a luz, limitada pela espessura.
 export function dispersao(material, { cor, forca = 0.9, wrap = 0.5, nitidez = 3 }) {
   const anterior = material.onBeforeCompile, chave = `${material.customProgramCacheKey()} sss`;
   material.onBeforeCompile = (sh, renderer) => {
@@ -57,12 +58,12 @@ export function dispersao(material, { cor, forca = 0.9, wrap = 0.5, nitidez = 3 
       }
       #endif`);
   };
-  material.customProgramCacheKey = () => chave;
+  material.customProgramCacheKey = () => chave; // sem isto, outro material com ruído diferente receberia este shader
   material.needsUpdate = true;
 }
 ```
 
-```js
+```js demo/demo.js#uso
 dispersao(neve, { cor: new THREE.Color(0.32, 0.62, 1), forca: 0.9, wrap: 0.5, nitidez: 3 });
 ```
 
@@ -70,20 +71,46 @@ A função pode dividir o material com outra injeção, como a de `procedural-no
 
 O trecho ignora sombra projetada: uma área na sombra de outro objeto também acende. Para corrigir, multiplique pelo valor da sombra da luz.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`)
 
-```gdscript
-material.subsurf_scatter_enabled = true
-material.subsurf_scatter_strength = 0.4
-material.subsurf_scatter_transmittance_enabled = true          # contraluz
-material.subsurf_scatter_transmittance_color = Color(0.32, 0.62, 1.0)
-material.subsurf_scatter_transmittance_depth = 0.3
-# Folha e tecido finos: mais barato e funciona em qualquer renderizador
-folha.backlight_enabled = true
-folha.backlight = Color(0.35, 0.5, 0.1)
+A luz que atravessa, na contraluz. Só existe no renderizador Forward+:
+
+```gdscript demo/teste_render.gd#transmissao
+# material: neve, cera ou pele. sol: a luz que fica atrás da peça.
+func acender_na_contraluz(material: StandardMaterial3D, sol: DirectionalLight3D) -> void:
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		return # só existe no Forward+; no Mobile da 4.8 o shader não compila e a peça perde a cor
+	material.subsurf_scatter_enabled = true
+	material.subsurf_scatter_strength = 1.0 # também multiplica a transmissão
+	material.subsurf_scatter_transmittance_enabled = true
+	material.subsurf_scatter_transmittance_color = Color(0.32, 0.62, 1.0)
+	material.subsurf_scatter_transmittance_depth = 1.0 # a luz cai à metade a um décimo disso: 10 cm
+	sol.shadow_enabled = true # a espessura sai do mapa de sombra: sem ele, nada atravessa
+	sol.shadow_transmittance_bias = 0.0 # o padrão, 0,05, estraga a conta da espessura no sol
 ```
 
-O `subsurf_scatter` do Godot é um efeito de tela e só existe no renderizador Forward+.
+No teste, com o sol atrás, uma placa de neve de 2 cm ganha 0,85 de luz azul, uma de 10 cm ganha 0,42 e uma de 40 cm não ganha nada. As duas linhas do sol são obrigatórias. Sem sombra, nada atravessa. Com o `shadow_transmittance_bias` de fábrica, a espessura medida sai errada: nada acende, ou a placa grossa acende mais que a fina.
+
+O borrão que amacia a linha da sombra é outro efeito, ligado pelo mesmo `subsurf_scatter_enabled`. O alcance dele vale para o projeto inteiro:
+
+```gdscript demo/teste_render.gd#escala
+# O padrão, 0,05, espalha a luz por milímetros e não aparece em um objeto de 1 m.
+RenderingServer.sub_surface_scattering_set_scale(0.5, 0.01)
+```
+
+Em uma bola de 1 m com o sol de lado, a luz 2 cm depois da linha da sombra vai de 0,002 para 0,042. Dá para fixar isso em *Project Settings > Rendering > Environment > Subsurface Scattering*. Valor alto demais deixa faixas visíveis; suba a qualidade na mesma tela.
+
+Folha e tecido finos pedem o `backlight`, que é mais barato e funciona nos três renderizadores:
+
+```gdscript demo/teste_render.gd#folha
+material.cull_mode = BaseMaterial3D.CULL_DISABLED # a folha é um plano: precisa dos dois lados
+material.backlight_enabled = true
+material.backlight = Color(0.35, 0.5, 0.1)
+if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+	material.backlight = material.backlight.srgb_to_linear() # ele não converte esta cor, e a folha estoura
+```
+
+O `backlight` não mede espessura e respeita a sombra. Em corpo fechado com sombra ligada, o lado de trás está na sombra do próprio corpo, e o efeito some.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -108,7 +135,7 @@ São pontos de partida para o código de three.js. O brilho sai multiplicado pel
 - A fração de pixels estourados continua abaixo de 1%.
 - Em textura com áreas escuras (sobrancelha, nervura da folha), elas continuam escuras na contraluz.
 
-Demo: `node bancada/visual.mjs subsurface-scattering`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs subsurface-scattering`.
 
 ## Armadilhas
 

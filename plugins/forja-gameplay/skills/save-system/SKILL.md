@@ -8,7 +8,7 @@ metadata:
 
 # Save system
 
-Perder o save é o único defeito que o jogador não perdoa. Os culpados são sempre os mesmos: a energia caiu no meio da gravação, ou a versão do jogo mudou, para frente ou para trás. Os dois se resolvem no primeiro dia, e custam caro depois do lançamento.
+Perder o save é o único defeito que o jogador não perdoa. Os culpados são sempre os mesmos: o jogo morreu no meio da gravação, ou a versão dele mudou, para frente ou para trás. Os dois se resolvem no primeiro dia, e custam caro depois do lançamento.
 
 ## Quando usar
 
@@ -39,7 +39,7 @@ Perder o save é o único defeito que o jogador não perdoa. Os culpados são se
 
 Copie [demo/salvar.gd](demo/salvar.gd) e use assim. `ler()` devolve `estado` e `dados`; `gravar()` devolve `OK` ou o erro. `avisar(texto)` é a função do seu jogo que mostra uma mensagem na tela:
 
-```gdscript
+```gdscript demo/teste.gd#uso
 const JOGO_NOVO := {"moedas": 0, "fases": {}} # o estado de quem começa; ponha aqui os campos do seu jogo
 
 func abrir(caminho: String) -> Dictionary:
@@ -55,11 +55,15 @@ func autosave(caminho: String, dados: Dictionary) -> void:
 		avisar("Não foi possível salvar.") # nunca falhe calado: o jogador fecha achando que salvou
 ```
 
-O teste corta o arquivo no meio e confere que o jogo volta ao anterior. Depois abre um save da versão 99, dispara dois autosaves e confere que nem o arquivo nem a cópia mudaram. Quem quiser jogar mesmo assim precisa de outro arquivo, por exemplo `save2.json`.
+O teste mata o jogo no meio da gravação. Em 10 mortes, gravar direto por cima do arquivo deixou os 10 saves ilegíveis; com `salvar.gd`, nenhum se perdeu. Ele também troca um número dentro do arquivo e confere que o jogo volta à cópia.
+
+Depois abre um save da versão 99, dispara dois autosaves e confere que nem o arquivo nem a cópia mudaram. Quem quiser jogar mesmo assim precisa de outro arquivo, por exemplo `save2.json`.
+
+Queda de energia é outro caso. O Godot fecha o arquivo sem mandar o sistema levá-lo ao disco ([código do 4.8](https://github.com/godotengine/godot/blob/4.8-stable/drivers/unix/file_access_unix.cpp), aberto em 30/12/2026), e os últimos segundos podem sumir. Aí quem salva é a cópia. Deixe pelo menos 30 s entre dois autosaves, para os dois arquivos não estarem no ar ao mesmo tempo (30 s é ponto de partida).
 
 O envelope não pode mudar entre versões: `soma`, `conteudo` e, dentro dele, `versao`. É por ele que uma versão antiga reconhece um save que ainda não existia.
 
-JSON transforma todo número em `float`: converta com `int()` ao usar como índice. Não use `ResourceLoader` para saves: um `.tres` alterado pode carregar script.
+JSON transforma todo número em `float`: converta com `int()` ao usar como índice. Não use `ResourceLoader` para saves: um `.tres` alterado roda o script que vier dentro dele só de ser carregado, e o teste mostra isso acontecendo.
 
 ### Navegador
 
@@ -69,15 +73,16 @@ JSON transforma todo número em `float`: converta com `int()` ao usar como índi
 
 ### Onde gravar
 
-`user://` no Godot, `Application.persistentDataPath` na Unity. Na Steam, configure o *Auto-Cloud* para essa pasta, sem mudar o código.
+`user://` no Godot. `Application.persistentDataPath` na Unity (não executado aqui; confirme na sua versão). Na Steam, configure o *Auto-Cloud* para essa pasta, sem mudar o código.
 
 ## Verifique
 
-- `node bancada/godot.mjs save-system` passa.
 - Mate o processo 20 vezes durante a gravação: sempre abre um save válido.
 - Um save de cada versão publicada ainda carrega.
 - Jogue na versão nova, instale a anterior, passe por dois autosaves e volte para a nova: o progresso está lá.
 - Instale em outro usuário, com acento no nome da pasta.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs save-system`.
 
 ## Armadilhas
 

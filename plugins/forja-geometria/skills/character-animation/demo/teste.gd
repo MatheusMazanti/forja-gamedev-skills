@@ -1,4 +1,5 @@
 extends SceneTree
+# mede: física
 # Cinco bonecos iguais andam ao mesmo tempo, e o teste mede a pose final, em centímetros e graus:
 #   0. plano, clipe na velocidade original: o pé patina (controle)
 #   1. plano, só com a passada ajustada
@@ -6,6 +7,7 @@ extends SceneTree
 #   3. a mesma subida, com os pés presos e a velocidade mudando no meio do passo
 #   4. descida de 25 graus, com os pés presos e a velocidade mudando
 # Depois o boneco 1 ataca no meio da corrida: resposta em até 2 quadros e nenhum salto de pose.
+# O teste corre em 4 vezes a velocidade normal, com o mesmo passo de 1/60 s.
 # Por fim, mistura dois clipes com evento de passo e conta quantas vezes o som tocaria.
 
 const Boneco := preload("res://demo/boneco.gd")
@@ -16,6 +18,7 @@ var falhas: Array[String] = []
 var medidas: Array[Dictionary] = []
 var medindo := false
 
+# trecho: arvore
 func montar_arvore(boneco: Node, animacoes: AnimationPlayer) -> AnimationTree:
 	var andar := AnimationNodeBlendTree.new()
 	var clipe := AnimationNodeAnimation.new()
@@ -36,17 +39,19 @@ func montar_arvore(boneco: Node, animacoes: AnimationPlayer) -> AnimationTree:
 	golpe.xfade_time = 0.12 # corta a corrida na hora, sem esperar o passo terminar
 	estados.add_transition("andar", "ataque", golpe)
 	var volta := AnimationNodeStateMachineTransition.new()
-	volta.xfade_time = 0.2
-	volta.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
+	volta.xfade_time = 0.2 # os últimos 0,2 s do golpe já saem misturados com a corrida
+	volta.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END # sem isto, a volta corta o golpe
 	volta.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	estados.add_transition("ataque", "andar", volta)
 	var arvore := AnimationTree.new()
 	arvore.tree_root = estados
-	arvore.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	arvore.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS # o corpo anda nesse passo
 	boneco.add_child(arvore)
 	arvore.anim_player = arvore.get_path_to(animacoes)
 	return arvore
+# fim: arvore
 
+# trecho: comando
 const VELOCIDADE_DO_CLIPE := 1.5 # m/s em que o clipe foi animado
 
 func ajustar_passada(arvore: AnimationTree, velocidade: float) -> void: # chame a cada passo de física
@@ -55,7 +60,9 @@ func ajustar_passada(arvore: AnimationTree, velocidade: float) -> void: # chame 
 func atacar(arvore: AnimationTree) -> void:
 	var estados: AnimationNodeStateMachinePlayback = arvore["parameters/playback"]
 	estados.travel("ataque")
+# fim: comando
 
+# trecho: pes
 func montar_pes(esqueleto: Skeleton3D, corpo: CollisionObject3D) -> void:
 	var prender := PesNoChao.new()
 	prender.corpo = corpo
@@ -76,8 +83,11 @@ func montar_pes(esqueleto: Skeleton3D, corpo: CollisionObject3D) -> void:
 		ik.set_end_bone_name(i, "pe_" + lado)
 		ik.set_target_node(i, ik.get_path_to(alvo))
 		ik.set_pole_node(i, ik.get_path_to(polo))
+# fim: pes
 
 func _initialize() -> void:
+	Engine.physics_ticks_per_second = 240
+	Engine.time_scale = 4.0
 	await process_frame
 	bloco(Vector3(4, 1, 40), Vector3(-2, -0.5, 0), 0.0)
 	bloco(Vector3(4, 1, 40), Vector3(102, -0.5 / cos(deg_to_rad(RAMPA)), 0), RAMPA)
@@ -91,7 +101,7 @@ func _initialize() -> void:
 		arvores.append(montar_arvore(b, b.animacoes))
 		if i >= 3:
 			montar_pes(b.esqueleto, b)
-		medidas.append({deslize = 0.0, folga = 0.0, tranco = 0.0, quadril = 0.0, altura = 0.0, antes = [], inicio = [null, null]})
+		medidas.append({deslize = 0.0, folga = 0.0, tranco = 0.0, quadril = 0.0, altura = 0.0, joelho = INF, pe = Vector3.ZERO, vezes = 0, antes = [], inicio = [null, null]})
 		b.esqueleto.skeleton_updated.connect(medir_pes.bind(medidas[i], b, arvores[i])) # só aqui a pose já tem o IK
 		bonecos.append(b)
 	for quadro in 280:
@@ -105,6 +115,13 @@ func _initialize() -> void:
 	for i in 5:
 		print("boneco %d: o pé apoiado desliza até %.1f cm por passo e fica a até %.1f cm do chão; em um quadro, um osso gira até %.1f graus e o quadril desce ou sobe até %.1f cm" % [i, medidas[i].deslize * 100, medidas[i].folga * 100, medidas[i].tranco, medidas[i].quadril * 100])
 	conferir(medidas[0].deslize > 0.1 and medidas[1].deslize < 0.01, "com a passada certa, o pé apoiado não patina")
+	var b3: Node3D = bonecos[3] # o pé lido agora, fora do sinal, contra o que o sinal mostrou no mesmo passo
+	var fora := (posicao_do_osso(b3, "pe_e") - medidas[3].pe as Vector3).length()
+	print("com os pés presos, o joelho fica de %.1f cm para a frente; fora de skeleton_updated, o pé aparece a %.1f cm do lugar" % [minf(medidas[3].joelho, medidas[4].joelho) * 100, fora * 100])
+	conferir(minf(medidas[3].joelho, medidas[4].joelho) > 0.0, "o joelho dobra para a frente")
+	conferir(fora > 0.01, "fora de skeleton_updated, a leitura não tem o IK")
+	print("o IK rodou %d vezes em 239 passos de física" % medidas[3].vezes)
+	conferir(absi(medidas[3].vezes - 239) <= 1, "o IK roda uma vez por passo de física, junto com o corpo")
 	conferir(medidas[2].folga > 0.05, "sem prender os pés, a rampa mostra o defeito")
 	for i in [3, 4]:
 		conferir(medidas[i].folga < 0.005 and medidas[i].deslize < 0.005, "na rampa, o pé fica preso no ponto em que encostou")
@@ -122,16 +139,19 @@ func conferir_ataque(boneco: Node3D, arvore: AnimationTree) -> void:
 	var braco := antes[-1]
 	var resposta := 0
 	var salto := 0.0
+	var no_golpe := 0 # quadros até começar a volta: o clipe tem 30, e os 12 últimos já saem misturados com a corrida
 	atacar(arvore)
 	for quadro in range(1, 70): # a ida, de 0,12 s, o golpe de 0,5 s e a volta, de 0,2 s
 		await physics_frame
 		var agora := pose(boneco.esqueleto)
 		salto = maxf(salto, maior_giro(antes, agora))
+		no_golpe += int(estados.get_current_node() == "ataque")
 		if resposta == 0 and braco.angle_to(agora[-1]) > deg_to_rad(5):
 			resposta = quadro
 		antes = agora
-	print("ataque: responde em %d quadro(s), maior giro de um osso em um quadro: %.0f graus" % [resposta, salto])
+	print("ataque: responde em %d quadro(s), maior giro de um osso em um quadro: %.0f graus, a volta começa %d quadros depois" % [resposta, salto, no_golpe])
 	conferir(resposta in [1, 2], "o ataque responde em até 2 quadros")
+	conferir(no_golpe >= 16, "o golpe toca até o fim antes de voltar a andar")
 	conferir(salto < 30.0, "a transição não dá tranco")
 	conferir(estados.get_current_node() == "andar", "depois do ataque, volta a andar")
 
@@ -143,14 +163,14 @@ func conferir_passos() -> void:
 	var biblioteca := AnimationLibrary.new()
 	var mistura := AnimationNodeBlendSpace1D.new()
 	mistura.sync = true
-	for i in 2: # andar e correr, os dois com o pé esquerdo tocando no meio de um ciclo de 1 s
+	for i in 2: # andar e correr, em ciclos de 0,5 s, com o pé esquerdo tocando 0,05 s mais tarde na corrida
 		var clipe := Animation.new()
-		clipe.length = 1.0
+		clipe.length = 0.5
 		clipe.loop_mode = Animation.LOOP_LINEAR
 		var trilha := clipe.add_track(Animation.TYPE_METHOD)
 		clipe.track_set_path(trilha, ^"Passos")
-		clipe.track_insert_key(trilha, 0.5, {method = "passo", args = ["e"]})
-		clipe.track_insert_key(trilha, 0.4, {method = "add_to_group", args = ["disparou_%d" % i]}) # prova que os dois clipes dispararam
+		clipe.track_insert_key(trilha, 0.2 + 0.05 * i, {method = "passo", args = ["e"]})
+		clipe.track_insert_key(trilha, 0.1, {method = "add_to_group", args = ["disparou_%d" % i]}) # prova que os dois clipes dispararam
 		biblioteca.add_animation(["andar", "correr"][i], clipe)
 		var no := AnimationNodeAnimation.new()
 		no.animation = ["andar", "correr"][i]
@@ -167,7 +187,7 @@ func conferir_passos() -> void:
 	arvore["parameters/blend_position"] = 0.5
 	var tocados: Array[String] = []
 	passos.tocou.connect(func(pe: String) -> void: tocados.append(pe))
-	for i in 180: # 3 ciclos
+	for i in 90: # 3 ciclos
 		await physics_frame
 	print("passos: %d sons em 3 ciclos, com andar e correr misturados" % tocados.size())
 	conferir(passos.is_in_group("disparou_0") and passos.is_in_group("disparou_1"), "os dois clipes misturados disparam o evento")
@@ -186,9 +206,15 @@ func maior_giro(antes: Array, agora: Array) -> float: # em graus, entre dois qua
 		giro = maxf(giro, rad_to_deg(antes[i].angle_to(agora[i])))
 	return giro
 
+func posicao_do_osso(b: Node3D, nome: String) -> Vector3:
+	var esqueleto: Skeleton3D = b.esqueleto
+	return esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone(nome)).origin
+
 func medir_pes(m: Dictionary, b: CharacterBody3D, arvore: AnimationTree) -> void:
+	m.pe = posicao_do_osso(b, "pe_e")
 	if not medindo:
 		return
+	m.vezes += 1
 	var agora := pose(b.esqueleto)
 	if m.antes:
 		m.tranco = maxf(m.tranco, maior_giro(m.antes, agora))
@@ -201,8 +227,9 @@ func medir_pes(m: Dictionary, b: CharacterBody3D, arvore: AnimationTree) -> void
 		if fase < 0.08 or fase > 0.42:
 			m.inicio[lado] = null
 			continue
-		var esqueleto: Skeleton3D = b.esqueleto
-		var pe: Vector3 = esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("pe_" + "ed"[lado])).origin
+		var pe := posicao_do_osso(b, "pe_" + "ed"[lado])
+		var meio := (posicao_do_osso(b, "coxa_" + "ed"[lado]) + pe) / 2.0
+		m.joelho = minf(m.joelho, meio.z - posicao_do_osso(b, "canela_" + "ed"[lado]).z) # o boneco anda para -z
 		var raio := PhysicsRayQueryParameters3D.create(pe + Vector3.UP, pe + Vector3.DOWN, 0xffffffff, [b.get_rid()])
 		var chao: Vector3 = b.get_world_3d().direct_space_state.intersect_ray(raio).position
 		if m.inicio[lado] == null:

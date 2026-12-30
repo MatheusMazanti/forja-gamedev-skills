@@ -13,6 +13,7 @@ Uso:
 import argparse
 import contextlib
 import io
+import random
 import struct
 import sys
 import tempfile
@@ -125,22 +126,32 @@ def testar():
                 base[(y * w + x) * 4] = 255
         gravar_png(d / "b.png", w, h, bytes(base))
         r = comparar(d / "a.png", d / "b.png", saida=d / "dif.png")
-        assert abs(r["mudou"] - 5) < 1e-9 and r["caixa"] == (5, 10, 14, 15) and (d / "dif.png").exists(), r
-        # Um PNG com cada tipo de filtro, como os que o navegador grava.
-        linhas, ant = b"", bytearray(12)
-        cru = [bytearray((x * 7 + y * 13) % 256 for x in range(12)) for y in range(5)]
-        for f, l in enumerate(cru):
-            s = bytearray()
-            for x in range(12):
-                a, b, q = l[x - 3] if x >= 3 else 0, ant[x], ant[x - 3] if x >= 3 else 0
-                pa, pb, pc = abs(b - q), abs(a - q), abs(a + b - 2 * q)
-                s.append((l[x] - [0, a, b, (a + b) >> 1, a if pa <= pb and pa <= pc else b if pb <= pc else q][f]) & 255)
-            linhas += bytes([f]) + s
-            ant = l
+        assert abs(r["mudou"] - 5) < 1e-9 and (d / "dif.png").exists(), r
+        assert r["caixa"] == (5, 10, 14, 15), f"não apontou a região que mudou: {r['caixa']}"
+        # Um PNG de cada tipo de cor, com os cinco filtros de linha, como os que o navegador e a engine gravam.
+        sorte, larg, alt = random.Random(1), 6, 10
+        paleta, transp = bytes(sorte.randrange(256) for _ in range(48)), bytes((0, 128))
         bl = lambda t, c: struct.pack(">I", len(c)) + t + c + struct.pack(">I", zlib.crc32(t + c))
-        (d / "f.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bl(b"IHDR", struct.pack(">IIBBBBB", 4, 5, 8, 2, 0, 0, 0)) + bl(b"IDAT", zlib.compress(linhas)) + bl(b"IEND", b""))
-        lido = ler_png(d / "f.png")[2]
-        assert all(lido[(y * 4 + x) * 4 + k] == cru[y][x * 3 + k] for y in range(5) for x in range(4) for k in range(3)), "filtro de PNG errado"
+        rgba = {0: lambda p: (*p * 3, 255), 2: lambda p: (*p, 255), 3: lambda p: (*paleta[p[0] * 3:p[0] * 3 + 3], transp[p[0]] if p[0] < 2 else 255), 4: lambda p: (*p[:1] * 3, p[1]), 6: tuple}
+        for cor, c in ((0, 1), (2, 3), (3, 1), (4, 2), (6, 4)):
+            cru = [bytes(sorte.randrange(16 if cor == 3 else 256) for _ in range(larg * c)) for _ in range(alt)]
+            linhas, ant = b"", bytes(larg * c)
+            for y, l in enumerate(cru):
+                f, s = y % 5, bytearray()
+                for x in range(larg * c):
+                    a, b, q = l[x - c] if x >= c else 0, ant[x], ant[x - c] if x >= c else 0
+                    paeth = min((a, b, q), key=lambda v: abs(a + b - q - v))  # no empate, vale a ordem: esquerda, cima, canto
+                    s.append((l[x] - (0, a, b, (a + b) // 2, paeth)[f]) & 255)
+                linhas, ant = linhas + bytes([f]) + s, l
+            (d / "f.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bl(b"IHDR", struct.pack(">IIBBBBB", larg, alt, 8, cor, 0, 0, 0)) + (bl(b"PLTE", paleta) + bl(b"tRNS", transp) if cor == 3 else b"") + bl(b"IDAT", zlib.compress(linhas)) + bl(b"IEND", b""))
+            certo = bytes(v for l in cru for x in range(larg) for v in rgba[cor](l[x * c:x * c + c]))
+            assert ler_png(d / "f.png") == (larg, alt, certo), f"leu errado um PNG de tipo {cor}"
+        (d / "f.png").write_bytes(b"GIF89a")
+        try:
+            ler_png(d / "f.png")
+            raise AssertionError("aceitou um arquivo que não é PNG")
+        except ValueError:
+            pass
         # Os defeitos que uma pessoa vê e a porcentagem esconde, em 1280x720 e com os limites padrão.
         W, H, fundo = 1280, 720, b"\x1d\x27\x33\xff"
 
@@ -162,6 +173,26 @@ def testar():
             assert main([certa, tela("i3.png", botao, sutil, (103, *icone[1:]))]) == 1, "ícone pequeno movido 3 px passou no limite padrão"
             assert main([certa, tela("i0.png", botao, sutil)]) == 1, "ícone pequeno que sumiu passou no limite padrão"
             assert main([certa, str(d / "i0.png"), "--limite", "0.5"]) == 0, "--limite deveria trocar pixels por porcentagem"
+            assert main([certa, str(d / "i0.png"), "--limite", "0.05"]) == 1, "576 de 921600 pixels são 0,06%: acima do limite de 0,05%"
+            (d / "ref").mkdir(), (d / "agora").mkdir()
+            for nome in ("menu.png", "fase.png", "sumiu.png"):
+                (d / "ref" / nome).write_bytes((d / "a.png").read_bytes())
+            (d / "agora" / "menu.png").write_bytes((d / "a.png").read_bytes())
+            (d / "agora" / "fase.png").write_bytes((d / "b.png").read_bytes())
+        with contextlib.redirect_stdout(io.StringIO()) as saida:
+            codigo = main([str(d / "ref"), str(d / "agora"), "--saida", str(d / "dif")])
+        linhas = saida.getvalue().splitlines()
+        falhou = [l for l in linhas if l.startswith("FALHA")]
+        assert codigo == 1 and "FALHA fase.png: 60 pixels mudaram (5.00%), região (5, 10, 14, 15)" in linhas, f"a pasta não reprovou pela região que mudou: {falhou}"
+        assert "FALHA sumiu.png: captura atual não existe" in linhas, f"captura que não foi feita passou: {falhou}"
+        assert "ok    menu.png: 0 pixels mudaram (0.00%)" in linhas, f"acusou tela igual: {falhou}"
+        w, h, mapa = ler_png(d / "dif" / "fase.png")
+        rosa = [i for i in range(w * h) if mapa[i * 4:i * 4 + 3] == b"\xff\x20\x60"]
+        assert len(rosa) == 60 and rosa[0] == 10 * w + 5, f"o mapa não pintou de rosa o que mudou: {len(rosa)} pixels"
+        gravar_png(d / "agora" / "fase.png", 20, 20, bytes(1600))
+        with contextlib.redirect_stdout(io.StringIO()) as saida:
+            assert main([str(d / "ref" / "fase.png"), str(d / "agora" / "fase.png")]) == 1, "captura de outro tamanho passou"
+        assert "tamanho 40x30 virou 20x20" in saida.getvalue(), "não disse que o tamanho mudou"
     print("ok")
 
 

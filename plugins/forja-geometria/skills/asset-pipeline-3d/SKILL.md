@@ -37,7 +37,7 @@ Todo modelo chega com um dos mesmos seis defeitos: escala, eixo, pivô, excesso 
 ## Como fazer
 
 1. **Aplique as transformações** antes de exportar (no Blender, *Ctrl+A → All Transforms*).
-2. **Exporte por script,** sempre com as mesmas opções:
+2. **Exporte por script,** sempre com as mesmas opções. Conferido à mão em 30/12/2026 com o Blender 5.3.1, pacote `bpy` (não executado na bancada, que não traz o Blender):
 
 ```python
 # blender --background arte/lobo.blend --python exportar.py
@@ -45,6 +45,8 @@ import bpy
 bpy.ops.export_scene.gltf(filepath="assets/lobo.glb", export_format="GLB",
     use_selection=False, export_apply=True, export_tangents=True, export_yup=True)
 ```
+
+   `export_apply` aplica os modificadores, e não as transformações do passo 1: sem ele, uma caixa com chanfro saiu com 12 triângulos no lugar de 108, e com ele a escala do objeto continuou no nó. `export_yup=False` deixa o modelo deitado. Em outra versão, confira os nomes com `help(bpy.ops.export_scene.gltf)`.
 
 3. **Valide:**
 
@@ -59,8 +61,6 @@ O script confere triângulos, dimensões reais com a hierarquia aplicada, base n
    Em dois casos os números ficam ilegíveis sem o decodificador, e o script avisa que não conferiu as dimensões: personagem com esqueleto comprimido em meshopt ou Draco, e cópias instanciadas comprimidas em meshopt, que é o padrão do `optimize`. Neles, vale a medida do passo 3. Para medir também depois, rode o `optimize` com `--compress quantize`.
 5. **Coloque no CI:** o build falha se um asset reprovar.
 
-O trecho do Blender usa parâmetros do exportador glTF oficial; confirme na sua versão com `help(bpy.ops.export_scene.gltf)`.
-
 ## Modelos de IA
 
 Costumam vir com 100 mil a 1 milhão de triângulos em uma casca só, luz pintada na textura e detalhe derretido nas mãos e no rosto. Antes de usar: retopologia, separação de partes, UV nova e textura refeita. Para objeto distante, simplificar já resolve. Guarde o prompt e os termos do serviço.
@@ -74,7 +74,7 @@ Costumam vir com 100 mil a 1 milhão de triângulos em uma casca só, luz pintad
 
 ## Armadilhas
 
-- **Escala negativa** por espelhamento inverte as faces na engine.
+- **Escala negativa** por espelhamento: em um objeto comum, o Godot e o three.js compensam, e ele aparece certo. Em cópia instanciada (`MultiMesh`, `InstancedMesh`) não, e a peça sai do avesso. Aplique a escala no Blender, que refaz as faces, ou instancie uma malha já espelhada.
 - **Corrigir a escala na engine,** objeto por objeto. Corrija no arquivo.
 - **Medir personagem pelo nó da malha.** Em malha com esqueleto, o glTF manda ignorar a posição e a escala do nó dela; valem as juntas. Um personagem com nó em escala 0,01 pode estar com o tamanho certo.
 - **Ajuste manual dentro da cena importada** some na próxima importação. Herde a cena e altere a filha.

@@ -20,11 +20,11 @@ Roughness controla o quanto o reflexo se espalha, de espelho (0) a giz (1). Um n
 
 ## Peça assim
 
-> Crie um roughness map para **[pista]** em **[arquivo]**. Áreas molhadas em **[0,06]**, secas entre **[0,78]** e **[0,92]**, com transição estreita, de **[5 cm]**, seguindo os pontos baixos do height map. Só no molhado, escureça a cor para **[0,6]** do valor; no seco, a cor não muda. Confirme que existe environment map na cena, senão o molhado fica preto. Mostre antes e depois contra a luz.
+> Crie um roughness map para **[pista]** em **[arquivo]**. Áreas molhadas em **[0,06]**, secas entre **[0,78]** e **[0,92]**, com transição estreita, de **[5 cm]**, seguindo os pontos baixos do height map. Só no molhado, escureça a cor para **[0,6]** do valor; no seco, a cor não muda. Confirme que existe environment map na cena, senão o molhado fica escuro em vez de brilhar. Mostre antes e depois contra a luz.
 
 ## Como fazer
 
-1. **Garanta algo para refletir.** Roughness baixa sem environment map mostra preto. Resolva `hdri-sky` antes.
+1. **Garanta algo para refletir.** O molhado brilha porque reflete o céu. Sem environment map, ele escurece: na demo, a poça passa de 1,72 para 0,44 vez a luz do seco. Resolva `hdri-sky` antes.
 2. **Escolha a causa.** Água fica no fundo, desgaste fica na quina, gordura fica onde a mão toca. Derive o mapa da mesma altura que gerou a normal.
 3. **Faça a transição curta.** Borda de poça tem centímetros. Um degradê longo parece mancha de tinta, não água.
 4. **Escureça a cor onde molha.** Material poroso molhado reflete menos luz difusa: multiplique a cor por 0,5 a 0,7 no molhado. Asfalto, terra e tecido escurecem; plástico e metal não.
@@ -35,7 +35,7 @@ Roughness controla o quanto o reflexo se espalha, de espelho (0) a giz (1). Um n
 
 ### Three.js (testado na demo)
 
-```js
+```js demo/demo.js#pocas
 const LIMITE = 0.47, BORDA = 0.06; // altura em que a água para e largura da transição
 // altura e grao: funções (u, v) => 0 a 1. A poça fica onde a altura é baixa.
 export function mapaDePocas(THREE, altura, grao, n = 512) {
@@ -57,7 +57,7 @@ export function mapaDePocas(THREE, altura, grao, n = 512) {
 }
 ```
 
-```js
+```js demo/demo.js#uso
 material.roughnessMap = mapa;
 material.roughness = 1; // multiplica o mapa; deixar em 0,5 corta tudo pela metade
 material.needsUpdate = true;
@@ -65,13 +65,17 @@ material.needsUpdate = true;
 
 A demo muda só a roughness, para a diferença ser toda dela. Para aplicar os passos 4 e 5, use o mesmo valor `seco` como máscara na cor e na normal.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`)
 
-```gdscript
-material.roughness = 1.0                 # também multiplica a textura
-material.roughness_texture = mapa
-material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+```gdscript demo/teste_render.gd#roughness
+# mapa: textura com a roughness no canal verde, de 0 (espelho) a 1 (fosco)
+func aplicar_roughness(material: StandardMaterial3D, mapa: Texture2D) -> void:
+	material.roughness = 1.0 # multiplica a textura; deixar em 0,5 corta tudo pela metade
+	material.roughness_texture = mapa
+	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN # o padrão é o vermelho, que no ORM guarda a oclusão
 ```
+
+No teste, com sol e céu, a faixa de água fica 1,5 vez mais clara que o asfalto contra a luz, e cada faixa sai igual à de um material de roughness fixa com o mesmo valor. O `mapa` pode ser o ORM do pacote inteiro: só o verde é lido aqui.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -94,15 +98,15 @@ São pontos de partida. O three.js trata qualquer valor abaixo de 0,045 como 0,0
 
 - Compare um ponto dentro da poça e outro no seco, antes e depois, olhando contra a luz. A poça clareia, porque reflete o céu, e o seco quase não muda (na demo, 1,47 e 0,92 vez a luz de antes). Se for o seco que clareia, o mapa está invertido.
 - Veja o mapa sozinho, em tons de cinza. Se ele não conta onde está molhado ou gasto, a cena final também não vai contar.
-- Olhe contra a luz e a favor dela. A diferença deve gritar contra a luz e quase sumir a favor.
-- Procure pixels pretos nas áreas lisas: é sinal de environment map ausente.
+- Olhe rente ao chão e depois de cima. Rente, a poça se destaca (na demo, 1,72 vez a luz do seco); de cima ela quase some (1,03), porque a água reflete muito pouco nesse ângulo. Se a diferença também some rente ao chão, falta roughness baixa ou falta céu.
+- Procure áreas lisas mais escuras que o resto, olhando rente ao chão: é sinal de environment map ausente.
 
-Demo: `node bancada/visual.mjs roughness-maps`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs roughness-maps`.
 
 ## Armadilhas
 
 - **Mapa salvo como sRGB:** 0,5 vira 0,21 e tudo fica brilhante demais.
-- **Mapa da Unity usado como roughness:** o seco brilha e o molhado fica fosco. Inverta.
+- **Mapa de *smoothness* usado como roughness:** o seco brilha e o molhado fica fosco. Inverta o mapa.
 - **Cintilação em superfície lisa com normal forte:** ligue primeiro os mipmaps do normal map. Se sobrar, reduza o `normalScale` ou suba a roughness mínima para 0,1 a 0,2. Medido em uma esfera de metal girando devagar: ao longe, 8,6% dos pixels piscam sem mipmaps e nenhum com eles; de perto, os 0,06% que sobram caem para 0,01% com 0,1 e somem com 0,2. No three.js, 0,05 não resolve, porque ele já segura em 0,045.
 - **`roughness = 0` cravado** em engine sem limite mínimo: a luz pontual vira um ponto menor que um pixel e pisca. O three.js já segura em 0,045.
 

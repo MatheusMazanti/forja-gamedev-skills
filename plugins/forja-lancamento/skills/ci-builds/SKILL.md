@@ -50,7 +50,7 @@ node <skill>/scripts/bot.mjs ./src/sim/jogo.mjs              # automated-playtes
 
 Copie para o repositório do jogo os scripts que usar.
 
-## Unity e Unreal
+## Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity:** as ações da comunidade GameCI são o caminho comum. A licença vai em segredo do repositório. O cache da pasta `Library` corta muito o tempo.
 - **Unreal:** exige máquina própria, com a engine instalada e centenas de GB livres. Use `RunUAT BuildCookRun` (`unreal-workflow`).

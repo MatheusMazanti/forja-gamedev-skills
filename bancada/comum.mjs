@@ -136,3 +136,31 @@ export function comoAbrirJanela() {
   if (process.platform !== 'linux' || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) return { cmd: null, args: [] };
   return spawnSync('xvfb-run', ['--help']).status === 0 ? { cmd: 'xvfb-run', args: ['-a', '-s', '-screen 0 640x360x24'] } : null;
 }
+
+/** Linhas de cada "// trecho: nome" ... "// fim: nome" de um arquivo: { nome: [[primeira, última], ...] }. As mesmas marcas de scripts/trechos.py. */
+export function faixasDosTrechos(texto) {
+  const abertos = {}, faixas = {};
+  texto.split('\n').forEach((l, i) => {
+    const m = /^\s*(?:\/\/|#|;|\/\*)\s*(trecho|fim):\s*([a-z0-9-]+)\s*(?:\*\/)?\s*$/.exec(l);
+    if (m?.[1] === 'trecho') abertos[m[2]] = i + 2;
+    else if (m && abertos[m[2]]) { (faixas[m[2]] ??= []).push([abertos[m[2]], i]); delete abertos[m[2]]; }
+  });
+  return faixas;
+}
+
+/** Quais linhas dos trechos publicados nunca rodaram, pela cobertura do V8. relatos: uma lista de "functions" por execução; basta uma ter rodado a linha. */
+export function linhasSemRodar(texto, relatos) {
+  const rodou = new Uint8Array(texto.length);
+  for (const funcoes of relatos) {
+    const conta = new Uint8Array(texto.length).fill(1);
+    for (const f of funcoes) for (const r of f.ranges) conta.fill(r.count ? 1 : 0, r.startOffset, r.endOffset); // de fora para dentro: a faixa interna vale mais
+    for (let i = 0; i < conta.length; i++) rodou[i] |= conta[i];
+  }
+  const linhas = texto.split('\n'), comeco = [];
+  linhas.reduce((n, l, i) => { comeco[i] = n; return n + l.length + 1; }, 0);
+  return Object.entries(faixasDosTrechos(texto)).flatMap(([nome, fs]) => fs.flatMap(([a, b]) => {
+    const paradas = [];
+    for (let n = a; n <= b; n++) if ([...linhas[n - 1]].some((c, k) => /[^\s{}()[\];,]/.test(c) && !rodou[comeco[n - 1] + k])) paradas.push(n);
+    return paradas.length ? [`trecho '${nome}': linha ${paradas.join(', ')} não rodou no teste (${linhas[paradas[0] - 1].trim().slice(0, 60)})`] : [];
+  }));
+}

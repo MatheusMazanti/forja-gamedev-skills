@@ -34,21 +34,25 @@ O jogador perdoa modelo simples com movimento bom, e não o contrário. Três co
 
 ## Código
 
-### Contas prontas, para qualquer engine
+### Contas prontas, para qualquer engine (testadas em `scripts/ik.mjs`)
 
-[scripts/ik.mjs](scripts/ik.mjs) traz três funções testadas: `doisOssos` (IK em um plano, com pontos `[x, y]` e limite para o joelho não estalar), `passada` e `suavizar` (mistura que não depende do FPS). As linhas abaixo mostram como chamá-las no jogo:
+[scripts/ik.mjs](scripts/ik.mjs) traz três funções: `doisOssos` (IK em um plano, com pontos `[x, y]`, que para um pouco antes da perna reta), `passada` e `suavizar` (mistura que não depende do FPS). Para chamá-las no jogo:
 
-```js
-const p = doisOssos(quadril, peNoChao, 0.45, 0.42, 1);  // p.angulos gira coxa e canela
-acao.setEffectiveTimeScale(passada(velocidade, 1.5));   // three.js: AnimationAction
-mistura = suavizar(mistura, alvo, 0.08, dt);
+```js scripts/ik.mjs#uso
+function atualizar(boneco, dt) { // uma vez por quadro
+  const p = doisOssos(boneco.quadril, boneco.peNoChao, 0.45, 0.42, 1); // comprimento da coxa e da canela, em metros
+  boneco.coxa.rotation.z = p.angulos[0];                  // 0 aponta para +x, o lado para onde o osso foi desenhado
+  boneco.canela.rotation.z = p.angulos[1] - p.angulos[0]; // a canela é filha da coxa: gira só a diferença
+  boneco.acao.setEffectiveTimeScale(passada(boneco.velocidade, 1.5)); // AnimationAction do three.js, clipe feito a 1,5 m/s
+  boneco.mistura = suavizar(boneco.mistura, boneco.alvo, 0.08, dt);   // em 0,08 s, metade do caminho
+}
 ```
 
 ### Godot 4.8 (testado em `demo/teste.gd`)
 
 Estados, passada e transição, com um `AnimationTree` montado por código. O clipe `andar` precisa estar em *loop*:
 
-```gdscript
+```gdscript demo/teste.gd#arvore
 func montar_arvore(boneco: Node, animacoes: AnimationPlayer) -> AnimationTree:
 	var andar := AnimationNodeBlendTree.new()
 	var clipe := AnimationNodeAnimation.new()
@@ -69,13 +73,13 @@ func montar_arvore(boneco: Node, animacoes: AnimationPlayer) -> AnimationTree:
 	golpe.xfade_time = 0.12 # corta a corrida na hora, sem esperar o passo terminar
 	estados.add_transition("andar", "ataque", golpe)
 	var volta := AnimationNodeStateMachineTransition.new()
-	volta.xfade_time = 0.2
-	volta.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
+	volta.xfade_time = 0.2 # os últimos 0,2 s do golpe já saem misturados com a corrida
+	volta.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END # sem isto, a volta corta o golpe
 	volta.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	estados.add_transition("ataque", "andar", volta)
 	var arvore := AnimationTree.new()
 	arvore.tree_root = estados
-	arvore.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	arvore.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS # o corpo anda nesse passo
 	boneco.add_child(arvore)
 	arvore.anim_player = arvore.get_path_to(animacoes)
 	return arvore
@@ -83,7 +87,7 @@ func montar_arvore(boneco: Node, animacoes: AnimationPlayer) -> AnimationTree:
 
 Ajuste a passada a cada passo de física. `VELOCIDADE_DO_CLIPE` é a do **seu** clipe: em um clipe que não sai do lugar, quantos metros o pé apoiado recua dividido pelo tempo de apoio. O ataque corta a corrida na hora:
 
-```gdscript
+```gdscript demo/teste.gd#comando
 const VELOCIDADE_DO_CLIPE := 1.5 # m/s em que o clipe foi animado
 
 func ajustar_passada(arvore: AnimationTree, velocidade: float) -> void: # chame a cada passo de física
@@ -96,7 +100,7 @@ func atacar(arvore: AnimationTree) -> void:
 
 Os pés usam dois modificadores do esqueleto, nesta ordem: [demo/pes_no_chao.gd](demo/pes_no_chao.gd) decide onde cada pé fica e baixa o quadril, e o `TwoBoneIK3D`, que já vem no Godot, dobra a perna até lá:
 
-```gdscript
+```gdscript demo/teste.gd#pes
 func montar_pes(esqueleto: Skeleton3D, corpo: CollisionObject3D) -> void:
 	var prender := PesNoChao.new()
 	prender.corpo = corpo
@@ -119,7 +123,7 @@ func montar_pes(esqueleto: Skeleton3D, corpo: CollisionObject3D) -> void:
 		ik.set_pole_node(i, ik.get_path_to(polo))
 ```
 
-`PesNoChao` é `preload("res://pes_no_chao.gd")`: copie o arquivo inteiro. Troque os nomes dos ossos pelos do seu rig e ajuste `TORNOZELO`, a altura do osso do pé quando a sola encosta no chão. O corpo anda no passo de física, então ponha também a árvore e o `modifier_callback_mode_process` do esqueleto nesse passo.
+`PesNoChao` é `preload("res://pes_no_chao.gd")`: copie o arquivo inteiro. Troque os nomes dos ossos pelos do seu rig e ajuste `TORNOZELO`, a altura do osso do pé quando a sola encosta no chão. O corpo anda no passo de física, então ponha também a árvore e o `modifier_callback_mode_process` do esqueleto nesse passo. Com a árvore no quadro comum, o pé do teste voltou a patinar 1,6 cm por passo.
 
 Medido com um boneco de teste (coxa de 45 cm, canela de 42 cm, clipe feito a 1,5 m/s):
 
@@ -136,15 +140,18 @@ O ataque aparece na pose em até 2 quadros. Da ida à volta, nenhum osso gira ma
 
 Evento de passo. Na mistura de andar com correr, os dois clipes chamam o evento, e o som sai em dobro. Este nó deixa passar um por apoio do pé (`demo/passos.gd`):
 
-```gdscript
+```gdscript demo/passos.gd#passos
 extends Node
 # Na mistura de andar com correr, os dois clipes chamam o evento de passo. Aqui passa um só por apoio do pé.
 signal tocou(pe: String)
 const INTERVALO := 0.15 # segundos: maior que a diferença entre os dois clipes, menor que a volta do mesmo pé
 var ultimo := {}
+var agora := 0.0
+
+func _physics_process(delta: float) -> void:
+	agora += delta # tempo do jogo, e não do relógio: em câmera lenta, o intervalo acompanha
 
 func passo(pe: String) -> void: # chamado pela trilha de método dos clipes
-	var agora := Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
 	if agora - ultimo.get(pe, -INF) < INTERVALO:
 		return
 	ultimo[pe] = agora
@@ -166,22 +173,23 @@ func passo(pe: String) -> void: # chamado pela trilha de método dos clipes
 
 ## Verifique
 
-- `node bancada/godot.mjs character-animation`: passada, pés presos em rampa sem estalo no joelho, transição de ida e volta, resposta do ataque e um som por passo na mistura.
 - No seu personagem, grave a posição do osso do pé enquanto ele está apoiado, no sinal `skeleton_updated`: mais de 1 cm por passo é pé patinando.
 - Veja em câmera lenta (0,2×): o pé apoiado não anda no chão.
 - Alterne comandos rapidamente por 10 s. Nenhuma pose T, nenhum estado preso.
 - Meça da tecla ao primeiro quadro de resposta: até 2 quadros em jogo de ação.
 - A 30 e a 144 FPS, as transições duram o mesmo tempo.
 
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs character-animation` mede a passada, os pés presos em rampa sem estalo no joelho, a transição de ida e volta, a resposta do ataque e um som por passo na mistura.
+
 ## Armadilhas
 
 - **Transição da corrida para o ataque esperando o fim do passo:** parece atraso de controle.
-- **Passo com som em dobro:** clipes misturados disparam o evento juntos. No Godot 4.8, uma mistura de 5% já tocou os dois. Na Unreal, o *Min Trigger Weight* padrão do *Anim Notify* é [0,00001](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) (documentação da 5.9, aberta em 29/12/2026), quase o mesmo que não filtrar. Filtre por tempo, como em `passos.gd`, ou por peso. Com peso mínimo acima de 0,5, o passo some no meio da mistura.
+- **Passo com som em dobro:** clipes misturados disparam o evento juntos. No Godot 4.8, uma mistura de 5% já tocou os dois. Na Unreal, o *Min Trigger Weight* padrão do *Anim Notify* é [0,00001](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) (documentação da 5.9, aberta em 29/12/2026; não executado aqui, confirme na sua versão), quase o mesmo que não filtrar. Filtre por tempo, como em `passos.gd`, ou por peso. Com peso mínimo acima de 0,5, o passo some no meio da mistura.
 - **`lerp(a, b, 0.1)` por quadro** muda com o FPS. Use a meia-vida.
 - **Joelho invertido:** o lado do IK está trocado. No `TwoBoneIK3D`, o nó de polo está atrás do joelho.
 - **Pé de baixo não chega ao chão na rampa:** faltou baixar o quadril. Sem isso, o pé do teste ficou a até 3,3 cm do piso.
 - **Joelho estala a cada passo na descida:** o quadril desce, mas chega tarde. Encurte a suavização dele, como em `pes_no_chao.gd`.
-- **Ler a pose do osso fora de `skeleton_updated`** devolve o clipe sem o IK, e a medida sai errada.
+- **Ler a pose do osso fora de `skeleton_updated`** devolve o clipe sem o IK, e a medida sai errada. No teste, o pé apareceu a 2,7 cm do lugar.
 
 ## Skills vizinhas
 

@@ -20,7 +20,7 @@ export class Piscina {
     return o;
   }
   devolver(o) {
-    if (!this.emUso.delete(o)) throw new Error('devolvido duas vezes, ou não é desta piscina');
+    if (!this.emUso.delete(o)) throw new Error('devolvido duas vezes, ou não é desta piscina'); // guardado em dobro, o mesmo objeto sairia para dois donos
     this.limpar(o);
     this.livres.push(o);
   }
@@ -40,24 +40,43 @@ function simular(quadros, porQuadro, pegar, devolver) {
   return t.sort((a, b) => a - b);
 }
 
-function testar() {
-  const p = new Piscina(novo, zerar, 2), a = p.pegar(); a.vida = 9; a.alvo = {}; p.devolver(a);
-  const b = p.pegar();
-  if (b !== a) throw new Error('não reaproveitou o objeto');
-  if (b.vida !== 0 || b.alvo !== null) throw new Error('voltou com estado da vida anterior');
-  p.devolver(b);
-  let erro = false; try { p.devolver(b); } catch { erro = true; }
-  if (!erro) throw new Error('aceitou devolução em dobro');
-  p.pegar(); p.pegar(); p.pegar();
-  if (p.faltas !== 1 || p.pico !== 3) throw new Error('contagem de faltas ou pico errada');
+async function testar() {
+  const exigir = (ok, caso) => { if (!ok) throw new Error(caso); };
+  // trecho: uso
+  const faiscas = new Piscina(
+    () => ({ x: 0, y: 0, vx: 0, vy: 0, vida: 0, alvo: null }),       // criar
+    (f) => { f.x = f.y = f.vx = f.vy = f.vida = 0; f.alvo = null; }, // limpar tudo
+    300);
+  const f = faiscas.pegar();
+  // fim: uso
+  f.vida = 9; f.alvo = {};
+  // trecho: uso
+  // ...quando a vida acaba:
+  faiscas.devolver(f); // depois disto, ninguém mais pode guardar referência a f
+  // fim: uso
+  const g = faiscas.pegar();
+  exigir(g === f, 'reaproveita o objeto devolvido');
+  exigir(g.vida === 0 && g.alvo === null, 'o objeto volta sem o estado da vida anterior');
+  faiscas.devolver(g);
+  const recusa = (o) => { try { faiscas.devolver(o); return false; } catch { return true; } };
+  exigir(recusa(g) && recusa({}) && faiscas.livres.filter((o) => o === g).length === 1, 'recusa devolução em dobro e objeto de fora');
+
   let criados = 0; const q = new Piscina(() => { criados++; return novo(); }, zerar, 300);
+  exigir(criados === 300, `cria tudo no carregamento: ${criados}`);
+  const p = new Piscina(novo, zerar, 2); for (let i = 0; i < 3; i++) p.pegar();
+  exigir(p.faltas === 1 && p.pico === 3, `cresce quando falta e conta o pico: ${p.faltas} faltas, pico ${p.pico}`);
   simular(500, 10, () => q.pegar(), (o) => q.devolver(o));
-  if (criados !== 300 || q.faltas) throw new Error(`criou ${criados} objetos em jogo`);
+  exigir(criados === 300 && q.pico === 300 && !q.faltas, `10 por quadro que vivem 30 quadros cabem em 300: criou ${criados}, pico ${q.pico}`);
+
+  // No jogo, este arquivo é importado pelo navegador, que não tem process.
+  const { execFileSync } = await import('node:child_process');
+  let noNavegador; try { noNavegador = String(execFileSync(process.execPath, ['--input-type=module', '-e', `const { log } = console; delete globalThis.process; const { Piscina } = await import(${JSON.stringify(import.meta.url)}); log(new Piscina(() => ({}), () => {}, 5).livres.length);`], { stdio: ['ignore', 'pipe', 'pipe'] })).trim(); } catch (e) { noNavegador = String(e.stderr).trim().split('\n').find((l) => /Error/.test(l)); }
+  exigir(noNavegador === '5', `abre no navegador, onde não existe process: ${noNavegador}`);
   console.log('ok: 5.000 faíscas com 300 objetos, nenhum criado em jogo');
 }
 
 const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
-if (argv.includes('--teste')) testar();
+if (argv.includes('--teste')) await testar();
 else if (argv.includes('--medir')) {
   const { PerformanceObserver } = await import('node:perf_hooks');
   let coletas = 0, ms = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) { coletas++; ms += e.duration; } }).observe({ entryTypes: ['gc'] });

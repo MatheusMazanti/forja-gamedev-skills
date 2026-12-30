@@ -59,7 +59,7 @@ entrada → intenções → SIMULAÇÃO (estado + regras, passo fixo) → fila d
 
 A simulação avança um passo e nunca limpa a fila:
 
-```js
+```js scripts/partida.mjs#passo
 /** Um passo da simulação. Só acrescenta eventos: quem esvazia a fila é quem escuta. */
 export function passo(e, intencao, dt) {
   if (e.fim) return e;
@@ -71,7 +71,7 @@ export function passo(e, intencao, dt) {
 
 O laço liga as partes. Interpolação e proteção contra travada estão em `fixed-timestep`:
 
-```js
+```js scripts/partida.mjs#laco
 export function criarLaco({ estado, entrada, visual, dt = 1 / 60 }) {
   let acumulado = 0;
   return (decorrido) => {
@@ -84,7 +84,7 @@ export function criarLaco({ estado, entrada, visual, dt = 1 / 60 }) {
 
 A partida automática joga sem tela e lança erro se uma regra quebrar ou a partida não terminar. Erro lançado faz o Node sair com código 1, e o CI fica vermelho:
 
-```js
+```js scripts/partida.mjs#jogar
 export function jogar({ semente, limite = 60 }) {
   const e = novoEstado({ semente }), eventos = [];
   for (let i = 0; i < limite * 60 && !e.fim; i++) {
@@ -105,12 +105,14 @@ Neste jogo mínimo saem cerca de 2.700 partidas por segundo, de 15 s de jogo cad
 
 ## Verifique
 
-- `node scripts/partida.mjs --teste` passa: cada evento é ouvido uma vez a 20, 60 e 144 FPS, e o estado final é o mesmo nos três.
 - Quebre uma regra de propósito: o comando da partida automática sai com código diferente de zero (`echo $?`).
 - Uma busca por imports da engine dentro de `sim/` não devolve nada.
 - A mesma semente com as mesmas entradas termina no mesmo estado.
 - Apague a pasta `visual/`: os testes da simulação ainda passam.
 - Acrescentar um inimigo novo mexe só em dados.
+- `node scripts/partida.mjs --teste` confere o mesmo no jogo mínimo: cada evento é ouvido uma vez a 20, 60 e 144 FPS, e o estado final é igual nos três.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs game-architecture`.
 
 ## Armadilhas
 

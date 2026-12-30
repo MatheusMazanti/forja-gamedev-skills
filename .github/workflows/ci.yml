@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch: # botão "Run workflow" na aba Actions
+  schedule:
+    - cron: "17 9 * * 1" # segunda-feira: links e versões envelhecem sem ninguém mexer no repositório
 permissions:
   contents: read
 concurrency:
@@ -24,10 +26,46 @@ jobs:
       - run: python3 scripts/validar.py
       - run: python3 scripts/gerar_catalogo.py --conferir
       - run: node bancada/scripts.mjs --todas
+      - run: node bancada/scripts.mjs --todas --mutante
       - run: node bancada/defeitos.mjs --conferir
+      - run: node bancada/ativacao.mjs
+  windows: # quem faz jogo usa Windows: os scripts precisam rodar lá
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: python scripts/validar.py
+      - run: node bancada/scripts.mjs --todas
+      - run: node --test bancada/testes/bancada.test.mjs
+  instalar: # o que chega na casa de quem instala
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: node bancada/instalar.mjs
+  semanal:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/versoes.py
+      - run: python3 scripts/links.py
   godot:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       GODOT_VERSAO: 4.8-stable
     steps:
@@ -43,6 +81,7 @@ jobs:
       - name: Instalar tela virtual e Vulkan por software
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb mesa-vulkan-drivers libgl1-mesa-dri
       - run: node bancada/godot.mjs --todas --exigir-render
+      - run: node bancada/godot.mjs --todas --mutante
   demos:
     runs-on: ubuntu-latest
     timeout-minutes: 15

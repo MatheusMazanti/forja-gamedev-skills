@@ -90,8 +90,8 @@
         "desfazer": [
           {
             "arquivo": "demo/teste.gd",
-            "de": "\trodar([\"--import\"])\n",
-            "para": ""
+            "de": "rodar([\"--import\"])",
+            "para": "rodar([\"--quit\"])"
           }
         ]
       },

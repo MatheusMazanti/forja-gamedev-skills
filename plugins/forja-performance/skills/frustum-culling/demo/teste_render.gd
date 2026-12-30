@@ -1,4 +1,5 @@
 extends SceneTree
+# mede: chamadas
 ## Conta o que deixa de ser desenhado: lote único contra células, caixa manual em malha deformada e distância máxima.
 
 const CELULA := 25.0
@@ -16,6 +17,7 @@ func ler(tipo: RenderingServer.RenderingInfo) -> int:
 func triangulos() -> int:
 	return await ler(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 
+# trecho: celulas
 func criar_lote(malha: Mesh, pontos: Array) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -35,6 +37,7 @@ func dividir_em_celulas(malha: Mesh, pontos: Array) -> Array[MultiMeshInstance3D
 	for lista: Array in celulas.values():
 		lotes.append(criar_lote(malha, lista))  # cada célula ganha a própria caixa, e o culling pode descartá-la
 	return lotes
+# fim: celulas
 
 func _initialize() -> void:
 	var camera := Camera3D.new()
@@ -77,7 +80,9 @@ func _initialize() -> void:
 	var com_margem: int = await triangulos()
 	exigir(com_margem == 12, "extra_cull_margin também traz de volta a malha deformada", "%d triângulos" % com_margem)
 	bandeira.extra_cull_margin = 0.0
+	# trecho: caixa
 	bandeira.custom_aabb = AABB(Vector3(-0.5, -0.5, -0.5), Vector3(13, 1, 1))  # a forma original mais 12 m em X
+	# fim: caixa
 	var com_caixa: int = await triangulos()
 	exigir(sem_caixa == 0 and com_caixa == 12, "custom_aabb traz de volta a malha deformada no shader", "%d e %d triângulos" % [sem_caixa, com_caixa])
 
@@ -85,8 +90,10 @@ func _initialize() -> void:
 	var no := MeshInstance3D.new()
 	no.mesh = BoxMesh.new()
 	root.add_child(no)
+	# trecho: distancia
 	no.visibility_range_end = 120.0          # distância máxima
 	no.visibility_range_end_margin = 10.0    # some a 130 m e volta a 110 m, sem piscar na fronteira
+	# fim: distancia
 	var visto := ""
 	for z in [100, 125, 135, 125, 105]:
 		no.position = Vector3(0, 2, -z)

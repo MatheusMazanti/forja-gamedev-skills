@@ -1,0 +1,327 @@
+[
+  {
+    "skill": "ambient-occlusion",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o canto do muro escurece com o SSAO",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.ssao_enabled = true\n\tenv.ssao_radius",
+        "para": "\tenv.ssao_enabled = false\n\tenv.ssao_radius"
+      }
+    ]
+  },
+  {
+    "skill": "ambient-occlusion",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o escurecimento acaba perto do raio pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "env.ssao_radius = 0.8 ",
+        "para": "env.ssao_radius = 4.0 "
+      }
+    ]
+  },
+  {
+    "skill": "ambient-occlusion",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o SSAO não mexe na luz direta",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.ssao_intensity = 2.0\n",
+        "para": "\tenv.ssao_intensity = 2.0\n\tenv.ssao_light_affect = 1.0\n\tenv.ssao_ao_channel_affect = 1.0\n"
+      }
+    ]
+  },
+  {
+    "skill": "ambient-occlusion",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o filtro apaga o grão do sorteio",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "texture2D(ao, vUv + (vec2(x, y) + .5) * px).r",
+        "para": "texture2D(ao, vUv).r"
+      }
+    ]
+  },
+  {
+    "skill": "ambient-occlusion",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o filtro apaga o grão do sorteio",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " * 2.399963 + giro;",
+        "para": " * 2.399963;"
+      }
+    ]
+  },
+  {
+    "skill": "ambient-occlusion",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o chão aberto visto de raspão continua branco",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "raio * mix(.1, 1., k * k);",
+        "para": "raio * k * k;"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o céu ilumina o chão e o metal",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.background_mode = Environment.BG_SKY ",
+        "para": "\tenv.background_mode = Environment.BG_COLOR "
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o céu ilumina o chão e o metal",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.sky = ceu\n",
+        "para": "\tenv.sky = Sky.new()\n"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o disco do sol aparece no céu",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "sol.light_angular_distance = 0.5 ",
+        "para": "sol.light_angular_distance = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "sem a luz direcional, o céu ainda ilumina e dá volume",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "scene.background = scene.environment = ceu; ",
+        "para": "scene.background = ceu; "
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "há um lado quente e um lado frio",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  scene.remove(ambiente);",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a luz vem do sol que aparece no céu",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  ceu.mapping = THREE.EquirectangularReflectionMapping;",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o sol também é achado em arquivo .hdr",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(textura.flipY ? 1 - v : v)",
+        "para": "v"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o SSR reflete o painel no piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.ssr_enabled = true ",
+        "para": "\tenv.ssr_enabled = false "
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o SSR reflete o painel no piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "piso.roughness = 0.1  ",
+        "para": "piso.roughness = 0.9  "
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a sonda mostra o painel no lugar certo, mesmo fora da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "sala + Vector3.ONE * 0.02",
+        "para": "sala"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a sonda mostra o painel no lugar certo, mesmo fora da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsonda.position = centro ",
+        "para": "\tsonda.position = Vector3.ZERO "
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a sonda mostra o painel no lugar certo, mesmo fora da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsonda.box_projection = true ",
+        "para": "\tsonda.box_projection = false "
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a sonda mostra o painel no lugar certo, mesmo fora da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsonda.blend_distance = 0.0 ",
+        "para": "\tsonda.blend_distance = 1.0 "
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o cenário aparece refletido",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "poca * clamp(fresnel * 1.6 + .12, 0., 1.)",
+        "para": "clamp(fresnel * 1.6 + .12, 0., 1.)"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "reflete pouco de cima e muito de raspão",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "poca.material.transparent = true; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "reflete pouco de cima e muito de raspão",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "poca.position.set(0, 0.012, -6);",
+        "para": "poca.position.set(0, 0, -6);"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o reflexo encosta no objeto",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "poca.rotation.x = -Math.PI / 2; ",
+        "para": "poca.geometry.rotateX(-Math.PI / 2);"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o reflexo sai com o brilho do resto da cena",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "      #include <colorspace_fragment>\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o que está abaixo do chão não aparece no reflexo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "textureHeight: height, shader",
+        "para": "textureHeight: height, clipBias: 0.5, shader"
+      }
+    ]
+  }
+]

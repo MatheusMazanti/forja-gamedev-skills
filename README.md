@@ -34,7 +34,11 @@ Depois instale só o que o projeto pede:
 | Som | `forja-audio` |
 | Publicando | `forja-lancamento` |
 
-Quer tudo? `/plugin install forja-completa@forja`. As descrições das 89 skills ocupam cerca de 12,7 mil tokens em toda sessão, e o Claude Code pode esconder parte delas para caber no limite. Por isso, instalar por partes costuma funcionar melhor.
+Quer tudo? `/plugin install forja-completa@forja`. As descrições das 89 skills somam cerca de 12,7 mil tokens. O Claude Code reserva [1% da janela](https://code.claude.com/docs/en/skills) para essa lista e esconde as que não cabem. Instalar por partes evita o problema. Se preferir tudo, aumente o espaço no `.claude/settings.json` do projeto: em uma janela de 200 mil tokens, a lista inteira pede uns 7%.
+
+```json
+{ "skillListingBudgetFraction": 0.07 }
+```
 
 **Outros agentes** (Cursor, Codex, Gemini CLI): copie as pastas de `plugins/<plugin>/skills/` que quiser para a pasta de skills do agente.
 
@@ -124,7 +128,7 @@ GODOT=/caminho/godot node bancada/godot.mjs --todas  # Godot 4.8, com e sem jane
 node bancada/defeitos.mjs --desfazer           # cada defeito corrigido ainda é pego pelo teste?
 ```
 
-No Windows, defina `PYTHON=python` se não houver o comando `python3`. Os defeitos já corrigidos, com o teste de cada um: [docs/DEFEITOS.md](docs/DEFEITOS.md). Como tudo se encaixa: [ARCHITECTURE.md](ARCHITECTURE.md). Como escrever uma skill: [docs/PADRAO-DE-SKILL.md](docs/PADRAO-DE-SKILL.md).
+No Windows, defina `PYTHON=python` se não houver o comando `python3`. Os defeitos já corrigidos, com o teste de cada um: [docs/DEFEITOS.md](docs/DEFEITOS.md). O plano e o ponto em que o trabalho está: [docs/ETAPAS.md](docs/ETAPAS.md). Como tudo se encaixa: [ARCHITECTURE.md](ARCHITECTURE.md). Como escrever uma skill: [docs/PADRAO-DE-SKILL.md](docs/PADRAO-DE-SKILL.md).
 
 ## Licença
 

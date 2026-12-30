@@ -53,6 +53,7 @@ export class Inimigo {
   }
 }
 
+// trecho: grupo
 export function criarGrupo(postos, maximo = 2) {
   const vez = new Vez(maximo);                               // uma só para o grupo inteiro
   return postos.map(([x, z]) => new Inimigo(x, z, vez, { ...AJUSTE, visao: 15 }));
@@ -64,9 +65,15 @@ export function quadro(grupo, jogador, engine, dt) {
     if (i.estado === 'aviso') engine.animar(i, 'preparo');
   }
 }
+// fim: grupo
 
 function testar() {
-  const certo = (c, m) => { if (!c) throw new Error(m); }, dt = 1 / 60, rodar = (i, j, s, b = false) => { for (let k = 0; k < s * 60; k++) i.passo(j, b, dt); };
+  const falhas = []; try { conferir((c, m) => { if (!c) falhas.push(m); }); } catch (e) { falhas.push(`quebrou no meio: ${e.message}`); }
+  if (falhas.length) { console.error([...new Set(falhas)].map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; return; }
+  console.log('ok: percepção gradual, costas e parede respeitadas, golpe com aviso e direção, no máximo 2 atacando, e a vez volta quando um deles morre, some, para ou fica atordoado');
+}
+function conferir(certo) {
+  const dt = 1 / 60, perto = (v, alvo, folga, m) => certo(Math.abs(v - alvo) <= folga, `${m}: ${v.toFixed(2)}, esperado ${alvo}`), rodar = (i, j, s, b = false) => { for (let k = 0; k < s * 60; k++) i.passo(j, b, dt); };
   const ate = (i, j, estado) => { for (let k = 0; k < 600 && i.estado !== estado; k++) i.passo(j, false, dt); certo(i.estado === estado, `não chegou a ${estado}`); };
   let i = new Inimigo(0, 0, new Vez()); rodar(i, { x: 10, z: 0 }, 0.3); certo(i.estado === 'patrulha', 'notou instantaneamente');
   rodar(i, { x: 10, z: 0 }, 0.6); certo(i.estado !== 'patrulha', 'não notou o jogador à frente');
@@ -106,7 +113,33 @@ function testar() {
   max = 0; for (let k = 0; k < 300; k++) { quadro(grupo, alvo, engine, dt); max = Math.max(max, atacando(grupo)); }
   certo(parados.length === 2 && max === 2, `quem parou no meio do aviso voltou batendo sem a vez: ${max} atacaram juntos`);
   i = new Inimigo(0, 0, new Vez(1)); ate(i, { x: 1.5, z: 0 }, 'aviso'); i.atordoar(1); rodar(i, { x: 1.5, z: 0 }, 0.9); certo(i.acertou === 0 && i.vez.donos.size === 0, 'atordoar não interrompeu o golpe'); rodar(i, { x: 1.5, z: 0 }, 1.5); certo(i.acertou === 1, 'não voltou do atordoamento');
-  console.log('ok: percepção gradual, costas e parede respeitadas, golpe com aviso e direção, no máximo 2 atacando, e a vez volta quando um deles morre, some, para ou fica atordoado');
+
+  // Os números de AJUSTE, com o inimigo longe da origem. Quanto leva para notar, de longe e de perto:
+  const X = 7, Z = -4, em = (dx, dz) => ({ x: X + dx, z: Z + dz }), aqui = (vez = new Vez()) => new Inimigo(X, Z, vez), graus = (d, a) => em(d * Math.cos((a * Math.PI) / 180), d * Math.sin((a * Math.PI) / 180));
+  const demora = (x, onde, sair) => { let s = 0; for (; s < 20 && x.estado !== sair; s += dt) x.passo(onde, false, dt); return s; };
+  perto(demora(aqui(), em(10, 0), 'perseguir'), 0.6, 0.02, 'segundos para notar a 10 m'); perto(demora(aqui(), em(5, 0), 'perseguir'), 0.38, 0.02, 'segundos para notar a 5 m');
+  const viu = (onde) => { const x = aqui(); rodar(x, onde, 1); return x.estado !== 'patrulha'; }; certo(viu(graus(6, 50)) && viu(graus(6, -50)) && !viu(graus(6, 60)) && !viu(graus(6, -60)), 'o cone de visão não tem 110°');
+  certo(viu(em(11.9, 0)) && !viu(em(12.1, 0)), 'a visão não vai até 12 m'); certo(viu(em(-2, 0)), 'não percebeu quem estava a 2 m, nas costas');
+  i = aqui(); rodar(i, em(10, 0), 0.5); rodar(i, em(10, 0), 0.4, true); certo(i.estado === 'patrulha' && i.alerta > 0.5, 'o medidor de percepção não desce devagar'); rodar(i, em(10, 0), 0.3); certo(i.estado === 'perseguir', 'o medidor de percepção recomeçou do zero');
+  // Perseguição: corre a 4 m/s até onde viu por último, espera 3 s sem ver, procura por 4 s e desiste.
+  i = aqui(); rodar(i, em(11, -4), 1); const d0 = Math.hypot(i.x - X - 11, i.z - Z + 4); rodar(i, em(11, -4), 1); perto(d0 - Math.hypot(i.x - X - 11, i.z - Z + 4), 4, 0.05, 'velocidade ao perseguir'); certo(i.z < Z - 0.5, 'não andou no eixo z');
+  i = aqui(); rodar(i, em(6, 0), 1); const quando = {}; for (let s = 0; s < 12; s += dt) { i.passo(em(6, 9), true, dt); quando[i.estado] ??= s; } perto(quando.procurar, 3, 0.05, 'segundos até parar de perseguir quem sumiu'); perto(quando.patrulha - quando.procurar, 4, 0.05, 'segundos de procura');
+  perto(i.x, X + 6, 0.05, 'terminou onde viu o jogador por último, em x'); perto(i.z, Z, 0.05, 'terminou onde viu o jogador por último, em z');
+  i = aqui(); rodar(i, em(6, 0), 1); for (let k = 0; k < 3; k++) { rodar(i, em(6, 0), 2, true); rodar(i, em(6, 0), 0.1); } certo(!i.eventos.includes('procurar'), 'desistiu de quem ele viu há menos de 3 s');
+  i = aqui(); rodar(i, em(6, 0), 1); rodar(i, em(6, 9), 4, true); certo(i.estado === 'procurar', 'não procurou'); rodar(i, em(11, 0), 0.2); certo(i.estado === 'procurar', 'achou o jogador de novo sem precisar notar'); rodar(i, em(11, 0), 0.5); certo(i.estado === 'perseguir', 'viu o jogador durante a procura e não foi atrás');
+  // O golpe: 0,45 s de aviso, 0,15 s de golpe e 0,9 s de descanso. Recuar durante o aviso também salva.
+  i = aqui(); demora(i, em(1.5, 0), 'aviso'); perto(demora(i, em(1.5, 0), 'golpe'), 0.45, 0.02, 'segundos de aviso'); perto(demora(i, em(1.5, 0), 'descanso'), 0.15, 0.02, 'segundos de golpe'); perto(demora(i, em(1.5, 0), 'perseguir'), 0.9, 0.02, 'segundos de descanso');
+  for (const [d, leva] of [[1.9, 1], [2.1, 0]]) { i = aqui(); demora(i, em(1.7, 0), 'aviso'); demora(i, em(d, 0), 'descanso'); certo(i.acertou === leva, `a ${d} m, o golpe deu ${i.acertou} acerto`); }
+  certo((i = aqui(), rodar(i, em(1.9, 0), 0.8), i.x > X), 'atacou de longe, sem chegar no alcance de 1,8 m');
+  for (const [v, parte] of [[2, 1], [3, 0]]) { i = aqui(); for (let k = 0; k < 3600; k++) i.passo(graus(1.5, ((v / 1.5) * k * dt * 180) / Math.PI), false, dt); const golpes = i.eventos.filter((e) => e === 'golpe').length; certo(golpes > 30 && i.acertou === parte * golpes, `com o jogador em círculo a ${v} m/s, acertou ${i.acertou} de ${golpes} golpes`); }
+  // A vez de quem parou de agir vence em 0,5 s. Com passo() raro, ela vence no meio do golpe, e a validade precisa ser maior.
+  const so = new Vez(1), [p1, p2] = [aqui(so), aqui(so)]; certo(so.pedir(p1) === true && so.pedir(p1) === true && so.pedir(p2) === false, 'pedir() não respondeu quem tem a vez');
+  const vez = new Vez(1), dono = aqui(vez), outro = new Inimigo(X, Z + 0.4, vez); for (let k = 0; k < 60 && dono.estado !== 'aviso'; k++) { dono.passo(em(1.5, 0), false, dt); outro.passo(em(1.5, 0), false, dt); } rodar(outro, em(1.5, 0), 0.4); certo(outro.estado === 'perseguir', 'tomou a vez de quem ainda estava agindo'); perto(0.4 + demora(outro, em(1.5, 0), 'aviso'), 0.5, 0.05, 'segundos até a vez de quem sumiu vencer');
+  for (const [validade, acerta] of [[0.5, false], [1, true]]) { const v = new Vez(2, validade), g = Array.from({ length: 6 }, (_, k) => new Inimigo(X, Z + k * 0.3, v, { ...AJUSTE, visao: 15 })); for (let k = 0; k < 100; k++) for (const x of g) x.passo(em(1.4, 0.75), false, 0.6); certo(g.every((x) => x.acertou > 0) === acerta, `com passo de 0,6 s e validade de ${validade} s, acertos: ${g.map((x) => x.acertou)}`); }
+  // quadro(): a engine recebe o preparo em todos os quadros do aviso, e só neles.
+  let preparos = 0, avisos = 0; const um = criarGrupo([[X, Z]]); for (let k = 0; k < 300; k++) { quadro(um, em(1.5, 0), { vida: () => 1, temParede: () => false, animar(_, nome) { preparos += nome === 'preparo'; } }, dt); avisos += um[0].estado === 'aviso'; } certo(preparos === avisos && avisos > 50, `a engine animou o preparo em ${preparos} quadros, e o aviso teve ${avisos}`);
 }
 const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
-if (argv.includes('--teste')) testar(); else if (argv[1]?.endsWith('inimigo.mjs')) console.log('node inimigo.mjs --teste');
+if (argv[1]?.endsWith('inimigo.mjs')) { // só quando este arquivo é o comando, e não quando o jogo o importa
+  if (argv.includes('--teste')) testar(); else console.log('node inimigo.mjs --teste');
+}

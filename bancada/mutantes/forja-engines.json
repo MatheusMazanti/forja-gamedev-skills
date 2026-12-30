@@ -1,0 +1,119 @@
+[
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a consulta não disse que a classe sumiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/consulta.gd",
+        "de": "if not ClassDB.class_exists(classe):",
+        "para": "if false:"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a consulta misturou os métodos herdados",
+    "desfazer": [
+      {
+        "arquivo": "demo/consulta.gd",
+        "de": "(classe, true)",
+        "para": "(classe)"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "nome inventado passou no --check-only com os avisos ligados",
+    "desfazer": [
+      {
+        "arquivo": "demo/avisos.cfg",
+        "de": "unsafe_method_access=2",
+        "para": "unsafe_method_access=1"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "nome inventado passou no --check-only com os avisos ligados",
+    "desfazer": [
+      {
+        "arquivo": "demo/avisos.cfg",
+        "de": "unsafe_property_access=2",
+        "para": "unsafe_property_access=1"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a cena recarregada perdeu nós com owner",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tcorpo.owner = raiz # sem owner, o nó não é gravado\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o @onready não achou o filho da cena",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\\n@onready var no_ready",
+        "para": "\\nvar no_ready"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "3 s de jogo com --fixed-fps não rodaram mais rápido que o relógio",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\"--fixed-fps\", \"60\", ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a tabela de renderizadores erra em",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "[\"SSAO\", [\"forward_plus\", \"gl_compatibility\"],",
+        "para": "[\"SSAO\", SO_FORWARD,"
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a tabela de renderizadores erra em",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\ttrilha.trail_enabled = true\n",
+        "para": ""
+      }
+    ]
+  }
+]

@@ -6,8 +6,12 @@ Uso:
   python3 alcance.py --teste
 """
 import argparse
+import contextlib
+import io
 import math
+import re
 import sys
+from pathlib import Path
 
 
 def vao(velocidade, altura, t_sobe, t_desce, desnivel=0.0):
@@ -18,24 +22,36 @@ def vao(velocidade, altura, t_sobe, t_desce, desnivel=0.0):
     return velocidade * (t_sobe + math.sqrt(2 * (altura - desnivel) / g))
 
 
-def testar():
-    assert abs(vao(220, 72, 0.36, 0.28) - 220 * 0.64) < 1e-9
-    assert vao(220, 72, 0.36, 0.28, 73) is None
-    assert vao(220, 72, 0.36, 0.28, -100) > vao(220, 72, 0.36, 0.28) > vao(220, 72, 0.36, 0.28, 40)
-    # Confere a fórmula contra uma simulação passo a passo.
-    v, h, ts, td = 220, 72, 0.36, 0.28
+def pular(v, h, ts, td, desnivel):
+    """O mesmo pulo, passo a passo, como o jogo faz: anda até pousar na altura pedida."""
     vy, y, x, dt = 2 * h / ts, 0.0, 0.0, 1 / 20000
-    while True:
+    while vy > 0 or y > desnivel:
         vy -= (2 * h / ts ** 2 if vy > 0 else 2 * h / td ** 2) * dt
         y += vy * dt
         x += v * dt
-        if vy < 0 and y <= 30:
-            break
-    assert abs(x - vao(v, h, ts, td, 30)) < 0.5
+    return x
+
+
+def testar():
+    assert vao(220, 72, 0.36, 0.28, 73) is None, "plataforma mais alta que o pulo passou por alcançável"
+    for desnivel in (0, 30, 64, -100):
+        conta, jogo = vao(220, 72, 0.36, 0.28, desnivel), pular(220, 72, 0.36, 0.28, desnivel)
+        assert abs(conta - jogo) < 0.5, f"a conta do vão difere do pulo simulado: {conta:.1f} e {jogo:.1f}, com desnível {desnivel}"
+    with contextlib.redirect_stdout(io.StringIO()) as saida:
+        main("--velocidade 220 --altura 72 --subida 0.36 --queda 0.28 --bloco 16".split())
+    tabela = {int(l.split()[0]): [float(n) for n in l.split()[1:]] for l in saida.getvalue().splitlines()[1:]}
+    assert list(tabela) == list(range(4, -5, -1)), f"a tabela não vai do bloco mais alto que o pulo alcança até 4 abaixo: {list(tabela)}"
+    ensino, normal, dificil, limite, borda = tabela[0]
+    assert abs(limite * 16 - pular(220, 72, 0.36, 0.28, 0)) < 1, f"o limite da tabela não é o do pulo simulado: {limite} blocos"
+    assert abs(borda - limite - 220 * 0.10 / 16) < 0.11, "a tolerância de borda não somou 0,10 s de corrida"
+    skill = Path(__file__).resolve().parent.parent / "SKILL.md"
+    if skill.exists():
+        dito = re.search(r"limite no mesmo nível é de ([\d,]+) blocos\. Vão de ensino: ([\d,]+)\. Normal: ([\d,]+)\. Difícil: ([\d,]+)\.", skill.read_text(encoding="utf-8"))
+        assert dito and [float(n.replace(",", ".")) for n in dito.groups()] == [limite, ensino, normal, dificil], f"o SKILL.md não traz os vãos que a tabela mostra: {tabela[0]}"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--velocidade", type=float, default=220)
     p.add_argument("--altura", type=float, default=72)
@@ -44,17 +60,13 @@ def main():
     p.add_argument("--borda", type=float, default=0.10, help="tolerância de borda, em segundos")
     p.add_argument("--bloco", type=float, default=16, help="tamanho do bloco da grade")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     print(f"{'desnível':>10}{'ensino 50%':>12}{'normal 70%':>12}{'difícil 90%':>13}{'limite':>9}{'com borda':>11}   (em blocos de {a.bloco:g})")
-    n = int(a.altura // a.bloco)
-    for k in range(n, -5, -1):
-        d = vao(a.velocidade, a.altura, a.subida, a.queda, k * a.bloco)
-        if d is None:
-            continue
-        b = d / a.bloco
-        print(f"{k:+10d}{b * .5:12.1f}{b * .7:12.1f}{b * .9:13.1f}{b:9.1f}{(d + a.velocidade * a.borda) / a.bloco:11.1f}")
+    for k in range(int(a.altura // a.bloco), -5, -1):  # da plataforma mais alta que o pulo alcança até 4 blocos abaixo
+        b = vao(a.velocidade, a.altura, a.subida, a.queda, k * a.bloco) / a.bloco
+        print(f"{k:+10d}{b * .5:12.1f}{b * .7:12.1f}{b * .9:13.1f}{b:9.1f}{b + a.velocidade * a.borda / a.bloco:11.1f}")
 
 
 if __name__ == "__main__":

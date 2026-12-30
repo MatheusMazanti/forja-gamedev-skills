@@ -39,11 +39,11 @@ Código de jogo que compila não quer dizer jogo que funciona. O personagem pode
 | Web (three.js, Phaser) | Chromium sem janela com Playwright: `page.screenshot()` depois de avançar N quadros |
 | Godot, lógica | `godot --headless --fixed-fps 60 --script teste.gd` |
 | Godot, imagem | rodar com janela (ou Xvfb) e salvar `get_viewport().get_texture().get_image()` |
-| Unity | `-batchmode -runTests` para lógica; captura em Play Mode com `ScreenCapture` |
+| Unity (não executado aqui; confirme na sua versão) | `-batchmode -runTests` para lógica; captura em Play Mode com `ScreenCapture` |
 
 Exponha um gancho de teste no jogo: avançar quadros, ler o estado, ir a um ponto. Ele precisa existir no build de teste e sumir do build publicado. Com Vite:
 
-```js
+```js bancada
 if (import.meta.env.MODE !== 'production') window.__jogo = {
   avancar: (n) => { for (let i = 0; i < n; i++) atualizar(1 / 60); desenhar(); },
   estado: () => ({ pos: jogador.pos.toArray(), noChao: jogador.noChao, vida: jogador.vida }),

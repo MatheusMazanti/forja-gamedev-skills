@@ -1,0 +1,184 @@
+[
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "asset reprovado saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/creditos.py",
+        "de": "    return 1 if erros else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "gerou os créditos com asset reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/creditos.py",
+        "de": "if a.saida and not erros:",
+        "para": "if a.saida:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "não listou o que tem IA",
+    "desfazer": [
+      {
+        "arquivo": "scripts/creditos.py",
+        "de": "            ia.append(nome)\n",
+        "para": "            pass\n"
+      }
+    ]
+  },
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "o SKILL.md diz que o script conhece",
+    "desfazer": [
+      {
+        "arquivo": "scripts/creditos.py",
+        "de": "\"0 bsd\": \"0BSD\", ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "o assets.csv do SKILL.md não passa",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "https://exemplo.org/arvore,nao,nao,Ana 2026-12-29",
+        "para": "https://exemplo.org/arvore,nao,nao,"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "o código que o SKILL.md ensina reprovou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "\nloader.load(import.meta.env.BASE_URL + 'modelos/heroi.glb', aoCarregar);",
+        "para": "\nloader.load('/modelos/heroi.glb', aoCarregar);"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "biblioteca carregada de outro site passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "if r.startswith(\"http\"):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "mapa de código passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "    if mapas:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "passou do limite do itch.io sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "if f.stat().st_size > ITCH[\"maior\"] * 1048576:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "build com caminho absoluto saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "    return 1 if r[\"erros\"] else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "game-telemetry",
+    "tipo": "script",
+    "arquivo": "scripts/funil.py",
+    "caso": "não apontou a maior perda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/funil.py",
+        "de": "return max(perdas) if perdas else None",
+        "para": "return min(perdas) if perdas else None"
+      }
+    ]
+  },
+  {
+    "skill": "game-telemetry",
+    "tipo": "script",
+    "arquivo": "scripts/funil.py",
+    "caso": "não disse o tempo entre as etapas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/funil.py",
+        "de": "tempo[a].append(t_etapa[b] - t_etapa[a])",
+        "para": "tempo[a].append(t_etapa[b])"
+      }
+    ]
+  },
+  {
+    "skill": "game-telemetry",
+    "tipo": "script",
+    "arquivo": "scripts/funil.py",
+    "caso": "não listou as causas de morte",
+    "desfazer": [
+      {
+        "arquivo": "scripts/funil.py",
+        "de": "if k == \"morte\")",
+        "para": "if k == \"morta\")"
+      }
+    ]
+  },
+  {
+    "skill": "game-telemetry",
+    "tipo": "script",
+    "arquivo": "scripts/funil.py",
+    "caso": "o aviso de poucas sessões caiu na versão errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/funil.py",
+        "de": "    if r[\"sessoes\"] < 30:\n",
+        "para": "    if True:\n"
+      }
+    ]
+  }
+]

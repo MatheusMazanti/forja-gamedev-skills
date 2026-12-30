@@ -1,11 +1,12 @@
 # render: forward_plus, mobile, gl_compatibility
 extends SceneTree
+# mede: pixels
 # Prova a tabela "O que cada renderizador não faz": liga um recurso por vez e conta os pixels que mudaram.
 
 const MOBILE := ["forward_plus", "mobile"]
 const SO_FORWARD := ["forward_plus"]
 var ambiente := Environment.new()
-var falhas := 0
+var falhas: Array[String] = []
 
 func _initialize() -> void:
 	await process_frame
@@ -48,15 +49,16 @@ func _initialize() -> void:
 	trilha.restart()
 	var parada := amarelo(await foto(6)).size.y
 	confere("trilha de partícula", MOBILE, andando > 5 and parada < 4, "%d pixels andando, %d parada" % [andando, parada])
-	print("OK" if falhas == 0 else "%d falha(s)" % falhas)
-	quit(1 if falhas else 0)
+	for f in falhas: # no fim: o Godot escreve muito aviso entre um recurso e outro
+		print("FALHOU: ", f)
+	print("OK" if falhas.is_empty() else "%d falha(s)" % falhas.size())
+	quit(0 if falhas.is_empty() else 1)
 
 func confere(recurso: String, onde: Array, funcionou: bool, medida: String) -> void:
 	var metodo := RenderingServer.get_current_rendering_method()
 	print("%-20s %s" % [recurso, medida])
 	if funcionou != (metodo in onde):
-		falhas += 1
-		print("FALHOU: a tabela de renderizadores erra em %s no %s: %s" % [recurso, metodo, medida])
+		falhas.append("a tabela de renderizadores erra em %s no %s: %s" % [recurso, metodo, medida])
 
 func foto(quadros: int) -> Image:
 	for i in quadros:

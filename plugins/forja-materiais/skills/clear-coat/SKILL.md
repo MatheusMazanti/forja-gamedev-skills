@@ -25,8 +25,8 @@ Pintura automotiva tem duas camadas: tinta com flocos embaixo e verniz liso em c
 ## Como fazer
 
 1. **Separe os materiais.** Só a lataria pintada recebe verniz. Pneu e para-choque plástico com verniz entregam o truque.
-2. **Prepare o ambiente.** O verniz só se vê pelo que reflete. Num céu liso, a diferença quase some; painéis de luz, horizonte ou prédios desenham as linhas do carro.
-3. **Ajuste a base sem verniz.** Tinta metálica fica entre 0,4 e 0,6 de roughness. Se a base já for lisa, o verniz não acrescenta nada.
+2. **Prepare o ambiente.** O verniz só se vê pelo que reflete. Painéis de luz, horizonte ou prédios desenham as linhas do carro. Num céu liso, ele vira um véu claro por cima da tinta: na demo, o contorno mais nítido do reflexo cai de 191 para 52, em 255.
+3. **Ajuste a base sem verniz.** Tinta metálica fica entre 0,4 e 0,6 de roughness. Se a base já for lisa, o verniz quase não acrescenta: com 0,1 na demo, o contorno mais nítido vai só de 213 para 218.
 4. **Coloque os flocos na normal da base, não na do verniz.** O verniz real é liso por cima dos flocos.
 5. **Ligue o verniz** e compare com a mesma câmera.
 6. **Suje.** Poeira nas partes baixas sobe a `clearcoatRoughness`; carro inteiro sem poeira parece render de catálogo.
@@ -35,30 +35,36 @@ Pintura automotiva tem duas camadas: tinta com flocos embaixo e verniz liso em c
 
 ### Three.js (testado na demo)
 
-```js
+A tinta, com `flocos` sendo um normal map de ruído fino, como o que `normal-maps` gera:
+
+```js demo/demo.js#tinta
 const tinta = new THREE.MeshPhysicalMaterial({ // MeshStandardMaterial não tem clearcoat
   color: 0x0b3fc4, metalness: 0.55, roughness: 0.5,
   normalMap: flocos, // só na base; o verniz teria o clearcoatNormalMap dele
 });
 ```
 
-```js
+O verniz por cima dela:
+
+```js demo/demo.js#verniz
 tinta.clearcoat = 1;
 tinta.clearcoatRoughness = 0.05;
-tinta.needsUpdate = true; // passar de 0 para mais que 0 recompila o shader
 ```
 
-### Godot 4 (testado em `demo/teste.gd`)
+Não precisa de `needsUpdate`: o `MeshPhysicalMaterial` recompila sozinho quando `clearcoat` sai de 0.
 
-```gdscript
-material.metallic = 0.55
-material.roughness = 0.5
-material.clearcoat_enabled = true
-material.clearcoat = 1.0
-material.clearcoat_roughness = 0.015 # escala própria: equivale a 0,05
+### Godot 4 (testado em `demo/teste_render.gd`)
+
+```gdscript demo/teste_render.gd#verniz
+# roughness: na mesma escala da tinta e da tabela, de 0,04 a 0,31
+func envernizar(material: StandardMaterial3D, roughness: float) -> void:
+	material.clearcoat_enabled = true # a força, clearcoat, já começa em 1.0
+	material.clearcoat_roughness = (roughness * roughness - 0.001) / 0.099 # o Godot usa outra escala aqui
 ```
 
-O Godot espreme de 0 a 1 em uma faixa só de brilho nítido. Para usar um valor `r` da tabela abaixo, calcule `(r² − 0,001) ÷ 0,099`: 0,05 vira 0,015; 0,1 vira 0,09; 0,2 vira 0,39 (conta tirada do [shader da 4.8](https://github.com/godotengine/godot/blob/4.8-stable/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl#L212), lido em 29/12/2026).
+Chame `envernizar(tinta, 0.05)` depois de dar à tinta o `metallic` e a `roughness` da base. A conta converte a escala: o Godot espreme de 0 a 1 em uma faixa só de brilho nítido, então 0,05 vira 0,015; 0,1 vira 0,09; 0,2 vira 0,39 (tirada do [shader da 4.8](https://github.com/godotengine/godot/blob/4.8-stable/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl#L212), lido em 29/12/2026). No teste, o brilho do verniz cobre os mesmos 21, 89 e 274 pixels que o de uma peça sem verniz com essa roughness. Escrever 0,05 direto espalha o brilho por 2,5 vezes mais pixels.
+
+O verniz do Godot ignora o normal map: os flocos em `normal_texture` mexem só na tinta, como na peça real.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -84,13 +90,13 @@ São pontos de partida. O three.js trata qualquer `clearcoatRoughness` abaixo de
 - Gire o carro devagar. O reflexo deve correr contínuo pelo painel. Se quebrar em facetas, o problema é a malha ou as normais.
 - Compare as chamadas de desenho: não mudam. O custo está no shader.
 
-Demo: `node bancada/visual.mjs clear-coat`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs clear-coat`.
 
 ## Armadilhas
 
-- **Verniz invisível:** o ambiente não tem contraste, ou a cena só tem luz ambiente.
+- **Verniz invisível, ou só um véu claro:** a cena só tem luz ambiente, ou o ambiente refletido não tem contraste.
 - **Verniz em todos os carros do trânsito:** gasta pixel onde ninguém nota. Deixe no jogador e no rival mais próximo; os outros usam o material comum.
-- **`clearcoat` acima de 1:** não existe. Para mais brilho, aumente o contraste do ambiente.
+- **`clearcoat` acima de 1:** não faz nada (no three.js, 3 dá a mesma imagem que 1). Para mais brilho, aumente o contraste do ambiente.
 
 ## Skills vizinhas
 

@@ -25,7 +25,7 @@
         "caso": "falta a escala: remendo",
         "desfazer": [
           {
-            "arquivo": "demo/teste_render.gd",
+            "arquivo": "demo/chao.gdshader",
             "de": " + 1.6 * remendo",
             "para": ""
           }
@@ -37,7 +37,7 @@
         "caso": "falta a escala: mancha",
         "desfazer": [
           {
-            "arquivo": "demo/teste_render.gd",
+            "arquivo": "demo/chao.gdshader",
             "de": "2.8 * mancha + ",
             "para": ""
           }
@@ -49,7 +49,7 @@
         "caso": "falta a escala: grão",
         "desfazer": [
           {
-            "arquivo": "demo/teste_render.gd",
+            "arquivo": "demo/chao.gdshader",
             "de": " + 0.8 * grao",
             "para": ""
           }
@@ -61,7 +61,7 @@
         "caso": "o chão se repete a cada",
         "desfazer": [
           {
-            "arquivo": "demo/teste_render.gd",
+            "arquivo": "demo/chao.gdshader",
             "de": "vec2 p = mundo.xz;",
             "para": "vec2 p = vec2(mundo.x, mod(mundo.z, 5.0));"
           }
@@ -71,7 +71,7 @@
         "tipo": "texto",
         "arquivo": "SKILL.md",
         "tem": [
-          "```gdshader\\nshader_type spatial;",
+          "```gdshader[^\\n]*\\nshader_type spatial;",
           "mundo = \\(MODEL_MATRIX"
         ],
         "naoTem": [
@@ -148,11 +148,11 @@
       },
       {
         "tipo": "godot",
-        "arquivo": "demo/teste.gd",
+        "arquivo": "demo/teste_render.gd",
         "caso": "profundidade do relevo no Godot",
         "desfazer": [
           {
-            "arquivo": "demo/teste.gd",
+            "arquivo": "demo/teste_render.gd",
             "de": "textura.bump_strength = profundidade * textura.width / metros",
             "para": "textura.bump_strength = 8.0"
           }
@@ -385,8 +385,8 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "forca: 0.9, wrap: 0.5, nitidez: 3 });\n}",
-            "para": "forca: 3, wrap: 0.5, nitidez: 3 });\n}"
+            "de": "forca: 0.9, wrap: 0.5, nitidez: 3 });\n  // fim: uso",
+            "para": "forca: 3, wrap: 0.5, nitidez: 3 });\n  // fim: uso"
           }
         ]
       },
@@ -397,7 +397,7 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "export function apply({ THREE }, { neve }) {\n  dispersao(neve, { cor: new THREE.Color(0.32, 0.62, 1), forca: 0.9, wrap: 0.5, nitidez: 3 });",
+            "de": "export function apply({ THREE }, { neve }) {\n  // trecho: uso\n  dispersao(neve, { cor: new THREE.Color(0.32, 0.62, 1), forca: 0.9, wrap: 0.5, nitidez: 3 });",
             "para": "export function apply({ scene }) {\n  scene.children.find((o) => o.isHemisphereLight).intensity = 1.25;"
           }
         ]

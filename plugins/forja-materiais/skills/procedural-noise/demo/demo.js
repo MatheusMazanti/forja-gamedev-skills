@@ -1,6 +1,7 @@
 // Mesma estrada e mesmo morro: de cor chapada para ruído em várias escalas, calculado no shader em coordenadas de mundo.
 export const meta = { titulo: 'Procedural noise', legendaAntes: 'cor chapada', legendaDepois: 'ruído em 3 escalas' };
 
+// trecho: ruido
 export const GLSL_RUIDO = /* glsl */`
 float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -28,6 +29,7 @@ export function comRuido(material, corpoGLSL) {
   material.customProgramCacheKey = () => chave; // sem isto, dois materiais diferentes dividem o mesmo shader
   material.needsUpdate = true;
 }
+// fim: ruido
 
 export function setup({ THREE, scene, camera }) {
   scene.background = new THREE.Color(0xa9cbe6);
@@ -54,6 +56,7 @@ export function setup({ THREE, scene, camera }) {
 }
 
 export function apply(ctx, { estrada, morro }) {
+  // trecho: estrada
   comRuido(estrada.material, /* glsl */`
     vec2 p = vMundo.xz;
     float macro = fbm(p * .18);                                  // manchas de 5 m
@@ -61,6 +64,7 @@ export function apply(ctx, { estrada, morro }) {
     float grao  = ruido(p * 70.) * .6 + ruido(p * 31.) * .4;     // brita
     float trilha = smoothstep(.9, .2, abs(abs(p.x) - 1.7));      // desgaste onde o pneu passa
     diffuseColor.rgb *= .1 + .85 * macro + .55 * medio + .5 * (grao - .5) - .2 * trilha;`);
+  // fim: estrada
   comRuido(morro.material, /* glsl */`
     vec2 p = vMundo.xz;
     vec2 torcido = p + 3. * vec2(fbm(p * .15), fbm(p * .15 + 9.)); // domain warping quebra o ar de "bolha"
@@ -92,8 +96,10 @@ export function measure({ THREE, renderer }) {
     for (let i = c; i < a.length; i += 4) salto += Math.abs(a[i] - b[i]) / (w * h);
     return { emenda: degrau(borda, w / 2, c) / vizinhos, salto }; // emenda: 1 é igual ao resto; salto em níveis de 0 a 255
   });
+  // Dois materiais iguais, cada um com o seu ruído: um pinta de vermelho, o outro de verde.
+  const cores = ['1., 0.', '0., 1.'].map((c) => { const m = new THREE.MeshBasicMaterial(); comRuido(m, `diffuseColor.rgb = vec3(${c}, 0.);`); chao.material = m; const px = foto(5); m.dispose(); return px[0] > px[1] ? 'vermelho' : 'verde'; });
   for (const x of [alvo, material, chao.geometry]) x.dispose();
-  return { mancha, grao };
+  return { mancha, grao, cores };
 }
 
 export function check({ antes, depois, dif }) {
@@ -102,6 +108,7 @@ export function check({ antes, depois, dif }) {
     { nome: 'a superfície deixou de ser chapada', ok: depois.luzDesvio > antes.luzDesvio * 1.08 && dif.fracMudou > 0.35, detalhe: `desvio de luz ${antes.luzDesvio.toFixed(3)} → ${depois.luzDesvio.toFixed(3)}` },
     { nome: 'deslocar a origem do mundo não cria emenda nem salto', ok: semDivisa(mancha), detalhe: `mancha: ${conta(mancha)}` },
     { nome: 'o grão também não pula quando a origem se desloca', ok: semDivisa(grao), detalhe: `grão: ${conta(grao)}` },
+    { nome: 'dois materiais com ruídos diferentes não dividem o shader', ok: depois.cores.join() === 'vermelho,verde', detalhe: depois.cores.join(' e ') },
     { nome: 'nenhuma textura foi carregada', ok: depois.texturas === antes.texturas, detalhe: `${depois.texturas} texturas` },
     { nome: 'malha e chamadas iguais', ok: antes.triangulos === depois.triangulos && antes.chamadas === depois.chamadas, detalhe: `${depois.chamadas} chamadas` },
   ];

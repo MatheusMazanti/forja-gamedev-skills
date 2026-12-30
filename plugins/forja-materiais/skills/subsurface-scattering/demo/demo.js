@@ -3,6 +3,7 @@ import { comRuido } from '../../procedural-noise/demo/demo.js'; // para provar q
 // Montes de neve com o sol atrás. A luz que entra na neve volta azulada nas bordas finas e suaviza a sombra.
 export const meta = { titulo: 'Subsurface scattering', legendaAntes: 'neve opaca', legendaDepois: 'com dispersão' };
 
+// trecho: dispersao
 // Aproximação barata: wrap lighting na sombra + transmissão contra a luz, limitada pela espessura.
 export function dispersao(material, { cor, forca = 0.9, wrap = 0.5, nitidez = 3 }) {
   const anterior = material.onBeforeCompile, chave = `${material.customProgramCacheKey()} sss`;
@@ -24,9 +25,10 @@ export function dispersao(material, { cor, forca = 0.9, wrap = 0.5, nitidez = 3 
       }
       #endif`);
   };
-  material.customProgramCacheKey = () => chave;
+  material.customProgramCacheKey = () => chave; // sem isto, outro material com ruído diferente receberia este shader
   material.needsUpdate = true;
 }
+// fim: dispersao
 
 export function setup({ THREE, scene, camera, util }) {
   scene.background = new THREE.Color(0x8fa9cc);
@@ -48,7 +50,9 @@ export function setup({ THREE, scene, camera, util }) {
 }
 
 export function apply({ THREE }, { neve }) {
+  // trecho: uso
   dispersao(neve, { cor: new THREE.Color(0.32, 0.62, 1), forca: 0.9, wrap: 0.5, nitidez: 3 });
+  // fim: uso
 }
 
 const luz = (px, i) => 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
@@ -99,6 +103,7 @@ export function measure(ctx, { neve, sol }) {
   const ganho = (lado) => e.regiao(com, (x) => x * lado > 0.6) - e.regiao(sem, (x) => x * lado > 0.6);
   m.escuroSobreClaro = ganho(-1) / ganho(1);
   for (const x of [...usados, mapa]) x.dispose(); e.fim();
+  ctx.render(); // a neve volta a ter o shader da cena principal, como em um jogo que já está rodando
   return m;
 }
 

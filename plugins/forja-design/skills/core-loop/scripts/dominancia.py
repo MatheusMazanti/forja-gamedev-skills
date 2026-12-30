@@ -12,8 +12,11 @@ escolhas.json: { "situacoes": {"carro inteiro": 3, "suspensão gasta": 1},
   opcoes: quanto cada escolha rende ali, na mesma unidade (segundos, moedas, vida), já descontado o que ela custa depois.
 """
 import argparse
+import contextlib
+import io
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 EXEMPLO = {"situacoes": {"carro inteiro": 3, "suspensão gasta": 1}, "opcoes": {
@@ -56,15 +59,42 @@ def testar():
     sobra = json.loads(json.dumps(EXEMPLO))
     sobra["opcoes"]["parar"] = {"carro inteiro": -5, "suspensão gasta": -1}
     assert any("'parar' nunca é a melhor" in x for x in avisos(sobra)[0]), "opção inútil passou sem aviso"
+    assert not any("contornar" in x for x in avisos(visual)[0] if "nunca" not in x), "culpou a opção errada"
+    with tempfile.TemporaryDirectory() as d:
+        arq = Path(d) / "escolhas.json"
+
+        def rodar(*args):
+            with contextlib.redirect_stdout(io.StringIO()) as s:
+                codigo = main(list(args))
+            return codigo, s.getvalue()
+
+        arq.write_text(rodar("--exemplo")[1], encoding="utf-8")
+        codigo, saida = rodar(str(arq))
+        assert codigo == 0, "decisão de verdade saiu com erro"
+        arq.write_text(json.dumps(visual), encoding="utf-8")
+        ruim, dito = rodar(str(arq))
+        assert ruim == 1, "tarefa sem decisão saiu com código 0"
+        skill = Path(__file__).resolve().parent.parent / "SKILL.md"
+        if skill.exists():
+            texto = skill.read_text(encoding="utf-8")
+            assert saida in texto, f"o SKILL.md não traz a saída do exemplo:\n{saida}"
+            assert dito.split("! ")[1].splitlines()[0] in texto, f"o SKILL.md não traz a mensagem de erro: {dito}"
+    falta = json.loads(json.dumps(EXEMPLO))
+    del falta["opcoes"]["contornar"]["suspensão gasta"]
+    try:
+        comparar(falta)
+        raise AssertionError("aceitou opção sem valor em uma situação")
+    except SystemExit as erro:
+        assert "'contornar' precisa de um valor" in str(erro), erro
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("arquivo", nargs="?")
     p.add_argument("--exemplo", action="store_true")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if a.exemplo:

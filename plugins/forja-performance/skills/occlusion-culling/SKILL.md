@@ -28,7 +28,7 @@ O frustum culling remove o que está fora da tela. Em uma rua, quase tudo que so
 
 | Método | Quando | Custo em jogo |
 |---|---|---|
-| Oclusores da engine | Godot, Unity ou Unreal, cenário comum | baixo, na CPU ou GPU |
+| Oclusores da engine | Godot e outras engines que os trazem, cenário comum | baixo, na CPU ou GPU |
 | PVS pré-calculado | cenário fixo, câmera no chão, web | quase zero |
 | Portais e salas | interior com portas | quase zero |
 | Consulta de oclusão na GPU | cenário que muda | um quadro de atraso |
@@ -44,7 +44,7 @@ O frustum culling remove o que está fora da tela. Em uma rua, quase tudo que so
 
 O three.js não traz occlusion culling. `calcularPVS` pinta cada objeto com o próprio número em RGB, renderiza em 4 direções e lê a imagem. Rode no build da fase, nunca em jogo: `readRenderTargetPixels` espera a GPU e trava o quadro.
 
-```js
+```js demo/demo.js#pvs
 export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
   const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(100, 1, 0.1, 500);
   cena.background = new THREE.Color(0); // 0 é o fundo, por isso o código de cada objeto é índice + 1
@@ -78,7 +78,7 @@ Cada item de `objetos` pode ser um `Mesh`, um `InstancedMesh` ou um `Group` com 
 
 Asse a lista de cada célula e grave em JSON:
 
-```js
+```js demo/demo.js#celulas
 const LADO = 10; // metros por célula; o centro da célula 0,0 fica em (0, 0)
 const indice = (p) => [Math.round(p.x / LADO), Math.round(p.z / LADO)];
 
@@ -95,7 +95,7 @@ export function assarCelulas(THREE, renderer, objetos, celulas, altura, folga) {
 
 `folga` é o quanto o jogador se afasta do meio da rua (1,2 m na demo): os pontos de amostra não podem cair dentro de um prédio. Em jogo, carregue o JSON e chame `mostrarVisiveis` quando a câmera mudar de célula:
 
-```js
+```js demo/demo.js#jogo
 /** Objetos da célula atual e das 8 vizinhas, ou null se o jogador saiu das células assadas. */
 export function visiveisDe(pvs, posicao) {
   const [cx, cz] = indice(posicao), uniao = new Set();
@@ -116,7 +116,7 @@ A ordem de `objetos` precisa ser a mesma no build e no jogo, porque a lista guar
 
 Ligue primeiro `rendering/occlusion_culling/use_occlusion_culling` em *Project Settings*. Vem desligado, e sem isso o oclusor não faz nada.
 
-```gdscript
+```gdscript demo/teste_render.gd#oclusor
 var oclusor := OccluderInstance3D.new()
 var caixa := BoxOccluder3D.new()
 caixa.size = Vector3(7, 12, 7)  # um pouco menor que o prédio
@@ -124,7 +124,7 @@ oclusor.occluder = caixa
 predio.add_child(oclusor)
 ```
 
-No teste, um prédio na frente de 100 caixas: 101 objetos desenhados sem o oclusor, 1 com ele. Criado por código, o oclusor levou cerca de 10 quadros para começar a valer.
+No teste, um prédio na frente de 100 caixas, com uma placa ao lado: 102 objetos desenhados sem o oclusor, 2 com ele. Criado por código, o oclusor levou 10 quadros para começar a valer. Com um oclusor de 14 m no prédio de 8 m, a placa também sumiu, embora o jogador a visse.
 
 O editor também gera oclusores a partir das malhas (*Bake Occluders* no `OccluderInstance3D`). O teste roda na CPU; muitos oclusores pequenos custam mais do que economizam.
 
@@ -136,9 +136,9 @@ O editor também gera oclusores a partir das malhas (*Bake Occluders* no `Occlud
 ## Verifique
 
 - Percorra o caminho do jogador comparando a imagem com e sem a técnica, e gire 360° em cada esquina, onde a amostragem falha. A diferença deve ser quase zero em todos os quadros. A demo faz isso em 60 fotos ao longo de 49 m: a pior teve 0,00% dos pixels diferentes. Com a lista da primeira célula usada no passeio inteiro, a pior teve 11%.
-- Compare o total: as chamadas caíram mais do que custou o teste?
+- Compare o total: as chamadas caíram mais do que custou o teste? Olhe `renderer.info.render.calls` no three.js e *Debugger → Monitors* no Godot.
 
-Demo: `node bancada/visual.mjs occlusion-culling`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs occlusion-culling` e `node bancada/godot.mjs occlusion-culling`.
 
 ## Armadilhas
 

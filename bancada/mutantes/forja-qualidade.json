@@ -1,0 +1,197 @@
+[
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "leu errado um PNG de tipo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "p = a if pa <= pb and pa <= pc else b if pb <= pc else q",
+        "para": "p = a if pa <= pb else b if pb <= pc else q"
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "captura que não foi feita passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "            print(f\"FALHA {ref.name}: captura atual não existe\")\n            falhas += 1\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "captura de outro tamanho passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "return dict(pixels=w * h, mudou=100.0,",
+        "para": "return dict(pixels=0, mudou=0.0,"
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "acima do limite de 0,05%",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": " or (a.limite is not None and x[\"mudou\"] > a.limite)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "não apontou a região que mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)",
+        "para": "x0, y0, x1, y1 = x, y, max(x1, x), max(y1, y)"
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "o mapa não pintou de rosa o que mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "mapa[o:o + 4] = b\"\\xff\\x20\\x60\\xff\"",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "o jogo de exemplo do SKILL.md não passa no bot",
+    "desfazer": [
+      {
+        "arquivo": "assets/jogo.mjs",
+        "de": "e.x >= 12 ? 'vitoria'",
+        "para": "e.x >= 1e9 ? 'vitoria'"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "o bot esperto do SKILL.md não joga melhor que os outros",
+    "desfazer": [
+      {
+        "arquivo": "assets/jogo.mjs",
+        "de": "< 0.2 ? 'pular'",
+        "para": "< 0.02 ? 'pular'"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "estado com um mapa grande deixou a rodada lenta demais",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "return Math.max(menor, Math.ceil(passos * custo / verba));",
+        "para": "return menor;"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "não achou a regra quebrada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "if (ruim) return sair('regra', ruim);",
+        "para": "if (false) return;"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "não achou o jogo travado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "if (igual >= travado && bot !== 'parado')",
+        "para": "if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "bug-hunting",
+    "tipo": "script",
+    "arquivo": "scripts/checar.mjs",
+    "caso": "o NaN não foi pego no quadro em que nasceu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/checar.mjs",
+        "de": "!Number.isFinite(vetor[k])",
+        "para": "vetor[k] === undefined"
+      }
+    ]
+  },
+  {
+    "skill": "bug-hunting",
+    "tipo": "script",
+    "arquivo": "scripts/checar.mjs",
+    "caso": "infinito passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/checar.mjs",
+        "de": "!Number.isFinite(vetor[k])",
+        "para": "Number.isNaN(vetor[k])"
+      }
+    ]
+  },
+  {
+    "skill": "bug-hunting",
+    "tipo": "script",
+    "arquivo": "scripts/checar.mjs",
+    "caso": "objeto 2D, sem z, deu alarme falso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/checar.mjs",
+        "de": "k in vetor && ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "bug-hunting",
+    "tipo": "script",
+    "arquivo": "scripts/checar.mjs",
+    "caso": "o mesmo defeito encheu o console",
+    "desfazer": [
+      {
+        "arquivo": "scripts/checar.mjs",
+        "de": "  avisados.add(nome);\n",
+        "para": ""
+      }
+    ]
+  }
+]

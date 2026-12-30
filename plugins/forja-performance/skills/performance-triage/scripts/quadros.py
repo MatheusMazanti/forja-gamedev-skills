@@ -76,10 +76,12 @@ def testar():
     diz = lambda ms, alvo=60: " | ".join(analisar(ms, alvo)["diagnostico"])
     assert diz(base) == "dentro do orçamento"
     gc = diz([x + (30 if i % 120 == 60 else 0) for i, x in enumerate(base)])
-    assert "engasgos em intervalo regular" in gc, gc
-    assert "engasgos irregulares" in diz([x + (40 if i in (50, 77, 600, 1100) else 0) for i, x in enumerate(base)])
+    assert "engasgos em intervalo regular" in gc, f"engasgos em intervalo regular sai como tarefa periódica: {gc}"
+    solto = diz([x + (40 if i in (50, 77, 600, 1100) else 0) for i, x in enumerate(base)])
+    assert "engasgos irregulares" in solto, f"engasgos sem ritmo saem como irregulares: {solto}"
     assert "lento o tempo todo" in diz([x * 2 for x in base])
-    assert "piora" in diz([x * (1 + i / 1200) for i, x in enumerate(base)])
+    pior = diz([x * (1 + i / 1200) for i, x in enumerate(base)])
+    assert "piora" in pior, f"tempo que cresce até o fim sai como piora: {pior}"
 
     # Tempos reais com VSync: o instante de cada quadro oscila em volta da batida do monitor.
     def vsync(hz, tremor=0.0, casas=2):

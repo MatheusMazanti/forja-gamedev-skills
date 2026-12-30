@@ -10,10 +10,13 @@ dialogo.json: { "inicio": "a", "nos": { "a": {"quem":"Lia","texto":"Oi.","opcoes
   marca: a escolha liga essa marca.  se: a opção só aparece com a marca ligada; "!tem_chave" pede a marca desligada.
 """
 import argparse
+import contextlib
+import io
 import itertools
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -102,6 +105,24 @@ def testar():
     falsa["nos"]["a"]["opcoes"][1]["vai"] = "b"
     del falsa["nos"]["a"]["opcoes"][0]["marca"]
     assert any("escolha falsa" in x for x in conferir(falsa)[1]), "duas opções que dão no mesmo passaram sem aviso"
+    longo = json.loads(json.dumps(ok))
+    longo["nos"]["b"]["texto"] = "a" * 91
+    assert conferir(longo, 90, lidas_fora=["foi"])[1] == ["b: 91 caracteres (máximo 90)"], "fala longa passou sem aviso"
+    longo["nos"]["a"]["opcoes"][1]["texto"] = "b" * 61
+    assert any("opção longa" in x for x in conferir(longo, 140, lidas_fora=["foi"])[1]), "opção longa passou sem aviso"
+    # Duas marcas: gravar uma não vale por ler a outra.
+    duas = json.loads(json.dumps(ok))
+    duas["nos"]["b"] = {"quem": "L", "texto": "E aí?", "opcoes": [{"texto": "Tenho o mapa.", "vai": "fim", "se": "mapa"}, {"texto": "Nada.", "vai": "a"}]}
+    e, a = conferir(duas)
+    assert any("condição 'mapa' nunca é ativada" in x for x in e) and any("'foi' é gravada e ninguém lê" in x for x in a), f"confundiu uma marca com a outra: {e} {a}"
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as saida:
+        arq = Path(d) / "cena.json"
+        arq.write_text(json.dumps(ok), encoding="utf-8")
+        assert main([str(arq), "--lidas", "foi"]) == 0 and "0 erro(s), 0 aviso(s)" in saida.getvalue(), "diálogo certo saiu com erro"
+        assert main([str(arq)]) == 0, "aviso não deveria reprovar"
+        arq.write_text(json.dumps(duas), encoding="utf-8")
+        assert main([str(arq)]) == 1, "diálogo quebrado saiu com código 0"
+        assert main([str(arq), "--marcas", "mapa"]) == 0, "--marcas não valeu"
     skill = Path(__file__).resolve().parent.parent / "SKILL.md"
     if skill.exists():
         exemplo = json.loads(re.search(r"```json\n(.*?)```", skill.read_text(encoding="utf-8"), re.S).group(1))
@@ -109,14 +130,14 @@ def testar():
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("arquivo", nargs="?")
     p.add_argument("--max", type=int, default=140)
     p.add_argument("--marcas", default="", help="marcas ativadas fora do diálogo, separadas por vírgula")
     p.add_argument("--lidas", default="", help="marcas do diálogo que o resto do jogo lê (preço, missão), separadas por vírgula")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if not a.arquivo:

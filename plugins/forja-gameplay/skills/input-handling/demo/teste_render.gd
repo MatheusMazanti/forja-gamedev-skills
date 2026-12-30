@@ -1,5 +1,6 @@
 # render: gl_compatibility
 extends SceneTree
+# mede: pixels, entrada
 # Conta os pixels que os controles de toque desenham: sem isso, um botão que funciona e ninguém vê passaria no teste.gd.
 
 const Toque := preload("res://demo/toque.gd")
@@ -7,7 +8,8 @@ const Toque := preload("res://demo/toque.gd")
 func _initialize() -> void:
 	for acao in ["esquerda", "direita", "cima", "baixo", "pular"]:
 		InputMap.add_action(acao, 0.2)
-	root.add_child(Toque.new())
+	var toque := Toque.new()
+	root.add_child(toque)
 	var falhas: Array[String] = []
 
 	var foto := await fotografar()
@@ -24,14 +26,29 @@ func _initialize() -> void:
 	foto = await fotografar()
 	if desenhado(foto, 0, tela.x / 2).pixels < 500: falhas.append("o analógico não apareceu embaixo do dedo")
 	if not Input.is_action_pressed("pular"): falhas.append("a área do pulo não passa do desenho")
+	soltar(0, Vector2(tela.x * 0.2, tela.y * 0.6))
+	soltar(1, fora)
+	# Sem textura, o botão continua funcionando e ninguém o vê.
+	for no in toque.get_children():
+		if no is TouchScreenButton:
+			no.texture_normal = null
+	foto = await fotografar()
+	var sem_textura: int = desenhado(foto, tela.x / 2, tela.x).pixels
+	encostar(1, botao.area.get_center())
+	await fotografar()
+	print("sem textura: %d pixels, e o toque %s" % [sem_textura, "aciona o pulo" if Input.is_action_pressed("pular") else "não faz nada"])
+	if sem_textura > 0 or not Input.is_action_pressed("pular"): falhas.append("sem textura, o botão deveria ficar invisível e continuar funcionando")
 	print("OK" if falhas.is_empty() else "FALHOU: %s" % "; ".join(falhas))
 	quit(0 if falhas.is_empty() else 1)
 
-func encostar(dedo: int, onde: Vector2) -> void:
+func soltar(dedo: int, onde: Vector2) -> void:
+	encostar(dedo, onde, false)
+
+func encostar(dedo: int, onde: Vector2, apertou := true) -> void:
 	var e := InputEventScreenTouch.new()
 	e.index = dedo
 	e.position = onde
-	e.pressed = true
+	e.pressed = apertou
 	Input.parse_input_event(e)
 
 func fotografar() -> Image:

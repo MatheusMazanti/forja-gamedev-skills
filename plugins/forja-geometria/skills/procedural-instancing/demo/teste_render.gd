@@ -1,5 +1,6 @@
 extends SceneTree
 # render: forward_plus, gl_compatibility
+# mede: pixels, chamadas
 # Desenha 500 cubos vistos de cima e confere, na tela, que cada um está no lugar pedido, que a cor varia
 # e que o conjunto custa as mesmas chamadas de desenho que um cubo só.
 

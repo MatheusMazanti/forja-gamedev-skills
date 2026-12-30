@@ -2,6 +2,7 @@
 export const meta = { titulo: 'High-poly hero', legendaAntes: 'caixas de 12 triângulos', legendaDepois: 'chanfro e silhueta no destaque' };
 const AZUL = 0x1f55d0, VIDRO = 0x0c1016;
 
+// trecho: pecas
 /** Lataria: o perfil lateral é a silhueta que o jogador reconhece, então recebe curvas de verdade. O resto é extrusão com chanfro. */
 function lataria(THREE) {
   const s = new THREE.Shape();
@@ -22,6 +23,7 @@ function juntarPorMaterial(mergeGeometries, pecas) {
   }
   return [...grupos].map(([material, geos]) => [mergeGeometries(geos), material]);
 }
+// fim: pecas
 
 export async function carroHeroi({ THREE, addon }, cor) {
   const { RoundedBoxGeometry } = await addon('geometries/RoundedBoxGeometry.js');

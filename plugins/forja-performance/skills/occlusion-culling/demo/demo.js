@@ -5,6 +5,7 @@ export const meta = { titulo: 'Occlusion culling', legendaAntes: 'tudo dentro do
  * PVS: quais objetos aparecem de uma célula. Pinta cada objeto com uma cor-código e lê a imagem
  * em 4 direções, a partir de vários pontos da célula. Rode ao construir a fase e guarde a lista.
  */
+// trecho: pvs
 export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
   const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(100, 1, 0.1, 500);
   cena.background = new THREE.Color(0); // 0 é o fundo, por isso o código de cada objeto é índice + 1
@@ -32,6 +33,7 @@ export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
   renderer.setRenderTarget(null); alvo.dispose(); cena.traverse((o) => [o.material].flat().forEach((m) => m?.dispose()));
   return visiveis;
 }
+// fim: pvs
 
 export function setup({ THREE, scene, camera, rng }) {
   scene.background = new THREE.Color(0xc8d2de); scene.fog = new THREE.Fog(0xc8d2de, 30, 160);
@@ -43,6 +45,7 @@ export function setup({ THREE, scene, camera, rng }) {
   return { predios };
 }
 
+// trecho: celulas
 const LADO = 10; // metros por célula; o centro da célula 0,0 fica em (0, 0)
 const indice = (p) => [Math.round(p.x / LADO), Math.round(p.z / LADO)];
 
@@ -55,7 +58,9 @@ export function assarCelulas(THREE, renderer, objetos, celulas, altura, folga) {
   }
   return pvs;
 }
+// fim: celulas
 
+// trecho: jogo
 /** Objetos da célula atual e das 8 vizinhas, ou null se o jogador saiu das células assadas. */
 export function visiveisDe(pvs, posicao) {
   const [cx, cz] = indice(posicao), uniao = new Set();
@@ -68,6 +73,7 @@ export function mostrarVisiveis(pvs, posicao, objetos) {
   const v = visiveisDe(pvs, posicao);
   objetos.forEach((o, i) => { o.visible = !v || v.has(i); }); // fora do mapa assado, mostra tudo: lento é melhor que buraco
 }
+// fim: jogo
 
 export function apply({ THREE, renderer, camera }, estado) {
   const celulas = [2, 1, 0, -1, -2, -3, -4].map((z) => [0, z]); // a rua, de z = 20 a z = -40
@@ -81,7 +87,7 @@ function listaPorTipo(THREE, renderer) {
   const caixa = new THREE.BoxGeometry(2, 2, 2), parede = new THREE.PlaneGeometry(6, 6), pintura = (side = THREE.FrontSide) => new THREE.MeshBasicMaterial({ side });
   const em = (o, nome, x, z, giro = 0) => { o.name = nome; o.position.set(x, 1, z); o.rotation.y = giro; return o; };
   const grupo = new THREE.Group(), colisor = new THREE.Mesh(caixa, pintura()), copias = new THREE.InstancedMesh(caixa, pintura(), 2);
-  colisor.visible = false; colisor.position.set(-4, 0, 8); grupo.add(new THREE.Mesh(caixa, pintura()), colisor); // o colisor escondido fica entre a câmera e a placa
+  colisor.visible = false; colisor.scale.setScalar(2); colisor.position.set(-4, 0, 8); grupo.add(new THREE.Mesh(caixa, pintura()), colisor); // o colisor escondido fica entre a câmera e a placa
   copias.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, 8)); copias.setMatrixAt(1, new THREE.Matrix4().makeTranslation(2, 0, 8));
   const objetos = [
     em(grupo, 'grupo', 0, -8), em(new THREE.Mesh(parede, pintura()), 'muro visto por trás', 0, -5, Math.PI), // muro de um lado só não aparece por trás, nem tapa o grupo
@@ -89,7 +95,9 @@ function listaPorTipo(THREE, renderer) {
     em(copias, 'cópias', 0, 0),
     em(new THREE.Mesh(caixa, [0, 1, 2, 3, 4, 5].map(() => pintura())), 'caixa de 6 materiais', 5, 0), em(new THREE.Mesh(caixa, pintura()), 'escondida', 12, 0),
   ];
-  return [...calcularPVS(THREE, renderer, objetos, [new THREE.Vector3(0, 1, 0)])].sort().map((i) => objetos[i].name).join(', ');
+  const fundo = renderer.getClearColor(new THREE.Color()); renderer.setClearColor(new THREE.Color(6 / 255, 0, 0)); // o jogo tem cor de fundo própria: aqui, a do código da caixa escondida
+  const lista = [...calcularPVS(THREE, renderer, objetos, [new THREE.Vector3(0, 1, 0)])].sort().map((i) => objetos[i].name).join(', ');
+  renderer.setClearColor(fundo); return lista;
 }
 
 // Passeio de 49 m pela rua, girando 360° a cada 3,5 m. Em cada parada, compara a imagem com a da cidade inteira.

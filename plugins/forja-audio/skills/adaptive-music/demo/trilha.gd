@@ -1,3 +1,4 @@
+# trecho: trilha
 extends AudioStreamPlayer
 # Trilha adaptativa: camadas que entram com a tensão, combate no compasso e vitória que devolve a música.
 
@@ -39,3 +40,4 @@ func ir_para(trecho: Trecho) -> void:
 
 func ajustar_tensao(tensao: float) -> void: # 0 a 1
 	camadas.set_sync_stream_volume(1, linear_to_db(maxf(tensao, 0.001)))
+# fim: trilha

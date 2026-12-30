@@ -6,8 +6,10 @@ Uso:
   python3 conferir_build.py --teste
 """
 import argparse
+import contextlib
 import fnmatch
 import gzip
+import io
 import posixpath
 import re
 import sys
@@ -150,6 +152,15 @@ def conferir(pasta, itch=False, inicial_mb=10, ignorar=()):
     return dict(erros=erros, avisos=avisos, arquivos=len(arqs), total=total, compactado=compactado)
 
 
+# O jeito certo de pedir um arquivo no código, com o Vite. O autoteste confere que ele passa e que o errado reprova.
+CERTO = """
+// trecho: base
+// no lugar de loader.load('/modelos/heroi.glb', aoCarregar):
+loader.load(import.meta.env.BASE_URL + 'modelos/heroi.glb', aoCarregar);
+// fim: base
+"""
+
+
 def testar():
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
@@ -181,10 +192,16 @@ def testar():
                "s=(t===void 0&&(t=`file.json`));q=[`/px.png`,`/nx.png`];z.load(`basis_transcoder.wasm`);i=`image/*`;this.repo+`/profiles/lista.json`;f=`//cdn.x.com/a.gif`;b+`/fases/1.txt`;h.push(`/`);w='" + "A" * 30 + "AKIA" + "B" * 40 + "'")
         r = com_js(bom)
         assert not r["erros"] and not r["avisos"], f"acusou build correto: {r['erros'] + r['avisos']}"
+        r = com_js(CERTO)
+        assert not r["erros"] and not r["avisos"], f"o código que o SKILL.md ensina reprovou: {r['erros'] + r['avisos']}"
+        # O que o SKILL.md avisa que ele não vê: caminho montado na hora, nome sozinho em lista, extensão rara sem a barra.
+        r = com_js("t.load(`modelos/${nome}.glb`);q=['chefe.glb','nave.glb'];t.load('modelos/chefe.vrm');t.load('modelos/o chefe.glb')")
+        assert not r["erros"] and not r["avisos"], f"passou a ver o que o SKILL.md diz que não vê: {r['erros'] + r['avisos']}"
         for js, esperado, falha in [("t.load(`/modelos/heroi.glb`)", "caminho absoluto", "caminho absoluto dentro do JavaScript passou sem erro"),
                                     ("e.style.background='url(/assets/logo-BWZg8yiI.png)'", "caminho absoluto", "url() absoluta dentro do JavaScript passou sem erro"),
                                     ("t.load('modelos/Heroi.glb')", "maiúscula", "maiúscula trocada dentro do JavaScript passou sem erro")]:
             assert any(esperado in e for e in com_js(js)["erros"]), falha
+        assert com_js(CERTO.replace("import.meta.env.BASE_URL + 'modelos", "'/modelos"))["erros"], "sem o BASE_URL, o caminho absoluto passou"
         for js in ("t.load('/modelos/meu heroi.glb')", "f('x'/2,'/img/fundo (1).png')", "fetch(`/fases/1.txt?v=2`)"):
             assert any("caminho absoluto" in e for e in com_js(js)["erros"]), f"arquivo do build pedido com / passou por causa da extensão, do espaço ou do parêntese: {js}"
         for js in ("t.setPath(`/modelos/`).load(`heroi.glb`)", "this.load.setPath('/modelos')", "d.setDecoderPath('/modelos/')", "this.load.setBaseURL('/')"):
@@ -205,17 +222,42 @@ def testar():
         (d / "assets" / "a.css").write_text("")
         (d / "index.html").write_text("<style>body{background:url(/som/x.png)}</style><script>new Audio('/som/tiro.ogg')</script>")
         assert len([e for e in conferir(d)["erros"] if "absoluto" in e]) == 2, "caminho absoluto em <style> ou <script> do index.html passou sem erro"
+
+        def rodar(*args):
+            with contextlib.redirect_stdout(io.StringIO()) as s:
+                codigo = main([str(d), *args])
+            return codigo, s.getvalue()
+
+        assert rodar()[0] == 1, "build com caminho absoluto saiu com código 0"
+        (d / "index.html").write_text('<script src="https://cdn.exemplo.com/three.js"></script><script src="./assets/Jogo.js"></script>')
+        (d / "assets" / "Jogo.js.map").write_text("{}")
+        codigo, saida = rodar("--itch")
+        assert codigo == 0, f"build que só tem avisos saiu com erro: {saida}"
+        assert "depende de cdn.exemplo.com" in saida, "biblioteca carregada de outro site passou sem aviso"
+        assert "1 arquivo(s) .map" in saida, "mapa de código passou sem aviso"
+        assert "acima da meta" not in saida and "acima da meta de 0.0001 MB" in rodar("--inicial-mb", "0.0001")[1], "a meta de tamanho não foi conferida"
+        guardado = dict(ITCH)
+        for limite, valor, esperado in (("arquivos", 5, "arquivos; o itch.io aceita 5"), ("total", 1e-5, "extraídos; o itch.io aceita"), ("maior", 1e-6, "tem mais de"), ("caminho", 9, "caminho longo demais")):
+            ITCH[limite] = valor
+            codigo, saida = rodar("--itch")
+            assert codigo == 1 and esperado in saida, f"passou do limite do itch.io sem erro: {limite}"
+            assert rodar()[0] == 0, "cobrou limite do itch.io sem --itch"
+            ITCH.update(guardado)
+        skill = Path(__file__).resolve().parent.parent / "SKILL.md"
+        if skill.exists():
+            dito = f"{ITCH['arquivos'] // 1000}.{ITCH['arquivos'] % 1000:03} arquivos, {ITCH['total']} MB extraídos, {ITCH['maior']} MB por arquivo e caminho de até {ITCH['caminho']} caracteres"
+            assert dito in skill.read_text(encoding="utf-8"), f"o SKILL.md não traz os limites que o script usa: {dito}"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("pasta", nargs="?")
     p.add_argument("--itch", action="store_true", help="aplica os limites do itch.io")
     p.add_argument("--inicial-mb", type=float, default=10)
     p.add_argument("--ignorar", action="append", default=[], metavar="CAMINHO", help="não reclama deste caminho; aceita * e pode repetir")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if not a.pasta or not Path(a.pasta).is_dir():

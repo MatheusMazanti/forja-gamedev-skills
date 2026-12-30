@@ -17,7 +17,7 @@ Este arquivo guarda o combinado e o ponto em que o trabalho está. **Quem retoma
 | 7. Outras engines e plataformas | a fazer |
 | 8. Vitrine | a fazer |
 
-**Agora:** Etapa 2. Ferramentas, testes e pedidos de ativação prontos (92,5% de acerto na reserva, no Claude Code real). Sete agentes migram as skills para o formato novo: a lista de erros de `scripts/validar.py` é a lista de trabalho. Depois: revisão independente, bateria completa, CI na branch e commit. Já adiantado da Etapa 3: `docs/COMPLEMENTOS.md`.
+**Agora:** Etapa 2. A migração das skills parou no meio às 02:50 UTC de 30/12, porque o limite de uso de 5 horas acabou. Faltavam 37 itens de 267: são os erros que `python3 scripts/validar.py` mostra. Depois de zerar: revisão independente, bateria completa, CI na branch, commit. Já adiantado da Etapa 3: `docs/COMPLEMENTOS.md`. Guia dos agentes desta etapa: rascunho em `scratchpad/GUIA2.md` (some com a máquina; as regras estão em `docs/PADRAO-DE-SKILL.md`).
 
 ## Decisões da pessoa
 
@@ -40,6 +40,7 @@ Nada no momento. O que aparecer entra aqui, sem travar o resto. Na Etapa 8, ela 
 - Cuidar do espaço das descrições (o Claude Code reserva 1% do contexto). Se couber em `references/` de uma skill que já existe, não criar skill nova. Referência: 28.675 caracteres, cerca de 12,7 mil tokens, em 30/12/2026.
 - Subir a `version` no `plugin.json` de cada plugin alterado e rodar `python3 scripts/gerar_catalogo.py`.
 - Perguntar antes de publicar algo fora do repositório que não esteja em "Decisões da pessoa".
+- O limite de uso de 5 horas pode cortar agentes no meio. Commit de segurança antes de cada leva grande, levas de até 8 agentes, e um lembrete de hora em hora nesta sessão para retomar sozinho.
 - Trabalhar na branch `claude/tender-gates-kpt4xy`. Não abrir pull request sem pedido.
 
 Ao fim de cada etapa, o resumo diz: o que mudou, em linguagem simples; o resultado de cada teste; o que não deu para fazer ou conferir; quantos tokens as descrições somam; o que vem na próxima.

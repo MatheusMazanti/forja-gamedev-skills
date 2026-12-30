@@ -2,23 +2,28 @@
 // Roda os testes de Godot de cada skill. O teste estende SceneTree, imprime e chama quit(0) ou quit(1).
 //   demo/teste.gd         sem janela: lógica, física, som e tempo.
 //   demo/teste_render.gd  com janela: pixels e chamadas de desenho. A linha "# render: forward_plus, mobile" escolhe os métodos.
+//   demo/api.gd           sem janela: só confere que a API existe. Dá o selo "api", e não o "godot".
 //   demo/override.cfg     ajustes de projeto que a skill precisa (motor de física, por exemplo).
-// Uso: GODOT=/caminho/godot node bancada/godot.mjs <skill>... | --todas  [--sem-render | --so-render] [--exigir-render]
+//   --mutante estraga o código de cada teste.gd e teste_render.gd em uma cópia e exige que ele reprove: é o teste do teste.
+// Uso: GODOT=/caminho/godot node bancada/godot.mjs <skill>... | --todas  [--sem-render | --so-render] [--exigir-render] [--mutante]
 //   No Linux sem tela, teste_render.gd usa o Xvfb e o Vulkan por software (pacotes xvfb e mesa-vulkan-drivers).
 //   Sem isso ele é PULADO e aparece na contagem; --exigir-render transforma o pulo em falha (usado no CI).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { lerArgs, selecionar, emParalelo, rodar, prepararProjetoGodot, apagarPasta, passouNoGodot, metodosDeRender, comoAbrirJanela } from './comum.mjs';
+import { modoMutante } from './mutacao.mjs';
 
 const godot = process.env.GODOT ?? 'godot';
 if (spawnSync(godot, ['--version']).status !== 0) { console.error('Godot não encontrado. Defina GODOT=/caminho/do/executavel.'); process.exit(2); }
-const { nomes, op } = lerArgs(process.argv.slice(2), [], ['todas', 'sem-render', 'so-render', 'exigir-render']);
+const { nomes, op } = lerArgs(process.argv.slice(2), [], ['todas', 'sem-render', 'so-render', 'exigir-render', 'mutante']);
+const TESTES = ['teste.gd', 'teste_render.gd'];
 const tem = (s, f) => existsSync(join(s.dir, 'demo', f));
-const alvo = selecionar(nomes, op, (s) => tem(s, 'teste.gd') || tem(s, 'teste_render.gd'));
+const alvo = selecionar(nomes, op, (s) => TESTES.some((f) => tem(s, f)) || (!op.mutante && tem(s, 'api.gd')));
+if (op.mutante) process.exit(await modoMutante('godot', alvo, (s) => TESTES.filter((f) => tem(s, f)).map((f) => `demo/${f}`)));
 const janela = comoAbrirJanela();
 
-const semJanela = op['so-render'] ? [] : alvo.filter((s) => tem(s, 'teste.gd')).map((s) => ({ s, nome: s.nome, script: 'teste.gd', args: ['--headless'] }));
+const semJanela = op['so-render'] ? [] : alvo.flatMap((s) => ['teste.gd', 'api.gd'].filter((f) => tem(s, f)).map((f) => ({ s, nome: f === 'api.gd' ? `${s.nome} [só API]` : s.nome, script: f, args: ['--headless'] })));
 const comJanela = op['sem-render'] ? [] : alvo.filter((s) => tem(s, 'teste_render.gd')).flatMap((s) =>
   metodosDeRender(readFileSync(join(s.dir, 'demo', 'teste_render.gd'), 'utf8')).map((m) => ({ s, nome: `${s.nome} [${m}]`, script: 'teste_render.gd',
     args: ['--rendering-method', m, '--resolution', '640x360', '--audio-driver', 'Dummy'], janela: true })));

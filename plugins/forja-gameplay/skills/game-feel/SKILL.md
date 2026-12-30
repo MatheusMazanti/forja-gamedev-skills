@@ -42,7 +42,7 @@ O mesmo dano parece um tapa ou uma marretada, dependendo do que acontece nos 100
 
 [scripts/impacto.mjs](scripts/impacto.mjs) traz `Tremor`, `Pausa` e `Mola`, e esta função, que liga as três:
 
-```js
+```js scripts/impacto.mjs#ligar
 export function criarImpacto({ camera, alvos, simular, moverBase = () => {} }) {
   const tremor = new Tremor(), pausa = new Pausa(), base = { x: camera.position.x, y: camera.position.y };
   function impacto(nivel, alvo) {
@@ -58,11 +58,11 @@ export function criarImpacto({ camera, alvos, simular, moverBase = () => {} }) {
     camera.rotation.z = t.giro;
     for (const alvo of alvos) { const m = alvo.mola.passo(dtReal); alvo.scale.set(m.xz, m.y, m.xz); } // conserva o volume
   }
-  return { impacto, quadro };
+  return { impacto, quadro, tremor }; // tremor.forca é a opção do menu: 0 desliga, 1 é o normal
 }
 ```
 
-Crie uma vez, `const { impacto, quadro } = criarImpacto({ camera, alvos, simular, moverBase })`. Chame `impacto(nivel, alvo)` no acerto, com nível 0, 1 ou 2, e `quadro(dtReal)` uma vez por quadro, antes de desenhar. Você passa:
+Crie uma vez, `const { impacto, quadro, tremor } = criarImpacto({ camera, alvos, simular, moverBase })`. Chame `impacto(nivel, alvo)` no acerto, com nível 0, 1 ou 2, e `quadro(dtReal)` uma vez por quadro, antes de desenhar. A opção de tremor do menu escreve em `tremor.forca`, de 0 a 1. Você passa:
 
 - `alvos`: o que deforma ao apanhar. Cada um tem `scale`, como os objetos do three.js, e `mola = new Mola()`.
 - `simular(dt)`: a sua função que avança o jogo. Na pausa do golpe, ela recebe 5% do tempo.
@@ -70,14 +70,26 @@ Crie uma vez, `const { impacto, quadro } = criarImpacto({ camera, alvos, simular
 
 `base` é onde a câmera estaria sem tremor. Leia e mova a base, nunca `camera.position`, que já tem o tremor. A função move a câmera em x e y, como em jogo 2D ou visto de lado. Em câmera que gira para seguir, use dois nós: o pai segue e aponta, e a câmera, filha dele, vai para `criarImpacto` sem `moverBase`. No three.js, comece com `camera.rotation.y = Math.PI`: o `lookAt` de um grupo aponta o +Z, e a câmera olha para −Z.
 
-O teste confere que golpes seguidos não somam pausas, que o tempo volta a 1, que a mola dá o mesmo resultado a 30 e 144 FPS e que a câmera volta exatamente para a base, em posição e giro, depois de 20 golpes.
+Um golpe de cada nível, medido com os valores padrão a 60 FPS:
+
+| Nível | Maior tremor | O jogo segura | O alvo achata até |
+|---|---|---|---|
+| leve | 0,001 unidade | 0 | 94% da altura |
+| médio | 0,02 unidade | 0,06 s | 85% |
+| forte | 0,12 unidade | 0,13 s | 73% |
+
+O golpe leve sozinho não treme nada que se veja; ele só aparece quando vários se somam. Se a sua tela mostra 10 unidades de altura em 1080 px, o médio move 2 px e o forte, 13.
+
+O teste confere esses números, e também que golpes seguidos não somam pausas, que o tempo volta a 1, que a mola dá o mesmo resultado a 30 e 144 FPS e que a câmera volta exatamente para a base, em posição e giro, depois de 20 golpes.
 
 ## Verifique
 
 - Grave antes e depois e mostre a alguém sem contexto: "qual bate mais forte?".
 - Jogue 10 minutos seguidos. O que era bom ainda é, ou cansou?
 - Com tremor em 0% e flashes reduzidos, o acerto ainda se entende.
-- `node scripts/impacto.mjs --teste` passa.
+- `node scripts/impacto.mjs --teste` confere a tabela medida e a volta da câmera para a base.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs game-feel`.
 
 ## Armadilhas
 

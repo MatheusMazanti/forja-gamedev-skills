@@ -1,9 +1,11 @@
 extends SceneTree
-# Corta o arquivo, volta à cópia, migra a versão 1 e abre um save de versão mais nova sem apagá-lo.
+# mede: arquivo
+# Corta o arquivo, volta à cópia, migra saves antigos, abre um save de versão mais nova sem apagá-lo e mata o jogo no meio da gravação.
 
 const Salvar := preload("res://demo/salvar.gd")
 var avisos: Array[String] = []
 
+# trecho: uso
 const JOGO_NOVO := {"moedas": 0, "fases": {}} # o estado de quem começa; ponha aqui os campos do seu jogo
 
 func abrir(caminho: String) -> Dictionary:
@@ -17,27 +19,50 @@ func abrir(caminho: String) -> Dictionary:
 func autosave(caminho: String, dados: Dictionary) -> void:
 	if Salvar.gravar(caminho, dados) != OK:
 		avisar("Não foi possível salvar.") # nunca falhe calado: o jogador fecha achando que salvou
+# fim: uso
+
+func moedas(caminho: String) -> int:
+	return int(abrir(caminho).get("moedas", -1))
 
 func avisar(texto: String) -> void:
 	avisos.append(texto)
 
 func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.has("--gravar-sem-parar"):
+		return gravar_sem_parar(args[1], args[2] == "simples")
 	var c := "user://teste_save_%d.json" % OS.get_process_id() # user:// é o mesmo para testes em paralelo
 	var falhas := []
 	limpar(c)
 	if abrir(c) != JOGO_NOVO or not avisos.is_empty(): falhas.append("inventou um save")
 	autosave(c, {"moedas": 10, "fases": {}})
 	autosave(c, {"moedas": 20, "fases": {}})
-	if int(abrir(c).moedas) != 20: falhas.append("não leu o último")
+	if moedas(c) != 20: falhas.append("não leu o último")
 	escrever(c, "{\"soma\": \"abc\", \"conte") # queda de energia no meio da gravação
-	if int(abrir(c).moedas) != 10: falhas.append("não recorreu à cópia de segurança")
+	if moedas(c) != 10: falhas.append("não recorreu à cópia de segurança")
 	autosave(c, {"moedas": 30, "fases": {}})
-	if int(abrir(c).moedas) != 30: falhas.append("não se recuperou do arquivo corrompido")
+	if moedas(c) != 30: falhas.append("não se recuperou do arquivo corrompido")
+	escrever(c, FileAccess.get_file_as_string(c).replace("30", "99")) # ainda é JSON, mas o valor mudou
+	if moedas(c) != 10: falhas.append("a soma não pegou um número trocado, ou a cópia boa foi trocada pelo arquivo corrompido")
+	if typeof(abrir(c).get("moedas")) != TYPE_FLOAT: falhas.append("o JSON deveria devolver float, como o texto diz")
 	limpar(c)
 	escrever(c, pacote(1, {"ouro": 7, "passou_fase_1": true}))
 	var velho := abrir(c)
-	if velho.get("moedas") != 7 or velho.has("ouro") or not velho.fases.has("1"): falhas.append("migração da versão 1 falhou: %s" % velho)
+	if velho.get("moedas") != 7 or velho.has("ouro") or not velho.get("fases", {}).has("1"): falhas.append("migração da versão 1 falhou: %s" % velho)
+	limpar(c)
+	escrever(c, pacote(2, {"moedas": 5, "passou_fase_1": false}))
+	velho = abrir(c)
+	if velho.get("moedas") != 5 or velho.get("fases") != {}: falhas.append("migração da versão 2 repetiu o degrau 1: %s" % velho)
 	if not avisos.is_empty(): falhas.append("avisou sem motivo: %s" % [avisos])
+	autosave("user://pasta_que_nao_existe/save.json", {"moedas": 1})
+	if avisos.size() != 1: falhas.append("falhou ao salvar e não avisou")
+	avisos.clear()
+	var pasta := "user://ação_%d" % OS.get_process_id()
+	DirAccess.make_dir_absolute(pasta)
+	autosave(pasta + "/save.json", {"moedas": 8, "fases": {}})
+	if moedas(pasta + "/save.json") != 8: falhas.append("não salvou em pasta com acento no nome")
+	limpar(pasta + "/save.json")
+	DirAccess.remove_absolute(pasta)
 
 	# Os três motivos para não haver save pedem reações diferentes: começar, avisar do estrago, mandar atualizar.
 	limpar(c)
@@ -62,8 +87,60 @@ func _initialize() -> void:
 			falhas.append("dois autosaves apagaram o save de versão mais nova (%s)" % caso[0])
 		if avisos.size() != 3: falhas.append("recusou calado (%s): %s" % [caso[0], avisos])
 	limpar(c)
+	var mortes := [matar_no_meio(c, "simples"), matar_no_meio(c, "salvar")]
+	print("jogo morto 3 vezes no meio da gravação: %d saves perdidos gravando direto no arquivo, %d com salvar.gd" % mortes)
+	if mortes[0] == 0: falhas.append("o teste não acertou o meio da gravação nenhuma vez")
+	if mortes[1] > 0: falhas.append("matar o jogo no meio da gravação perdeu o save %d vezes" % mortes[1])
+	if not roda_codigo_do_save(): falhas.append("o .tres alterado deveria rodar o script dele ao ser carregado")
 	print("OK" if falhas.is_empty() else "FALHOU: %s" % [falhas])
 	quit(0 if falhas.is_empty() else 1)
+
+## Abre três cópias do jogo que gravam sem parar, mata cada uma com o arquivo pela metade e conta quantas ficaram sem save que abre.
+func matar_no_meio(c: String, modo: String) -> int:
+	var jogos := {}
+	for k in 3:
+		var arquivo := "%s_%s_%d" % [c, modo, k]
+		limpar(arquivo)
+		escrever(arquivo, pacote(3, {"moedas": 1, "fases": {}}))
+		jogos[arquivo] = OS.create_process(OS.get_executable_path(), ["--headless", "--no-header", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://demo/teste.gd", "--", "--gravar-sem-parar", arquivo, modo])
+	var cheio := pacote(3, save_grande()).length()
+	var limite := Time.get_ticks_msec() + 8000
+	var perdidos := 0
+	for arquivo: String in jogos:
+		while tamanho(arquivo) != cheio and Time.get_ticks_msec() < limite: # espera a primeira gravação grande
+			OS.delay_msec(1)
+		while Time.get_ticks_msec() < limite and tamanho(arquivo) in [cheio, -1] and tamanho(arquivo + ".tmp") in [cheio, -1]:
+			pass # até ver um dos dois pela metade
+		OS.kill(jogos[arquivo])
+		OS.delay_msec(20)
+		perdidos += int(Salvar.ler(arquivo).estado != Salvar.Estado.PRONTO)
+		limpar(arquivo)
+	return perdidos
+
+func gravar_sem_parar(arquivo: String, direto: bool) -> void:
+	var dados := save_grande()
+	var texto := pacote(3, dados)
+	while Time.get_ticks_msec() < 15000:
+		if direto:
+			escrever(arquivo, texto) # como a maioria dos tutoriais: abre o próprio save e escreve por cima
+		else:
+			Salvar.gravar(arquivo, dados)
+	quit()
+
+func save_grande() -> Dictionary: # 2 MB, para a gravação demorar o bastante para ser interrompida
+	return {"moedas": 1, "fases": {}, "mapa": "x".repeat(2000000)}
+
+func tamanho(caminho: String) -> int:
+	var f := FileAccess.open(caminho, FileAccess.READ)
+	return f.get_length() if f else -1
+
+## Um save em .tres é código de quem o editou: este deixa uma marca só de ser carregado.
+func roda_codigo_do_save() -> bool:
+	var tres := "user://mau_%d.tres" % OS.get_process_id()
+	escrever(tres, "[gd_resource type=\"Resource\" format=3]\n[sub_resource type=\"GDScript\" id=\"1\"]\nscript/source = \"extends Resource\nfunc _init() -> void:\n\tEngine.set_meta(\\\"invadiu\\\", true)\n\"\n[resource]\nscript = SubResource(\"1\")\n")
+	ResourceLoader.load(tres)
+	DirAccess.remove_absolute(tres)
+	return Engine.has_meta("invadiu")
 
 ## Monta um save como outra versão do jogo gravaria.
 func pacote(versao: int, dados: Dictionary) -> String:

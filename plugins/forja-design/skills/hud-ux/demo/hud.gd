@@ -1,3 +1,4 @@
+# trecho: hud
 extends MarginContainer
 # HUD por contêiner: cada informação vai para um canto e cresce sem sair da tela. Nenhuma posição fixa.
 
@@ -5,7 +6,7 @@ const LETRA := 24
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	mouse_filter = MOUSE_FILTER_IGNORE # o clique passa para o jogo
+	mouse_filter = MOUSE_FILTER_IGNORE # sem isto, o HUD cobre os botões que estão embaixo dele
 	theme = Theme.new() # um tema só: a opção de tamanho da letra muda tudo de uma vez
 	theme.default_font_size = LETRA
 
@@ -42,3 +43,4 @@ func afastar_das_bordas(janela: Rect2, segura: Rect2) -> void:
 	add_theme_constant_override("margin_top", ceili(antes.y))
 	add_theme_constant_override("margin_right", ceili(depois.x))
 	add_theme_constant_override("margin_bottom", ceili(depois.y))
+# fim: hud

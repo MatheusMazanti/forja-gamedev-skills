@@ -18,7 +18,7 @@ Combate é uma conversa com turnos muito curtos: alguém se expõe, o outro resp
 
 ## Peça assim
 
-> Monte a tabela de golpes de **[espada]**: leve, médio, pesado e investida, com dano, alcance e, em quadros de 60 FPS, preparo, ativo, recuperação e atordoamento. Vida do inimigo **[100]**, para morrer em **[4 a 7 s]**. Rode `scripts/combate.py` e corrija até não haver golpe dominante nem prisão infinita. Diga em uma frase quando usar cada golpe.
+> Monte a tabela de golpes de **[espada]**: leve, médio, pesado e investida, com dano, alcance e, em quadros de 60 FPS, preparo, ativo, recuperação e atordoamento. Vida do inimigo **[100]**, para morrer em **[2 a 4 s]**. Rode `scripts/combate.py` e corrija até não haver golpe dominante nem prisão infinita. Diga em uma frase quando usar cada golpe.
 
 ## Como fazer
 
@@ -75,6 +75,9 @@ golpe ativo → sobrepõe forma do alvo? → já acertou este alvo? → defesa o
 - Grave 10 lutas: todos os golpes são usados.
 - Pause no instante do acerto com as formas visíveis. O contato parece justo?
 - Quem morreu sabe dizer por quê.
+- `python3 scripts/combate.py --teste` compara acertos, tempo, vantagem e prisão infinita com uma luta jogada quadro a quadro, e confere cada folga dos dois lados do limite.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs combat-system`.
 
 ## Armadilhas
 

@@ -24,7 +24,7 @@ O bundler segue os `import` e deixa fora o que ninguém chama. Em jogo com three
 
 ## O que foi medido
 
-Vite 8.4.6, three.js 0.188, cena mínima com um cubo, em 29/12/2026. Tabela gerada por `node scripts/medir_bundle.mjs --casos`; para outra versão, acrescente `--three <versão>`:
+Cena mínima com um cubo, no [three.js 0.188](https://www.npmjs.com/package/three/v/0.188.0) e no [Vite 8.4.6](https://www.npmjs.com/package/vite/v/8.4.6), medida em 30/12/2026. Quem gera a tabela é `node scripts/medir_bundle.mjs --casos`; para outra versão, acrescente `--three <versão>`:
 
 | Forma de importar | Minificado | gzip | Pasta dist inteira |
 |---|---|---|---|
@@ -36,9 +36,10 @@ Vite 8.4.6, three.js 0.188, cena mínima com um cubo, em 29/12/2026. Tabela gera
 | `OrbitControls` por `three/addons` (arquivo que reexporta tudo) | 557 KB | 136 KB | 2.457 KB |
 | Só `Vector3`, sem renderer | 85 KB | 24 KB | 85 KB |
 
-Quatro conclusões:
+Cinco conclusões:
 
-- **`import * as THREE` não atrapalha.** É um mito, desde que o objeto não escape para uma variável, `window` ou acesso por texto calculado.
+- **`import * as THREE` não atrapalha.** É um mito, desde que o objeto não escape. `const T = THREE`, `window.THREE`, `THREE[nome]` e `montar(THREE)` dão todos 753 KB.
+- **Os exemplos das skills da Forja recebem `THREE` como primeiro parâmetro.** Ao trazer um para o jogo, apague o parâmetro e ponha `import * as THREE from 'three'` no topo do arquivo: o corpo não muda, e o corte volta a funcionar. Com o parâmetro, uma chamada só traz a biblioteca inteira, 58 KB a mais com gzip.
 - **CommonJS e namespace vazado custam 40% a mais.**
 - **Importe addon pelo caminho completo.** Por `three/addons`, o JavaScript inicial é o mesmo, mas a pasta ganha 1,9 MB de decodificadores que o jogo não pediu. Pesa em portal com limite de envio.
 - **O piso com `WebGLRenderer` é de cerca de 130 KB comprimidos.** Abaixo disso, só com outra biblioteca.
@@ -69,7 +70,7 @@ Quatro conclusões:
 
 ## Armadilhas
 
-- **`sideEffects: false` em pacote que registra coisas ao importar** apaga o registro em silêncio.
+- **`sideEffects: false` em pacote que registra coisas ao importar** apaga o registro em silêncio: no Vite 8, o build termina sem aviso e a lista de inimigos chega vazia ao jogo. Liste esses arquivos no lugar do `false`, como manda o [guia do webpack](https://github.com/webpack/webpack.js.org/blob/main/src/content/guides/tree-shaking.mdx), aberto em 30/12/2026.
 - **Classe escolhida por texto** (`THREE[nome]`) com nome vindo de dados faz o bundler guardar tudo. Use um mapa explícito.
 - **Otimizar 20 KB de código com 40 MB de textura** no mesmo build.
 

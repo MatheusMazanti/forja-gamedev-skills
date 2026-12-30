@@ -1,5 +1,6 @@
 # render: forward_plus, mobile, gl_compatibility
 extends SceneTree
+# mede: chamadas, pixels
 ## Conta as chamadas de desenho de 200 malhas iguais, do mesmo material, e do MultiMesh que as substitui.
 
 const N := 200
@@ -15,10 +16,11 @@ func chamadas() -> int:
 		await RenderingServer.frame_post_draw  # a contagem é do quadro anterior
 	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 
+# trecho: agrupar
 func agrupar(nos: Array[MeshInstance3D]) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D  # antes de instance_count
-	mm.mesh = nos[0].mesh.duplicate()
+	mm.mesh = nos[0].mesh.duplicate()  # a troca de material abaixo não pode chegar aos outros nós que usam esta malha
 	for s in mm.mesh.get_surface_count():
 		mm.mesh.surface_set_material(s, nos[0].get_active_material(s))  # o MultiMesh não enxerga o material posto no nó
 	mm.instance_count = nos.size()
@@ -28,6 +30,7 @@ func agrupar(nos: Array[MeshInstance3D]) -> MultiMeshInstance3D:
 	var lote := MultiMeshInstance3D.new()
 	lote.multimesh = mm
 	return lote
+# fim: agrupar
 
 func _initialize() -> void:
 	var metodo := RenderingServer.get_current_rendering_method()
@@ -40,13 +43,16 @@ func _initialize() -> void:
 	var malha := BoxMesh.new()
 	malha.size = Vector3.ONE * 0.4
 	malha.material = StandardMaterial3D.new()
+	var fileira := Node3D.new()
+	fileira.position.x = -5.7
+	root.add_child(fileira)
 	var nos: Array[MeshInstance3D] = []
 	for i in N:
 		var no := MeshInstance3D.new()
 		no.mesh = malha
-		no.position = Vector3((i % 20) * 0.6 - 5.7, (i / 20) * 0.6 - 2.7, 0)
+		no.position = Vector3((i % 20) * 0.6, (i / 20) * 0.6 - 2.7, 0)
 		no.rotation.y = i
-		root.add_child(no)
+		fileira.add_child(no)
 		nos.append(no)
 
 	var soltas: int = await chamadas()
@@ -85,6 +91,7 @@ func _initialize() -> void:
 		await chamadas()
 		pior = maior_diferenca(solto, root.get_texture().get_image())
 		exigir(pior < 0.02, "o lote mantém o material posto no nó", "%s: diferença máxima de %.3f" % [onde, pior])
+		exigir(malha.material != vermelho, "a malha original continua com o material dela", onde)
 		lote.free()
 
 	var textura := ImageTexture.create_from_image(Image.create(8, 8, false, Image.FORMAT_RGBA8))

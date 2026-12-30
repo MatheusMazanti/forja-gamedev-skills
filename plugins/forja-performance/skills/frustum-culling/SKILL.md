@@ -9,7 +9,7 @@ metadata:
 
 # Frustum culling
 
-Three.js, Godot, Unity e Unreal já descartam objetos fora da câmera. Pedir para "ligar o frustum culling" não muda nada. O que falta, em geral, é dar a ele pedaços que possa descartar: um lote de 6 mil pedras é um objeto só, e aparece inteiro se uma única pedra estiver na tela.
+Toda engine já descarta os objetos fora da câmera. Pedir para "ligar o frustum culling" não muda nada. O que falta, em geral, é dar a ele pedaços que possa descartar: um lote de 6 mil pedras é um objeto só, e aparece inteiro se uma única pedra estiver na tela.
 
 ## Quando usar
 
@@ -35,12 +35,11 @@ Three.js, Godot, Unity e Unreal já descartam objetos fora da câmera. Pedir par
 
 ### Three.js (testado na demo)
 
-```js
+```js demo/demo.js#celulas
 function criarLote(THREE, geo, mat, lista) {
   const im = new THREE.InstancedMesh(geo, mat, lista.length);
   lista.forEach((p, i) => { im.setMatrixAt(i, p.m); im.setColorAt(i, p.c); });
-  im.computeBoundingSphere(); // depois de posicionar as instâncias, e a cada mudança
-  return im;
+  return im; // o limite do lote é calculado sozinho no primeiro quadro, com as instâncias já no lugar
 }
 
 function dividirEmCelulas(itens, lado) {
@@ -59,13 +58,36 @@ function darFolga(geometry, metros) {
 }
 ```
 
-Use assim: `for (const lista of dividirEmCelulas(itens, 25)) scene.add(criarLote(THREE, geo, mat, lista));`. Cada item guarda posição (`x`, `z`), matriz (`m`) e cor (`c`). Para a bandeira que o vento leva até 7 m para o lado, `darFolga(bandeira.geometry, 7)`.
+Uso, com `CELULA` em metros (25 na demo). Cada item guarda posição (`x`, `z`), matriz (`m`) e cor (`c`):
+
+```js demo/demo.js#uso
+for (const lista of dividirEmCelulas(itens, CELULA)) scene.add(criarLote(THREE, geo, mat, lista)); // um InstancedMesh por célula, cada um com o próprio limite
+```
+
+Para a bandeira que o vento leva até 7 m para o lado, `darFolga(bandeira.geometry, 7)`. Mexeu em uma instância com o jogo rodando? Refaça o limite do lote:
+
+```js demo/demo.js#mover
+lote.setMatrixAt(i, matriz);
+lote.instanceMatrix.needsUpdate = true;
+lote.computeBoundingSphere(); // sem isto o limite continua no lugar antigo, e a pedra some com ele
+```
 
 Na demo, com 6 mil pedras e uma bandeira: 1.080.386 triângulos viraram 298.286, as chamadas foram de 3 para 42 e nenhum pixel mudou. A bandeira, presa fora da tela, continua aparecendo de frente e deixa de ser desenhada de costas. `BatchedMesh` já faz o culling por instância, com `perObjectFrustumCulled` ligado por padrão.
 
 ### Godot 4 (testado em `demo/teste_render.gd`)
 
-```gdscript
+```gdscript demo/teste_render.gd#celulas
+func criar_lote(malha: Mesh, pontos: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = malha
+	mm.instance_count = pontos.size()
+	for i in pontos.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), pontos[i]))
+	var no := MultiMeshInstance3D.new()
+	no.multimesh = mm
+	return no
+
 func dividir_em_celulas(malha: Mesh, pontos: Array) -> Array[MultiMeshInstance3D]:
 	var celulas := {}
 	for p: Vector3 in pontos:
@@ -76,15 +98,15 @@ func dividir_em_celulas(malha: Mesh, pontos: Array) -> Array[MultiMeshInstance3D
 	return lotes
 ```
 
-`CELULA` é o lado em metros (25.0 no teste), e `criar_lote`, que está no mesmo arquivo, monta um `MultiMeshInstance3D` com os pontos da lista. Com 2 mil caixas em volta da câmera, 24.000 triângulos viraram 9.228, e zero olhando para o céu.
+`CELULA` é o lado em metros (25.0 no teste). Com 2 mil caixas em volta da câmera, 24.000 triângulos viraram 9.228, e zero olhando para o céu.
 
 Malha deformada no shader e objeto pequeno ao longe:
 
-```gdscript
+```gdscript demo/teste_render.gd#caixa
 bandeira.custom_aabb = AABB(Vector3(-0.5, -0.5, -0.5), Vector3(13, 1, 1))  # a forma original mais 12 m em X
 ```
 
-```gdscript
+```gdscript demo/teste_render.gd#distancia
 no.visibility_range_end = 120.0          # distância máxima
 no.visibility_range_end_margin = 10.0    # some a 130 m e volta a 110 m, sem piscar na fronteira
 ```
@@ -98,11 +120,11 @@ no.visibility_range_end_margin = 10.0    # some a 130 m e volta a 110 m, sem pis
 
 ## Verifique
 
-- Olhar para o céu derruba os triângulos para perto de zero.
+- Olhar para o céu derruba os triângulos para perto de zero: `renderer.info.render.triangles` no three.js, *Debugger → Monitors* no Godot.
 - A imagem antes e depois é idêntica (0,000% de diferença na demo).
 - Congele o frustum e saia dele com uma câmera livre: só deve existir o que a câmera congelada via.
 
-Demo: `node bancada/visual.mjs frustum-culling`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs frustum-culling` e `node bancada/godot.mjs frustum-culling`.
 
 ## Armadilhas
 

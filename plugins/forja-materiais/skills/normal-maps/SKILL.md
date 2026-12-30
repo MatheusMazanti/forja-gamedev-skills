@@ -28,7 +28,7 @@ Um normal map muda a direção para onde cada pixel da superfície "olha". A luz
 2. **Parta de um height map.** É mais fácil descrever altura (0 é fundo, 1 é topo) do que escrever vetores. A mesma altura ainda serve para gerar roughness e oclusão coerentes com o relevo.
 3. **Converta altura em normal** com diferença central. Trate as bordas de forma circular, senão aparece uma emenda a cada repetição.
 4. **Calcule a força pela medida real**, sem chutar: `profundidade × pixels / (2 × metros por repetição)`. Para 5 mm a cada 2 m em 512 px, dá 0,64. A mesma força em outra resolução ou outra repetição vira outro relevo: com 4, essa textura mostraria 31 mm.
-5. **Marque a textura como dado, não como cor.** Normal map em sRGB deforma todos os vetores. No three.js é `NoColorSpace`; na Unity, tipo *Normal map*; na Unreal, compressão *Normalmap*.
+5. **Marque a textura como dado, não como cor.** Normal map em sRGB deforma todos os vetores. No three.js é `NoColorSpace`. O nome disso em cada engine está na seção de código.
 6. **Ligue mipmaps e anisotropia.** Sem isso, o chão ao longe cintila quando a câmera anda.
 7. **Ajuste no `normalScale`, sempre com a luz final.** Em 1,0 vale a profundidade calculada; em 2,0, o dobro. Se só ficar bom acima disso, corrija a profundidade ou a luz.
 
@@ -36,7 +36,7 @@ Um normal map muda a direção para onde cada pixel da superfície "olha". A luz
 
 ### Three.js (testado na demo)
 
-```js
+```js demo/demo.js#normal
 // altura: Float32Array n×n, de 0 (fundo) a 1 (topo). forca: calcule com forcaDoRelevo.
 export function normalDeAltura(THREE, altura, n, forca) {
   const px = new Uint8Array(n * n * 4);
@@ -68,16 +68,16 @@ export const forcaDoRelevo = (profundidade, metros, n) => profundidade * n / (2 
 
 Uso, com `n` em pixels e o resto em metros (na demo: 512, repetição de 2 m, profundidade de 0,012):
 
-```js
+```js demo/demo.js#uso
 const mapa = normalDeAltura(THREE, altura, n, forcaDoRelevo(profundidade, metros, n));
 mapa.repeat.set(largura / metros, comprimento / metros);
 material.normalMap = mapa;
 material.needsUpdate = true; // o shader precisa ser recompilado ao ganhar o primeiro normalMap
 ```
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`)
 
-```gdscript
+```gdscript demo/teste_render.gd#relevo
 var ruido := FastNoiseLite.new()
 ruido.frequency = 0.03
 var profundidade := 0.005      # 5 mm do fundo ao topo
@@ -119,7 +119,7 @@ As medidas são pontos de partida; a força sai da conta.
 - Triângulos e chamadas de desenho não mudam: `renderer.info.render.triangles` é igual antes e depois.
 - Ande com a câmera rente ao chão. Se cintilar, faltam mipmaps ou anisotropia, ou a profundidade está alta demais.
 
-Rode a demo com `node bancada/visual.mjs normal-maps`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs normal-maps`.
 
 ## Armadilhas
 

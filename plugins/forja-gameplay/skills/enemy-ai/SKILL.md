@@ -34,9 +34,9 @@ Bom inimigo não é o que vence, é o que o jogador entende. Ele precisa ser lid
 
 ## Script
 
-[scripts/inimigo.mjs](scripts/inimigo.mjs) traz `Inimigo` e `Vez`, sem depender de engine. Este trecho é do próprio arquivo e roda no teste:
+[scripts/inimigo.mjs](scripts/inimigo.mjs) traz `Inimigo` e `Vez`, sem depender de engine. Um grupo com a vez compartilhada, ligado à engine:
 
-```js
+```js scripts/inimigo.mjs#grupo
 export function criarGrupo(postos, maximo = 2) {
   const vez = new Vez(maximo);                               // uma só para o grupo inteiro
   return postos.map(([x, z]) => new Inimigo(x, z, vez, { ...AJUSTE, visao: 15 }));
@@ -50,11 +50,11 @@ export function quadro(grupo, jogador, engine, dt) {
 }
 ```
 
-- **Morte:** `morrer()` devolve a vez no mesmo passo e cancela o golpe. `atordoar(segundos)` faz o mesmo e depois volta a perseguir.
+- **Morte:** `morrer()` devolve a vez no mesmo passo e cancela o golpe. `atordoar(segundos)` faz o mesmo e depois ele volta a perseguir.
 - **Sumiço:** se o inimigo é apagado da cena sem chamar `morrer()`, a vez dele vence depois de 0,5 s sem `passo()`, e vai para quem está esperando. Se ele só estava parado (fora da tela, congelado) e volta no meio do aviso, larga o golpe e pede a vez de novo. Se você chama `passo()` com intervalo maior que esse, aumente a validade com `new Vez(2, 1)`, senão a vez vence entre dois passos e nenhum golpe termina.
 - **Facilidade do golpe:** medido com o jogador andando em círculo a 1,5 m do inimigo, a 2 m/s ele leva todos os golpes e a 3 m/s não leva nenhum. Se ficar fácil, alargue `arco` (é o cosseno da metade do arco: 90° para cada lado é 0) ou deixe o inimigo virar na primeira metade do aviso.
 
-O teste confere que ele não nota na hora, não vê pelas costas nem pela parede, desiste e nunca bate sem aviso. Durante o aviso, quem sai 50° para o lado leva o golpe, e quem sai 70° ou vai para as costas escapa. No grupo, só 2 atacam juntos, mesmo quando dois param por 1 s no meio do aviso e voltam, e os 2 últimos seguem atacando depois que os outros 4 morrem ou somem.
+O teste confere os números de `AJUSTE` pelo comportamento: notar em 0,6 s a 10 m e em 0,38 s a 5 m, visão de 110° e 12 m, 0,45 s de aviso e 0,9 s de descanso. Confere também que ele não nota na hora, não vê pelas costas nem pela parede, desiste e nunca bate sem aviso. Durante o aviso, quem sai 50° para o lado leva o golpe, e quem sai 70° ou vai para as costas escapa. No grupo, só 2 atacam juntos, mesmo quando dois param por 1 s no meio do aviso e voltam, e os 2 últimos seguem atacando depois que os outros 4 morrem ou somem.
 
 ## Chefes
 
@@ -62,11 +62,13 @@ Três fases, cada uma com 2 a 4 golpes já ensinados e uma combinação nova. Mo
 
 ## Verifique
 
-- `node scripts/inimigo.mjs --teste` passa.
 - Mostre um vídeo sem som para alguém: a pessoa sabe dizer quando o inimigo a viu e quando vai bater.
 - Cada golpe pode ser evitado por quem o vê pela segunda vez.
 - Mate inimigos durante o aviso, um atrás do outro: o último ainda ataca.
 - Deixe 20 inimigos rodando 10 minutos: nenhum preso.
+- `node scripts/inimigo.mjs --teste` confere percepção, aviso, arco do golpe e fila de ataque. Mudou `AJUSTE`? Ele aponta cada número que ficou diferente do texto.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs enemy-ai`.
 
 ## Armadilhas
 

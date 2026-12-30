@@ -1,9 +1,16 @@
 extends SceneTree
+# mede: som, tempo, arquivo
 # Grava o que sai do barramento Master e mede em que instante cada trecho é ouvido.
 # Os OGG são tons de 2 s: base 220 Hz, perigo 330 Hz, combate 660 Hz. A 240 BPM em 4/4, um compasso dura 1 s.
 
 const Trilha := preload("trilha.gd")
 const PASSO := 0.01 # resolução da medida, em segundos
+
+## Anota os avisos que a trilha dá no console.
+class Avisos extends Logger:
+	var textos := PackedStringArray()
+	func _log_error(_funcao: String, _arquivo: String, _linha: int, codigo: String, _motivo: String, _editor: bool, _tipo: int, _pilha: Array[ScriptBacktrace]) -> void:
+		textos.append(codigo)
 
 var falhas := PackedStringArray()
 var captura := AudioEffectCapture.new()
@@ -92,7 +99,26 @@ func tocar(base: AudioStream, perigo: AudioStream, combate: AudioStream, vitoria
 	estado = Trilha.Trecho.EXPLORACAO
 	trilha.montar(base, perigo, combate, vitoria)
 
+## Importa o OGG pela linha de comando, com e sem as linhas de importar.ini, e devolve o que o jogo carregaria.
+func importar(mudar: bool) -> AudioStreamOggVorbis:
+	const AJUSTES := "res://demo/base.ogg.import"
+	if mudar:
+		var texto := FileAccess.get_file_as_string(AJUSTES)
+		for linha in FileAccess.get_file_as_string("res://demo/importar.ini").split("\n", false):
+			if not linha.begins_with(";"):
+				texto = RegEx.create_from_string("(?m)^%s=.*$" % linha.get_slice("=", 0)).sub(texto, linha)
+		FileAccess.open(AJUSTES, FileAccess.WRITE).store_string(texto)
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--import"])
+	return ResourceLoader.load("res://demo/base.ogg", "", ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamOggVorbis
+
 func _initialize() -> void:
+	var avisos := Avisos.new()
+	OS.add_logger(avisos)
+	var cru := importar(false)
+	var pronto := importar(true)
+	exigir(cru.bpm == 0.0 and not cru.loop and pronto.bpm == 120.0 and pronto.beat_count == 32 and pronto.bar_beats == 4 and pronto.loop,
+		"as linhas do .import chegam ao arquivo que o jogo carrega", "BPM %.0f, %d batidas, compasso de %d, loop %s; sem elas, BPM %.0f" % [pronto.bpm, pronto.beat_count, pronto.bar_beats, pronto.loop, cru.bpm])
+
 	captura.buffer_length = 2.0
 	AudioServer.add_bus_effect(0, captura)
 	taxa = AudioServer.get_mix_rate()
@@ -126,6 +152,7 @@ func _initialize() -> void:
 	var volta := quando(220, vitoria + 0.1) - vitoria
 	exigir(absf(volta - 0.5) < 0.04, "a música volta quando a vitória acaba", "a vitória dura 0,50 s e a exploração volta %.2f s depois dela" % volta)
 
+	exigir(avisos.textos.is_empty(), "com BPM não há aviso", "%d avisos" % avisos.textos.size())
 	# O mesmo código com WAV: sem BPM, a troca não espera. Se isto mudar em outra versão, o texto da skill muda junto.
 	tocar(_wav(220, 2.0, true), _wav(330, 2.0, true), _wav(660, 2.0, true), _wav(990, 0.5, false))
 	await jogar(0.4)
@@ -134,6 +161,8 @@ func _initialize() -> void:
 	trilha.free()
 	luta = quando(660, 0.0)
 	exigir(luta > 0.3 and luta < 0.7, "com WAV a troca não espera o compasso", "pedido em 0,4 s e ouvido em %.2f s" % luta)
+
+	exigir(avisos.textos.size() == 2, "sem BPM a trilha avisa", "%d avisos: %s" % [avisos.textos.size(), avisos.textos])
 
 	await create_timer(0.1).timeout # o servidor de áudio ainda solta o que tocava
 	print("FALHOU: " + ", ".join(falhas) if falhas else "OK")

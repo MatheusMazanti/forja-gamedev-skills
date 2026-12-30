@@ -41,7 +41,7 @@ node scripts/piscina.mjs --medir
 
 Medido aqui (Node 22, 400 objetos por quadro, 3 mil quadros): sem piscina, 36 coletas e 58 ms no total; com piscina, 4 coletas e 14 ms. O pior quadro isolado **não** melhorou nesse teste, porque objetos pequenos em JavaScript são baratos. O ganho grande vem de objetos caros: malhas, corpos de física, nós de cena e prefabs.
 
-```js
+```js scripts/piscina.mjs#uso
 const faiscas = new Piscina(
   () => ({ x: 0, y: 0, vx: 0, vy: 0, vida: 0, alvo: null }),       // criar
   (f) => { f.x = f.y = f.vx = f.vy = f.vida = 0; f.alvo = null; }, // limpar tudo
@@ -62,7 +62,7 @@ GDScript não tem coleta de lixo: o custo é instanciar a cena. Medido no 4.8, c
 
 Faça a conta da sua cena: nascimentos por quadro × diferença. Trezentos inimigos por segundo são 5 por quadro, e a piscina economiza 0,4 ms: raramente vale o trabalho. Duzentos no mesmo quadro levam 10 ms só para nascer, contra menos de 2 ms com a piscina, e aí o engasgo some. Em celular, tudo isso custa mais: meça lá.
 
-```gdscript
+```gdscript demo/teste.gd#piscina
 class Piscina:
 	var livres: Array[Node2D] = []
 	var criados := 0
@@ -112,10 +112,12 @@ class Piscina:
 
 ## Verifique
 
-- `node scripts/piscina.mjs --teste` passa.
 - Jogue 5 minutos: o contador de faltas fica em zero e o de criados não sobe.
 - Mate um inimigo congelado, envenenado e com alvo. O próximo que nascer precisa vir limpo.
 - O p99 do tempo de quadro caiu, medido com `quadros.py` de `performance-triage`.
+- `node scripts/piscina.mjs --teste` passa. Rode de novo se mexer na classe.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs object-pooling`.
 
 ## Armadilhas
 

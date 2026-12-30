@@ -1,6 +1,8 @@
 extends SceneTree
+# mede: física, tempo
 ## Piscina de cenas em GDScript: confere que nada nasce em jogo, que o objeto guardado sai da física (também quando é devolvido no sinal de colisão), e mede quanto custa cada caminho.
 
+# trecho: piscina
 class Piscina:
 	var livres: Array[Node2D] = []
 	var criados := 0
@@ -37,6 +39,7 @@ class Piscina:
 		no.hide()
 		no.process_mode = Node.PROCESS_MODE_DISABLED  # interrompe scripts, timers e animação, e tira o corpo da física
 		livres.append(no)
+# fim: piscina
 
 const N := 500
 var falhas: Array[String] = []
@@ -88,6 +91,7 @@ func comparar(cena: PackedScene, pai: Node) -> Array[float]:
 		return no
 	var sem: float = await medir(instanciar, func(no: Node2D) -> void: no.free())
 	var piscina := Piscina.new(cena, pai, N)
+	exigir(piscina.criados == N, "a piscina cria tudo no carregamento", "%d criados" % piscina.criados)
 	var com: float = await medir(piscina.pegar, piscina.devolver)
 	exigir(piscina.criados == N, "nenhum objeto nasce em jogo", "%d criados para %d lugares" % [piscina.criados, N])
 	for no in piscina.livres:
@@ -111,11 +115,31 @@ func _initialize() -> void:
 	for i in 3:
 		await physics_frame
 	var ativa := sensor.get_overlapping_areas().size()
+	var visivel := usada.is_visible_in_tree()
 	piscina.devolver(usada)
 	for i in 3:
 		await physics_frame
 	var guardada := sensor.get_overlapping_areas().size()
 	exigir(ativa == 1 and guardada == 0, "a bala guardada não acerta ninguém", "%d contato em uso, %d guardada" % [ativa, guardada])
+	exigir(visivel and not usada.is_visible_in_tree(), "a bala aparece ao ser pega e some ao ser guardada", "%s e %s" % [visivel, usada.is_visible_in_tree()])
+
+	# Um Timer da cena, de 0,02 s, conta quanto do objeto continua rodando.
+	var relogio := Timer.new()
+	relogio.wait_time = 0.02
+	relogio.autostart = true
+	var bombas := Piscina.new(montar([relogio]), fase, 1)
+	var bomba := bombas.pegar(Vector2(0, -900))
+	var toques_do_relogio := [0]
+	(bomba.get_child(0) as Timer).timeout.connect(func() -> void: toques_do_relogio[0] += 1)
+	for i in 8:
+		await physics_frame
+	var em_uso: int = toques_do_relogio[0]
+	bombas.devolver(bomba)
+	await physics_frame
+	toques_do_relogio[0] = 0
+	for i in 8:
+		await physics_frame
+	exigir(em_uso > 0 and toques_do_relogio[0] == 0, "o timer do objeto guardado para", "%d toques em uso, %d guardado" % [em_uso, toques_do_relogio[0]])
 
 	# O uso mais comum: devolver dentro do próprio sinal de colisão, com dois alvos juntos, que dão dois sinais no mesmo quadro.
 	var vizinho: Area2D = bala.instantiate()

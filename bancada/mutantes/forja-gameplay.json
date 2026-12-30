@@ -1,0 +1,1439 @@
+[
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/partida.mjs",
+    "caso": "regra quebrada em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/partida.mjs",
+        "de": "e.jogador.vida--; emitir",
+        "para": "e.jogador.vida++; emitir"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/partida.mjs",
+    "caso": "a partida não terminou em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/partida.mjs",
+        "de": "  if (e.fim) emitir(e, 'fim'",
+        "para": "  if (e.fim === 'derrota') e.fim = null; if (e.fim) emitir(e, 'fim'"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/partida.mjs",
+    "caso": "uma travada de 10 s virou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/partida.mjs",
+        "de": "acumulado += Math.min(decorrido, 0.25);",
+        "para": "acumulado += decorrido;"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/partida.mjs",
+    "caso": "a 60 FPS um quadro ficou sem passo ou deu dois",
+    "desfazer": [
+      {
+        "arquivo": "scripts/partida.mjs",
+        "de": "for (; acumulado >= dt - 1e-9; acumulado -= dt) passo(estado",
+        "para": "for (; acumulado >= dt; acumulado -= dt) passo(estado"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/partida.mjs",
+    "caso": "a mesma semente terminou em outro estado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/partida.mjs",
+        "de": "e.sorte = (e.sorte + 0x6d2b79f5) >>> 0;",
+        "para": "e.sorte = (Math.random() * 4294967296) >>> 0;"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/partida.mjs",
+    "caso": "o inimigo acrescentado só nos dados não apareceu no jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/partida.mjs",
+        "de": "const tipos = Object.keys(DADOS.inimigos)",
+        "para": "const tipos = ['lento', 'rapido']"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/partida.mjs",
+    "caso": "o estado salvo em JSON não continua a mesma partida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/partida.mjs",
+        "de": "sorte: semente >>> 0, tempo: 0,",
+        "para": "sorte: semente >>> 0, tempo: 0, relogio: new Date(0),"
+      }
+    ]
+  },
+  {
+    "skill": "game-architecture",
+    "tipo": "script",
+    "arquivo": "scripts/partida.mjs",
+    "caso": "evento perdido ou repetido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/partida.mjs",
+        "de": "    for (const ev of eventos) sons.push(ev.tipo);",
+        "para": "    for (const ev of eventos) { sons.push(ev.tipo); if (ev.tipo === 'golpe') e.jogador.vida = Math.max(1, e.jogador.vida - 1); }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a mola depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "  return alvo + (d + t) * e;",
+        "para": "  return atual - d * 0.1;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "zona morta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "<= meia ? camera :",
+        "para": "<= 0 ? camera :"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "antecipação sem limite",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "Math.max(-max, Math.min(max, velocidade * segundos))",
+        "para": "velocidade * segundos"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a pé, metros que a câmera vai à frente do jogador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "jogador.x + antecipar(jogador.vx)",
+        "para": "jogador.x"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a pé, metros que a câmera vai à frente do jogador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "alvo, cam.mola, tempo, dt)",
+        "para": "alvo, { v: 0 }, tempo, dt)"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "não dar a volta ao cruzar 180°",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "Math.atan2(Math.sin(alvo.ang - cam.ang), Math.cos(alvo.ang - cam.ang))",
+        "para": "alvo.ang - cam.ang"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a câmera não recua conforme a velocidade",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "recuo + folga * rapidez",
+        "para": "recuo"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a câmera não ficou atrás do carro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "alvo.x - Math.cos(cam.ang) * cam.recuo",
+        "para": "alvo.x + Math.cos(cam.ang) * cam.recuo"
+      },
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "alvo.z - Math.sin(cam.ang) * cam.recuo",
+        "para": "alvo.z + Math.sin(cam.ang) * cam.recuo"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "altura da câmera sobre o carro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "(alvo.y ?? 0) + altura",
+        "para": "altura"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a câmera não aponta para onde o carro vai estar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "{ x: alvo.x + alvo.vx * olhar, z: alvo.z + alvo.vz * olhar }",
+        "para": "{ x: alvo.x, z: alvo.z }"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "importar carro.mjs no jogo rodou o autoteste dele",
+    "desfazer": [
+      {
+        "arquivo": "/plugins/forja-gameplay/skills/vehicle-handling/scripts/carro.mjs",
+        "de": "if (argv[1]?.endsWith('carro.mjs')) {",
+        "para": "if (argv.includes('--teste')) {"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "gás total em curva",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "Math.sin(1.45 * Math.atan(alfa * rig))",
+        "para": "Math.sin(1.9 * Math.atan(alfa * rig))"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "a 200 km/h, graus que 10% do volante vira em 1 s",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": " + (p.estercoRapido - p.estercoMax) * Math.min(1, v / p.vRef)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "sem ajuda ou com pouco alinhamento",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": " + p.ajuda * desvio;",
+        "para": " + 0.7 * desvio;"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "termina em rodada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "+ alinhar) / p.inercia",
+        "para": "+ alinhar * 0) / p.inercia"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "o carro treme ou não segue o arco das rodas da frente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "Math.max(Math.abs(c.vx * cos + vf * sen), 4)), at",
+        "para": "Math.max(Math.abs(c.vx * cos + vf * sen), 0.01)), at"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "o carro parado girou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "  if (rapidez + Math.abs(c.giro) < -ax * sentido * dt) { c.vx = c.vz = c.giro = 0; return c; }",
+        "para": " "
+      },
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "Math.atan2(vf * cos - c.vx * sen, Math.max(Math.abs(c.vx * cos + vf * sen), 4))",
+        "para": "Math.atan2(vf, Math.max(v, 4)) - c.esterco"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "parou em curva",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "  if (rapidez + Math.abs(c.giro) < -ax * sentido * dt) { c.vx = c.vz = c.giro = 0; return c; }",
+        "para": " "
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "freio de mão",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "(e.mao ? p.freioMao : 1)",
+        "para": "1"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "em manobra lenta a ajuda virou a roda além do batente ou acusou drift",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "c.vz - (p.entreEixos - p.centroFrente) * c.giro",
+        "para": "c.vz"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/carro.mjs",
+    "caso": "a velocidade no mundo saiu errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/carro.mjs",
+        "de": "vx: Math.cos(c.ang) * c.vx - Math.sin(c.ang) * c.vz",
+        "para": "vx: Math.cos(c.ang) * c.vx + Math.sin(c.ang) * c.vz"
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "armadura não vale o mesmo em vida efetiva",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "return dano * 100 / (100 + armadura)",
+        "para": "return dano - armadura / 2"
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "vantagem em quadros diferente da luta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "- (g[\"ativo\"] - 1) - g[\"recuperacao\"]",
+        "para": "- g[\"recuperacao\"]"
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "tempo para matar diferente da luta quadro a quadro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "(g[\"preparo\"] + (acertos - 1) * total) / 60",
+        "para": "acertos * total / 60"
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "prisão infinita diferente da luta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "if vantagem > g[\"preparo\"]:",
+        "para": "if vantagem > 0:"
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "aviso de golpe sem reação errado com dano",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "REACAO = 15 ",
+        "para": "REACAO = 10 "
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "quadros mais rápido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "FOLGA = 3 ",
+        "para": "FOLGA = 5 "
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "quadros a mais",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "b[\"vantagem\"] - FOLGA or",
+        "para": "b[\"vantagem\"] - 9 or"
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "vez o DPS do golpe que abre o combo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": " or a[\"dps\"] >= DPS_DISPARADO * b[\"dps\"]",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "a investida alcança mais longe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "ga.get(\"alcance\", 0) < gb.get(\"alcance\", 0) or ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "golpes quase iguais não dominam um ao outro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": " and not substitui(o, s)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "esperado 0,10, 0,08 e 0,08",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\telif _virando:\n",
+        "para": "\telif direcao * velocity.x < 0.0:\n"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a arrancada depois de virar mudou de tempo",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t\t_virando = false\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "esperado 0,10, 0,08 e 0,08",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t\ttaxa = velocidade / tempo_ate_parar\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "apertar de novo no ar deu pulo duplo",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t\t_borda = 0.0 # sem",
+        "para": "\t\t# sem"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "um aperto embaixo de teto baixo deu",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t\t_botao = 0.0 # sem",
+        "para": "\t\t# sem"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "soltar o botão cortou a subida do trampolim",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\tif _pulando and not segurando",
+        "para": "\tif not segurando"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "soltar o botão cortou a subida do trampolim",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\tif is_on_floor():\n\t\t_pulando = false\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "queda sem limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\tvelocity.y = minf(velocity.y + meio_passo, queda_maxima)\n\tmove_and_slide()\n\tif not is_on_floor():\n\t\tvelocity.y = minf(velocity.y + meio_passo, queda_maxima)",
+        "para": "\tvelocity.y += meio_passo\n\tmove_and_slide()\n\tif not is_on_floor():\n\t\tvelocity.y += meio_passo"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "não pulou dentro da tolerância de borda",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "tolerancia_borda if is_on_floor() else _borda - dt",
+        "para": "tolerancia_borda if is_on_floor() else 0.0"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "pulou no ar depois da tolerância",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "tolerancia_borda if is_on_floor() else _borda - dt",
+        "para": "tolerancia_borda if is_on_floor() else _borda"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "esqueceu o botão apertado antes do pouso",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t_botao -= dt\n",
+        "para": "\t_botao -= 1.0\n"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o aperto de 0,25 s antes do pouso ainda valeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t_botao -= dt\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "toque curto subiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "\t\tvelocity.y = maxf(velocity.y, -sqrt(2.0 * g_subida * altura_minima))\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "esperado 0,36 e 0,28",
+    "desfazer": [
+      {
+        "arquivo": "demo/jogador.gd",
+        "de": "(g_subida if velocity.y < 0.0 else g_queda)",
+        "para": "g_subida"
+      }
+    ]
+  },
+  {
+    "skill": "character-controller",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o personagem ficou preso na emenda dos blocos",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "CapsuleShape2D.new()][k]",
+        "para": "RectangleShape2D.new()][k]"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "o tremor não é contínuo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "(Math.sin(this.t * 37 * k) + Math.sin(this.t * 61 * k + k)) / 2",
+        "para": "Math.random() * 2 - 1"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "o tremor não é contínuo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "this.t += dt; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "batida pequena treme demais",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "this.trauma ** 2 * this.forca",
+        "para": "this.trauma * this.forca"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "pausas somaram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "this.resta = Math.max(this.resta, Math.min(s, 0.2))",
+        "para": "this.resta += Math.min(s, 0.2)"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "uma pausa pedida de 5 s prendeu o jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "Math.min(s, 0.2)",
+        "para": "s"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "a mola depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "const n = Math.max(1, Math.ceil(dt * 240))",
+        "para": "const n = 1"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "o alvo não achatou no mesmo quadro, ou mudou de volume",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "xz: 1 / Math.sqrt(y)",
+        "para": "xz: 1"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "segundos que o jogo segurou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "simular(dtReal * pausa.escala(dtReal))",
+        "para": "simular(dtReal)"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "meio segundo depois do golpe, a câmera ainda treme",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "tremor.passo(dtReal)",
+        "para": "tremor.passo(dtReal * pausa.escala(dtReal) * 0.5)"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "com a opção de tremor em 0, a câmera tremeu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "this.trauma ** 2 * this.forca",
+        "para": "this.trauma ** 2"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "script",
+    "arquivo": "scripts/impacto.mjs",
+    "caso": "saiu do lugar depois de 20 golpes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/impacto.mjs",
+        "de": "    moverBase(base, dtReal);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "altura do pulo com passo fixo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": "this.passo(this.dt); this.acumulado -= this.dt; n++;",
+        "para": "this.passo(this.acumulado); this.acumulado = 0; n++;"
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "a 60 FPS cada quadro deveria dar um passo só",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": "this.dt - 1e-9",
+        "para": "this.dt"
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "uma travada de 10 s não ficou no limite de 5 passos",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": " && n < this.maxPassos",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "uma travada de 10 s não ficou no limite de 5 passos",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": "    if (this.acumulado >= this.dt) { this.descartado += this.acumulado; this.acumulado = 0; }",
+        "para": "   "
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "com passo de 25 ms, o jogo entrou em espiral",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": " && n < this.maxPassos",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "a 144 FPS o movimento desenhado não ficou uniforme",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": "corpo.antes + (corpo.x - corpo.antes) * alfa",
+        "para": "corpo.x"
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "a 144 FPS o movimento desenhado não ficou uniforme",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": "corpo.antes = corpo.x; corpo.x += 6 * dt;",
+        "para": "corpo.x += 6 * dt; corpo.antes = corpo.x;"
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "em câmera lenta de 0,2, metros em 10 s",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": "/ 1000) * tempo.escala)",
+        "para": "/ 1000))"
+      }
+    ]
+  },
+  {
+    "skill": "fixed-timestep",
+    "tipo": "script",
+    "arquivo": "scripts/passo_fixo.mjs",
+    "caso": "em pausa, metros",
+    "desfazer": [
+      {
+        "arquivo": "scripts/passo_fixo.mjs",
+        "de": "/ 1000) * tempo.escala)",
+        "para": "/ 1000))"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "notou instantaneamente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "(ve ? (dt / a.tempoNotar)",
+        "para": "(ve ? 1 + (dt / a.tempoNotar)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "viu pelas costas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": " && (d < this.a.perto || this.naFrente(j, this.a.cone))",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "viu através da parede",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "return !bloqueado && d <= this.a.visao",
+        "para": "return d <= this.a.visao"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "o cone de visão não tem 110°",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "cone: Math.cos((55 * Math.PI) / 180)",
+        "para": "cone: Math.cos((70 * Math.PI) / 180)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "terminou onde viu o jogador por último, em z",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "if (ve) { this.ultimo = { x: j.x, z: j.z }; this.semVer = 0; }",
+        "para": "this.ultimo = { x: j.x, z: j.z }; if (ve) this.semVer = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "o medidor de percepção recomeçou do zero",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": ": -dt / 2)",
+        "para": ": -1)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "segundos de aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "case 'aviso': if (this.t >= a.aviso) this.mudar('golpe');",
+        "para": "case 'aviso': this.mudar('golpe');"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "segundos de descanso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "case 'descanso': if (this.t >= a.descanso) this.mudar('perseguir');",
+        "para": "case 'descanso': this.mudar('perseguir');"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "não se virou para quem ficou nas costas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "{ this.olhar(j); if (this.vez",
+        "para": "{ if (this.vez"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "atacaram juntos",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "    if (this.donos.size >= this.n) return false;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "quem parou no meio do aviso voltou batendo sem a vez",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "    if (!this.vez.renovar(this) && (this.estado === 'aviso' || this.estado === 'golpe')) this.mudar('perseguir');",
+        "para": "    this.vez.renovar(this);"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "a vez não circula no grupo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "{ this.donos.get(q)?.clear(); return",
+        "para": "{ return"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "com passo de 0,6 s e validade de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "constructor(n = 2, validade = 0.5) { Object.assign(this, { n, validade,",
+        "para": "constructor(n = 2, validade = 0.5) { Object.assign(this, { n, validade: 0.5,"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "a engine animou o preparo em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "if (i.estado === 'aviso') engine.animar",
+        "para": "if (i.estado === 'golpe') engine.animar"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "os vivos pararam de atacar, ou um morto acertou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "    if (engine.vida(i) <= 0) i.morrer();",
+        "para": "   "
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "atordoar não interrompeu o golpe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "this.tonto = segundos; this.mudar('atordoado');",
+        "para": "this.tonto = segundos;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "com previsão demorou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "this.pendentes.push(c); this.estado = mover(this.estado, entrada); return c;",
+        "para": "this.pendentes.push(c); return c;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "correção sem motivo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "this.pendentes.push(c); this.estado = mover(this.estado, entrada);",
+        "para": "this.pendentes.push(c); this.estado = mover(this.estado, entrada * 0.98);"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "correção sem motivo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "return this.pendentes.slice(-REENVIO)",
+        "para": "return this.pendentes.slice(-1)"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "correção sem motivo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "for (const c of this.pendentes) e = mover(e, c.entrada);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "a parede que só o servidor conhece deveria corrigir o cliente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "this.maiorCorrecao = Math.max(this.maiorCorrecao, Math.abs(e.x - this.estado.x)); this.estado = e;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "o servidor recusou tudo e o cliente continuou andando na tela dele",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "this.ultimo = c.seq;                                                   // confirma mesmo com buraco ou recusa, senão o cliente nunca é corrigido\n      if (typeof c.entrada !== 'number' || !(Math.abs(c.entrada) <= 1)) continue;",
+        "para": "if (typeof c.entrada !== 'number' || !(Math.abs(c.entrada) <= 1)) continue; this.ultimo = c.seq;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "aceitou entrada impossível",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "if (typeof c.entrada !== 'number' || !(Math.abs(c.entrada) <= 1)) continue;",
+        "para": "if (Math.abs(c.entrada) > 1) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "relógio quebrado liberou comandos sem limite",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "if (!(this.credito >= PASSO)) continue;",
+        "para": "if (this.credito < PASSO) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "o relógio padrão não conta em segundos",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "relogio = () => performance.now() / 1000",
+        "para": "relogio = () => performance.now()"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "script",
+    "arquivo": "scripts/rede.mjs",
+    "caso": "quebrou no meio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/rede.mjs",
+        "de": "    if (!Array.isArray(lote)) return;",
+        "para": "   "
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "no meio da gravação perdeu o save",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "var tmp := caminho + \".tmp\"",
+        "para": "var tmp := caminho"
+      },
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\tif _ler_um(caminho).estado == Estado.PRONTO:\n\t\tDirAccess",
+        "para": "\tif false:\n\t\tDirAccess"
+      },
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "return DirAccess.rename_absolute(tmp, caminho)",
+        "para": "return OK"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "não leu o último",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\tf.close() #",
+        "para": "\t# "
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "não recorreu à cópia de segurança",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\tif _ler_um(caminho).estado == Estado.PRONTO:\n\t\tDirAccess",
+        "para": "\tif false:\n\t\tDirAccess"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a soma não pegou um número trocado, ou a cópia boa foi trocada pelo arquivo corrompido",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\tif _ler_um(caminho).estado == Estado.PRONTO:\n",
+        "para": "\tif FileAccess.file_exists(caminho):\n"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a soma não pegou um número trocado, ou a cópia boa foi trocada pelo arquivo corrompido",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": " or pacote.conteudo.sha256_text() != pacote.get(\"soma\")",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "migração da versão 2 repetiu o degrau 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\tif versao < 2:",
+        "para": "\tif versao < 3:"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "migração da versão 1 falhou",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\tif versao < 3:",
+        "para": "\tif versao == 2:"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "recusou calado",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tif Salvar.gravar(caminho, dados) != OK:\n\t\tavisar(\"Não foi possível salvar.\")",
+        "para": "\tif Salvar.gravar(caminho, dados) == ERR_CANT_OPEN:\n\t\tavisar(\"Não foi possível salvar.\")"
+      }
+    ]
+  },
+  {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "inventou um save",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\treturn JOGO_NOVO.duplicate(true)",
+        "para": "\treturn {}"
+      }
+    ]
+  }
+]

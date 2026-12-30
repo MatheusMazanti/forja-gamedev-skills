@@ -1,19 +1,31 @@
 #!/usr/bin/env node
 // Roda o autoteste de cada script das skills: `<script> --teste` precisa sair com código 0.
-// Uso: node bancada/scripts.mjs <skill>... | --todas
-import { readdirSync, existsSync } from 'node:fs';
+// Nos .mjs, cada trecho publicado no SKILL.md ("// trecho: nome") precisa ter rodado durante o autoteste.
+// Uso: node bancada/scripts.mjs <skill>... | --todas  [--mutante]
+//   --mutante estraga o código de cada script em uma cópia e exige que o autoteste reprove: é o teste do teste.
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { lerArgs, selecionar, emParalelo, rodar } from './comum.mjs';
+import { pathToFileURL } from 'node:url';
+import { lerArgs, selecionar, emParalelo, rodar, faixasDosTrechos, linhasSemRodar, pastaTemporaria, apagarPasta } from './comum.mjs';
+import { modoMutante } from './mutacao.mjs';
 
 const RODAR = { '.py': process.env.PYTHON ?? 'python3', '.mjs': process.execPath };
 const scriptsDe = (s) => existsSync(join(s.dir, 'scripts')) ? readdirSync(join(s.dir, 'scripts')).filter((f) => RODAR[extname(f)]).sort() : [];
-const { nomes, op } = lerArgs(process.argv.slice(2), [], ['todas']);
-const alvo = selecionar(nomes, op, (x) => scriptsDe(x).length).flatMap((s) => scriptsDe(s).map((f) => ({ s, f })));
-const res = await emParalelo(alvo, 4, async ({ s, f }) => {
-  const r = await rodar(RODAR[extname(f)], [join(s.dir, 'scripts', f), '--teste'], 60000);
-  const ok = r.status === 0;
-  console.log(`${ok ? 'OK   ' : 'FALHA'} ${s.nome}/${f}${ok ? '' : `\n${r.texto.trim().split('\n').slice(-12).map((l) => `        ${l}`).join('\n')}`}`);
-  return ok;
+const { nomes, op } = lerArgs(process.argv.slice(2), [], ['todas', 'mutante']);
+const skills = selecionar(nomes, op, (x) => scriptsDe(x).length);
+if (op.mutante) process.exit(await modoMutante('script', skills, (s) => scriptsDe(s).map((f) => `scripts/${f}`)));
+
+const res = await emParalelo(skills.flatMap((s) => scriptsDe(s).map((f) => ({ s, f }))), 4, async ({ s, f }) => {
+  const arq = join(s.dir, 'scripts', f), texto = readFileSync(arq, 'utf8');
+  const cobrir = extname(f) === '.mjs' && Object.keys(faixasDosTrechos(texto)).length ? pastaTemporaria('forja-cobertura-') : null;
+  const r = await rodar(RODAR[extname(f)], [arq, '--teste'], 60000, cobrir ? { env: { ...process.env, NODE_V8_COVERAGE: cobrir } } : {});
+  const problemas = r.status === 0 ? [] : r.texto.trim().split('\n').slice(-12);
+  if (cobrir) {
+    if (r.status === 0) problemas.push(...linhasSemRodar(texto, readdirSync(cobrir).flatMap((c) => JSON.parse(readFileSync(join(cobrir, c), 'utf8')).result.filter((x) => x.url === pathToFileURL(arq).href).map((x) => x.functions))));
+    apagarPasta(cobrir);
+  }
+  console.log(`${problemas.length ? 'FALHA' : 'OK   '} ${s.nome}/${f}${problemas.map((l) => `\n        ${l}`).join('')}`);
+  return !problemas.length;
 });
 const falhas = res.filter((ok) => !ok).length;
 console.log(`\n${res.length - falhas}/${res.length} autotestes de script passaram.`);

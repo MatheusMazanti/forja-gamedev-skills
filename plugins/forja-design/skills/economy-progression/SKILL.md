@@ -65,7 +65,7 @@ A lei muda por país. Confirme antes de lançar.
 
 ## Verifique
 
-- Primeira recompensa em até 5 minutos; nenhuma espera maior que 12% do jogo.
+- Primeira recompensa em até 5 minutos; nenhuma espera maior que 12% do jogo. O script só acusa espera acima de 15 min: em jogo de menos de 2 horas, confira na lista de compras.
 - Em qualquer minuto, o jogador sabe dizer o que quer comprar.
 - O script não acusa ganho infinito. Ele só enxerga custo e renda: confira à mão se dá para vender por mais do que custa e se algum bônus multiplica a si mesmo.
 - Quem joga mal termina o jogo, mesmo que mais tarde.

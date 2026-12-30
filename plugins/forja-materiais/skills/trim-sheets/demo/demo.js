@@ -2,7 +2,9 @@
 export const meta = { titulo: 'Trim sheets', legendaAntes: '6 texturas, 10 chamadas', legendaDepois: '1 trim sheet, 1 chamada' };
 
 // Faixas da folha, de baixo para cima (v0, v1). A largura inteira repete em U.
+// trecho: faixas
 export const FAIXAS = { reboco: [0, 0.375], tijolo: [0.375, 0.625], moldura: [0.625, 0.75], calcada: [0.75, 0.875], metal: [0.875, 0.9375], friso: [0.9375, 1] };
+// fim: faixas
 const FOLHA = 4, PROPRIA = 2; // metros cobertos pela trim sheet e por cada textura própria do "antes"
 const altura = (nome) => (FAIXAS[nome][1] - FAIXAS[nome][0]) * FOLHA; // altura da faixa em metros
 
@@ -20,6 +22,7 @@ function pintar(nome, x, y, util) {
   }
 }
 
+// trecho: mapear
 // Projeta cada face da caixa na faixa em tamanho real: 1 m da peça ocupa 1 m da folha, em U e em V.
 // escala: a da malha no mundo. Sem ela, a caixa esticada por mesh.scale recebe a textura esticada.
 export function mapearFaixa(geo, [v0, v1], metrosPorFolha = 4, escala = { x: 1, y: 1, z: 1 }) {
@@ -39,18 +42,21 @@ export function mapearFaixa(geo, [v0, v1], metrosPorFolha = 4, escala = { x: 1, 
   }
   return geo;
 }
+// fim: mapear
 
+// trecho: juntar
 // Junta as peças em uma malha só, em coordenadas do mundo. Cada uma diz a sua faixa em userData.faixa.
 export function juntarNaFolha(THREE, mergeGeometries, malhas, folha) {
   folha.wrapS = THREE.RepeatWrapping; // o U passa de 1; no padrão do three.js a borda da folha viraria listras
   folha.colorSpace = THREE.SRGBColorSpace; // é cor
   const geos = malhas.map((m) => {
-    m.updateWorldMatrix(true, false);
     const geo = m.geometry.clone(); // outra malha pode usar a mesma geometria com outra faixa
+    // getWorldScale também atualiza a matrixWorld, mesmo em malha que nunca foi desenhada
     return mapearFaixa(geo, FAIXAS[m.userData.faixa], 4, m.getWorldScale(new THREE.Vector3())).applyMatrix4(m.matrixWorld);
   });
   return new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ map: folha, roughness: 0.85 }));
 }
+// fim: juntar
 
 export async function setup({ THREE, scene, camera, util }) {
   scene.background = new THREE.Color(0x9fb8cc);
@@ -81,9 +87,11 @@ export async function apply({ THREE, scene, addon, util }, { malhas }) {
     return pintar(nome, u * FOLHA, (v - v0) * FOLHA, util);
   });
   folha.wrapS = folha.wrapT = THREE.ClampToEdgeWrapping; // como a textura sai do TextureLoader: sem repetir e sem espaço de cor
+  // trecho: uso
   const rua = juntarNaFolha(THREE, mergeGeometries, malhas, folha);
   scene.add(rua);
   for (const m of malhas) m.removeFromParent(); // senão a rua é desenhada duas vezes
+  // fim: uso
   for (const { geometry, material } of malhas) { geometry.dispose(); material.map.dispose(); material.dispose(); }
   rua.material.userData.metros = FOLHA;
 }
@@ -103,7 +111,24 @@ function esticamento(THREE, malha) {
   return r;
 }
 
-export async function measure({ THREE, scene, addon }) {
+// Folha de 2048 px com a faixa de metal branca e o resto preto, mostrada 4 vezes menor. Devolve o pixel mais escuro da peça: menos de 255 é vazamento da vizinha.
+function corNaBorda({ THREE, renderer }) {
+  const n = 2048, reducao = 4, [v0, v1] = FAIXAS.metal, px = new Uint8Array(4 * n * 4).map((_, i) => { const v = (Math.floor(i / 16) + 0.5) / n; return i % 4 === 3 || (v > v0 && v < v1) ? 255 : 0; });
+  const folha = new THREE.DataTexture(px, 4, n); Object.assign(folha, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, wrapS: THREE.RepeatWrapping, needsUpdate: true });
+  const w = 8, h = 64, metade = h * FOLHA * reducao / n / 2, alvo = new THREE.WebGLRenderTarget(w, h), cena = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1, 1, metade, -metade, 0, 4), lido = new Uint8Array(w * h * 4);
+  const peca = new THREE.Mesh(mapearFaixa(new THREE.BoxGeometry(8, 0.24, 0.24), FAIXAS.metal), new THREE.MeshBasicMaterial({ map: folha }));
+  cena.background = new THREE.Color(1, 0, 0); cena.add(peca); camera.position.z = 2;
+  let menor = 255;
+  for (let k = 0; k < 8; k++) { // a peça cai em frações diferentes de pixel, como com a câmera andando
+    peca.position.y = k / 8 * 2 * metade / h;
+    renderer.setRenderTarget(alvo); renderer.render(cena, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, lido);
+    for (let y = 0; y < h; y++) { const [r, g] = lido.subarray((y * w + 4) * 4); if (r !== 255 || g !== 0) menor = Math.min(menor, g); }
+  }
+  for (const x of [folha, alvo, peca.geometry, peca.material]) x.dispose();
+  return menor;
+}
+
+export async function measure({ THREE, renderer, scene, addon }) {
   const malhas = scene.children.filter((o) => o.isMesh), mapas = [...new Set(malhas.map((m) => m.material.map))];
   const conteudo = (t) => t.image.data.reduce((h, v) => (Math.imul(h, 31) + v) | 0, 7), s = malhas.flatMap((m) => esticamento(THREE, m));
   let recusou = false;
@@ -112,7 +137,11 @@ export async function measure({ THREE, scene, addon }) {
   const { mergeGeometries } = await addon('utils/BufferGeometryUtils.js'), modulo = new THREE.BoxGeometry(1, 0.2, 0.2);
   const par = ['metal', 'reboco'].map((faixa) => Object.assign(new THREE.Mesh(modulo), { userData: { faixa } })), { uv } = juntarNaFolha(THREE, mergeGeometries, par, new THREE.Texture()).geometry.attributes;
   const naFaixa = par.every(({ userData: { faixa } }, k) => { const [v0, v1] = FAIXAS[faixa]; for (let i = k * 24; i < k * 24 + 24; i++) if (uv.getY(i) < v0 || uv.getY(i) > v1) return false; return true; });
-  return { imagensDistintas: new Set(mapas.map(conteudo)).size, bytes: mapas.reduce((b, t) => b + t.image.width * t.image.height * 4 * 4 / 3, 0), menor: Math.min(...s), maior: Math.max(...s), recusou, naFaixa };
+  // Módulo novo, dentro de um grupo e nunca desenhado: precisa sair no lugar dele no mundo.
+  const grupo = new THREE.Group(), novo = Object.assign(new THREE.Mesh(modulo), { userData: { faixa: 'metal' } }); grupo.add(novo); grupo.position.x = 5; novo.position.x = 2;
+  const { geometry } = juntarNaFolha(THREE, mergeGeometries, [novo], new THREE.Texture()); geometry.computeBoundingBox();
+  const centro = (geometry.boundingBox.min.x + geometry.boundingBox.max.x) / 2;
+  return { bordaDaFaixa: corNaBorda({ THREE, renderer }), centro, imagensDistintas: new Set(mapas.map(conteudo)).size, bytes: mapas.reduce((b, t) => b + t.image.width * t.image.height * 4 * 4 / 3, 0), menor: Math.min(...s), maior: Math.max(...s), recusou, naFaixa };
 }
 
 export function check({ antes, depois, dif }) {
@@ -122,6 +151,8 @@ export function check({ antes, depois, dif }) {
     { nome: 'uma chamada de desenho', ok: antes.chamadas - depois.chamadas === 9, detalhe: `${antes.chamadas} → ${depois.chamadas}` },
     { nome: 'a imagem não mudou', ok: dif.media < 0.005, detalhe: `diferença média ${(dif.media * 100).toFixed(2)}%` },
     { nome: '1 m de peça ocupa 1 m de textura', ok: depois.menor > 0.8 && depois.maior < 1.25, detalhe: `esticamento de ${depois.menor.toFixed(2)} a ${depois.maior.toFixed(2)} vez` },
+    { nome: 'a folga segura a faixa vizinha', ok: depois.bordaDaFaixa > 250, detalhe: `faixa branca entre pretas, 4 vezes menor: pixel mais escuro ${depois.bordaDaFaixa} de 255` },
+    { nome: 'módulo novo dentro de um grupo sai no lugar certo', ok: Math.abs(depois.centro - 7) < 1e-6, detalhe: `centro em x = ${depois.centro}` },
     { nome: 'peça maior que a faixa é recusada', ok: depois.recusou },
     { nome: 'malhas que dividem a geometria ficam cada uma na sua faixa', ok: depois.naFaixa },
   ];

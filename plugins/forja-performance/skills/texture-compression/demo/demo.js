@@ -27,6 +27,7 @@ export function setup({ THREE, scene, camera, renderer, util }) {
   return { material };
 }
 
+// trecho: carregar
 // transcoder: pasta com uma cópia de three/examples/jsm/libs/basis/
 export async function carregarKTX2(THREE, KTX2Loader, renderer, transcoder, arquivos) {
   const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer); // escolhe BC, ASTC ou ETC2 conforme o aparelho
@@ -35,6 +36,7 @@ export async function carregarKTX2(THREE, KTX2Loader, renderer, transcoder, arqu
   ktx2.dispose(); // encerra os workers; as texturas continuam valendo
   return texturas;
 }
+// fim: carregar
 
 // Arquivos gerados com o ktx 4.4.2 a partir de cor() e altura(), em 512 × 512 com mipmaps. Os comandos estão no SKILL.md.
 const trocar = (...nomes) => async ({ THREE, renderer, addon }, { material }) => {

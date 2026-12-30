@@ -1,28 +1,17 @@
 extends SceneTree
+# mede: entrada, física, arquivo
 # Manda eventos de teclado, controle e toque pela fila de entrada da engine e confere o que o jogo recebe.
 
 const Controles := preload("res://demo/controles.gd")
 const BotaoGuardado := preload("res://demo/botao_guardado.gd")
 const Toque := preload("res://demo/toque.gd")
+const TelaDeControles := preload("res://demo/tela_controles.gd")
 
 var falhas: Array[String] = []
+var tela := TelaDeControles.new()
+
+# trecho: andar
 var pulo := BotaoGuardado.new()
-
-var esperando := &"" # ação em que o jogador clicou para trocar a tecla; vazio quando não há troca em curso
-var aviso := "" # texto da tela
-
-func _input(evento: InputEvent) -> void:
-	if esperando == &"" or not evento.is_pressed():
-		return
-	aviso = "" # senão a recusa anterior continua na tela depois da tecla aceita
-	get_viewport().set_input_as_handled() # senão Espaço também aperta o botão que está com o foco
-	if evento is InputEventKey and evento.physical_keycode == KEY_ESCAPE:
-		esperando = &"" # desistiu
-	elif Controles.conflito(esperando, evento) != &"":
-		aviso = "Já usado em: %s" % Controles.conflito(esperando, evento)
-	elif Controles.remapear(esperando, evento):
-		Controles.salvar()
-		esperando = &""
 
 func mover() -> Vector2:
 	return Input.get_vector("esquerda", "direita", "cima", "baixo", 0.2) # zona morta radial e reescala prontas
@@ -30,16 +19,15 @@ func mover() -> Vector2:
 func pulou(no_chao: bool) -> bool: # chame uma vez por _physics_process, com is_on_floor()
 	pulo.passo(Input.is_action_just_pressed("pular"))
 	return no_chao and pulo.consumir()
-
-func get_viewport() -> Window:
-	return root
+# fim: andar
 
 func _initialize() -> void:
 	acoes_do_projeto()
-	root.window_input.connect(_input)
+	root.add_child(tela)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--reaberto"): # segunda abertura do jogo, em outro processo
 		Controles.arquivo = args[1]
+		conferir(await aciona(tecla(KEY_SPACE), "pular") and not await aciona(tecla(KEY_J), "pular"), "antes de carregar(), deveriam valer as teclas do projeto")
 		Controles.carregar()
 		await conferir_remapeado("depois de fechar e abrir")
 		Controles.remapear(&"cima", tecla(KEY_I))
@@ -58,7 +46,15 @@ func zona_morta() -> void:
 	conferir(mover() == Vector2.ZERO, "a folga do analógico moveu o personagem: %s" % mover())
 	await mandar(eixo(JOY_AXIS_LEFT_X, 0.6))
 	conferir(absf(mover().x - 0.5) < 0.01, "0,6 deveria virar (0,6 - 0,2) / 0,8 = 0,5, e virou %s" % mover())
+	# Radial: dois eixos em 0,16 somam 0,23, que passa do corte. Cortar eixo por eixo daria zero.
+	await mandar(eixo(JOY_AXIS_LEFT_X, 0.16))
+	await mandar(eixo(JOY_AXIS_LEFT_Y, 0.16))
+	conferir(mover().length() > 0.02, "a zona morta cortou por eixo, e não pelo tamanho do vetor: %s" % mover())
+	await mandar(eixo(JOY_AXIS_LEFT_X, 1.0))
+	await mandar(eixo(JOY_AXIS_LEFT_Y, 1.0))
+	conferir(mover().length() < 1.001, "a diagonal ficou mais rápida: %.2f" % mover().length())
 	await mandar(eixo(JOY_AXIS_LEFT_X, 0.0))
+	await mandar(eixo(JOY_AXIS_LEFT_Y, 0.0))
 
 func memoria_do_botao() -> void:
 	conferir(await contar_pulos(4, 12) == 1, "apertar 4 passos antes de pousar deveria dar um pulo só")
@@ -92,7 +88,7 @@ func toque_curto() -> void:
 	Engine.physics_ticks_per_second = 60
 	Engine.max_fps = 0
 	print("física 30, tela 240, 20 toques de um quadro: is_action_just_pressed viu %d, is_action_pressed viu %d" % visto)
-	conferir(visto[0] == 20, "is_action_just_pressed no passo fixo perdeu toque curto: viu %d de 20" % visto[0])
+	conferir(visto[0] == 20 and visto[1] < 10, "no passo fixo, is_action_just_pressed deveria ver os 20 toques curtos e is_action_pressed perder a maioria: viram %d e %d" % visto)
 
 func toque_na_tela() -> void:
 	root.size = Vector2i(1280, 720)
@@ -118,33 +114,33 @@ func toque_na_tela() -> void:
 	na_tela.free()
 
 func remapear() -> void:
-	esperando = &"pular"
+	tela.esperando = &"pular"
 	await mandar(tecla(KEY_D))
-	conferir(aviso == "Já usado em: direita" and esperando == &"pular", "aceitou uma tecla que já é de outra ação")
+	conferir(tela.aviso == "Já usado em: direita" and tela.esperando == &"pular", "aceitou uma tecla que já é de outra ação")
 	await mandar(tecla(KEY_D, false))
 	var j := tecla(KEY_J)
 	j.keycode = KEY_K # outro teclado: a posição do J tem outra letra
 	j.shift_pressed = true
 	await mandar(j)
-	conferir(esperando == &"", "não aceitou uma tecla livre")
-	conferir(aviso == "", "o aviso de recusa continuou depois da tecla aceita")
+	conferir(tela.esperando == &"", "não aceitou uma tecla livre")
+	conferir(tela.aviso == "", "o aviso de recusa continuou depois da tecla aceita")
 	await mandar(tecla(KEY_J, false))
 	for tecla_de_baixo: Key in [KEY_X, KEY_S]: # troca e volta atrás: salvar_rapido também usa o S, mas com Ctrl
-		esperando = &"baixo"
+		tela.esperando = &"baixo"
 		await mandar(tecla(tecla_de_baixo))
 		await mandar(tecla(tecla_de_baixo, false))
-	conferir(esperando == &"" and await aciona(tecla(KEY_S), "baixo"), "quem trocou a tecla de baixo não conseguiu voltar para S. Aviso: %s" % aviso)
-	esperando = &"atacar"
+	conferir(tela.esperando == &"" and await aciona(tecla(KEY_S), "baixo"), "quem trocou a tecla de baixo não conseguiu voltar para S. Aviso: %s" % tela.aviso)
+	tela.esperando = &"atacar"
 	await mandar(botao(JOY_BUTTON_A))
-	conferir(aviso == "Já usado em: pular" and esperando == &"atacar", "aceitou um botão do controle que já é de outra ação")
+	conferir(tela.aviso == "Já usado em: pular" and tela.esperando == &"atacar", "aceitou um botão do controle que já é de outra ação")
 	await mandar(botao(JOY_BUTTON_A, false))
 	await mandar(botao(JOY_BUTTON_X))
 	await mandar(botao(JOY_BUTTON_X, false))
 	for jogador in 2: # os dois escolhem o mesmo botão, cada um no seu controle
-		esperando = ["p1_item", "p2_item"][jogador]
+		tela.esperando = ["p1_item", "p2_item"][jogador]
 		await mandar(botao(JOY_BUTTON_LEFT_SHOULDER, true, jogador))
 		await mandar(botao(JOY_BUTTON_LEFT_SHOULDER, false, jogador))
-		conferir(esperando == &"", "o botão de um jogador impediu o outro de usar o mesmo")
+		conferir(tela.esperando == &"", "o botão de um jogador impediu o outro de usar o mesmo")
 	await conferir_remapeado("logo depois de remapear")
 	for vez in 2:
 		var saida := []
@@ -159,7 +155,45 @@ func remapear() -> void:
 	Controles.salvar()
 	Controles.carregar()
 	conferir(await aciona(tecla(KEY_SPACE), "pular"), "um arquivo de outra versão do jogo tirou o pulo do teclado")
+	Controles.restaurar()
+	await detalhes()
 	DirAccess.remove_absolute(Controles.arquivo)
+
+## O que o texto afirma sobre a engine e sobre a tela de controles.
+func detalhes() -> void:
+	var clicou := [0]
+	var com_foco := Button.new()
+	com_foco.pressed.connect(func() -> void: clicou[0] += 1)
+	root.add_child(com_foco)
+	com_foco.grab_focus()
+	var espaco := tecla(KEY_SPACE)
+	espaco.keycode = KEY_SPACE # os menus olham a letra, e não a posição
+	var solto: InputEventKey = espaco.duplicate()
+	solto.pressed = false
+	tela.esperando = &"pular"
+	await mandar(espaco)
+	await mandar(solto)
+	conferir(tela.esperando == &"" and clicou[0] == 0, "escolher Espaço também apertou o botão que estava com o foco")
+	await mandar(espaco)
+	await mandar(solto)
+	conferir(clicou[0] == 1, "fora da troca, Espaço deveria apertar o botão com foco: %d" % clicou[0])
+	com_foco.free()
+	conferir(await aciona(tecla(KEY_S, true, true), "baixo"), "o Ctrl+S deveria acionar também a ação do S, como o texto diz")
+	tela.esperando = &"atacar"
+	await mandar(tecla(KEY_ESCAPE))
+	conferir(tela.esperando == &"" and await aciona(tecla(KEY_F), "atacar"), "Esc não desistiu da troca")
+	tela.esperando = &"atacar"
+	await mandar(tecla(KEY_CTRL))
+	conferir(tela.esperando == &"" and await aciona(tecla(KEY_CTRL), "atacar"), "quem tenta Ctrl+K deveria gravar o Ctrl, que chega primeiro")
+	Controles.restaurar()
+	for dispositivo in [0, -1]: # evento criado em código nasce no controle 0
+		InputMap.add_action("so_teste")
+		var evento := InputEventJoypadButton.new()
+		evento.button_index = JOY_BUTTON_BACK
+		if dispositivo == -1: evento.device = -1
+		InputMap.action_add_event("so_teste", evento)
+		conferir(await aciona(botao(JOY_BUTTON_BACK, true, 1), "so_teste") == (dispositivo == -1), "o segundo controle, com o evento no device %d, fez o contrário do que o texto diz" % dispositivo)
+		InputMap.erase_action("so_teste")
 
 func conferir_remapeado(quando: String) -> void:
 	conferir(await aciona(tecla(KEY_J), "pular"), "a tecla nova não pula, %s" % quando)

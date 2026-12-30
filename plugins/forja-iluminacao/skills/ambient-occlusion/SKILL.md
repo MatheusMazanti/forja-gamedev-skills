@@ -27,7 +27,7 @@ A luz ambiente das engines chega igual em toda parte, inclusive embaixo do carro
 1. **Separe estático de dinâmico.** Assado em textura custa quase nada e tem qualidade melhor. SSAO cobre o que se move e o contato entre objetos diferentes.
 2. **Defina o raio em metros**, não em pixels. Entre 0,5 e 1 m para escala humana. Raio enorme vira fuligem geral.
 3. **Limite pela diferença de profundidade.** Sem isso, o carro na frente escurece a montanha atrás, com um halo em toda silhueta. Conte por inteiro o que está a até um raio de distância e zere a partir de dois. Na demo, o limite baixou o halo na parede atrás do carro de 14% para 0%.
-4. **Borre a oclusão**, nunca a imagem. As amostras são sorteadas; um filtro 4×4 apaga o grão.
+4. **Borre a oclusão**, nunca a imagem. As amostras são sorteadas; um filtro 4×4 apaga o grão. Na demo, o erro contra 512 amostras cai de 2,3% para 0,3%. Sem o sorteio, o filtro não resolve: as faixas ficam, com 1,7% de erro.
 5. **Aplique só na luz ambiente** quando a engine permitir. Em passe de tela ela escurece também o que recebe sol, então use menos força em cena ensolarada.
 6. **Reduza a resolução** do cálculo à metade se o tempo de GPU pesar.
 
@@ -38,36 +38,43 @@ A luz ambiente das engines chega igual em toda parte, inclusive embaixo do carro
 Os antigos `SSAOPass`, `SAOPass` e `GTAOPass` não existem mais nos addons do `WebGLRenderer`. As opções são:
 
 - **`WebGPURenderer`:** `three/addons/tsl/display/GTAONode.js`, pronto, com `DenoiseNode.js` para limpar.
-- **`WebGLRenderer`:** um passe próprio. A demo traz um completo em [demo/demo.js](demo/demo.js), nas constantes `AO` e `JUNTAR`, em cerca de 40 linhas de GLSL. O núcleo é este (`p` é a posição do pixel, `n` a normal, `u` e `v` completam a base):
+- **`WebGLRenderer`:** um passe próprio. A demo traz um completo em [demo/demo.js](demo/demo.js), nas constantes `AO` e `JUNTAR`, em cerca de 40 linhas de GLSL. O núcleo é este:
 
-```glsl
+```glsl demo/demo.js#amostras
 for (int i = 0; i < 16; i++) {
   float k = (float(i) + .5) / 16., a = float(i) * 2.399963 + giro;    // giro por pixel: troca faixas por grão
   vec3 d = vec3(cos(a) * sqrt(k), sin(a) * sqrt(k), sqrt(1. - k));    // direção no hemisfério da normal
-  vec3 q = p + n * .02 + (u * d.x + v * d.y + n * d.z) * raio * mix(.1, 1., k * k);
+  vec3 q = p + (u * d.x + v * d.y + n * d.z) * raio * mix(.1, 1., k * k); // a 10% do raio ou mais: perto demais, a superfície taparia a si mesma
   vec4 c = proj * vec4(q, 1.);
-  float cena = vista(c.xy / c.w * .5 + .5).z;                         // superfície visível naquele pixel
-  float perto = 1. - smoothstep(raio, 2. * raio, abs(p.z - cena));    // o que está longe deste ponto não o cerca
-  oc += step(q.z + .02, cena) * perto;                                // a amostra está atrás da superfície?
+  float cena = vista(c.xy / c.w * .5 + .5).z;                       // superfície visível naquele pixel
+  float perto = 1. - smoothstep(raio, 2. * raio, abs(p.z - cena));  // o que está longe deste ponto não o cerca
+  oc += step(q.z, cena) * perto;                                    // a amostra está atrás da superfície?
 }
 ```
 
-- **Assado:** `material.aoMap = orm` (canal vermelho) e `material.aoMapIntensity`. Afeta só a luz ambiente, que é o correto.
+`p` é a posição do pixel no espaço da câmera e `n` a normal, com `u` e `v` completando a base. `vista(uv)` devolve essa posição a partir da textura de profundidade, `proj` é a matriz de projeção, `raio` está em metros, `giro` é um ângulo sorteado por pixel, e `oc` começa em 0. A oclusão final é `1. - oc / 16.`, borrada em 4×4.
 
-### Godot 4 (testado em `demo/teste_render.gd`, no Forward+)
+- **Assado:** `material.aoMap = orm` (lê o canal vermelho) e `material.aoMapIntensity`. Afeta só a luz ambiente, que é o correto. Na 0.188, o material padrão ainda compensa a luz que rebate em superfície clara: medido com AO de 0,4, sobram 40% da luz ambiente em peça escura e 82% em peça branca. Se o AO assado parece fraco em reboco branco, é isso.
 
-```gdscript
+### Godot 4 (testado em `demo/teste_render.gd`)
+
+`env` é o `Environment` do seu `WorldEnvironment`.
+
+```gdscript demo/teste_render.gd#ssao
 env.ssao_enabled = true
-env.ssao_radius = 0.8
+env.ssao_radius = 0.8     # em metros
 env.ssao_intensity = 2.0
-env.ssao_light_affect = 0.0       # 0 = não escurece a luz direta
-env.ssao_ao_channel_affect = 0.5  # combina com o AO assado do material
 ```
 
-No teste, o canto a 7 m da câmera escurece 10% e o chão aberto não muda. Os outros renderizadores são diferentes:
+Medido no teste, com o canto de um muro a 7 m da câmera: ele escurece 11%, e o chão aberto não muda.
 
-- **Compatibility:** é outro efeito, em `drivers/gles3/shaders/s4ao_inc.glsl` da 4.8. Age sobre a imagem pronta, então escurece também onde bate sol, ignora `ssao_light_affect`, e o raio encolhe com a distância. O mesmo canto a 7 m escureceu só 0,5%.
-- **Mobile:** não tem SSAO. Use AO assado.
+- **Luz direta fica intacta.** Para escurecer também onde bate sol, `ssao_light_affect` e `ssao_ao_channel_affect` precisam estar **os dois** acima de 0, e os dois nascem em 0. Só o primeiro não muda nada; com ambos em 1, o canto ao sol escurece 13%.
+- **AO assado entra sozinho.** Vale o mais escuro dos dois, sem somar. Apesar do nome, `ssao_ao_channel_affect` não participa disso.
+
+Os outros renderizadores são diferentes, e o mesmo teste mede os três:
+
+- **Compatibility:** é outro efeito, em `drivers/gles3/shaders/s4ao_inc.glsl` da 4.8. Age sobre a imagem pronta, então escurece também onde bate sol, ignora aqueles dois ajustes, e o alcance encolhe com a distância. O mesmo canto escureceu 0,6% a 7 m e 6% a 1,7 m.
+- **Mobile:** não tem SSAO. A imagem não muda, e sai só um aviso no console. Use AO assado.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -76,11 +83,12 @@ No teste, o canto a 7 m da câmera escurece 10% e o chão aberto não muda. Os o
 
 ## Verifique
 
-- Veja a oclusão sozinha: fundo branco, cantos cinza. Se paredes lisas estão cinza, falta deslocar a amostra pela normal.
+- Tire uma captura com e sem o efeito, da mesma câmera. O canto escurece, e o chão aberto fica igual.
+- Veja a oclusão sozinha: fundo branco, cantos cinza. Se o chão liso está cinza, as amostras começam perto demais da superfície, ou a normal está virada. Na demo, começar em zero no lugar de 10% do raio escureceu o chão aberto em até 14%.
 - Compare a parede junto à silhueta de um objeto distante dela, com e sem o efeito. A diferença precisa ficar abaixo de 2%; acima disso há halo, e o passo 3 falhou.
 - A diferença média da imagem fica baixa (2% na demo), concentrada nos contatos.
 
-Demo: `node bancada/visual.mjs ambient-occlusion`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs ambient-occlusion` e `node bancada/godot.mjs ambient-occlusion`.
 
 ## Armadilhas
 

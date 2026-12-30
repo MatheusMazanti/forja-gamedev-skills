@@ -213,12 +213,13 @@ def escrever_glb(caminho, doc, blocos, extra):
     Path(caminho).write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(tudo)) + tudo)
 
 
-def criar_glb(caminho, escala=1.0, nome="Caixote", eixo_z=False, quantizado=None, pele=False, peito=1.0, comprimido=False, copias=0):
+def criar_glb(caminho, escala=1.0, nome="Caixote", eixo_z=False, quantizado=None, pele=False, peito=1.0, comprimido=False, copias=0, mexer=None):
     """Caixa mínima de 1 x 2 x 0,5 m com a base no chão, para o autoteste.
 
     quantizado é a letra do struct (b, B, h ou H) e imita o gltf-transform: posição inteira e normalizada, com a medida real no transform do nó.
     copias imita o EXT_mesh_gpu_instancing: caixas a cada 2 m em x, giradas 90 graus em y, com a medida real no transform de cada cópia.
     pele imita o Mixamo: juntas em centímetros sob um nó com escala 0,01. A metade de cima segue a junta "peito".
+    mexer(doc, blocos) recebe o arquivo quase pronto, para o teste pôr nele um defeito.
     """
     a, b = [-0.5, 0.0, -0.25], [0.5, 2.0, 0.25]
     if eixo_z:
@@ -266,8 +267,22 @@ def criar_glb(caminho, escala=1.0, nome="Caixote", eixo_z=False, quantizado=None
         doc["skins"] = [{"joints": [2, 3], "inverseBindMatrices": 4}]
         doc["nodes"] = [{"name": "Armature", "scale": [0.01] * 3, "children": [1, 2]}, {"mesh": 0, "skin": 0, "name": nome},
                         {"name": "quadril", "translation": [0, 50, 0], "children": [3]}, {"name": "peito", "translation": [0, 100 * peito - 50, 0]}]
+    if mexer:
+        mexer(doc, blocos)
     # O meshopt marca cada bufferView: sem o decodificador, os números deixam de ser legíveis
     escrever_glb(caminho, doc, blocos, {"extensions": {"EXT_meshopt_compression": {}}} if comprimido else {})
+
+
+def com_textura(lado, *atributos):
+    """Põe na caixa um material com cor e normal map de lado x lado pixels e, nos vértices, os atributos pedidos."""
+    def mexer(doc, blocos):
+        blocos.append((b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", lado, lado), None))  # o tamanho está no começo do PNG
+        doc["images"], doc["textures"] = [{"name": "pele", "bufferView": len(blocos) - 1}], [{"source": 0}]
+        doc["materials"] = [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "normalTexture": {"index": 0}}]
+        primitiva = doc["meshes"][0]["primitives"][0]
+        primitiva["material"] = 0
+        primitiva["attributes"] |= dict.fromkeys(atributos, 0)
+    return mexer
 
 
 def testar():
@@ -275,15 +290,15 @@ def testar():
         g = Path(d) / "a.glb"
         criar_glb(g)
         r = analisar(g, altura=2.0)
-        assert not r["erros"] and not r["avisos"], r
+        assert not r["erros"] and not r["avisos"], f"reprovou uma caixa correta: {r}"
         assert r["tris"] == 12 and abs(r["tamanho"][1] - 2) < 1e-6, r
         assert analisar(g, tris=10)["erros"], "deveria reprovar por triângulos"
         criar_glb(g, escala=100)
-        assert "centímetros" in analisar(g, altura=2.0)["erros"][0]
+        assert "centímetros" in str(analisar(g, altura=2.0)["erros"]), "modelo em centímetros passou"
         criar_glb(g, eixo_z=True)
-        assert "Z para cima" in analisar(g, altura=2.0)["erros"][0]
+        assert "Z para cima" in str(analisar(g, altura=2.0)["erros"]), "modelo deitado passou"
         criar_glb(g, nome="Cube.001")
-        assert "genérico" in analisar(g)["avisos"][0]
+        assert "genérico" in str(analisar(g)["avisos"]), "nome genérico ficou sem aviso"
         for q in "bBhH":
             criar_glb(g, quantizado=q)
             r = analisar(g, altura=2.0)
@@ -305,13 +320,29 @@ def testar():
         criar_glb(g, pele=True, comprimido=True)
         r = analisar(g, altura=2.0)
         assert r["tamanho"] is None and not r["erros"] and "não conferidas" in r["avisos"][0], r
+        def resultado(mexer, **limites):
+            criar_glb(g, mexer=mexer)
+            r = analisar(g, **limites)
+            return " | ".join(r["erros"]), " | ".join(r["avisos"])
+        assert resultado(com_textura(1024, "TEXCOORD_0", "TANGENT")) == ("", ""), "reprovou uma textura correta"
+        assert "limite 1024" in resultado(com_textura(2048, "TEXCOORD_0", "TANGENT"), textura=1024)[0], "textura grande demais passou"
+        assert "potência de 2" in resultado(com_textura(1000, "TEXCOORD_0", "TANGENT"))[1], "textura de lado quebrado sem aviso"
+        assert "não tem UV" in resultado(com_textura(1024, "TANGENT"))[0], "textura sem UV passou"
+        assert "tangentes" in resultado(com_textura(1024, "TEXCOORD_0"))[1], "normal map sem tangentes ficou sem aviso"
+        assert "sem normais" in resultado(lambda doc, _: doc["meshes"][0]["primitives"][0]["attributes"].pop("NORMAL"))[1], "malha sem normais ficou sem aviso"
+        assert "a base está em y=1.00" in resultado(lambda doc, _: doc["nodes"][0].update(translation=[0, 1, 0]))[1], "pivô fora do chão ficou sem aviso"
+        assert "21 primitivas" in resultado(lambda doc, _: doc["meshes"][0].update(primitives=doc["meshes"][0]["primitives"] * 21))[1], "excesso de primitivas sem aviso"
+        assert "MB" in resultado(None, mb=0.0005)[0], "arquivo pesado demais passou"
+        jpeg = b"\xff\xd8\xff\xe0" + struct.pack(">H", 16) + bytes(14) + b"\xff\xc0" + struct.pack(">HBHH", 17, 8, 512, 2048) + bytes(8)
+        assert tamanho_imagem(jpeg) == (2048, 512), "tamanho de JPEG lido errado"
         criar_glb(g)
         g.write_bytes(g.read_bytes()[:-4])
         try:
             analisar(g)
-            raise AssertionError("aceitou arquivo truncado")
         except ValueError:
             pass
+        else:
+            raise AssertionError("aceitou arquivo truncado")
     print("ok")
 
 

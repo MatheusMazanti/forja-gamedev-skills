@@ -1,3 +1,4 @@
+# trecho: telas
 extends CanvasLayer
 # Pilha de telas: abrir foca o primeiro botão da tela, e voltar devolve o foco ao botão de onde a pessoa saiu.
 
@@ -43,3 +44,4 @@ func _vivo(no) -> bool:
 func _unhandled_input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("ui_cancel"):
 		voltar()
+# fim: telas

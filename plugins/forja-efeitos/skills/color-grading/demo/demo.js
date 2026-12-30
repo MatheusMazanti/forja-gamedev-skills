@@ -34,11 +34,13 @@ export async function apply(ctx) {
   for (let b = 0; b < n; b++) for (let g = 0; g < n; g++) for (let r = 0; r < n; r++) linhas.push(grade(r / (n - 1), g / (n - 1), b / (n - 1)).map((x) => x.toFixed(6)).join(' '));
   const textoCube = linhas.join('\n');
 
+  // trecho: uso
   const { texture3D } = new LUTCubeLoader().parse(textoCube);      // de um arquivo: await new LUTCubeLoader().loadAsync('entardecer.cube')
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new OutputPass());                              // tone mapping e sRGB primeiro
   composer.addPass(new LUTPass({ lut: texture3D, intensity: 1 })); // depois a LUT, que espera valores de 0 a 1 em sRGB
+  // fim: uso
   ctx.render = (dt) => composer.render(dt);
 }
 
@@ -50,12 +52,15 @@ export function measure(ctx, { sol }) {
   sol.castShadow = false; const sem = foto(direto); sol.castShadow = true; ctx.render(0);
   let soma = 0, luz = 0, n = 0;
   for (let i = 0; i < com.length; i += 4) if (sem[i + 1] > 150 && sem[i + 1] - com[i + 1] > 15) { soma += final[i] - final[i + 2]; luz += com[i + 1] / 255; n++; }
-  return { sombraProjetada: soma / n, luzDaSombra: luz / n };
+  let erro = 0, vistos = 0; // a imagem final tem de ser a LUT aplicada na imagem que ia para a tela, já com tone mapping e sRGB
+  for (let i = 0; i < com.length; i += 4 * 97) { const pedido = grade(com[i] / 255, com[i + 1] / 255, com[i + 2] / 255); erro += pedido.reduce((s, x, k) => s + Math.abs(255 * x - final[i + k]), 0) / 3; vistos++; }
+  return { sombraProjetada: soma / n, luzDaSombra: luz / n, erroDaLut: erro / vistos };
 }
 
 const tom = (px, claro) => { let r = 0, b = 0, n = 0; for (let i = 0; i < px.length; i += 4) { const l = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255; if (claro ? l > 0.6 : l < 0.3) { r += px[i]; b += px[i + 2]; n++; } } return n ? (r - b) / n : 0; };
 export function check({ pxAntes, pxDepois, antes, depois }) {
   return [
+    { nome: 'a LUT entra depois do tone mapping e do sRGB', ok: depois.erroDaLut < 2, detalhe: `cada pixel fica a ${depois.erroDaLut.toFixed(1)} de 255 da cor pedida pela LUT; sem ela, a ${antes.erroDaLut.toFixed(1)}` },
     { nome: 'a sombra projetada esfriou', ok: depois.sombraProjetada < antes.sombraProjetada - 5, detalhe: `R−B ${antes.sombraProjetada.toFixed(0)} → ${depois.sombraProjetada.toFixed(0)}, com luminância média de ${antes.luzDaSombra.toFixed(2)}` },
     { nome: 'a sombra esfriou', ok: tom(pxDepois, false) < tom(pxAntes, false) - 3, detalhe: `R−B nas sombras ${tom(pxAntes, false).toFixed(0)} → ${tom(pxDepois, false).toFixed(0)}` },
     { nome: 'a luz esquentou', ok: tom(pxDepois, true) > tom(pxAntes, true) + 5, detalhe: `R−B nas luzes ${tom(pxAntes, true).toFixed(0)} → ${tom(pxDepois, true).toFixed(0)}` },

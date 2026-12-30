@@ -1,4 +1,5 @@
 extends SceneTree
+# mede: física
 # Assa o navmesh de um cenário fora da origem e conduz um CharacterBody3D com gravidade: ele cai no chão,
 # contorna uma parede de 12 m, sobe uma rampa e para no alvo com os pés no piso.
 
@@ -7,6 +8,7 @@ const ORIGEM := Vector3(30, 5, -12) # fora do zero: o navmesh sai no espaço do 
 const ALVO := ORIGEM + Vector3(0, 1.0, 6.0) # no meio da rampa
 var falhas: Array[String] = []
 
+# trecho: navmesh
 func assar(cenario: Node3D) -> NavigationRegion3D:
 	var nav := NavigationMesh.new()
 	nav.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
@@ -15,7 +17,7 @@ func assar(cenario: Node3D) -> NavigationRegion3D:
 	nav.agent_max_climb = 0.25
 	nav.agent_max_slope = 45.0
 	nav.cell_size = 0.25
-	nav.cell_height = 0.25       # precisa bater com navigation/3d/default_cell_height
+	nav.cell_height = 0.25       # igual a navigation/3d/default_cell_height; se for menor, o Godot avisa
 	var geometria := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nav, geometria, cenario)
 	NavigationServer3D.bake_from_source_geometry_data(nav, geometria)
@@ -23,7 +25,9 @@ func assar(cenario: Node3D) -> NavigationRegion3D:
 	regiao.navigation_mesh = nav
 	cenario.add_child(regiao)    # o navmesh sai no espaço do cenário: em outro pai, fica fora do lugar
 	return regiao
+# fim: navmesh
 
+# trecho: agente
 func criar_agente() -> NavigationAgent3D:
 	var agente := NavigationAgent3D.new()
 	agente.name = "Agente"
@@ -31,6 +35,7 @@ func criar_agente() -> NavigationAgent3D:
 	agente.path_desired_distance = 0.4   # medida em 3D: precisa ser maior que a folga que sobrar
 	agente.target_desired_distance = 0.6
 	return agente
+# fim: agente
 
 func criar_inimigo(posicao: Vector3) -> CharacterBody3D:
 	var corpo := Inimigo.new()
@@ -57,15 +62,23 @@ func _initialize() -> void:
 	var corpo := criar_inimigo(ORIGEM + Vector3(0, 1.0, -5))
 	root.add_child(corpo)
 	var agente: NavigationAgent3D = corpo.get_node("Agente")
-	await physics_frame # o mapa fica pronto alguns passos depois de assar
-	await physics_frame
-	agente.target_position = ALVO
+	agente.target_position = ALVO # antes de o mapa ficar pronto, de propósito: o agente refaz o pedido sozinho
+	var espera := 0
+	while agente.get_current_navigation_path().is_empty() and espera < 60:
+		conferir(not agente.is_navigation_finished() and not agente.is_target_reachable(), "sem mapa, o agente não diz que chegou nem que alcança o alvo")
+		await physics_frame
+		espera += 1
+		agente.get_next_path_position()
+	print("o primeiro caminho saiu %d passos de física depois de assar" % espera)
+	Engine.physics_ticks_per_second = 240 # com time_scale de 4, cada passo continua valendo 1/60 s: o teste só anda mais rápido
+	Engine.time_scale = 4.0
 	var altura := folga_do_navmesh(regiao)
 	print("o navmesh fica de %.2f a %.2f m acima do piso" % [altura.x, altura.y])
 	conferir(altura.y - agente.path_height_offset < agente.path_desired_distance, "nenhum ponto do caminho fica alto demais para ser alcançado")
 	var desvio := 0.0
 	var no_ar := 0
 	var folga := 0.0
+	var mais_lento := INF
 	for i in 900:
 		await physics_frame
 		if agente.is_navigation_finished():
@@ -74,12 +87,14 @@ func _initialize() -> void:
 		if i > 40: # os primeiros quadros são a queda de 1 m
 			no_ar += int(not corpo.is_on_floor())
 			folga = maxf(folga, altura_do_piso(corpo))
+			mais_lento = minf(mais_lento, Vector2(corpo.velocity.x, corpo.velocity.z).length())
 	for i in 30: # o corpo precisa ficar parado no alvo, sem escorregar nem flutuar
 		await physics_frame
 	var distancia := Vector2(corpo.global_position.x - ALVO.x, corpo.global_position.z - ALVO.z).length()
-	print("desvio %.2f m, %d quadros no ar, folga máxima %.3f m, a %.2f m do alvo, y=%.2f" % [desvio, no_ar, folga, distancia, corpo.global_position.y - ORIGEM.y])
+	print("desvio %.2f m, %d quadros no ar, folga máxima %.3f m, a %.2f m do alvo, y=%.2f, nunca abaixo de %.2f m/s" % [desvio, no_ar, folga, distancia, corpo.global_position.y - ORIGEM.y, mais_lento])
 	conferir(no_ar == 0 and folga < 0.1, "o inimigo anda com os pés no piso")
 	conferir(corpo.is_on_floor() and corpo.velocity.length() < 0.1, "o corpo chega ao destino pela física")
+	conferir(mais_lento > 3.95, "a altura do próximo ponto não rouba velocidade")
 	conferir(distancia < 0.7 and desvio > 6.1, "contorna a parede, sobe a rampa e chega")
 	print("OK" if falhas.is_empty() else "FALHOU")
 	quit(0 if falhas.is_empty() else 1)

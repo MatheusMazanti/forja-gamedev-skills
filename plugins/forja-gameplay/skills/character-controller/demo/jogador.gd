@@ -32,6 +32,7 @@ func _physics_process(dt: float) -> void:
 	_andar(dt)
 	_pular_e_cair(dt)
 
+# trecho: andar
 func _andar(dt: float) -> void:
 	var alvo := direcao * velocidade
 	if direcao * velocity.x < 0.0:
@@ -44,7 +45,9 @@ func _andar(dt: float) -> void:
 	elif _virando:
 		taxa = 2.0 * velocidade / tempo_para_virar
 	velocity.x = move_toward(velocity.x, alvo, taxa * dt)
+# fim: andar
 
+# trecho: pular
 func _pular_e_cair(dt: float) -> void:
 	var g_subida := 2.0 * altura_pulo / (tempo_ate_topo * tempo_ate_topo)
 	var g_queda := 2.0 * altura_pulo / (tempo_de_queda * tempo_de_queda)
@@ -54,11 +57,11 @@ func _pular_e_cair(dt: float) -> void:
 		_pulando = false
 	if _botao > 0.0 and _borda > 0.0:
 		velocity.y = -g_subida * tempo_ate_topo
-		_botao = 0.0
-		_borda = 0.0
+		_botao = 0.0 # sem isto, um aperto dá dois pulos embaixo de teto baixo
+		_borda = 0.0 # sem isto, apertar de novo logo depois dá um pulo duplo
 		_pulando = true
-	if _pulando and not segurando and velocity.y < 0.0:
-		# Corta a subida para a velocidade que ainda alcança a altura mínima.
+	if _pulando and not segurando and velocity.y < 0.0: # só no pulo: a subida de um trampolim não é cortada
+		# Corta para a velocidade que ainda alcança a altura mínima.
 		velocity.y = maxf(velocity.y, -sqrt(2.0 * g_subida * altura_minima))
 	# Metade da gravidade antes de mover e metade depois: a altura sai igual em qualquer taxa de física.
 	var meio_passo := (g_subida if velocity.y < 0.0 else g_queda) * dt * 0.5
@@ -66,3 +69,4 @@ func _pular_e_cair(dt: float) -> void:
 	move_and_slide()
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + meio_passo, queda_maxima)
+# fim: pular

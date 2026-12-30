@@ -45,7 +45,7 @@ A cena é desenhada uma segunda vez, de uma câmera espelhada pelo plano do chã
 
 O `Reflector`, de `three/addons/objects/Reflector.js`, só funciona no `WebGLRenderer` e cobre o plano inteiro com reflexo opaco. Passe um shader próprio e deixe-o transparente, 1 cm acima da pista:
 
-```js
+```js demo/demo.js#shader
 export const SHADER_POCA = {
   name: 'PocaRefletora',
   // color, tDiffuse e textureMatrix são preenchidos pelo Reflector e precisam existir
@@ -69,18 +69,21 @@ export const SHADER_POCA = {
 };
 ```
 
-```js
-const poca = new Reflector(new THREE.PlaneGeometry(12, 24), { textureWidth: width, textureHeight: height, clipBias: 0.003, shader: SHADER_POCA });
+O `Reflector` vem de `three/addons/objects/Reflector.js`, e `width` e `height` são o tamanho da tela em pixels:
+
+```js demo/demo.js#uso
+const poca = new Reflector(new THREE.PlaneGeometry(12, 24), { textureWidth: width, textureHeight: height, shader: SHADER_POCA });
 poca.material.transparent = true;                // o Reflector cria o material opaco
 poca.material.uniforms.mascara.value = mascara;  // atribua depois: o construtor clona os uniforms
 poca.material.uniforms.ondas.value = ondas;
 poca.rotation.x = -Math.PI / 2;                  // a normal local precisa ser +Z
-poca.position.set(0, 0.012, -6);                 // 1 cm acima da pista
+poca.position.set(0, 0.012, -6);                 // 1 cm acima da pista: na mesma altura, as duas brigam e o reflexo some
+scene.add(poca);
 ```
 
 `mascara` vale 1 no vermelho onde há poça, e `ondas` é um ruído nos canais vermelho e verde. O mapa de `roughness-maps` é diferente: traz a roughness no verde, baixa na água, e zero no vermelho. Usado direto, ele apaga o reflexo inteiro, sem aviso. Para aproveitá-lo como máscara, troque a linha da `poca` no shader:
 
-```glsl
+```glsl demo/demo.js#mascara
 float poca = 1. - smoothstep(.1, .5, texture2D(mascara, vUv2 * vec2(2., 4.)).g); // água perto de 0,06; seco de 0,78 para cima
 ```
 
@@ -88,18 +91,29 @@ O `vec2(2., 4.)` é o `repeat` do mapa na pista. Ponha o mesmo da sua, porque es
 
 A demo usa a resolução cheia; metade costuma bastar, porque a ondulação esconde a perda. O 0,12 somado ao Fresnel é liberdade artística, para o carro logo à frente aparecer refletido; tire-o se quiser o físico. No `WebGPURenderer`, use `reflector()` de `three/tsl`.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`)
 
-O Godot não traz reflexo planar pronto. O caminho nativo é SSR, com uma `ReflectionProbe` cobrindo o que falta:
+O Godot não traz reflexo planar pronto. O caminho nativo é SSR, com uma `ReflectionProbe` cobrindo o que falta. `env` é o `Environment` do `WorldEnvironment`, e `piso` o `StandardMaterial3D` da superfície:
 
-```gdscript
-env.ssr_enabled = true            # exige Forward+
-env.ssr_max_steps = 64
-sonda.box_projection = true       # corrige o alinhamento em sala retangular
-sonda.update_mode = ReflectionProbe.UPDATE_ONCE
+```gdscript demo/teste_render.gd#ssr
+env.ssr_enabled = true  # só existe no Forward+
+piso.roughness = 0.1    # o reflexo enfraquece até 0,6 e some em 0,7
 ```
 
-O material precisa de roughness baixa para o SSR aparecer. Para planar de verdade, posicione uma segunda `Camera3D` espelhada em um `SubViewport` e use a textura dele no shader da pista.
+O SSR só reflete o que está na tela. No teste, com o painel logo acima da borda, o reflexo dele some do piso. A sonda não tem esse limite e funciona também no Mobile e no Compatibility:
+
+```gdscript demo/teste_render.gd#sonda
+var sonda := ReflectionProbe.new()
+sonda.size = sala + Vector3.ONE * 0.02 # a sala por dentro, mais 1 cm de cada lado: com a medida exata, o piso fica sem reflexo
+sonda.position = centro                # no meio da sala, também na altura
+sonda.box_projection = true            # sem isto, o reflexo cai no lugar errado
+sonda.blend_distance = 0.0             # com 1, o padrão, a sonda perde a força a 1 m da borda, e o piso fica sem reflexo
+mundo.add_child(sonda)
+```
+
+`sala` é um `Vector3` com as medidas internas, e `centro` o meio dela. Os três ajustes falham sem aviso: medida exata, `blend_distance` no padrão ou `box_projection` desligado deixam o piso sem o reflexo no lugar. Caixa folgada também erra: 2 m a mais deslocaram o reflexo em 14 px, contra 2 px na medida certa. A sonda fotografa a sala uma vez, ao entrar na cena. Se algo mudar, mova-a um pouco para atualizar.
+
+Para planar de verdade, posicione uma segunda `Camera3D` espelhada em um `SubViewport` e use a textura dele no shader da pista (não executado aqui).
 
 ### Unreal (não executado aqui; confirme na sua versão)
 
@@ -107,17 +121,17 @@ O ator *Planar Reflection* exige ativar *Support global clip plane for Planar Re
 
 ## Verifique
 
-- A roda e o reflexo dela se encontram no mesmo ponto do chão. Se há vão, a altura do plano está errada: na demo, 5 cm de erro já deslocam o reflexo em 7 px.
+- Tire uma captura com um objeto encostado no chão. Ele e o reflexo se encontram no mesmo ponto. Se há vão, a altura do plano está errada: na demo, 5 cm de erro já deslocam o reflexo em 7 px.
 - Suba a câmera: o reflexo enfraquece. Desça até o chão: ele domina. A demo mede 15% olhando a 70° do chão e 90% a 8°.
 - O número de chamadas quase dobra. Se dobrou e o plano está fora da tela, faltou o passo 6.
 
-Demo: `node bancada/visual.mjs planar-reflections`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs planar-reflections` e `node bancada/godot.mjs planar-reflections`.
 
 ## Armadilhas
 
-- **Objeto abaixo do chão aparece no reflexo:** falta o plano de corte. Ajuste `clipBias`.
+- **Objeto abaixo do chão aparece no reflexo:** falta cortar a segunda câmera no plano da água. O `Reflector` já corta. Nele, a causa é um `clipBias` alto: com 0,5, uma bola 30 cm abaixo do chão da demo apareceu refletida; com 0, o padrão, não.
 - **Dois `Reflector` de frente um para o outro** desenham a cena em cadeia.
-- **Reflexo com brilho diferente do resto da cena:** faltam os chunks `tonemapping_fragment` e `colorspace_fragment` no fim do shader. Com composer, pode deixá-los: dentro de um render target eles não fazem nada, e a curva entra uma vez só, no `OutputPass`.
+- **Reflexo com brilho diferente do resto da cena:** faltam os chunks `tonemapping_fragment` e `colorspace_fragment` no fim do shader. Sem o segundo, o reflexo da demo cai para metade do brilho. Com composer, pode deixá-los: dentro de um render target eles não fazem nada, e a curva entra uma vez só, no `OutputPass`.
 - **Terreno com relevo:** o planar supõe um plano. Em estrada inclinada, use SSR.
 
 ## Skills vizinhas

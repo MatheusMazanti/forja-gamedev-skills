@@ -17,6 +17,7 @@ plugins/<plugin>/skills/<nome-da-skill>/
 ├── demo/antes-depois.jpg gerada por visual.mjs --gravar
 ├── demo/teste.gd         teste do código de Godot, sem janela (lógica, física, som, tempo)
 ├── demo/teste_render.gd  teste de Godot com janela (pixels, chamadas de desenho)
+├── demo/api.gd           confere só que a API existe, quando não dá para medir o efeito
 ├── demo/override.cfg     ajustes de projeto que o teste de Godot precisa
 ├── scripts/*.py|*.mjs    ferramentas que o agente executa; aceitam --teste
 └── references/*.md       detalhe que só interessa a parte dos leitores
@@ -33,12 +34,12 @@ description: O que faz, em uma frase. Use quando <sintoma que a pessoa descreve>
 metadata:
   forja-origem: reel            # reel | complementar
   forja-fontes: turbo, rally    # só para origem reel
-  forja-verificacao: demo, godot # demo | godot | script | fonte | conhecimento
+  forja-verificacao: demo, godot # demo | godot | script | api | fonte | conhecimento
 ---
 ```
 
 - `description` tem de 120 a 500 caracteres. É a única parte que o agente vê antes de decidir abrir a skill. Coloque nela as palavras que a pessoa digita, inclusive as leigas ("tá travando", "parece de plástico"). Não use dois-pontos seguido de espaço: quebra o YAML.
-- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o arquivo correspondente existe. `fonte`: conferido no código, no repositório ou no pacote oficial. `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
+- `forja-verificacao` diz de onde vem a confiança. `demo`, `godot` e `script`: foi **executado**, e o teste reprova quando o código estraga. `api`: a propriedade ou a função existe no Godot 4.8, mas o efeito não foi medido (`demo/api.gd`). `fonte`: conferido no código, no repositório ou no pacote oficial, com link e data na mesma seção ("aberta em 29/12/2026"). `conhecimento`: prática da área, sem prova executável nem fonte lida; trate como conselho.
 
 ## Seções, nesta ordem
 
@@ -48,7 +49,7 @@ metadata:
 4. **Como fazer**: passos numerados, cada um com o motivo.
 5. **Código**: uma subseção por engine, dizendo se foi testado. Opcional em skills sem código.
 6. **Valores de partida**: tabela com números concretos. Opcional.
-7. **Verifique**: checagens que alguém consegue executar e que podem reprovar.
+7. **Verifique**: checagens que alguém consegue executar e que podem reprovar. A primeira funciona no projeto da pessoa: uma captura, um número da engine, um script da própria skill. A bancada vem por último, sempre assim: *No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs normal-maps`.*
 8. **Armadilhas**: erros reais, com a causa e a correção.
 9. **Skills vizinhas**: o que vem antes, depois ou junto.
 
@@ -56,8 +57,22 @@ São obrigatórias, com esse título exato: Quando usar, Peça assim, Como fazer
 
 ## Código
 
-- Todo código de three.js do `SKILL.md` precisa ter rodado na demo. Todo GDScript precisa ter passado pelo `teste.gd`. Versões de referência: three.js 0.188 e Godot 4.8.
-- Código e menus de Unity e Unreal não rodam na bancada. Marque o trecho com "não executado aqui; confirme na sua versão". Só escreva "conferido na documentação" se você abriu a página.
+- **O bloco testado sai do arquivo testado.** Marque o pedaço no código que roda e aponte para ele na cerca do bloco:
+
+  ````text
+  # trecho: spray                     no demo/spray.gd (// trecho: em JavaScript e GLSL)
+  ...
+  # fim: spray
+
+  ```gdscript demo/spray.gd#spray     no SKILL.md; o conteúdo vem do arquivo
+  ```
+  ````
+
+  `python3 scripts/trechos.py` escreve o conteúdo dos blocos, e o validador reprova se alguém mexer em só um dos lados. O mesmo nome em mais de um pedaço junta todos, na ordem do arquivo.
+- Seção com "testado" ou "executado" no título só aceita bloco com origem. Bloco sem origem precisa de "não executado aqui" antes dele. Comando de terminal, JSON e texto não contam.
+- O trecho precisa ser usado de verdade: a bancada reprova linha publicada de JavaScript que não rodou no teste, e o validador pede pelo menos um mutante dentro de cada trecho de Godot.
+- Versões de referência: three.js 0.188 e Godot 4.8.
+- Código e menus de Unity e Unreal não rodam na bancada. Toda seção que dá instrução dessas engines traz "não executado aqui; confirme na sua versão", ou a abertura da skill avisa por todas. Só escreva "conferido na documentação" se você abriu a página, com link e data.
 - Identificadores em português ou inglês, desde que consistentes no arquivo. Nomes de API como são.
 - Comentário explica o motivo, não a sintaxe.
 
@@ -86,7 +101,9 @@ São obrigatórias, com esse título exato: Quando usar, Peça assim, Como fazer
 
 `teste.gd` e `teste_render.gd` estendem `SceneTree`, imprimem `OK` ou `FALHOU: <o quê>` e chamam `quit(0)` ou `quit(1)`. A bancada também reprova se a engine imprimir uma linha `ERROR:`.
 
-- **Meça o efeito**, não a propriedade. Gravar um valor e ler o mesmo valor passa até com o efeito invisível.
+- **Meça o efeito**, não a propriedade. Gravar um valor e ler o mesmo valor passa até com o efeito invisível. A linha `# mede: ...` do teste diz o que ele mede: pixels, chamadas, física, tempo, som, arquivo ou entrada. O validador confere se a chamada que mede está lá.
+- Compare com e sem a técnica, na mesma cena: o teste precisa mostrar que a diferença vem dela.
+- **Não deu para medir?** Use `demo/api.gd`, que só prova que a propriedade existe. A skill leva o selo `api`, e o título da seção diz "só a API foi conferida".
 - `teste.gd` roda sem janela e não desenha nada. Use para física, tempo, som, entrada e arquivos.
 - `teste_render.gd` abre uma janela e serve para contar pixels e chamadas de desenho. A primeira linha pode escolher os métodos: `# render: forward_plus, mobile, gl_compatibility`. Sem ela, roda só no Forward+. No Linux sem tela, precisa dos pacotes `xvfb` e `mesa-vulkan-drivers`.
 - Se a técnica depende de um ajuste de projeto, ponha em `demo/override.cfg`. O Godot lê esse arquivo por cima do `project.godot`.
@@ -102,6 +119,17 @@ Biblioteca padrão de Python 3.10+ ou de Node 20+, sem dependências, salvo moti
 - Não invente API, opção de linha de comando, link ou estatística. Na dúvida, corte.
 - Escreva com as suas palavras. Não copie texto de outras bibliotecas de skills.
 
+## O teste do teste
+
+Todo `teste.gd`, `teste_render.gd` e script precisa de pelo menos um **mutante**: uma troca de texto que estraga o código e faz o teste reprovar. Sem ela, um teste vazio ganharia o selo. Registre em `bancada/mutantes/<plugin>.json`, no mesmo formato dos defeitos:
+
+```json
+{ "skill": "particles", "tipo": "godot", "arquivo": "demo/teste_render.gd", "caso": "as partículas aparecem na tela",
+  "desfazer": [{ "arquivo": "demo/spray.gd", "de": "p.draw_pass_1 = malha", "para": "pass" }] }
+```
+
+O `caso` é o texto que aparece no arquivo do teste e na linha de falha. Em cada trecho de Godot publicado, ao menos um mutante mexe dentro dele. `godot.mjs --mutante` e `scripts.mjs --mutante` provam todos em uma cópia do repositório; nas demos, `visual.mjs --mutante` desliga a técnica.
+
 ## Defeito corrigido
 
 Todo defeito corrigido ganha um teste que reprova com o defeito de volta. Em `bancada/defeitos/<plugin>.json`, registre o que acontecia, a correção, o caso de teste e, em `desfazer`, a troca de texto que recoloca o erro. `node bancada/defeitos.mjs --desfazer <código>` faz essa troca em uma cópia e exige que o teste reprove.
@@ -113,4 +141,5 @@ python3 scripts/validar.py
 node bancada/visual.mjs <skill> --gravar
 node bancada/scripts.mjs <skill>
 GODOT=/caminho/do/godot node bancada/godot.mjs <skill>
+node bancada/godot.mjs <skill> --mutante      # e scripts.mjs, visual.mjs
 ```

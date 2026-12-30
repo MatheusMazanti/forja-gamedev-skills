@@ -29,6 +29,7 @@ export function setup({ THREE, scene, camera, util }) {
 // 0 = aço à mostra, 1 = ferrugem. A mesma máscara decide a cor, o relevo, a roughness e o metal.
 const ferrugem = ({ fbm }) => (u, v) => Math.min(1, Math.max(0, (fbm(u, v, 5, 6, 3) + 0.25 * Math.abs(v - 0.5) - 0.5) / 0.05));
 
+// trecho: aplicar
 // cor em SRGBColorSpace; normal e orm em NoColorSpace.
 export function aplicarPBR(m, { cor, normal, orm }) {
   m.color.set(0xffffff); // a cor multiplica o mapa; branco = não altera
@@ -38,6 +39,7 @@ export function aplicarPBR(m, { cor, normal, orm }) {
   m.roughness = m.metalness = 1; // também multiplicam
   m.needsUpdate = true;
 }
+// fim: aplicar
 
 export function apply({ util }, { parede, tambor }) {
   const { textura, normalDe, fbm, ruido } = util, N = 512;

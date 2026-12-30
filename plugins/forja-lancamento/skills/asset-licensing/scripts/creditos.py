@@ -18,6 +18,7 @@ assets.csv, com vírgula ou ponto e vírgula, em UTF-8 ou salvo pelo Excel:
 O script reprova licença que não reconhece. Ele organiza a informação; não é orientação jurídica.
 """
 import argparse
+import contextlib
 import csv
 import fnmatch
 import io
@@ -179,7 +180,7 @@ def testar():
         "CC0": ("CC0-1.0", "livre"), "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication": ("CC0-1.0", "livre"), "Domínio público": ("CC-PDM-1.0", "livre"),
         "GPLv3": ("GPL-3.0", "ler"), "GPL-2.0-or-later": ("GPL-2.0-or-later", "ler"), "GPL 3+": ("GPL-3.0-or-later", "ler"), "GNU General Public License v3.0": ("GPL-3.0", "ler"), "AGPL-3.0-only": ("AGPL-3.0-only", "ler"), "LGPL-2.1": ("LGPL-2.1", "ler"),
         "The MIT License (MIT)": ("MIT", "credito"), "Apache License, Version 2.0": ("Apache-2.0", "credito"), "BSD 3-Clause": ("BSD-3-Clause", "credito"), "SIL Open Font License 1.1": ("OFL-1.1", "credito"),
-        "própria": ("propria", "propria"), "comprada": (None, "ler"), "termos: Banco X": (None, "ler")}
+        "própria": ("propria", "propria"), "comprada": (None, "ler"), "termos: Banco X": (None, "ler"), "GPL": (None, "versao"), "CC BY 4": ("CC-BY-4.0", "by")}
     for g, (ident, tipo) in grafias.items():
         achou = identificar(g)
         assert achou[1] == tipo and ident in (None, achou[0]), f"leu '{g}' como {achou}"
@@ -188,9 +189,12 @@ def testar():
     for g in ("CC BY-ND 4.0", "CC-BY-ND-4.0", "Attribution-NoDerivatives 4.0 International"):
         assert identificar(g)[1] == "nd", f"licença que proíbe modificar aprovada: {g}"
     for g in ("Grátis", "free", "royalty free", "livre", "?", "", "uso pessoal", "MIT ou GPL-3.0", "CC BY 4.0, exceto anúncios", "CC BY 4.0 ou", "BSL", "OGA-BY 3.0", "termos:",
-              "CC0?", "MIT?", "própria?", "CC BY 4.0?", "CC BY 40", "CC BY 5.0", "CC BY 3.0 ou", "CC BY 4.0 US", "CC BY 2.1", "GPL 9", "LGPL-2.2"):
+              "CC0?", "MIT?", "própria?", "CC BY 4.0?", "CC BY 40", "CC BY 5.0", "CC BY 3.0 ou", "CC BY 4.0 US", "CC BY 2.1", "GPL 9", "LGPL-2.2", "zero", "CC", "domínio público, menos o logotipo", "CC BY 3.0 US BR"):
         assert identificar(g)[1] == "desconhecida", f"licença desconhecida aprovada: {g}"
     assert identificar("CC BY-SA 2.1 JP") == ("CC-BY-SA-2.1-JP", "ler"), "versão que só existe em alguns países foi recusada"
+    for ident, url in {"CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/", "CC-PDM-1.0": "https://creativecommons.org/publicdomain/mark/1.0/",
+                       "CC-BY-3.0-US": "https://creativecommons.org/licenses/by/3.0/us/", "GPL-3.0-only": "https://spdx.org/licenses/GPL-3.0-only.html"}.items():
+        assert link(ident) == url, f"link de licença errado: {ident} deu {link(ident)}"
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         (d / "a" / "sons").mkdir(parents=True)
@@ -202,7 +206,8 @@ def testar():
         reg.write_text(base, encoding="utf-8")
         e, c, ia = conferir(d / "a", reg)
         t = texto(c, ia)
-        assert not e and ia == ["heroi.png"] and "Kenney" in t and "Ana" not in t, e
+        assert ia == ["heroi.png"], f"não listou o que tem IA: {ia}"
+        assert not e and "Kenney" in t and "Ana" not in t, e
         assert "https://creativecommons.org/licenses/by/4.0/" in t, "crédito CC BY sem o link da licença"
         assert "modificado: recorte e cor" in t, "crédito CC BY sem dizer o que mudou"
         assert "https://spdx.org/licenses/OFL-1.1.html" == link("OFL-1.1") and link("BSD-3-Clause") and link("MIT") and not link("comprada"), "link de licença errado"
@@ -211,7 +216,7 @@ def testar():
             reg2.write_text(base.replace(*troca), encoding="utf-8")
             return conferir(d / "a", reg2)[0]
 
-        for troca, esperado in [(("CC BY 4.0", "CC BY-NC 4.0"), "comercial"), (("CC BY 4.0", "?"), "desconhecida"), (("Zé,", ","), "autor e link"), (("fonte.ttf", "outra.ttf"), "sem registro"), (("recorte e cor", ""), "houve mudança")]:
+        for troca, esperado in [(("CC BY 4.0", "CC BY-NC 4.0"), "comercial"), (("CC BY 4.0", "?"), "desconhecida"), (("Zé,", ","), "autor e link"), (("https://x.y", ""), "autor e link"), (("fonte.ttf", "outra.ttf"), "sem registro"), (("recorte e cor", ""), "houve mudança")]:
             assert any(esperado in x for x in erros_com(*troca)), f"não acusou: {esperado}"
         for lic in ("GPL-3.0", "CC BY-SA 4.0", "comprada"):
             for confirmado in ("", "sim"):
@@ -238,16 +243,48 @@ def testar():
                 raise AssertionError(f"aceitou CSV com defeito: {esperado}")
             except ValueError as erro:
                 assert esperado in str(erro), erro
+
+        def rodar(*args):
+            with contextlib.redirect_stdout(io.StringIO()) as s:
+                codigo = main([str(a) for a in args])
+            return codigo, s.getvalue()
+
+        arq = d / "CREDITOS.md"
+        reg2.write_text(base.replace("CC BY 4.0", "CC BY-NC 4.0"), encoding="utf-8")
+        codigo, saida = rodar(d / "a", "--registro", reg2, "--saida", arq)
+        assert codigo == 1 and "não permite uso comercial" in saida, "asset reprovado saiu com código 0"
+        assert not arq.exists(), "gerou os créditos com asset reprovado"
+        assert rodar(d / "a", "--registro", reg, "--saida", arq)[0] == 0 and "Zé" in arq.read_text(encoding="utf-8"), "não gravou os créditos"
+        assert "Declare na loja: `heroi.png`." in arq.read_text(encoding="utf-8"), "os créditos não dizem o que declarar na loja"
+        skill = Path(__file__).resolve().parent.parent / "SKILL.md"
+        if skill.exists():
+            conferir_texto(skill.read_text(encoding="utf-8"), d, rodar)
     print("ok")
 
 
-def main():
+def conferir_texto(skill, d, rodar):
+    """O exemplo e a lista de licenças do SKILL.md valem o que o script faz hoje."""
+    lista = re.search(r"O script conhece (.+?)\. O resto", skill)[1]
+    for nome in re.split(r", | e ", lista):
+        lic = {"CC BY": "CC BY 4.0", "CC BY-SA": "CC BY-SA 4.0", "GPL": "GPL-3.0-only", "LGPL": "LGPL-3.0-only", "AGPL": "AGPL-3.0-only", "MPL": "MPL-2.0"}.get(nome, nome)
+        assert identificar(lic)[1] in ("livre", "credito", "by", "ler"), f"o SKILL.md diz que o script conhece {nome}, e ele deu {identificar(lic)}"
+    exemplo = d / "exemplo"
+    (exemplo / "sons").mkdir(parents=True)
+    tabela = re.search(r"```text\n(arquivo,.+?)```", skill, re.S)[1]
+    for linha in tabela.splitlines()[1:]:
+        (exemplo / linha.split(",")[0].replace("*", "tiro")).write_bytes(b"x")
+    (d / "exemplo.csv").write_text(tabela, encoding="utf-8")
+    codigo, saida = rodar(exemplo, "--registro", d / "exemplo.csv")
+    assert codigo == 0 and "0 erro(s), 1 item(ns) com IA" in saida, f"o assets.csv do SKILL.md não passa: {saida}"
+
+
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("pasta", nargs="?")
     p.add_argument("--registro", default="assets.csv")
     p.add_argument("--saida")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if not a.pasta:

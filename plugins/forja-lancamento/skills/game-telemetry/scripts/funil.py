@@ -90,8 +90,10 @@ def testar():
     etapas = ["inicio", "f1", "fim"]
     v, ruins = ler([*sessoes("a", "0.4.1", 100, 90, 40), "lixo", "[1]", ""])
     r = analisar(next(iter(v.values())), etapas)
-    assert ruins == 2 and r["sessoes"] == 100 and r["chegou"]["f1"] == 90 and r["tempo"]["f1"] == 140, r
-    assert pior_etapa(r, etapas)[1:] == ("f1", "fim") and r["parou"]["f1"] == 50 and r["mortes"]["serra"] == 40
+    assert ruins == 2 and r["sessoes"] == 100 and r["chegou"]["f1"] == 90 and r["parou"]["f1"] == 50, r
+    assert r["tempo"]["f1"] == 140, f"não disse o tempo entre as etapas: {r['tempo']}"
+    assert pior_etapa(r, etapas)[1:] == ("f1", "fim"), f"não apontou a maior perda: {pior_etapa(r, etapas)}"
+    assert r["mortes"]["serra"] == 40, f"não listou as causas de morte: {r['mortes']}"
 
     with tempfile.TemporaryDirectory() as d:
         arq = Path(d) / "e.jsonl"
@@ -106,6 +108,13 @@ def testar():
         titulos = [l for l in tudo.splitlines() if l.startswith("versão") or l.startswith(SEM_VERSAO)]
         assert titulos == ["sem versão: 5 sessões", "versão 0.9.0: 100 sessões", "versão 0.10.0: 50 sessões"], f"versões diferentes foram somadas: {titulos}"
         assert "155 sessões" not in tudo and "f1                  20    20%" in tudo and codigo == 0, tudo
+        velha, nova = tudo.split("versão 0.9.0")[1].split("versão 0.10.0")
+        assert "! maior perda: f1 -> fim, 100% desistem" in velha, f"não apontou a maior perda: {velha}"
+        assert "60 s até a próxima" in nova and "140 s até a próxima" in nova, f"não disse o tempo entre as etapas: {nova}"
+        assert "mortes: serra 50" in nova and "mortes" not in velha, f"não listou as causas de morte: {nova}"
+        assert tudo.count("menos de 30 sessões") == 1 and "menos de 30" in tudo.split("versão 0.9.0")[0], "o aviso de poucas sessões caiu na versão errada"
+        arq.write_text(arq.read_text(encoding="utf-8") + "\nlixo\n", encoding="utf-8")
+        assert saida()[1].startswith("1 linhas ignoradas"), "linha estragada sumiu sem aviso"
         codigo, uma = saida("--versao", "0.10.0")
         assert "50 sessões" in uma and "0.9.0" not in uma and codigo == 0, "--versao não filtrou"
         assert saida("--versao", "1.0")[0] == 1, "versão que não existe deveria sair com erro"

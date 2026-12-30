@@ -10,6 +10,8 @@ metadata:
 
 Com um agente escrevendo código, o critério muda. Além de gráficos e plataforma, conta se o projeto é texto, se roda sem janela e se dá para testar por comando. Uma engine em que o agente trabalha às cegas custa mais que uma com menos recursos.
 
+Godot e three.js foram executados e medidos aqui. O que esta página diz de Unity e Unreal não foi executado aqui: confirme na sua versão.
+
 ## Quando usar
 
 - Projeto novo, ou protótipo que vai virar projeto.
@@ -42,7 +44,7 @@ Com um agente escrevendo código, o critério muda. Além de gráficos e platafo
 | Controle por MCP | comunidade | desnecessário | oficial e comunidade | oficial da Epic, experimental |
 | Custo | grátis | grátis | por assento acima de certo faturamento | royalty acima de certo faturamento |
 
-Os tempos foram medidos em 29/12/2026, em Linux com 4 núcleos e sem placa de vídeo. Unity e Unreal não rodam na bancada da Forja: meça o ciclo delas no teste de 1 dia, com o seu projeto, antes de comparar.
+Os tempos foram medidos em 29/12/2026, em Linux com 4 núcleos e sem placa de vídeo. Meça o ciclo da Unity e da Unreal no teste de 1 dia, com o seu projeto, antes de comparar.
 
 Os limites de faturamento de Unity e Unreal mudam. Leia a página oficial de preços no dia da decisão.
 

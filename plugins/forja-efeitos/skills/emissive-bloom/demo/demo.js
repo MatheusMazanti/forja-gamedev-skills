@@ -1,6 +1,7 @@
 // Fim de tarde. O sol bate em uma parede branca ao lado dos letreiros: o bloom precisa pegar o neon e deixar a parede em paz.
 export const meta = { titulo: 'Emissive bloom', legendaAntes: 'emissivo sem bloom', legendaDepois: 'emissivo HDR + bloom' };
 
+// trecho: medida
 const luminancia = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** Luminância de um branco fosco no ponto mais iluminado que a câmera vê. É acima dela que o threshold do bloom precisa ficar. */
@@ -27,6 +28,7 @@ export function acender(m, limite) {
   if (l < minimo) m.emissive.lerp({ r: 1, g: 1, b: 1 }, (minimo - l) / (1 - l)); // só o branco que falta para chegar ao mínimo
   m.emissiveIntensity = 1.2 * limite / Math.max(l, minimo);
 }
+// fim: medida
 
 export function setup({ THREE, scene, camera, renderer, rng }) {
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -57,6 +59,7 @@ export async function apply(ctx, estado) {
   const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all(
     ['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map((n) => addon(`postprocessing/${n}.js`)));
 
+  // trecho: uso
   const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx)); // 20% acima da parede branca ao sol
   for (const m of letreiros) acender(m, limite);
 
@@ -66,6 +69,7 @@ export async function apply(ctx, estado) {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());            // tone mapping e sRGB, por último
   ctx.render = (dt) => composer.render(dt);      // no lugar de renderer.render(...)
+  // fim: uso
   Object.assign(estado, { bloom, limite });
 }
 // Quanto o bloom soma à imagem, com e sem os letreiros acesos.

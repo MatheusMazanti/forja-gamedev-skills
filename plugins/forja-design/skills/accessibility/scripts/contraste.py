@@ -11,7 +11,10 @@ import argparse
 import contextlib
 import io
 import itertools
+import re
+import shlex
 import sys
+from pathlib import Path
 
 # Matrizes de Viénot, Brettel e Mollon (1999), em RGB linear.
 TIPOS = {
@@ -72,6 +75,9 @@ def conferir(cores, minimo=20):
 def testar():
     assert abs(contraste(ler("#000"), ler("#fff")) - 21) < 0.01
     assert abs(contraste(ler("#767676"), ler("#ffffff")) - 4.54) < 0.02, "valor conhecido da WCAG"
+    # Valores tabelados de sRGB para Lab com branco D65: a distância mínima da paleta depende deles.
+    for cor, certo in (("#ff0000", (53.24, 80.09, 67.20)), ("#0000ff", (32.30, 79.19, -107.86)), ("#040404", (1.10, 0, 0))):
+        assert max(abs(x - y) for x, y in zip(lab(linear(ler(cor))), certo)) < 0.05, f"a conversão de {cor} para Lab está errada: {lab(linear(ler(cor)))}"
     for m in TIPOS.values():  # cinza não pode mudar de cor na simulação
         assert max(abs(x - y) for x, y in zip(simular(ler("#808080"), m), linear(ler("#808080")))) < 0.01
     verde_vermelho = conferir({"a": ler("#b04a30"), "b": ler("#6f7a2c")})
@@ -83,7 +89,18 @@ def testar():
         assert main(["--texto", "#888888", "--fundo", "#ffffff"]) == 1, "texto ilegível saiu com código 0"
         assert main(["--texto", "#888888", "--fundo", "#ffffff", "--grande"]) == 0, "3,54 basta para texto grande e ícone"
         assert main(["--texto", "#aaaaaa", "--fundo", "#ffffff", "--grande"]) == 1, "2,32 não serve nem para ícone"
-        assert main(["--texto", "#ffffff", "--fundo", "#3a6ea5"]) == 0, "o exemplo do SKILL.md precisa passar"
+        assert main(["--texto", "#888888", "--fundo", "#ffffff", "--paleta", "a=#ff8c1a", "b=#1a4dff"]) == 1, "paleta boa escondeu o texto ilegível"
+        assert main(["--paleta", "laranja=#ff8c1a", "azul=#1a4dff"]) == 0, "laranja e azul foram reprovados"
+    skill = Path(__file__).resolve().parent.parent / "SKILL.md"
+    if skill.exists():
+        texto = skill.read_text(encoding="utf-8")
+        saidas = []
+        for comando in re.findall(r"^python3 scripts/contraste\.py (.+?)(?:\s{2,}#.*)?$", texto, re.M):
+            with contextlib.redirect_stdout(io.StringIO()) as s:
+                saidas.append((main(shlex.split(comando)), s.getvalue()))
+        assert [c for c, _ in saidas] == [0, 0, 1], f"os exemplos do SKILL.md não saem como o texto diz: códigos {[c for c, _ in saidas]}"
+        d = re.search(r"inimigo e aliado se confundem em deuteranopia .*distância (\d+)", saidas[2][1])
+        assert d and f"na deuteranopia, com distância {d[1]}, abaixo do mínimo de 20" in texto, f"a paleta de exemplo não reprova como o texto diz: {saidas[2][1]}"
     print("ok")
 
 

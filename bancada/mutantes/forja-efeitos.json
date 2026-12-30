@@ -1,0 +1,613 @@
+[
+  {
+    "skill": "color-grading",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cada cor sai como a LUT manda, depois do tone mapping",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.adjustment_enabled = true # sem esta linha a LUT é ignorada em silêncio\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cada cor sai como a LUT manda, depois do tone mapping",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.adjustment_color_correction = ler_cube(caminho)\n",
+        "para": "\tler_cube(caminho)\n"
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cada cor sai como a LUT manda, depois do tone mapping",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "cores[(b * n + g) * n + r]",
+        "para": "cores[(r * n + g) * n + b]"
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a LUT de 33³ erra menos que a de 9³",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "[9, 17, 33]",
+        "para": "[9, 17, 9]"
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a rampa vira uma curva por canal",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.adjustment_color_correction = rampa\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a LUT entra depois do tone mapping e do sRGB",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  composer.addPass(new OutputPass());                              // tone mapping e sRGB primeiro\n  composer.addPass(new LUTPass({ lut: texture3D, intensity: 1 })); // depois a LUT, que espera valores de 0 a 1 em sRGB\n",
+        "para": "  composer.addPass(new LUTPass({ lut: texture3D, intensity: 1 }));\n  composer.addPass(new OutputPass());\n"
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_lut.py",
+    "caso": "a ordem dos eixos está errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_lut.py",
+        "de": "aplicar((r / n, g / n, b / n)",
+        "para": "aplicar((b / n, g / n, r / n)"
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_lut.py",
+    "caso": "o degradê de cinza inverte",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_lut.py",
+        "de": "contraste=0.50, saturacao=0.65",
+        "para": "contraste=4.0, saturacao=0.65"
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o céu deixa de estourar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.tonemap_mode = Environment.TONE_MAPPER_AGX\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o cartão cinza sai com 46%",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.tonemap_exposure = 1.0 / sol.light_energy # um cartão",
+        "para": "\t# um cartão"
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "tonemap_agx_white decide o que vira branco",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.tonemap_agx_white = 4.0\n\tvar baixo",
+        "para": "\tvar baixo"
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "no Mobile, o céu só ganha detalhe com HDR 2D",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "use_hdr_2d = true #",
+        "para": "use_hdr_2d = false #"
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com composer e OutputPass, a curva entra uma vez só",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  composer.addPass(new OutputPass()); // aplica renderer.toneMapping e converte para sRGB\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "toneMapped = false tira o material da curva, mas só no render direto",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "color: 0xc8c8c8, toneMapped: false",
+        "para": "color: 0xc8c8c8"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o dissolver fura o objeto",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.set_shader_parameter(\"ruido\", ruido)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o dissolver fura o objeto",
+    "desfazer": [
+      {
+        "arquivo": "demo/dissolver.gdshader",
+        "de": "\tALPHA_SCISSOR_THRESHOLD = 0.5;\n",
+        "para": "\tALPHA = 1.0;\n"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a sombra acompanha o corte",
+    "desfazer": [
+      {
+        "arquivo": "demo/dissolver.gdshader",
+        "de": "\tALPHA = step(0.0, d);\n\tALPHA_SCISSOR_THRESHOLD = 0.5;\n",
+        "para": "\tALPHA = step(0.0, d);\n"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a brasa só acende na borda do corte",
+    "desfazer": [
+      {
+        "arquivo": "demo/dissolver.gdshader",
+        "de": "mix(-0.07, 1.0, quanto)",
+        "para": "quanto"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a brasa só acende na borda do corte",
+    "desfazer": [
+      {
+        "arquivo": "demo/dissolver.gdshader",
+        "de": "\tEMISSION = ",
+        "para": "\tvec3 nada = "
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a brasa tem a mesma cor em todo renderizador",
+    "desfazer": [
+      {
+        "arquivo": "demo/dissolver.gdshader",
+        "de": "const float FORCA = 2.26;",
+        "para": "const float FORCA = 6.0;"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor da água segue a profundidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/agua.gdshader",
+        "de": "\tndc.z = ndc.z * 2.0 - 1.0;",
+        "para": "\tndc.z = ndc.z;"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor da água segue a profundidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/agua.gdshader",
+        "de": "max(0.0, VERTEX.z - fundo.z / fundo.w)",
+        "para": "max(0.0, VERTEX.z - fundo.z)*0.0"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "em 0 o nó está inteiro e sem brasa, em 1 ele sumiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "mix(-.07, 1., quanto)",
+        "para": "quanto"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "duas técnicas no mesmo material convivem",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    anterior.call(material, sh, renderer); // outra",
+        "para": "    // outra"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "duas técnicas no mesmo material convivem",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  material.customProgramCacheKey = () => chave;",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a água é clara no raso e escura no fundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "max(0., fundo - vZ);",
+        "para": "max(0., fundo - vZ) * .0;"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a água é clara no raso e escura no fundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "1. - exp(-agua * 1.1)",
+        "para": ".5"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a água não lê a profundidade em que está sendo desenhada",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "agua.visible = false; renderer",
+        "para": "renderer"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o letreiro ganha halo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.emission_enabled = true\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o letreiro ganha halo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmaterial.emission_energy_multiplier = 2.5 * limite\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a parede branca ao sol não ganha halo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.glow_intensity = 0.4\n",
+        "para": "\tenv.glow_intensity = 0.4\n\tenv.glow_bloom = 0.2\n"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o letreiro 2D ganha halo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tviewport.use_hdr_2d = true ",
+        "para": "\t# "
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o letreiro 2D ganha halo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.background_mode = Environment.BG_CANVAS #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o letreiro 2D ganha halo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "letreiro.modulate = Color(4, 4, 4) ",
+        "para": "letreiro.modulate = Color(1, 1, 1) "
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o carro não deixa fantasma no asfalto",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "float w = 1. - texture2D(mascara, uv).r; ",
+        "para": "float w = 1.; "
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o carro continua nítido",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "float fixo = texture2D(mascara, vUv).r",
+        "para": "float fixo = 0."
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "depois de um corte de câmera, o primeiro quadro sai nítido",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "if (cortou) { u.vpAnterior.value.copy(vp); cortou = false; }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "pausado, a imagem fica nítida",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "dt > 0 ? EXPOSICAO / dt : 0;",
+        "para": "EXPOSICAO / dt;"
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o borrão para de crescer no teto de 6%",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "vel *= min(1., .06 / max(1e-5, length(vel))); ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "billboard_keep_scale faz valer os tamanhos",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "\tmaterial.billboard_keep_scale = true ",
+        "para": "\t# "
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a caixa de visibilidade cobre o jato inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "\tp.visibility_aabb = ",
+        "para": "\tvar caixa := "
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a borda é macia contra o chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "\tmaterial.proximity_fade_enabled = true ",
+        "para": "\t# "
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "todas as partículas saem em uma chamada de desenho",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "\tp.draw_pass_1 = quad\n",
+        "para": "\tp.draw_pass_1 = quad\n\tp.draw_passes = 2\n\tp.draw_pass_2 = quad\n"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "trocar amount recomeça o jato",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tp.amount = 1500\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a borda das partículas é macia",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "float d = 1. - smoothstep(.08, .5, length(q));",
+        "para": "float d = 1.;"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "os retângulos não recortam uns aos outros",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "transparent: true, depthWrite: false,",
+        "para": "transparent: true,"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o jato aparece mesmo com a origem fora da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  spray.frustumCulled = false;",
+        "para": "  "
+      }
+    ]
+  }
+]

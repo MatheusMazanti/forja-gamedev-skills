@@ -1,6 +1,7 @@
 // Uma rua. Antes: 24 prédios lisos, um mesh cada. Depois: a mesma rua com milhares de peças variadas em poucas chamadas.
 export const meta = { titulo: 'Procedural instancing', legendaAntes: '24 caixas', legendaDepois: '3.000 peças, 4 chamadas' };
 
+// trecho: lote
 /** Acumula instâncias e cria um InstancedMesh por tipo de peça. */
 export function criarLote(THREE, geo, material) {
   const itens = [], o = new THREE.Object3D(), cor = new THREE.Color();
@@ -15,12 +16,18 @@ export function criarLote(THREE, geo, material) {
         lote.setMatrixAt(i, o.matrix);
         lote.setColorAt(i, cor.set(c));  // multiplica a cor do material: deixe-o branco
       });
-      lote.instanceMatrix.needsUpdate = true;
-      lote.computeBoundingSphere();      // refaça sempre que mover instâncias
       return lote;
     },
   };
 }
+
+/** Muda uma peça de lugar em um lote que já foi desenhado. */
+export function moverPeca(lote, i, matriz) {
+  lote.setMatrixAt(i, matriz);
+  lote.instanceMatrix.needsUpdate = true; // sem isto, a placa de vídeo continua com a posição antiga
+  lote.computeBoundingSphere();           // só a primeira conta é automática: sem refazer, o lote some quando o lugar antigo sai da tela
+}
+// fim: lote
 
 export function setup({ THREE, scene, camera, renderer, rng }) {
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -60,11 +67,26 @@ export function apply(ctx, estado) {
   const lotes = [moldura, janela, cano, cone]; scene.add(...lotes.map((l) => l.construir())); estado.pecas += lotes.reduce((s, l) => s + l.total(), 0);
 }
 
-export const measure = (_, { pecas }) => ({ pecas });
+/** Desenha um lote de um cubo, move o cubo para a frente de outra câmera e devolve o brilho dele na tela (0 a 255). */
+function brilhoDepoisDeMover({ THREE, renderer }) {
+  const cena = new THREE.Scene(), alvo = new THREE.WebGLRenderTarget(9, 9), px = new Uint8Array(4), camera = new THREE.PerspectiveCamera(20, 1, 0.1, 20);
+  const cubo = criarLote(THREE, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); cubo.por(0, 0, 0);
+  const lote = cubo.construir(); cena.add(lote);
+  renderer.setRenderTarget(alvo);
+  camera.position.set(0, 0, 5); renderer.render(cena, camera); // o primeiro desenho calcula a esfera do lote no lugar antigo
+  moverPeca(lote, 0, new THREE.Matrix4().makeTranslation(50, 0, 0));
+  camera.position.x = 50; renderer.render(cena, camera);
+  renderer.readRenderTargetPixels(alvo, 4, 4, 1, 1, px); renderer.setRenderTarget(null); alvo.dispose();
+  return px[0];
+}
+
+export const measure = (ctx, { pecas }) => ({ pecas, brilhoDepoisDeMover: brilhoDepoisDeMover(ctx) });
 export function check({ antes, depois, dif }) {
   return [
     { nome: 'milhares de peças a mais', ok: depois.pecas > 2500, detalhe: `${antes.pecas} → ${depois.pecas} peças` },
     { nome: 'só 4 chamadas a mais', ok: depois.chamadas - antes.chamadas === 4, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
     { nome: 'a rua ganhou detalhe', ok: dif.fracMudou > 0.25 && depois.luzDesvio > antes.luzDesvio, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels` },
+    { nome: 'cada peça tem a sua cor', ok: depois.saturacao > 0.16, detalhe: `saturação ${antes.saturacao.toFixed(3)} → ${depois.saturacao.toFixed(3)}` },
+    { nome: 'uma peça movida depois aparece no lugar novo', ok: depois.brilhoDepoisDeMover > 200, detalhe: `brilho ${depois.brilhoDepoisDeMover} de 255` },
   ];
 }

@@ -61,7 +61,7 @@ godot --headless --fixed-fps 60 --path . --script <seu_teste.gd> -- <semente>
 4. **Rode em paralelo**, um processo por semente.
 5. **Devolva código de saída.** `quit(1)` quando falhar. Procure também por `SCRIPT ERROR` na saída, porque o Godot pode sair com 0 mesmo com erro no script.
 
-Em three.js, o equivalente é Chromium sem janela com passo fixo (veja `automated-playtest`). Na Unity, `-batchmode -nographics`; na Unreal, `-nullrhi`.
+Em three.js, o equivalente é Chromium sem janela com passo fixo (veja `automated-playtest`). Na Unity, `-batchmode -nographics`; na Unreal, `-nullrhi` (as duas, não executadas aqui: confirme na sua versão).
 
 ## Verifique
 

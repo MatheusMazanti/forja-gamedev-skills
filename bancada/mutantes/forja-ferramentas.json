@@ -1,0 +1,158 @@
+[
+  {
+    "skill": "jolt-physics",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o CCD segura o projétil na parede fina",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tbala.continuous_cd = true #",
+        "para": "\tbala.continuous_cd = false #"
+      }
+    ]
+  },
+  {
+    "skill": "jolt-physics",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "antes do primeiro passo ainda não dá para ler o motor",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tconferir(PhysicsServer3D",
+        "para": "\tawait physics_frame\n\tconferir(PhysicsServer3D"
+      }
+    ]
+  },
+  {
+    "skill": "jolt-physics",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a caixa de 100 kg fica em cima da de 1 kg",
+    "desfazer": [
+      {
+        "arquivo": "demo/override.cfg",
+        "de": "3d/physics_engine=\"Jolt Physics\"",
+        "para": "3d/physics_engine=\"DEFAULT\""
+      }
+    ]
+  },
+  {
+    "skill": "jolt-physics",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a malha côncava dinâmica cai através do chão de malha, e a convexa não",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "create_convex_shape()",
+        "para": "create_trimesh_shape()"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "contorna a parede, sobe a rampa e chega",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tcenario.add_child(regiao) ",
+        "para": "\tcenario.get_parent().add_child(regiao) "
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "contorna a parede, sobe a rampa e chega",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tnav.agent_radius = 0.5\n",
+        "para": "\tnav.agent_radius = 0.0\n"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "contorna a parede, sobe a rampa e chega",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "nav.agent_max_slope = 45.0",
+        "para": "nav.agent_max_slope = 10.0"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "contorna a parede, sobe a rampa e chega",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS",
+        "para": "NavigationMesh.PARSED_GEOMETRY_MESH_INSTANCES"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "contorna a parede, sobe a rampa e chega",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tagente.path_height_offset = 0.4 ",
+        "para": "\tagente.path_height_offset = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "contorna a parede, sobe a rampa e chega",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "agente.path_desired_distance = 0.4 ",
+        "para": "agente.path_desired_distance = 2.0 "
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a altura do próximo ponto não rouba velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/inimigo.gd",
+        "de": "\t\trumo.y = 0.0 ",
+        "para": "\t\tpass # "
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o inimigo anda com os pés no piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/inimigo.gd",
+        "de": "\t\tvelocity += get_gravity() * delta ",
+        "para": "\t\tpass "
+      }
+    ]
+  }
+]

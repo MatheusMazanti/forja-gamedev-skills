@@ -40,4 +40,6 @@ function testar() {
   console.log('ok: um aperto vale uma ação, toque curto não se perde, foco e diagonal conferidos');
 }
 const argv = globalThis.process?.argv ?? []; // no navegador não existe process, e sem este cuidado o jogo não abre
-if (argv.includes('--teste')) testar(); else if (argv[1]?.endsWith('entrada.mjs')) console.log('node entrada.mjs --teste');
+if (argv[1]?.endsWith('entrada.mjs')) { // só quando este arquivo é o comando, e não quando o jogo o importa
+  if (argv.includes('--teste')) testar(); else console.log('node entrada.mjs --teste');
+}

@@ -15,7 +15,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 from validar import ler_frontmatter  # noqa: E402
 
-PROVA = {"demo": "demo", "godot": "Godot", "script": "script", "fonte": "fonte", "conhecimento": "prática"}
+PROVA = {"demo": "demo", "godot": "Godot", "api": "só API", "script": "script", "fonte": "fonte", "conhecimento": "prática"}
 
 
 def gerar():
@@ -38,7 +38,7 @@ def gerar():
         corpo.append("")
     topo = ["# Catálogo", "", "Arquivo gerado por `scripts/gerar_catalogo.py`. Não edite à mão.", "",
             f"{total} skills: {reels} vieram dos vídeos e {total - reels} completam a biblioteca. {provadas} têm código executado nos testes.", "",
-            "**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* passa em teste no Godot 4.8; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.", ""]
+            "**Prova** diz de onde vem a confiança: *demo* renderiza antes e depois; *Godot* mede o efeito em teste no Godot 4.8; *só API* confere que as propriedades existem no Godot 4.8, sem medir o efeito; *script* tem autoteste; *fonte* foi conferida no código ou repositório oficial; *prática* é conselho da área, sem prova executável.", ""]
     return "\n".join(topo + corpo)
 
 

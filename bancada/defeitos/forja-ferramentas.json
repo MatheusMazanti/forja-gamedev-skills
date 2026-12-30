@@ -14,7 +14,7 @@
         "desfazer": [
           {
             "arquivo": "demo/inimigo.gd",
-            "de": "\tvar rumo := Vector3.ZERO\n\tif not agente.is_navigation_finished():\n\t\trumo = agente.get_next_path_position() - global_position\n\t\trumo.y = 0.0                  # o navmesh fica acima do piso: seguir a altura dele faz o corpo flutuar\n\t\trumo = rumo.normalized() * velocidade\n\tvelocity.x = rumo.x\n\tvelocity.z = rumo.z\n\tif not is_on_floor():\n\t\tvelocity += get_gravity() * delta # a altura é da gravidade e do piso\n\tmove_and_slide()",
+            "de": "\tvar rumo := Vector3.ZERO\n\tif not agente.is_navigation_finished():\n\t\trumo = agente.get_next_path_position() - global_position\n\t\trumo.y = 0.0                  # só o plano interessa: contar a altura do ponto deixa o corpo mais lento perto dele\n\t\trumo = rumo.normalized() * velocidade\n\tvelocity.x = rumo.x\n\tvelocity.z = rumo.z\n\tif not is_on_floor():\n\t\tvelocity += get_gravity() * delta # a altura é da gravidade e do piso: copiar a do caminho faz o corpo flutuar\n\tmove_and_slide()",
             "para": "\tif agente.is_navigation_finished(): return\n\tvar direcao := global_position.direction_to(agente.get_next_path_position())\n\tvelocity = direcao * velocidade\n\tmove_and_slide()"
           }
         ]
@@ -47,13 +47,13 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "O exemplo nunca tinha sido executado, embora a ferramenta instale em menos de um segundo.",
-    "correcao": "O exemplo foi executado com o pacote 0.5.1 do npm. A skill traz o comando, o tempo, os triângulos e as dimensões medidos. O pacote não entra na bancada, que não baixa ferramenta de terceiros.",
+    "correcao": "O exemplo foi executado com o pacote do npm: a 0.5.1 na correção, a 0.6.0 depois. A skill traz o comando, o tempo, os triângulos e as dimensões medidos. O pacote não entra na bancada, que não baixa ferramenta de terceiros.",
     "testes": [
       {
         "tipo": "texto",
         "arquivo": "SKILL.md",
         "tem": [
-          "Executado aqui em 29/12/2026, com o pacote 0\\.5\\.1",
+          "Executado em 30/12/2026, com o pacote \\[sculta-3d 0\\.6\\.0",
           "sculta eval --scene --out caixote\\.glb --render caixote\\.png caixote\\.sculta",
           "92 triângulos"
         ],
@@ -210,7 +210,7 @@
         "tipo": "texto",
         "arquivo": "SKILL.md",
         "tem": [
-          "executado no Godot 4\\.8, em Linux",
+          "Executado em 30/12/2026 no Godot 4\\.8, em Linux, com o plugin 1\\.80\\.7",
           "emissor\\.autoplay = false",
           "\\| Chamadas de desenho \\| 6 com `autoplay` desligado; 12"
         ],

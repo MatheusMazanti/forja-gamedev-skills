@@ -25,7 +25,7 @@ Quatro dos sete vídeos que deram origem a esta biblioteca são de corrida, e ne
 1. **Defina números de design primeiro:** 0 a 100, máxima, distância de freada, ângulo do drift.
 2. **Separe velocidade para a frente e para o lado.** Dirigir é decidir quanto da lateral o pneu mata.
 3. **Use uma curva que satura e cai pouco.** Queda brusca depois do pico é o que faz o carro "escapar do nada".
-4. **Reduza a direção com a velocidade.** Esterço total a 200 km/h só serve para rodar.
+4. **Reduza a direção com a velocidade.** Com o esterço todo a 200 km/h, 10% do volante já vira o carro 10° por segundo, e o volante inteiro vira os mesmos 10°: o pneu acabou, e o jogador só tem ligado e desligado. Com `estercoRapido` em 0,1, os 10% viram 2° e o volante inteiro, 11°.
 5. **Dê um limite só a cada pneu.** O que ele gasta acelerando ou freando falta para segurar de lado (círculo de aderência). Daí saem o acelerador que solta a traseira, o freio fundo que tira a direção e o gelo que não deixa arrancar.
 6. **Deixe a traseira mais firme que a dianteira** com até meio gás, para o carro não rodar sozinho. Freio de mão ou gás total soltam a traseira.
 7. **Ajude sem avisar**, com duas ajudas: as rodas viram sozinhas para onde a traseira desliza (contraesterço automático), e o carro tende a apontar para onde anda (alinhamento). Sem elas, gás total em qualquer curva termina em rodada.
@@ -53,7 +53,7 @@ Os graus são o ângulo entre a frente do carro e o movimento do eixo de trás, 
 
 O limite único está nestas linhas do script. `alfa` é o ângulo de escorregamento do eixo, em radianos; `rig`, a rigidez do pneu; `limite`, o que o eixo aguenta no total, em newtons; e `fx`, a força de tração ou de freio que ele já está usando. Segure `fx` abaixo de `limite` antes de chamar, senão a raiz dá `NaN`; o script para em 94% dele (é o que `sobra` define):
 
-```js
+```js scripts/carro.mjs#pneu
 /** Fração da força lateral: cresce com o ângulo de escorregamento, chega ao pico e cai pouco. A queda suave é o que deixa o drift controlável. */
 export const curvaPneu = (alfa, rig) => Math.sin(1.45 * Math.atan(alfa * rig));
 /** O pneu tem um limite só (círculo de aderência): o que ele gasta em fx, acelerando ou freando, falta para segurar de lado. */
@@ -77,15 +77,20 @@ O modelo é de "bicicleta" (dois eixos), em um plano, com passo de 1/60 s e sem 
 
 A frente do carro é (cos `ang`, sen `ang`) no plano x, z. Atenção: no estado, `vx` e `vz` são a velocidade **para a frente e para o lado do carro**. Para câmera, som ou colisão, passe `noMundo(carro)`, que devolve o mesmo estado com a velocidade nos eixos do mundo.
 
+Nas engines (não executado aqui; confirme na sua versão):
+
 - **Godot:** `VehicleBody3D` serve para protótipo; para arcade, este modelo sobre `CharacterBody3D` ou `RigidBody3D` dá mais controle.
-- **Unity:** `WheelCollider` pede muito ajuste; **Unreal:** *Chaos Vehicles*.
+- **Unity:** `WheelCollider` pede muito ajuste.
+- **Unreal:** *Chaos Vehicles*.
 
 ## Verifique
 
-- `node scripts/carro.mjs --teste`: anda reto, não derrapa sozinho com meio gás, solta com freio de mão e com gás total, não termina em rodada, recupera, manobra a 15 km/h sem acusar drift, sai do lugar com o volante no fundo e 10% de gás, para de vez quando freia em curva, não gira parado, e nunca soma mais de 1,15 g de freio, gás e curva, nem atravessado.
 - Um iniciante completa uma volta sem rodar mais de 2 vezes.
 - Um jogador bom fica pelo menos 5% mais rápido usando drift.
 - A mesma pista dá tempos diferentes no seco e na neve.
+- `node scripts/carro.mjs --teste` confere os números das tabelas e que o carro anda reto, não derrapa sozinho com meio gás, solta com freio de mão e com gás total, não termina em rodada, recupera, manobra a 15 km/h sem acusar drift, sai do lugar com o volante no fundo e 10% de gás, para de vez quando freia em curva, não gira parado, e nunca soma mais de 1,15 g de freio, gás e curva, nem atravessado.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs vehicle-handling`.
 
 ## Armadilhas
 

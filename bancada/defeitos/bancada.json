@@ -1,16 +1,214 @@
 [
   {
-    "id": "G04", "gravidade": "geral", "estado": "corrigido",
+    "id": "G04",
+    "gravidade": "geral",
+    "estado": "corrigido",
     "problema": "O teste do Jolt rodava no motor de física antigo, porque a bancada não ligava o Jolt.",
     "correcao": "A skill pode trazer demo/override.cfg, que a bancada copia para a raiz do projeto. O teste do Jolt agora reprova se o motor ativo não for o Jolt (D60 e D61).",
-    "testes": [{ "tipo": "bancada", "arquivo": "/bancada/testes/bancada.test.mjs", "caso": "G04: os ajustes de projeto da skill chegam à raiz do projeto de Godot",
-      "desfazer": [{ "arquivo": "/bancada/comum.mjs", "de": "if (existsSync(ajustes)) copyFileSync(ajustes, join(proj, 'override.cfg'));", "para": "" }] }]
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/bancada.test.mjs",
+        "caso": "G04: os ajustes de projeto da skill chegam à raiz do projeto de Godot",
+        "desfazer": [
+          {
+            "arquivo": "/bancada/comum.mjs",
+            "de": "if (existsSync(ajustes)) copyFileSync(ajustes, join(proj, 'override.cfg'));",
+            "para": ""
+          }
+        ]
+      }
+    ]
   },
   {
-    "id": "G05", "gravidade": "geral", "estado": "corrigido",
+    "id": "G05",
+    "gravidade": "geral",
+    "estado": "corrigido",
     "problema": "O filtro do favicon.ico olhava o texto da mensagem, que não cita o arquivo. Com o Chromium completo, demos falhavam à toa.",
     "correcao": "O filtro olha o endereço em location().url. CHROMIUM=/caminho permite rodar com o navegador completo.",
-    "testes": [{ "tipo": "bancada", "arquivo": "/bancada/testes/bancada.test.mjs", "caso": "G05: o favicon.ico que o Chromium pede sozinho não reprova a demo",
-      "desfazer": [{ "arquivo": "/bancada/comum.mjs", "de": "!/\\/favicon\\.ico$/.test(m.location()?.url ?? '')", "para": "!m.text().includes('favicon')" }] }]
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/bancada.test.mjs",
+        "caso": "G05: o favicon.ico que o Chromium pede sozinho não reprova a demo",
+        "desfazer": [
+          {
+            "arquivo": "/bancada/comum.mjs",
+            "de": "!/\\/favicon\\.ico$/.test(m.location()?.url ?? '')",
+            "para": "!m.text().includes('favicon')"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G01",
+    "gravidade": "geral",
+    "estado": "corrigido",
+    "problema": "37 skills mandavam rodar node bancada/..., pasta que não vai junto na instalação.",
+    "correcao": "O comando diz que só existe no repositório da Forja, e \"Verifique\" começa por algo que funciona no projeto da pessoa. O validador cobra as duas coisas.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/prova.test.mjs",
+        "caso": "G01: bancada/ sem aviso, ou abrindo o Verifique, reprova",
+        "desfazer": [
+          {
+            "arquivo": "/scripts/validar.py",
+            "de": "if \"bancada/\" in linha and not",
+            "para": "if False and not"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G02",
+    "gravidade": "geral",
+    "estado": "corrigido",
+    "problema": "O validador só conferia se o arquivo de prova existia. O código do SKILL.md podia ser outro.",
+    "correcao": "O bloco sai de um trecho marcado no arquivo que roda (scripts/trechos.py). O validador reprova se divergirem, e a bancada reprova linha publicada de JavaScript que não rodou.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/prova.test.mjs",
+        "caso": "G02: trecho adulterado no SKILL.md ou no arquivo testado reprova",
+        "desfazer": [
+          {
+            "arquivo": "/scripts/trechos.py",
+            "de": "if codigo + \"\\n\" != m.group(\"codigo\") and not gravar:",
+            "para": "if False:"
+          }
+        ]
+      },
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/prova.test.mjs",
+        "caso": "G02: trecho publicado que não rodou na demo é denunciado",
+        "desfazer": [
+          {
+            "arquivo": "/bancada/comum.mjs",
+            "de": "conta.fill(r.count ? 1 : 0, r.startOffset, r.endOffset);",
+            "para": "conta.fill(1, r.startOffset, r.endOffset);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G03",
+    "gravidade": "geral",
+    "estado": "corrigido",
+    "problema": "Testes de Godot gravavam um valor e liam o mesmo valor. Um teste vazio ganhava o selo de executado.",
+    "correcao": "Cada teste diz o que mede, e o validador confere se ele usa essa medição. Todo teste tem mutante, provado por --mutante, e o selo \"api\" separa o que só existe do que foi medido.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/prova.test.mjs",
+        "caso": "G03: teste vazio reprova, no Godot e nos scripts",
+        "desfazer": [
+          {
+            "arquivo": "/scripts/validar.py",
+            "de": "if not medidas or any(x not in MEDIDAS for x in medidas):",
+            "para": "if False:"
+          }
+        ]
+      },
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/prova.test.mjs",
+        "caso": "G03: trecho de Godot sem nenhum mutante dentro reprova",
+        "desfazer": [
+          {
+            "arquivo": "/scripts/validar.py",
+            "de": "if faixas and not estragado(",
+            "para": "if False and not estragado("
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G07",
+    "gravidade": "geral",
+    "estado": "corrigido",
+    "problema": "Cerca de 20 skills falavam de Unity ou Unreal sem o aviso \"não executado\" que o README promete.",
+    "correcao": "Toda seção que dá instrução dessas engines tem o aviso, ou a abertura avisa por todas. O validador cobra.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/prova.test.mjs",
+        "caso": "G07: Unity ou Unreal sem o aviso de não executado reprova",
+        "desfazer": [
+          {
+            "arquivo": "/scripts/validar.py",
+            "de": "if h2 not in SEM_ENGINE and",
+            "para": "if False and"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G08",
+    "gravidade": "geral",
+    "estado": "corrigido",
+    "problema": "Parte das skills com selo \"fonte\" não tinha link nem data.",
+    "correcao": "O validador exige link e data na mesma seção.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/prova.test.mjs",
+        "caso": "G08: selo fonte sem link ou sem data reprova",
+        "desfazer": [
+          {
+            "arquivo": "/scripts/validar.py",
+            "de": "        if not datadas:",
+            "para": "        if False:"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G09",
+    "gravidade": "geral",
+    "estado": "corrigido",
+    "problema": "Ninguém media se a skill certa abria.",
+    "correcao": "Há 401 pedidos em português, escritos sem ver as descrições, com um terço na reserva. bancada/ativacao.mjs confere o conjunto, corrige respostas às cegas e exporta para o claude plugin eval.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/prova.test.mjs",
+        "caso": "G09: skill sem pedidos de ativação, ou pedido copiado da descrição, reprova",
+        "desfazer": [
+          {
+            "arquivo": "/bancada/ativacao.mjs",
+            "de": "if (de(s.nome, 'direto').length < 3)",
+            "para": "if (false)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "G10",
+    "gravidade": "geral",
+    "estado": "corrigido",
+    "problema": "A integração contínua não instalava os plugins, não testava no Windows e não conferia links nem versões antigas.",
+    "correcao": "O CI instala cada plugin em uma pasta de usuário vazia e roda os scripts de lá, testa os scripts no Windows e, toda segunda-feira, confere links e versões.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/.github/workflows/ci.yml",
+        "tem": [
+          "windows-latest",
+          "node bancada/instalar\\.mjs",
+          "schedule:",
+          "scripts/links\\.py",
+          "scripts/versoes\\.py"
+        ]
+      }
+    ]
   }
 ]

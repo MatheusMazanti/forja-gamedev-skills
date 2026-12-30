@@ -24,6 +24,7 @@ export function gerarAltura(n, rng, sulcos = true) {
   return h;
 }
 
+// trecho: normal
 // altura: Float32Array n×n, de 0 (fundo) a 1 (topo). forca: calcule com forcaDoRelevo.
 export function normalDeAltura(THREE, altura, n, forca) {
   const px = new Uint8Array(n * n * 4);
@@ -51,6 +52,7 @@ export function normalDeAltura(THREE, altura, n, forca) {
 
 // Força que dá ao relevo a profundidade real. metros: tamanho de uma repetição. O 2 vem dos dois texels da diferença central.
 export const forcaDoRelevo = (profundidade, metros, n) => profundidade * n / (2 * metros);
+// fim: normal
 
 export function setup({ THREE, scene, camera }) {
   scene.background = new THREE.Color(0xd9a27a);
@@ -75,10 +77,12 @@ export function apply({ THREE, rng }, estado) {
   const { material, rocha, largura, comprimento } = estado;
   const n = 512, metros = 2, profundidade = 0.012; // 12 mm do fundo ao topo, a cada 2 m
   const altura = gerarAltura(n, rng);
+  // trecho: uso
   const mapa = normalDeAltura(THREE, altura, n, forcaDoRelevo(profundidade, metros, n));
   mapa.repeat.set(largura / metros, comprimento / metros);
   material.normalMap = mapa;
   material.needsUpdate = true; // o shader precisa ser recompilado ao ganhar o primeiro normalMap
+  // fim: uso
   const daRocha = normalDeAltura(THREE, gerarAltura(n, rng, false), n, forcaDoRelevo(0.02, metros, n));
   daRocha.repeat.set(3, 1.5); // volta de 5,7 m e meia-volta de 2,8 m na esfera de 90 cm de raio
   rocha.material.normalMap = daRocha;

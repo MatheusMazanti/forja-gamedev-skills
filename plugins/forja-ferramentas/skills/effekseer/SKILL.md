@@ -34,7 +34,9 @@ Effekseer é um editor de efeitos visuais de código aberto (MIT), com programa 
 
 ## Código
 
-### Godot 4 (executado no Godot 4.8, em Linux)
+### Godot 4 (conferido à mão, não executado na bancada)
+
+Executado em 30/12/2026 no Godot 4.8, em Linux, com o plugin 1.80.7 compilado do código de [EffekseerForGodot4](https://github.com/effekseer/EffekseerForGodot4). A Forja não traz o plugin, então nenhum teste daqui repete isto sozinho: refaça a conferência quando mudar de versão.
 
 ```gdscript
 var emissor := EffekseerEmitter3D.new()
@@ -48,18 +50,18 @@ emissor.finished.connect(func(): print("terminou"))
 
 `set_dynamic_input` recebe valores do jogo, como carga do golpe. `send_trigger` avança o efeito, por exemplo do carregamento para o disparo. Existe também `EffekseerEmitter2D`.
 
-Em 29/12/2026 rodamos esse código com o efeito `ToonHit`, da demo do plugin, em Forward+, Mobile e Compatibility:
+O que esse código fez com o efeito `ToonHit`, da demo do plugin, em Forward+, Mobile e Compatibility:
 
 | Medida | Resultado |
 |---|---|
-| Aparece na tela | sim, nos três: de 16% a 17% dos pontos de uma tela de 640×360 mudam no pico |
+| Aparece na tela | sim, nos três: de 15% a 17% dos pontos de uma tela de 640×360 mudam no pico |
 | Chamadas de desenho | 6 com `autoplay` desligado; 12 com ele ligado e `play()` |
 | Duração até `finished` | 1,9 s, um sinal por disparo |
 | Repetir no mesmo emissor | funciona |
 
-O plugin foi o 1.80.7, compilado do código da release. O pacote pronto da página de releases não foi testado, nem as outras plataformas. Em máquina sem editor aberto, como o CI, rode antes `godot --headless --path . --import`: sem a importação, o `.efkefc` não carrega.
+O pacote pronto da página de releases não foi testado, nem as outras plataformas. Em máquina sem editor aberto, como o CI, rode antes `godot --headless --path . --import`: sem a importação, o `.efkefc` não carrega.
 
-### Outras engines
+### Outras engines (não executado aqui; confirme na sua versão)
 
 Há plugins oficiais para Unity, Unreal e WebGL na organização do projeto. Confira a versão da engine suportada antes de adotar.
 
@@ -80,5 +82,3 @@ Há plugins oficiais para Unity, Unreal e WebGL na organização do projeto. Con
 ## Skills vizinhas
 
 `particles` é a alternativa nativa. `game-feel` coordena o disparo com som e câmera. `object-pooling` guarda os emissores.
-
-Fontes: [effekseer.github.io](https://effekseer.github.io) e [EffekseerForGodot4](https://github.com/effekseer/EffekseerForGodot4).

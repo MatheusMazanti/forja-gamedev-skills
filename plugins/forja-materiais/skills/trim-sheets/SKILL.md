@@ -27,7 +27,7 @@ Uma trim sheet é uma textura com faixas horizontais (reboco, tijolo, moldura, m
 1. **Liste as superfícies e meça-as.** O tamanho real define a altura da faixa. Com 512 px/m, uma moldura de 25 cm precisa de 128 px.
 2. **Divida em potências de dois** (1/2, 1/4, 1/8, 1/16). Mipmaps e compressão trabalham em blocos e borram faixas quebradas.
 3. **Faça tudo repetir em U.** O comprimento da peça vira repetição, sem esticar.
-4. **Deixe folga vertical.** Uns 2% da faixa, ou 4 px no mipmap mais usado. Sem isso, a faixa vizinha vaza ao longe.
+4. **Deixe folga vertical**, senão a faixa vizinha vaza na borda da peça. Ela precisa ter, em pixels, metade de quanto a folha encolhe na tela. Medido em uma faixa de 128 px: com 2% (2,6 px), a borda sai limpa até a folha aparecer 4 vezes menor; em 8 vezes, já mistura 18% da vizinha, e aí só com 5%.
 5. **Mapeie a UV em metros reais, nas duas direções.** Esticar a peça para preencher a faixa deforma o desenho: um poste de 1,9 m espremido em uma faixa de 25 cm estica quase 8 vezes. Peça fina e vertical gira 90° e corre ao longo da faixa. Peça mais alta que a faixa é cortada em fiadas.
 6. **Quebre a repetição** com cor de vértice, decalque e sujeira por `procedural-noise` em coordenada de mundo. A folha é igual para todos; a variação vem de fora dela.
 7. **Junte as malhas** que nunca se movem. É aí que o material único vira menos chamadas.
@@ -38,11 +38,11 @@ Uma trim sheet é uma textura com faixas horizontais (reboco, tijolo, moldura, m
 
 As faixas, de baixo para cima da folha. Com 4 m por folha, o reboco tem 1,5 m de altura, o tijolo 1 m, a moldura e a calçada 50 cm, o metal e o friso 25 cm. Descontada a folga de 2% em cada borda, a peça pode ter até 96% dessa medida.
 
-```js
+```js demo/demo.js#faixas
 export const FAIXAS = { reboco: [0, 0.375], tijolo: [0.375, 0.625], moldura: [0.625, 0.75], calcada: [0.75, 0.875], metal: [0.875, 0.9375], friso: [0.9375, 1] };
 ```
 
-```js
+```js demo/demo.js#mapear
 // Projeta cada face da caixa na faixa em tamanho real: 1 m da peça ocupa 1 m da folha, em U e em V.
 // escala: a da malha no mundo. Sem ela, a caixa esticada por mesh.scale recebe a textura esticada.
 export function mapearFaixa(geo, [v0, v1], metrosPorFolha = 4, escala = { x: 1, y: 1, z: 1 }) {
@@ -66,21 +66,21 @@ export function mapearFaixa(geo, [v0, v1], metrosPorFolha = 4, escala = { x: 1, 
 
 Remapear e juntar. `malhas` são os `Mesh` parados do cenário. Marque cada um antes com um nome de `FAIXAS`, como `poste.userData.faixa = 'metal'`. `folha` é a textura com as faixas acima, gerada ou lida com `TextureLoader`. `mergeGeometries` vem de `three/addons/utils/BufferGeometryUtils.js`.
 
-```js
+```js demo/demo.js#juntar
 // Junta as peças em uma malha só, em coordenadas do mundo. Cada uma diz a sua faixa em userData.faixa.
 export function juntarNaFolha(THREE, mergeGeometries, malhas, folha) {
   folha.wrapS = THREE.RepeatWrapping; // o U passa de 1; no padrão do three.js a borda da folha viraria listras
   folha.colorSpace = THREE.SRGBColorSpace; // é cor
   const geos = malhas.map((m) => {
-    m.updateWorldMatrix(true, false);
     const geo = m.geometry.clone(); // outra malha pode usar a mesma geometria com outra faixa
+    // getWorldScale também atualiza a matrixWorld, mesmo em malha que nunca foi desenhada
     return mapearFaixa(geo, FAIXAS[m.userData.faixa], 4, m.getWorldScale(new THREE.Vector3())).applyMatrix4(m.matrixWorld);
   });
   return new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ map: folha, roughness: 0.85 }));
 }
 ```
 
-```js
+```js demo/demo.js#uso
 const rua = juntarNaFolha(THREE, mergeGeometries, malhas, folha);
 scene.add(rua);
 for (const m of malhas) m.removeFromParent(); // senão a rua é desenhada duas vezes
@@ -98,7 +98,7 @@ A técnica é só UV e material, e funciona igual em Godot, Unity e Unreal. Faç
 - Aplique uma textura quadriculada na folha. Os quadrados devem continuar quadrados e ter o mesmo tamanho em todas as peças. Na demo, 1 m de peça ocupa 1,00 m de textura em todas as faces; como ponto de partida, refaça o que sair de 0,8 a 1,25.
 - Conte texturas e chamadas antes e depois. A diferença média da imagem deve ficar abaixo de 0,5%.
 
-Demo: `node bancada/visual.mjs trim-sheets`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs trim-sheets`.
 
 ## Armadilhas
 

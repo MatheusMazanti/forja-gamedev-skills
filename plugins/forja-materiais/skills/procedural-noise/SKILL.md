@@ -35,7 +35,7 @@ Nenhuma superfície real tem uma cor só. Ruído somado em três escalas (mancha
 
 ### Three.js (testado na demo)
 
-```js
+```js demo/demo.js#ruido
 export const GLSL_RUIDO = /* glsl */`
 float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -65,7 +65,9 @@ export function comRuido(material, corpoGLSL) {
 }
 ```
 
-```js
+Uso, em uma estrada cujo eixo é o `x = 0` do mundo:
+
+```js demo/demo.js#estrada
 comRuido(estrada.material, /* glsl */`
   vec2 p = vMundo.xz;
   float macro = fbm(p * .18);                                  // manchas de 5 m
@@ -79,9 +81,9 @@ comRuido(estrada.material, /* glsl */`
 
 ### Godot 4 (testado em `demo/teste_render.gd`)
 
-Um `ShaderMaterial` com as mesmas três escalas em metros de mundo:
+Um `ShaderMaterial` com as mesmas três escalas em metros de mundo. O arquivo pronto é `demo/chao.gdshader`:
 
-```gdshader
+```gdshader demo/chao.gdshader#chao
 shader_type spatial;
 uniform vec3 cor : source_color = vec3(0.47, 0.47, 0.48);
 uniform float variacao = 0.35; // ±35% de brilho
@@ -126,9 +128,14 @@ void fragment() {
 }
 ```
 
-No teste, um chão de 64 m visto de cima varia de 0,66 a 1,3 vez o brilho médio, nos três renderizadores, e não se repete: comparado com ele mesmo deslocado de 4 a 33 m em x e de 4 a 18 m em z, a correlação não passa de 0,2 (1 seria cópia).
+No teste, um chão de 64 m visto de cima varia de 0,66 a 1,3 vez o brilho médio, nos três renderizadores, e não se repete: comparado com ele mesmo deslocado de 4 a 33 m em x e de 4 a 18 m em z, a correlação não passa de 0,2 (1 seria cópia). A linha `grao *=` segura a cintilação: visto do alto, com a câmera meio pixel para o lado, o brilho muda 1,3% com ela e 5,5% sem ela.
 
-**Não use uma `NoiseTexture2D` só, com `uv1_world_triplanar`, para o chão.** Ela se repete a cada `1 / uv1_scale` metros (5 m com 0,2; correlação de 1,0 no mesmo teste) e só tem as escalas que cabem na textura. Ela serve para assar uma das escalas e ler dentro do shader. É gerada em outra thread: antes de ler os pixels, espere `await t.changed`, senão `get_image()` devolve `null` (`demo/teste.gd`).
+**Não use uma `NoiseTexture2D` só, com `uv1_world_triplanar`, para o chão.** Ela se repete a cada `1 / uv1_scale` metros (5 m com 0,2; correlação de 1,0 no mesmo teste) e só tem as escalas que cabem na textura. Ela serve para assar uma das escalas e ler dentro do shader. Ela é gerada em outra thread, então espere antes de ler os pixels (testado em `demo/teste.gd`):
+
+```gdscript demo/teste.gd#ler
+await textura.changed # antes disso, get_image() devolve null
+var imagem := textura.get_image()
+```
 
 ## Valores de partida
 
@@ -148,7 +155,7 @@ São pontos de partida para ajustar olhando.
 - Ande com a câmera. Se o grão "ferve", ele está menor que um pixel: reduza a frequência ou asse em textura.
 - Conte as texturas antes e depois (`renderer.info.memory.textures`): na versão em shader, o número é o mesmo.
 
-Demo: `node bancada/visual.mjs procedural-noise`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs procedural-noise`.
 
 ## Armadilhas
 

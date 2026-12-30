@@ -36,9 +36,9 @@ A GPU recebe a malha uma vez e uma lista de posições, e desenha todas as cópi
 
 ### Three.js (testado na demo)
 
-O acumulador evita contar as peças antes. Crie um lote por tipo de peça, chame `por` para cada cópia e `construir` no fim:
+O acumulador evita contar as peças antes. Crie um lote por tipo de peça, chame `por` para cada cópia e `construir` no fim. Para mexer em uma peça depois, use `moverPeca`:
 
-```js
+```js demo/demo.js#lote
 /** Acumula instâncias e cria um InstancedMesh por tipo de peça. */
 export function criarLote(THREE, geo, material) {
   const itens = [], o = new THREE.Object3D(), cor = new THREE.Color();
@@ -53,11 +53,16 @@ export function criarLote(THREE, geo, material) {
         lote.setMatrixAt(i, o.matrix);
         lote.setColorAt(i, cor.set(c));  // multiplica a cor do material: deixe-o branco
       });
-      lote.instanceMatrix.needsUpdate = true;
-      lote.computeBoundingSphere();      // refaça sempre que mover instâncias
       return lote;
     },
   };
+}
+
+/** Muda uma peça de lugar em um lote que já foi desenhado. */
+export function moverPeca(lote, i, matriz) {
+  lote.setMatrixAt(i, matriz);
+  lote.instanceMatrix.needsUpdate = true; // sem isto, a placa de vídeo continua com a posição antiga
+  lote.computeBoundingSphere();           // só a primeira conta é automática: sem refazer, o lote some quando o lugar antigo sai da tela
 }
 ```
 
@@ -65,7 +70,7 @@ A rua completa está em [demo/demo.js](demo/demo.js).
 
 ### Godot 4 (testado em `demo/teste_render.gd`)
 
-```gdscript
+```gdscript demo/povoar.gd#povoar
 static func povoar(malha: Mesh, posicoes: PackedVector3Array, semente: int) -> MultiMeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = semente
@@ -100,11 +105,12 @@ Fora de ordem, o Godot recusa o formato 3D e as cores, mostra `Instance count mu
 - Recarregue: a mesma semente gera a mesma rua.
 - Nenhuma peça flutua, atravessa outra ou bloqueia o caminho do jogador.
 
-Demo: `node bancada/visual.mjs procedural-instancing`. No Godot: `node bancada/godot.mjs procedural-instancing`. O teste sem janela não prova a posição, porque sem janela o Godot não guarda os dados das instâncias.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs procedural-instancing` e, para o Godot, `node bancada/godot.mjs procedural-instancing`. O teste do Godot abre janela porque, sem ela, o Godot não guarda os dados das instâncias.
 
 ## Armadilhas
 
-- **Peças somem ao virar a câmera:** `boundingSphere` calculada antes de posicionar.
+- **Peças somem ao virar a câmera:** elas mudaram de lugar depois do primeiro desenho, e a `boundingSphere` do lote ficou no lugar antigo. `moverPeca` refaz a conta.
+- **Peça espelhada sai do avesso:** escala negativa em uma instância mostra as faces de dentro, no Godot e no three.js. Instancie uma malha já espelhada.
 - **Colisão:** instância é só imagem. Crie corpos físicos apenas perto do jogador.
 - **Interagir com uma peça:** guarde o índice, esconda a instância (escala zero) e crie um objeto real no lugar.
 - **Transparência em instâncias** não é ordenada. Use recorte por alfa.
