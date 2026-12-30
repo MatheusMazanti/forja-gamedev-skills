@@ -23,7 +23,7 @@ namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTiroNoPassadoTeste, "Forja.NoPassado.Tiro", SinaisDoTiroNoPassado)
 bool FTiroNoPassadoTeste::RunTest(const FString& Parameters)
 {
-    TestFalse(TEXT("com 100 ms de ping e sem voltar o alvo, o tiro certeiro erra"), Acertou(0.1, false));
+    for (const double Ping : {0.1, 0.2, 0.3}) { TestFalse(TEXT("sem voltar o alvo, o tiro certeiro erra com 100, 200 e 300 ms"), Acertou(Ping, false)); }
     TestTrue(TEXT("voltando o alvo, acerta com 100 ms"), Acertou(0.1, true));
     TestTrue(TEXT("e com 200 ms"), Acertou(0.2, true));
     TestFalse(TEXT("com 300 ms já passa do limite"), Acertou(0.3, true));

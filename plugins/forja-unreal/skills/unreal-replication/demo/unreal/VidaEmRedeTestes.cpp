@@ -8,8 +8,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVidaEmRedeTeste, "Forja.Rede.Vida", EAutomatio
 bool FVidaEmRedeTeste::RunTest(const FString& Parameters)
 {
     const FRegraDeVida R; float Vida = 100.f; int32 Mortes = 0;
-    for (int32 i = 0; i < 8; i++) { const float Antes = Vida; Vida = R.Ferir(Vida, 20.f, 10.); Mortes += FRegraDeVida::MorreuAgora(Antes, Vida) ? 1 : 0; }
-    TestEqual(TEXT("oito golpes de 20 matam uma vez só"), Mortes, 1);
+    for (int32 i = 0; i < 8; i++) { const float Antes = Vida; Vida = R.Ferir(Vida, 30.f, 10.); Mortes += FRegraDeVida::MorreuAgora(Antes, Vida) ? 1 : 0; }
+    TestEqual(TEXT("oito golpes de 30 matam uma vez só"), Mortes, 1);
     TestEqual(TEXT("a vida para em zero"), Vida, 0.f);
     TestEqual(TEXT("curar não ressuscita"), R.Curar(0.f, 50.f), 0.f);
     TestEqual(TEXT("curar não passa do máximo"), R.Curar(90.f, 50.f), 100.f);

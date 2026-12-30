@@ -10242,6 +10242,19 @@
   {
     "skill": "multiplayer-netcode",
     "tipo": "unreal",
+    "arquivo": "demo/unreal/LinhaDoTempoTestes.cpp",
+    "caso": "com 5% de perda, 100 ms seguram quase tudo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/LinhaDoTempo.h",
+        "de": "double Parado = 0.25;",
+        "para": "double Parado = 0.05;"
+      }
+    ]
+  },
+  {
+    "skill": "multiplayer-netcode",
+    "tipo": "unreal",
     "arquivo": "demo/unreal/TiroNoPassadoTestes.cpp",
     "caso": "voltando o alvo, acerta com 100 ms",
     "desfazer": [

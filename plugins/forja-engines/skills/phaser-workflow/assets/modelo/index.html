@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu jogo</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #10131c; color: #fff; font: 16px system-ui, sans-serif; overscroll-behavior: none; }
+  #jogo { width: 100vw; height: 100dvh; }
+  #erro { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; background: #10131c; white-space: pre-line; }
+  #erro[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="jogo"></div>
+<div id="erro" role="alert" hidden></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

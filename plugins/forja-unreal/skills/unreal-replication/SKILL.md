@@ -20,7 +20,7 @@ O C++ compila e a lógica foi testada fora da engine. No editor, não foi execut
 - Quem chega no meio da partida vê portas fechadas, vidas cheias e placar zerado.
 - Os jogadores se desconectam quando a fase troca, ou não conseguem abrir uma segunda sala.
 
-**Não é esta skill:** escolher o modelo de rede, ou acertar tiro em alvo que corre (`multiplayer-netcode`); pulo, corrida e esquiva que voltam atrás (`unreal-character-input`); dois jogadores na mesma tela (`unreal-character-input`); gravar a partida (`unreal-savegame`).
+**Não é esta skill:** escolher o modelo de rede, ou acertar tiro em alvo que corre (`multiplayer-netcode`); pulo, corrida e esquiva que voltam atrás, ou dois jogadores na mesma tela (`unreal-character-input`); gravar a partida (`unreal-savegame`).
 
 ## Peça assim
 
@@ -132,7 +132,7 @@ Medido nos testes:
 | Renascer, e proteção ao nascer | 3 s e 2 s | ponto de partida |
 | Folga da cadência no servidor | 0,15 s | medido: cobre 80 ms de variação e um quadro a 30 por segundo |
 | Distância da origem do tiro | 60 cm, mais 0,2 s da velocidade do corpo | ponto de partida |
-| Desvio entre o tiro e a mira | 60° | ponto de partida: 1.800°/s em dois quadros do servidor |
+| Desvio entre o tiro e a mira | 60° | ponto de partida: 1.800°/s durante 33 ms, um pacote perdido |
 | Servidor dedicado | 30 atualizações por segundo | `NetServerMaxTickRate` da engine |
 | Rede de teste | 500 ms de ida e volta, 10% de perda | o que a Epic recomenda para achar defeito. Para julgar se está gostoso, 100 ms e 5% |
 

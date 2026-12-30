@@ -1037,6 +1037,7 @@
 "UWorld::GetSubsystem": "5.9, 30/12/2026",
 "UWorld::GetTimeSeconds": "5.9, 30/12/2026",
 "UWorld::GetTimerManager": "5.9, 30/12/2026",
+"UWorld::IsNetMode": "5.9, 30/12/2026",
 "UWorld::LineTraceSingleByChannel": "5.9, 30/12/2026",
 "UWorld::ServerTravel": "5.9, 30/12/2026",
 "UWorld::SpawnActor": "5.9, 30/12/2026",

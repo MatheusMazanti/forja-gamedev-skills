@@ -21,7 +21,7 @@ namespace
             for (; Tique / 30. <= Agora; Tique++)
             {
                 const double T = Tique / 30.;
-                if (T > 0. && T < Repouso) { continue; } // parado, o servidor não manda nada
+                if (T > 0. && T <= Repouso) { continue; } // parado, o servidor não manda nada
                 if (Sorte.GetFraction() < Perda && Tique > 0) { continue; }
                 Correio.Add({T + 0.04 + 0.02 * Sorte.GetFraction(), {T, FVector(800. * FMath::Max(0., T - Repouso), 0., 0.)}});
             }
@@ -56,7 +56,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInterpolarTeste, "Forja.NoPassado.Interpolar",
 bool FInterpolarTeste::RunTest(const FString& Parameters)
 {
     TestNearlyEqual(TEXT("com 100 ms de atraso, todo quadro anda 13,3 cm"), Assistir(true, 0., 0.1).MaiorPasso, 800. / 60., 0.1);
-    TestTrue(TEXT("sem interpolar, os quadros pulam 27 cm"), Assistir(false, 0., 0.1).MaiorPasso > 26.);
+    TestNearlyEqual(TEXT("com 50 ms também, enquanto nada se perde"), Assistir(true, 0., 0.05).MaiorPasso, 800. / 60., 0.1);
+    TestNearlyEqual(TEXT("sem interpolar, um quadro para e o outro pula 27 cm"), Assistir(false, 0., 0.1).MaiorPasso, 800. / 30., 0.1);
     const FTela Boa = Assistir(true, 0.05, 0.1, 600.), Curta = Assistir(true, 0.05, 0.05, 600.), Crua = Assistir(false, 0.05, 0.1, 600.);
     AddInfo(FString(TEXT("trancos em 10 minutos, com 5% de perda: ")) + FString::FromInt(Boa.Trancos) + TEXT(" com 100 ms, ") + FString::FromInt(Curta.Trancos) + TEXT(" com 50 ms, ") + FString::FromInt(Crua.Trancos) + TEXT(" sem interpolar"));
     TestTrue(TEXT("com 5% de perda, 100 ms seguram quase tudo"), Boa.Trancos * 5 < Curta.Trancos && Curta.Trancos * 5 < Crua.Trancos);

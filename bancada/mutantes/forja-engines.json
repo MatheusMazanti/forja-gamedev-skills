@@ -533,5 +533,252 @@
         "para": "Atual - Dano"
       }
     ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "LocalScript que o Rojo legado põe em ReplicatedStorage nunca roda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if classe == \"LocalScript\" and servico in (\"ReplicatedStorage\", \"Workspace\"",
+        "para": "if classe == \"LocalScript\" and servico in (\"Workspace\""
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "projeto certo não reclama",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "tabela = ROJO if dados.get(\"emitLegacyScripts\") is False else ROJO_LEGADO",
+        "para": "tabela = ROJO_LEGADO"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "RunContext Client em StarterPlayerScripts roda duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if classe == \"Script Client\" and servico in COPIADOS:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "nome do Script Sync vira ModuleScript no Rojo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if rojo and final in (\"local\", \"legacy\"):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "script de servidor em lugar replicado entrega o código",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if classe == \"Script Server\" and servico in REPLICADOS:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "RunContext do meta.json vale mais que o nome do arquivo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "and meta.is_file():",
+        "para": "and False:"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "sem projeto do Rojo, vale o nome da pasta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if p in SERVICOS), \"\"), *classe_de(f, SYNC))",
+        "para": "if p in SERVICOS), \"\"), *classe_de(f, ROJO))"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "DataStore no cliente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "        if cliente:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "palavra em comentário não conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if m[0].startswith(\"--\") else",
+        "para": "if False else"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "DataStore de jogador sem BindToClose",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "(problemas if \"PlayerRemoving\" in tudo else suspeitas)",
+        "para": "suspeitas"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "quem só lê o DataStore não precisa de BindToClose",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "and re.search(r\":(?:Set|Update|Increment)Async\\s*\\(\", tudo) and",
+        "para": "and"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "espera dentro de UpdateAsync",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "\\btask\\.wait\\s*\\(|(?<![\\w.:])wait",
+        "para": "(?<![\\w.:])wait"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "espera depois de UpdateAsync é normal",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "chamada = a.codigo[m.end() - 1:fecha(a.codigo, m.end() - 1)]",
+        "para": "chamada = a.codigo[m.end() - 1:]"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "produto vendido sem ProcessReceipt",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if not recibos and \"BindReceiptHandler\"",
+        "para": "if recibos and \"BindReceiptHandler\""
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "dois ProcessReceipt",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if len(recibos) > 1:",
+        "para": "if len(recibos) > 2:"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "módulo de fora pelo número",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "require\\s*\\(\\s*(\\d+)\\s*\\)",
+        "para": "require\\s*\\(\\s*(\\d{9,})\\s*\\)"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "conferir um argumento não vale pelos outros",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "and not conferido(p, funcao[1])]",
+        "para": "and not any(conferido(x, funcao[1]) for x in funcao[0][1:])]"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "função com nome também é lida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "i = dona.start() if dona else -1",
+        "para": "i = -1"
+      }
+    ]
+  },
+  {
+    "skill": "roblox-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_roblox.py",
+    "caso": "script sem --!strict é avisado uma vez",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_roblox.py",
+        "de": "if frouxos and not",
+        "para": "if False and not"
+      }
+    ]
   }
 ]

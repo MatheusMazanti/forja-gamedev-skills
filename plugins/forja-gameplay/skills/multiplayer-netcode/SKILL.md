@@ -3,7 +3,7 @@ name: multiplayer-netcode
 description: Escolhe e implementa o modelo de rede do jogo, com servidor que manda, previsão no cliente, reconciliação e interpolação, e traz um simulador de ping e perda. Use quando o outro jogador teleporta, o comando demora, cada tela mostra uma coisa, ou quando pedirem "multiplayer", "online", "netcode", "rollback" ou "co-op".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script
+  forja-verificacao: script, unreal
 ---
 
 # Multiplayer netcode
@@ -82,8 +82,14 @@ O que cada engine já traz (não executado aqui; confirme na sua versão):
 
 - **Godot:** `MultiplayerSpawner`, `MultiplayerSynchronizer` e `@rpc`. Não trazem previsão pronta.
 - **Unity:** Netcode for GameObjects (casual) ou Unity Netcode, antes Netcode for Entities (com previsão). A escolha e o código estão em `unity-netcode`.
-- **Unreal:** replicação e previsão de movimento já vêm no `CharacterMovementComponent`.
+- **Unreal:** previsão, correção e suavização de personagem já vêm no `CharacterMovementComponent`. O alvo que volta no tempo, não.
 - **Web:** WebSocket para turnos e casual; WebRTC ou WebTransport quando a perda atrapalha.
+
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
+
+A de Unreal diz o que cada passo já tem pronto, e traz o alvo que volta no tempo para o tiro e a interpolação do que não é personagem. Vida, itens, RPC e salas estão em `unreal-replication`.
 
 ## Verifique
 
@@ -93,7 +99,7 @@ O que cada engine já traz (não executado aqui; confirme na sua versão):
 - Grave as duas telas lado a lado e compare quem morreu.
 - `node scripts/rede.mjs --teste` passa: 10% de perda, quedas de 0,4 a 8 s, comandos em excesso, rajada depois de silêncio, relógio quebrado e entrada trapaceada.
 
-No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs multiplayer-netcode`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs multiplayer-netcode` e `node bancada/cpp.mjs multiplayer-netcode`.
 
 ## Armadilhas
 
@@ -106,4 +112,4 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Skills vizinhas
 
-`fixed-timestep` e `game-architecture` são pré-requisitos. `automated-playtest` pode rodar dois clientes.
+`fixed-timestep` e `game-architecture` são pré-requisitos. `unity-netcode` e `unreal-replication` montam a partida inteira em cada engine. `automated-playtest` pode rodar dois clientes.

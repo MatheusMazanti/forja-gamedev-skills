@@ -1,0 +1,30 @@
+{
+ "type": "map", "version": "1.10", "tiledversion": "1.11.0", "orientation": "orthogonal", "renderorder": "right-down", "infinite": false,
+ "width": 48, "height": 12, "tilewidth": 16, "tileheight": 16, "nextlayerid": 3, "nextobjectid": 9,
+ "tilesets": [{ "firstgid": 1, "name": "blocos", "image": "blocos.svg", "imagewidth": 32, "imageheight": 16, "tilewidth": 16, "tileheight": 16, "tilecount": 2, "columns": 2, "margin": 0, "spacing": 0,
+  "tiles": [{ "id": 0, "properties": [{ "name": "colide", "type": "bool", "value": true }] }, { "id": 1, "properties": [{ "name": "colide", "type": "bool", "value": true }] }] }],
+ "layers": [
+  { "id": 1, "name": "Terreno", "type": "tilelayer", "width": 48, "height": 12, "x": 0, "y": 0, "opacity": 1, "visible": true, "data": [
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+   1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+   2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2] },
+  { "id": 2, "name": "Objetos", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+   {"id": 1, "name": "inicio", "type": "", "x": 24, "y": 146, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
+   {"id": 2, "name": "moeda", "type": "", "x": 120, "y": 140, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
+   {"id": 3, "name": "moeda", "type": "", "x": 256, "y": 108, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
+   {"id": 4, "name": "moeda", "type": "", "x": 376, "y": 92, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
+   {"id": 5, "name": "moeda", "type": "", "x": 496, "y": 76, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
+   {"id": 6, "name": "moeda", "type": "", "x": 616, "y": 92, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
+   {"id": 7, "name": "moeda", "type": "", "x": 700, "y": 140, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
+   {"id": 8, "name": "fim", "type": "", "x": 744, "y": 146, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true}] }
+ ]
+}

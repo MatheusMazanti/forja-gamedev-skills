@@ -744,7 +744,7 @@
     "skill": "unreal-replication",
     "tipo": "unreal",
     "arquivo": "demo/unreal/VidaEmRedeTestes.cpp",
-    "caso": "oito golpes de 20 matam uma vez só",
+    "caso": "oito golpes de 30 matam uma vez só",
     "desfazer": [
       {
         "arquivo": "demo/unreal/RegraDeVida.h",
@@ -853,7 +853,7 @@
       {
         "arquivo": "demo/unreal/PortaNoTempo.h",
         "de": "MudouEm = Agora - Duracao * (bAberta ? Onde : 1. - Onde);",
-        "para": "MudouEm = Agora;"
+        "para": "MudouEm = Agora - Duracao * (Onde - Onde);"
       }
     ]
   },

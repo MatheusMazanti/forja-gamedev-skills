@@ -1,5 +1,6 @@
 #pragma once
 #include "UObject.h"
+#include "Engine/EngineTypes.h"
 #include "Engine/HitResult.h"
 enum ECollisionChannel : int { ECC_WorldStatic, ECC_WorldDynamic, ECC_Pawn, ECC_Visibility, ECC_Camera, ECC_PhysicsBody, ECC_Vehicle, ECC_Destructible, ECC_GameTraceChannel1, ECC_GameTraceChannel2 };
 struct FCollisionShape { static FCollisionShape MakeSphere(const float SphereRadius); static FCollisionShape MakeCapsule(const float CapsuleRadius, const float CapsuleHalfHeight); static FCollisionShape MakeBox(const FVector& BoxHalfExtent); }; // doc: Runtime/PhysicsCore/FCollisionShape
@@ -26,6 +27,7 @@ public:
     bool ServerTravel(const FString& InURL, bool bAbsolute = false, bool bShouldSkipGameNotify = false);
     template <class T> T* GetAuthGameMode() const { return nullptr; }
     AGameStateBase* GetGameState() const;
+    bool IsNetMode(ENetMode Mode) const;
     template <class T> T* GetGameState() const { return nullptr; }
     template <class T> T* GetSubsystem() const { return nullptr; }
 };

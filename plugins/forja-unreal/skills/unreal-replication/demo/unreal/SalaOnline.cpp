@@ -150,6 +150,7 @@ void USalaOnline::Sair()
 // O anfitrião fechou o jogo, ou a rede caiu. A engine já devolve o cliente ao menu; falta soltar a sala e contar o que houve.
 void USalaOnline::AoCair(UWorld* Mundo, UNetDriver* Rede, ENetworkFailure::Type Tipo, const FString& Detalhe)
 {
+    if (Mundo && Mundo->IsNetMode(NM_ListenServer)) { return; } // quem hospeda recebe o mesmo evento quando um convidado cai: a sala dele continua
     if (Sessoes.IsValid() && Sessoes->GetNamedSession(NAME_GameSession)) { Sessoes->DestroySession(NAME_GameSession); }
     Falhar(TEXT("a conexão com a partida caiu"));
 }

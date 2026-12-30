@@ -1,0 +1,34 @@
+import Phaser from 'phaser';
+import { faltantes } from '../ponte.mjs';
+
+export class Carregar extends Phaser.Scene {
+  constructor() { super('Carregar'); }
+
+  preload() {
+    this.faltam = faltantes(this.load); // antes do primeiro arquivo
+    const { width, height } = this.scale, barra = this.add.rectangle(width / 4, height / 2, 1, 6, 0xffffff).setOrigin(0, 0.5);
+    this.load.on('progress', (v) => { barra.width = (width / 2) * v; });
+    // Caminho relativo e sem barra no começo: funciona em subpasta.
+    this.load.tilemapTiledJSON('fase', 'fase.json');
+    this.load.svg('blocos', 'blocos.svg');
+  }
+
+  create() {
+    if (this.faltam.size) { // sem isto, o jogo abre com quadrados verdes no lugar das imagens
+      const caixa = document.querySelector('#erro');
+      caixa.textContent = `Não consegui carregar o jogo. Confira a internet e toque para tentar de novo.\n${[...this.faltam].join('\n')}`;
+      caixa.hidden = false;
+      caixa.onclick = () => location.reload();
+      return;
+    }
+    // Desenho e som de exemplo, feitos no código. No seu jogo, saem de arquivos carregados acima.
+    this.make.graphics().fillStyle(0xffd84a).fillCircle(4, 4, 4).generateTexture('moeda', 8, 8);
+    const { context } = this.sound;
+    if (context) { // nulo quando não há Web Audio
+      const som = context.createBuffer(1, 4000, 22050), onda = som.getChannelData(0);
+      for (let i = 0; i < onda.length; i++) onda[i] = Math.sin(i * (i < 1200 ? 0.28 : 0.38)) * 0.3 * (1 - i / onda.length);
+      this.cache.audio.add('moeda', som);
+    }
+    this.scene.start('Jogo');
+  }
+}
