@@ -169,6 +169,8 @@ def testar():
     assert vram(2048, 2048, 4, 1, False) == 16 * 1048576
     assert abs(vram(2048, 2048, 4, 1) / (16 * 1048576) - 4 / 3) < 0.001, "mipmaps somam um terço"
     assert vram(2048, 2048, 16, 4, False) * 4 == vram(2048, 2048, 4, 1, False), "BC7 ocupa um quarto"
+    tabela = [round(vram(2048, 2048, *formato) / 1048576, 1) for formato in FORMATOS.values()]
+    assert tabela == [21.3, 5.3, 2.7, 5.3, 2.4, 1.3], f"a tabela de formatos do SKILL.md não bate com a conta: {tabela}"
     assert vram(5, 5, 16, 4, False) == 64, "bloco incompleto conta inteiro"
     assert vram(512, 512, 16, 4, niveis=2) == 262144 + 65536, "conta só os mipmaps que o arquivo traz"
 
@@ -196,16 +198,18 @@ def testar():
     cadeia, um = (lambda b, l=1: vram(640, 360, b, l)), (lambda b, l: vram(640, 360, b, l, False))
     esperado = {"k.hdr": cadeia(8), "l.exr": cadeia(8), "m.ktx2": cadeia(16, 4), "n.ktx2": um(16, 6), "o.ktx2": cadeia(8, 4) * 6,
                 "q.dds": cadeia(8, 4), "r.dds": cadeia(16, 4), "s.astc": um(16, 8)}
+    ja_em_blocos = {"m.ktx2", "n.ktx2", "o.ktx2", "q.dds", "r.dds", "s.astc"}
     with tempfile.TemporaryDirectory() as pasta:
         for nome, conteudo in amostras.items():
             sub = Path(pasta, Path(nome).stem)
             sub.mkdir()
             (sub / nome).write_bytes(conteudo)
             try:
-                hoje = auditar(sub)["hoje"]
+                hoje, bc7 = (auditar(sub)[k] for k in ("hoje", "bc7"))
             except SystemExit as e:
                 raise AssertionError(f"a auditoria lê {Path(nome).suffix.lower()} pelo cabeçalho: {e}")
             assert hoje == esperado.get(nome, cadeia(4)), f"a auditoria lê {Path(nome).suffix.lower()} pelo cabeçalho: {nome} deu {hoje}"
+            assert bc7 == (hoje if nome in ja_em_blocos else cadeia(16, 4)), f"a soma com tudo em BC7 está errada: {nome} deu {bc7}"
         Path(pasta, "z.svg").write_text("<svg/>")
         r = auditar(pasta)
         assert r["n"] == len(amostras) and r["ignorados"] == ["z.svg"], f"o que não foi lido aparece no aviso: {r['ignorados']}"

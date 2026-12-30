@@ -2,6 +2,7 @@ extends SceneTree
 # mede: física
 # Assa o navmesh de um cenário fora da origem e conduz um CharacterBody3D com gravidade: ele cai no chão,
 # contorna uma parede de 12 m, sobe uma rampa e para no alvo com os pés no piso.
+# Depois manda outros dois ao mesmo lugar: um alvo no piso, com a chegada em 5 cm, e um alvo tirado do navmesh, que fica no ar.
 
 const Inimigo := preload("res://demo/inimigo.gd")
 const ORIGEM := Vector3(30, 5, -12) # fora do zero: o navmesh sai no espaço do cenário, e não no do mundo
@@ -96,8 +97,31 @@ func _initialize() -> void:
 	conferir(corpo.is_on_floor() and corpo.velocity.length() < 0.1, "o corpo chega ao destino pela física")
 	conferir(mais_lento > 3.95, "a altura do próximo ponto não rouba velocidade")
 	conferir(distancia < 0.7 and desvio > 6.1, "contorna a parede, sobe a rampa e chega")
+	var piso := ORIGEM + Vector3(7, 0, -6)
+	var no_ar_do_navmesh := NavigationServer3D.map_get_closest_point(regiao.get_navigation_map(), piso)
+	var perto := await ir(piso, 0.05)
+	var suspenso := await ir(no_ar_do_navmesh, 0.45)
+	print("alvo no piso, chegada de 0,05: %s; alvo do navmesh, %.0f cm acima do piso, chegada de 0,45: %s" % [perto, 100.0 * (no_ar_do_navmesh.y - piso.y), suspenso])
+	conferir(perto.andando == 0 and perto.distancia > 0.2 and not perto.alcanca, "com chegada de 0,05 o corpo para antes, no último ponto do caminho")
+	conferir(suspenso.andando == 30 and suspenso.distancia < 0.1, "com o alvo acima de target_desired_distance, o corpo vai e volta sem parar")
 	print("OK" if falhas.is_empty() else "FALHOU")
 	quit(0 if falhas.is_empty() else 1)
+
+func ir(alvo: Vector3, chegada: float) -> Dictionary: # anda 4 m até o alvo e conta os quadros em movimento, muito depois de ter chegado
+	var corpo := criar_inimigo(ORIGEM + Vector3(3, 0.1, -6))
+	root.add_child(corpo)
+	var agente: NavigationAgent3D = corpo.get_node("Agente")
+	agente.target_desired_distance = chegada
+	agente.target_position = alvo
+	for i in 180:
+		await physics_frame
+	var andando := 0
+	for i in 30:
+		await physics_frame
+		andando += int(corpo.velocity.length() > 0.1)
+	var r := { andando = andando, distancia = Vector2(corpo.global_position.x - alvo.x, corpo.global_position.z - alvo.z).length(), alcanca = agente.is_target_reachable() }
+	corpo.free()
+	return r
 
 func bloco(pai: Node3D, tamanho: Vector3, posicao: Vector3, graus := 0.0) -> void:
 	var corpo := StaticBody3D.new()

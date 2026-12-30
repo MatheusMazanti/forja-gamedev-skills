@@ -66,6 +66,12 @@
       "category": "tecnica"
     },
     {
+      "name": "forja-unity",
+      "source": "./plugins/forja-unity",
+      "description": "Só o que é exclusivo da Unity: testes e builds no CI, Addressables com tamanho do build e multiplayer com Netcode.",
+      "category": "tecnica"
+    },
+    {
       "name": "forja-design",
       "source": "./plugins/forja-design",
       "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa e acessibilidade.",

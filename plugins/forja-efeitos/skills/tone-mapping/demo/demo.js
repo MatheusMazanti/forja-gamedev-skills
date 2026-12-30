@@ -51,11 +51,16 @@ export async function measure(ctx, { sol }) {
   const antes = [renderer.toneMapping, renderer.toneMappingExposure], c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }), foto = () => { g.drawImage(renderer.domElement, 0, 0); return g.getImageData(0, 0, w, h).data; };
   const estourado = (p) => { let e = 0; for (let i = 0; i < p.length; i += 4) if (Math.max(p[i], p[i + 1], p[i + 2]) >= 254) e++; return +(e / p.length * 400).toFixed(1); };
+  // Outro cartão de 18%, só para conferir a calibração: 118 de 255 são os 46% que ela promete.
+  const cartao = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: new THREE.Color(0.18, 0.18, 0.18), roughness: 1 })), deFrente = new THREE.PerspectiveCamera(30, 1, 0.1, 5);
+  cartao.position.set(0, 300, 0); deFrente.position.copy(cartao.position).add(sol.position.clone().normalize()); cartao.lookAt(deFrente.position); deFrente.lookAt(cartao.position);
+  const cinza = () => { scene.add(cartao); renderer.render(scene, deFrente); scene.remove(cartao); const p = foto(), i = ((h >> 1) * w + (w >> 1)) * 4; return Math.round(0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]); };
   for (const [nome, tipo] of [['Corte', THREE.LinearToneMapping], ['ACES', THREE.ACESFilmicToneMapping], ['AgX', THREE.AgXToneMapping], ['Neutral', THREE.NeutralToneMapping]]) {
     calibrarExposicao(ctx, sol, tipo); renderer.render(scene, camera);
     r[`exposicao${nome}`] = +renderer.toneMappingExposure.toFixed(2); // a que valeu na foto
     const p = foto(); let s = 0; for (let i = 0; i < p.length; i += 4) { const mx = Math.max(p[i], p[i + 1], p[i + 2]); s += mx ? (mx - Math.min(p[i], p[i + 1], p[i + 2])) / mx : 0; }
     r[`canalEstourado${nome}`] = estourado(p); r[`saturacao${nome}`] = +(s / p.length * 4).toFixed(3);
+    r[`cartao${nome}`] = cinza();
   }
   // A mesma curva com composer: o renderer não a aplica no alvo interno, e o OutputPass a aplica uma vez.
   const [{ EffectComposer }, { RenderPass }, { OutputPass }] = await Promise.all(['EffectComposer', 'RenderPass', 'OutputPass'].map((n) => addon(`postprocessing/${n}.js`)));
@@ -87,10 +92,11 @@ export async function measure(ctx, { sol }) {
 }
 
 export function check({ antes, depois }) {
-  const linha = (n) => `${n} ${depois[`exposicao${n}`]}: ${depois[`canalEstourado${n}`]}% / ${depois[`saturacao${n}`]}`;
+  const CURVAS = ['Corte', 'ACES', 'AgX', 'Neutral'], linha = (n) => `${n} ${depois[`exposicao${n}`]}: ${depois[`canalEstourado${n}`]}% / ${depois[`saturacao${n}`]}`;
   return [
     { nome: 'a imagem final perdeu o branco chapado', ok: depois.fracEstourada < antes.fracEstourada * 0.6, detalhe: `${(antes.fracEstourada * 100).toFixed(1)}% → ${(depois.fracEstourada * 100).toFixed(1)}% dos pixels` },
-    { nome: 'cada curva foi medida com a exposição dela', ok: new Set(['Corte', 'ACES', 'AgX', 'Neutral'].map((n) => depois[`exposicao${n}`])).size === 4, detalhe: `exposição: canal no máximo / saturação. ${['Corte', 'ACES', 'AgX', 'Neutral'].map(linha).join('; ')}` },
+    { nome: 'cada curva foi medida com a exposição dela', ok: new Set(CURVAS.map((n) => depois[`exposicao${n}`])).size === 4, detalhe: `exposição: canal no máximo / saturação. ${CURVAS.map(linha).join('; ')}` },
+    { nome: 'o cartão cinza sai com 46% em cada curva', ok: CURVAS.every((n) => Math.abs(depois[`cartao${n}`] - 118) <= 3), detalhe: `${CURVAS.map((n) => `${n} ${depois[`cartao${n}`]}`).join(', ')} de 255; o pedido é 118` },
     { nome: 'sobra detalhe onde antes era branco', ok: depois.canalEstouradoACES < depois.canalEstouradoCorte * 0.5, detalhe: `corte ${depois.canalEstouradoCorte}%, ACES ${depois.canalEstouradoACES}%` },
     { nome: 'com composer e OutputPass, a curva entra uma vez só', ok: depois.composerMudou < 0.03 && depois.doisOutputMudou > 0.5, detalhe: `diferem do render direto: ${(depois.composerMudou * 100).toFixed(1)}% dos pixels; com um segundo OutputPass, ${(depois.doisOutputMudou * 100).toFixed(0)}%` },
     { nome: 'com composer, o fundo de cor única muda e os objetos não', ok: depois.fundoMudou > 0.95 && depois.objetosMudaram < 0.05, detalhe: `diferem do render direto: ${(depois.fundoMudou * 100).toFixed(0)}% do fundo e ${(depois.objetosMudaram * 100).toFixed(1)}% dos objetos` },

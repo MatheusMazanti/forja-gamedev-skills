@@ -80,13 +80,24 @@ function brilhoDepoisDeMover({ THREE, renderer }) {
   return px[0];
 }
 
-export const measure = (ctx, { pecas }) => ({ pecas, brilhoDepoisDeMover: brilhoDepoisDeMover(ctx) });
+/** Pixels de duas peças de 2 x 1 x 1 m, vistas de frente a 10 pixels por metro: a da esquerda sem giro, a da direita girada 90°, de ponta para a câmera. */
+function tamanhoDasPecas({ THREE, renderer }) {
+  const cena = new THREE.Scene(), alvo = new THREE.WebGLRenderTarget(80, 20), px = new Uint8Array(80 * 20 * 4), camera = new THREE.OrthographicCamera(-4, 4, 1, -1, 0.1, 20), r = [0, 0];
+  const lote = criarLote(THREE, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); lote.por(-2, 0, 0, 2, 1, 1); lote.por(2, 0, 0, 2, 1, 1, Math.PI / 2);
+  cena.add(lote.construir()); camera.position.z = 5;
+  renderer.setRenderTarget(alvo); renderer.render(cena, camera); renderer.readRenderTargetPixels(alvo, 0, 0, 80, 20, px); renderer.setRenderTarget(null); alvo.dispose();
+  for (let i = 0; i < 80 * 20; i++) if (px[i * 4] > 200) r[i % 80 < 40 ? 0 : 1]++;
+  return r;
+}
+
+export const measure = (ctx, { pecas }) => ({ pecas, brilhoDepoisDeMover: brilhoDepoisDeMover(ctx), tamanhoDasPecas: tamanhoDasPecas(ctx) });
 export function check({ antes, depois, dif }) {
   return [
     { nome: 'milhares de peças a mais', ok: depois.pecas > 2500, detalhe: `${antes.pecas} → ${depois.pecas} peças` },
     { nome: 'só 4 chamadas a mais', ok: depois.chamadas - antes.chamadas === 4, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
     { nome: 'a rua ganhou detalhe', ok: dif.fracMudou > 0.25 && depois.luzDesvio > antes.luzDesvio, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels` },
     { nome: 'cada peça tem a sua cor', ok: depois.saturacao > 0.16, detalhe: `saturação ${antes.saturacao.toFixed(3)} → ${depois.saturacao.toFixed(3)}` },
+    { nome: 'cada peça tem a sua escala e o seu giro', ok: Math.abs(depois.tamanhoDasPecas[0] - 200) < 15 && Math.abs(depois.tamanhoDasPecas[1] - 100) < 15, detalhe: `de lado ${depois.tamanhoDasPecas[0]} pixels, girada 90° ${depois.tamanhoDasPecas[1]}` },
     { nome: 'uma peça movida depois aparece no lugar novo', ok: depois.brilhoDepoisDeMover > 200, detalhe: `brilho ${depois.brilhoDepoisDeMover} de 255` },
   ];
 }

@@ -101,7 +101,8 @@
         "de": "[\"SSAO\", [\"forward_plus\", \"gl_compatibility\"],",
         "para": "[\"SSAO\", SO_FORWARD,"
       }
-    ]
+    ],
+    "tabela": true
   },
   {
     "skill": "godot-workflow",
@@ -113,6 +114,163 @@
         "arquivo": "demo/teste_render.gd",
         "de": "\ttrilha.trail_enabled = true\n",
         "para": ""
+      }
+    ],
+    "tabela": true
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a consulta não mostrou o método com os argumentos",
+    "desfazer": [
+      {
+        "arquivo": "demo/consulta.gd",
+        "de": "\", \".join(metodo.args.map(func(a): return a.name))",
+        "para": "\"\""
+      }
+    ]
+  },
+  {
+    "skill": "godot-workflow",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a consulta não mostrou o método com os argumentos",
+    "desfazer": [
+      {
+        "arquivo": "demo/consulta.gd",
+        "de": "func(a): return a.name",
+        "para": "func(_a): return \"?\""
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlantaDoNivelTestes.cs",
+    "caso": "quantidade de peças: o vazio não vira objeto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlantaDoNivel.cs",
+        "de": "if (tipo == Vazio) continue;",
+        "para": "if (tipo == Vazio) tipo = Parede;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlantaDoNivelTestes.cs",
+    "caso": "posição do jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlantaDoNivel.cs",
+        "de": "(c - (largura - 1) * 0.5f) * celula",
+        "para": "c * celula"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlantaDoNivelTestes.cs",
+    "caso": "a linha de cima do texto é a mais longe da câmera",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlantaDoNivel.cs",
+        "de": "((linhas.Length - 1) * 0.5f - l) * celula",
+        "para": "(l - (linhas.Length - 1) * 0.5f) * celula"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlantaDoNivelTestes.cs",
+    "caso": "texto com fim de linha do Windows",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlantaDoNivel.cs",
+        "de": "texto.Replace(\"\\r\", \"\").Trim('\\n')",
+        "para": "texto.Trim('\\n')"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlantaDoNivelTestes.cs",
+    "caso": "mensagem do erro no texto do nível",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlantaDoNivel.cs",
+        "de": "if (jogadores != 1)",
+        "para": "if (jogadores > 9)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "não achou o script que perdeu o .meta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "if guid.lower() not in donos and",
+        "para": "if guid.lower() in donos and"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "não reconheceu o script de um pacote",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "projeto / \"Packages\", projeto / \"Library\" / \"PackageCache\", *extras]",
+        "para": "projeto / \"Packages\", *extras]"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "sem a PackageCache, script de pacote virou defeito",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "        return problemas, quebradas\n",
+        "para": "        return problemas + quebradas, []\n"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "projeto inteiro foi reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "(?<!product)guid:",
+        "para": "guid:"
+      }
+    ]
+  },
+  {
+    "skill": "unity-workflow",
+    "tipo": "script",
+    "arquivo": "scripts/referencias.py",
+    "caso": "não acusou GUID repetido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/referencias.py",
+        "de": "if len(metas) > 1:",
+        "para": "if len(metas) > 9:"
       }
     ]
   }

@@ -66,6 +66,19 @@
   },
   {
     "skill": "color-grading",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "adjustment_saturation muda a saturação e não mexe no cinza",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.adjustment_saturation = 1.2\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
     "caso": "a LUT entra depois do tone mapping e do sRGB",
@@ -100,6 +113,32 @@
         "arquivo": "scripts/gerar_lut.py",
         "de": "contraste=0.50, saturacao=0.65",
         "para": "contraste=4.0, saturacao=0.65"
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_lut.py",
+    "caso": "o comando ignorou uma opção",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_lut.py",
+        "de": "    grade.update({k: v for k in grade if (v := getattr(a, k)) is not None})\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "color-grading",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_lut.py",
+    "caso": "o pivô não decide de que lado fica o cinza médio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_lut.py",
+        "de": "(y - pivo) / 0.6)",
+        "para": "(y - 0.64) / 0.6)"
       }
     ]
   },
@@ -157,6 +196,19 @@
   },
   {
     "skill": "tone-mapping",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "tonemap_agx_contrast escurece o preto e não mexe no cartão",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.tonemap_agx_contrast = 1.5\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
     "caso": "com composer e OutputPass, a curva entra uma vez só",
@@ -178,6 +230,32 @@
         "arquivo": "demo/demo.js",
         "de": "color: 0xc8c8c8, toneMapped: false",
         "para": "color: 0xc8c8c8"
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o cartão cinza sai com 46% em cada curva",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "> 0.46 * 255",
+        "para": "> 0.25 * 255"
+      }
+    ]
+  },
+  {
+    "skill": "tone-mapping",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o cartão cinza sai com 46% em cada curva",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "i < 16; i++",
+        "para": "i < 6; i++"
       }
     ]
   },
@@ -364,6 +442,63 @@
     ]
   },
   {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a sombra fura e some junto com o nó",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  a.customDepthMaterial = dissolver(new THREE.MeshDepthMaterial(), { quanto, brasa }); // sem isto",
+        "para": "  // sem isto"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a sombra fura e some junto com o nó",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        if (d < 0.) discard; // neste",
+        "para": "        // neste"
+      },
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        totalEmissiveRadiance += brasa",
+        "para": "        if (d < 0.) discard; totalEmissiveRadiance += brasa"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a água é a mesma com dois pixels por ponto",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "renderer.getDrawingBufferSize(tela.value)",
+        "para": "renderer.getSize(tela.value)"
+      }
+    ]
+  },
+  {
+    "skill": "custom-shaders",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a água se mexe com o tempo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    t.value = segundos; //",
+        "para": "    //"
+      }
+    ]
+  },
+  {
     "skill": "emissive-bloom",
     "tipo": "godot",
     "arquivo": "demo/teste_render.gd",
@@ -442,6 +577,58 @@
     ]
   },
   {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o letreiro ganha halo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.glow_enabled = true\n\tenv.glow_hdr_threshold = limite\n",
+        "para": "\tenv.glow_hdr_threshold = limite\n"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o letreiro 2D ganha halo",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.glow_enabled = true\n\tletreiro.modulate",
+        "para": "\tletreiro.modulate"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o céu claro não sobe o threshold",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  scene.background = null; //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com sol fraco, o threshold para em 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "Math.max(1, 1.2 * brancoMaisClaro(ctx))",
+        "para": "1.2 * brancoMaisClaro(ctx)"
+      }
+    ]
+  },
+  {
     "skill": "motion-blur",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
@@ -503,6 +690,42 @@
         "arquivo": "demo/demo.js",
         "de": "vel *= min(1., .06 / max(1e-5, length(vel))); ",
         "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o carro continua nítido",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  so.children.push(fixo); //",
+        "para": "  //"
+      },
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    renderer.setRenderTarget(mascara); renderer.render(so, camera);\n",
+        "para": "    const pai = fixo.parent; so.add(fixo); renderer.setRenderTarget(mascara); renderer.render(so, camera); pai.add(fixo);\n"
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o carro não deixa fantasma no asfalto",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  so.children.push(fixo); //",
+        "para": "  //"
+      },
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    renderer.setRenderTarget(mascara); renderer.render(so, camera);\n",
+        "para": "    const pai = fixo.parent; so.add(fixo); renderer.setRenderTarget(mascara); renderer.render(so, camera); pai.add(fixo);\n"
       }
     ]
   },
@@ -573,6 +796,19 @@
   },
   {
     "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a emissão acompanha a derrapagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/spray.gd",
+        "de": "clampf(derrapagem, 0.0, 1.0)",
+        "para": "1.0 if derrapagem > 0.0 else 0.0"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
     "caso": "a borda das partículas é macia",
@@ -607,6 +843,32 @@
         "arquivo": "demo/demo.js",
         "de": "  spray.frustumCulled = false;",
         "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a maioria das partículas é pequena",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "0.05 + rng() ** 3 * 0.32",
+        "para": "0.05 + rng() * 0.32"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a partícula cresce durante a vida",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(1. + 2.2 * k)",
+        "para": "2."
       }
     ]
   }

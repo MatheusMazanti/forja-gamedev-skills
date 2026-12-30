@@ -73,12 +73,33 @@ export function apply(ctx, { estrada, morro }) {
     diffuseColor.rgb = mix(grama, vec3(.26,.17,.10), terra) * (.75 + .5 * ruido(p * 24.));`);
 }
 
+// A estrada sozinha, vista de cima e com luz igual em toda parte: mede cada escala do desenho, a trilha e se o desenho fica preso ao mundo.
+function deCima({ THREE, renderer }, material) {
+  const w = 128, h = 64, alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(w * h * 4);
+  const cena = new THREE.Scene(), peca = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  peca.rotation.x = camera.rotation.x = -Math.PI / 2; cena.add(peca, new THREE.AmbientLight(0xffffff, 1));
+  // Por quanto o ruído multiplica a cor em cada pixel, em uma área do mundo com centro em x, z. folga aumenta a peça, sem mexer na câmera.
+  const foto = (x, z, largura, altura, folga = 1) => {
+    peca.position.set(x + (folga - 1) * largura * 0.3, 0, z); peca.scale.set(largura * folga, altura * folga, 1); camera.position.set(x, 1, z);
+    Object.assign(camera, { left: -largura / 2, right: largura / 2, top: altura / 2, bottom: -altura / 2 }).updateProjectionMatrix();
+    renderer.setRenderTarget(alvo); renderer.render(cena, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px);
+    return Array.from({ length: w * h }, (_, i) => px[i * 4 + 1] * Math.PI / material.color.g);
+  };
+  const media = (v, x0, y0, lx, ly) => { let s = 0; for (let y = 0; y < ly; y++) for (let x = 0; x < lx; x++) s += v[(y0 + y) * w + x0 + x]; return s / (lx * ly); };
+  // Quanto o brilho muda entre blocos vizinhos de n pixels: a força da escala desse tamanho.
+  const variacao = (v, n) => { let s = 0, q = 0; for (let y = 0; y + n <= h; y += n) for (let x = 0; x + 2 * n <= w; x += n, q++) s += Math.abs(media(v, x, y, n, n) - media(v, x + n, y, n, n)); return s / q; };
+  const longe = foto(200, 0, 128, 64), meio = foto(200, 0, 16, 8), perto = foto(200, 0, 0.256, 0.128), pista = foto(0, 0, 6.4, 400), outra = foto(200, 0, 16, 8, 3);
+  const faixa = (x) => media(pista, Math.round((x / 6.4 + 0.5) * w) - 4, 0, 8, h); // 40 cm de largura por 400 m de comprimento
+  const r = { macro: variacao(longe, 4), medio: variacao(meio, 4), grao: variacao(perto, 6), trilha: (faixa(-0.4) + faixa(0.4) - faixa(-1.7) - faixa(1.7)) / 2, outraPeca: meio.reduce((s, k, i) => s + Math.abs(k - outra[i]), 0) / meio.length };
+  alvo.dispose(); peca.geometry.dispose(); return r;
+}
+
 export const PERIODO = 1024; // metros que o mundo anda de cada vez quando a origem é deslocada
 export const MANCHA_PERIODICA = 'fbmP(vMundo.xz * .1875, 192.)'; // 1024 m × 0,1875 células por metro = 192 células
 export const GRAO_PERIODICO = 'ruidoP(vMundo.xz * 70., 71680.)'; // o mesmo grão da estrada: 1024 × 70
 
 // Fotografa de cima uma faixa de 16×8 m centrada em x, com a mancha no vermelho e o grão no verde, para achar emenda e salto.
-export function measure({ THREE, renderer }) {
+export function measure({ THREE, renderer }, { estrada }) {
   const w = 128, h = 64, alvo = new THREE.WebGLRenderTarget(w, h), material = new THREE.MeshBasicMaterial();
   comRuido(material, `diffuseColor.rgb = vec3(${MANCHA_PERIODICA}, ${GRAO_PERIODICO}, 0.);`);
   const cena = new THREE.Scene(), chao = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), material), camera = new THREE.OrthographicCamera(-8, 8, 4, -4, 0, 2);
@@ -99,13 +120,18 @@ export function measure({ THREE, renderer }) {
   // Dois materiais iguais, cada um com o seu ruído: um pinta de vermelho, o outro de verde.
   const cores = ['1., 0.', '0., 1.'].map((c) => { const m = new THREE.MeshBasicMaterial(); comRuido(m, `diffuseColor.rgb = vec3(${c}, 0.);`); chao.material = m; const px = foto(5); m.dispose(); return px[0] > px[1] ? 'vermelho' : 'verde'; });
   for (const x of [alvo, material, chao.geometry]) x.dispose();
-  return { mancha, grao, cores };
+  return { mancha, grao, cores, estrada: deCima({ THREE, renderer }, estrada.material) };
 }
 
 export function check({ antes, depois, dif }) {
-  const { mancha, grao } = depois, semDivisa = (r) => r.emenda < 2 && r.salto < 1, conta = (r) => `na divisa, ${r.emenda.toFixed(1)} vez o degrau dos vizinhos; salto médio de ${r.salto.toFixed(2)} níveis`;
+  const { mancha, grao, estrada: e } = depois, pct = (x) => `${(x * 100).toFixed(1)}%`, semDivisa = (r) => r.emenda < 2 && r.salto < 1, conta = (r) => `na divisa, ${r.emenda.toFixed(1)} vez o degrau dos vizinhos; salto médio de ${r.salto.toFixed(2)} níveis`;
   return [
     { nome: 'a superfície deixou de ser chapada', ok: depois.luzDesvio > antes.luzDesvio * 1.08 && dif.fracMudou > 0.35, detalhe: `desvio de luz ${antes.luzDesvio.toFixed(3)} → ${depois.luzDesvio.toFixed(3)}` },
+    { nome: 'a estrada tem manchas de 5 m', ok: e.macro > 0.05, detalhe: `blocos vizinhos de 4 m variam ${pct(e.macro)}` },
+    { nome: 'a estrada tem remendos de 70 cm', ok: e.medio > 0.042, detalhe: `blocos vizinhos de 50 cm variam ${pct(e.medio)}` },
+    { nome: 'a estrada tem brita', ok: e.grao > 0.033, detalhe: `blocos vizinhos de 1,2 cm variam ${pct(e.grao)}` },
+    { nome: 'a trilha do pneu é mais escura que o meio da pista', ok: e.trilha > 0.14 && e.trilha < 0.26, detalhe: `${pct(e.trilha)} da cor da pista a menos` },
+    { nome: 'o desenho fica preso ao mundo, e não à peça', ok: e.outraPeca < 0.03, detalhe: `outra peça no mesmo lugar muda ${pct(e.outraPeca)}` },
     { nome: 'deslocar a origem do mundo não cria emenda nem salto', ok: semDivisa(mancha), detalhe: `mancha: ${conta(mancha)}` },
     { nome: 'o grão também não pula quando a origem se desloca', ok: semDivisa(grao), detalhe: `grão: ${conta(grao)}` },
     { nome: 'dois materiais com ruídos diferentes não dividem o shader', ok: depois.cores.join() === 'vermelho,verde', detalhe: depois.cores.join(' e ') },

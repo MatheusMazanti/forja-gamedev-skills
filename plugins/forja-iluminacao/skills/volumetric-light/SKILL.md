@@ -56,9 +56,19 @@ for (int i = 0; i < N; i++, t += passo) {
 gl_FragColor = vec4(texture2D(cor, vUv).rgb * transm + luz, 1.);
 ```
 
-As duas funções que o laço chama. `fase` deixa o facho forte contra a luz e fraco de costas para ela; `livre` faz o poste cortar o facho:
+O que o laço espera encontrar pronto:
+
+- `d` é a direção do raio, unitária, e `camPos` a posição da câmera, em metros de mundo.
+- `N` é o número de passos, 32 na demo. `passo` é a distância até a superfície dividida por `N`. Limite essa distância (a 60 m, na demo), senão a névoa apaga o céu inteiro.
+- `transm` começa em 1 e `luz` em 0. `cor` é a imagem da cena e `vUv` a posição na tela, de 0 a 1.
+- `densidade` e `altura` vêm da tabela abaixo; `corNevoa` é a cor do horizonte.
+- `farol` guarda as posições dos faróis, `dirFarol` a direção unitária do facho, `corLuz` a cor já multiplicada pela força, e `cosCone` o cosseno do meio ângulo do facho (0,2 rad na demo).
+
+As três funções que o laço chama. `ign` sorteia o início de cada raio; `fase` deixa o facho forte contra a luz e fraco de costas para ela; `livre` faz o poste cortar o facho:
 
 ```glsl demo/demo.js#funcoes
+// Interleaved gradient noise: um número de 0 a 1 por pixel, sem textura.
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 // Henyey-Greenstein: a névoa desvia mais luz para a frente do que para os lados. g = 0 espalha igual em toda direção.
 float fase(float cosAng) { const float g = .6; return (1. - g * g) / pow(1. + g * g - 2. * g * cosAng, 1.5); }
 uniform sampler2DShadow sombra0, sombra1; uniform mat4 matSombra[2];

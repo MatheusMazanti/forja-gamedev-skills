@@ -95,6 +95,7 @@ Por plataforma:
 | **forja-design** · decidir o jogo | `core-loop`, `level-design`, `difficulty-balance`, `economy-progression`, `onboarding-tutorial`, `hud-ux`, `narrative-design`, `accessibility` |
 | **forja-gameplay** · sistemas | `game-architecture`, `fixed-timestep`, `input-handling`, `character-controller`, `camera-systems`, `vehicle-handling`, `enemy-ai`, `combat-system`, `game-feel`, `save-system`, `multiplayer-netcode` |
 | **forja-engines** · onde construir | `engine-choice`, `godot-workflow`, `threejs-workflow`, `unity-workflow`, `unreal-workflow` |
+| **forja-unity** · só para Unity | `unity-tests-ci`, `unity-addressables-build-size`, `unity-netcode` |
 | **forja-ferramentas** · bibliotecas | `jolt-physics`, `terrain3d`, `effekseer`, `voxel-tools`, `recast-navigation`, `sculta`, `engine-mcp` |
 | **forja-geometria** · forma e mundo | `high-poly-hero`, `procedural-instancing`, `procedural-generation`, `asset-pipeline-3d`, `character-animation` |
 | **forja-materiais** · superfície | `procedural-noise`, `normal-maps`, `roughness-maps`, `pbr-textures`, `clear-coat`, `subsurface-scattering`, `trim-sheets` |

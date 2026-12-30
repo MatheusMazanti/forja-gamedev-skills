@@ -8,6 +8,8 @@ Uso:
 Sai com código 1 se houver ERRO. AVISO não reprova.
 """
 import argparse
+import contextlib
+import io
 import json
 import struct
 import sys
@@ -343,10 +345,18 @@ def testar():
             pass
         else:
             raise AssertionError("aceitou arquivo truncado")
+        # O build só para pelo código de saída. O arquivo ruim vem primeiro: um bom depois dele não pode apagar o erro.
+        bom, em_cm = Path(d) / "bom.glb", Path(d) / "cm.glb"
+        criar_glb(bom, nome="Cube")  # nome genérico é só aviso
+        criar_glb(em_cm, escala=100)
+        for arquivos, codigo in (([bom], 0), ([em_cm, bom], 1), ([g, bom], 1)):
+            with contextlib.redirect_stdout(io.StringIO()) as saida:
+                obtido = main([*map(str, arquivos), "--altura", "2"])
+            assert obtido == codigo, f"código de saída errado, e o build não saberia: {obtido} no lugar de {codigo}: {saida.getvalue()}"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("arquivos", nargs="*")
     p.add_argument("--tris", type=int, default=30000)
@@ -354,7 +364,7 @@ def main():
     p.add_argument("--textura", type=int, default=2048, help="lado máximo em pixels")
     p.add_argument("--mb", type=float, default=10)
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if not a.arquivos:

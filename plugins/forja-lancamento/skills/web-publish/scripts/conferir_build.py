@@ -154,12 +154,10 @@ def conferir(pasta, itch=False, inicial_mb=10, ignorar=()):
     return dict(erros=erros, avisos=avisos, arquivos=len(arqs), total=total, compactado=compactado)
 
 
-# O jeito certo de pedir um arquivo no código, com o Vite. O autoteste confere que ele passa e que o errado reprova.
+# O jeito certo de pedir um arquivo no código, com o Vite, como está no SKILL.md. O autoteste confere que ele passa e que o errado reprova.
 CERTO = """
-// trecho: base
 // no lugar de loader.load('/modelos/heroi.glb', aoCarregar):
 loader.load(import.meta.env.BASE_URL + 'modelos/heroi.glb', aoCarregar);
-// fim: base
 """
 
 
@@ -249,6 +247,7 @@ def testar():
         if skill.exists():
             dito = f"{ITCH['arquivos'] // 1000}.{ITCH['arquivos'] % 1000:03} arquivos, {ITCH['total']} MB extraídos, {ITCH['maior']} MB por arquivo e caminho de até {ITCH['caminho']} caracteres"
             assert dito in skill.read_text(encoding="utf-8"), f"o SKILL.md não traz os limites que o script usa: {dito}"
+            assert CERTO in skill.read_text(encoding="utf-8"), "o código do SKILL.md não é o que este teste conferiu"
     print("ok")
 
 

@@ -226,6 +226,12 @@ async function testar() {
   certo(tem(await com('erro'), 'erro'), 'não achou a exceção');
   certo(tem(await com('semAcao'), 'travou'), 'não achou o beco'); certo(tem(await com('parede', { passos: 2500 }), 'travou: nada muda'), 'não achou o jogo travado');
 
+  // Uma cena parada de 29 s ainda é jogo; com 31 s, travou. Fala do prazo de fábrica: 30 s a 60 passos por segundo.
+  for (const segundos of [29, 31]) {
+    const cena = { novo: () => ({ t: 0 }), acoes: () => ['nada'], passo: (e) => { e.t++; }, fim: (e) => (e.t > segundos * 60 + 60 ? 'vitoria' : null), resumo: (e) => (e.t > segundos * 60 ? `andou ${e.t}` : 'cena') };
+    const p = jogar(cena, 'aleatorio', 1); certo(segundos < 30 ? p.tipo === 'vitoria' : p.motivo === 'nada muda há 30 s: cena', `uma cena parada de ${segundos} s deu ${p.tipo}: ${p.motivo ?? 'sem aviso'}`);
+  }
+
   const atolado = await com('atoleiro');
   certo(atolado.contagem.aleatorio.vitoria > 0 && tem(atolado, 'partida sem fim'), 'partida que nunca termina passou sem aviso');
   const todos = Object.keys(BOTS), impossivel = await com('impossivel', { semFim: todos });
@@ -237,6 +243,10 @@ async function testar() {
   const publicado = await rodar(new URL('../assets/jogo.mjs', import.meta.url).href, { partidas: 40 });
   certo(!publicado.invalido && !publicado.problemas.size, `o jogo de exemplo do SKILL.md não passa no bot: ${publicado.invalido ?? [...publicado.problemas.keys()]}`);
   certo(publicado.contagem.esperto.vitoria === 40 && publicado.contagem.teimoso.derrota > 0, `o bot esperto do SKILL.md não joga melhor que os outros: ${JSON.stringify(publicado.contagem)}`);
+  const modelo = await import(new URL('../assets/jogo.mjs', import.meta.url)); // e as regras de conferir() dele acusam um estado ruim
+  for (const [campo, valor, motivo] of [['moedas', -1, 'moeda negativa'], ['x', NaN, 'posição NaN']]) {
+    const p = jogar({ ...modelo, novo: (s) => ({ ...modelo.novo(s), [campo]: valor }) }, 'esperto', 1); certo(p.tipo === 'regra' && p.motivo === motivo, `conferir() do SKILL.md não acusou ${motivo}: ${p.tipo} ${p.motivo ?? ''}`);
+  }
 
   const preso = await Promise.race([com('laco', { espera: 2 }), new Promise((ok) => { setTimeout(ok, 20000, null).unref(); })]);
   certo(preso && tem(preso, 'preso em passo'), 'laço infinito dentro de passo prendeu o script');
@@ -248,7 +258,7 @@ async function testar() {
   b.v[1] = 1; certo(impressao(a) !== impressao(b), 'não viu mudança em Float32Array'); b.v[1] = 0; b.p[0].x = -1; b.p[0].y = -2; certo(impressao(a) !== impressao(b), 'dois sinais trocados se anularam');
 
   // Um mapa de 200x200 no estado: comparar tudo a cada passo levaria mais de um minuto. Conta o tempo de processador, e não o do relógio, para não reprovar em máquina ocupada.
-  const limite = (p) => { const c0 = process.cpuUsage(); return Promise.race([p, new Promise((ok) => { setInterval(() => { const c = process.cpuUsage(c0); if (c.user + c.system > 25e6) ok(null); }, 200).unref(); })]); }, pesado = await limite(com('mapa', { passos: 7200, semFim: Object.keys(BOTS) }));
+  const limite = (p) => { const c0 = process.cpuUsage(); return Promise.race([p, new Promise((ok) => { setInterval(() => { const c = process.cpuUsage(c0); if (c.user + c.system > 15e6) ok(null); }, 200).unref(); })]); }, pesado = await limite(com('mapa', { passos: 7200, semFim: Object.keys(BOTS) }));
   certo(pesado?.total === 90 && !pesado.problemas.size, 'estado com um mapa grande deixou a rodada lenta demais');
   const foraNoMapa = await limite(com(['mapa', 'sorteTardia'], { partidas: 5, semFim: Object.keys(BOTS) })), campo = [...foraNoMapa?.problemas ?? []].find(([k]) => k.includes('estado.brilho'));
   certo(campo?.[1].passo === 100, `Math.random em estado com mapa grande sem o passo certo: ${campo?.[1].passo}`);

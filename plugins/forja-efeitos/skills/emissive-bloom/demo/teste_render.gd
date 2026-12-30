@@ -47,11 +47,12 @@ func fotografar() -> Image:
 		foto.linear_to_srgb()
 	return foto
 
-func halo() -> float: # o quanto o glow soma no canal que mais sobe, de 0 a 1
+func halo() -> float: # o quanto o glow soma no canal que mais sobe, de 0 a 1. Não liga o glow: quem liga é o código ensinado
+	var ligado := env.glow_enabled
+	var com := await fotografar()
 	env.glow_enabled = false
 	var sem := await fotografar()
-	env.glow_enabled = true
-	var com := await fotografar()
+	env.glow_enabled = ligado
 	var maior := 0.0
 	for y in range(0, sem.get_height(), 2):
 		for x in range(0, sem.get_width(), 2):
@@ -117,6 +118,7 @@ func _initialize() -> void:
 	placa.color = Color(0.1, 0.88, 1.0)
 	root.add_child(placa)
 	env.glow_hdr_threshold = 1.0
+	env.glow_enabled = false # o 2D começa do zero, como em um jogo novo
 	aplicar_brilho_2d(root, placa)
 	var brilho_2d := await halo()
 	placa.modulate = Color.WHITE

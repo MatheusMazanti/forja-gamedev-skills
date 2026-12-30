@@ -15,14 +15,17 @@ export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
     const id = i + 1, codigo = new THREE.Color((id & 255) / 255, ((id >> 8) & 255) / 255, ((id >> 16) & 255) / 255);
     const pintar = (original) => new THREE.MeshBasicMaterial({ color: codigo, side: original.side }); // o mesmo lado: a placa DoubleSide conta também vista por trás
     o.updateWorldMatrix(true, true);
-    o.traverse((m) => { // prédio que vem de um GLB costuma ser um Group com as malhas dentro
-      if (!m.isMesh || (m !== o && !m.visible)) return; // malha escondida, como um colisor, não tapa a vista
-      const material = Array.isArray(m.material) ? m.material.map(pintar) : pintar(m.material);
-      const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);
-      if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;
-      copia.matrixAutoUpdate = false; copia.matrix.copy(m.matrixWorld);
-      cena.add(copia);
-    });
+    const copiar = (m) => { // prédio que vem de um GLB costuma ser um Group com as malhas dentro
+      if (m.isMesh) {
+        const material = Array.isArray(m.material) ? m.material.map(pintar) : pintar(m.material);
+        const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);
+        if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;
+        copia.matrixAutoUpdate = false; copia.matrix.copy(m.matrixWorld);
+        cena.add(copia);
+      }
+      for (const filho of m.children) if (filho.visible) copiar(filho); // o que está escondido, como o colisor ou a pasta dele, não tapa a vista
+    };
+    copiar(o);
   });
   for (const p of pontos) for (let d = 0; d < 4; d++) {
     cam.position.copy(p); cam.rotation.set(0, (d * Math.PI) / 2, 0);
@@ -88,6 +91,7 @@ function listaPorTipo(THREE, renderer) {
   const em = (o, nome, x, z, giro = 0) => { o.name = nome; o.position.set(x, 1, z); o.rotation.y = giro; return o; };
   const grupo = new THREE.Group(), colisor = new THREE.Mesh(caixa, pintura()), copias = new THREE.InstancedMesh(caixa, pintura(), 2);
   colisor.visible = false; colisor.scale.setScalar(2); colisor.position.set(-4, 0, 8); grupo.add(new THREE.Mesh(caixa, pintura()), colisor); // o colisor escondido fica entre a câmera e a placa
+  const pasta = new THREE.Group(), dentro = colisor.clone(); pasta.visible = false; dentro.visible = true; dentro.position.set(0, 0, 12); grupo.add(pasta.add(dentro)); // e a pasta escondida, entre a câmera e as cópias
   copias.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, 8)); copias.setMatrixAt(1, new THREE.Matrix4().makeTranslation(2, 0, 8));
   const objetos = [
     em(grupo, 'grupo', 0, -8), em(new THREE.Mesh(parede, pintura()), 'muro visto por trás', 0, -5, Math.PI), // muro de um lado só não aparece por trás, nem tapa o grupo

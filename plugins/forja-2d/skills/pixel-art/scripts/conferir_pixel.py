@@ -299,6 +299,19 @@ def testar():
         cru = b"".join(b"\0" + b"".join(bytes(v for c in pal[base[y][x]] for v in (c, 7)) for x in range(32)) for y in range(32))  # dois bytes por canal
         (d / "q.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", struct.pack(">IIBBBBB", 32, 32, 16, 6, 0, 0, 0)) + bloco(b"IDAT", zlib.compress(cru)) + bloco(b"IEND", b""))
         assert ler_png(d / "q.png") == ler_png(d / "a.png"), "PNG de 16 bits com pixels errados"
+        # Os programas escolhem um filtro por linha: aqui, a linha y usa o filtro y % 5. Com e sem alfa.
+        for cor, canais in ((6, 4), (2, 3)):
+            linhas = [random.Random(y).randbytes(32 * canais) for y in range(32)]
+            cru = b""
+            for y, l in enumerate(linhas):
+                cru += bytes([y % 5])
+                for x, v in enumerate(l):
+                    a, b, q = l[x - canais] if x >= canais else 0, linhas[y - 1][x] if y else 0, linhas[y - 1][x - canais] if y and x >= canais else 0
+                    paeth = min((a, b, q), key=lambda c: abs(a + b - q - c))
+                    cru += bytes([(v - (0, a, b, (a + b) // 2, paeth)[y % 5]) & 255])
+            (d / "f.png").write_bytes(b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", struct.pack(">IIBBBBB", 32, 32, 8, cor, 0, 0, 0)) + bloco(b"IDAT", zlib.compress(cru)) + bloco(b"IEND", b""))
+            certo = b"".join(l[i:i + canais] + b"\xff" * (4 - canais) for l in linhas for i in range(0, 32 * canais, canais))
+            assert ler_png(d / "f.png") == (32, 32, certo), f"PNG com filtro de linha e {canais} canais com pixels errados"
     print("ok")
 
 

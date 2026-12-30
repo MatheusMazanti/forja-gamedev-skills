@@ -130,10 +130,11 @@ void fragment() {
 
 No teste, um chão de 64 m visto de cima varia de 0,66 a 1,3 vez o brilho médio, nos três renderizadores, e não se repete: comparado com ele mesmo deslocado de 4 a 33 m em x e de 4 a 18 m em z, a correlação não passa de 0,2 (1 seria cópia). A linha `grao *=` segura a cintilação: visto do alto, com a câmera meio pixel para o lado, o brilho muda 1,3% com ela e 5,5% sem ela.
 
-**Não use uma `NoiseTexture2D` só, com `uv1_world_triplanar`, para o chão.** Ela se repete a cada `1 / uv1_scale` metros (5 m com 0,2; correlação de 1,0 no mesmo teste) e só tem as escalas que cabem na textura. Ela serve para assar uma das escalas e ler dentro do shader. Ela é gerada em outra thread, então espere antes de ler os pixels (testado em `demo/teste.gd`):
+**Não use uma `NoiseTexture2D` só, com `uv1_world_triplanar`, para o chão.** Ela se repete a cada `1 / uv1_scale` metros (5 m com 0,2; correlação de 1,0 no mesmo teste) e só tem as escalas que cabem na textura. Ela serve para assar uma das escalas e ler dentro do shader. Ela é gerada em outra thread, então confira se ficou pronta antes de ler os pixels (testado em `demo/teste.gd`):
 
 ```gdscript demo/teste.gd#ler
-await textura.changed # antes disso, get_image() devolve null
+if textura.get_image() == null: # recém-criada: ainda está sendo gerada
+	await textura.changed       # se já estava pronta, o sinal não vem de novo, e esperar por ele trava aqui
 var imagem := textura.get_image()
 ```
 

@@ -252,6 +252,58 @@
     ]
   },
   {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "na batida, a câmera pulou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "cam.recuo = seguir(cam.recuo, recuo + folga * rapidez, cam.molaRecuo, tempo, dt);",
+        "para": "cam.recuo = recuo + folga * rapidez;"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "FOV que vale a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "fovPorVelocidade(Math.hypot(alvo.vx, alvo.vz), 64);",
+        "para": "fovPorVelocidade(Math.min(1, Math.hypot(alvo.vx, alvo.vz) / 64), 64);"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "FOV que vale a",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "  camera.updateProjectionMatrix(); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "camera-systems",
+    "tipo": "script",
+    "arquivo": "scripts/camera.mjs",
+    "caso": "a mira na altura do carro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/camera.mjs",
+        "de": "camera.lookAt(cam.mira.x, alvo.y ?? 0, cam.mira.z)",
+        "para": "camera.lookAt(cam.mira.x, 0, cam.mira.z)"
+      }
+    ]
+  },
+  {
     "skill": "vehicle-handling",
     "tipo": "script",
     "arquivo": "scripts/carro.mjs",
@@ -395,7 +447,7 @@
       {
         "arquivo": "scripts/combate.py",
         "de": "return dano * 100 / (100 + armadura)",
-        "para": "return dano - armadura / 2"
+        "para": "return max(1, dano - armadura / 2)"
       }
     ]
   },
@@ -513,6 +565,58 @@
         "arquivo": "scripts/combate.py",
         "de": " and not substitui(o, s)",
         "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "a armadura não entrou na conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "d = dano_final(g[\"dano\"], armadura)",
+        "para": "d = g[\"dano\"]"
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "o comando não usou --vida ou --armadura",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "a.vida, a.armadura)",
+        "para": "a.vida, 0)"
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "brecha de até 3 s",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "JANELA = 180 ",
+        "para": "JANELA = 40 "
+      }
+    ]
+  },
+  {
+    "skill": "combat-system",
+    "tipo": "script",
+    "arquivo": "scripts/combate.py",
+    "caso": "brecha de até 3 s",
+    "desfazer": [
+      {
+        "arquivo": "scripts/combate.py",
+        "de": "JANELA = 180 ",
+        "para": "JANELA = 240 "
       }
     ]
   },
@@ -1180,6 +1284,58 @@
     ]
   },
   {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "no grupo, a parede não escondeu o jogador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "engine.temParede(i, jogador), dt);      //",
+        "para": "false, dt);      //"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "o grupo não enxerga até 12 m",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "maximo = 2, ajuste = AJUSTE)",
+        "para": "maximo = 2, ajuste = { ...AJUSTE, visao: 15 })"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "o grupo não usou o ajuste pedido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "new Inimigo(x, z, vez, ajuste)",
+        "para": "new Inimigo(x, z, vez)"
+      }
+    ]
+  },
+  {
+    "skill": "enemy-ai",
+    "tipo": "script",
+    "arquivo": "scripts/inimigo.mjs",
+    "caso": "graus para o lado durante o aviso deu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/inimigo.mjs",
+        "de": "arco: Math.cos((60 * Math.PI) / 180)",
+        "para": "arco: Math.cos((67 * Math.PI) / 180)"
+      }
+    ]
+  },
+  {
     "skill": "multiplayer-netcode",
     "tipo": "script",
     "arquivo": "scripts/rede.mjs",
@@ -1437,6 +1593,19 @@
     ]
   },
   {
+    "skill": "save-system",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "gravar() deveria devolver erro e não mexer no save anterior",
+    "desfazer": [
+      {
+        "arquivo": "demo/salvar.gd",
+        "de": "\tif _ler_um(tmp).estado != Estado.PRONTO:\n\t\treturn ERR_FILE_CORRUPT\n",
+        "para": ""
+      }
+    ]
+  },
+  {
     "skill": "input-handling",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
@@ -1466,7 +1635,7 @@
     "skill": "input-handling",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
-    "caso": "apertar 4 passos antes de pousar deveria dar um pulo só",
+    "caso": "apertar 6 passos antes de pousar deveria dar um pulo só",
     "desfazer": [
       {
         "arquivo": "demo/teste.gd",
@@ -1479,12 +1648,12 @@
     "skill": "input-handling",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
-    "caso": "o aperto de 9 passos antes não pode valer",
+    "caso": "o aperto de 7 passos antes não pode valer",
     "desfazer": [
       {
         "arquivo": "demo/botao_guardado.gd",
         "de": "guardar := 7",
-        "para": "guardar := 12"
+        "para": "guardar := 8"
       }
     ]
   },
@@ -1704,8 +1873,8 @@
     "desfazer": [
       {
         "arquivo": "demo/teste.gd",
-        "de": "\tclique.device = InputEvent.DEVICE_ID_MOUSE #",
-        "para": "\tclique.device = TODOS #"
+        "de": "\tataque.device = InputEvent.DEVICE_ID_MOUSE #",
+        "para": "\tataque.device = TODOS #"
       }
     ]
   },
@@ -1789,6 +1958,84 @@
   },
   {
     "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "arrastar o dedo não moveu o personagem para o lado certo",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "\tanalogico.action_up = &\"cima\"\n\tanalogico.action_down = &\"baixo\"",
+        "para": "\tanalogico.action_up = &\"baixo\"\n\tanalogico.action_down = &\"cima\""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "arrastar o dedo não moveu o personagem para o lado certo",
+    "desfazer": [
+      {
+        "arquivo": "demo/toque.gd",
+        "de": "\tanalogico.action_left = &\"esquerda\"\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "trocar a tecla por um botão do mouse não valeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "\tif e is InputEventMouseButton: return \"mouse:%d\" % e.button_index\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "trocar a tecla por um botão do mouse não valeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "return \"controle\" if e is InputEventJoypadButton or e is InputEventJoypadMotion else \"teclado\"",
+        "para": "return \"controle\" if e is InputEventJoypadButton or e is InputEventJoypadMotion else \"mouse\" if e is InputEventMouseButton else \"teclado\""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "trocar o botão do controle por um gatilho não valeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/controles.gd",
+        "de": "\tif e is InputEventJoypadMotion: return \"eixo:%d:%d\" % [e.axis, signf(e.axis_value)]\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "apertar 6 passos antes de pousar deveria dar um pulo só",
+    "desfazer": [
+      {
+        "arquivo": "demo/botao_guardado.gd",
+        "de": "guardar := 7",
+        "para": "guardar := 6"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
     "tipo": "script",
     "arquivo": "scripts/entrada.mjs",
     "caso": "segurar a tecla repetiu a ação",
@@ -1804,12 +2051,12 @@
     "skill": "input-handling",
     "tipo": "script",
     "arquivo": "scripts/entrada.mjs",
-    "caso": "o aperto de 9 passos antes não pode valer",
+    "caso": "o aperto de 7 passos antes não pode valer",
     "desfazer": [
       {
         "arquivo": "scripts/entrada.mjs",
         "de": "guardar = 7",
-        "para": "guardar = 12"
+        "para": "guardar = 8"
       }
     ]
   },
@@ -1875,6 +2122,19 @@
         "arquivo": "scripts/entrada.mjs",
         "de": "Math.min(1, (m - 0.2) / 0.8)",
         "para": "(m - 0.2) / 0.8"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/entrada.mjs",
+    "caso": "o toque curto, 6 passos antes de poder agir",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "guardar = 7",
+        "para": "guardar = 6"
       }
     ]
   },
@@ -2083,6 +2343,175 @@
         "arquivo": "demo/unity/Pulo.cs",
         "de": "-quedaMaxima);",
         "para": "-999f);"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "maior tremor",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tremor.cs",
+        "de": "trauma * trauma * forca",
+        "para": "trauma * forca"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "com a opção em 0, a câmera tremeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tremor.cs",
+        "de": "trauma * trauma * forca",
+        "para": "trauma * trauma"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "o tremor pula de um quadro para o outro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tremor.cs",
+        "de": "(float)(Math.Sin(t * 37f * k) + Math.Sin(t * 61f * k + k)) * 0.5f",
+        "para": "(float)Math.Sin(t * 99999f * k)"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "meio segundo depois do golpe, a câmera ainda treme",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tremor.cs",
+        "de": "decai = 1.6f;",
+        "para": "decai = 0.5f;"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "segundos que o jogo segurou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EscalaDoTempo.cs",
+        "de": "if (quadro != quadroDoGolpe) resta",
+        "para": "resta"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "a pausa depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EscalaDoTempo.cs",
+        "de": "resta - dtReal",
+        "para": "resta - 1f / 60f"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "as pausas somaram",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EscalaDoTempo.cs",
+        "de": "Math.Max(resta, Math.Min(segundos, limite))",
+        "para": "resta + Math.Min(segundos, limite)"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "uma pausa de 5 s prendeu o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EscalaDoTempo.cs",
+        "de": "Math.Min(segundos, limite)",
+        "para": "segundos"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "a pausa do golpe se perdeu no menu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EscalaDoTempo.cs",
+        "de": "if (menu) return 0f;",
+        "para": "if (menu) { resta = 0f; return 0f; }"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "altura mínima do alvo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/NivelDeImpacto.cs",
+        "de": "new NivelDeImpacto(0.3f, 0.06f, -5f)",
+        "para": "new NivelDeImpacto(0.3f, 0.06f, -2f)"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "o alvo mudou de volume",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mola.cs",
+        "de": "1f / (float)Math.Sqrt(y)",
+        "para": "1f"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "a mola depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mola.cs",
+        "de": "int n = Math.Max(1, (int)Math.Ceiling(dt * 240f));",
+        "para": "int n = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ImpactoTestes.cs",
+    "caso": "o alvo virou panqueca",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Mola.cs",
+        "de": "Math.Min(1.6f, Math.Max(0.5f, x))",
+        "para": "Math.Max(0.001f, x)"
       }
     ]
   }

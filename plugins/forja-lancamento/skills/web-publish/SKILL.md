@@ -22,9 +22,9 @@ No navegador, o concorrente é o botão de fechar a aba. Cada segundo antes da p
 
 ## Como fazer
 
-1. **Caminhos relativos.** Em portal, o jogo roda dentro de uma subpasta, e `/modelos/heroi.glb` vira erro 404. No Vite, `base: './'` conserta HTML, CSS e `import`, mas não muda texto dentro do código. Ali, some a base:
+1. **Caminhos relativos.** Em portal, o jogo roda dentro de uma subpasta, e `/modelos/heroi.glb` vira erro 404. No Vite, `base: './'` conserta HTML, CSS e `import`, mas não muda texto dentro do código. Ali, some a base (não executado aqui, porque `import.meta.env` só existe dentro do Vite; o que testamos é que o script do passo 2 aceita esta forma e reprova a da primeira linha):
 
-```js scripts/conferir_build.py#base
+```js
 // no lugar de loader.load('/modelos/heroi.glb', aoCarregar):
 loader.load(import.meta.env.BASE_URL + 'modelos/heroi.glb', aoCarregar);
 ```

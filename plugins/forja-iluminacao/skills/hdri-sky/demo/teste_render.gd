@@ -3,6 +3,7 @@ extends SceneTree
 # mede: pixels
 # Um chão branco e uma bola de metal, sem céu e com o céu da skill. Mede quanta luz o céu manda para a cena
 # e aponta a câmera para onde a luz vem, para achar o sol desenhado no céu.
+# O céu entra em um Environment recém-criado, só com o código da skill, e depois em outro que tinha luz ambiente fixa.
 
 const CHAO := Vector3(-1.2, 0, -4)
 const METAL := Vector3(0.8, 0.5, -4)
@@ -15,12 +16,12 @@ func por_ceu(env: Environment) -> void:
 	# trecho: ceu
 	var ceu := Sky.new()
 	ceu.sky_material = PhysicalSkyMaterial.new() # o sol do céu segue a DirectionalLight3D sozinho
-	env.background_mode = Environment.BG_SKY     # a luz ambiente e o reflexo passam a vir do céu
+	env.background_mode = Environment.BG_SKY     # o fundo e o reflexo passam a vir do céu
 	env.sky = ceu
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY # se havia uma cor fixa, sem isto ela continua e o céu não ilumina
 	sol.rotation_degrees = Vector3(-9, 40, 0)    # 9° acima do horizonte
 	sol.light_angular_distance = 0.5             # com 0, o padrão, o céu só clareia em volta: o disco do sol não é desenhado
 	# fim: ceu
-	ceu.radiance_size = Sky.RADIANCE_SIZE_64 # mapa de luz menor que o padrão: o teste roda sem placa de vídeo
 
 func exigir(ok: bool, caso: String) -> void:
 	if not ok:
@@ -98,8 +99,19 @@ func _initialize() -> void:
 	# A luz direcional só desenha o sol no céu, sem bater na cena: o que sobra é o que o céu manda.
 	sol.sky_mode = DirectionalLight3D.SKY_MODE_SKY_ONLY
 	var sem := await fotografar()
+	env = Environment.new()
 	por_ceu(env)
+	mundo.environment = env
 	var com := await fotografar()
+	env = Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.WHITE
+	env.ambient_light_energy = 0.6
+	mundo.environment = env
+	var fixa := await fotografar(3)
+	por_ceu(env)
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_64 # daqui em diante, um mapa de luz menor que o padrão: o teste roda sem placa de vídeo
+	var trocada := await fotografar()
 	sol.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	var ao_sol := await fotografar()
 	sol.hide()
@@ -109,19 +121,23 @@ func _initialize() -> void:
 	sol.sky_mode = DirectionalLight3D.SKY_MODE_SKY_ONLY
 	var outro := await fotografar()
 	sol.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
+	var procedural := await sol_no_ceu()
 	por_ceu(env)
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	print("%s, chão na sombra: %.3f sem céu, %.3f com; bola de metal: %.3f sem céu, %.3f com; chão ao sol: %.3f; com a luz escondida: %.3f; na sombra, com ProceduralSkyMaterial: %.3f" % [metodo, luz(sem, CHAO), luz(com, CHAO), luz(sem, METAL), luz(com, METAL), luz(ao_sol, CHAO), luz(escondido, CHAO), luz(outro, CHAO)])
+	print("%s, chão com luz ambiente fixa: %.3f; depois do céu: %.3f" % [metodo, luz(fixa, CHAO), luz(trocada, CHAO)])
 	var baixo := await sol_no_ceu()
 	sol.rotation_degrees = Vector3(-35, -110, 0)
 	var alto := await sol_no_ceu()
 	sol.light_angular_distance = 0.0
 	var sem_disco := await sol_no_ceu()
-	print("%s, sol do céu a %.2f° da luz com 9° de altura e %.2f° com 35°; é %.2f e %.2f vezes mais claro que o céu ao lado (%.2f sem o disco)" % [metodo, baixo.x, alto.x, baixo.y, alto.y, sem_disco.y])
+	print("%s, sol do céu a %.2f° da luz com 9° de altura e %.2f° com 35°; é %.2f e %.2f vezes mais claro que o céu ao lado (%.2f sem o disco); no ProceduralSkyMaterial, a %.2f°" % [metodo, baixo.x, alto.x, baixo.y, alto.y, sem_disco.y, procedural.x])
 	if metodo == "gl_compatibility":
 		exigir(luz(com, CHAO) < 0.002, "no Compatibility o céu físico com sol baixo quase não ilumina")
 	else:
 		exigir(luz(com, CHAO) > 0.01 and luz(com, METAL) > 0.01 and luz(sem, CHAO) + luz(sem, METAL) < 0.001, "o céu ilumina o chão e o metal")
-	exigir(baixo.x < 0.5 and alto.x < 0.5, "o sol do céu fica onde a luz aponta")
+	exigir(luz(fixa, CHAO) > 0.5 and absf(luz(trocada, CHAO) - luz(com, CHAO)) < 0.002, "o céu substitui a luz ambiente fixa")
+	exigir(baixo.x < 0.5 and alto.x < 0.5 and procedural.x < 0.5, "o sol do céu fica onde a luz aponta")
 	exigir(baixo.y > 1.1 and alto.y > 1.5 and sem_disco.y < 1.05, "o disco do sol aparece no céu")
 	exigir(luz(escondido, CHAO) < 0.002, "esconder a luz apaga o céu físico")
 	exigir(luz(outro, CHAO) > 0.1, "o ProceduralSkyMaterial ilumina a cena")

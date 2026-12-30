@@ -68,7 +68,10 @@ export function measure() {
     criarLuz2D(tela)(g, [{ x: 160, y: yDaLuz, alcance: 130, cor: '#fff' }], [{ x: -1500, y: 100, w: 3000, h: grossura }]);
     return g.getImageData(160, y, 1, 1).data[0] / 255;
   };
+  const tela = document.createElement('canvas'), g = tela.getContext('2d'); // o HUD é desenhado depois das luzes: precisa sair com a cor dele
+  tela.width = W; tela.height = H; criarLuz2D(tela)(g, [], []); g.fillStyle = '#fff'; g.fillRect(0, 0, 40, 10);
   return {
+    hud: g.getImageData(20, 5, 1, 1).data[0],
     luzNoPiso: vermelho(140, 80), noite: 0x38 / 255,
     acimaDoPiso: Math.min(...[90, 98, 100].map((luz) => vermelho(luz, 80))),
     embaixo: Math.max(...[90, 98, 100].flatMap((luz) => [112, 140, 175].map((y) => vermelho(luz, y, 8)))), // plataforma fina: a sombra continua depois dela
@@ -98,6 +101,7 @@ export function check({ depois, pxAntes, pxDepois, width, height }) {
     { nome: 'o pilar projeta sombra', ok: aberto > atras * 1.3, detalhe: `a 74 px da tocha: ${f(aberto)} no aberto e ${f(atras)} atrás do pilar` },
     { nome: 'a luz não atravessa um piso largo', ok: depois.acimaDoPiso > 0.9 && depois.dentroDoPiso < 0.25 && depois.embaixo < 0.25, detalhe: `com a luz a 10, 2 e 0 px do piso: ${f(depois.acimaDoPiso)} acima dele, até ${f(depois.dentroDoPiso)} dentro e até ${f(depois.embaixo)} debaixo de uma plataforma fina` },
     { nome: 'luz dentro da parede não ilumina nada', ok: Math.abs(depois.luzNoPiso - depois.noite) < 0.01, detalhe: `acima do piso, ${f(depois.luzNoPiso)}; a noite é ${f(depois.noite)}` },
+    { nome: 'o HUD desenhado depois das luzes não escurece', ok: depois.hud === 255, detalhe: `barra branca: ${depois.hud} de 255` },
     { nome: 'luz quente e sombra fria', ok: tomPerto[0] > tomPerto[2] * 1.2 && tomCanto[2] > tomCanto[0] * 1.7, detalhe: `vermelho sobre azul: ${f(tomPerto[0] / tomPerto[2])} perto e ${f(tomCanto[0] / tomCanto[2])} no canto` },
     { nome: 'o herói se destaca no escuro', ok: heroi > fundo + 0.1, detalhe: `claridade ${f(heroi)} contra ${f(fundo)} do fundo` },
   ];

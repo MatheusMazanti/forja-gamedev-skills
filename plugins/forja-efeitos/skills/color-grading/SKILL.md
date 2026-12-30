@@ -103,6 +103,8 @@ env.adjustment_enabled = true
 env.adjustment_color_correction = rampa
 ```
 
+Para a saturação, use `env.adjustment_saturation`. No teste, em 1,2, uma faixa vermelha ficou 20% mais viva, e o cinza não mudou.
+
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unity URP:** *Color Lookup* no *Volume*, com a LUT em formato de tira (32 → 1024×32), sem compressão e sem sRGB.

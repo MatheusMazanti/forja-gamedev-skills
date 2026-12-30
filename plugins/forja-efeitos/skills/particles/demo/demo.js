@@ -1,6 +1,6 @@
 // Neve jogada pelas rodas. Antes: 400 esferas cinza, uma malha por partícula. Depois: 1600 partículas macias em uma chamada.
 export const meta = { titulo: 'Particles', legendaAntes: '400 esferas soltas', legendaDepois: '1.600 partículas, 1 chamada', frames: 60 };
-const VIDA = 0.9, G = 7;
+const VIDA = 0.9, G = 7, ALTURA = 0.15, RODA_Z = 1.4;
 
 // Posição como função fechada do tempo: sem estado, sem alocação, e o mesmo quadro em qualquer máquina.
 function particula(rng, i, total) {
@@ -9,21 +9,22 @@ function particula(rng, i, total) {
 }
 
 // trecho: spray
-/** a: x inicial e velocidade (vx, vy, vz). b: nascimento, tamanho, giro e sorteio. Quatro números por partícula em cada lista. */
-export function criarSpray(THREE, a, b, { vida, g }) {
+/** origem: onde o pneu toca o chão. a, 4 números por partícula: quanto ela nasce para o lado e a velocidade (vx, vy, vz). b, 3 números: nascimento, tamanho e giro. */
+export function criarSpray(THREE, a, b, { vida, g, origem }) {
   const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
   geo.index = base.index;
   geo.setAttribute('position', base.attributes.position);
   geo.setAttribute('uv', base.attributes.uv);
   geo.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
-  geo.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4));
+  geo.setAttribute('b', new THREE.InstancedBufferAttribute(b, 3));
   const material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, // com depthWrite, os retângulos recortam uns aos outros
-    uniforms: { tempo: { value: 0 }, vida: { value: vida }, g: { value: g }, luz: { value: new THREE.Color(1, 0.96, 0.9) }, sombra: { value: new THREE.Color(0.62, 0.7, 0.85) } },
+    uniforms: { tempo: { value: 0 }, vida: { value: vida }, g: { value: g }, origem: { value: origem }, luz: { value: new THREE.Color(1, 0.96, 0.9) }, sombra: { value: new THREE.Color(0.62, 0.7, 0.85) } },
     vertexShader: /* glsl */`
-      attribute vec4 a, b; uniform float tempo, vida, g; varying vec2 vUv; varying float vAlfa;
+      attribute vec4 a; attribute vec3 b; uniform float tempo, vida, g; uniform vec3 origem; varying vec2 vUv; varying float vAlfa;
       void main(){
         float t = mod(tempo + vida - b.x, vida), k = t / vida;                           // idade em segundos e de 0 a 1
-        vec3 p = vec3(a.x + a.y * t, max(.03, .15 + a.z * t - g * t * t * .5), 1.4 + a.w * t);
+        vec3 p = origem + vec3(a.x + a.y * t, a.z * t - g * t * t * .5, a.w * t);
+        p.y = max(.03, p.y);                                                             // o chão é o y = 0 da malha: nada afunda nele
         float s = b.y * (1. + 2.2 * k), c = cos(b.z + t * 2.), n = sin(b.z + t * 2.);   // cresce e gira
         vec4 v = viewMatrix * modelMatrix * vec4(p, 1.);
         v.xy += mat2(c, n, -n, c) * position.xy * s;                                     // sempre de frente para a câmera
@@ -60,13 +61,13 @@ export function setup({ THREE, scene, camera, rng, util }) {
 
 export function update(_, { grupo, dados, spray }, t) {
   if (spray) { spray.material.uniforms.tempo.value = t; return; }
-  grupo.children.forEach((m, i) => { const d = dados[i], a = ((t + VIDA - d.nasce) % VIDA); m.position.set(d.x + d.vx * a, Math.max(0.03, 0.15 + d.vy * a - G * a * a / 2), 1.4 + d.vz * a); });
+  grupo.children.forEach((m, i) => { const d = dados[i], a = ((t + VIDA - d.nasce) % VIDA); m.position.set(d.x + d.vx * a, Math.max(0.03, ALTURA + d.vy * a - G * a * a / 2), RODA_Z + d.vz * a); });
 }
 
 export function apply({ THREE, scene, rng }, estado) {
-  const N = 1600, a = new Float32Array(N * 4), b = new Float32Array(N * 4);
-  for (let i = 0; i < N; i++) { const d = particula(rng, i, N); a.set([d.x, d.vx, d.vy, d.vz], i * 4); b.set([d.nasce, d.tam, d.giro, rng()], i * 4); }
-  const spray = criarSpray(THREE, a, b, { vida: VIDA, g: G });
+  const N = 1600, a = new Float32Array(N * 4), b = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const d = particula(rng, i, N); a.set([d.x, d.vx, d.vy, d.vz], i * 4); b.set([d.nasce, d.tam, d.giro], i * 3); }
+  const spray = criarSpray(THREE, a, b, { vida: VIDA, g: G, origem: new THREE.Vector3(0, ALTURA, RODA_Z) });
   scene.remove(estado.grupo); scene.add(spray); estado.spray = spray;
 }
 
@@ -83,6 +84,14 @@ export function measure({ THREE, renderer, scene, camera, width: w, height: h },
   const r = { spray: contar() }, lugar = camera.position.clone(), giro = camera.quaternion.clone(), usado = spray.material.depthWrite;
   spray.material.depthWrite = true; r.semCorte = r.spray.luz / contar().luz; spray.material.depthWrite = usado;
   camera.position.set(0.9, 1.6, 2.6); camera.lookAt(0.9, 0.3, 5); r.longe = contar().n; // de costas para o carro e para a origem
+  const tamanhos = spray.geometry.attributes.b.array.filter((x, i) => i % 3 === 1); r.pequenas = tamanhos.filter((x) => x < 0.1).length / tamanhos.length;
+  // Uma partícula parada, vista de perto: a largura dela com 10% e com 60% da vida.
+  const uma = criarSpray(THREE, new Float32Array(4), new Float32Array([0, 0.3, 0]), { vida: 1, g: 0, origem: new THREE.Vector3(0, 1, 0) }), n = 128, alvo = new THREE.WebGLRenderTarget(n, n), olho = new THREE.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0, 2), px = new Uint8Array(n * n * 4);
+  preto.remove(spray); preto.add(uma); olho.position.set(0, 1, 1);
+  r.larguras = [0.1, 0.6].map((tempo) => {
+    uma.material.uniforms.tempo.value = tempo; renderer.setRenderTarget(alvo); renderer.render(preto, olho); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, n, n, px);
+    let colunas = 0; for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) if (px[(y * n + x) * 4] > 0) { colunas++; break; } return colunas;
+  });
   camera.position.copy(lugar); camera.quaternion.copy(giro); scene.add(spray); renderer.render(scene, camera);
   return r;
 }
@@ -94,6 +103,8 @@ export function check({ antes, depois, dif }) {
     { nome: 'o efeito aparece', ok: dif.fracMudou > 0.04 && spray.n > 5000, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels mudaram; o spray sozinho acende ${spray.n}` },
     { nome: 'a borda das partículas é macia', ok: spray.leves > 0.5, detalhe: `${(spray.leves * 100).toFixed(0)}% dos pixels acendem só de leve` },
     { nome: 'os retângulos não recortam uns aos outros', ok: semCorte > 1.1, detalhe: `${semCorte.toFixed(2)} vez a neve que sobra com depthWrite ligado` },
+    { nome: 'a maioria das partículas é pequena', ok: depois.pequenas > 0.45, detalhe: `${(depois.pequenas * 100).toFixed(0)}% têm menos de 10 cm` },
+    { nome: 'a partícula cresce durante a vida', ok: depois.larguras?.[1] > depois.larguras?.[0] * 1.3, detalhe: `largura de ${depois.larguras?.[0]} px com 10% da vida e ${depois.larguras?.[1]} px com 60%` },
     { nome: 'o jato aparece mesmo com a origem fora da tela', ok: longe > 2000, detalhe: `${longe} pixels` },
   ];
 }

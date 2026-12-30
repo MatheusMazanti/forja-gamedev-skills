@@ -54,14 +54,17 @@ export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
     const id = i + 1, codigo = new THREE.Color((id & 255) / 255, ((id >> 8) & 255) / 255, ((id >> 16) & 255) / 255);
     const pintar = (original) => new THREE.MeshBasicMaterial({ color: codigo, side: original.side }); // o mesmo lado: a placa DoubleSide conta também vista por trás
     o.updateWorldMatrix(true, true);
-    o.traverse((m) => { // prédio que vem de um GLB costuma ser um Group com as malhas dentro
-      if (!m.isMesh || (m !== o && !m.visible)) return; // malha escondida, como um colisor, não tapa a vista
-      const material = Array.isArray(m.material) ? m.material.map(pintar) : pintar(m.material);
-      const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);
-      if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;
-      copia.matrixAutoUpdate = false; copia.matrix.copy(m.matrixWorld);
-      cena.add(copia);
-    });
+    const copiar = (m) => { // prédio que vem de um GLB costuma ser um Group com as malhas dentro
+      if (m.isMesh) {
+        const material = Array.isArray(m.material) ? m.material.map(pintar) : pintar(m.material);
+        const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);
+        if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;
+        copia.matrixAutoUpdate = false; copia.matrix.copy(m.matrixWorld);
+        cena.add(copia);
+      }
+      for (const filho of m.children) if (filho.visible) copiar(filho); // o que está escondido, como o colisor ou a pasta dele, não tapa a vista
+    };
+    copiar(o);
   });
   for (const p of pontos) for (let d = 0; d < 4; d++) {
     cam.position.copy(p); cam.rotation.set(0, (d * Math.PI) / 2, 0);
@@ -74,7 +77,7 @@ export function calcularPVS(THREE, renderer, objetos, pontos, px = 512) {
 }
 ```
 
-Cada item de `objetos` pode ser um `Mesh`, um `InstancedMesh` ou um `Group` com malhas dentro, como o prédio que vem de um GLB. Deixe fora da lista vidro, grade e textura recortada: `calcularPVS` pinta tudo como opaco, e o que está atrás deles sumiria. Deixe fora também linha, ponto e `Sprite`, que ele ignora. O que não está na lista fica sempre visível.
+Cada item de `objetos` pode ser um `Mesh`, um `InstancedMesh` ou um `Group` com malhas dentro, como o prédio que vem de um GLB. O que está com `visible = false`, como o colisor ou a pasta dele, não conta. Deixe fora da lista vidro, grade e textura recortada: `calcularPVS` pinta tudo como opaco, e o que está atrás deles sumiria. Deixe fora também linha, ponto e `Sprite`, que ele ignora. O que não está na lista fica sempre visível.
 
 Asse a lista de cada célula e grave em JSON:
 

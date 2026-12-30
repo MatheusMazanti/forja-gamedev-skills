@@ -52,11 +52,13 @@ export function setup({ THREE, scene, camera, rng, util }) {
 export async function apply({ THREE, scene, width, height, addon, util }, estado) {
   const { Reflector } = await addon('objects/Reflector.js'), { mascara } = estado;
   const ondas = util.textura(128, (u, v) => [util.ruido(u, v, 8, 3), util.ruido(u, v, 8, 4), 0]);
+  for (const t of [mascara, ondas]) t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; // como saem do TextureLoader: sem repetir
   // trecho: uso
   const poca = new Reflector(new THREE.PlaneGeometry(12, 24), { textureWidth: width, textureHeight: height, shader: SHADER_POCA });
   poca.material.transparent = true;                // o Reflector cria o material opaco
   poca.material.uniforms.mascara.value = mascara;  // atribua depois: o construtor clona os uniforms
   poca.material.uniforms.ondas.value = ondas;
+  for (const t of [mascara, ondas]) t.wrapS = t.wrapT = THREE.RepeatWrapping; // o shader passa da borda delas: sem repetir, viram listras
   poca.rotation.x = -Math.PI / 2;                  // a normal local precisa ser +Z
   poca.position.set(0, 0.012, -6);                 // 1 cm acima da pista: na mesma altura, as duas brigam e o reflexo some
   scene.add(poca);
@@ -103,6 +105,15 @@ export function measure({ THREE, scene, camera, renderer, width: w, height: h, u
   // Direto na tela, com a câmera ainda rente ao chão: a poça precisa sair com quase o mesmo brilho do céu cinza que ela reflete.
   scene.background.setScalar(0.25); renderer.render(scene, camera); const gl = renderer.getContext(), tela = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, tela);
   r.brilhoNaTela = tela[(Math.floor(h / 2) * w + Math.floor(w / 2)) * 4] / tela[((h - 5) * w + 5) * 4];
+  // A ondulação: no lugar da cena refletida, uma imagem em que o vermelho é o X da tela e o verde é o Y. O que mudar com as ondas é o desvio, em fração da tela.
+  camera.position.copy(guardado[3]); camera.quaternion.copy(guardado[4]); camera.updateMatrixWorld(); scene.background = null; pista.visible = false;
+  const n = 64, regua = (cor) => { const t = new THREE.DataTexture(new Float32Array(n * n * 4), n, n, THREE.RGBAFormat, THREE.FloatType); for (let k = 0; k < n * n; k++) t.image.data.set(cor((k % n + 0.5) / n, (Math.floor(k / n) + 0.5) / n), k * 4); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  const posicao = regua((x, y) => [x, y, 0, 1]), branca = regua(() => [1, 1, 1, 1]), refletida = u.tDiffuse.value, trocar = (imagem, ondas) => { u.tDiffuse.value = imagem; u.ondas.value = ondas; return ler(); };
+  const forca = trocar(branca, u.ondas.value), parada = trocar(posicao, u.ondas.value), ondulada = trocar(posicao, guardado[1]), desvios = []; u.tDiffuse.value = refletida;
+  for (let y = Math.floor(h * 0.1); y < h * 0.4; y++) for (let x = Math.floor(w * 0.35); x < w * 0.65; x++) { const i = (y * w + x) * 4; desvios.push((ondulada[i] - parada[i]) / forca[i]); } // só o meio da pista, onde as ondas já passaram da primeira repetição
+  const media = desvios.reduce((a, b) => a + b) / desvios.length;
+  r.ondulacao = 2 * Math.sqrt(desvios.reduce((a, d) => a + (d - media) ** 2, 0) / desvios.length); r.maiorOnda = Math.max(...desvios.map(Math.abs));
+  pista.visible = true; posicao.dispose(); branca.dispose();
   outros.forEach((o) => { o.visible = true; }); alvo.dispose();
   [u.mascara.value, u.ondas.value, scene.background] = guardado; camera.position.copy(guardado[3]); camera.quaternion.copy(guardado[4]); camera.updateMatrixWorld();
   return r;
@@ -117,6 +128,7 @@ export function check({ antes, depois, dif }) {
     { nome: 'o que está abaixo do chão não aparece no reflexo', ok: deBaixo < 0.05, detalhe: `diferença de ${deBaixo?.toFixed(2)} com uma bola 30 cm abaixo` },
     { nome: 'reflete pouco de cima e muito de raspão', ok: cima < 0.25 && raspao > 0.7, detalhe: `${(cima * 100).toFixed(0)}% a 70° do chão, ${(raspao * 100).toFixed(0)}% a 8°` },
     { nome: 'o reflexo sai com o brilho do resto da cena', ok: brilho > 0.85 && brilho < 1.1, detalhe: `na tela, de raspão, ${(brilho * 100).toFixed(0)}% do brilho do céu refletido` },
+    { nome: 'a água distorce um pouco o reflexo, na pista toda', ok: depois.ondulacao > 0.005 && depois.maiorOnda < 0.02, detalhe: `desvio típico de ${(depois.ondulacao * 100).toFixed(1)}% da tela, no máximo ${(depois.maiorOnda * 100).toFixed(1)}%` },
     { nome: 'custo: a cena é desenhada duas vezes', ok: depois.chamadas >= antes.chamadas * 1.8, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
   ];
 }

@@ -64,7 +64,18 @@ export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5,
 export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.z, ang: alvo.ang, recuo, molaAng: { v: 0 }, molaRecuo: { v: 0 } });
 ```
 
-A posição sai do ângulo e do recuo, então a câmera não perde o carro: no teste, a distância fica entre 6 e 7,5 m de 0 a 230 km/h, com curva e freada, a 30, 60 e 240 FPS. A mola na posição do mundo ficaria 15,5 m mais longe. Em curva de 0,8 rad/s, a câmera abre 11° para o lado, e é isso que mostra o carro virando. No three.js, ponha a câmera em `cam.x`, `cam.y` e `cam.z`, aponte com `lookAt` para `cam.mira` na altura do carro, e chame `camera.updateProjectionMatrix()` depois de passar `fovPorVelocidade(rapidez, 64)` para `camera.fov`.
+A posição sai do ângulo e do recuo, então a câmera não perde o carro: no teste, a distância fica entre 6 e 7,5 m de 0 a 230 km/h, com curva e freada, a 30, 60 e 240 FPS. A mola na posição do mundo ficaria 15,5 m mais longe. Em curva de 0,8 rad/s, a câmera abre 11° para o lado, e é isso que mostra o carro virando. Em uma batida a 230 km/h, a mola do recuo traz a câmera de volta a no máximo 7 cm por quadro, a 60 FPS; sem ela, seria um pulo de 1,5 m.
+
+No three.js, logo depois de `perseguir`:
+
+```js scripts/camera.mjs#enquadrar
+export function enquadrar(camera, cam, alvo) {
+  camera.position.set(cam.x, cam.y, cam.z);
+  camera.lookAt(cam.mira.x, alvo.y ?? 0, cam.mira.z); // na altura do carro
+  camera.fov = fovPorVelocidade(Math.hypot(alvo.vx, alvo.vz), 64); // em m/s: 60° parado, 78° a 64 m/s (230 km/h)
+  camera.updateProjectionMatrix(); // sem isto, o FOV novo não aparece
+}
+```
 
 Medido: depois de 0,3 s, a mola está em 6,91 tanto a 30 quanto a 240 FPS. O `lerp` por quadro dá 6,13 e 9,99.
 

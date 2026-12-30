@@ -72,8 +72,8 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx));",
-            "para": "const limite = 1;"
+            "de": "(ctx) => Math.max(1, 1.2 * brancoMaisClaro(ctx));",
+            "para": "(ctx) => 1;"
           }
         ]
       },
@@ -368,8 +368,8 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "  dissolver(a.material, {",
-            "para": "  if (false) dissolver(a.material, {"
+            "de": "  dissolver(a.material, { quanto, brasa }).side",
+            "para": "  a.material.side"
           }
         ]
       },
@@ -380,8 +380,8 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "        if (d < 0.) discard;\n",
-            "para": ""
+            "de": "        if (d < 0.) discard; // neste",
+            "para": "        // neste"
           }
         ]
       },
@@ -392,7 +392,7 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "        totalEmissiveRadiance += brasa * (1. - smoothstep(0., .07, d)); // borda acesa\n",
+            "de": "        totalEmissiveRadiance += brasa * (1. - smoothstep(0., .07, d)); // borda acesa",
             "para": ""
           }
         ]

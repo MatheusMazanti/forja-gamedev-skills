@@ -3,6 +3,7 @@ extends SceneTree
 # Grava o que sai do Master e mede o volume de cada grupo pela frequência do tom que ele toca.
 
 const Mixagem := preload("mixagem.gd")
+const PEDIDO := { &"Voz": 0.0, &"Efeitos": -6.0, &"Interface": -9.0, &"Musica": -14.0, &"Ambiente": -18.0 }
 
 var falhas := PackedStringArray()
 var captura := AudioEffectCapture.new()
@@ -58,7 +59,7 @@ func _initialize() -> void:
 	var original := linear_to_db(3000.0 / 32768.0)
 
 	var medidos := {}
-	for grupo in Mixagem.GRUPOS:
+	for grupo in PEDIDO:
 		var t := AudioStreamPlayer.new()
 		t.stream = tom(400, 1.0, true)
 		t.bus = grupo
@@ -68,7 +69,7 @@ func _initialize() -> void:
 		medidos[grupo] = snappedf(nivel(400) - original, 0.1)
 		t.free()
 		await gravar(0.1)
-	var certo := medidos.keys().all(func(g): return absf(medidos[g] - Mixagem.GRUPOS[g]) < 0.5)
+	var certo := medidos.keys().all(func(g): return absf(medidos[g] - PEDIDO[g]) < 0.5)
 	exigir(certo, "cada grupo sai no volume dele", str(medidos))
 
 	var musica := AudioStreamPlayer.new()
@@ -94,6 +95,13 @@ func _initialize() -> void:
 	mix.volume_do_jogador(&"Musica", 0.5)
 	await gravar(0.2)
 	exigir(absf(nivel(200) - antes + 6.0) < 0.5, "o volume do jogador vale para o grupo", "metade do controle: %.1f dB" % (nivel(200) - antes))
+
+	mix.volume_do_jogador(&"Voz", 0.5)
+	mix.falar(tom(1000, 0.4))
+	await gravar(0.3)
+	exigir(absf(nivel(1000) - original + 6.0) < 0.5, "a fala sai pelo grupo Voz", "com o controle da voz na metade: %.1f dB" % (nivel(1000) - original))
+	mix.volume_do_jogador(&"Voz", 1.0)
+	await gravar(0.8)
 
 	# A fase recarrega no meio de uma fala, e o nó nasce de novo.
 	antes = nivel(200)
@@ -134,6 +142,18 @@ func _initialize() -> void:
 	await gravar(0.12)
 	var idades := [nivel(600) - uma, nivel(800) - uma]
 	exigir(absf(idades[0]) < 0.5 and absf(idades[1] - linear_to_db(2)) < 0.5, "o disparo novo entra no lugar da cópia mais antiga", "uma cópia nova, %+.1f dB, e duas antigas, %+.1f dB" % idades)
+
+	await gravar(0.8)
+	em_partes = tom(600, 0.4)
+	em_partes.data += tom(800, 0.8).data
+	mix.efeito(em_partes)
+	await gravar(0.5) # esta já passou para 800 Hz
+	mix.efeito(em_partes)
+	mix.efeito(em_partes)
+	await gravar(0.03)
+	mix.efeito(em_partes)
+	await gravar(0.1)
+	exigir(nivel(800) - uma < -20.0 and nivel(600) - uma > -3.0, "das três cópias, sai a que começou primeiro", "ela, %+.1f dB; as mais novas, %+.1f dB" % [nivel(800) - uma, nivel(600) - uma])
 
 	await gravar(0.6)
 	var gravacoes: Array[AudioStream] = [tom(600, 0.5), tom(600, 0.5), tom(600, 0.5), tom(600, 0.5)]

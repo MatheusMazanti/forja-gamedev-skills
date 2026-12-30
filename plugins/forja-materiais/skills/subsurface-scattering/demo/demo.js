@@ -80,9 +80,9 @@ function estudio({ THREE, renderer }) {
     renderer.setRenderTarget(alvo); renderer.render(cena, camera); renderer.setRenderTarget(null);
     const px = new Uint8Array(n * n * 4); renderer.readRenderTargetPixels(alvo, 0, 0, n, n, px); return px;
   };
-  const regiao = (px, dentro) => { let s = 0, q = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (dentro((x + 0.5) / n * 2 - 1, (y + 0.5) / n * 2 - 1)) { s += luz(px, (y * n + x) * 4); q++; } return s / q; };
+  const regiao = (px, dentro, medir = luz) => { let s = 0, q = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (dentro((x + 0.5) / n * 2 - 1, (y + 0.5) / n * 2 - 1)) { s += medir(px, (y * n + x) * 4); q++; } return s / q; };
   const muda = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
-  return { foto, regiao, muda, plano, fim: () => [alvo, esfera, plano].forEach((x) => x.dispose()) };
+  return { foto, regiao, muda, plano, sol, fim: () => [alvo, esfera, plano].forEach((x) => x.dispose()) };
 }
 
 export function measure(ctx, { neve, sol }) {
@@ -93,6 +93,11 @@ export function measure(ctx, { neve, sol }) {
   // Borda e centro da esfera de neve na contraluz: quanto o material da cena ganha sobre a neve opaca.
   const opaca = e.foto(novo()), daCena = e.foto(neve), borda = (x, y) => Math.hypot(x, y) > 0.75 && Math.hypot(x, y) < 0.92, centro = (x, y) => Math.hypot(x, y) < 0.4;
   m.ganhoBorda = e.regiao(daCena, borda) - e.regiao(opaca, borda); m.ganhoCentro = e.regiao(daCena, centro) - e.regiao(opaca, centro);
+  // Esfera branca com o sol exatamente atrás: o miolo, que é grosso, não pode acender. Na borda, o ganho de cada canal segue a cor da dispersão. Com força baixa, para nenhum canal estourar.
+  const branca = (x) => x.color.set(0xffffff), deLado = e.sol.position.clone(); e.sol.position.set(0, 0, -1);
+  const semLuz = e.foto(novo(branca)), comLuz = e.foto(novo(branca, (x) => dispersao(x, { cor: new THREE.Color(0.32, 0.62, 1), forca: 0.3 }))), atravessa = (onde, canal) => [comLuz, semLuz].map((px) => e.regiao(px, onde, (p, i) => p[i + canal])).reduce((a, b) => a - b);
+  e.sol.position.copy(deLado);
+  m.bordaPorCanal = [0, 1, 2].map((c) => atravessa(borda, c)); m.miolo = atravessa((x, y) => Math.hypot(x, y) < 0.2, 2);
   // Ruído e dispersão no mesmo material, nas duas ordens: cada um precisa mudar a imagem que o outro faz sozinho.
   const soRuido = e.foto(novo(grosso)), soSss = e.foto(novo(sss)), ruidoSss = e.foto(novo(grosso, sss)), sssRuido = e.foto(novo(sss, grosso));
   m.ruidoAntes = Math.min(e.muda(ruidoSss, soSss), e.muda(ruidoSss, soRuido)); m.sssAntes = Math.min(e.muda(sssRuido, soSss), e.muda(sssRuido, soRuido));
@@ -113,6 +118,8 @@ export function check({ antes, depois, dif }) {
     { nome: 'o lado escuro clareou', ok: depois.luzMedia > antes.luzMedia * 1.03 && dif.fracMudou > 0.3, detalhe: `luz média ${antes.luzMedia.toFixed(3)} → ${depois.luzMedia.toFixed(3)}` },
     { nome: 'o ganho vem da contraluz, não de mais luz ambiente', ok: contra > 2.5 * frente, detalhe: `neve +${n(contra * 100)}% com o sol atrás dela, +${n(frente * 100)}% com o sol de frente` },
     { nome: 'a borda fina acende mais que o miolo', ok: depois.ganhoBorda > 1.5 * depois.ganhoCentro && depois.ganhoBorda > 5, detalhe: `esfera: borda +${n(depois.ganhoBorda)}, centro +${n(depois.ganhoCentro)} de 255` },
+    { nome: 'com o sol bem atrás, só a parte fina deixa a luz passar', ok: depois.bordaPorCanal[2] > 30 && depois.miolo < 0.1 * depois.bordaPorCanal[2], detalhe: `azul: borda +${n(depois.bordaPorCanal[2])}, miolo +${n(depois.miolo)} de 255` },
+    { nome: 'a luz que atravessa tem a cor da dispersão', ok: [0.32, 0.62].every((c, k) => Math.abs(depois.bordaPorCanal[k] / depois.bordaPorCanal[2] - c) < 0.05), detalhe: `ganho em vermelho, verde e azul: ${depois.bordaPorCanal.map((c) => (c / depois.bordaPorCanal[2]).toFixed(2)).join(', ')}` },
     { nome: 'menos de 1% dos pixels estoura', ok: depois.fracEstourada < 0.01, detalhe: `${(depois.fracEstourada * 100).toFixed(1)}% estourado` },
     { nome: 'ruído aplicado antes sobrevive à dispersão', ok: depois.ruidoAntes > 1, detalhe: `cada técnica muda ${n(depois.ruidoAntes)} de 255 ou mais sobre a outra` },
     { nome: 'dispersão aplicada antes sobrevive ao ruído', ok: depois.sssAntes > 1, detalhe: `cada técnica muda ${n(depois.sssAntes)} de 255 ou mais sobre a outra` },

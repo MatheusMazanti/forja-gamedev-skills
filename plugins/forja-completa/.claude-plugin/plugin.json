@@ -1,6 +1,6 @@
 {
   "name": "forja-completa",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Instala todos os plugins da Forja de uma vez.",
   "author": {
     "name": "Matheus Mazanti"
@@ -21,6 +21,7 @@
     "forja-performance",
     "forja-ferramentas",
     "forja-engines",
+    "forja-unity",
     "forja-design",
     "forja-gameplay",
     "forja-audio",

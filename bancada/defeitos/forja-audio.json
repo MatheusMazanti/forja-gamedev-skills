@@ -21,12 +21,19 @@
       },
       {
         "tipo": "texto",
-        "arquivo": "SKILL.md",
+        "arquivo": "references/godot.md",
         "tem": [
           "`AudioStreamWAV` não tem BPM",
           "ffmpeg -i [^\\n]*\\.wav [^\\n]*\\.ogg",
           "beat_count="
         ],
+        "naoTem": [
+          "Use OGG ou WAV"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
         "naoTem": [
           "Use OGG ou WAV"
         ]

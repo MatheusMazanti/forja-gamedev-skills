@@ -52,6 +52,32 @@
     ]
   },
   {
+    "skill": "jolt-physics",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o CCD segura o projétil na parede fina",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tbala.linear_velocity = velocidade\n",
+        "para": "\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "jolt-physics",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a torre de 20 caixas está em pé aos 4 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/override.cfg",
+        "de": "3d/physics_engine=\"Jolt Physics\"",
+        "para": "3d/physics_engine=\"DEFAULT\""
+      }
+    ]
+  },
+  {
     "skill": "recast-navigation",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
@@ -152,6 +178,32 @@
         "arquivo": "demo/inimigo.gd",
         "de": "\t\tvelocity += get_gravity() * delta ",
         "para": "\t\tpass "
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com o alvo acima de target_desired_distance, o corpo vai e volta sem parar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "await ir(no_ar_do_navmesh, 0.45)",
+        "para": "await ir(piso, 0.45)"
+      }
+    ]
+  },
+  {
+    "skill": "recast-navigation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com chegada de 0,05 o corpo para antes, no último ponto do caminho",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tagente.path_desired_distance = 0.4 ",
+        "para": "\tagente.path_desired_distance = 0.1 "
       }
     ]
   }

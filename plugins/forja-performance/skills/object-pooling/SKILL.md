@@ -102,6 +102,7 @@ class Piscina:
 ```
 
 - Chame `devolver` de qualquer lugar, inclusive no `area_entered` ou `body_entered` da bala: ela só é guardada no fim do quadro. Mudar `process_mode` direto nesses sinais dá erro no Godot, e a bala some da tela mas continua acertando.
+- Já `pegar` pode criar um nó, e isso o Godot recusa nesses sinais. Se a piscina puder estar vazia ali, como a do efeito que nasce quando o tiro acerta, use `efeitos.pegar.call_deferred(onde)`.
 - Guardado, o objeto sai da física sozinho, porque `disable_mode` vem em `DISABLE_MODE_REMOVE`. Não precisa mexer no `disabled` da colisão.
 - A classe não conhece o seu estado: ao pegar, zere vida, alvo e velocidade. Em `RigidBody2D`, zere também `angular_velocity` e `rotation`, senão o caixote renasce tombado e girando.
 

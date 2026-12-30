@@ -8,7 +8,7 @@ export function setup({ THREE, scene, camera, rng }) {
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x9a9a78, roughness: 1 })); chao.rotation.x = -Math.PI / 2; scene.add(chao);
   const geo = new THREE.IcosahedronGeometry(0.6, 2), mat = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), o = new THREE.Object3D(), itens = [];
   for (let i = 0; i < N; i++) { const a = rng() * 6.283, d = 4 + Math.sqrt(rng()) * RAIO, e = 0.4 + rng() * 1.6; o.position.set(Math.cos(a) * d, 0.1, Math.sin(a) * d); o.scale.set(e, e * 0.7, e); o.rotation.y = rng() * 6; o.updateMatrix(); itens.push({ m: o.matrix.clone(), x: o.position.x, z: o.position.z, c: new THREE.Color().setHSL(0.09, 0.1, 0.35 + rng() * 0.3) }); }
-  const unico = criarLote(THREE, geo, mat, itens); scene.add(unico);
+  const unico = new THREE.InstancedMesh(geo, mat, N); itens.forEach((p, i) => { unico.setMatrixAt(i, p.m); unico.setColorAt(i, p.c); }); scene.add(unico); // sem criarLote: a imagem de antes confere a função
   // Bandeira presa fora da tela, à esquerda. O vento, no shader, leva o pano 7 m para dentro dela.
   const pano = new THREE.MeshStandardMaterial({ color: 0xc0392b, side: THREE.DoubleSide, roughness: 0.8 });
   pano.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader

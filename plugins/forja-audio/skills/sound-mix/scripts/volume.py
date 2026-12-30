@@ -106,8 +106,8 @@ def medir_todos(arquivos, ffmpeg):
 
 def testar():
     with tempfile.TemporaryDirectory() as d:
-        def gravar(nome, formato, bits, dados):
-            cab = struct.pack("<HHIIHH", formato, 1, 22050, 22050 * bits // 8, bits // 8, bits)
+        def gravar(nome, formato, bits, dados, canais=1):
+            cab = struct.pack("<HHIIHH", formato, canais, 22050, 22050 * canais * bits // 8, canais * bits // 8, bits)
             (Path(d) / nome).write_bytes(b"RIFF" + struct.pack("<I", 28 + len(dados)) + b"WAVEfmt " + struct.pack("<I", 16) + cab + b"data" + struct.pack("<I", len(dados)) + dados)
             return str(Path(d) / nome)
 
@@ -140,6 +140,9 @@ def testar():
         ]
         m, pulados = medir_todos(lote, None)
         assert not pulados and all(abs(x["rms"] - a["rms"]) < 0.2 and abs(x["pico"] - a["pico"]) < 0.2 for x in m.values()), f"WAV de 8, 24 ou 32 bits medido errado: {pulados or m}"
+        v = onda(0.5, 0.02)
+        mono, dois = medir(gravar("mono.wav", 1, 16, struct.pack(f"<{len(v)}h", *(int(x * 32767) for x in v)))), medir(gravar("estereo.wav", 1, 16, struct.pack(f"<{2 * len(v)}h", *(int(x * 32767) for x in v for _ in "LR")), 2))
+        assert mono["atraso"] > 0.02 and all(abs(mono[k] - dois[k]) < 0.02 * (k in ("pico", "rms")) + 1e-6 for k in mono), f"o mesmo som em estéreo deu outra medida: {mono} e {dois}"
         ogg = Path(d) / "x.ogg"
         ogg.write_bytes(b"OggS" + bytes(60))
         try:

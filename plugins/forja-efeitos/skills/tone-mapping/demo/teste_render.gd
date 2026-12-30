@@ -80,6 +80,7 @@ func _initialize() -> void:
 	peca(Color(0.18, 0.18, 0.18), 0.0, true)
 	peca(Color(0.05, 0.17, 5.0), -1.5, false) # azul forte
 	peca(Color(5.0, 1.07, 0.05), 1.5, false) # laranja forte
+	peca(Color(0.02, 0.02, 0.02), 3.0, true) # preto de tecido ou de pneu
 	var camada := CanvasLayer.new()
 	var painel := ColorRect.new()
 	painel.color = Color8(200, 200, 200)
@@ -114,6 +115,12 @@ func _initialize() -> void:
 	conferir("o cartão cinza sai com 46%", absi(cor(agx, 0).g8 - 118) <= 4)
 	print("interface 200: %d de 255 com o AgX" % agx.get_pixel(20, 340).g8)
 	conferir("a interface fica fora da curva", absi(agx.get_pixel(20, 340).g8 - 200) <= 1)
+
+	env.tonemap_agx_contrast = 1.5
+	var contraste := await fotografar()
+	env.tonemap_agx_contrast = 1.25
+	print("tonemap_agx_contrast de 1,25 para 1,5: preto de %d para %d; cartão de %d para %d" % [cor(agx, 3).g8, cor(contraste, 3).g8, cor(agx, 0).g8, cor(contraste, 0).g8])
+	conferir("tonemap_agx_contrast escurece o preto e não mexe no cartão", cor(contraste, 3).g8 < cor(agx, 3).g8 - 3 and absi(cor(contraste, 0).g8 - cor(agx, 0).g8) <= 3)
 
 	env.tonemap_agx_white = 4.0
 	var baixo := chapado(await fotografar())

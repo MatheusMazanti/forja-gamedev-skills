@@ -3,7 +3,7 @@ name: game-feel
 description: Dá peso às ações com pausa no golpe, tremor de câmera controlado, mola de escala, som e partículas no mesmo quadro, na dose certa. Use quando bater, atirar, pular ou coletar parece fraco, "sem peso", "sem graça", ou quando pedirem "juice", "game feel", "hit stop", "screen shake" ou "impacto".
 metadata:
   forja-origem: complementar
-  forja-verificacao: script
+  forja-verificacao: script, unity
 ---
 
 # Game feel
@@ -38,7 +38,15 @@ O mesmo dano parece um tapa ou uma marretada, dependendo do que acontece nos 100
 7. **Prepare e termine.** 2 a 4 quadros de encolher antes do salto; mola assentando depois.
 8. **Aprove sem som e depois sem imagem.** Cada canal precisa funcionar sozinho.
 
-## Script
+## Código
+
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Navegador (three.js, Canvas) | [scripts/impacto.mjs](scripts/impacto.mjs), explicado abaixo | executado |
+| Unity, com e sem Cinemachine | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+| Outra | porte as três classes de [scripts/impacto.mjs](scripts/impacto.mjs): são cerca de 20 linhas de conta pura | a conta, executada; a ligação com a engine, não executada aqui |
+
+### Navegador (testado em `scripts/impacto.mjs`)
 
 [scripts/impacto.mjs](scripts/impacto.mjs) traz `Tremor`, `Pausa` e `Mola`, e esta função, que liga as três:
 
@@ -69,6 +77,8 @@ Crie uma vez, `const { impacto, quadro, tremor } = criarImpacto({ camera, alvos,
 - `moverBase(base, dt)`: a sua função que leva `base.x` e `base.y` para onde a câmera deve estar. Em câmera fixa, não passe. Com a mola de `camera-systems`, é `base.x = seguir(base.x, jogador.x, mola, 0.2, dt)`.
 
 `base` é onde a câmera estaria sem tremor. Leia e mova a base, nunca `camera.position`, que já tem o tremor. A função move a câmera em x e y, como em jogo 2D ou visto de lado. Em câmera que gira para seguir, use dois nós: o pai segue e aponta, e a câmera, filha dele, vai para `criarImpacto` sem `moverBase`. No three.js, comece com `camera.rotation.y = Math.PI`: o `lookAt` de um grupo aponta o +Z, e a câmera olha para −Z.
+
+### O que esperar
 
 Um golpe de cada nível, medido com os valores padrão a 60 FPS:
 

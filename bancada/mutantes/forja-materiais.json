@@ -78,6 +78,32 @@
     ]
   },
   {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "os flocos mexem na tinta e não no verniz",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "normalMap: flocos, //",
+        "para": "//"
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "os flocos mexem na tinta e não no verniz",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "normalMap: flocos, //",
+        "para": "normalMap: flocos, clearcoatNormalMap: flocos, //"
+      }
+    ]
+  },
+  {
     "skill": "normal-maps",
     "tipo": "godot",
     "arquivo": "demo/teste_render.gd",
@@ -99,6 +125,58 @@
       {
         "arquivo": "demo/teste_render.gd",
         "de": "\tmaterial.normal_texture = textura\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "normal-maps",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o mapa repete sem emenda",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\ttextura.seamless = true\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "normal-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o mapa repete sem emenda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "altura[((y + n) % n) * n + ((x + n) % n)]; //",
+        "para": "altura[Math.min(n - 1, Math.max(0, y)) * n + Math.min(n - 1, Math.max(0, x))]; //"
+      }
+    ]
+  },
+  {
+    "skill": "normal-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com mipmaps, o chão ao longe não cintila",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  t.minFilter = THREE.LinearMipmapLinearFilter;\n  t.generateMipmaps = true;\n",
+        "para": "  t.minFilter = THREE.LinearFilter;\n"
+      }
+    ]
+  },
+  {
+    "skill": "normal-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com anisotropia, o relevo não some rente ao chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  t.anisotropy = 8;\n",
         "para": ""
       }
     ]
@@ -228,8 +306,8 @@
     "desfazer": [
       {
         "arquivo": "demo/teste.gd",
-        "de": "\tawait textura.changed # antes disso, get_image() devolve null\n",
-        "para": ""
+        "de": "\t\tawait textura.changed       #",
+        "para": "\t\tpass #"
       }
     ]
   },
@@ -269,6 +347,84 @@
         "arquivo": "demo/chao.gdshader",
         "de": "(OUTPUT_IS_SRGB ? pow(brilho, 1.0 / 2.2) : brilho)",
         "para": "brilho"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a estrada tem manchas de 5 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " + .85 * macro",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a estrada tem remendos de 70 cm",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " + .55 * medio",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a estrada tem brita",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " + .5 * (grao - .5)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a trilha do pneu é mais escura que o meio da pista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " - .2 * trilha",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o desenho fica preso ao mundo, e não à peça",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(modelMatrix * vec4(position, 1.)).xyz",
+        "para": "position"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-noise",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "ler uma textura já pronta não trava",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "if textura.get_image() == null: #",
+        "para": "if true: #"
       }
     ]
   },
@@ -360,6 +516,19 @@
         "arquivo": "demo/teste_render.gd",
         "de": "\tmaterial.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN #",
         "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a borda da poça é curta",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "BORDA = 0.06;",
+        "para": "BORDA = 0.2;"
       }
     ]
   },
@@ -546,6 +715,45 @@
     ]
   },
   {
+    "skill": "subsurface-scattering",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com o sol bem atrás, só a parte fina deixa a luz passar",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "contra * fino)",
+        "para": "contra)"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com o sol bem atrás, só a parte fina deixa a luz passar",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "pow(1. - clamp(dot(normal, geometryViewDir), 0., 1.), 1.5)",
+        "para": "pow(clamp(dot(normal, geometryViewDir), 0., 1.), 1.5)"
+      }
+    ]
+  },
+  {
+    "skill": "subsurface-scattering",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a luz que atravessa tem a cor da dispersão",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "Lc * sssCor * sssForca",
+        "para": "Lc * sssForca"
+      }
+    ]
+  },
+  {
     "skill": "trim-sheets",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
@@ -607,6 +815,32 @@
         "arquivo": "demo/demo.js",
         "de": "const folga = 0.02 * (v1 - v0);",
         "para": "const folga = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "trim-sheets",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "peça espelhada não sai da faixa dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(max[eixo] - min[eixo]) * Math.abs(escala[eixo]); //",
+        "para": "(max[eixo] - min[eixo]) * escala[eixo]; //"
+      }
+    ]
+  },
+  {
+    "skill": "trim-sheets",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "peça espelhada não sai da faixa dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(ler[curto](i) - min[curto]) * Math.abs(escala[curto])",
+        "para": "(ler[curto](i) - min[curto]) * escala[curto]"
       }
     ]
   }

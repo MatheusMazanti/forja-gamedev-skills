@@ -28,9 +28,10 @@ func _initialize() -> void:
 
 func testar_consulta() -> void:
 	pasta.copy("res://demo/consulta.gd", pasta.get_current_dir().path_join("consulta.gd"))
-	var r := rodar(["--script", "res://consulta.gd", "--", "KinematicBody", "CharacterBody3D"])
+	var r := rodar(["--script", "res://consulta.gd", "--", "KinematicBody", "CharacterBody3D", "Node3D"])
 	confere(r.codigo == 0 and "KinematicBody: não existe nesta versão" in r.saida, "a consulta não disse que a classe sumiu", r.saida.left(200))
-	confere("CharacterBody3D.move_and_slide()\n" in r.saida, "a consulta não mostrou o método com os argumentos", r.saida.left(200))
+	for metodo: String in ["CharacterBody3D.move_and_slide()", "CharacterBody3D.set_velocity(velocity)", "Node3D.look_at(target, up, use_model_front)"]:
+		confere(metodo + "\n" in r.saida, "a consulta não mostrou o método com os argumentos", metodo)
 	confere(not "CharacterBody3D.queue_free(" in r.saida, "a consulta misturou os métodos herdados", "%d linhas" % r.saida.count("\n"))
 
 func testar_cena() -> void:

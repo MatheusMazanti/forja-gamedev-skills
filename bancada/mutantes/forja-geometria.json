@@ -78,6 +78,58 @@
     ]
   },
   {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a mesma semente deveria dar a mesma imagem, e outra semente, outra",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "\trng.seed = semente\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cada cópia deveria ter o seu giro",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "rng.randf() * TAU",
+        "para": "rng.randf() * 0.0"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada peça tem a sua escala e o seu giro",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " o.scale.set(sx, sy, sz);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada peça tem a sua escala e o seu giro",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " o.rotation.y = ry;",
+        "para": ""
+      }
+    ]
+  },
+  {
     "skill": "asset-pipeline-3d",
     "tipo": "script",
     "arquivo": "scripts/validar_glb.py",
@@ -230,6 +282,32 @@
         "arquivo": "scripts/validar_glb.py",
         "de": "if versao != 2 or total != len(d):",
         "para": "if versao != 2:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "código de saída errado, e o build não saberia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "    return 1 if falhou else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "código de saída errado, e o build não saberia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "        falhou |= bool(r[\"erros\"])\n",
+        "para": "        falhou = bool(r[\"erros\"])\n"
       }
     ]
   },
@@ -544,6 +622,214 @@
         "arquivo": "demo/passos.gd",
         "de": "\tagora += delta #",
         "para": "\tagora = Time.get_ticks_msec() / 1000.0 #"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "o pé não recua na velocidade do corpo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "return ((1f - w) * velocidades[i - 1] * duracoes[i - 1] + w * velocidades[i] * duracoes[i]) / ciclo;",
+        "para": "return ((1f - w) * velocidades[i - 1] + w * velocidades[i]) * ciclo / ciclo;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "passada fora de 0,6 a 1,6",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "Math.Min(maxima, Math.Max(minima, velocidade / feita))",
+        "para": "velocidade / feita"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "mistura errada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "Math.Min(velocidade / minima, andar)",
+        "para": "velocidade"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "parado, o clipe de respirar mudou de velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "feita < 0.01f ? 1f :",
+        "para": "feita < -1f ? 1f :"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "suavização depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "(float)Math.Pow(2, -dt / meiaVida)",
+        "para": "(1f - dt / meiaVida)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "o passo tocou em dobro na mistura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/FiltroDePasso.cs",
+        "de": "Intervalo = 0.15f;",
+        "para": "Intervalo = 0.01f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o pé preso desliza",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "p.desvio = p.ponto + doChaoAoClipe;",
+        "para": "p.desvio = Vector3.up * (chao.y - origemY);"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o pé preso não encosta na rampa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "float baixo = Mathf.Clamp(Mathf.Min(pes[0].desvio.y, pes[1].desvio.y), -correcaoMaxima, 0f);",
+        "para": "float baixo = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o joelho estala",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "meiaVidaQuadril = 0.015f;",
+        "para": "meiaVidaQuadril = 0.03f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o joelho estala",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "(tornozelo + Mathf.Max(0f, altura))",
+        "para": "tornozelo"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o quadril salta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "Cadencia.Suavizar(descida, baixo, meiaVidaQuadril, dt)",
+        "para": "baixo"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o pé não voltou para o clipe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "p.preso = false; p.solto = true; }",
+        "para": "p.preso = false; }"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "no pulo, a perna esticou atrás do chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "noChao ? Vector3.up * (chao.y - origemY) : Vector3.zero",
+        "para": "Vector3.up * (chao.y - origemY)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "na beira do buraco, a correção passou de 30 cm",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "chao.y = Mathf.Clamp(chao.y, origemY - correcaoMaxima, origemY + correcaoMaxima);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o joelho não dobra para o lado da dica",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/DoisOssos.cs",
+        "de": "ProjectOnPlane(dica - raiz, eixo)",
+        "para": "ProjectOnPlane(Vector3.forward, eixo)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "a perna ficou reta, e o joelho estala",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/DoisOssos.cs",
+        "de": "(a + b) * 0.9995f",
+        "para": "a + b"
       }
     ]
   }

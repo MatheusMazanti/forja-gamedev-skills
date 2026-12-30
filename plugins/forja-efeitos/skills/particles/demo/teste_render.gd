@@ -116,6 +116,12 @@ func _initialize() -> void:
 	conferir("trocar amount recomeça o jato", amount.acesos < 0.5 * ratio.acesos)
 	p.queue_free()
 
+	var metade := congelado(0.5)
+	var fraco := contar(await fotografar(), vazio)
+	metade.queue_free()
+	print("com metade da derrapagem: %d pixels, contra %d" % [fraco.acesos, spray.acesos])
+	conferir("a emissão acompanha a derrapagem", fraco.acesos > 0.4 * spray.acesos and fraco.acesos < 0.85 * spray.acesos)
+
 	congelado(0.0)
 	var parado := contar(await fotografar(), vazio)
 	print("sem derrapagem: %d pixels" % parado.acesos)

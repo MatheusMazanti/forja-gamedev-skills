@@ -130,6 +130,32 @@
     ]
   },
   {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "HUD embaixo do recorte do celular",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "\"margin_top\", ceili(antes.y)",
+        "para": "\"margin_top\", ceili(tela.y * 0.05)"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela focou um botão escondido",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": " and no.is_visible_in_tree()",
+        "para": ""
+      }
+    ]
+  },
+  {
     "skill": "level-design",
     "tipo": "script",
     "arquivo": "scripts/alcance.py",
@@ -217,6 +243,32 @@
         "arquivo": "scripts/contraste.py",
         "de": "[(\"visão comum\", None), *TIPOS.items()]",
         "para": "[(\"visão comum\", None)]"
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "o mínimo de contraste mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "3.0 if a.grande else 4.5",
+        "para": "3.0 if a.grande else 4.4"
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "o mínimo de contraste mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "3.0 if a.grande else 4.5",
+        "para": "2.4 if a.grande else 4.5"
       }
     ]
   },
@@ -334,6 +386,32 @@
         "arquivo": "scripts/economia.py",
         "de": "    return 1 if infinito(e, c, r) else 0\n",
         "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "min de jogo, espera de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "max(15, minutos * 0.12)",
+        "para": "max(40, minutos * 0.12)"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "min de jogo, espera de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "max(15, minutos * 0.12)",
+        "para": "15"
       }
     ]
   },

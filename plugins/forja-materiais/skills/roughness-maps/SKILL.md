@@ -26,7 +26,7 @@ Roughness controla o quanto o reflexo se espalha, de espelho (0) a giz (1). Um n
 
 1. **Garanta algo para refletir.** O molhado brilha porque reflete o céu. Sem environment map, ele escurece: na demo, a poça passa de 1,72 para 0,44 vez a luz do seco. Resolva `hdri-sky` antes.
 2. **Escolha a causa.** Água fica no fundo, desgaste fica na quina, gordura fica onde a mão toca. Derive o mapa da mesma altura que gerou a normal.
-3. **Faça a transição curta.** Borda de poça tem centímetros. Um degradê longo parece mancha de tinta, não água.
+3. **Faça a transição curta.** Borda de poça tem centímetros: na demo, 17 cm da água ao seco. Um degradê longo parece mancha de tinta, não água.
 4. **Escureça a cor onde molha.** Material poroso molhado reflete menos luz difusa: multiplique a cor por 0,5 a 0,7 no molhado. Asfalto, terra e tecido escurecem; plástico e metal não.
 5. **Alise a normal onde há poça.** A água cobre o grão. Reduza a força do normal map para perto de zero ali.
 6. **Grave como dado linear**, no canal verde se for usar o pacote ORM (padrão glTF: R oclusão, G roughness, B metal).

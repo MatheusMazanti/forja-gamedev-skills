@@ -1,0 +1,15 @@
+{
+  "name": "forja-unity",
+  "version": "1.0.0",
+  "description": "Só o que é exclusivo da Unity: testes e builds no CI, Addressables com tamanho do build e multiplayer com Netcode.",
+  "author": {
+    "name": "Matheus Mazanti"
+  },
+  "repository": "https://github.com/MatheusMazanti/forja-gamedev-skills",
+  "license": "MIT",
+  "keywords": [
+    "gamedev",
+    "skills",
+    "unity"
+  ]
+}

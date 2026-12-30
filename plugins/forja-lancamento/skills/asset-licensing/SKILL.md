@@ -90,4 +90,4 @@ O arquivo pode ser salvo pelo Excel em português: ponto e vírgula, BOM e acent
 
 ## Skills vizinhas
 
-`steam-release` usa a declaração. `sculta` traz um caso de ferramenta GPL. `ci-builds` roda a conferência.
+`steam-release` usa a declaração. `sculta` traz um caso de licença que mudou de GPL para MIT de uma versão para outra. `ci-builds` roda a conferência.

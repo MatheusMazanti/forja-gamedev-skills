@@ -73,7 +73,14 @@ export function measure({ THREE, renderer, scene, camera, width, height, render 
   const fotos = ROUGHNESS_DO_VERNIZ.map(foto);
   m.passosDaTabela = fotos.slice(1).map((f, k) => mudou(fotos[k], f));
   m.abaixoDoMinimo = mudou(foto(0), foto(0.045));
-  tinta.clearcoatRoughness = original; render();
+  tinta.clearcoatRoughness = original;
+  // A pintura com e sem flocos. Depois, o mesmo só com o verniz: base preta e sem brilho próprio.
+  const { normalMap, clearcoatNormalMap, metalness, specularIntensity } = tinta, cor = tinta.color.clone();
+  const semFlocos = (medir) => { Object.assign(tinta, { normalMap: null, clearcoatNormalMap: null, needsUpdate: true }); const r = medir(); Object.assign(tinta, { normalMap, clearcoatNormalMap, needsUpdate: true }); return r; };
+  const ver = () => foto(original);
+  m.flocosNaTinta = mudou(ver(), semFlocos(ver));
+  tinta.color.set(0); Object.assign(tinta, { metalness: 0, specularIntensity: 0 }); m.flocosNoVerniz = mudou(ver(), semFlocos(ver)); m.soVerniz = brilho().branco;
+  tinta.color.copy(cor); Object.assign(tinta, { metalness, specularIntensity }); render();
   return m;
 }
 
@@ -88,6 +95,7 @@ export function check({ antes, depois, dif }) {
     { nome: 'sobre base já lisa o verniz quase não acrescenta', ok: depois.baseLisa.borda < 1.1 * antes.baseLisa.borda, detalhe: `borda mais dura ${antes.baseLisa.borda} → ${depois.baseLisa.borda}` },
     { nome: 'cada roughness de verniz da tabela muda a imagem', ok: passosDaTabela.every((x) => x > 0.01) && abaixoDoMinimo === 0,
       detalhe: `${ROUGHNESS_DO_VERNIZ.join(' → ')} muda ${passosDaTabela.map(pct).join(' e ')} da lataria; de 0 a 0.045, ${pct(abaixoDoMinimo)}` },
+    { nome: 'os flocos mexem na tinta e não no verniz', ok: depois.flocosNaTinta > 0.05 && depois.flocosNoVerniz < 0.01 && depois.soVerniz > 100, detalhe: `mudam ${pct(depois.flocosNaTinta)} da lataria; só com o verniz, ${pct(depois.flocosNoVerniz)}` },
     { nome: 'nenhuma textura ou malha nova', ok: antes.texturas === depois.texturas && antes.triangulos === depois.triangulos },
   ];
 }

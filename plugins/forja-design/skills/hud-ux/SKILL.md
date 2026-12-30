@@ -42,7 +42,7 @@ O jogador olha para o centro da tela e percebe o resto de canto de olho. Uma boa
 
 ### Godot 4 (testado em `demo/teste.gd`)
 
-O teste mede o HUD em 1280×720, 3440×1440 e 844×390, com a letra e o texto 40% maiores, com o recorte do celular de cada lado e com a área segura de outro monitor. Também clica em um botão coberto pelo HUD. Depois percorre o menu só com botões de controle.
+O teste mede o HUD em 1280×720, 3440×1440 e 844×390, com a letra e o texto 40% maiores, com o recorte do celular em pé e deitado e com a área segura de outro monitor. Também clica em um botão coberto pelo HUD. Depois percorre o menu só com botões de controle.
 
 HUD, em `demo/hud.gd`. Ponha o nó dentro de um `CanvasLayer`:
 

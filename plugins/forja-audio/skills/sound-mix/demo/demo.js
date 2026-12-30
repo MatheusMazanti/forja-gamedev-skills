@@ -5,6 +5,7 @@ import { criarMixagem } from './mixagem.js';
 export const meta = { legendaAntes: 'tudo no volume do arquivo', legendaDepois: 'grupos, voz abaixa a música, 3 cópias' };
 
 const TAXA = 44100, DURA = 3, FALAS = [[1.05, 0], [1.5, 0], [1.9, 1]], RAJADAS = [0.35, 2.45], SOZINHA = 1.6;
+const PEDIDO = { voz: 0, efeitos: -6, interface: -9, musica: -14, ambiente: -18 }; // os volumes que o texto recomenda, em dB
 const TRILHAS = [['música', '#5aa9ff'], ['voz', '#ffb454'], ['moedas', '#ffe066'], ['o que sai', '#cfd6df']];
 
 const criarSom = (segundos, f) => {
@@ -42,7 +43,14 @@ async function renderizar(montar, sons) {
   return saida;
 }
 
-/** Três medidas curtas, sem e com a mixagem: o maior degrau ao cortar uma cópia no pico da onda, o efeito de metade do controle do menu e o pico de três sons altos juntos. */
+/** Quanto há de uma frequência em um intervalo, em dB. */
+const nivelDoTom = (s, hz, de, ate) => {
+  let a = 0, b = 0; const n = Math.round((ate - de) * TAXA), i0 = Math.round(de * TAXA);
+  for (let i = 0; i < n; i++) { a += s[i0 + i] * onda(hz, i / TAXA); b += s[i0 + i] * onda(hz, i / TAXA + 0.25 / hz); }
+  return 20 * Math.log10(Math.max(1e-6, 2 * Math.hypot(a, b) / n));
+};
+
+/** Medidas curtas, sem e com a mixagem: o maior degrau ao cortar uma cópia no pico da onda, o efeito de metade do controle do menu, o pico de três sons altos juntos, o volume de cada grupo e qual cópia sai para dar lugar à quarta. */
 async function ensaiar(mixado) {
   const render = async (montar) => {
     const ctx = new OfflineAudioContext(1, 0.3 * TAXA, TAXA), direto = (som, ate) => { const f = new AudioBufferSourceNode(ctx, { buffer: som }); f.connect(ctx.destination); f.start(0); f.stop(ate); };
@@ -53,8 +61,11 @@ async function ensaiar(mixado) {
   const cortado = await render((mix, direto) => { if (mix) [grave, mudo, mudo, mudo].forEach((s, i) => mix.efeito('x', s, i * CORTE / 3)); else direto(grave, CORTE); });
   const tom = (valor) => render((mix, direto) => { mix?.volumeDoJogador('musica', valor); if (mix) mix.tocar(grave, 'musica', 0); else direto(grave, 0.3); });
   const altos = await render((mix, direto) => { for (let i = 0; i < 3; i++) if (mix) mix.tocar(grave, 'voz', 0); else direto(grave, 0.3); });
+  const HZ = [500, 700, 900, 1100, 1300], baixos = HZ.map((hz) => criarSom(0.3, (t) => 0.1 * onda(hz, t))); // um tom por grupo ou por cópia, para separar depois
+  const juntos = await render((mix, direto) => baixos.forEach((s, i) => { if (mix) mix.tocar(s, Object.keys(PEDIDO)[i], 0); else direto(s, 0.3); }));
+  const quatro = await render((mix, direto) => baixos.slice(0, 4).forEach((s, i) => { if (mix) mix.efeito('x', s, i * 0.02); else direto(s, 0.3); })); // a primeira é a mais antiga
   const pico = (s) => s.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
-  return { degrau: cortado.reduce((m, x, i) => Math.max(m, i ? Math.abs(x - cortado[i - 1]) : 0), 0) / pico(cortado), metade: 20 * Math.log10(pico(await tom(0.5)) / pico(await tom(1))), pico: pico(altos) };
+  return { degrau: cortado.reduce((m, x, i) => Math.max(m, i ? Math.abs(x - cortado[i - 1]) : 0), 0) / pico(cortado), metade: 20 * Math.log10(pico(await tom(0.5)) / pico(await tom(1))), pico: pico(altos), grupos: HZ.map((hz) => nivelDoTom(juntos, hz, 0.08, 0.28)), copias: HZ.slice(0, 4).map((hz) => nivelDoTom(quatro, hz, 0.16, 0.26)) };
 }
 
 function desenhar(estado) {
@@ -116,6 +127,7 @@ export function measure(ctx, { som: [musica, voz, moedas, tudo], ensaio, atraso 
   return {
     musica: { solo: nivel(musica, 0.5, 1), fala: nivel(musica, 1.3, 1.5), segunda: nivel(musica, 1.8, 1.9), grito: nivel(musica, 2.08, 2.15), fim: nivel(musica, 2.74, 2.99) },
     vozNaFala: nivel(voz, 1.3, 1.5),
+    sozinha: nivel(moedas, SOZINHA, SOZINHA + 0.2),
     rajada: Math.max(...RAJADAS.map((t) => nivel(moedas, t + 0.1, t + 0.3))) - nivel(moedas, SOZINHA, SOZINHA + 0.2),
     ensaio,
     fracEstourou: tudo.reduce((n, x) => n + (Math.abs(x) > 1), 0) / tudo.length,
@@ -126,13 +138,17 @@ export function check({ antes, depois }) {
   const f = (x) => x.toFixed(1);
   /** Quanto a música baixou em um intervalo, descontado o que a melodia já varia sozinha. */
   const queda = (k) => depois.musica[k] - antes.musica[k] - (depois.musica.solo - antes.musica.solo);
+  const { copias } = depois.ensaio, grupos = depois.ensaio.grupos.map((x, i) => x - antes.ensaio.grupos[i] - 1.7); // o limitador soma 1,7 dB
   return [
     { nome: 'a voz abaixa a música em 8 dB', ok: Math.abs(queda('fala') + 8) < 0.5, detalhe: `${f(queda('fala'))} dB` },
     { nome: 'a música espera a segunda fala acabar', ok: Math.abs(queda('segunda') + 8) < 0.5, detalhe: `${f(queda('segunda'))} dB depois que a primeira acabou` },
     { nome: 'um grito curto não traz a música de volta no meio da fala longa', ok: Math.abs(queda('grito') + 8) < 0.5, detalhe: `${f(queda('grito'))} dB depois do grito` },
     { nome: 'a música volta depois da fala', ok: Math.abs(queda('fim')) < 0.5, detalhe: `${f(queda('fim'))} dB` },
     { nome: 'a voz fica bem acima da música', ok: depois.vozNaFala - depois.musica.fala > 15, detalhe: `${f(antes.vozNaFala - antes.musica.fala)} -> ${f(depois.vozNaFala - depois.musica.fala)} dB` },
-    { nome: 'dez moedas tocam no máximo três cópias', ok: antes.rajada > 7.5 && depois.rajada < 5, detalhe: `volume da rajada, de 4 gravações, sobre o de uma moeda: ${f(antes.rajada)} -> ${f(depois.rajada)} dB` },
+    { nome: 'dez moedas tocam no máximo três cópias', ok: antes.rajada > 7.5 && depois.rajada < 5 && depois.rajada > 2.5, detalhe: `volume da rajada, de 4 gravações, sobre o de uma moeda: ${f(antes.rajada)} -> ${f(depois.rajada)} dB` },
+    { nome: 'a quarta cópia entra no lugar da mais antiga', ok: copias[0] < copias[3] - 30 && Math.max(...copias.slice(1)) - Math.min(...copias.slice(1)) < 0.5, detalhe: `da mais antiga à mais nova: ${copias.map((x) => x.toFixed(0)).join(', ')} dB` },
+    { nome: 'o efeito sai pelo grupo de efeitos', ok: Math.abs(depois.sozinha - antes.sozinha + 6 - 1.7) < 0.3, detalhe: `uma moeda sozinha: ${f(depois.sozinha - antes.sozinha)} dB, que são -6 do grupo e +1,7 do limitador` },
+    { nome: 'cada grupo sai no volume dele', ok: Object.values(PEDIDO).every((db, i) => Math.abs(grupos[i] - db) < 0.3), detalhe: Object.keys(PEDIDO).map((g, i) => `${g} ${f(grupos[i])}`).join(', ') },
     { nome: 'a saída não estoura', ok: antes.fracEstourou > 0.001 && depois.fracEstourou === 0, detalhe: `${(antes.fracEstourou * 100).toFixed(2)}% -> ${(depois.fracEstourou * 100).toFixed(2)}% das amostras` },
     { nome: 'o limitador segura três sons altos', ok: antes.ensaio.pico > 2.5 && depois.ensaio.pico < 1.05, detalhe: `pico de ${antes.ensaio.pico.toFixed(2)} -> ${depois.ensaio.pico.toFixed(2)}` },
     { nome: 'o limitador soma 1,7 dB a tudo', ok: Math.abs(depois.musica.solo - antes.musica.solo + 14 - 1.7) < 0.2, detalhe: `a música, no grupo de -14 dB, saiu ${f(depois.musica.solo - antes.musica.solo)} dB` },

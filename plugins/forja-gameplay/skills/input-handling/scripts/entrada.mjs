@@ -33,9 +33,9 @@ function testar() {
   const passos = (n, livre = 0) => { let acoes = 0; for (let k = 0; k < n; k++) { if (k >= livre && entrada.consumir('Space')) acoes++; entrada.fimDoPasso(); } return acoes; };
   let n = 0; tecla('keydown'); n = passos(20); certo(n === 1, `um aperto valeu ${n} ações`);
   tecla('keydown', 'Space', true); certo(passos(20) === 0, 'segurar a tecla repetiu a ação'); tecla('keyup');
-  tecla('keydown'); tecla('keyup'); n = passos(20, 5); certo(n === 1, `o toque curto, 5 passos antes de poder agir, valeu ${n} ações`);
+  tecla('keydown'); tecla('keyup'); n = passos(20, 6); certo(n === 1, `o toque curto, 6 passos antes de poder agir, valeu ${n} ações`);
   certo(entrada.seguradas.size === 0, 'soltar a tecla não a tirou das seguradas');
-  tecla('keydown'); tecla('keyup'); certo(passos(20, 9) === 0, 'o aperto de 9 passos antes não pode valer');
+  tecla('keydown'); tecla('keyup'); certo(passos(20, 7) === 0, 'o aperto de 7 passos antes não pode valer');
   tecla('keydown'); tecla('keydown', 'KeyD'); janela.dispatchEvent(new Event('blur')); certo(entrada.seguradas.size === 0 && passos(5) === 0, 'perder o foco deixou tecla presa');
   const perto = ([x, y], a, b) => Math.hypot(x - a, y - b) < 1e-9, ler = (...axes) => analogico({ axes });
   certo(perto(ler(0.12, 0), 0, 0) && perto(ler(0.6, 0), 0.5, 0) && perto(ler(0, -1), 0, -1), 'zona morta ou reescala errada');

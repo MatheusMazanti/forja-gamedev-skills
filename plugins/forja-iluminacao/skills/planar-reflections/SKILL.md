@@ -76,6 +76,7 @@ const poca = new Reflector(new THREE.PlaneGeometry(12, 24), { textureWidth: widt
 poca.material.transparent = true;                // o Reflector cria o material opaco
 poca.material.uniforms.mascara.value = mascara;  // atribua depois: o construtor clona os uniforms
 poca.material.uniforms.ondas.value = ondas;
+for (const t of [mascara, ondas]) t.wrapS = t.wrapT = THREE.RepeatWrapping; // o shader passa da borda delas: sem repetir, viram listras
 poca.rotation.x = -Math.PI / 2;                  // a normal local precisa ser +Z
 poca.position.set(0, 0.012, -6);                 // 1 cm acima da pista: na mesma altura, as duas brigam e o reflexo some
 scene.add(poca);
@@ -87,7 +88,7 @@ scene.add(poca);
 float poca = 1. - smoothstep(.1, .5, texture2D(mascara, vUv2 * vec2(2., 4.)).g); // água perto de 0,06; seco de 0,78 para cima
 ```
 
-O `vec2(2., 4.)` é o `repeat` do mapa na pista. Ponha o mesmo da sua, porque este shader ignora o `repeat` da textura, e dê à poça o tamanho e a posição da pista.
+O `vec2(2., 4.)` é o `repeat` do mapa na pista. Ponha o mesmo da sua, porque este shader ignora o `repeat` da textura. A repetição (`wrapS` e `wrapT`) continua valendo, e o `TextureLoader` entrega a textura sem ela. Dê também à poça o tamanho e a posição da pista.
 
 A demo usa a resolução cheia; metade costuma bastar, porque a ondulação esconde a perda. O 0,12 somado ao Fresnel é liberdade artística, para o carro logo à frente aparecer refletido; tire-o se quiser o físico. No `WebGPURenderer`, use `reflector()` de `three/tsl`.
 

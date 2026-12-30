@@ -92,6 +92,32 @@
   },
   {
     "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "luz quente e sombra fria",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "\ttocha.color = Color(1.0, 0.75, 0.45)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "luz quente e sombra fria",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "Color(0.22, 0.26, 0.42)",
+        "para": "Color(0.27, 0.27, 0.27)"
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
     "caso": "a luz não atravessa um piso largo",
@@ -139,6 +165,19 @@
         "arquivo": "demo/luz2d.js",
         "de": "    soma.globalCompositeOperation = 'lighter'; // as luzes se somam\n",
         "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o HUD desenhado depois das luzes não escurece",
+    "desfazer": [
+      {
+        "arquivo": "demo/luz2d.js",
+        "de": "    ctx.drawImage(soma.canvas, 0, 0, tela.width, tela.height);\n    ctx.globalCompositeOperation = 'source-over';\n",
+        "para": "    ctx.drawImage(soma.canvas, 0, 0, tela.width, tela.height);\n"
       }
     ]
   },
@@ -279,6 +318,45 @@
         "arquivo": "scripts/conferir_pixel.py",
         "de": "            l = l[0::2]\n",
         "para": "            l = l[1::2]\n"
+      }
+    ]
+  },
+  {
+    "skill": "pixel-art",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pixel.py",
+    "caso": "com filtro de linha e",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pixel.py",
+        "de": "                p = a if pa <= pb and pa <= pc else b if pb <= pc else q",
+        "para": "                p = a"
+      }
+    ]
+  },
+  {
+    "skill": "pixel-art",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pixel.py",
+    "caso": "com filtro de linha e",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pixel.py",
+        "de": "        for x in range(passo) if f else ():",
+        "para": "        for x in ():"
+      }
+    ]
+  },
+  {
+    "skill": "pixel-art",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pixel.py",
+    "caso": "com filtro de linha e",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pixel.py",
+        "de": "px[o + k:o + w * 4:4] = bytes(l[k::c])",
+        "para": "px[o + k:o + w * 4:4] = bytes(l[(c - 1 - k if c == 3 else k)::c])"
       }
     ]
   }

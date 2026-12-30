@@ -70,13 +70,24 @@ function luzNaPista({ THREE, scene, camera, renderer, width, height }, { chao, a
   return { luzPoca: soma.poca / n.poca, luzSeco: soma.seco / n.seco };
 }
 
+// Largura média da borda da poça, em centímetros: a área da faixa entre água e seco dividida pelo comprimento da margem.
+function larguraDaBorda({ chao }) {
+  const { image: { data, width: n }, repeat } = chao.material.roughnessMap, verde = (x, y) => data[((y % n) * n + x % n) * 4 + 1], meio = (v) => v > 105;
+  let faixa = 0, margem = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const v = verde(x, y); if (v > 16 && v < 195) faixa++; // 15 é água; 198 ou mais é seco
+    margem += (meio(v) !== meio(verde(x + 1, y))) + (meio(v) !== meio(verde(x, y + 1)));
+  }
+  return faixa / (margem * Math.PI / 4) * 100 * chao.geometry.parameters.width / repeat.x / n; // margem em degraus de pixel é 4/π maior que a curva
+}
+
 export function measure(ctx, estado) {
   const { scene, camera, render } = ctx, rente = luzNaPista(ctx, estado), { environment } = scene, onde = camera.position.clone(), giro = camera.quaternion.clone();
   const separa = () => { camera.updateMatrixWorld(); render(); const { luzPoca, luzSeco } = luzNaPista(ctx, estado); return luzPoca / luzSeco; };
   scene.environment = null; const semAmbiente = separa(); scene.environment = environment;
   camera.position.set(0, 12, -4); camera.rotation.set(-Math.PI / 2, 0, 0); const deCima = separa();
   camera.position.copy(onde); camera.quaternion.copy(giro); separa();
-  return { ...rente, semAmbiente, deCima };
+  return { ...rente, semAmbiente, deCima, borda: estado.chao.material.roughnessMap && larguraDaBorda(estado) };
 }
 
 // Contraste entre vizinhos na metade de baixo da imagem, onde está a pista.
@@ -93,6 +104,7 @@ export function check({ antes, depois, dif, pxAntes, pxDepois, width, height }) 
     { nome: 'molhado e seco se separam', ok: d > a * 1.4 && dif.fracMudou > 0.2, detalhe: `contraste na pista ${a.toFixed(2)} → ${d.toFixed(2)}` },
     { nome: 'a poça reflete o céu e o seco continua fosco', ok: poca > 1.25 && seco > 0.85 && seco < 1, detalhe: `luz na poça ×${poca.toFixed(2)}, no seco ×${seco.toFixed(2)}` },
     { nome: 'rente ao chão a poça se destaca; de cima, quase não', ok: rente > 1.4 && Math.abs(depois.deCima - 1) < 0.15, detalhe: `poça ÷ seco: ${rente.toFixed(2)} rente, ${depois.deCima.toFixed(2)} de cima` },
+    { nome: 'a borda da poça é curta', ok: depois.borda < 25, detalhe: `${depois.borda.toFixed(0)} cm entre a água e o seco` },
     { nome: 'sem environment map a poça escurece em vez de brilhar', ok: depois.semAmbiente < 0.6, detalhe: `poça ÷ seco: ${depois.semAmbiente.toFixed(2)} sem ele` },
     { nome: 'só um mapa a mais', ok: depois.texturas - antes.texturas === 1, detalhe: `+${depois.texturas - antes.texturas} textura` },
     { nome: 'mesma geometria', ok: antes.triangulos === depois.triangulos },

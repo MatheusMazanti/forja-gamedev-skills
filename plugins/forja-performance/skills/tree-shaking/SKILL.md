@@ -39,7 +39,7 @@ Cena mínima com um cubo, no [three.js 0.188](https://www.npmjs.com/package/thre
 Cinco conclusões:
 
 - **`import * as THREE` não atrapalha.** É um mito, desde que o objeto não escape. `const T = THREE`, `window.THREE`, `THREE[nome]` e `montar(THREE)` dão todos 753 KB.
-- **Os exemplos das skills da Forja recebem `THREE` como primeiro parâmetro.** Ao trazer um para o jogo, apague o parâmetro e ponha `import * as THREE from 'three'` no topo do arquivo: o corpo não muda, e o corte volta a funcionar. Com o parâmetro, uma chamada só traz a biblioteca inteira, 58 KB a mais com gzip.
+- **Os exemplos das skills da Forja recebem `THREE` como primeiro parâmetro.** Ao trazer um para o jogo, apague o parâmetro e ponha `import * as THREE from 'three'` no topo do arquivo. Apague também o `THREE` das chamadas entre elas, como em `calcularPVS(THREE, ...)`. O resto do corpo não muda, e o corte volta a funcionar. Com o parâmetro, uma chamada só traz a biblioteca inteira, 58 KB a mais com gzip.
 - **CommonJS e namespace vazado custam 40% a mais.**
 - **Importe addon pelo caminho completo.** Por `three/addons`, o JavaScript inicial é o mesmo, mas a pasta ganha 1,9 MB de decodificadores que o jogo não pediu. Pesa em portal com limite de envio.
 - **O piso com `WebGLRenderer` é de cerca de 130 KB comprimidos.** Abaixo disso, só com outra biblioteca.

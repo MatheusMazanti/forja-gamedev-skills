@@ -61,7 +61,7 @@ gl_FragColor = vec4(c.rgb / c.a * luz / 3.14159265, 1.); // na borda, a cor vem 
 #include <fog_fragment>
 ```
 
-Na demo, uma caixa com uma cor em cada lado, girada 240° e com o sol de lado, sai com a cor do modelo real: diferença de até 2 em 255, com névoa e tone mapping ligados.
+Na demo, uma caixa com uma cor em cada lado e o sol de lado, em 8 giros, sai com a cor do modelo real: diferença de até 2 em 255, com névoa e tone mapping ligados. Ampliada 1,4 vez e vista de frente, de quina e de lado, ocupa os mesmos pixels do modelo, com até 1,2% de diferença.
 
 ### Godot, Unity e Unreal (não executado aqui; confirme na sua versão)
 

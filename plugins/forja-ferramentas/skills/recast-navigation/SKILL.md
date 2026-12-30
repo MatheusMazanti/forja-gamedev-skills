@@ -122,7 +122,8 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Agente vibra no meio do caminho e não avança:** o navmesh fica acima do piso, e a distância até o ponto é medida em 3D. Se a folga passa de `path_desired_distance`, o ponto nunca conta como alcançado. Use `path_height_offset`. Na cena do teste, com `cell_height` de 0,25, a folga vai de 41 a 66 cm (medida em todos os triângulos do navmesh); em um piso plano sozinho, 30 cm. Mudou a célula, meça de novo.
 - **Agente corta a quina e prende na parede:** `path_desired_distance` alto. No teste, com 0,4 ele passa a 6,6 m do centro, para uma parede que vai até 6 m; com 2,0 ele trava nela.
 - **Corpo parado na borda de um degrau:** `agent_max_climb` deixa o navmesh passar por cima, mas `CharacterBody3D` não sobe degrau sozinho. Use só a altura que o seu controlador vence (`character-controller`).
-- **Agente vibra no destino:** `target_desired_distance` menor que o passo por quadro. A 4 m/s, com 0,05, o corpo do teste ficou indo e voltando 6 cm sem parar.
+- **Agente vibra no destino:** o alvo está no ar. Um ponto tirado do navmesh (`map_get_closest_point`, por exemplo) fica acima do piso, e a chegada também é medida em 3D. No teste, com o alvo 47 cm acima do piso e `target_desired_distance` de 0,45, o corpo chegou embaixo dele e ficou indo e voltando sem parar. Dê como alvo um ponto do piso.
+- **Baixar `target_desired_distance` não faz o agente chegar mais perto:** ele para no último ponto do caminho, por `path_desired_distance`. No teste, com 0,05 parou a 33 cm do alvo, e `is_target_reachable()` passou a dar falso.
 - **Navmesh sobe na mesa:** `agent_max_climb` maior que a altura dela.
 - **Ler malha visual durante o jogo** para assar trava o render, e o próprio Godot avisa.
 

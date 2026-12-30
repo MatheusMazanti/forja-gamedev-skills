@@ -1,0 +1,95 @@
+# .github/workflows/unity.yml: confere, testa e constrói um projeto Unity para web e Windows, com o GameCI.
+# Segredos do repositório, criados por quem tem a conta (gh secret set NOME):
+#   UNITY_EMAIL e UNITY_PASSWORD  em qualquer plano
+#   UNITY_SERIAL                  só no plano pago
+#   UNITY_LICENSE                 só se a ativação Personal falhar sem ele: o conteúdo do arquivo Unity_lic.ulf
+# Segredo que não existe chega vazio, e o GameCI escolhe o jeito de ativar pelos que existem.
+# O projeto está na raiz do repositório. Se não estiver, acrescente projectPath nos dois passos do GameCI e corrija "path: Library".
+name: unity
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write # o GameCI publica o resultado dos testes como uma verificação do commit
+concurrency:
+  group: unity-${{ github.ref }}
+  cancel-in-progress: false # cancelar no meio pode deixar a licença presa, e a próxima execução fica sem vaga
+jobs:
+  conferir: # segundos, sem editor e sem licença
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Unity-Technologies/setup-unity-cli@v1
+      - run: unity projects verify --format github # .meta faltando, GUID repetido, conflito de merge esquecido
+
+  testes:
+    needs: conferir
+    # Pull request vindo de fork não recebe segredos: sem isto, ele falharia sempre na ativação da licença.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-testes-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-testes-
+      - uses: game-ci/unity-test-runner@v4
+        id: testes
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          testMode: all # Edit Mode e Play Mode
+          coverageEnabled: false # o GameCI registra queda do Play Mode na Unity 6 com a cobertura ligada
+          githubToken: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        if: always() # o XML interessa justamente quando falha
+        with:
+          name: resultado-dos-testes
+          path: ${{ steps.testes.outputs.artifactsPath }}
+          retention-days: 14
+
+  build:
+    needs: testes
+    if: github.event_name != 'pull_request' # o caminho caro só roda no main e à mão
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # uma licença, um editor por vez
+      matrix:
+        plataforma: [WebGL, StandaloneWindows64] # no Linux, o Windows sai em Mono; IL2CPP de Windows pede runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+          fetch-depth: 0 # o número da versão conta os commits desde a última etiqueta
+      - uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-${{ matrix.plataforma }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ matrix.plataforma }}-
+      - uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: ${{ matrix.plataforma }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jogo-${{ matrix.plataforma }}
+          path: build/${{ matrix.plataforma }}
+          if-no-files-found: error
+          retention-days: 14

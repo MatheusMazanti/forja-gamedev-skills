@@ -75,7 +75,7 @@ golpe ativo → sobrepõe forma do alvo? → já acertou este alvo? → defesa o
 - Grave 10 lutas: todos os golpes são usados.
 - Pause no instante do acerto com as formas visíveis. O contato parece justo?
 - Quem morreu sabe dizer por quê.
-- `python3 scripts/combate.py --teste` compara acertos, tempo, vantagem e prisão infinita com uma luta jogada quadro a quadro, e confere cada folga dos dois lados do limite.
+- `python3 scripts/combate.py --teste` compara acertos, tempo, vantagem e prisão infinita com uma luta jogada quadro a quadro, com e sem armadura, e confere cada folga dos dois lados do limite.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs combat-system`.
 

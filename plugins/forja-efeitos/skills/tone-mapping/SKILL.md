@@ -121,7 +121,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 ## Armadilhas
 
 - **Imagem lavada:** curva ou sRGB aplicados duas vezes. Acontece com dois `OutputPass`, ou com um passe seu depois dele que inclui `tonemapping_fragment`. Na demo, o segundo `OutputPass` mudou 99% dos pixels.
-- **Preto acinzentado no AgX:** é o normal da curva. Devolva contraste no `color-grading`.
+- **Preto acinzentado no AgX:** é o normal da curva. No Godot, suba `tonemap_agx_contrast` de 1,25 (o padrão) para 1,5: no teste, um preto de 2% foi de 31 para 22 de 255, e o cartão cinza ficou em 118. Nas outras engines, devolva contraste no `color-grading`.
 - **Céu em imagem comum (LDR) muda de cor** ao passar pela curva: em uma esfera de céu, sempre; em `scene.background`, só com composer. Use céu HDR. Sem composer, `toneMapped = false` no material da esfera também resolve.
 
 ## Skills vizinhas

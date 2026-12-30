@@ -4,9 +4,10 @@ export const meta = { titulo: 'Volumetric light', legendaAntes: 'ar vazio', lege
 export const NEVOA = /* glsl */`
 varying vec2 vUv; uniform sampler2D cor, prof; uniform mat4 projInv, camMundo; uniform vec3 camPos, corNevoa, corLuz;
 uniform vec3 farol[2]; uniform vec3 dirFarol; uniform float densidade, altura, cosCone;
-float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 
 // trecho: funcoes
+// Interleaved gradient noise: um número de 0 a 1 por pixel, sem textura.
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 // Henyey-Greenstein: a névoa desvia mais luz para a frente do que para os lados. g = 0 espalha igual em toda direção.
 float fase(float cosAng) { const float g = .6; return (1. - g * g) / pow(1. + g * g - 2. * g * cosAng, 1.5); }
 uniform sampler2DShadow sombra0, sombra1; uniform mat4 matSombra[2];

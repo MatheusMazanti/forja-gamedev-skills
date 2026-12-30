@@ -63,9 +63,9 @@ func zona_morta() -> void:
 	await mandar(eixo(JOY_AXIS_LEFT_Y, 0.0))
 
 func memoria_do_botao() -> void:
-	conferir(await contar_pulos(4, 12) == 1, "apertar 4 passos antes de pousar deveria dar um pulo só")
+	conferir(await contar_pulos(6, 12) == 1, "apertar 6 passos antes de pousar deveria dar um pulo só")
 	conferir(await contar_pulos(0, 12) == 1, "um aperto no chão deveria dar um pulo só")
-	conferir(await contar_pulos(9, 12) == 0, "o aperto de 9 passos antes não pode valer")
+	conferir(await contar_pulos(7, 12) == 0, "o aperto de 7 passos antes não pode valer")
 
 ## Aperta pulo, fica passos_no_ar sem chão, pousa, e conta os pulos dos passos seguintes.
 func contar_pulos(passos_no_ar: int, passos_no_chao: int) -> int:
@@ -105,9 +105,10 @@ func toque_na_tela() -> void:
 	conferir(mover() == Vector2.ZERO, "o analógico deveria nascer embaixo do dedo, parado: %s" % mover())
 	conferir(not Input.is_action_pressed("atacar"), "encostar no analógico disparou o ataque do mouse")
 	var arrasto := InputEventScreenDrag.new()
-	arrasto.position = Vector2(300 + 0.6 * 108, 400) # 60% do raio
-	await mandar(arrasto)
-	conferir(absf(mover().x - 0.5) < 0.01, "arrastar o dedo não moveu o personagem: %s" % mover())
+	for lado: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		arrasto.position = Vector2(300, 400) + lado * 0.6 * 108 # 60% do raio
+		await mandar(arrasto)
+		conferir(mover().distance_to(lado * 0.5) < 0.01, "arrastar o dedo não moveu o personagem para o lado certo: dedo em %s, personagem em %s" % [lado, mover()])
 	await mandar(dedo(1, Vector2(1280 - 144, 576)))
 	conferir(Input.is_action_pressed("pular"), "o segundo dedo não acionou o pulo")
 	await mandar(dedo(1, Vector2(1280 - 144, 576), false))
@@ -152,6 +153,15 @@ func remapear() -> void:
 	await mandar(botao(JOY_BUTTON_BACK, false, 1))
 	for jogador in 2:
 		conferir(await aciona(botao(JOY_BUTTON_BACK, true, jogador), "mapa"), "a ação que não tinha botão só vale em um dos controles")
+	tela.esperando = &"mapa" # o mouse conta como o mesmo aparelho do teclado: o M deixa de valer
+	await mandar(clique(MOUSE_BUTTON_LEFT))
+	conferir(tela.aviso == "Já usado em: atacar", "aceitou um botão do mouse que já é de outra ação")
+	await mandar(clique(MOUSE_BUTTON_LEFT, false))
+	await mandar(clique(MOUSE_BUTTON_RIGHT))
+	await mandar(clique(MOUSE_BUTTON_RIGHT, false))
+	tela.esperando = &"correr"
+	await mandar(eixo(JOY_AXIS_TRIGGER_RIGHT, 1.0))
+	await mandar(eixo(JOY_AXIS_TRIGGER_RIGHT, 0.0))
 	await conferir_remapeado("logo depois de remapear")
 	for vez in 2:
 		var saida := []
@@ -217,6 +227,8 @@ func conferir_remapeado(quando: String) -> void:
 	conferir(await aciona(botao(JOY_BUTTON_A, true, 1), "pular"), "o segundo controle não pula, %s" % quando)
 	conferir(await aciona(botao(JOY_BUTTON_X), "atacar") and not await aciona(botao(JOY_BUTTON_B), "atacar"), "o botão novo do ataque não vale, %s" % quando)
 	conferir(await aciona(tecla(KEY_F), "atacar"), "remapear o controle mexeu no teclado, %s" % quando)
+	conferir(await aciona(clique(MOUSE_BUTTON_RIGHT), "mapa") and not await aciona(tecla(KEY_M), "mapa"), "trocar a tecla por um botão do mouse não valeu, %s" % quando)
+	conferir(await aciona(eixo(JOY_AXIS_TRIGGER_RIGHT, 1.0), "correr") and not await aciona(botao(JOY_BUTTON_LEFT_STICK), "correr"), "trocar o botão do controle por um gatilho não valeu, %s" % quando)
 	for jogador in 2:
 		var item := botao(JOY_BUTTON_LEFT_SHOULDER, true, jogador)
 		conferir(await aciona(item, "p1_item") == (jogador == 0) and await aciona(item, "p2_item") == (jogador == 1), "o controle de um jogador agiu pelo outro, %s" % quando)
@@ -226,7 +238,8 @@ func aciona(evento: InputEvent, acao: StringName) -> bool:
 	await mandar(evento)
 	var sim := Input.is_action_pressed(acao)
 	var solto := evento.duplicate()
-	solto.pressed = false
+	if solto is InputEventJoypadMotion: solto.axis_value = 0.0
+	else: solto.pressed = false
 	await mandar(solto)
 	return sim
 
@@ -248,6 +261,12 @@ func botao(qual: JoyButton, apertou := true, controle := 0) -> InputEventJoypadB
 	e.device = controle
 	return e
 
+func clique(qual: MouseButton, apertou := true) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = qual
+	e.pressed = apertou
+	return e
+
 func eixo(qual: JoyAxis, valor: float, controle := 0) -> InputEventJoypadMotion:
 	var e := InputEventJoypadMotion.new()
 	e.axis = qual
@@ -265,14 +284,13 @@ func dedo(qual: int, onde: Vector2, encostou := true) -> InputEventScreenTouch:
 ## O que em um jogo fica em Projeto > Mapa de Entrada.
 func acoes_do_projeto() -> void:
 	const TODOS := -1 # "Todos os dispositivos", como o editor grava
-	var clique := InputEventMouseButton.new()
-	clique.button_index = MOUSE_BUTTON_LEFT
-	clique.device = InputEvent.DEVICE_ID_MOUSE # "Todos os dispositivos" aceitaria também o clique que o Godot emula a partir do toque
+	var ataque := clique(MOUSE_BUTTON_LEFT)
+	ataque.device = InputEvent.DEVICE_ID_MOUSE # "Todos os dispositivos" aceitaria também o clique que o Godot emula a partir do toque
 	var padrao := {
 		"esquerda": [tecla(KEY_A), eixo(JOY_AXIS_LEFT_X, -1, TODOS)], "direita": [tecla(KEY_D), eixo(JOY_AXIS_LEFT_X, 1, TODOS)],
 		"cima": [tecla(KEY_W), eixo(JOY_AXIS_LEFT_Y, -1, TODOS)], "baixo": [tecla(KEY_S), eixo(JOY_AXIS_LEFT_Y, 1, TODOS)],
-		"pular": [tecla(KEY_SPACE), botao(JOY_BUTTON_A, true, TODOS)], "atacar": [tecla(KEY_F), botao(JOY_BUTTON_B, true, TODOS), clique],
-		"mapa": [tecla(KEY_M)], "salvar_rapido": [tecla(KEY_S, true, true)], "p1_item": [botao(JOY_BUTTON_Y, true, 0)], "p2_item": [botao(JOY_BUTTON_Y, true, 1)]}
+		"pular": [tecla(KEY_SPACE), botao(JOY_BUTTON_A, true, TODOS)], "atacar": [tecla(KEY_F), botao(JOY_BUTTON_B, true, TODOS), ataque],
+		"mapa": [tecla(KEY_M)], "correr": [tecla(KEY_SHIFT), botao(JOY_BUTTON_LEFT_STICK, true, TODOS)], "salvar_rapido": [tecla(KEY_S, true, true)], "p1_item": [botao(JOY_BUTTON_Y, true, 0)], "p2_item": [botao(JOY_BUTTON_Y, true, 1)]}
 	for acao in padrao:
 		ProjectSettings.set_setting("input/" + acao, {"deadzone": 0.2, "events": padrao[acao]})
 	InputMap.load_from_project_settings()

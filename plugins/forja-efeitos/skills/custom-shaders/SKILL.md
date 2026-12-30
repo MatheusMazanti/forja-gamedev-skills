@@ -34,7 +34,7 @@ Shader é a forma mais barata de dar identidade: um inimigo que se desfaz em bra
 
 ### Three.js (testado na demo)
 
-Dissolver, injetado no material padrão. `quanto` e `brasa` são uniforms: guarde o objeto `{ value: 0 }` e mude o `value` a cada quadro. Use a brasa acima de 1, como `new THREE.Color(6, 2, 0.4)`, e `side: THREE.DoubleSide`, para ver o lado de dentro pelos furos:
+Dissolver, injetado no material padrão:
 
 ```js demo/demo.js#dissolver
 const RUIDO = /* glsl */`
@@ -45,7 +45,7 @@ const RUIDO = /* glsl */`
       mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
   }`;
 
-/** Dissolve com borda em brasa, sem perder a luz do material. quanto: 0 inteiro, 1 sumiu. */
+/** Dissolve com borda em brasa, sem perder a luz do material. quanto: 0 inteiro, 1 sumiu. Serve também no material de profundidade, que faz a sombra. */
 export function dissolver(material, uniforms) {
   const anterior = material.onBeforeCompile, chave = `${material.customProgramCacheKey()} dissolver`;
   material.onBeforeCompile = (sh, renderer) => {
@@ -54,16 +54,29 @@ export function dissolver(material, uniforms) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLocal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vLocal; uniform float quanto; uniform vec3 brasa;\n${RUIDO}`)
-      .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
+      .replace('#include <alphatest_fragment>', /* glsl */`#include <alphatest_fragment>
         float d = n3(vLocal * 5.) * .7 + n3(vLocal * 13.) * .3 - mix(-.07, 1., quanto); // começa em -0,07 para o objeto inteiro não ter brasa
-        if (d < 0.) discard;
-        totalEmissiveRadiance += brasa * (1. - smoothstep(0., .07, d)); // borda acesa
+        if (d < 0.) discard; // neste ponto porque o material de profundidade também passa por ele
+        `)
+      .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
+        totalEmissiveRadiance += brasa * (1. - smoothstep(0., .07, d)); // borda acesa; só existe no material com luz
         `);
   };
   material.customProgramCacheKey = () => chave; // sem isto, dois materiais com técnicas anteriores diferentes dividem o mesmo programa
   material.needsUpdate = true;
+  return material;
 }
 ```
+
+O uso, em que `a` é a malha do inimigo e a brasa passa de 1. A sombra sai de outro material, que precisa do mesmo corte:
+
+```js demo/demo.js#uso-dissolver
+const quanto = { value: 0.46 }, brasa = { value: new THREE.Color(6, 2, 0.4) }; // mude quanto.value a cada quadro
+dissolver(a.material, { quanto, brasa }).side = THREE.DoubleSide;               // para ver o lado de dentro pelos furos
+a.customDepthMaterial = dissolver(new THREE.MeshDepthMaterial(), { quanto, brasa }); // sem isto, a sombra continua inteira
+```
+
+Para `PointLight`, a propriedade é `customDistanceMaterial`, com um `MeshDistanceMaterial`. Na demo, a sombra do nó cai 13% com `quanto` em 0,46 e some em 1, com os dois tipos de luz.
 
 Contorno por casca invertida, com espessura constante em pixels. `altura` é a altura da tela, então refaça a conta de `px` quando a janela mudar:
 
@@ -108,12 +121,15 @@ export function materialDeAgua(THREE, camera, fundo) {
 }
 ```
 
-Ela exige desenhar a cena antes, sem a água, para obter a profundidade. Isso dobra as chamadas; reaproveite a passada se já tiver uma:
+Ela exige desenhar a cena antes, sem a água, para obter a profundidade. Isso dobra as chamadas; reaproveite a passada se já tiver uma. Chame `desenhar` a cada quadro, no lugar de `renderer.render`:
 
 ```js demo/demo.js#uso-agua
-const fundo = new THREE.WebGLRenderTarget(w, h, { depthTexture: new THREE.DepthTexture(w, h) });
+const fundo = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1) });
 agua.material = materialDeAgua(THREE, camera, fundo);
-const desenhar = () => {
+const { t, tela } = agua.material.uniforms;
+const desenhar = (segundos) => {
+  t.value = segundos; // tempo do jogo: sem ele, a água fica parada
+  renderer.getDrawingBufferSize(tela.value); fundo.setSize(tela.value.x, tela.value.y); // pixels reais, que mudam com a janela e com setPixelRatio
   agua.visible = false; renderer.setRenderTarget(fundo); renderer.render(scene, camera); // sem a água: ela não pode ler a profundidade em que é desenhada
   agua.visible = true; renderer.setRenderTarget(null); renderer.render(scene, camera);
 };
@@ -181,7 +197,8 @@ Use Shader Graph e Material Editor. Os três efeitos têm a mesma lógica: ruíd
 
 - O console não tem erro de compilação. Teste também em celular: a precisão `mediump` quebra ruído com número grande.
 - Meça o contorno na lateral e em cima do objeto. As espessuras precisam ser iguais. Na demo são 3,0 px nos quatro lados; sem corrigir o aspecto da tela, seriam 5,5 nas laterais.
-- A sombra acompanha o efeito.
+- Com `quanto` em 1, não sobra sombra no chão. Se ela continua inteira, falta o corte no material de profundidade.
+- A água não muda de cor nem de espuma quando a janela muda de tamanho ou com `renderer.setPixelRatio(2)`.
 - Pause o jogo: o que depende do tempo do jogo para; o que é de interface continua.
 - O efeito é lido em 0,3 s e não esconde informação.
 
@@ -192,6 +209,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 - **Contorno quebrado em quina viva:** normais separadas por face. Use normais suaves, guardadas em outro atributo.
 - **Dois materiais com o mesmo `onBeforeCompile`** dividem o programa compilado, mesmo que um deles já tivesse outra técnica. Defina `customProgramCacheKey`.
 - **Duas técnicas no mesmo material:** a segunda apaga a primeira. Guarde o `onBeforeCompile` anterior, chame-o dentro do novo e some as duas chaves, como faz `dissolver`.
+- **Água com a espuma fora do lugar em celular:** o alvo de profundidade está no tamanho da janela, e `gl_FragCoord` conta pixels reais. Use `getDrawingBufferSize`, como em `desenhar`.
 - **`if` e textura dentro de laço** custam caro em celular.
 - **`smoothstep` com os limites trocados** (`smoothstep(0.07, 0.0, d)`) não tem resultado definido em GLSL. Funciona em muita placa e falha em outras: use `1.0 - smoothstep(0.0, 0.07, d)`.
 - **Rosa na Unity** (não executado aqui; confirme na sua versão)**:** o shader é de outro pipeline.

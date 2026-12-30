@@ -31,6 +31,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--gravar-sem-parar"):
 		return gravar_sem_parar(args[1], args[2] == "simples")
+	if args.has("--gravar-uma-vez"):
+		return quit(Salvar.gravar(args[1], save_grande()))
 	var c := "user://teste_save_%d.json" % OS.get_process_id() # user:// é o mesmo para testes em paralelo
 	var falhas := []
 	limpar(c)
@@ -91,6 +93,8 @@ func _initialize() -> void:
 	print("jogo morto 3 vezes no meio da gravação: %d saves perdidos gravando direto no arquivo, %d com salvar.gd" % mortes)
 	if mortes[0] == 0: falhas.append("o teste não acertou o meio da gravação nenhuma vez")
 	if mortes[1] > 0: falhas.append("matar o jogo no meio da gravação perdeu o save %d vezes" % mortes[1])
+	var cheio := encher_o_disco(c)
+	if cheio != "": falhas.append("com o disco cheio, " + cheio)
 	if not roda_codigo_do_save(): falhas.append("o .tres alterado deveria rodar o script dele ao ser carregado")
 	print("OK" if falhas.is_empty() else "FALHOU: %s" % [falhas])
 	quit(0 if falhas.is_empty() else 1)
@@ -116,6 +120,18 @@ func matar_no_meio(c: String, modo: String) -> int:
 		perdidos += int(Salvar.ler(arquivo).estado != Salvar.Estado.PRONTO)
 		limpar(arquivo)
 	return perdidos
+
+## Grava 2 MB em um processo que só pode escrever 50 KB por arquivo, como em um disco cheio. Devolve o que saiu errado.
+func encher_o_disco(c: String) -> String:
+	if OS.get_name() == "Windows": return "" # lá não há ulimit
+	limpar(c)
+	escrever(c, pacote(3, {"moedas": 1, "fases": {}}))
+	var antes := FileAccess.get_file_as_string(c)
+	var erro := OS.execute("sh", ["-c", "trap '' XFSZ; ulimit -f 100; exec '%s' --headless --path '%s' --script res://demo/teste.gd -- --gravar-uma-vez '%s'" % [OS.get_executable_path(), ProjectSettings.globalize_path("res://"), c]])
+	print("disco cheio: gravar() devolveu %d, e o save anterior %s" % [erro, "ficou inteiro" if FileAccess.get_file_as_string(c) == antes else "se perdeu"])
+	var certo := erro == ERR_FILE_CORRUPT and FileAccess.get_file_as_string(c) == antes
+	limpar(c)
+	return "" if certo else "gravar() deveria devolver erro e não mexer no save anterior: devolveu %d" % erro
 
 func gravar_sem_parar(arquivo: String, direto: bool) -> void:
 	var dados := save_grande()

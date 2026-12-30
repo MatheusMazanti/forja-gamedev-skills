@@ -54,6 +54,18 @@ func milimetros(textura: NoiseTexture2D) -> float: # profundidade que o mapa rep
 			peso += sobe * sobe
 	return 1000.0 * soma / peso
 
+## Diferença entre a última e a primeira coluna e linha do mapa, dividida pela diferença entre vizinhos do meio: 1 é sem emenda.
+func emenda(textura: NoiseTexture2D) -> float:
+	var mapa := textura.get_image()
+	var na_borda := 0.0
+	var no_meio := 0.0
+	for i in 512:
+		for par in [[Vector2i(511, i), Vector2i(0, i), Vector2i(255, i), Vector2i(256, i)], [Vector2i(i, 511), Vector2i(i, 0), Vector2i(i, 255), Vector2i(i, 256)]]:
+			var c: Array = par.map(func(p: Vector2i) -> Color: return mapa.get_pixelv(p))
+			na_borda += absf(c[0].r - c[1].r) + absf(c[0].g - c[1].g)
+			no_meio += absf(c[2].r - c[3].r) + absf(c[2].g - c[3].g)
+	return na_borda / no_meio
+
 func _initialize() -> void:
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -76,12 +88,15 @@ func _initialize() -> void:
 	await textura.changed
 	var com_relevo := await contraste()
 	var mm := await milimetros(textura)
-	print("contraste: %.4f liso, %.4f com o mapa; profundidade %.1f mm" % [liso, com_relevo, mm])
+	var degrau := emenda(textura)
+	print("contraste: %.4f liso, %.4f com o mapa; profundidade %.1f mm; na borda, %.1f vez o degrau do meio" % [liso, com_relevo, mm, degrau])
 	var falhas: Array[String] = []
 	if com_relevo < 4.0 * liso:
 		falhas.append("o relevo aparece na luz rasante")
 	if absf(mm - 5.0) > 0.5:
 		falhas.append("profundidade do relevo no Godot, %.1f mm no lugar de 5" % mm)
+	if degrau > 2.0:
+		falhas.append("o mapa repete sem emenda")
 	for f in falhas:
 		print("FALHOU: ", f)
 	if falhas.is_empty():

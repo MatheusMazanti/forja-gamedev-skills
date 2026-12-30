@@ -130,6 +130,19 @@
     ]
   },
   {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "o código do SKILL.md não é o que este teste conferiu",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "loader.load(import.meta.env.BASE_URL + 'modelos/heroi.glb', aoCarregar);",
+        "para": "loader.load('/modelos/heroi.glb', aoCarregar);"
+      }
+    ]
+  },
+  {
     "skill": "game-telemetry",
     "tipo": "script",
     "arquivo": "scripts/funil.py",

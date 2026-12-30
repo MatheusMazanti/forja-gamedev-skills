@@ -104,6 +104,45 @@
     ]
   },
   {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "de frente, de quina e de lado, o impostor tem o tamanho do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "vec3 lado = vec3(cos(a), 0., -sin(a));",
+        "para": "vec3 lado = vec3(1., 0., 0.);"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "de frente, de quina e de lado, o impostor tem o tamanho do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "vec3(0., position.y, 0.)) * pos.w;",
+        "para": "vec3(0., position.y, 0.));"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "- v.x * sin(vAngulo)); //",
+        "para": "+ v.x * sin(vAngulo)); //"
+      }
+    ]
+  },
+  {
     "skill": "draw-call-batching",
     "tipo": "godot",
     "arquivo": "demo/teste_render.gd",
@@ -330,6 +369,32 @@
     ]
   },
   {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "nenhuma pedra some ao dividir em células",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": ", []).append(p)",
+        "para": ", [p])"
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a imagem é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " im.setColorAt(i, p.c); });\n  return im;",
+        "para": " });\n  return im;"
+      }
+    ]
+  },
+  {
     "skill": "level-of-detail",
     "tipo": "godot",
     "arquivo": "demo/teste_render.gd",
@@ -551,6 +616,58 @@
     ]
   },
   {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "subgrupo, seis materiais, placa vista por trás e textura recortada saem iguais do bake",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "{ color, map, side, alphaTest, lightMap }",
+        "para": "{ color, map, alphaTest, lightMap }"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "subgrupo, seis materiais, placa vista por trás e textura recortada saem iguais do bake",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "{ color, map, side, alphaTest, lightMap }",
+        "para": "{ color, map, side, lightMap }"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "soReflexo não perde outra técnica do mesmo material",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    anterior.call(material, shader, renderer);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "soReflexo não perde outra técnica do mesmo material",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "() => `${chave}|so-reflexo`",
+        "para": "() => 'so-reflexo'"
+      }
+    ]
+  },
+  {
     "skill": "object-pooling",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
@@ -676,7 +793,7 @@
       {
         "arquivo": "demo/teste.gd",
         "de": "\t\tno.position = onde\n\t\tno.show()",
-        "para": "\t\tno.show()"
+        "para": "\t\tif no is Area2D:\n\t\t\tno.position = onde\n\t\tno.show()"
       }
     ]
   },
@@ -759,6 +876,32 @@
     ]
   },
   {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "antes de ser pega, a bala nem aparece nem entra na física",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\t\t_guardar(_criar())  # tudo",
+        "para": "\t\t\tlivres.append(_criar())  # tudo"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "Can't change this state while flushing queries",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "efeitos.pegar.call_deferred(Vector2(2000, 0))",
+        "para": "efeitos.pegar(Vector2(2000, 0))"
+      }
+    ]
+  },
+  {
     "skill": "occlusion-culling",
     "tipo": "godot",
     "arquivo": "demo/teste_render.gd",
@@ -831,8 +974,21 @@
     "desfazer": [
       {
         "arquivo": "demo/demo.js",
-        "de": "      if (!m.isMesh || (m !== o && !m.visible)) return;",
-        "para": "      if (!m.isMesh) return;"
+        "de": "if (filho.visible) copiar(filho);",
+        "para": "copiar(filho);"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "grupo, placa vista por trás e cópias entram na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "if (filho.visible) copiar(filho);",
+        "para": "if (filho.visible || !filho.isMesh) copiar(filho);"
       }
     ]
   },
@@ -954,6 +1110,45 @@
     ]
   },
   {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "foi lido errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "valores.append(float(campo))",
+        "para": "valores.append(float(campo) and 1.0)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "foi lido errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "valores.append(float(campo))\n                break\n",
+        "para": "valores.append(float(campo))\n"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "não valeu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "r = analisar(ms, a.alvo)",
+        "para": "r = analisar(ms)"
+      }
+    ]
+  },
+  {
     "skill": "texture-compression",
     "tipo": "script",
     "arquivo": "scripts/vram.py",
@@ -989,6 +1184,45 @@
         "arquivo": "scripts/vram.py",
         "de": "niveis or (99 if mipmaps else 1)",
         "para": "(99 if mipmaps else 1)"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "a tabela de formatos do SKILL.md não bate com a conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "\"BC1 / ETC2 RGB\": (8, 4)",
+        "para": "\"BC1 / ETC2 RGB\": (16, 4)"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "a tabela de formatos do SKILL.md não bate com a conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "\"ASTC 6x6\": (16, 6)",
+        "para": "\"ASTC 6x6\": (16, 4)"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "a soma com tudo em BC7 está errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "vram(w, h, 16, 4) * faces if lx == 1",
+        "para": "vram(w, h, 4, 1) * faces if lx == 1"
       }
     ]
   },

@@ -22,6 +22,9 @@ export function brancoMaisClaro({ THREE, renderer, scene, camera }) {
   return max;
 }
 
+/** Threshold do bloom: 20% acima da parede branca ao sol, e nunca abaixo de 1, nem de noite. */
+export const limiteDoBloom = (ctx) => Math.max(1, 1.2 * brancoMaisClaro(ctx));
+
 /** Acende um letreiro 20% acima do threshold. Cor quase pura ganha branco antes: azul puro pediria tanta força que o halo pintaria a rua. */
 export function acender(m, limite) {
   const l = luminancia(m.emissive.r, m.emissive.g, m.emissive.b), minimo = 0.35;
@@ -51,7 +54,7 @@ export function setup({ THREE, scene, camera, renderer, rng }) {
     }
   }
   camera.position.set(0.4, 1.7, 7); camera.lookAt(0, 2.2, -10);
-  return { letreiros };
+  return { letreiros, sol };
 }
 
 export async function apply(ctx, estado) {
@@ -60,7 +63,7 @@ export async function apply(ctx, estado) {
     ['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map((n) => addon(`postprocessing/${n}.js`)));
 
   // trecho: uso
-  const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx)); // 20% acima da parede branca ao sol
+  const limite = limiteDoBloom(ctx);
   for (const m of letreiros) acender(m, limite);
 
   const composer = new EffectComposer(renderer); // alvos internos já são half float e guardam valores acima de 1
@@ -73,7 +76,7 @@ export async function apply(ctx, estado) {
   Object.assign(estado, { bloom, limite });
 }
 // Quanto o bloom soma à imagem, com e sem os letreiros acesos.
-export function measure(ctx, { letreiros, bloom, limite }) {
+export function measure(ctx, { letreiros, sol, bloom, limite }) {
   if (!bloom) return {};
   const { renderer, width: w, height: h } = ctx, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }), foto = (ligado) => { bloom.enabled = ligado; ctx.render(0); g.drawImage(renderer.domElement, 0, 0); return g.getImageData(0, 0, w, h).data; };
@@ -90,6 +93,10 @@ export function measure(ctx, { letreiros, bloom, limite }) {
   const assada = comBola({ roughness: 1, lightMap: luz, lightMapIntensity: 30 }); scene.remove(bola);
   // O pior caso para a rua: todos os letreiros em azul puro e depois em vermelho puro. Mede o canal que mais sobe no alto da imagem, longe deles.
   const cores = letreiros.map((m) => m.emissive.clone()), r = { haloDaParede, limite, metal, fosca, assada, tinta: 0, letreiroMaisFraco: Infinity };
+  // Céu claro não é parede: o threshold precisa sair igual. Com o sol quase apagado, ele para em 1.
+  const ceu = scene.background, forca = sol.intensity;
+  scene.background = new THREE.Color(8, 8, 8); r.comCeuClaro = limiteDoBloom(ctx); scene.background = ceu;
+  sol.intensity = 1; r.brancoFraco = brancoMaisClaro(ctx); r.comSolFraco = limiteDoBloom(ctx); sol.intensity = forca;
   for (const cor of [0x0000ff, 0xff0000, null]) { // null: volta às cores da cena
     letreiros.forEach((m, i) => { if (cor === null) { m.emissive.copy(cores[i]); m.emissiveIntensity = acesos[i]; } else { m.emissive.set(cor); acender(m, limite); } });
     r.letreiroMaisFraco = Math.min(r.letreiroMaisFraco, ...letreiros.map((m) => m.emissiveIntensity * luminancia(m.emissive.r, m.emissive.g, m.emissive.b)));
@@ -110,6 +117,8 @@ export function check({ pxAntes, pxDepois, width: w, height: h, depois }) {
     { nome: 'a parede branca ao sol não ganha halo', ok: haloDaParede <= 1, detalhe: `threshold ${limite?.toFixed(2)}; com os letreiros apagados, o bloom soma ${haloDaParede} de 255` },
     { nome: 'o reflexo do sol em metal polido não sobe o threshold', ok: Math.abs(metal / fosca - 1) < 0.02, detalhe: `${metal?.toFixed(2)} com uma esfera de metal, ${fosca?.toFixed(2)} com ela branca e fosca` },
     { nome: 'a luz assada em lightMap conta no threshold', ok: assada > fosca + 8, detalhe: `${assada?.toFixed(2)} com a esfera clareada só pelo lightMap` },
+    { nome: 'o céu claro não sobe o threshold', ok: Math.abs(depois.comCeuClaro / limite - 1) < 0.02, detalhe: `${depois.comCeuClaro?.toFixed(2)} com um céu de valor 8` },
+    { nome: 'com sol fraco, o threshold para em 1', ok: depois.brancoFraco < 0.5 && depois.comSolFraco === 1, detalhe: `${depois.comSolFraco} com o branco em ${depois.brancoFraco?.toFixed(2)}` },
     { nome: 'todo letreiro passa do threshold, até o azul e o vermelho', ok: letreiroMaisFraco > limite, detalhe: `o mais fraco tem ${letreiroMaisFraco?.toFixed(2)} de luminância` },
     { nome: 'azul puro ou vermelho puro não tinge a rua', ok: tinta < 60, detalhe: `no alto da imagem, o canal que mais sobe ganha ${tinta?.toFixed(0)} de 255` },
     { nome: 'o chão distante deles não virou névoa', ok: dc < dl * 0.4 && depois.fracEstourada < 0.06, detalhe: `+${dc.toFixed(3)} de luz no chão` },

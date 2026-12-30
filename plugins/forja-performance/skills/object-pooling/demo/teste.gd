@@ -111,6 +111,11 @@ func _initialize() -> void:
 	var piscina := Piscina.new(bala, fase, 1)
 	var sensor: Area2D = bala.instantiate()
 	fase.add_child(sensor)
+	for i in 3:
+		await physics_frame
+	var esperando := sensor.get_overlapping_areas().size()
+	var a_vista := piscina.livres.any(func(no: Node2D) -> bool: return no.is_visible_in_tree())
+	exigir(esperando == 0 and not a_vista, "antes de ser pega, a bala nem aparece nem entra na física", "%d contato, visível: %s" % [esperando, a_vista])
 	var usada := piscina.pegar(Vector2(5, 0))
 	for i in 3:
 		await physics_frame
@@ -144,10 +149,13 @@ func _initialize() -> void:
 	# O uso mais comum: devolver dentro do próprio sinal de colisão, com dois alvos juntos, que dão dois sinais no mesmo quadro.
 	var vizinho: Area2D = bala.instantiate()
 	fase.add_child(vizinho)
+	# Cada toque ainda pede um efeito a uma piscina vazia. Criar um nó com física dentro do sinal dá "Can't change this state while flushing queries".
+	var efeitos := Piscina.new(bala, fase, 0)
 	var toques := [0]
 	var tiro: Area2D = piscina.pegar(Vector2(500, 0))
 	tiro.area_entered.connect(func(_alvo: Area2D) -> void:
 		toques[0] += 1
+		efeitos.pegar.call_deferred(Vector2(2000, 0))
 		piscina.devolver(tiro))
 	await physics_frame
 	tiro.position = Vector2(5, 0)
@@ -155,6 +163,7 @@ func _initialize() -> void:
 		await physics_frame
 	exigir(toques[0] == 2 and tiro not in sensor.get_overlapping_areas(), "devolvida no sinal de colisão, a bala sai da física", "%d toques, contatos do alvo: %s" % [toques[0], sensor.get_overlapping_areas()])
 	exigir(piscina.livres.size() == 1, "dois toques no mesmo quadro guardam a bala uma vez só", "%d guardadas" % piscina.livres.size())
+	exigir(efeitos.criados == 2, "a piscina vazia cresce dentro do sinal de colisão", "%d efeitos" % efeitos.criados)
 
 	# Granada e caixote: o corpo rígido que já andou e girou precisa renascer no ponto pedido, parado e em pé.
 	var caixote := RigidBody2D.new()

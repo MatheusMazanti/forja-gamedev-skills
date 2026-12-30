@@ -145,6 +145,10 @@ def testar():
         assert f"aos {c[-1]['min']:.0f} minutos e {s / 1000:.0f} mil" in texto, f"o SKILL.md não traz o resultado do exemplo: {c[-1]['min']:.0f} min, {s:.0f}"
     muro = {"ganho_por_min": 10, "itens": [{"nome": "x", "custo": 10, "cresce": 4, "ganho": 1.0}]}
     assert any("espera de" in x for x in avisos(muro, *simular(muro, 180), 180)), "espera longa passou sem aviso"
+    # O limite da espera, dos dois lados: 15 min, ou 12% do jogo quando ele passa de 125 min. A segunda compra custa 10 × cresce, com renda de 10 por minuto.
+    for minutos, espera, avisa in ((60, 14, False), (60, 16, True), (180, 21, False), (180, 23, True)):
+        degrau = {"ganho_por_min": 10, "itens": [{"nome": "x", "custo": 10, "cresce": espera, "ganho": 1, "max": 2}]}
+        assert any(f"espera de {espera} min" in x for x in avisos(degrau, *simular(degrau, minutos), minutos)) == avisa, f"em {minutos} min de jogo, espera de {espera} min {'passou sem aviso' if avisa else 'levou aviso'}"
     tarde = {"ganho_por_min": 10, "itens": [{"nome": "x", "custo": 100, "cresce": 1.2, "ganho": 1.1, "max": 20}]}
     assert avisos(tarde, *simular(tarde, 60), 60) == ["a primeira compra só vem aos 10 min"], "primeira compra tardia passou sem aviso"
     miuda = {"ganho_por_min": 100, "itens": [{"nome": "bala", "custo": 10, "cresce": 1, "ganho": 1}]}

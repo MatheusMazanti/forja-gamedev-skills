@@ -1,0 +1,76 @@
+using System;
+using NUnit.Framework;
+using UnityEngine;
+
+// O servidor contra um cliente que mente. A régua é um jogador honesto correndo 10 s.
+public class AutoridadeTestes
+{
+    static Vector3 Mundo(Vector3 de, Vector3 quanto) => new Vector3(de.x + quanto.x, Mathf.Max(de.y + quanto.y, 0f), de.z + quanto.z);
+    static sbyte[] Frente(int comandos) { var e = new sbyte[comandos * 2]; for (int i = 0; i < comandos; i++) e[2 * i] = 127; return e; }
+
+    static float Correr(int porPasso)
+    {
+        var s = new Autoridade(default, 0);
+        for (int q = 1; q <= 500; q++) s.Receber(q * porPasso, Frente(porPasso), q * 0.02, Mundo);
+        return s.Estado.posicao.x;
+    }
+
+    [Test]
+    public void MandarMaisComandosNaoCorreMais()
+    {
+        float honesto = Correr(1), apressado = Correr(5);
+        Assert.That(honesto, Is.EqualTo(79.7f).Within(0.1f), "metros do jogador honesto em 10 s");
+        Assert.That(apressado, Is.EqualTo(84.3f).Within(0.1f), "mandar 5 vezes mais comandos acelerou o jogador");
+    }
+
+    [Test]
+    public void FicarParadoNaoJuntaCredito()
+    {
+        var s = new Autoridade(default, 0);
+        for (int k = 1; k <= 200; k++) s.Receber(k * 25, Frente(25), 60, Mundo); // um minuto calado e 5.000 comandos de uma vez
+        Assert.That(s.Estado.posicao.x, Is.EqualTo(4.5f).Within(0.1f), "um minuto parado virou crédito para uma rajada");
+    }
+
+    [Test]
+    public void PacoteRepetidoNaoAndaDeNovo()
+    {
+        var s = new Autoridade(default, 0);
+        var umaVez = new Autoridade(default, 0); umaVez.Receber(4, Frente(4), 0.08, Mundo);
+        s.Receber(3, Frente(3), 0.06, Mundo); s.Receber(3, Frente(3), 0.12, Mundo); s.Receber(2, Frente(2), 0.18, Mundo);
+        s.Receber(4, Frente(4), 0.24, Mundo); // três repetidos e um novo
+        Assert.That(s.Confirmado, Is.EqualTo(4), "o comando novo que veio junto dos repetidos se perdeu");
+        Assert.That(s.Estado.posicao.x, Is.EqualTo(umaVez.Estado.posicao.x), "comando repetido andou de novo");
+    }
+
+    [Test]
+    public void BuracoGrandeNaoTravaOJogador()
+    {
+        var s = new Autoridade(default, 0);
+        s.Receber(1, Frente(1), 0.02, Mundo); float x = s.Estado.posicao.x;
+        s.Receber(200, Frente(25), 4, Mundo);
+        Assert.That(s.Confirmado, Is.EqualTo(200), "um buraco na sequência travou o jogador");
+        Assert.That(s.Estado.posicao.x, Is.GreaterThan(x + 3f), "um buraco na sequência travou o jogador");
+    }
+
+    [Test]
+    public void ComandoRecusadoTambemEConfirmado()
+    {
+        var s = new Autoridade(default, 0); var c = new Previsao(default);
+        for (int k = 1; k <= 60; k++) // o cliente roda a física 5 vezes mais rápido que o relógio
+        {
+            for (int v = 0; v < 5; v++) c.Andar(new Vector2(1f, 0f), Mundo);
+            var (n, eixos) = c.Pacote(); s.Receber(n, eixos, k * 0.02, Mundo); c.Receber(s.Confirmado, s.Estado, Mundo);
+        }
+        Assert.That(c.Atual.posicao.x, Is.EqualTo(s.Estado.posicao.x).Within(0.001f), "o cliente acelerado seguiu andando sozinho na tela dele");
+    }
+
+    [Test]
+    public void PacoteEstragadoNaoFazNada()
+    {
+        var s = new Autoridade(default, 0);
+        s.Receber(1, null, 0.1, Mundo); s.Receber(1, new sbyte[3], 0.1, Mundo); s.Receber(0, new sbyte[0], 0.1, Mundo); s.Receber(int.MinValue, Frente(3), 0.1, Mundo);
+        Assert.That(s.Confirmado, Is.EqualTo(0), "pacote estragado mexeu no jogador");
+        s.Receber(1, new sbyte[] { -128, -128 }, 0.1, Mundo);
+        Assert.That(new Vector2(s.Estado.velocidade.x, s.Estado.velocidade.z).magnitude, Is.LessThanOrEqualTo(8f), "um par de bytes passou da velocidade máxima");
+    }
+}

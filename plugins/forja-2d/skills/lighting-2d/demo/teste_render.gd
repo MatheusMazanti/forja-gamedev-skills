@@ -28,6 +28,11 @@ func luz(p: Vector2) -> float:
 			soma += foto.get_pixelv(Vector2i(p) + Vector2i(x - 4, y - 4)).get_luminance()
 	return soma / 64.0
 
+## Vermelho dividido por azul: acima de 1 é quente, abaixo de 1 é frio.
+func tom(p: Vector2) -> float:
+	var c := foto.get_pixelv(Vector2i(p))
+	return c.r / c.b
+
 ## Pixels da borda da sombra, 90 px à direita da tocha: nem no escuro nem na luz.
 func borda() -> int:
 	var linha := range(120).map(func(y): return foto.get_pixel(int(TOCHA.x) + 90, int(TOCHA.y) - 100 + y).get_luminance())
@@ -80,6 +85,7 @@ func _initialize() -> void:
 	tocha.position = TOCHA
 	await fotografar()
 	exigir(luz(TOCHA) > escuro * 2.0, "a tocha ilumina onde ela está", "%.3f contra %.3f sem tocha" % [luz(TOCHA), escuro])
+	exigir(tom(TOCHA) > 1.2 and tom(Vector2(20, 340)) < 0.7, "luz quente e sombra fria", "vermelho sobre azul: %.2f na tocha e %.2f no canto escuro" % [tom(TOCHA), tom(Vector2(20, 340))])
 	var lados := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].map(func(d): return luz(TOCHA + d * 80.0))
 	exigir(lados.max() - lados.min() < 0.02 and lados.min() > escuro * 1.3, "a luz fica centrada na tocha", "a 80 px, nos quatro lados: %.3f a %.3f" % [lados.min(), lados.max()])
 	var perto := luz(TOCHA + Vector2(ALCANCE - 20.0, 0))

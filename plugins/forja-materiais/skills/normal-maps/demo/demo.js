@@ -105,6 +105,42 @@ function profundidadeDoMapa({ material, largura, comprimento, altura }) {
   });
 }
 
+// Só a primeira e a última linha e coluna: quanto a inclinação gravada foge da altura que repete. 0 é sem emenda.
+function erroNaEmenda({ material, largura, comprimento, altura, profundidade }) {
+  const { image: { data, width: n }, repeat } = material.normalMap, h = (x, y) => altura[((y + n) % n) * n + (x + n) % n];
+  let erro = 0, total = 0;
+  for (let k = 0; k < n; k++) for (const borda of [0, n - 1]) for (const c of [0, 1]) {
+    const [x, y] = c ? [k, borda] : [borda, k], i = (y * n + x) * 4, texel = (c ? comprimento / repeat.y : largura / repeat.x) / n;
+    const sobe = (c ? h(x, y + 1) - h(x, y - 1) : h(x + 1, y) - h(x - 1, y)) / (2 * texel) * profundidade;
+    erro += Math.abs(-(data[i + c] - 127) / (data[i + 2] - 127) - sobe); total += Math.abs(sobe);
+  }
+  return erro / total;
+}
+
+// O chão visto de longe, com o mapa da cena e com o mesmo mapa sem mipmaps e sem anisotropia.
+// cintila: quanto cada pixel muda, em relação ao brilho médio, quando a câmera anda meio pixel. relevo: quanto resta de contraste rente ao chão.
+function aoLonge({ THREE, renderer }, { material, largura, comprimento }) {
+  const w = 128, h = 64, alvo = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(w * h * 4);
+  const cena = new THREE.Scene(), sol = new THREE.DirectionalLight(0xffffff, 3), chao = new THREE.Mesh(new THREE.PlaneGeometry(largura, comprimento)), camera = new THREE.OrthographicCamera();
+  chao.rotation.x = -Math.PI / 2; sol.position.set(-1, 0.35, 0); cena.add(chao, sol);
+  // graus: altura da câmera sobre o chão. lado: metros por pixel. O sol fica de lado.
+  const foto = (graus, lado, passo) => {
+    const a = graus * Math.PI / 180;
+    Object.assign(camera, { left: -w / 2 * lado, right: w / 2 * lado, top: h / 2 * lado, bottom: -h / 2 * lado, near: 0, far: 20 }).updateProjectionMatrix();
+    camera.position.set(passo * lado, 10 * Math.sin(a), 10 * Math.cos(a)); camera.rotation.x = -a;
+    renderer.setRenderTarget(alvo); renderer.render(cena, camera); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(alvo, 0, 0, w, h, px);
+    return Float32Array.from({ length: w * h }, (_, i) => px[i * 4 + 1]);
+  };
+  const media = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const [completo, semMip, semAniso] = [{}, { minFilter: THREE.LinearFilter, generateMipmaps: false }, { anisotropy: 1 }].map((troca) => {
+    chao.material = material.clone(); const mapa = chao.material.normalMap = material.normalMap.clone(); Object.assign(mapa, troca, { needsUpdate: true });
+    const cima = foto(90, 0.03, 0), cimaAoLado = foto(90, 0.03, 0.5), rente = foto(7, 0.004, 0), m = media(rente);
+    mapa.dispose(); chao.material.dispose();
+    return { cintila: media(cima.map((x, i) => Math.abs(x - cimaAoLado[i]))) / media(cima), relevo: Math.sqrt(media(rente.map((x) => (x - m) ** 2))) / m };
+  });
+  alvo.dispose(); chao.geometry.dispose(); return { completo, semMip, semAniso };
+}
+
 // Cúpula conhecida vista de frente, com o sol vindo de um lado. Mais de 1: o lado voltado para o sol é o claro.
 function ladoDoSol({ THREE, renderer }, material, [sx, sy]) {
   const n = 64, r = (x, y) => Math.hypot(x / n - 0.5, y / n - 0.5) / 0.35;
@@ -128,14 +164,17 @@ function ladoDoSol({ THREE, renderer }, material, [sx, sy]) {
 export function measure(ctx, estado) {
   if (!estado.material.normalMap) return {};
   return { profundidadeMm: profundidadeDoMapa(estado), profundidadePedidaMm: 1000 * estado.profundidade,
-    solDaDireita: ladoDoSol(ctx, estado.material, [1, 0]), solDeCima: ladoDoSol(ctx, estado.material, [0, 1]) };
+    emenda: erroNaEmenda(estado), longe: aoLonge(ctx, estado), solDaDireita: ladoDoSol(ctx, estado.material, [1, 0]), solDeCima: ladoDoSol(ctx, estado.material, [0, 1]) };
 }
 
 export function check({ antes, depois, dif }) {
-  const { profundidadeMm: mm = [0, 0], profundidadePedidaMm: pedida, solDaDireita = 0, solDeCima = 0 } = depois;
+  const { profundidadeMm: mm = [0, 0], profundidadePedidaMm: pedida, solDaDireita = 0, solDeCima = 0, emenda, longe } = depois, pct = (x) => `${(x * 100).toFixed(1)}%`;
   return [
     { nome: 'o relevo aparece na luz', ok: dif.fracMudou > 0.1 && depois.luzDesvio > antes.luzDesvio, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels mudaram` },
     { nome: 'o relevo tem a profundidade pedida', ok: mm.every((x) => Math.abs(x / pedida - 1) < 0.1), detalhe: `no mapa do chão, ${mm[0].toFixed(1)} mm em U e ${mm[1].toFixed(1)} mm em V` },
+    { nome: 'o mapa repete sem emenda', ok: emenda < 0.25, detalhe: `na borda, a inclinação foge ${pct(emenda)} da altura que repete` },
+    { nome: 'com mipmaps, o chão ao longe não cintila', ok: longe.completo.cintila < 0.5 * longe.semMip.cintila, detalhe: `andar meio pixel muda ${pct(longe.completo.cintila)} do brilho; sem mipmaps, ${pct(longe.semMip.cintila)}` },
+    { nome: 'com anisotropia, o relevo não some rente ao chão', ok: longe.completo.relevo > 1.3 * longe.semAniso.relevo, detalhe: `contraste a 7° do chão: ${pct(longe.completo.relevo)}; sem anisotropia, ${pct(longe.semAniso.relevo)}` },
     { nome: 'o lado da saliência voltado para o sol é o claro', ok: solDaDireita > 1.3 && solDeCima > 1.3, detalhe: `claro ÷ escuro: ${solDaDireita.toFixed(1)} com sol da direita, ${solDeCima.toFixed(1)} com sol de cima` },
     { nome: 'a malha continua igual', ok: antes.triangulos === depois.triangulos, detalhe: `${depois.triangulos} triângulos` },
     { nome: 'o brilho médio não disparou', ok: Math.abs(antes.luzMedia - depois.luzMedia) < 0.12, detalhe: `${antes.luzMedia.toFixed(2)} → ${depois.luzMedia.toFixed(2)}` },

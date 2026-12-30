@@ -54,9 +54,9 @@ export class Inimigo {
 }
 
 // trecho: grupo
-export function criarGrupo(postos, maximo = 2) {
+export function criarGrupo(postos, maximo = 2, ajuste = AJUSTE) {
   const vez = new Vez(maximo);                               // uma só para o grupo inteiro
-  return postos.map(([x, z]) => new Inimigo(x, z, vez, { ...AJUSTE, visao: 15 }));
+  return postos.map(([x, z]) => new Inimigo(x, z, vez, ajuste));
 }
 export function quadro(grupo, jogador, engine, dt) {
   for (const i of grupo) {
@@ -85,7 +85,7 @@ function conferir(certo) {
   // O golpe tem direção: quem rola para as costas durante o aviso escapa, e quem fica parado nas costas leva o próximo.
   i = new Inimigo(0, 0, new Vez()); ate(i, { x: 1.5, z: 0 }, 'aviso'); ate(i, { x: -1.5, z: 0 }, 'descanso'); certo(i.acertou === 0, 'rolar para as costas durante o aviso não evitou o golpe');
   ate(i, { x: -1.5, z: 0 }, 'aviso'); ate(i, { x: -1.5, z: 0 }, 'descanso'); certo(i.acertou === 1, 'não se virou para quem ficou nas costas');
-  for (const graus of [50, 70, 135]) { // o arco tem 120°, 60 para cada lado
+  for (const graus of [58, 62, 135]) { // o arco tem 120°, 60 para cada lado
     const r = (graus * Math.PI) / 180; i = new Inimigo(0, 0, new Vez()); ate(i, { x: 1.5, z: 0 }, 'aviso'); ate(i, { x: 1.5 * Math.cos(r), z: 1.5 * Math.sin(r) }, 'descanso');
     certo(i.acertou === (graus < 60 ? 1 : 0), `sair ${graus} graus para o lado durante o aviso deu ${i.acertou} acerto`);
   }
@@ -136,6 +136,10 @@ function conferir(certo) {
   const so = new Vez(1), [p1, p2] = [aqui(so), aqui(so)]; certo(so.pedir(p1) === true && so.pedir(p1) === true && so.pedir(p2) === false, 'pedir() não respondeu quem tem a vez');
   const vez = new Vez(1), dono = aqui(vez), outro = new Inimigo(X, Z + 0.4, vez); for (let k = 0; k < 60 && dono.estado !== 'aviso'; k++) { dono.passo(em(1.5, 0), false, dt); outro.passo(em(1.5, 0), false, dt); } rodar(outro, em(1.5, 0), 0.4); certo(outro.estado === 'perseguir', 'tomou a vez de quem ainda estava agindo'); perto(0.4 + demora(outro, em(1.5, 0), 'aviso'), 0.5, 0.05, 'segundos até a vez de quem sumiu vencer');
   for (const [validade, acerta] of [[0.5, false], [1, true]]) { const v = new Vez(2, validade), g = Array.from({ length: 6 }, (_, k) => new Inimigo(X, Z + k * 0.3, v, { ...AJUSTE, visao: 15 })); for (let k = 0; k < 100; k++) for (const x of g) x.passo(em(1.4, 0.75), false, 0.6); certo(g.every((x) => x.acertou > 0) === acerta, `com passo de 0,6 s e validade de ${validade} s, acertos: ${g.map((x) => x.acertou)}`); }
+  // quadro() leva à percepção a parede que a engine viu, entre este inimigo e este jogador. E o grupo enxerga até 12 m, ou o que o ajuste pedir.
+  const vigiar = (x, parede, ajuste) => { const [g] = criarGrupo([[X, Z]], 2, ajuste), j = em(x, 0); for (let k = 0; k < 300; k++) quadro([g], j, { vida: () => 1, temParede: (de, para) => parede && de === g && para === j, animar() {} }, dt); return g; };
+  const tapado = vigiar(1.5, true); certo(tapado.estado === 'patrulha' && !tapado.eventos.length && !tapado.acertou, `no grupo, a parede não escondeu o jogador: ${tapado.eventos}`); certo(vigiar(1.5, false).acertou > 1, 'no grupo, sem parede, o inimigo não atacou');
+  certo(vigiar(11.9, false).eventos.length && !vigiar(12.1, false).eventos.length, 'o grupo não enxerga até 12 m'); certo(vigiar(14.9, false, { ...AJUSTE, visao: 15 }).eventos.length, 'o grupo não usou o ajuste pedido');
   // quadro(): a engine recebe o preparo em todos os quadros do aviso, e só neles.
   let preparos = 0, avisos = 0; const um = criarGrupo([[X, Z]]); for (let k = 0; k < 300; k++) { quadro(um, em(1.5, 0), { vida: () => 1, temParede: () => false, animar(_, nome) { preparos += nome === 'preparo'; } }, dt); avisos += um[0].estado === 'aviso'; } certo(preparos === avisos && avisos > 50, `a engine animou o preparo em ${preparos} quadros, e o aviso teve ${avisos}`);
 }

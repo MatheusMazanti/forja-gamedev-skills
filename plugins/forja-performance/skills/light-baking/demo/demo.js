@@ -117,12 +117,15 @@ export const passos = [
   { nome: '0 luzes, lightmap com sombra', fazer: assar(true) },
 ];
 
-/** Cena montada como um GLB: malha com cor e sem textura, subgrupo girado e caixa com seis materiais. Qual a maior diferença, de 0 a 1, entre a luz dinâmica e a assada? */
+/** Cena montada como um GLB: malha com cor e sem textura, subgrupo girado, caixa com seis materiais, placa de dois lados vista por trás e textura recortada. Qual a maior diferença, de 0 a 1, entre a luz dinâmica e a assada? */
 async function testarGLB({ THREE, renderer, addon }) {
   const { unwrapUVs } = await addon('utils/unwrapUVs.js'), n = 64;
   const cena = new THREE.Scene(), casa = new THREE.Group(), sala = new THREE.Group(), cam = new THREE.PerspectiveCamera(50, 1, 0.1, 50), tinta = (color) => new THREE.MeshLambertMaterial({ color });
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), tinta(0xaa2222)), dado = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), [0x3366cc, 0xcccc33, 0x33cc66, 0xffffff, 0xcc66cc, 0xff8833].map(tinta));
   chao.rotation.x = -Math.PI / 2; dado.position.y = 0.7; sala.rotation.y = 0.6; sala.position.x = 0.4; sala.add(chao, dado); casa.add(sala);
+  const furos = new Uint8Array(8 * 8 * 4).map((_, i) => (i % 4 < 3 ? 255 : (i >> 3) % 2 ? 0 : 255)), folha = new THREE.DataTexture(furos, 8, 8); folha.needsUpdate = true; // metade das colunas é transparente
+  const placa = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })), grade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshLambertMaterial({ map: folha, alphaTest: 0.5 }));
+  placa.position.set(-1.6, 1.4, 2.5); placa.rotation.y = Math.PI; grade.position.set(0.8, 1.2, 2.5); casa.add(placa, grade); // no plano da lâmpada: só a luz ambiente chega nelas, igual nos dois lados
   const luz = new THREE.PointLight(0xffffff, 30), amb = new THREE.AmbientLight(0xffffff, 0.4); luz.position.set(2.5, 4, 2.5); cena.add(casa, luz, amb);
   cam.position.set(3, 4, 5); cam.lookAt(0, 0.3, 0);
   const alvo = new THREE.WebGLRenderTarget(n, n), foto = () => { const px = new Uint8Array(n * n * 4); renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.readRenderTargetPixels(alvo, 0, 0, n, n, px); renderer.setRenderTarget(null); return px; };
@@ -147,7 +150,9 @@ export async function measure(ctx, { cenario, atlas }) {
   const plano = new THREE.PlaneGeometry(4, 4); plano.setAttribute('uv1', plano.attributes.uv); cinza.channel = 1;
   const brilho = (preparar, ambiente, ...acesas) => { const m = new THREE.MeshStandardMaterial({ lightMap: cinza, lightMapIntensity: 2, roughness: 0.6 }); preparar(m); cena.environment = ambiente; cena.add(new THREE.Mesh(plano, m), ...acesas); renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.readRenderTargetPixels(alvo, 0, 0, 8, 8, px); renderer.setRenderTarget(null); cena.clear(); return px[4 * 36]; };
   const ceu = util.ceuHDR({ sol: 0 }), so = brilho(() => {}, null), dobro = brilho(() => {}, ceu), certo = brilho((m) => soReflexo(THREE, m), ceu), somada = brilho(() => {}, null, new THREE.AmbientLight(0xffffff, 1));
-  return { luzes, ilhas: atlas.charts.length, texels: atlas.texelsPerUnit, malhasComUV1: cenario.children.filter((m) => m.geometry.attributes.uv1).length, malhas: cenario.children.length, difusaExtra: dobro / so - 1, reflexoExtra: certo / so - 1, luzSomada: somada / so - 1, difGLB: await testarGLB(ctx), recusas: await recusas(ctx) };
+  // Um material que já tem outra técnica, que dobra a cor final: ela precisa continuar valendo.
+  const outra = brilho((m) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb *= 2.;'); }; soReflexo(THREE, m); }, ceu);
+  return { outraTecnica: outra / certo, luzes, ilhas: atlas.charts.length, texels: atlas.texelsPerUnit, malhasComUV1: cenario.children.filter((m) => m.geometry.attributes.uv1).length, malhas: cenario.children.length, difusaExtra: dobro / so - 1, reflexoExtra: certo / so - 1, luzSomada: somada / so - 1, difGLB: await testarGLB(ctx), recusas: await recusas(ctx) };
 }
 
 export function check({ antes, depois, dif, etapas }) {
@@ -157,8 +162,9 @@ export function check({ antes, depois, dif, etapas }) {
     { nome: 'lido pela segunda UV, o lightmap repete a luz dinâmica', ok: semSombra < 0.001 && depois.malhasComUV1 === depois.malhas, detalhe: `diferença média ${pct(semSombra)}, ${depois.ilhas} ilhas a ${depois.texels} texels por metro` },
     { nome: 'a sombra das caixas entrou no lightmap', ok: dif.fracMudou > 0.05 && depois.luzMedia < antes.luzMedia, detalhe: `${pct(dif.fracMudou)} dos pixels mudaram` },
     { nome: 'o environment só acrescenta reflexo ao lightmap', ok: depois.reflexoExtra > 0.01 && depois.reflexoExtra < 0.2 && depois.difusaExtra > 0.5, detalhe: `luz a mais: ${pct(depois.difusaExtra)} no material comum, ${pct(depois.reflexoExtra)} com soReflexo` },
+    { nome: 'soReflexo não perde outra técnica do mesmo material', ok: Math.abs(depois.outraTecnica - 2) < 0.02, detalhe: `a que dobra a cor multiplica por ${depois.outraTecnica?.toFixed(2)}` },
     { nome: 'luz acesa soma ao lightmap em material que calcula luz', ok: Math.abs(depois.luzSomada - 1) < 0.05, detalhe: `lightmap de irradiância 1 mais luz ambiente 1: ${pct(depois.luzSomada)} a mais` },
-    { nome: 'subgrupo, cor sem textura e caixa de seis materiais saem iguais do bake', ok: depois.difGLB < 0.01, detalhe: `diferença média ${pct(depois.difGLB)}` },
+    { nome: 'subgrupo, seis materiais, placa vista por trás e textura recortada saem iguais do bake', ok: depois.difGLB < 0.001, detalhe: `diferença média ${pct(depois.difGLB)}` },
     { nome: 'avisa quando não cabe no atlas e quando o three mudou', ok: /não cabe a 6/.test(depois.recusas?.[0]) && /mudou/.test(depois.recusas?.[1]), detalhe: depois.recusas?.join('; ') },
   ];
 }

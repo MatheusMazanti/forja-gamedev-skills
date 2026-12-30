@@ -121,7 +121,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 - **Sombra cortada em linha reta:** o objeto saiu da câmera de sombra. Visualize com `THREE.CameraHelper(sol.shadow.camera)`.
 - **Listras só no terreno, na folha ou no tecido:** com material de um lado só, o three.js desenha no mapa as faces de trás, e objeto fechado não ganha listra. Com `DoubleSide`, ganha. Na demo, um terreno assim ficou 92% listrado com `normalBias` de 3 cm e limpo com 8 cm.
-- **`near` e `far` exagerados** reduzem a precisão e trazem as listras de volta.
+- **`far` curto demais:** a sombra do que está mais longe do sol some. Na demo, com 25 m, sumiu quase toda. O excesso não custa: `near` em 0,01 e `far` em 5000 deram as mesmas medidas que 1 e 60.
 - **Folha ou cerca com transparência projeta um retângulo:** use `alphaTest` no material.
 - **Sombra 100% preta:** falta luz ambiente. Resolva com `hdri-sky`, não clareando a sombra.
 

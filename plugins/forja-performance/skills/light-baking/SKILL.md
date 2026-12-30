@@ -96,7 +96,7 @@ var gi := LightmapGI.new()
 gi.quality = LightmapGI.BAKE_QUALITY_LOW
 ```
 
-`BAKE_QUALITY_LOW` serve para testar; na versão final, use `MEDIUM` ou mais.
+`BAKE_QUALITY_LOW` serve para testar; na versão final, use `MEDIUM` ou mais. Dois ajustes do `LightmapGI` não entraram no teste, e estão na [documentação dele](https://github.com/godotengine/godot/blob/4.8-stable/doc/classes/LightmapGI.xml), aberta em 30/12/2026: `texel_scale` multiplica a densidade (2.0 dobra os texels por metro) e `bounces` é o número de rebatidas da luz (o padrão é 3).
 
 A lâmpada assada e acesa não ilumina de novo o cenário, mas continua iluminando em tempo real o que se mexe: no teste, a bola ficou com brilho 0,51 com ela e 0,17 só com as sondas do `LightmapGI`. Para não pagar nenhuma luz, chame `hide()` nas lâmpadas ao carregar a fase e aceite o personagem mais escuro, ou deixe acesas só as mais próximas dele.
 

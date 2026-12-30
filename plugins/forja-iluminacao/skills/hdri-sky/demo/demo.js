@@ -73,6 +73,8 @@ export async function measure({ THREE, scene, renderer, util, addon }, { luz }) 
   const ceu = util.ceuHDR({ direcao: SOL, sol: 300 }), agua = util.ceuHDR({ direcao: [0.55, -0.3, -0.8], sol: 200 });
   ceu.image.data.forEach((v, i, d) => { d[i] = v + agua.image.data[i]; });
   const comBrilho = direcaoDoSol(THREE, ceu).angleTo(new THREE.Vector3(...SOL).normalize()) * 180 / Math.PI;
+  // Um sol na borda da imagem fica metade em cada lado dela.
+  const naBorda = [-1, 0.16, 0.001], desvioNaBorda = direcaoDoSol(THREE, util.ceuHDR({ direcao: naBorda, sol: 300 })).angleTo(new THREE.Vector3(...naBorda).normalize()) * 180 / Math.PI;
   // Esfera cinza fosca, com o sol à direita da tela. De cada lado, a cor com a luz direcional ligada e desligada.
   const paraOSol = luz.position.clone().normalize(), outros = scene.children.filter((o) => !o.isLight && o.visible); outros.forEach((o) => { o.visible = false; });
   const esfera = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 1 })), frente = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
@@ -87,13 +89,14 @@ export async function measure({ THREE, scene, renderer, util, addon }, { luz }) 
   const { HDRLoader } = await addon('loaders/HDRLoader.js'), url = URL.createObjectURL(new Blob(arquivoHDR(ceu.image)));
   const doArquivo = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(url), semTipo = await new HDRLoader().loadAsync(url);
   const erro = (t) => direcaoDoSol(THREE, t).angleTo(new THREE.Vector3(...SOL).normalize()) * 180 / Math.PI;
-  return { quente: quente[0] / quente[2], frio: frio[0] / frio[2], escuro: escuro[0], volume: claro[0] / escuro[0], desvioDoArquivo: erro(doArquivo), desvioEmHalf: erro(semTipo), desvioDoSol: s ? Math.atan(desvio) * 180 / Math.PI : null, desvioComBrilho: comBrilho };
+  return { quente: quente[0] / quente[2], frio: frio[0] / frio[2], escuro: escuro[0], volume: claro[0] / escuro[0], desvioDoArquivo: erro(doArquivo), desvioEmHalf: erro(semTipo), desvioDoSol: s ? Math.atan(desvio) * 180 / Math.PI : null, desvioComBrilho: comBrilho, desvioNaBorda };
 }
 
 export function check({ antes, depois, dif }) {
   return [
     { nome: 'a luz vem do sol que aparece no céu', ok: depois.desvioDoSol !== null && depois.desvioDoSol < 1, detalhe: depois.desvioDoSol === null ? 'o sol não está onde a luz aponta' : `${depois.desvioDoSol.toFixed(2)}° de desvio` },
     { nome: 'um brilho forte na água não desvia o sol', ok: depois.desvioComBrilho < 1, detalhe: `${depois.desvioComBrilho.toFixed(2)}° de desvio` },
+    { nome: 'o sol partido na emenda da imagem é achado inteiro', ok: depois.desvioNaBorda < 0.5, detalhe: `${depois.desvioNaBorda.toFixed(2)}° de desvio` },
     { nome: 'o sol também é achado em arquivo .hdr', ok: depois.desvioDoArquivo < 1 && depois.desvioEmHalf > 5, detalhe: `${depois.desvioDoArquivo.toFixed(2)}° de desvio em FloatType e ${depois.desvioEmHalf.toFixed(0)}° no padrão, half float` },
     { nome: 'sem a luz direcional, o céu ainda ilumina e dá volume', ok: depois.escuro > 0.05 && depois.volume > 2.6, detalhe: `na esfera fosca, o lado do sol é ${antes.volume.toFixed(1)} → ${depois.volume.toFixed(1)} vezes mais claro que o outro` },
     { nome: 'há um lado quente e um lado frio', ok: depois.quente > depois.frio * 2, detalhe: `vermelho ÷ azul: ${depois.quente.toFixed(1)} do lado do sol e ${depois.frio.toFixed(1)} do outro; antes, ${antes.quente.toFixed(1)} e ${antes.frio.toFixed(1)}` },

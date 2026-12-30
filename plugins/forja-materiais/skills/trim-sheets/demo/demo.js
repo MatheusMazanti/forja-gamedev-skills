@@ -137,11 +137,13 @@ export async function measure({ THREE, renderer, scene, addon }) {
   const { mergeGeometries } = await addon('utils/BufferGeometryUtils.js'), modulo = new THREE.BoxGeometry(1, 0.2, 0.2);
   const par = ['metal', 'reboco'].map((faixa) => Object.assign(new THREE.Mesh(modulo), { userData: { faixa } })), { uv } = juntarNaFolha(THREE, mergeGeometries, par, new THREE.Texture()).geometry.attributes;
   const naFaixa = par.every(({ userData: { faixa } }, k) => { const [v0, v1] = FAIXAS[faixa]; for (let i = k * 24; i < k * 24 + 24; i++) if (uv.getY(i) < v0 || uv.getY(i) > v1) return false; return true; });
+  // Um poste espelhado nos três eixos, na faixa mais estreita.
+  const [m0, m1] = FAIXAS.metal, espelhado = mapearFaixa(new THREE.BoxGeometry(0.14, 1.92, 0.14), FAIXAS.metal, FOLHA, { x: -1, y: -1, z: -1 }).attributes.uv, v = Array.from({ length: espelhado.count }, (_, i) => espelhado.getY(i));
   // Módulo novo, dentro de um grupo e nunca desenhado: precisa sair no lugar dele no mundo.
   const grupo = new THREE.Group(), novo = Object.assign(new THREE.Mesh(modulo), { userData: { faixa: 'metal' } }); grupo.add(novo); grupo.position.x = 5; novo.position.x = 2;
   const { geometry } = juntarNaFolha(THREE, mergeGeometries, [novo], new THREE.Texture()); geometry.computeBoundingBox();
   const centro = (geometry.boundingBox.min.x + geometry.boundingBox.max.x) / 2;
-  return { bordaDaFaixa: corNaBorda({ THREE, renderer }), centro, imagensDistintas: new Set(mapas.map(conteudo)).size, bytes: mapas.reduce((b, t) => b + t.image.width * t.image.height * 4 * 4 / 3, 0), menor: Math.min(...s), maior: Math.max(...s), recusou, naFaixa };
+  return { bordaDaFaixa: corNaBorda({ THREE, renderer }), centro, imagensDistintas: new Set(mapas.map(conteudo)).size, bytes: mapas.reduce((b, t) => b + t.image.width * t.image.height * 4 * 4 / 3, 0), menor: Math.min(...s), maior: Math.max(...s), recusou, naFaixa, espelhada: v.every((x) => x > m0 && x < m1), vEspelhada: [Math.min(...v), Math.max(...v)] };
 }
 
 export function check({ antes, depois, dif }) {
@@ -155,5 +157,6 @@ export function check({ antes, depois, dif }) {
     { nome: 'módulo novo dentro de um grupo sai no lugar certo', ok: Math.abs(depois.centro - 7) < 1e-6, detalhe: `centro em x = ${depois.centro}` },
     { nome: 'peça maior que a faixa é recusada', ok: depois.recusou },
     { nome: 'malhas que dividem a geometria ficam cada uma na sua faixa', ok: depois.naFaixa },
+    { nome: 'peça espelhada não sai da faixa dela', ok: depois.espelhada, detalhe: `V de ${depois.vEspelhada.map((x) => x.toFixed(4)).join(' a ')}, faixa de ${FAIXAS.metal.join(' a ')}` },
   ];
 }

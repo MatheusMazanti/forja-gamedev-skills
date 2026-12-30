@@ -27,7 +27,7 @@ Uma trim sheet é uma textura com faixas horizontais (reboco, tijolo, moldura, m
 1. **Liste as superfícies e meça-as.** O tamanho real define a altura da faixa. Com 512 px/m, uma moldura de 25 cm precisa de 128 px.
 2. **Divida em potências de dois** (1/2, 1/4, 1/8, 1/16). Mipmaps e compressão trabalham em blocos e borram faixas quebradas.
 3. **Faça tudo repetir em U.** O comprimento da peça vira repetição, sem esticar.
-4. **Deixe folga vertical**, senão a faixa vizinha vaza na borda da peça. Ela precisa ter, em pixels, metade de quanto a folha encolhe na tela. Medido em uma faixa de 128 px: com 2% (2,6 px), a borda sai limpa até a folha aparecer 4 vezes menor; em 8 vezes, já mistura 18% da vizinha, e aí só com 5%.
+4. **Deixe folga vertical**, senão a faixa vizinha vaza na borda da peça. Ela precisa ter, em pixels, metade de quanto a folha encolhe na tela. Medido em uma faixa de 128 px: com 2% (2,6 px), a borda sai limpa até a folha aparecer 4 vezes menor; em 8 vezes, já mistura 18% da vizinha, e a folga precisa subir para 3,5%.
 5. **Mapeie a UV em metros reais, nas duas direções.** Esticar a peça para preencher a faixa deforma o desenho: um poste de 1,9 m espremido em uma faixa de 25 cm estica quase 8 vezes. Peça fina e vertical gira 90° e corre ao longo da faixa. Peça mais alta que a faixa é cortada em fiadas.
 6. **Quebre a repetição** com cor de vértice, decalque e sujeira por `procedural-noise` em coordenada de mundo. A folha é igual para todos; a variação vem de fora dela.
 7. **Junte as malhas** que nunca se movem. É aí que o material único vira menos chamadas.

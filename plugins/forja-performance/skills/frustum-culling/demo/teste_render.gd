@@ -1,5 +1,5 @@
 extends SceneTree
-# mede: chamadas
+# mede: chamadas, pixels
 ## Conta o que deixa de ser desenhado: lote único contra células, caixa manual em malha deformada e distância máxima.
 
 const CELULA := 25.0
@@ -53,10 +53,20 @@ func _initialize() -> void:
 	var unico := criar_lote(pedra, pontos)
 	root.add_child(unico)
 	var antes: int = await triangulos()
+	var foto_antes := root.get_texture().get_image()
 	unico.free()
+	var pedras := 0
 	for lote in dividir_em_celulas(pedra, pontos):
 		root.add_child(lote)
+		pedras += lote.multimesh.instance_count
 	var depois: int = await triangulos()
+	var mudou := 0
+	var foto_depois := root.get_texture().get_image()
+	for y in foto_antes.get_height():
+		for x in foto_antes.get_width():
+			if foto_antes.get_pixel(x, y) != foto_depois.get_pixel(x, y):
+				mudou += 1
+	exigir(mudou == 0 and pedras == 2000, "nenhuma pedra some ao dividir em células", "%d pedras, %d pixels diferentes" % [pedras, mudou])
 	exigir(antes == 2000 * 12, "o lote único é desenhado inteiro", "%d triângulos" % antes)
 	exigir(depois > 0 and depois < antes * 0.5, "dividir em células corta os triângulos fora da tela", "%d de %d" % [depois, antes])
 	camera.rotation.x = PI / 2
@@ -100,6 +110,6 @@ func _initialize() -> void:
 		visto += "1" if await triangulos() > 0 else "0"
 	exigir(visto == "11001", "a distância máxima esconde a 130 m e devolve a 110 m", visto)
 
-	print("lote único %d triângulos, células %d, céu %d; bandeira %d e %d; distância %s" % [antes, depois, ceu, sem_caixa, com_caixa, visto])
+	print("lote único %d triângulos, células %d, com %d pedras e %d pixels diferentes, céu %d; bandeira %d e %d; distância %s" % [antes, depois, pedras, mudou, ceu, sem_caixa, com_caixa, visto])
 	print("OK" if falhas.is_empty() else "FALHOU: " + "; ".join(falhas))
 	quit(0 if falhas.is_empty() else 1)

@@ -29,7 +29,7 @@ Um normal map muda a direção para onde cada pixel da superfície "olha". A luz
 3. **Converta altura em normal** com diferença central. Trate as bordas de forma circular, senão aparece uma emenda a cada repetição.
 4. **Calcule a força pela medida real**, sem chutar: `profundidade × pixels / (2 × metros por repetição)`. Para 5 mm a cada 2 m em 512 px, dá 0,64. A mesma força em outra resolução ou outra repetição vira outro relevo: com 4, essa textura mostraria 31 mm.
 5. **Marque a textura como dado, não como cor.** Normal map em sRGB deforma todos os vetores. No three.js é `NoColorSpace`. O nome disso em cada engine está na seção de código.
-6. **Ligue mipmaps e anisotropia.** Sem isso, o chão ao longe cintila quando a câmera anda.
+6. **Ligue mipmaps e anisotropia.** Sem mipmaps, o chão ao longe cintila: na demo, a uns 8 texels por pixel, meio pixel de câmera muda o brilho em 19%, contra 5% com eles. Sem anisotropia, os mipmaps borram o chão visto de raspão: a 7°, o contraste do relevo cai de 7,4% para 4,6%.
 7. **Ajuste no `normalScale`, sempre com a luz final.** Em 1,0 vale a profundidade calculada; em 2,0, o dobro. Se só ficar bom acima disso, corrija a profundidade ou a luz.
 
 ## Código
@@ -117,7 +117,7 @@ As medidas são pontos de partida; a força sai da conta.
 - Compare capturas com a luz a 15° e a 80° do horizonte. O relevo precisa ser bem mais visível a 15°.
 - Ponha uma saliência conhecida (uma cúpula) no height map e ilumine primeiro de lado, depois de cima. O lado voltado para o sol precisa ser o claro nos dois casos. Se só falhar com a luz de cima, o canal verde está invertido.
 - Triângulos e chamadas de desenho não mudam: `renderer.info.render.triangles` é igual antes e depois.
-- Ande com a câmera rente ao chão. Se cintilar, faltam mipmaps ou anisotropia, ou a profundidade está alta demais.
+- Ande com a câmera rente ao chão. Se cintilar, faltam mipmaps ou a profundidade está alta demais. Se o relevo sumir a poucos metros, falta anisotropia.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs normal-maps`.
 

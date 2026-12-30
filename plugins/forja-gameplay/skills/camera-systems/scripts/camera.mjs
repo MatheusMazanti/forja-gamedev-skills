@@ -36,6 +36,16 @@ export function perseguir(cam, alvo, dt, { tempo = 0.25, recuo = 6, folga = 1.5,
 export const novaPerseguicao = (alvo, recuo = 6) => ({ x: alvo.x, y: 0, z: alvo.z, ang: alvo.ang, recuo, molaAng: { v: 0 }, molaRecuo: { v: 0 } });
 // fim: perseguir
 
+/** Leva o resultado para a câmera do three.js, uma vez por quadro, depois de perseguir(). */
+// trecho: enquadrar
+export function enquadrar(camera, cam, alvo) {
+  camera.position.set(cam.x, cam.y, cam.z);
+  camera.lookAt(cam.mira.x, alvo.y ?? 0, cam.mira.z); // na altura do carro
+  camera.fov = fovPorVelocidade(Math.hypot(alvo.vx, alvo.vz), 64); // em m/s: 60° parado, 78° a 64 m/s (230 km/h)
+  camera.updateProjectionMatrix(); // sem isto, o FOV novo não aparece
+}
+// fim: enquadrar
+
 async function testar() {
   const falhas = [], certo = (c, m) => { if (!c) falhas.push(m); }, perto = (v, alvo, folga, m) => certo(Math.abs(v - alvo) < folga, `${m}: ${v.toFixed(3)}, esperado ${alvo}`);
   // A mola contra o lerp por quadro, 0,3 s depois de o alvo pular 10 m. O valor exato da mola crítica é 10 × (1 − 3,4 × e^−2,4) = 6,92.
@@ -56,6 +66,15 @@ async function testar() {
   const vaga = { x: 5, z: -2, ang: 1, vx: 0, vz: 0 }, cf = novaPerseguicao(vaga); perseguir(cf, vaga, 1 / 60); const onde = [cf.x, cf.y, cf.z]; for (let i = 0; i < 60; i++) perseguir(cf, vaga, 1 / 60);
   certo(cf.y === 2.2 && Math.hypot(cf.x - onde[0], cf.y - onde[1], cf.z - onde[2]) < 1e-9 && Math.abs(cf.recuo - 6) < 1e-9, 'a câmera se mexeu com o carro parado');
   const foguete = { ...vaga, vx: 200 }; for (let i = 0; i < 300; i++) perseguir(cf, foguete, 1 / 60); perto(cf.recuo, 7.5, 0.01, 'recuo a 200 m/s');
+  // Batida: de 64 m/s a zero em um quadro. A mola do recuo traz a câmera de volta aos poucos, em vez de pular 1,5 m.
+  let antes = cf.recuo, pulo = 0; for (let i = 0; i < 60; i++) { perseguir(cf, vaga, 1 / 60); const d = Math.hypot(cf.x - vaga.x, cf.z - vaga.z); pulo = Math.max(pulo, Math.abs(d - antes)); antes = d; }
+  certo(pulo < 0.15, `na batida, a câmera pulou ${pulo.toFixed(2)} m em um quadro`); perto(antes, 6, 0.02, 'metros até o carro, 1 s depois da batida');
+  // enquadrar() em uma câmera que segue a regra do three.js: o FOV só vale depois de updateProjectionMatrix().
+  for (const [vx, vz, fov, y] of [[0, 0, 60], [0, 32, 66.36, 3], [-45.25, 45.25, 78, 3]]) {
+    const pos = [], foco = [], camera = { fov: 0, valendo: 0, position: { set: (...p) => pos.push(...p) }, lookAt: (...p) => foco.push(...p), updateProjectionMatrix() { this.valendo = this.fov; } }, carro = { x: 5, y, z: -2, ang: 1, vx, vz }, c = novaPerseguicao(carro);
+    perseguir(c, carro, 1 / 60); enquadrar(camera, c, carro); perto(camera.valendo, fov, 0.02, `FOV que vale a ${Math.hypot(vx, vz).toFixed(0)} m/s`);
+    certo(`${pos}` === `${[c.x, c.y, c.z]}` && `${foco}` === `${[c.mira.x, y ?? 0, c.mira.z]}`, `enquadrar() não pôs a câmera em cam e a mira na altura do carro: ${pos} olhando para ${foco}`);
+  }
   const curto = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   // Corrida: arranca até 64 m/s (230 km/h), faz uma curva e freia. A distância até o carro fica na faixa pedida, de 6 a 7,5 m.
   const correr = (fps) => {

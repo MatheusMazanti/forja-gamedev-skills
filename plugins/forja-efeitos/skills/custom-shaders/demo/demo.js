@@ -10,7 +10,7 @@ const RUIDO = /* glsl */`
       mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
   }`;
 
-/** Dissolve com borda em brasa, sem perder a luz do material. quanto: 0 inteiro, 1 sumiu. */
+/** Dissolve com borda em brasa, sem perder a luz do material. quanto: 0 inteiro, 1 sumiu. Serve também no material de profundidade, que faz a sombra. */
 export function dissolver(material, uniforms) {
   const anterior = material.onBeforeCompile, chave = `${material.customProgramCacheKey()} dissolver`;
   material.onBeforeCompile = (sh, renderer) => {
@@ -19,14 +19,17 @@ export function dissolver(material, uniforms) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLocal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vLocal; uniform float quanto; uniform vec3 brasa;\n${RUIDO}`)
-      .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
+      .replace('#include <alphatest_fragment>', /* glsl */`#include <alphatest_fragment>
         float d = n3(vLocal * 5.) * .7 + n3(vLocal * 13.) * .3 - mix(-.07, 1., quanto); // começa em -0,07 para o objeto inteiro não ter brasa
-        if (d < 0.) discard;
-        totalEmissiveRadiance += brasa * (1. - smoothstep(0., .07, d)); // borda acesa
+        if (d < 0.) discard; // neste ponto porque o material de profundidade também passa por ele
+        `)
+      .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
+        totalEmissiveRadiance += brasa * (1. - smoothstep(0., .07, d)); // borda acesa; só existe no material com luz
         `);
   };
   material.customProgramCacheKey = () => chave; // sem isto, dois materiais com técnicas anteriores diferentes dividem o mesmo programa
   material.needsUpdate = true;
+  return material;
 }
 // fim: dissolver
 
@@ -82,25 +85,31 @@ export function setup({ THREE, scene, camera, util }) {
 }
 
 export function apply(ctx, estado) {
-  const { a, b, agua } = estado, { THREE, renderer, scene, camera, width: w, height: h } = ctx;
-  const quanto = { value: 0.46 };
-  dissolver(a.material, { quanto, brasa: { value: new THREE.Color(6, 2, 0.4) } }); a.material.side = THREE.DoubleSide;
+  const { a, b, agua } = estado, { THREE, renderer, scene, camera, height: h } = ctx;
+  // trecho: uso-dissolver
+  const quanto = { value: 0.46 }, brasa = { value: new THREE.Color(6, 2, 0.4) }; // mude quanto.value a cada quadro
+  dissolver(a.material, { quanto, brasa }).side = THREE.DoubleSide;               // para ver o lado de dentro pelos furos
+  a.customDepthMaterial = dissolver(new THREE.MeshDepthMaterial(), { quanto, brasa }); // sem isto, a sombra continua inteira
+  // fim: uso-dissolver
   contorno(THREE, b, 3, h);
   // trecho: uso-agua
-  const fundo = new THREE.WebGLRenderTarget(w, h, { depthTexture: new THREE.DepthTexture(w, h) });
+  const fundo = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1) });
   agua.material = materialDeAgua(THREE, camera, fundo);
-  const desenhar = () => {
+  const { t, tela } = agua.material.uniforms;
+  const desenhar = (segundos) => {
+    t.value = segundos; // tempo do jogo: sem ele, a água fica parada
+    renderer.getDrawingBufferSize(tela.value); fundo.setSize(tela.value.x, tela.value.y); // pixels reais, que mudam com a janela e com setPixelRatio
     agua.visible = false; renderer.setRenderTarget(fundo); renderer.render(scene, camera); // sem a água: ela não pode ler a profundidade em que é desenhada
     agua.visible = true; renderer.setRenderTarget(null); renderer.render(scene, camera);
   };
   // fim: uso-agua
-  ctx.render = desenhar;
-  estado.quanto = quanto;
+  ctx.render = () => desenhar(ctx.tempo);
+  Object.assign(estado, { quanto, desenhar });
 }
 
 // Onde cada objeto aparece na tela, para o check olhar um shader por vez.
-export function measure(ctx, { a, b, quanto }) {
-  const { THREE, renderer, camera, width: w, height: h } = ctx;
+export function measure(ctx, { a, b, quanto, desenhar }) {
+  const { THREE, renderer, scene, camera, width: w, height: h } = ctx;
   const lugar = (o, raio) => { const c = o.position.clone().project(camera), r = o.position.clone().add(new THREE.Vector3(0, raio, 0)).project(camera); return [Math.round((c.x + 1) / 2 * w), Math.round((1 - c.y) / 2 * h), Math.ceil((r.y - c.y) / 2 * h)]; };
   const r = { no: lugar(a, 1.1), esfera: lugar(b, 0.9) };
   if (!quanto) return r;
@@ -125,6 +134,27 @@ export function measure(ctx, { a, b, quanto }) {
   dissolver(parede, { quanto: { value: 0 }, brasa: { value: new THREE.Color(6, 2, 0.4) } }); escura.add(new THREE.Mesh(new THREE.PlaneGeometry(40, 40), parede)); longe.position.z = 1;
   renderer.setRenderTarget(larga); renderer.render(escura, longe); renderer.setRenderTarget(null); renderer.readRenderTargetPixels(larga, 0, 0, n, n, px);
   r.brasaNaParede = px.filter((x, i) => i % 4 === 0 && x > 10).length;
+  // A água de novo com o dobro de pixels por ponto, como em um celular, e um segundo depois.
+  const lerAgua = (pr) => { // pixels da água entre o nó e a esfera, mais a margem
+    const larg = 50 * pr, alt = 100 * pr, px = new Uint8Array(larg * alt * 4); gl.readPixels(300 * pr, (h - 250) * pr, larg, alt, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const verde = (y) => { let s = 0; const l = (h - 1 - y - (h - 250)) * pr; for (let x = 0; x < larg; x++) s += px[(l * larg + x) * 4 + 1] / larg; return s; };
+    return { px, raso: verde(220) - verde(165), espuma: px.filter((v, i) => i % 4 === 1 && v > 245).length / pr / pr };
+  };
+  desenhar(0); const parada = lerAgua(1); desenhar(1); const depois1s = lerAgua(1);
+  r.aguaMexeu = parada.px.filter((v, i) => i % 4 === 1 && Math.abs(v - depois1s.px[i]) > 8).length / 5000;
+  renderer.setPixelRatio(2); desenhar(0); const dobro = lerAgua(2); renderer.setPixelRatio(1);
+  r.dpr = [parada, dobro].map((x) => ({ raso: x.raso, espuma: x.espuma }));
+  // Sombra do nó em um chão branco, com o sol a pino. A câmera começa abaixo do nó, então só vê o chão.
+  const palco = new THREE.Scene(), sol = new THREE.DirectionalLight(0xffffff, 3), lampada = new THREE.PointLight(0xffffff, 80), chao = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshStandardMaterial({ roughness: 1 })), alto = new THREE.OrthographicCamera(-2, 2, 2, -2, 0, 2), lugarDoNo = a.position.clone();
+  sol.position.y = 5; sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 });
+  lampada.position.y = 5; lampada.castShadow = true; a.customDistanceMaterial = dissolver(new THREE.MeshDistanceMaterial(), { quanto });
+  chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; alto.position.y = 0.5; alto.lookAt(0, 0, 0); a.position.set(0, 2, 0); a.castShadow = true; palco.add(sol, lampada, chao, a);
+  renderer.shadowMap.enabled = true;
+  [r.sombra, r.sombraDaLampada] = [sol, lampada].map((luz) => [0, usado, 1].map((v) => {
+    sol.visible = luz === sol; lampada.visible = luz === lampada; quanto.value = v; renderer.setRenderTarget(larga); renderer.render(palco, alto); renderer.setRenderTarget(null);
+    renderer.readRenderTargetPixels(larga, 0, 0, n, n, px); return px.filter((x, i) => i % 4 === 0 && x < 60).length;
+  }));
+  renderer.shadowMap.enabled = false; quanto.value = usado; a.castShadow = false; a.position.copy(lugarDoNo); scene.add(a);
   ctx.render(0);
   return r;
 }
@@ -160,6 +190,9 @@ export function check({ dif, pxAntes, pxDepois, width: w, height: h, depois }) {
     { nome: 'a água não lê a profundidade em que está sendo desenhada', ok: depois.erroDeGl === 0, detalhe: `erro do WebGL: ${depois.erroDeGl}` },
     { nome: 'a água é clara no raso e escura no fundo', ok: raso[1] > raso[0] + 30 && verde(pxDepois, 165) < 200, detalhe: `verde perto da margem menos verde no fundo: ${raso[0].toFixed(0)} com material comum, ${raso[1].toFixed(0)} com o shader` },
     { nome: 'em 0 o nó está inteiro e sem brasa, em 1 ele sumiu', ok: depois.brasaInteiro === 0 && depois.brasaNaParede === 0 && depois.roxoInteiro > 5000 && depois.roxoSumiu === 0, detalhe: `em 0, ${depois.roxoInteiro} pixels do nó e ${depois.brasaInteiro} de brasa (${depois.brasaNaParede} em uma parede de 40 m); em 1, ${depois.roxoSumiu}` },
+    { nome: 'a sombra fura e some junto com o nó', ok: [depois.sombra, depois.sombraDaLampada].every((s) => s?.[0] > 5000 && s[1] < s[0] * 0.95 && s[1] > 0 && s[2] === 0), detalhe: `pixels escuros no chão com o nó inteiro, furado e sumido: ${depois.sombra?.join(', ')} com DirectionalLight e ${depois.sombraDaLampada?.join(', ')} com PointLight` },
+    { nome: 'a água é a mesma com dois pixels por ponto', ok: Math.abs(depois.dpr?.[0].raso - depois.dpr?.[1].raso) < 5 && depois.dpr[1].espuma > depois.dpr[0].espuma * 0.8, detalhe: `verde do raso menos o do fundo e pontos de espuma, com 1 e com 2: ${depois.dpr?.map((x) => `${x.raso.toFixed(0)} e ${x.espuma.toFixed(0)}`).join('; ')}` },
+    { nome: 'a água se mexe com o tempo', ok: depois.aguaMexeu > 0.05, detalhe: `${(depois.aguaMexeu * 100).toFixed(0)}% dos pixels mudaram em 1 s` },
     { nome: 'duas técnicas no mesmo material convivem', ok: depois.duasTecnicas?.[0][1] > 150 && depois.duasTecnicas[1][0] > 150 && depois.duasTecnicas[1][1] < 20, detalhe: `sem a outra técnica ${depois.duasTecnicas?.[0]}, com ela ${depois.duasTecnicas?.[1]}` },
   ];
 }

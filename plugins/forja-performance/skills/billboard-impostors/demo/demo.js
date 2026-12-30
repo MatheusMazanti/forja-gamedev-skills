@@ -105,21 +105,40 @@ function bordaDaBola(THREE, renderer) {
   return { contorno: escuro / claro, pixelsDaBola: bola2d };
 }
 
-/** Caixa com uma cor em cada lado, girada 240° e com o sol de lado, com névoa e tone mapping. Maior diferença de cor, de 0 a 255, entre o modelo e o impostor dele. */
+/** Caixa com uma cor em cada lado e com o sol de lado, com névoa e tone mapping, em 8 giros. Maior diferença de cor, de 0 a 255, entre o modelo e o impostor dele. */
 function corDoModelo(THREE, renderer, width, height) {
   const caixa = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), [0xff5533, 0x33cc55, 0xffffff, 0x222222, 0x4466ff, 0xffdd33].map((color) => new THREE.MeshLambertMaterial({ color }))); caixa.position.y = 1;
-  const modelo = new THREE.Group(), girado = new THREE.Group(), cena = new THREE.Scene(); modelo.add(caixa); girado.add(caixa.clone()); girado.rotation.y = (240 * Math.PI) / 180;
+  const modelo = new THREE.Group(), girado = new THREE.Group(), cena = new THREE.Scene(); modelo.add(caixa); girado.add(caixa.clone());
   const sol = new THREE.DirectionalLight(0xfff0d8, 3), ceu = new THREE.HemisphereLight(0xcfe4ff, 0x6a604f, 1); sol.position.set(4, 2, 1); cena.add(sol, ceu);
   cena.background = new THREE.Color(0xbcd2e4); cena.fog = new THREE.Fog(0xbcd2e4, 20, 100);
   const cam = new THREE.PerspectiveCamera(4, width / height, 0.1, 100), gl = renderer.getContext(), px = new Uint8Array(4), { toneMapping } = renderer; cam.position.set(0, 1, 40); cam.lookAt(0, 1, 0);
-  const impostor = criarImpostores(THREE, capturarAtlas(THREE, renderer, modelo, 1.2, 2.4), [girado], 1.2, 2.4, sol, ceu);
+  const atlas = capturarAtlas(THREE, renderer, modelo, 1.2, 2.4), r = { difDeCor: 0, difDosLados: 0 };
   const cores = (o) => { cena.add(o); renderer.render(cena, cam); cena.remove(o); return [-40, 40].flatMap((dx) => { gl.readPixels(width / 2 + dx, height / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [...px.subarray(0, 3)]; }); };
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; const real = cores(girado), foto = cores(impostor); renderer.toneMapping = toneMapping; // na tela, e não em um alvo: é onde a curva é aplicada
-  return { corReal: real, corImpostor: foto, difDeCor: Math.max(...real.map((x, i) => Math.abs(x - foto[i]))), difDosLados: Math.max(...[0, 1, 2].map((i) => Math.abs(real[i] - real[i + 3]))) };
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; // na tela, e não em um alvo: é onde a curva é aplicada
+  for (const graus of [30, 60, 120, 150, 210, 240, 300, 330]) { // a quina da caixa fica perto do meio: um lado à esquerda, outro à direita
+    girado.rotation.y = (graus * Math.PI) / 180;
+    const real = cores(girado), foto = cores(criarImpostores(THREE, atlas, [girado], 1.2, 2.4, sol, ceu)), d = Math.max(...real.map((x, i) => Math.abs(x - foto[i])));
+    if (d >= r.difDeCor) Object.assign(r, { giro: graus, corReal: real, corImpostor: foto, difDeCor: d });
+    r.difDosLados = Math.max(r.difDosLados, ...[0, 1, 2].map((i) => Math.abs(real[i] - real[i + 3])));
+  }
+  renderer.toneMapping = toneMapping;
+  return r;
+}
+
+/** Pixels de uma caixa ampliada 1,4 vez, vista de frente, de quina e de lado: [ângulo, modelo, impostor]. */
+function tamanhoNaTela(THREE, renderer) {
+  const caixa = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshBasicMaterial({ color: 0x000000 })); caixa.position.y = 1;
+  const modelo = new THREE.Group(), grande = new THREE.Group(), cena = new THREE.Scene(); modelo.add(caixa); grande.add(caixa.clone()); grande.scale.setScalar(1.4); cena.background = new THREE.Color(0xffffff);
+  const semLuz = [new THREE.DirectionalLight(0xffffff, 0), new THREE.HemisphereLight(0xffffff, 0xffffff, 0)], impostor = criarImpostores(THREE, capturarAtlas(THREE, renderer, modelo, 1.2, 2.4), [grande], 1.2, 2.4, ...semLuz);
+  const n = 128, alvo = new THREE.WebGLRenderTarget(n, n), px = new Uint8Array(n * n * 4), cam = new THREE.PerspectiveCamera(6, 1, 0.1, 100);
+  const conta = (o) => { cena.add(o); renderer.setRenderTarget(alvo); renderer.render(cena, cam); renderer.readRenderTargetPixels(alvo, 0, 0, n, n, px); renderer.setRenderTarget(null); cena.remove(o); let q = 0; for (let i = 0; i < px.length; i += 4) q += px[i] < 128 ? 1 : 0; return q; };
+  const r = [0, 45, 90].map((graus) => { const a = (graus * Math.PI) / 180; cam.position.set(Math.sin(a) * 40, 1.4, Math.cos(a) * 40); cam.lookAt(0, 1.4, 0); return [graus, conta(grande), conta(impostor)]; });
+  alvo.dispose();
+  return r;
 }
 
 export function measure({ THREE, renderer, width, height }) {
-  return { ...bordaDaBola(THREE, renderer), ...corDoModelo(THREE, renderer, width, height) };
+  return { ...bordaDaBola(THREE, renderer), ...corDoModelo(THREE, renderer, width, height), tamanhos: tamanhoNaTela(THREE, renderer) };
 }
 
 export function check({ antes, depois, dif }) {
@@ -127,7 +146,8 @@ export function check({ antes, depois, dif }) {
     { nome: 'corta mais de 80% dos triângulos', ok: depois.triangulos < antes.triangulos * 0.2, detalhe: `${antes.triangulos.toLocaleString('pt-BR')} → ${depois.triangulos.toLocaleString('pt-BR')}` },
     { nome: 'corta as chamadas', ok: depois.chamadas < antes.chamadas * 0.3, detalhe: `${antes.chamadas} → ${depois.chamadas}` },
     { nome: 'a floresta continua parecida', ok: dif.media < 0.01, detalhe: `diferença média ${(dif.media * 100).toFixed(1)}%` },
-    { nome: 'girada, a cópia tem a cor e a luz do modelo', ok: depois.difDeCor <= 6 && depois.difDosLados > 60, detalhe: `lado esquerdo e direito: modelo ${depois.corReal.join(' ')}, impostor ${depois.corImpostor.join(' ')}` },
+    { nome: 'girada, a cópia tem a cor e a luz do modelo', ok: depois.difDeCor <= 3 && depois.difDosLados > 60, detalhe: `pior de 8 giros, ${depois.giro}°, lado esquerdo e direito: modelo ${depois.corReal.join(' ')}, impostor ${depois.corImpostor.join(' ')}` },
+    { nome: 'de frente, de quina e de lado, o impostor tem o tamanho do modelo', ok: depois.tamanhos.every(([, real, foto]) => real > 500 && Math.abs(foto / real - 1) < 0.05), detalhe: depois.tamanhos.map(([g, real, foto]) => `${g}°: ${real} e ${foto} pixels`).join('; ') },
     { nome: 'a borda do recorte não escurece', ok: depois.contorno < 0.02 && depois.pixelsDaBola > 800, detalhe: `pixel mais escuro da borda: ${(depois.contorno * 100).toFixed(1)}% abaixo da cor do objeto, em uma bola de ${depois.pixelsDaBola} pixels` },
   ];
 }

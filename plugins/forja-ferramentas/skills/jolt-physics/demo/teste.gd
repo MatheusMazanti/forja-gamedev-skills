@@ -1,7 +1,8 @@
 extends SceneTree
 # mede: física
 # Confere o motor ativo pelo que ele faz, e não só pelo nome: uma caixa de 100 kg em cima de uma de 1 kg fica no lugar
-# com o Jolt e desaba com o motor antigo. Depois atira cinco balas com CCD e cinco sem contra uma parede de 10 cm,
+# com o Jolt e desaba com o motor antigo, e uma torre de 20 caixas ainda está em pé aos 4 s, quando no antigo já caiu.
+# Depois atira cinco balas com CCD e cinco sem contra uma parede de 10 cm,
 # e solta duas roscas iguais, uma de malha côncava e uma convexa, em um chão que também é malha.
 # Quem liga o Jolt é demo/override.cfg, que a bancada copia para a raiz do projeto.
 
@@ -25,6 +26,9 @@ func _initialize() -> void:
 	var pilha: Array[RigidBody3D] = []
 	for i in 6:
 		pilha.append(corpo(RigidBody3D.new(), Vector3.ONE, Vector3(0, 0.5 + i, 0)))
+	var torre: Array[RigidBody3D] = []
+	for i in 20:
+		torre.append(corpo(RigidBody3D.new(), Vector3.ONE, Vector3(0, 0.5 + i, -80)))
 	var leve: RigidBody3D = corpo(RigidBody3D.new(), Vector3.ONE, Vector3(5, 0.5, 0))
 	var pesada: RigidBody3D = corpo(RigidBody3D.new(), Vector3.ONE, Vector3(5, 1.5, 0))
 	pesada.mass = 100.0
@@ -53,14 +57,19 @@ func _initialize() -> void:
 	var topo := pilha[5].global_position
 	var atravessaram := func(balas: Array[RigidBody3D]) -> int:
 		return balas.filter(func(b: RigidBody3D) -> bool: return b.global_position.x > PAREDE).size()
+	var pararam := com_ccd.filter(func(b: RigidBody3D) -> bool: return b.global_position.x > PAREDE - 0.5 and b.global_position.x < PAREDE).size()
 	print("motor ativo: %s; topo da pilha a %.1f cm do lugar; centro da caixa de 100 kg a %.2f m do chão" % [motor, 100.0 * topo.distance_to(Vector3(0, 5.5, 0)), pesada.global_position.y])
-	print("atravessam a parede: %d de 5 com CCD, %d de 5 sem" % [atravessaram.call(com_ccd), atravessaram.call(sem_ccd)])
+	print("atravessam a parede: %d de 5 com CCD, %d de 5 sem; param encostadas nela, com CCD: %d" % [atravessaram.call(com_ccd), atravessaram.call(sem_ccd), pararam])
 	print("rosca em chão de malha a 20 m: a convexa está a %.1f m, a côncava a %.1f m" % [convexa.global_position.y, concava.global_position.y])
 	conferir(motor.begins_with("Jolt"), "o motor ativo não é o Jolt")
 	conferir(topo.distance_to(Vector3(0, 5.5, 0)) < 0.1, "a pilha de 6 caixas fica no lugar")
 	conferir(pesada.global_position.y > 1.4, "a caixa de 100 kg fica em cima da de 1 kg")
-	conferir(atravessaram.call(com_ccd) == 0 and atravessaram.call(sem_ccd) >= 3, "o CCD segura o projétil na parede fina")
+	conferir(pararam == 5 and atravessaram.call(sem_ccd) >= 3, "o CCD segura o projétil na parede fina")
 	conferir(convexa.global_position.y > 20.0 and concava.global_position.y < 20.0, "a malha côncava dinâmica cai através do chão de malha, e a convexa não")
+	for i in 120:
+		await physics_frame
+	print("torre de 20 caixas: topo a %.1f m aos 4 s" % torre[19].global_position.y)
+	conferir(torre[19].global_position.y > 19.0, "a torre de 20 caixas está em pé aos 4 s")
 	print("OK" if falhas.is_empty() else "FALHOU")
 	quit(0 if falhas.is_empty() else 1)
 

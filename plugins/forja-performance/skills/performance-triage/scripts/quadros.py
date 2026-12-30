@@ -6,8 +6,11 @@ Uso:
   python3 quadros.py --teste
 """
 import argparse
+import contextlib
+import io
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 # Monitor de 59 ou 59,94 Hz e navegador que arredonda o relógio para 1 ms passam do orçamento sem perder quadro.
@@ -112,15 +115,26 @@ def testar():
         saida = diz([lento if i % 10 == 3 else 2 * batida - lento if i % 10 == 4 else batida for i in range(1200)], alvo)
         assert "lento em parte do tempo: 10%" in saida, f"cauda lenta com alvo acima de 60 FPS: 1 em 10 a {lento} ms com alvo {alvo} deu {saida}"
     assert "engasgos em intervalo regular" in diz([33.33 if i % 200 == 7 else 16.67 for i in range(1200)]), "um quadro perdido no VSync é engasgo"
+
+    # O comando inteiro, com os dois formatos de arquivo: um tempo por linha, como o baixar() do gravar.mjs, e planilha com cabeçalho.
+    with tempfile.TemporaryDirectory() as d:
+        arq = Path(d) / "tempos.csv"
+        for formato, texto in (("um tempo por linha", "\n".join(["25.00"] * 300)), ("com cabeçalho", "cena,ms,chamadas\n" + "rua,25.00,120\n" * 300)):
+            arq.write_text(texto, encoding="utf-8")
+            for alvo, espera in (("60", "lento o tempo todo: falta cortar 8.3 ms"), ("30", "dentro do orçamento")):
+                with contextlib.redirect_stdout(io.StringIO()) as saida:
+                    main([str(arq), "--alvo", alvo])
+                assert "300 quadros" in saida.getvalue() and "p50 25.0 ms" in saida.getvalue(), f"o arquivo {formato} foi lido errado: {saida.getvalue()}"
+                assert espera in saida.getvalue(), f"o --alvo {alvo} não valeu: {saida.getvalue()}"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("arquivo", nargs="?")
     p.add_argument("--alvo", type=float, default=60, help="FPS desejado")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if not a.arquivo:

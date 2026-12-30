@@ -326,6 +326,32 @@
   },
   {
     "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a fala sai pelo grupo Voz",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\tvoz.bus = &\"Voz\"\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "cada grupo sai no volume dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "&\"Interface\": -9.0",
+        "para": "&\"Interface\": 9.0"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
     "caso": "o limitador segura três sons altos",
@@ -412,6 +438,63 @@
         "arquivo": "demo/mixagem.js",
         "de": "dB(GRUPOS[grupo]) * valor",
         "para": "dB(GRUPOS[grupo] - 60 * (1 - valor))"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o efeito sai pelo grupo de efeitos",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "tocar(som, 'efeitos', quando)",
+        "para": "tocar(som, 'ambiente', quando)"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a quarta cópia entra no lugar da mais antiga",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "vivas.shift()",
+        "para": "vivas.pop()"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "dez moedas tocam no máximo três cópias",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "copias = 3 }",
+        "para": "copias = 30 }"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada grupo sai no volume dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "interface: -9,",
+        "para": "interface: 9,"
+      },
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "ambiente: -18 }",
+        "para": "ambiente: 18 }"
       }
     ]
   },
@@ -507,6 +590,19 @@
     ]
   },
   {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "o mesmo som em estéreo deu outra medida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "0) / canais / taxa",
+        "para": "0) / taxa"
+      }
+    ]
+  },
+  {
     "skill": "audio-synthesis",
     "tipo": "script",
     "arquivo": "scripts/gerar_som.py",
@@ -555,6 +651,32 @@
         "arquivo": "scripts/gerar_som.py",
         "de": "    ganho = min(10 ** ((alvo - volume(s)) / 20), pico / max(1e-9, max(abs(x) for x in s)))",
         "para": "    ganho = 10 ** ((alvo - volume(s)) / 20)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "o comando ignorou o --bpm",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "musica(a.semente + v - 1, a.bpm)",
+        "para": "musica(a.semente + v - 1)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "o comando ignorou a --semente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "musica(a.semente + v - 1, a.bpm)",
+        "para": "musica(v, a.bpm)"
       }
     ]
   },
@@ -659,6 +781,149 @@
         "arquivo": "demo/pulo.js",
         "de": "connect(g).connect(destino)",
         "para": "connect(g).connect(ctx.destination)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "o combate não entrou no compasso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Compasso.cs",
+        "de": "inicio + Math.Max(0, Math.Ceiling((agora + margem - inicio) / duracao)) * duracao",
+        "para": "agora + margem"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "agendou sem antecedência",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Compasso.cs",
+        "de": "(agora + margem - inicio)",
+        "para": "(agora - inicio)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "loop de MP3 com 39 ms a mais não foi acusado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Compasso.cs",
+        "de": "Math.Max(1, Math.Round(segundos / duracao)) * duracao",
+        "para": "segundos"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "uma mudança de estado virou mais de uma troca",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "trecho == Atual || !Livre",
+        "para": "!Livre"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a música não voltou no instante em que a vitória acaba",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "Inicio => grade.inicio;",
+        "para": "Inicio => Troca + grade.batida;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "o trecho anterior não some em uma batida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "batidaDaSaida = grade.batida;",
+        "para": "batidaDaSaida = grade.duracao;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "agendou um trecho que ainda estava sumindo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "Proximo < 0 && Saindo < 0;",
+        "para": "Proximo < 0;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a grade não seguiu o BPM do trecho novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "new Compasso(quando, bpm, batidas)",
+        "para": "new Compasso(quando, 60.0 / grade.batida, batidas)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a tensão não desce em 6 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tensao.cs",
+        "de": "Valor - dt / desce",
+        "para": "Valor - dt / sobe"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "meia tensão não deixa a camada 6 dB mais baixa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tensao.cs",
+        "de": "20f * (float)Math.Log10(ganho)",
+        "para": "-60f + 60f * ganho"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a camada de tensão entrou antes da hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tensao.cs",
+        "de": "(Valor - entra) / (cheia - entra)",
+        "para": "Valor / cheia"
       }
     ]
   }

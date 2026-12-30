@@ -42,7 +42,7 @@
     ]},
   {"id": "D47", "skill": "input-handling", "gravidade": "médio", "estado": "corrigido", "problema": "O teste dizia simular teclado e controle, mas só mexia o analógico. Memória do botão, conflito, toque e reabrir o jogo não tinham teste, e os dois últimos nem código.", "correcao": "Há código para os quatro, e o teste manda eventos de tecla, botão e dedo pela engine e confere o remapeamento em um segundo processo.",
     "testes": [
-      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "apertar 4 passos antes de pousar deveria dar um pulo só", "desfazer": [{"arquivo": "demo/botao_guardado.gd", "de": "else maxi(_restam - 1, 0)", "para": "else 0"}]},
+      {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "apertar 6 passos antes de pousar deveria dar um pulo só", "desfazer": [{"arquivo": "demo/botao_guardado.gd", "de": "else maxi(_restam - 1, 0)", "para": "else 0"}]},
       {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "aceitou uma tecla que já é de outra ação", "desfazer": [{"arquivo": "demo/controles.gd", "de": "return _em_texto(a) == _em_texto(b) and", "para": "return false and"}]},
       {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "quem trocou a tecla de baixo não conseguiu voltar para S", "desfazer": [{"arquivo": "demo/controles.gd", "de": "a.get_modifiers_mask() != b.get_modifiers_mask()", "para": "false"}]},
       {"tipo": "godot", "arquivo": "demo/teste.gd", "caso": "aceitou um botão do controle que já é de outra ação", "desfazer": [{"arquivo": "demo/controles.gd", "de": "if novo != null and outra", "para": "if novo != null and _aparelho(novo) == \"teclado\" and outra"}]},

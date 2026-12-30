@@ -98,7 +98,7 @@ func dividir_em_celulas(malha: Mesh, pontos: Array) -> Array[MultiMeshInstance3D
 	return lotes
 ```
 
-`CELULA` é o lado em metros (25.0 no teste). Com 2 mil caixas em volta da câmera, 24.000 triângulos viraram 9.228, e zero olhando para o céu.
+`CELULA` é o lado em metros (25.0 no teste). Com 2 mil caixas em volta da câmera, 24.000 triângulos viraram 9.228 sem mudar nenhum pixel, e zero olhando para o céu.
 
 Malha deformada no shader e objeto pequeno ao longe:
 

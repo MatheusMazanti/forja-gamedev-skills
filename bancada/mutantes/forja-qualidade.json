@@ -143,6 +143,45 @@
     ]
   },
   {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "uma cena parada de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "travado = 1800",
+        "para": "travado = 600"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "uma cena parada de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "travado = 1800",
+        "para": "travado = 2400"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "conferir() do SKILL.md não acusou",
+    "desfazer": [
+      {
+        "arquivo": "assets/jogo.mjs",
+        "de": "Number.isNaN(e.x) ? 'posição NaN'",
+        "para": "e.x === NaN ? 'posição NaN'"
+      }
+    ]
+  },
+  {
     "skill": "bug-hunting",
     "tipo": "script",
     "arquivo": "scripts/checar.mjs",

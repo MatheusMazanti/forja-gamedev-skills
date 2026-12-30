@@ -63,7 +63,7 @@ void main(){
 ```
 
 ```js demo/demo.js#passe
-/** Devolve desenhar(dt), para usar no lugar de renderer.render. fixo: o objeto que anda junto com a câmera e fica nítido. */
+/** Devolve desenhar(dt), para usar no lugar de renderer.render. fixo: o objeto que anda junto com a câmera e fica nítido; pode ser filho de qualquer nó. */
 export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) {
   const alvo = () => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
   const cena = alvo(), mascara = alvo(), vp = new THREE.Matrix4(), so = new THREE.Scene();
@@ -74,6 +74,7 @@ export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) 
   const tela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material), u = material.uniforms;
   tela.frustumCulled = false;
   so.background = new THREE.Color(0x000000); so.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }); // máscara: só o objeto fixo, em branco
+  so.children.push(fixo); // e não so.add(fixo), que tiraria o objeto do pai dele e da posição certa
   let cortou = true;
   const desenhar = (dt) => {
     u.obturador.value = dt > 0 ? EXPOSICAO / dt : 0; // sem isto, a 30 FPS o borrão dobra; jogo pausado tem dt 0
@@ -82,8 +83,7 @@ export function criarMotionBlur({ THREE, renderer, scene, camera }, fixo, w, h) 
     if (cortou) { u.vpAnterior.value.copy(vp); cortou = false; } // primeiro quadro: não há de onde vir
     u.invVP.value.copy(vp).invert();
     renderer.setRenderTarget(cena); renderer.render(scene, camera);
-    const pai = fixo.parent;
-    so.add(fixo); renderer.setRenderTarget(mascara); renderer.render(so, camera); pai.add(fixo);
+    renderer.setRenderTarget(mascara); renderer.render(so, camera);
     renderer.setRenderTarget(null); renderer.render(tela, camera);
     u.vpAnterior.value.copy(vp);
   };

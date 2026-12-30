@@ -128,6 +128,13 @@ func _initialize() -> void:
 	print("rampa: %.0f sem ela, %.0f com ela (em 255)" % [distancia(sem, esperado), distancia(com, esperado)])
 	conferir("a rampa vira uma curva por canal", distancia(sem, esperado) > 15.0 and distancia(com, esperado) < 6.0)
 
+	env.adjustment_color_correction = null
+	env.adjustment_saturation = 1.2
+	var vivas := await fotografar()
+	var croma := func(cores: Array[Color]) -> float: return 255.0 * (cores[5].r - cores[5].b) # a faixa vermelha
+	print("adjustment_saturation em 1,2: vermelho menos azul de %.0f para %.0f; cinza mudou %.0f (em 255)" % [croma.call(sem), croma.call(vivas), 255.0 * absf(vivas[2].r - sem[2].r)])
+	conferir("adjustment_saturation muda a saturação e não mexe no cinza", croma.call(vivas) > croma.call(sem) * 1.1 and absf(vivas[2].r - sem[2].r) < 0.01)
+
 	for f in falhas:
 		print("FALHOU: ", f)
 	if falhas.is_empty():

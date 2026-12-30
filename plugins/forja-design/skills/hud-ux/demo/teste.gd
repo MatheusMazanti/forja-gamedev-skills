@@ -55,11 +55,14 @@ func testar_hud() -> void:
 			confere(absf(municao.get_global_rect().end.x - segura.end.x) < 3.0, "munição longe do canto da tela", "%s: %s" % [onde, municao.get_global_rect()])
 			confere(not objetivo.get_global_rect().intersects(municao.get_global_rect()), "dois textos do HUD um por cima do outro", onde)
 		confere(letra[1.4] > letra[1.0] * 1.35, "a opção de letra maior não aumentou a letra", "%s: linha de %.0f para %.0f" % [janela, letra[1.0], letra[1.4]])
-	# Celular deitado, com recorte de 59 pixels de um lado e 60 embaixo: maiores que os 5% da tela.
-	for segura: Rect2 in [Rect2(59, 0, 785, 330), Rect2(0, 0, 785, 330)]:
-		hud.afastar_das_bordas(Rect2(0, 0, 844, 390), segura)
+	# Celular em pé, com recorte de 59 pixels em cima, e deitado, com 59 de um lado e 60 embaixo: maiores que os 5% da tela.
+	for par: Array in [[Vector2i(390, 844), Rect2(0, 59, 390, 751)], [Vector2i(844, 390), Rect2(59, 0, 785, 330)], [Vector2i(844, 390), Rect2(0, 0, 785, 330)]]:
+		var segura: Rect2 = par[1]
+		root.size = par[0]
 		await process_frame
-		var escala := 844.0 / root.get_visible_rect().size.x # volta para pixels do aparelho
+		hud.afastar_das_bordas(Rect2(Vector2.ZERO, par[0]), segura)
+		await process_frame
+		var escala: float = par[0].x / root.get_visible_rect().size.x # volta para pixels do aparelho
 		for l: Label in [vida, municao, objetivo]:
 			var px := Rect2(l.get_global_rect().position * escala, l.get_global_rect().size * escala)
 			confere(segura.grow(0.5).encloses(px), "HUD embaixo do recorte do celular", "%s em %s, área livre %s" % [l.text.left(12), px, segura])
@@ -174,6 +177,13 @@ func testar_telas() -> void:
 	telas.abrir(ajustes)
 	telas.voltar()
 	confere(focado() == "Jogar", "voltar sem foco guardado deixou o controle sem saída", focado())
+	# Sem save, o primeiro botão fica escondido: o foco vai para o primeiro que aparece.
+	var sem_save := menu(["Continuar", "Novo jogo", "Opções"])
+	sem_save.get_node("Continuar").hide()
+	telas.add_child(sem_save)
+	telas.abrir(sem_save)
+	confere(focado() == "Novo jogo", "a tela focou um botão escondido", focado())
+	telas.voltar()
 	# Créditos: tela sem botão nenhum. B volta.
 	var creditos := Label.new()
 	creditos.hide()

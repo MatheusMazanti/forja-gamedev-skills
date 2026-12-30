@@ -202,6 +202,13 @@ def testar():
         main(["moeda", "--variacoes", "4", "-o", d])
         arquivos = sorted(Path(d).glob("*.wav"))
         assert len(arquivos) == 4 and len({a.read_bytes() for a in arquivos}) == 4, "o comando gravou variações iguais"
+        loops = []
+        for semente in ("7", "8"):
+            main(["musica", "--bpm", "160", "--semente", semente, "-o", d])
+            loops.append((Path(d) / "musica.wav").read_bytes())
+        with wave.open(str(Path(d) / "musica.wav")) as w:
+            assert w.getnframes() == 12 * TAXA, f"o comando ignorou o --bpm: {w.getnframes() / TAXA:.2f} s"  # 8 compassos de 4 batidas a 160 BPM
+        assert loops[0] != loops[1], "o comando ignorou a --semente"
     print("ok")
 
 

@@ -62,7 +62,7 @@ O que muda com o motor, medido com caixas de 1 m:
 | Caixa de 100 kg sobre uma de 1 kg | fica em cima pelos 15 s medidos | desaba em menos de 1 s |
 | Caixa de 300 kg sobre uma de 1 kg | desaba em até 1,5 s | desaba na hora |
 | Pilha de 6 caixas iguais, 2 s | topo a 1 cm do lugar | topo a 6 cm do lugar |
-| Torre de 20 caixas iguais | cai em uns 10 s | cai em uns 8 s |
+| Torre de 20 caixas iguais | cai em uns 10 s | cai em 2 a 3 s |
 | Bala a 200 m/s contra parede de 10 cm | sem CCD, 4 de 5 atravessam; com CCD, nenhuma | igual |
 
 A pilha pequena e a bala passam nos dois motores, então não servem para saber qual deles está ligado. O teste lê o nome da classe e exige que a caixa de 100 kg fique em cima da de 1 kg.

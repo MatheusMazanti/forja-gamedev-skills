@@ -169,6 +169,32 @@
     ]
   },
   {
+    "skill": "hdri-sky",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o céu substitui a luz ambiente fixa",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tenv.ambient_light_source = Environment.AMBIENT_SOURCE_SKY #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o sol partido na emenda da imagem é achado inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "n - x + (x + 1) % w, n - x + (x + w - 1) % w); //",
+        "para": "x + 1 < w ? n + 1 : -1, x > 0 ? n - 1 : -1); //"
+      }
+    ]
+  },
+  {
     "skill": "planar-reflections",
     "tipo": "godot",
     "arquivo": "demo/teste_render.gd",
@@ -325,6 +351,58 @@
     ]
   },
   {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o roughness map serve de máscara",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "for (const t of [mascara, ondas]) t.wrapS = t.wrapT = THREE.RepeatWrapping; //",
+        "para": "ondas.wrapS = ondas.wrapT = THREE.RepeatWrapping; //"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a água distorce um pouco o reflexo, na pista toda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "for (const t of [mascara, ondas]) t.wrapS = t.wrapT = THREE.RepeatWrapping; //",
+        "para": "mascara.wrapS = mascara.wrapT = THREE.RepeatWrapping; //"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a água distorce um pouco o reflexo, na pista toda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "- .5) * .02;",
+        "para": "- .5) * 0.;"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a água distorce um pouco o reflexo, na pista toda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "- .5) * .02;",
+        "para": "- .5) * .2;"
+      }
+    ]
+  },
+  {
     "skill": "soft-shadows",
     "tipo": "demo",
     "arquivo": "demo/demo.js",
@@ -438,6 +516,32 @@
         "arquivo": "demo/demo.js",
         "de": "  renderer.shadowMap.enabled = true;\n",
         "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a câmera de sombra já nasce em volta do jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  acompanhar(THREE, sol, jogador.position, paraOSol); // repita a cada quadro\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "soft-shadows",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "há sombra na pista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "near: 1, far: 60",
+        "para": "near: 1, far: 25"
       }
     ]
   },

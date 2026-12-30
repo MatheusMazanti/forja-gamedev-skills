@@ -134,8 +134,8 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "    o.traverse((m) => { // prédio",
-            "para": "    [o].forEach((m) => { // prédio"
+            "de": "      for (const filho of m.children) if (filho.visible) copiar(filho);",
+            "para": "      "
           }
         ]
       },
@@ -158,7 +158,7 @@
         "desfazer": [
           {
             "arquivo": "demo/demo.js",
-            "de": "const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);\n      if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;\n",
+            "de": "const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);\n        if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;\n",
             "para": "const copia = new THREE.Mesh(m.geometry, material);\n"
           }
         ]

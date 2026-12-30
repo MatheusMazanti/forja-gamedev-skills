@@ -9,10 +9,13 @@ CSV com cabeçalho: nome,dano,preparo,ativo,recuperacao,atordoa   (tempos em qua
 Coluna opcional: alcance, na unidade do jogo. Sem ela, todos os golpes alcançam o mesmo.
 """
 import argparse
+import contextlib
 import csv
 import io
 import math
 import sys
+import tempfile
+from pathlib import Path
 
 REACAO = 15  # 250 ms: tempo de reação visual comum, em quadros
 FOLGA = 3  # quadros de tolerância no preparo: ser 1 quadro mais rápido não justifica um golpe fraco. Ponto de partida
@@ -109,6 +112,17 @@ def testar():
                 certo(s["vantagem"] == vantagem, f"vantagem em quadros diferente da luta: {s['vantagem']} contra {vantagem} em {g}")
                 certo(any("para sempre" in a for a in s["avisos"]) == preso, f"prisão infinita diferente da luta: {s['avisos']} em {g}")
                 certo(abs(s["dps"] - 7 * 60 / (preparo + ativo + 12)) < 1e-9, "dano por segundo errado")
+    # Armadura de 20 é o mesmo que ter 20% a mais de vida: a luta contra 120 de vida confere a conta inteira.
+    for armadura in (20, 100):
+        for x in r:
+            s, (acertos, quadro, _, _) = analisar([x["golpe"]], 100, armadura)[0], lutar(x["golpe"], 100 + armadura)
+            certo((s["acertos"], round(s["tempo"] * 60)) == (acertos, quadro) and abs(s["dps"] * (100 + armadura) / 100 - x["dps"]) < 1e-9,
+                  f"a armadura não entrou na conta: {s['nome']} com armadura {armadura} deu {s['acertos']} acertos em {s['tempo']:.2f} s, e a luta deu {acertos} em {quadro / 60:.2f} s")
+    with tempfile.TemporaryDirectory() as pasta, contextlib.redirect_stdout(io.StringIO()) as tela:
+        arquivo = Path(pasta) / "golpes.csv"
+        arquivo.write_text(base + "leve,10,6,3,12,14\n", encoding="utf-8")
+        main([str(arquivo), "--vida", "50", "--armadura", "20"])  # 60 de vida efetiva: 6 acertos
+    certo(tela.getvalue().splitlines()[-1].split()[:4] == ["leve", "8.3", "6", "1.85s"], f"o comando não usou --vida ou --armadura: {tela.getvalue().splitlines()[-1]}")
     for dano, preparo, avisa in ((50, 14, True), (50, 15, False), (49, 14, False)):  # menos de 15 quadros de preparo e até 2 acertos para matar 100 de vida
         certo(any("sem dar tempo" in a for a in analisar(ler(base + f"x,{dano},{preparo},3,10,5\n"), 100, 0)[0]["avisos"]) == avisa, f"aviso de golpe sem reação errado com dano {dano} e preparo {preparo}")
     certo("para sempre" in analisar(ler(base + "x,5,4,2,6,20\n"), 100, 0)[0]["avisos"][0], "prisão infinita passou sem aviso")
@@ -125,6 +139,8 @@ def testar():
         certo(("nunca" in avisos(f"a,{10 * dps},6,3,12,14\nb,10,6,3,12,30\n")["b"]) == avisa, f"com {dps} vez o DPS do golpe que abre o combo")
     for dano, avisa in ((11.4, True), (11.6, False)):  # b tira 14% ou 16% a mais no primeiro acerto, e menos por segundo
         certo(("nunca" in avisos(f"a,10,6,3,12,14\nb,{dano},6,3,20,14\n")["b"]) == avisa, f"tirar {dano} em vez de 10 em uma brecha")
+    for preparo, avisa in ((175, False), (185, True)):  # o carregado só ganha do leve em brecha mais longa que o preparo dele, e a tabela olha até 3 s, ou 180 quadros
+        certo(("nunca" in avisos(f"leve,10,6,3,12,14\ncarregado,110,{preparo},3,60,14\n")["carregado"]) == avisa, f"brecha de até 3 s: golpe com {preparo} quadros de preparo")
     certo("dominante" not in " ".join(avisos("a,20,4,2,8,5\nb,10,9,2,20,5\n").values()), "com dois golpes não há dominante")
     # corte tem 86 de DPS contra 36, 12 e 6; toque é inútil e só 1 quadro mais rápido.
     corte = "corte,30,6,3,12,5\npesado,30,20,4,26,30\nmedio,8,12,3,25,10\ntoque,1,5,2,3,5\n"
@@ -147,13 +163,13 @@ def testar():
     return 1 if falhas else 0
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("csv", nargs="?")
     p.add_argument("--vida", type=float, default=100)
     p.add_argument("--armadura", type=float, default=0)
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if not a.csv:

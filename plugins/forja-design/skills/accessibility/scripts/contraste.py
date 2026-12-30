@@ -89,6 +89,9 @@ def testar():
         assert main(["--texto", "#888888", "--fundo", "#ffffff"]) == 1, "texto ilegível saiu com código 0"
         assert main(["--texto", "#888888", "--fundo", "#ffffff", "--grande"]) == 0, "3,54 basta para texto grande e ícone"
         assert main(["--texto", "#aaaaaa", "--fundo", "#ffffff", "--grande"]) == 1, "2,32 não serve nem para ícone"
+        # Os dois lados de cada mínimo: 4,54 e 4,48 em volta de 4,5; 3,03 e 2,99 em volta de 3.
+        for cinza, grande, codigo in (("#767676", [], 0), ("#777777", [], 1), ("#949494", ["--grande"], 0), ("#959595", ["--grande"], 1)):
+            assert main(["--texto", cinza, "--fundo", "#ffffff", *grande]) == codigo, f"o mínimo de contraste mudou: {cinza} em branco {' '.join(grande)} deveria sair com {codigo}"
         assert main(["--texto", "#888888", "--fundo", "#ffffff", "--paleta", "a=#ff8c1a", "b=#1a4dff"]) == 1, "paleta boa escondeu o texto ilegível"
         assert main(["--paleta", "laranja=#ff8c1a", "azul=#1a4dff"]) == 0, "laranja e azul foram reprovados"
     skill = Path(__file__).resolve().parent.parent / "SKILL.md"

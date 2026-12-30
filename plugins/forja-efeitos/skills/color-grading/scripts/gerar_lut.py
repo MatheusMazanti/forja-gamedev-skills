@@ -9,6 +9,8 @@ Uso:
 A entrada e a saída da LUT são sRGB de 0 a 1: aplique DEPOIS do tone mapping.
 """
 import argparse
+import contextlib
+import io
 import sys
 import tempfile
 from pathlib import Path
@@ -49,14 +51,25 @@ def gerar(destino, tamanho, titulo, **grade):
     Path(destino).write_text("\n".join(linhas) + "\n", encoding="utf-8")
 
 
+def ler(arq):
+    return [tuple(map(float, x.split())) for x in Path(arq).read_text(encoding="utf-8").splitlines()[4:]]
+
+
 def testar():
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
         arq = Path(d) / "n.cube"
         gerar(arq, 5, "neutra", **PRESETS["neutra"])
-        dados = [tuple(map(float, x.split())) for x in arq.read_text().splitlines()[4:]]
+        dados = ler(arq)
         assert len(dados) == 125, "tamanho errado"
         assert dados[1] == (0.25, 0.0, 0.0), "a ordem dos eixos está errada"
         assert all(abs(dados[i][0] - (i % 5) / 4) < 1e-6 for i in range(125)), "a neutra deveria ser identidade"
+        # O que a pessoa roda é o comando, e não a função: cada opção precisa chegar ao arquivo.
+        pedido = dict(sombra=(0.8, 0.98, 1.22), luz=(1.14, 1.0, 0.8), contraste=0.35, saturacao=1.12, preto=0.02, pivo=0.4)
+        opcoes = [x for k, v in pedido.items() for x in (f"--{k}", ",".join(map(str, v)) if isinstance(v, tuple) else str(v))]
+        for comando, grade in ((opcoes, pedido), (["--preset", "terror", "--pivo", "0.4"], {**PRESETS["terror"], "pivo": 0.4})):
+            main([*comando, "--tamanho", "3", "-o", str(arq)])
+            certo = [aplicar((r / 2, g / 2, b / 2), **grade) for b in range(3) for g in range(3) for r in range(3)]
+            assert all(abs(x - y) < 1e-5 for l, c in zip(ler(arq), certo, strict=True) for x, y in zip(l, c)), f"o comando ignorou uma opção: {comando}"
     for nome, p in PRESETS.items():
         cinzas = [sum(aplicar((i / 20,) * 3, **p)) for i in range(21)]
         assert all(b >= a - 1e-9 for a, b in zip(cinzas, cinzas[1:])), f"{nome}: o degradê de cinza inverte"
@@ -66,10 +79,12 @@ def testar():
     for y in (0.4, 0.5, 0.6):  # a sombra que um objeto projeta no chão claro costuma cair nesta faixa
         r, _, b = aplicar((y,) * 3, **e)
         assert b > r, f"a sombra projetada esquenta no entardecer (cinza {y}: R {r:.2f}, B {b:.2f})"
+    baixo, alto = (aplicar((0.5,) * 3, **{**e, "pivo": p}) for p in (0.3, 0.8))
+    assert baixo[0] > baixo[2] and alto[2] > alto[0], "o pivô não decide de que lado fica o cinza médio"
     print("ok")
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     trio = lambda s: tuple(float(x) for x in s.split(","))
     p.add_argument("--preset", choices=sorted(PRESETS), default="neutra")
@@ -82,7 +97,7 @@ def main():
     p.add_argument("--tamanho", type=int, default=33)
     p.add_argument("-o", "--saida")
     p.add_argument("--teste", action="store_true")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     if a.teste:
         return testar()
     if not a.saida:

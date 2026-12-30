@@ -59,6 +59,9 @@ export function brancoMaisClaro({ THREE, renderer, scene, camera }) {
   return max;
 }
 
+/** Threshold do bloom: 20% acima da parede branca ao sol, e nunca abaixo de 1, nem de noite. */
+export const limiteDoBloom = (ctx) => Math.max(1, 1.2 * brancoMaisClaro(ctx));
+
 /** Acende um letreiro 20% acima do threshold. Cor quase pura ganha branco antes: azul puro pediria tanta força que o halo pintaria a rua. */
 export function acender(m, limite) {
   const l = luminancia(m.emissive.r, m.emissive.g, m.emissive.b), minimo = 0.35;
@@ -70,7 +73,7 @@ export function acender(m, limite) {
 `brancoMaisClaro` só vê o que a câmera vê: aponte-a para a superfície mais ensolarada. A função troca todos os materiais por branco fosco e os devolve no fim; deles, só a luz assada em `lightMap` entra na conta. Como ela lê pixels da GPU e trava o quadro, chame ao carregar a fase e quando a luz mudar, nunca a cada quadro. Em `acender`, parta de uma cor com um canal em 255: quem dá a força é a intensidade, e cor escura receberia branco demais. Depois, o bloom, em que `letreiros` é a lista dos materiais emissivos:
 
 ```js demo/demo.js#uso
-const limite = Math.max(1, 1.2 * brancoMaisClaro(ctx)); // 20% acima da parede branca ao sol
+const limite = limiteDoBloom(ctx);
 for (const m of letreiros) acender(m, limite);
 
 const composer = new EffectComposer(renderer); // alvos internos já são half float e guardam valores acima de 1

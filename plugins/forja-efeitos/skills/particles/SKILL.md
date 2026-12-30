@@ -39,21 +39,22 @@ Partículas ligam o jogador ao mundo: o pneu toca a neve, e a neve responde. Doi
 A posição é função do tempo, calculada no vertex shader, e o retângulo fica sempre de frente para a câmera:
 
 ```js demo/demo.js#spray
-/** a: x inicial e velocidade (vx, vy, vz). b: nascimento, tamanho, giro e sorteio. Quatro números por partícula em cada lista. */
-export function criarSpray(THREE, a, b, { vida, g }) {
+/** origem: onde o pneu toca o chão. a, 4 números por partícula: quanto ela nasce para o lado e a velocidade (vx, vy, vz). b, 3 números: nascimento, tamanho e giro. */
+export function criarSpray(THREE, a, b, { vida, g, origem }) {
   const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
   geo.index = base.index;
   geo.setAttribute('position', base.attributes.position);
   geo.setAttribute('uv', base.attributes.uv);
   geo.setAttribute('a', new THREE.InstancedBufferAttribute(a, 4));
-  geo.setAttribute('b', new THREE.InstancedBufferAttribute(b, 4));
+  geo.setAttribute('b', new THREE.InstancedBufferAttribute(b, 3));
   const material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, // com depthWrite, os retângulos recortam uns aos outros
-    uniforms: { tempo: { value: 0 }, vida: { value: vida }, g: { value: g }, luz: { value: new THREE.Color(1, 0.96, 0.9) }, sombra: { value: new THREE.Color(0.62, 0.7, 0.85) } },
+    uniforms: { tempo: { value: 0 }, vida: { value: vida }, g: { value: g }, origem: { value: origem }, luz: { value: new THREE.Color(1, 0.96, 0.9) }, sombra: { value: new THREE.Color(0.62, 0.7, 0.85) } },
     vertexShader: /* glsl */`
-      attribute vec4 a, b; uniform float tempo, vida, g; varying vec2 vUv; varying float vAlfa;
+      attribute vec4 a; attribute vec3 b; uniform float tempo, vida, g; uniform vec3 origem; varying vec2 vUv; varying float vAlfa;
       void main(){
         float t = mod(tempo + vida - b.x, vida), k = t / vida;                           // idade em segundos e de 0 a 1
-        vec3 p = vec3(a.x + a.y * t, max(.03, .15 + a.z * t - g * t * t * .5), 1.4 + a.w * t);
+        vec3 p = origem + vec3(a.x + a.y * t, a.z * t - g * t * t * .5, a.w * t);
+        p.y = max(.03, p.y);                                                             // o chão é o y = 0 da malha: nada afunda nele
         float s = b.y * (1. + 2.2 * k), c = cos(b.z + t * 2.), n = sin(b.z + t * 2.);   // cresce e gira
         vec4 v = viewMatrix * modelMatrix * vec4(p, 1.);
         v.xy += mat2(c, n, -n, c) * position.xy * s;                                     // sempre de frente para a câmera
@@ -151,7 +152,7 @@ No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node banca
 
 ## Armadilhas
 
-- **`depthWrite` ligado em transparência:** retângulos recortam uns aos outros. Na demo, sobra um quarto da neve.
+- **`depthWrite` ligado em transparência:** retângulos recortam uns aos outros. Na demo, sobra menos de um terço da neve.
 - **Partículas aditivas em cena clara** somem. Aditivo é para fogo e magia no escuro; neve e poeira usam mistura normal.
 - **Godot: nada aparece, e sem erro:** falta a malha em `draw_pass_1` ou faltou o `add_child`.
 - **Efeito some na borda da tela:** a caixa de visibilidade é menor que o alcance das partículas. No three.js, é a falta de `frustumCulled = false`.
