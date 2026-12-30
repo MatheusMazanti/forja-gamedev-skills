@@ -25,6 +25,7 @@ public:
     template <class T> T* SpawnActorDeferred(UClass* Class, const FTransform& Transform, AActor* Owner = nullptr, APawn* Instigator = nullptr, ESpawnActorCollisionHandlingMethod CollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::Undefined) { return nullptr; }
     bool ServerTravel(const FString& InURL, bool bAbsolute = false, bool bShouldSkipGameNotify = false);
     template <class T> T* GetAuthGameMode() const { return nullptr; }
+    AGameStateBase* GetGameState() const;
     template <class T> T* GetGameState() const { return nullptr; }
     template <class T> T* GetSubsystem() const { return nullptr; }
 };

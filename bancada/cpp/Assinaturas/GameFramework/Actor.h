@@ -5,6 +5,8 @@
 #include "Engine/EngineTypes.h"
 #include "Misc/Guid.h"
 struct FDamageEvent {}; // doc: Runtime/Engine/FDamageEvent
+class UDamageType;
+struct FTakeAnyDamageSignature : FForjaDelegado<AActor*, float, const UDamageType*, AController*, AActor*> {}; // doc: Runtime/Engine/FTakeAnyDamageSignature
 class AActor : public UObject // doc: Runtime/Engine/AActor + guia:multiplayer-programming-quick-start-for-unreal-engine
 {
 public:
@@ -13,6 +15,10 @@ public:
     FActorTickFunction PrimaryActorTick;
     bool bReplicates = false;
     bool bAlwaysRelevant = false;
+    bool bOnlyRelevantToOwner = false;
+    float NetPriority = 1.f;
+    TEnumAsByte<ENetDormancy> NetDormancy;
+    FTakeAnyDamageSignature OnTakeAnyDamage;
     TObjectPtr<USceneComponent> RootComponent;
     TObjectPtr<UInputComponent> InputComponent;
     float CustomTimeDilation = 1.f;
@@ -47,6 +53,13 @@ public:
     bool IsNetMode(ENetMode Mode) const;
     ENetRole GetLocalRole() const;
     void ForceNetUpdate();
+    void FlushNetDormancy();
+    void SetNetDormancy(ENetDormancy NewDormancy);
+    void SetNetUpdateFrequency(float Frequency);
+    void SetNetCullDistanceSquared(float DistanceSq);
+    void SetReplicates(bool bInReplicates);
+    ENetRole GetRemoteRole() const;
+    ENetMode GetNetMode() const;
     bool Destroy(bool bNetForce = false, bool bShouldModifyLevel = true);
     bool ActorHasTag(FName Tag) const;
     const FGuid& GetActorGuid() const;         // os dois só existem no editor

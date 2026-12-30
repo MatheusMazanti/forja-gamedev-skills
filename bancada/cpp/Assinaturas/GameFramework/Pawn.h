@@ -21,6 +21,7 @@ public:
     void AddControllerPitchInput(float Val);
     FRotator GetControlRotation() const;
     AController* GetController() const;
+    template <class T> T* GetController() const { return nullptr; }
     APlayerState* GetPlayerState() const;
     bool IsLocallyControlled() const;
     bool IsPlayerControlled() const;

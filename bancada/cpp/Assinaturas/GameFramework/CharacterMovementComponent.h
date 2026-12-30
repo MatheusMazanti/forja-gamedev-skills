@@ -47,6 +47,7 @@ public:
     FRotator RotationRate;
     virtual void SetMovementMode(EMovementMode NewMovementMode, uint8 NewCustomMode = 0);
     virtual bool IsMovingOnGround() const;
+    virtual void DisableMovement();
     virtual bool DoJump(bool bReplayingMoves, float DeltaTime);
     virtual FVector NewFallVelocity(const FVector& InitialVelocity, const FVector& Gravity, float DeltaTime) const;
     virtual void PhysFalling(float deltaTime, int32 Iterations);

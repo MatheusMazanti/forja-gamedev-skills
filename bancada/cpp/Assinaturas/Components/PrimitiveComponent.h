@@ -7,6 +7,7 @@ class UPrimitiveComponent : public USceneComponent // doc: Runtime/Engine/UPrimi
 {
 public:
     FForjaDelegado<UPrimitiveComponent*, AActor*, UPrimitiveComponent*, FVector, const FHitResult&> OnComponentHit;
+    virtual void SetSimulatePhysics(bool bSimulate);
     virtual void SetCollisionEnabled(ECollisionEnabled::Type NewType);
     virtual void SetCollisionProfileName(FName InCollisionProfileName, bool bUpdateOverlaps = true);
     void IgnoreActorWhenMoving(AActor* Actor, bool bShouldIgnore);

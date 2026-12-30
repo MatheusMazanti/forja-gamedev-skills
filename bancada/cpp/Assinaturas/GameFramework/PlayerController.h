@@ -1,5 +1,6 @@
 #pragma once
 #include "GameFramework/Controller.h"
+#include "Engine/EngineBaseTypes.h"
 #include "Misc/CoreMiscDefines.h"
 class ULocalPlayer; class APlayerCameraManager; class UCameraShakeBase;
 struct FInputModeDataBase {}; // doc: Runtime/Engine/FInputModeDataBase
@@ -11,6 +12,7 @@ class APlayerController : public AController // doc: Runtime/Engine/APlayerContr
 public:
     ULocalPlayer* GetLocalPlayer() const;
     bool IsPaused() const;
+    void ClientTravel(const FString& URL, ETravelType TravelType, bool bSeamless = false, FGuid MapPackageGuid = FGuid());
     virtual bool SetPause(bool bPause);
     TObjectPtr<APlayerCameraManager> PlayerCameraManager;
     virtual void SetupInputComponent();

@@ -4,4 +4,6 @@ class UCapsuleComponent : public UShapeComponent // doc: Runtime/Engine/UCapsule
 {
 public:
     void InitCapsuleSize(float InRadius, float InHalfHeight);
+    float GetScaledCapsuleRadius() const;
+    float GetScaledCapsuleHalfHeight() const;
 };

@@ -1,13 +1,14 @@
 #pragma once
 #include "UObject.h"
 #include "Delegates/Delegate.h"
-class UDamageType; class USaveGame;
+class UDamageType; class USaveGame; struct FHitResult;
 using FAsyncSaveGameToSlotDelegate = TDelegate<void(const FString&, const int32, bool)>;        // guia saving-and-loading-your-game-in-unreal-engine
 using FAsyncLoadGameFromSlotDelegate = TDelegate<void(const FString&, const int32, USaveGame*)>;
 class UGameplayStatics : public UObject // doc: Runtime/Engine/UGameplayStatics
 {
 public:
     static float ApplyDamage(AActor* DamagedActor, float BaseDamage, AController* EventInstigator, AActor* DamageCauser, TSubclassOf<UDamageType> DamageTypeClass);
+    static float ApplyPointDamage(AActor* DamagedActor, float BaseDamage, const FVector& HitFromDirection, const FHitResult& HitInfo, AController* EventInstigator, AActor* DamageCauser, TSubclassOf<UDamageType> DamageTypeClass);
     static APawn* GetPlayerPawn(const UObject* WorldContextObject, int32 PlayerIndex);
     static APlayerController* GetPlayerController(const UObject* WorldContextObject, int32 PlayerIndex);
     static APlayerController* CreatePlayer(const UObject* WorldContextObject, int32 ControllerId = -1, bool bSpawnPlayerController = true);
