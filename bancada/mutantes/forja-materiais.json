@@ -973,5 +973,57 @@
         "para": "\n"
       }
     ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o teto mantém o código que outra técnica já pôs no material",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    antes.compilar.call(material, sh, renderer); ",
+        "para": "    "
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o teto mantém o código que outra técnica já pôs no material",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "`${antes.chave} teto ${threshold}`",
+        "para": "`teto ${threshold}`"
+      }
+    ]
+  },
+  {
+    "skill": "clear-coat",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o teto mantém o código que outra técnica já pôs no material",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "material.onBeforeCompile.semTeto ?? ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "roughness-maps",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "clarearAgua mantém o código que outra técnica já pôs no material",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    anterior.call(material, sh, renderer); ",
+        "para": "    "
+      }
+    ]
   }
 ]

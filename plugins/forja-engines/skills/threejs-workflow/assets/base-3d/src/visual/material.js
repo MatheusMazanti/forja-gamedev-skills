@@ -35,8 +35,8 @@ const RELVA = { fragmento: {
   color_fragment: 'float mancha = nuvem(vLugar.xz * .35), fio = nuvem(vLugar.xz * 6.); diffuseColor.rgb = mix(vec3(.035, .11, .03), vec3(.17, .25, .05), smoothstep(.3, .75, mancha)) * (.6 + .8 * fio);',
   roughnessmap_fragment: 'roughnessFactor *= mix(.75, 1., fio);' } };
 const PEDREIRA = { fragmento: { color_fragment: 'float camada = nuvem(vec2(vLugar.x + vLugar.z, vLugar.y * 3.)); diffuseColor.rgb = mix(vec3(.09, .065, .06), vec3(.30, .20, .15), smoothstep(.25, .75, camada));' } };
-/** Balança o que está longe do chão da própria peça. Cada peça instanciada tem o seu tempo; fora de um lote, todas têm o mesmo. */
-const BALANCO = { uniforms: { vento }, vertice: { common: 'uniform float vento;', begin_vertex: 'float fase = 0.;\n#ifdef USE_INSTANCING\nfase = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .5;\n#endif\ntransformed.x += sin(vento * 1.7 + fase) * .06 * position.y * position.y;' } };
+/** Balança o que está longe do chão da própria peça: 1 cm na ponta do capim, 17 na do pinheiro. Mais que isso, e se nota que a sombra fica parada. Cada peça instanciada tem o seu tempo. */
+const BALANCO = { uniforms: { vento }, vertice: { common: 'uniform float vento;', begin_vertex: 'float fase = 0., y2 = position.y * position.y;\n#ifdef USE_INSTANCING\nfase = instanceMatrix[3].x * .7 + instanceMatrix[3].z * .5;\n#endif\ntransformed.x += sin(vento * 1.7 + fase) * .2 * y2 / (3.3 + y2);' } };
 
 export const relva = () => enxertar(new THREE.MeshStandardMaterial(), LUGAR, RELVA);
 export const rocha = () => enxertar(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), LUGAR, PEDREIRA);

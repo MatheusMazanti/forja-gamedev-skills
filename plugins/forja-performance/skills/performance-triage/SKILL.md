@@ -69,7 +69,7 @@ Otimizar serve ao aparelho que você tem na mão. Para os outros, principalmente
 3. **Desça rápido.** A cada 1,5 s, se um quarto dos quadros passou de 1,25 vez o orçamento (20,8 ms a 60 FPS), desce um nível. A mediana não serve: com 30% dos quadros atrasados, ela ainda diz 16,7 ms.
 4. **Suba com cuidado.** Só depois de três medidas seguidas com 9 em cada 10 quadros até 1,11 vez o orçamento (18,5 ms). Com VSync a folga não aparece, então subir é uma tentativa.
 5. **Não oscile.** O nível que engasgou não volta nesta sessão. É essa linha que impede o vaivém.
-6. **Meça só com a partida andando,** e pule os quadros logo depois da troca, que compilam shader.
+6. **Meça só com a partida andando.** Recomece a medida na volta da pausa e pule os quadros logo depois da troca, que compilam shader.
 7. **A escolha da pessoa vence.** Ponha nas opções "auto" e os níveis pelo nome.
 
 Os limites são pontos de partida. Medido em `scripts/qualidade.mjs`, com aparelhos simulados: o forte sobe aos 4,6 s, o fraco vai do nível 2 ao 0 em 3,4 s, e o que fica entre dois níveis faz duas trocas e para, em 10 minutos. O código está em `web.md` e `godot.md`, na tabela abaixo.

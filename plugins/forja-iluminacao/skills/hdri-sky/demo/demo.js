@@ -31,7 +31,8 @@ export function ceuPorCodigo(THREE, { direcao = [0.55, 0.16, -0.8], topo = [0.16
     v.set(Math.cos(alto) * Math.cos(giro), Math.sin(alto), Math.cos(alto) * Math.sin(giro));
     const perto = Math.max(0, v.dot(paraOSol)), subida = Math.sqrt(Math.max(0, v.y)); // a raiz junta o degradê perto do horizonte
     const brilho = 0.8 * perto ** 24 + sol * THREE.MathUtils.clamp((perto - 0.9965) / 0.0025, 0, 1); // halo largo mais o disco
-    for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = (v.y < 0 ? chao[k] : THREE.MathUtils.lerp(horizonte[k], topo[k], subida)) + corSol[k] * brilho;
+    const fundo = v.y < 0 ? chao : topo, quanto = v.y < 0 ? Math.min(1, -v.y * 10) : subida; // o chão entra em 6°: de uma vez, sobra um risco entre a névoa e o céu
+    for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = THREE.MathUtils.lerp(horizonte[k], fundo[k], quanto) + corSol[k] * brilho;
   }
   const dados = tipo === THREE.HalfFloatType ? new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x))) : px;
   const ceu = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, tipo);
@@ -121,6 +122,8 @@ export async function measure({ THREE, scene, camera, renderer, addon }, { luz }
     codigo.desvioPorCodigo = procurarOSol(luz.position); const meio = foto(), usados = [scene.background];
     scene.background = scene.environment = ceuPorCodigo(THREE, { direcao, tipo: THREE.FloatType }); const inteiro = foto(); usados.push(scene.background);
     codigo.difDoHalf = meio.reduce((m, v, i) => i % 4 === 3 ? m : Math.max(m, Math.abs(v - inteiro[i]) / Math.max(0.05, inteiro[i])), 0);
+    const { data, width: larg, height: alto } = usados[1].image, degrau = (linha) => { let pior = 0; for (let x = 0; x < larg * 4; x++) if (x % 4 < 3) pior = Math.max(pior, Math.abs(data[linha * larg * 4 + x] / data[(linha - 1) * larg * 4 + x] - 1)); return pior; };
+    codigo.risco = Math.max(...[-2, -1, 0, 1, 2].map((d) => degrau(alto / 2 + d))); // a maior diferença entre uma linha da imagem e a de baixo, em volta do horizonte
     codigo.kbPorCodigo = usados[0].image.data.byteLength / 1024;
     [scene.background, scene.environment] = guardado; luz.position.copy(guardado[2]); alvo3.dispose(); usados.forEach((t) => t.dispose());
   }
@@ -132,6 +135,7 @@ export function check({ antes, depois, dif }) {
   return [
     { nome: 'a luz vem do sol que aparece no céu', ok: depois.desvioDoSol !== null && depois.desvioDoSol < 1, detalhe: depois.desvioDoSol === null ? 'o sol não está onde a luz aponta' : `${depois.desvioDoSol.toFixed(2)}° de desvio` },
     { nome: 'o céu por código põe o sol na direção pedida', ok: depois.desvioPorCodigo != null && depois.desvioPorCodigo < 0.5, detalhe: `${depois.desvioPorCodigo?.toFixed(2)}° de desvio` },
+    { nome: 'o céu por código não tem risco no horizonte', ok: depois.risco < 0.15, detalhe: `de uma linha da imagem para a outra, a cor muda no máximo ${(depois.risco * 100).toFixed(0)}%` },
     { nome: 'em half float, o céu por código dá a mesma imagem', ok: depois.difDoHalf < 0.02, detalhe: `${(depois.difDoHalf * 100).toFixed(1)}% de diferença no pior pixel, com ${depois.kbPorCodigo} KB` },
     { nome: 'um brilho forte na água não desvia o sol', ok: depois.desvioComBrilho < 1, detalhe: `${depois.desvioComBrilho.toFixed(2)}° de desvio` },
     { nome: 'o sol partido na emenda da imagem é achado inteiro', ok: depois.desvioNaBorda < 0.5, detalhe: `${depois.desvioNaBorda.toFixed(2)}° de desvio` },

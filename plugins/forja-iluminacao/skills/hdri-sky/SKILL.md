@@ -54,7 +54,7 @@ O que muda é para onde a imagem aponta. No three.js e na Unity, o meio dela é 
 
 - Aponte a câmera para onde a luz direcional vem e tire uma captura. O sol do céu precisa estar no centro, a menos de 1°.
 - A esfera espelhada mostra o sol no mesmo lado em que a sombra **não** cai.
-- A esfera cinza fosca tem um lado quente e um lado frio. Se está uniforme, sobrou luz ambiente fixa. Na demo, o vermelho dividido pelo azul dá 2,7 do lado do sol e 1,2 do outro.
+- A esfera cinza fosca tem um lado quente e um lado frio. Se está uniforme, sobrou luz ambiente fixa. Na demo, o vermelho dividido pelo azul dá 2,7 do lado do sol e 1,3 do outro.
 - Desligue a luz direcional. A cena ainda deve ter volume, só sem sombra nítida: na demo, o lado do sol continua 3 vezes mais claro.
 
 No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs hdri-sky`, `node bancada/godot.mjs hdri-sky` e `node bancada/csharp.mjs hdri-sky`.

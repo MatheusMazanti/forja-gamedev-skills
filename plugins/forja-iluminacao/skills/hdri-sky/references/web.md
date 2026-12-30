@@ -15,7 +15,8 @@ export function ceuPorCodigo(THREE, { direcao = [0.55, 0.16, -0.8], topo = [0.16
     v.set(Math.cos(alto) * Math.cos(giro), Math.sin(alto), Math.cos(alto) * Math.sin(giro));
     const perto = Math.max(0, v.dot(paraOSol)), subida = Math.sqrt(Math.max(0, v.y)); // a raiz junta o degradê perto do horizonte
     const brilho = 0.8 * perto ** 24 + sol * THREE.MathUtils.clamp((perto - 0.9965) / 0.0025, 0, 1); // halo largo mais o disco
-    for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = (v.y < 0 ? chao[k] : THREE.MathUtils.lerp(horizonte[k], topo[k], subida)) + corSol[k] * brilho;
+    const fundo = v.y < 0 ? chao : topo, quanto = v.y < 0 ? Math.min(1, -v.y * 10) : subida; // o chão entra em 6°: de uma vez, sobra um risco entre a névoa e o céu
+    for (let k = 0; k < 3; k++) px[(y * w + x) * 4 + k] = THREE.MathUtils.lerp(horizonte[k], fundo[k], quanto) + corSol[k] * brilho;
   }
   const dados = tipo === THREE.HalfFloatType ? new Uint16Array(px.map((x) => THREE.DataUtils.toHalfFloat(x))) : px;
   const ceu = new THREE.DataTexture(dados, w, h, THREE.RGBAFormat, tipo);

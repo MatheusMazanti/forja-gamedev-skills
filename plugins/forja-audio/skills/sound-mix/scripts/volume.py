@@ -176,7 +176,7 @@ def testar():
             assert abs(torto["pico"] + 6.02) < 0.1, f"o pico para {nome} não contou: {torto['pico']:.1f} dB"
         chiado = gravado("chiado.wav", [0.002 * (-1) ** i for i in range(44100)] + onda(0.5))
         assert abs(chiado["rms"] - a["rms"]) < 0.3, f"o chiado de fundo entrou na conta do volume médio: {chiado['rms']:.1f} dB"
-        assert not avisos(gravado("raspou.wav", [1.0] * 4 + onda(0.5) + [0.0]), a["rms"])[0].startswith("distorcido"), "quatro amostras no máximo não são distorção"
+        assert "distorcido" not in aviso(gravado("raspou.wav", [1.0] * 4 + onda(0.5) + [0.0])), "quatro amostras no máximo não são distorção"
         cortado = medir(gravar("e.wav", 1, 16, struct.pack("<4000h", *(int(x * 32767) for x in onda(0.5)[:4000]))))
         assert "fora de zero" in aviso(cortado), "arquivo cortado no meio da onda passou sem aviso"
         # O mesmo som em outros formatos precisa dar a mesma medida.

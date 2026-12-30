@@ -63,6 +63,7 @@ async function comparar(espera, limite) {
   for (const f of [comum, portal]) f.contentWindow.postMessage('apertar', '*');
   await dormir(espera * 500);
   let [c, p] = await Promise.all([comum, portal].map(perguntar));
+  for (let i = 0; i < 3 && a?.cores > 1 && c?.cores < 2; i++) { await dormir(1000); c = await perguntar(comum); }   // já tinha aparecido: em máquina ocupada, 1 s pode não ter um quadro pintado
   for (let i = 0; i < 3 && c && p && !p.erros.length && (p.quadros < 2 && c.quadros || p.cores * 3 < c.cores); i++) { await dormir(1000); p = await perguntar(portal); }   // máquina ocupada: o portal pode só estar atrasado
   await fetch('/resultado', { method: 'POST', body: JSON.stringify([c, p]) });
 }

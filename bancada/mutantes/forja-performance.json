@@ -2369,5 +2369,70 @@
         "para": "  const m = material.clone(); m.alphaTest = 0;\n"
       }
     ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "com 3 quadros atrasados em cada 20, nem sobe nem desce",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "em(0.9) > this.folgado",
+        "para": "em(0.5) > this.folgado"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "medidas boas que não são seguidas não fazem subir",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "em(0.9) > this.folgado) this.boas = 0;",
+        "para": "em(0.9) > this.folgado) ;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "depois de um minuto bom, a lentidão ainda aparece",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "    this.tempos = []; this.soma = 0;\n    if (em",
+        "para": "    this.soma = 0;\n    if (em"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com 3 quadros atrasados em cada 20, nem sobe nem desce",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "_tempos.size() * 0.9",
+        "para": "_tempos.size() * 0.5"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o engasgo da volta da pausa derrubou a imagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "\tif o_que == NOTIFICATION_UNPAUSED:\n\t\tlimpar()\n",
+        "para": "\tpass\n"
+      }
+    ]
   }
 ]

@@ -1715,7 +1715,7 @@
     "desfazer": [
       {
         "arquivo": "demo/continuo.js",
-        "de": "document.hidden ? ctx.suspend() : ctx.resume()",
+        "de": "document.hidden ? ctx.suspend() : pausado?.() || ctx.resume()",
         "para": "ctx.resume()"
       }
     ]
@@ -1918,7 +1918,7 @@
   {
     "skill": "audio-synthesis",
     "tipo": "demo",
-    "arquivo": "demo/demo.js",
+    "arquivo": "demo/ensaio-continuo.js",
     "caso": "de costas ou de ré, o carro soa como de frente",
     "desfazer": [
       {
@@ -1931,7 +1931,7 @@
   {
     "skill": "audio-synthesis",
     "tipo": "demo",
-    "arquivo": "demo/demo.js",
+    "arquivo": "demo/ensaio-continuo.js",
     "caso": "a aba escondida cala o som, e a volta liga de novo",
     "desfazer": [
       {

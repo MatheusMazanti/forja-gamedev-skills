@@ -1838,5 +1838,31 @@
         "para": "\tst.set_color(cor)\n"
       }
     ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "a carta mostra só as folhas, e não o retângulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "alphaTest: 0.4 }",
+        "para": "alphaTest: 0 }"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "a copa cede ao vento e o pé fica no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": " / dot(copia[0].xyz, copia[0].xyz)",
+        "para": ""
+      }
+    ]
   }
 ]

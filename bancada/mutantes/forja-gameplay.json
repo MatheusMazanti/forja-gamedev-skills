@@ -15798,7 +15798,7 @@
     "skill": "turn-based-systems",
     "tipo": "script",
     "arquivo": "scripts/duelo.mjs",
-    "caso": "a tela não chegou ao fim da jogada",
+    "caso": "a tela travou em um fato sem tempo",
     "desfazer": [
       {
         "arquivo": "scripts/duelo.mjs",

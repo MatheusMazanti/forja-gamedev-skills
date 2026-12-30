@@ -87,6 +87,7 @@ async function jogar(p) {
     mesa.insertAdjacentHTML('beforeend', '<div class="tabuleiro" id="tab" style="position: absolute; left: 20px; top: 20px; display: grid; grid-template-columns: repeat(3, 60px); gap: 4px">' + Array.from({ length: 9 }, (_, i) => '<button data-carta="c' + i + '">' + i + '</button>').join('') + '</div>');
     jogo.usadas = []; ligarMao(tab, { tabuleiro: true, vazia: passar, mostrar() {}, usar(casa, ponto) { jogo.usadas.push(casa.dataset.carta + (ponto ? '>' + document.elementsFromPoint(...ponto).find((x) => x.dataset.carta).dataset.carta : '')); } });
   })`);
+  let antes = ''; for (let i = 0; i < 40; i++) { const agora = String(await meio('c4')); if (agora === antes) break; antes = agora; await quadros(); }   // o tabuleiro acabou de nascer: medir antes de ele assentar tocaria a casa vizinha
   await tocar('c4'); const so = await usadas(), [cx, cy] = await meio('c4'); await arrastar('c4', [cx + 6, cy]); await arrastar('c4', await meio('c5'), await meio('c8')); await arrastar('c4', await meio('c7')); await arrastar('c4', await meio('c3')); certo.deepEqual([so, await usadas()], ['', 'c4 c4>c8 c4>c7 c4>c3'], 'no tabuleiro, o primeiro toque usou a casa, o segundo, com o dedo tremendo, não, ou a peça não foi arrastada');
 }
 

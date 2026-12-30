@@ -1469,5 +1469,96 @@
         "para": "AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)) #"
       }
     ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, a caixa do carro conta as rodas em lote e ignora o facho",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": "o.computeBoundingBox ? o : o.geometry;",
+        "para": "o.geometry;"
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/composer.js",
+    "caso": "com EffectComposer, a caixa do carro conta as rodas em lote e ignora o facho",
+    "desfazer": [
+      {
+        "arquivo": "demo/composer.js",
+        "de": " || [o.material].flat().every((m) => !m.depthWrite)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "motion-blur",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "quando a janela muda de tamanho, a imagem acompanha",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "for (const a of [cena, mascara]) a.setSize(tam.x, tam.y);",
+        "para": "if (cena.width < 2) for (const a of [cena, mascara]) a.setSize(tam.x, tam.y);"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a lâmpada colada no letreiro não sobe o threshold",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "...(emissive ?? [])) > 0.5",
+        "para": "...(emissive ?? [])) > 5"
+      }
+    ]
+  },
+  {
+    "skill": "emissive-bloom",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a lâmpada colada no letreiro não sobe o threshold",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    o.material.fog = false; ",
+        "para": "    "
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "script",
+    "arquivo": "scripts/particulas2d.mjs",
+    "caso": "quem muda de lugar no chão, como em uma porta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/particulas2d.mjs",
+        "de": "andou %= passada",
+        "para": "andou -= passada"
+      }
+    ]
+  },
+  {
+    "skill": "particles",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "em 2D, quem está parado em plataforma que anda não solta poeira",
+    "desfazer": [
+      {
+        "arquivo": "demo/efeitos_2d.gd",
+        "de": "corpo.velocity.x * corpo.get_physics_process_delta_time()",
+        "para": "corpo.get_position_delta().x"
+      }
+    ]
   }
 ]

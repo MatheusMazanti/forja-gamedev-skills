@@ -1420,5 +1420,114 @@
         "para": "px = { value: new THREE.Vector2(0, 0) };"
       }
     ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa no material afina com a altura",
+    "desfazer": [
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": ".replace(/\\/\\/ nevoa[^]*?#endif\\n/, '')",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa no material afina com a altura",
+    "desfazer": [
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": "tonemapping_fragment: [`",
+        "para": "opaque_fragment: [THREE.ShaderChunk.opaque_fragment, `"
+      },
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": "THREE.ShaderChunk.tonemapping_fragment.replace(/\\/\\/ nevoa[^]*?#endif\\n/, '')",
+        "para": "''"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa no material afina com a altura",
+    "desfazer": [
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": "(max(0., -piso) + max(0., -piso - raio.y))",
+        "para": "0."
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a névoa no material afina com a altura",
+    "desfazer": [
+      {
+        "arquivo": "demo/nevoa.js",
+        "de": "/ (b - a) : exp(-a);",
+        "para": "/ (b - a) : 1.;"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o raymarch acompanha o tamanho da janela",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "renderer.getDrawingBufferSize(tam); cena.setSize(tam.x, tam.y);",
+        "para": "if (cena.width < 2) { renderer.getDrawingBufferSize(tam); cena.setSize(tam.x, tam.y); }"
+      }
+    ]
+  },
+  {
+    "skill": "volumetric-light",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o facho de malha não tem linha no contorno nem no piso",
+    "desfazer": [
+      {
+        "arquivo": "demo/facho.js",
+        "de": "side: THREE.BackSide,",
+        "para": "side: THREE.DoubleSide,"
+      }
+    ]
+  },
+  {
+    "skill": "hdri-sky",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o céu por código não tem risco no horizonte",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "Math.min(1, -v.y * 10)",
+        "para": "1"
+      }
+    ]
+  },
+  {
+    "skill": "planar-reflections",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o modelo leve aparece só no reflexo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " marcar(leve, SO_NO_REFLEXO);",
+        "para": ""
+      }
+    ]
   }
 ]

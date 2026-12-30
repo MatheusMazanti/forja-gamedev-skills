@@ -386,7 +386,7 @@ async function testar() {
 
   // A tela: um fato por vez, com o estado daquele instante, e o texto da intenção.
   d = armar(['frasco', 'escudo', 'golpe'], ['bote']); d.fatos = []; const tela = new Tela(d, (f) => (f.tipo === 'dano' ? 0.3 : undefined)); certo.equal(tela.intencao, '4 x3');
-  d.jogar(0); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3'); d.jogar(1); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3 (perde 4)'); d.passar();
+  d.jogar(0); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3', 'a tela travou em um fato sem tempo, ou não mostrou o fraco'); d.jogar(1); tela.quadro(0.01); certo.equal(tela.intencao, '3 x3 (perde 4)'); d.passar();
   tela.quadro(0.01); certo.deepEqual([tela.visto.heroi.vida, d.e.heroi.vida, tela.ocupada, tela.intencao], [50, 46, true, ''], 'a tela pulou para o fim da jogada'); for (let k = 0; k < 90; k++) tela.quadro(0.02); certo.deepEqual([tela.visto, tela.ocupada, tela.intencao], [d.e, false, '3 x3'], 'a tela não chegou ao fim da jogada');
   d = armar(['investida', 'expor'], ['rasgo']); d.fatos = []; d.jogar(0); d.jogar(1); d.passar();
   certo.equal(d.fatos.map((f) => f.tipo).join(' '), `jogou dano somou guardou jogou dano somou guardou largou agiu dano somou planejou turno${' comprou'.repeat(5)}`, 'faltou um fato, ou ele saiu fora de ordem: a tela não conta o que aconteceu');
