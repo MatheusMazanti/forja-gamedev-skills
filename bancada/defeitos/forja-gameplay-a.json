@@ -928,5 +928,248 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N94",
+    "skill": "input-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste esperava 300 e 700 ms para provar que o jogo não pulou. Com a página a uns 4 quadros por segundo, o jogo quase não anda nesse tempo: 1 de 6 vezes passou com o botão do controle repetindo o pulo, e 2 de 6, com o Espaço do menu virando pulo.",
+    "correcao": "Conta passos do jogo, e não milissegundos: 8 depois do menu, que passam da memória do botão, e 60 depois do pulo, que tem 39. As subidas são contadas na página, a cada quadro, e o teste só segue do chão depois que o pulo anterior acabou.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/navegador.mjs",
+        "caso": "com o foco em um botão, Espaço e Enter deveriam clicar",
+        "desfazer": [
+          {
+            "arquivo": "scripts/entrada.mjs",
+            "de": "    if (this.livre()) this.apertos.set(acao, this.agora);",
+            "para": "    this.apertos.set(acao, this.agora);"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/navegador.mjs",
+        "tem": [
+          "menu\\.blur\\(\\)'\\); await passos\\(8\\);",
+          "await passos\\(60\\); certo\\(await p\\.ler\\('subidas'\\) === 1",
+          "noChao && !jogo\\.jogador\\.pulando"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N95",
+    "skill": "input-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No quadro escondido ou fora da tela, ate() não devolvia nunca, nem depois do limite: ela só olhava a condição quando a página desenhava, e esse quadro não desenha. O teste ficava preso até a bancada matar o processo, sem dizer o motivo.",
+    "correcao": "Sem quadro em 5 s, ela olha assim mesmo, e o limite volta a valer.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/navegador.mjs",
+        "tem": [
+          "semQuadro = setTimeout\\(ok, 5000\\); requestAnimationFrame"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N96",
+    "skill": "input-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Se o navegador caísse entre um pedido e outro, o pedido seguinte esperava para sempre: só quem já estava esperando recebia o erro.",
+    "correcao": "O ajudante guarda a queda, e todo pedido depois dela falha na hora com o motivo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/navegador.mjs",
+        "caso": "com o navegador fechado, o pedido ficou esperando para sempre",
+        "desfazer": [
+          {
+            "arquivo": "scripts/navegador.mjs",
+            "de": "if (caiu) return void falhar(caiu); ",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N97",
+    "skill": "vehicle-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do muro pedia batidas > 0. Em máquina lenta já havia batida de antes: em 5 de 6 vezes a espera devolveu na hora, sem provar que o carro chegou ao muro.",
+    "correcao": "O trecho começa na largada, com o rival a meia volta, e pede uma batida nova com o carro fora do asfalto.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/volante.mjs",
+        "caso": "com o volante preso, o carro não chegou ao muro",
+        "desfazer": [
+          {
+            "arquivo": "assets/laco.mjs",
+            "de": "  faisca(baterNoMuro(c, parede(pista, c)));",
+            "para": "  "
+          },
+          {
+            "arquivo": "assets/laco.mjs",
+            "de": "let batidas = 0;",
+            "para": "let batidas = 1;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N98",
+    "skill": "vehicle-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Entre um comando e outro do teste, o carro seguia com o gás apertado. Com o Node parado 14 s ao todo, ele já estava encostado no muro da direita, a tecla D não virava, e o teste reprovou um jogo certo em 4 de 4 vezes.",
+    "correcao": "Com as teclas já apertadas, o teste põe o carro na largada e espera a condição no mesmo pedido: a demora entre dois comandos deixa de contar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/volante.mjs",
+        "tem": [
+          "\\(largou \\|\\|= porNaLargada\\(\\$\\{vx\\}\\)\\) && \\$\\{condicao\\}",
+          "daLargada\\('jogo\\.carro\\.giro > 0\\.1",
+          "daLargada\\('jogo\\.carro\\.vx < -2', 10\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N99",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste da tela de fim precisava apertar quatro botões dentro do 0,7 s em que ela ignora tudo, e tentava de novo até dez vezes: com a página travando por pedaços de até 0,7 s, as dez passaram do tempo em 1 de 4 rodadas, e o teste reprovou um jogo certo.",
+    "correcao": "O relógio da página para, e só anda quando o teste pede: os apertos chegam 0,65 s depois de a tela abrir, em qualquer máquina, e em 0,75 s ela responde.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "const ESPERA = 700;",
+            "para": "const ESPERA = 600;"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "De novo não começou outra partida",
+        "desfazer": [
+          {
+            "arquivo": "assets/ligar.mjs",
+            "de": "espera: 0.7 }",
+            "para": "espera: 0.8 }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N100",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste lia a rolagem no quadro em que o Espaço pulou, e a rolagem do navegador é suave: ela só sai do zero no quadro seguinte. Com o preventDefault() tirado da entrada, o teste passou em 5 de 8 rodadas.",
+    "correcao": "Espera seis quadros antes de olhar a rolagem.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "ou rolou a página",
+        "desfazer": [
+          {
+            "arquivo": "/plugins/forja-gameplay/skills/input-handling/scripts/entrada.mjs",
+            "de": "if (this.livre()) e.preventDefault();",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N101",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste da mão de cartas apertava e soltava o direcional em dois pedidos: com o Node atrasado, ele ficou preso por mais de 0,4 s, o menu repetiu a direção, e o teste reprovou um jogo certo em 3 de 16 rodadas.",
+    "correcao": "Aperta e solta em um pedido só, em dois quadros.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/mesa.mjs",
+        "tem": [
+          "pads = pad\\(\\$\\{n\\}\\); await quadro\\(\\); await quadro\\(\\); pads = pad\\(\\);"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N102",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste da mão de cartas esperava de 0,2 a 0,25 s por uma transição de 0,12 s. Ela anda no relógio dos quadros: com a página travando, ainda estava no meio, e o teste reprovou um jogo certo em 4 de 10 rodadas.",
+    "correcao": "Espera as transições acabarem, com document.getAnimations(), e não um tempo fixo.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/mesa.mjs",
+        "tem": [
+          "!document\\.getAnimations\\(\\)\\.length"
+        ],
+        "naoTem": [
+          "p\\.ate\\('false'"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N103",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do menu lia os erros da página antes de o navegador entregá-los: com a máquina ocupada, 168 de 2204 ainda não tinham chegado depois da tecla. O jogo quebrado reprovava, mas podia ser por outro motivo.",
+    "correcao": "Lê a página antes de olhar os erros: a resposta vem na mesma fila, depois deles.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/juntas.mjs",
+        "tem": [
+          "const ficou = await p\\.ler\\('jogo\\.tela'\\), quebrou = p\\.erros\\.splice\\(0\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N104",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do Start olhava a tela depois de apertar: a pausa que abre e fecha em um quadro já tinha sumido, e em 1 de 16 rodadas o jogo quebrado reprovou por outro motivo.",
+    "correcao": "A página anota cada tela que passou, quadro a quadro, e o teste confere a lista.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/juntas.mjs",
+        "tem": [
+          "vistas === 'jogo,pausa'"
+        ]
+      }
+    ]
   }
 ]

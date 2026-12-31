@@ -37,7 +37,7 @@ const regras = (t, texto) => [
   ...(t.naoTem ?? []).filter((r) => new RegExp(r, 'su').test(texto)).map((r) => `ainda tem /${r}/`)];
 
 for (const d of lista) {
-  if (!ESPERADOS.includes(d.id) && !/^N\d\d$/.test(d.id)) erro(d, 'código fora da avaliação (defeito achado depois usa N01, N02...)');
+  if (!ESPERADOS.includes(d.id) && !/^N\d{2,3}$/.test(d.id)) erro(d, 'código fora da avaliação (defeito achado depois usa N01, N02...)');
   if (!ESTADOS[d.estado]) erro(d, `estado inválido: ${d.estado}`);
   if (d.skill && !skills.has(d.skill)) erro(d, `skill inexistente: ${d.skill}`);
   if (!d.problema || !['grave', 'médio', 'leve', 'geral'].includes(d.gravidade)) erro(d, 'falta problema ou gravidade');

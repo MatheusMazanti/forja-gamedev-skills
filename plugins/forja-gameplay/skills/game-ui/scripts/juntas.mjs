@@ -14,74 +14,79 @@ const PADS = `window.pads = [null], window.pad = (...botoes) => [{ mapping: 'sta
 /** O mesmo roteiro para as duas versões. abaixo: a tela que abre o segundo botão da pausa. */
 async function percorrer(p, certo, abaixo) {
   const jogo = (campo) => p.ler(`jogo.${campo}`), tela = (nome) => p.ate(`jogo.tela === '${nome}'`), livre = () => p.ate('jogo.livre'), foco = () => p.ler('document.activeElement.textContent');
+  /** Quadros do jogo, e não milissegundos: em máquina lenta, 100 ms podem não ter quadro nenhum, e "não aconteceu" passaria sem provar nada. */
+  const quadros = (n) => p.ler(`new Promise((ok) => { let n = ${n}; (function ver() { if (n--) requestAnimationFrame(ver); else ok(); })(); })`);
   /** Fecha a tela, espera a entrada voltar para o jogo e dá tempo de um pulo que sobrou aparecer. */
-  const voltou = async (como) => { const antes = await jogo('pulos'); await como(); const ok = await tela('jogo') && await livre(); await p.ate(`jogo.passos > ${await jogo('passos')} + 12`); return ok && await jogo('pulos') === antes; };
-  const pausar = async () => { await p.tecla('Escape'); const abriu = await tela('pausa'); await p.ate('false', 50); return abriu; }, pula = async (como) => { const antes = await jogo('pulos'); await como(); return p.ate(`jogo.pulos === ${antes + 1}`); };
+  const voltou = async (como) => { const antes = await jogo('pulos'); await como(); const ok = await tela('jogo') && await livre() && await p.ate(`jogo.passos > ${await jogo('passos')} + 12`); return ok && await jogo('pulos') === antes; };
+  const pausar = async () => { await p.tecla('Escape'); const abriu = await tela('pausa'); await quadros(2); return abriu; }, pula = async (como) => { const antes = await jogo('pulos'); await como(); return p.ate(`jogo.pulos === ${antes + 1}`); };
   certo(await p.ate('window.jogo?.tela === "titulo"', 20000) && await foco() === 'Jogar', 'o jogo não abriu no título, com foco em Jogar');
 
   certo(await voltou(() => p.tecla('Space')) && await jogo('partidas') === 1, 'no título, o Espaço não começou o jogo uma vez, ou o mesmo aperto virou pulo');
-  certo(await pula(() => p.tecla('Space')) && await p.ler('scrollY') === 0, 'no jogo, o Espaço não pulou, ou rolou a página');
+  const pulou = await pula(() => p.tecla('Space')); await quadros(6); certo(pulou && await p.ler('scrollY') === 0, 'no jogo, o Espaço não pulou, ou rolou a página');   // a rolagem é suave: no primeiro quadro, ainda está em zero
   certo(await pausar() && await foco() === 'Continuar', 'o Esc não abriu a pausa com foco em Continuar');
-  const parado = await jogo('passos'); await p.ate('false', 200); certo(await jogo('passos') === parado, 'o jogo andou com a pausa aberta');
+  const parado = await jogo('passos'); await quadros(12); certo(await jogo('passos') === parado, 'o jogo andou com a pausa aberta');
   certo(await voltou(() => p.tecla('Escape')), 'o Esc não fechou a pausa');
   await pausar(); certo(await voltou(() => p.tecla('Space')), 'na pausa, o Espaço não apertou Continuar, ou o mesmo aperto virou pulo');
   await pausar(); certo(await voltou(() => p.tecla('Enter')), 'na pausa, o Enter não apertou Continuar');
   await p.ler(`window.guloso = (e) => { if (e.code === 'Space') e.preventDefault(); }, addEventListener('keydown', guloso, true)`);
   await pausar(); certo(await voltou(() => p.tecla('Space')), 'outro código da página segura o Espaço, e o botão do menu parou de responder'); await p.ler(`removeEventListener('keydown', guloso, true)`);
   await p.descer('KeyD'); await pausar(); await p.descer('Space'); await tela('jogo');
-  await p.ate('false', 150); certo(!await jogo('livre'), 'o jogo voltou antes de soltar a tecla que fechou o menu');
+  await quadros(9); certo(!await jogo('livre'), 'o jogo voltou antes de soltar a tecla que fechou o menu');
   await p.subir('Space'); const x = await jogo('x'); certo(await livre() && await p.ate(`jogo.x > ${x}`), 'quem fecha a pausa com o D apertado deveria sair andando'); await p.subir('KeyD');
 
   await pausar(); await p.tecla('ArrowDown'); await p.descer('Enter'); for (let i = 0; i < 3; i++) await p.descer('Enter', true); await p.subir('Enter');
   certo(await tela(abaixo), `seta e Enter não abriram a tela ${abaixo}, ou segurar o Enter apertou também o botão dela`);
-  if (abaixo === 'titulo') { await p.tecla('Escape'); certo(await jogo('tela') === 'titulo', 'o Esc fechou o título'); await p.tecla('Enter'); await livre(); certo(await jogo('partidas') === 2, 'sair para o título e jogar de novo não começou outra partida'); }
-  else { await p.ate('false', 50); await p.tecla('Escape'); await tela('pausa'); await p.tecla('Escape'); await livre(); }
+  if (abaixo === 'titulo') { await p.tecla('Escape'); await quadros(2); certo(await jogo('tela') === 'titulo', 'o Esc fechou o título'); await p.tecla('Enter'); await livre(); certo(await jogo('partidas') === 2, 'sair para o título e jogar de novo não começou outra partida'); }
+  else { await quadros(2); await p.tecla('Escape'); await tela('pausa'); await p.tecla('Escape'); await livre(); }
 
   // Dedo e mouse: os botões de toque do jogo estão na página, por baixo do menu.
   const botao = () => p.ler(`(() => { const r = document.querySelector('section:not([hidden]) button')?.getBoundingClientRect() ?? { x: 0, y: 0, width: 0, height: 0 }; return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-  const tocar = async (px, py) => { await p.dedos([1, px, py]); await p.dedos(); };
+  await p.ler(`window.cliques = 0, addEventListener('click', () => { cliques++; }, true), 0`);
+  const tocar = async (px, py) => { const n = await p.ler('cliques'); await p.dedos([1, px, py]); await p.dedos(); await p.ate(`cliques > ${n}`); };   // o clique que o navegador imita chega por último
   await tocar(780, 20); certo(await tela('pausa'), 'o botão de pausa na tela não respondeu ao dedo');
-  await tocar(760, 350); await p.ate('false', 100); const b = await botao(); certo(await jogo('tela') === 'pausa' && await voltou(() => tocar(...b)), 'com a pausa aberta, o toque passou para o jogo, ou Continuar não respondeu ao dedo');
+  await tocar(760, 350); await quadros(6); const b = await botao(); certo(await jogo('tela') === 'pausa' && await voltou(() => tocar(...b)), 'com a pausa aberta, o toque passou para o jogo, ou Continuar não respondeu ao dedo');
   certo(await pula(() => tocar(600, 200)), 'a metade direita da tela não pulou');
   await pausar(); await p.clicar(5, 200); await p.tecla('ArrowDown'); certo(await foco() === 'Continuar', 'clicaram no vazio, e a seta não trouxe o foco de volta'); await p.tecla('Escape'); await livre();
   await pausar(); await p.clicar(5, 200); certo(await voltou(() => p.tecla('Space')), 'clicaram no cenário, e o Espaço deixou de valer como o primeiro botão');
   await pausar(); await p.clicar(5, 200); certo(await voltou(() => p.tecla('Enter')), 'clicaram no cenário, e o Enter deixou de valer como o primeiro botão');
 
-  // Pausar no meio do pulo e voltar, com o Espaço e o D presos. O Esc fica 0,1 s apertado, como em um dedo de verdade. "soltos" conta os passos em que o jogo não viu o pulo preso.
-  const demorar = async (desce, sobe) => { await desce(); await p.ate('false', 100); await sobe(); }, noPulo = async (caso, pausa) => {
-    const soltos = await jogo('soltos'); await pausa(); const abriu = await tela('pausa'); await p.ate('false', 150); const ficou = await jogo('tela') === 'pausa'; await pausa();
-    certo(abriu && ficou && await p.ate('jogo.livre', 1000), `quem pausou no meio do pulo ficou sem o jogo até soltar o botão (${caso})`);
-    const x = await jogo('x'); await p.ate(`jogo.passos > ${await jogo('passos')} + 12`); certo(await jogo('soltos') === soltos, `voltar da pausa soltou o pulo que estava no ar (${caso})`); return await jogo('x') > x;
+  // Pausar no meio do pulo e voltar, com o Espaço e o D presos. O Esc fica 6 quadros apertado, perto do 0,1 s de um dedo de verdade. "soltos" conta os passos em que o jogo não viu o pulo preso.
+  const demorar = async (desce, sobe) => { await desce(); await quadros(6); await sobe(); }, noPulo = async (caso, pausa) => {
+    const soltos = await jogo('soltos'); await pausa(); const abriu = await tela('pausa'); await quadros(9); const ficou = await jogo('tela') === 'pausa'; await pausa();
+    certo(abriu && ficou && await livre(), `quem pausou no meio do pulo ficou sem o jogo até soltar o botão (${caso})`);
+    const x = await jogo('x'), andou = await p.ate(`jogo.passos > ${await jogo('passos')} + 12`); certo(andou && await jogo('soltos') === soltos, `voltar da pausa soltou o pulo que estava no ar (${caso})`); return await jogo('x') > x;
   };
-  await p.descer('KeyD'); await p.descer('Space'); await p.ate('false', 60);
+  await p.descer('KeyD'); await p.descer('Space'); await quadros(4);
   certo(await noPulo('Espaço', () => demorar(() => p.descer('Escape'), () => p.subir('Escape'))), 'quem pausou correndo, com a tecla presa, voltou parado'); await p.subir('Space'); await p.subir('KeyD');
 
   // Controle de mentira, no formato que o navegador devolve.
-  await p.ler(PADS); const aperta = (...n) => p.ler(`pads = pad(${n}), 0`);
-  await aperta(9); certo(await tela('pausa'), 'o Start não pausou'); await p.ate('false', 150); certo(await jogo('tela') === 'pausa', 'o Start que abriu a pausa também a fechou');
-  await aperta(); await p.ate('false', 60); await aperta(0); await tela('jogo'); await p.ate('false', 100); const cedo = await jogo('livre');
+  await p.ler(PADS); const aperta = async (...n) => { await p.ler(`pads = pad(${n}), 0`); await quadros(2); };   // o jogo só olha o controle uma vez por quadro
+  await p.ler(`window.vistas = [], (function ver() { if (vistas.at(-1) !== jogo.tela) vistas.push(jogo.tela); requestAnimationFrame(ver); })(), 0`);   // anota cada tela: a que abre e fecha em um quadro não seria vista daqui
+  await aperta(9); await quadros(9); const vistas = await p.ler('vistas.join()'); certo(vistas.startsWith('jogo,pausa'), 'o Start não pausou'); certo(vistas === 'jogo,pausa', 'o Start que abriu a pausa também a fechou');
+  await aperta(); await aperta(0); await tela('jogo'); await quadros(6); const cedo = await jogo('livre');
   certo(!cedo && await voltou(() => aperta()), 'o botão A que fechou a pausa virou pulo, ou o jogo voltou antes de ele ser solto');
   certo(await pula(() => aperta(0)), 'o botão A não pulou no jogo'); await aperta();
-  await aperta(0); await p.ate('false', 60); await noPulo('botão A', () => demorar(() => aperta(0, 9), () => aperta(0))); await aperta();
-  await pausar(); await p.clicar(5, 200); certo(await voltou(async () => { await aperta(0); await p.ate('false', 60); await aperta(); }), 'clicaram no cenário, e o botão A deixou de valer como o primeiro botão');
-  await pausar(); await aperta(13); await p.ate('false', 60); const desceu = await foco(); await p.ler('pads = [{ ...pad()[0], axes: [0, -0.9] }], 0'); await p.ate('false', 60); const subiu = await foco(); await aperta(1); certo(await tela('jogo') && desceu !== 'Continuar' && subiu === 'Continuar', 'na pausa, o direcional desce, o analógico sobe e o B fecha: um dos três não funcionou'); await aperta(); await livre();
+  await aperta(0); await noPulo('botão A', () => demorar(() => aperta(0, 9), () => aperta(0))); await aperta();
+  await pausar(); await p.clicar(5, 200); certo(await voltou(async () => { await aperta(0); await aperta(); }), 'clicaram no cenário, e o botão A deixou de valer como o primeiro botão');
+  await pausar(); await aperta(13); const desceu = await foco(); await p.ler('pads = [{ ...pad()[0], axes: [0, -0.9] }], 0'); await quadros(2); const subiu = await foco(); await aperta(1); certo(await tela('jogo') && desceu !== 'Continuar' && subiu === 'Continuar', 'na pausa, o direcional desce, o analógico sobe e o B fecha: um dos três não funcionou'); await aperta(); await livre();
 
-  // A partida acaba enquanto a pessoa ainda martela o pulo. A máquina lenta passa da espera antes dos apertos: aí não vale, e começa de novo.
-  const acabar = async () => {
-    await p.ler(`jogo.fim = true, (function ver() { if (jogo.tela === 'fim') window.abriu = performance.now(); else requestAnimationFrame(ver); })(), 0`); certo(await tela('fim'), 'a tela de fim não abriu');
-    const b = await botao(); await p.tecla('Space'); await p.tecla('Enter'); await p.clicar(...b); await aperta(0); await p.ate('false', 40); await aperta(); return p.ler('performance.now() - abriu');
-  };
-  let partidas = await jogo('partidas'), vezes = 0;
-  while (await acabar() > 650 && vezes++ < 9) { await p.ate('document.activeElement.textContent === "De novo"'); await p.tecla('Enter'); await tela('jogo'); await livre(); partidas = await jogo('partidas'); }
+  // A partida acaba enquanto a pessoa ainda martela o pulo. A tela de fim ignora botão por 0,7 s, e uma máquina lenta gastaria isso só para apertar: o relógio da página para, e só anda quando o teste pede, 50 ms por quadro.
+  await p.ler(`(() => { const agora = performance.now.bind(performance), raf = requestAnimationFrame.bind(window); let parou = null, atraso = 0;
+    performance.now = () => parou ?? agora() - atraso; window.requestAnimationFrame = (f) => raf(() => f(performance.now()));
+    window.parar = () => { parou = performance.now(); }; window.seguir = () => { atraso = agora() - parou; parou = null; };
+    window.avancar = (ms) => new Promise((ok) => (function passar() { if (ms <= 0) return void raf(() => raf(ok)); parou += 50; ms -= 50; raf(passar); })()); })(), 0`);
+  const partidas = await jogo('partidas'); await p.ler('parar(), jogo.fim = true, 0'); await quadros(2); certo(await jogo('tela') === 'fim', 'a tela de fim não abriu');   // com o relógio parado, ate() não teria fim
+  await p.ler('avancar(650)'); const deNovo = await botao(); await p.tecla('Space'); await p.tecla('Enter'); await p.clicar(...deNovo); await aperta(0); await aperta();
   certo(await jogo('tela') === 'fim' && await jogo('partidas') === partidas, 'a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado');
-  certo(await p.ate('document.activeElement.textContent === "De novo"') && await voltou(() => p.tecla('Enter')) && await jogo('partidas') === partidas + 1, 'De novo não começou outra partida');
+  await p.ler('avancar(100)'); const acordou = await foco(); await p.ler('seguir(), 0');
+  certo(acordou === 'De novo' && await voltou(() => p.tecla('Enter')) && await jogo('partidas') === partidas + 1, 'De novo não começou outra partida');
 }
 
 /** O jogo no quadro de outro site, sem permissão de controle nem de foco antes do primeiro gesto. */
 async function noPortal(site, certo) {
   const p = await abrir(`${site.url}portal`);
   try {
-    certo(await p.quadro.ate('window.jogo?.tela === "titulo"', 20000), 'no quadro de um portal, o jogo não abriu'); await p.ate('false', 100);
+    certo(await p.quadro.ate('window.jogo?.tela === "titulo"', 20000), 'no quadro de um portal, o jogo não abriu'); await p.quadro.ler('0');   // o navegador manda o aviso antes desta resposta
     certo(!p.avisos.length, `no quadro de um portal, abrir o menu deu aviso no console: ${p.avisos[0]}`);
     // O jogo já responde, mas a imagem do quadro pode não ter chegado à tela: até lá, o clique cai na página de fora. E o foco passa por outro processo.
     await p.quadro.ler(`addEventListener('pointerdown', () => { window.clicaram = true; }, true), 0`);
@@ -103,12 +108,12 @@ async function testar() {
         await p.ler(`navigator.getGamepads = () => { throw new DOMException('negado', 'SecurityError'); }, 0`); await p.tecla('Escape'); certo(await p.ate('jogo.tela === "pausa"'), 'o iframe que proíbe o controle derrubou o jogo');
         const foco = () => p.ler('document.activeElement.textContent'); await p.ler(`document.getElementById('pausa').insertAdjacentHTML('beforeend', '<button>Som</button>'), 0`); await p.tecla('ArrowDown'); const desceu = await foco(); await p.tecla('ArrowUp'); certo(desceu === 'Sair' && await foco() === 'Continuar', `com três botões, a seta para baixo levou a ${desceu}`);
         await p.ler(`document.getElementById('telas').insertAdjacentHTML('beforeend', '<section id="espera" hidden><p>Conectando…</p></section>'), document.querySelector('#pausa button').dataset.ir = 'espera', 0`); await p.tecla('Enter'); await p.ate('jogo.tela === "espera"'); await p.tecla('ArrowDown'); await p.tecla('Enter');
-        const quebrou = p.erros.splice(0); certo(await p.ler('jogo.tela') === 'espera' && !quebrou.length, `a tela sem botão, como a de "conectando", derrubou o menu: ${quebrou[0]?.split('\n')[0]}`);
+        const ficou = await p.ler('jogo.tela'), quebrou = p.erros.splice(0); certo(ficou === 'espera' && !quebrou.length, `a tela sem botão, como a de "conectando", derrubou o menu: ${quebrou[0]?.split('\n')[0]}`);
       } else {
-        await p.tecla('Escape'); await p.ate('jogo.tela === "pausa"'); await p.tecla('ArrowDown'); await p.tecla('Space'); await p.ate('jogo.tela === "opcoes"'); await p.ate('false', 50);
+        await p.tecla('Escape'); await p.ate('jogo.tela === "pausa"'); await p.tecla('ArrowDown'); await p.tecla('Space'); await p.ate('jogo.tela === "opcoes"'); await p.doisQuadros();
         await p.ler('localStorage.clear()'); await p.tecla('ArrowLeft'); await p.tecla('ArrowDown'); await p.tecla('Space'); const valeu = await p.ler('jogo.volume === 0.75 && tremor.ariaChecked === "false"'), cedo = await p.ler('localStorage.opcoes'); await p.tecla('Escape');
         certo(valeu && !cedo && await p.ler('localStorage.opcoes') === '{"volume":75,"tremor":false}', `as opções não valeram na hora, ou não gravaram ao sair: ${await p.ler('localStorage.opcoes')}`);
-        await p.tecla('Space'); await p.ate('false', 50); await p.tecla('ArrowLeft'); await p.ler(`document.dispatchEvent(new Event('visibilitychange')), 0`); certo((await p.ler('localStorage.opcoes')).includes('70'), 'trocar de aba com as opções abertas perdeu o volume novo');
+        await p.tecla('Space'); await p.doisQuadros(); await p.tecla('ArrowLeft'); await p.ler(`document.dispatchEvent(new Event('visibilitychange')), 0`); certo((await p.ler('localStorage.opcoes')).includes('70'), 'trocar de aba com as opções abertas perdeu o volume novo');
         await p.tecla('ArrowUp'); await p.tecla('ArrowDown'); await p.tecla('Space'); await p.tecla('ArrowDown'); await p.tecla('ArrowDown'); await p.tecla('Space'); certo(await p.ate('jogo.tela === "pausa"'), 'o botão Voltar não voltou para a pausa');
       }
     } catch (e) { falhas.push(`${e.message} (versão ${versao})`); }

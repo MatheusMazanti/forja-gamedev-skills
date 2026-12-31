@@ -1,6 +1,6 @@
 {
   "name": "forja-lancamento",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Do projeto à loja: build automático, web, Steam, Google Play, App Store, compra dentro do app, classificação indicativa, página de loja, licenças e telemetria.",
   "author": {
     "name": "Matheus Mazanti"

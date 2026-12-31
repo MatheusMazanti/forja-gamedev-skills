@@ -43,10 +43,10 @@ export async function abrir(url, { largura = 800, altura = 400 } = {}) {
   const perfil = mkdtempSync(join(tmpdir(), 'forja-navegador-'));
   const args = ['--headless', '--remote-debugging-pipe', `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-gpu', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), 'about:blank'];   // no Linux, o Chromium baixado não abre com o sandbox em muita máquina. Abra só o seu jogo
   const chrome = spawn(acharNavegador(), args, { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] }), [, , , vai, vem] = chrome.stdio;
-  const esperas = new Map(), erros = [], avisos = []; let n = 0, dentro = null, resto = '', sessao, principal, carregou;
+  const esperas = new Map(), erros = [], avisos = []; let n = 0, dentro = null, resto = '', sessao, principal, carregou, caiu;
   process.on('exit', () => chrome.kill('SIGKILL'));                    // o teste caiu no meio: não deixa um Chromium para trás
   vai.on('error', () => {});                                            // o navegador fechou antes da resposta: quem espera recebe o erro abaixo
-  for (const fim of ['exit', 'error']) chrome.on(fim, () => { for (const [, falhar] of esperas.values()) falhar(new Error(`o navegador fechou, ou não abriu: ${chrome.spawnfile}`)); });
+  for (const fim of ['exit', 'error']) chrome.on(fim, () => { caiu = new Error(`o navegador fechou, ou não abriu: ${chrome.spawnfile}`); for (const [, falhar] of esperas.values()) falhar(caiu); });
   vem.setEncoding('utf8').on('data', (d) => {
     const partes = (resto + d).split('\0'); resto = partes.pop();
     for (const m of partes.map((x) => JSON.parse(x))) {
@@ -58,7 +58,7 @@ export async function abrir(url, { largura = 800, altura = 400 } = {}) {
       if (m.method === 'Runtime.exceptionThrown') erros.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
     }
   });
-  const pedir = (method, params = {}, sessionId = sessao) => new Promise((ok, falhar) => { esperas.set(++n, [ok, falhar]); vai.write(`${JSON.stringify({ id: n, method, params, sessionId })}\0`); });
+  const pedir = (method, params = {}, sessionId = sessao) => new Promise((ok, falhar) => { if (caiu) return void falhar(caiu); esperas.set(++n, [ok, falhar]); vai.write(`${JSON.stringify({ id: n, method, params, sessionId })}\0`); });
   const { targetId } = await pedir('Target.createTarget', { url: 'about:blank' });
   sessao = (await pedir('Target.attachToTarget', { targetId, flatten: true })).sessionId; principal = targetId;
   for (const x of ['Page', 'Runtime', 'Log', 'Profiler']) await pedir(`${x}.enable`);
@@ -74,8 +74,11 @@ export async function abrir(url, { largura = 800, altura = 400 } = {}) {
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
       return r.result.value;
     },
-    /** Espera a condição valer na página. Devolve false se não aconteceu em `ms`. */
-    ate: (condicao, ms = 5000, onde = []) => p.ler(`new Promise((ok) => { const fim = performance.now() + ${ms}; (function ver() { if (${condicao}) ok(true); else if (performance.now() > fim) ok(false); else requestAnimationFrame(ver); })(); })`, onde),
+    /** Espera a condição valer na página, olhando a cada quadro. Devolve false se não aconteceu em `ms`. O <iframe> escondido ou fora da tela não tem quadros: sem o setTimeout, a espera não acabaria. */
+    ate: (condicao, ms = 5000, onde = []) => p.ler(`(async () => {
+      const fim = performance.now() + ${ms}, quadro = () => new Promise((ok) => { const semQuadro = setTimeout(ok, 5000); requestAnimationFrame(() => { clearTimeout(semQuadro); ok(); }); });
+      for (;;) { if (${condicao}) return true; if (performance.now() > fim) return false; await quadro(); }
+    })()`, onde),
     /** ler e ate dentro do <iframe> da página, como o quadro de um portal. */
     quadro: { ler: (codigo) => p.ler(codigo, dentro), ate: (condicao, ms) => p.ate(condicao, ms, dentro) },
     async descer(code, repetida = false) { const [key, windowsVirtualKeyCode, text] = TECLAS[code] ?? [code.slice(3).toLowerCase(), code.charCodeAt(3), code.slice(3).toLowerCase()]; await pedir('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', code, key, text, windowsVirtualKeyCode, autoRepeat: repetida }); },
@@ -99,7 +102,7 @@ export async function abrir(url, { largura = 800, altura = 400 } = {}) {
       const { result } = await pedir('Profiler.takePreciseCoverage'), pasta = process.env.NODE_V8_COVERAGE;
       if (pasta && site) writeFileSync(join(pasta, `chromium-${process.pid}-${chrome.pid}.json`), JSON.stringify({ result: result.filter((x) => x.url.startsWith(site.url) && x.url !== site.url).map((x) => ({ ...x, url: pathToFileURL(join(site.raiz, new URL(x.url).pathname)).href })) }));
       const saiu = new Promise((ok) => chrome.on('exit', ok)); sessao = undefined; pedir('Browser.close').catch(() => {}); await saiu;
-      rmSync(perfil, { recursive: true, force: true, maxRetries: 10 });
+      try { rmSync(perfil, { recursive: true, force: true, maxRetries: 10 }); } catch { /* outro processo do navegador ainda gravava nele: sobra na pasta temporária, e não é defeito do jogo */ }
     },
   };
   await p.tela(largura, altura); await pedir('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -131,7 +134,10 @@ async function testarMemorias(certo) {
 /** Uma pessoa com o teclado, depois com o dedo, depois com o controle, na página de assets/laco.mjs. */
 async function jogar(p, certo) {
   const pulos = () => p.ler('jogo.pulos'), segura = (acao) => p.ler(`jogo.entrada.segura('${acao}')`);
-  const noChao = () => p.ate('jogo.jogador.noChao && !jogo.jogador.vx'), anda = (sinal) => p.ate(`Math.sign(jogo.jogador.vx) === ${sinal}`);
+  /** Para provar que algo não aconteceu: espera passos do jogo, e não milissegundos, que em máquina lenta acabam antes de o jogo andar. */
+  const passos = async (n) => certo(await p.ate(`jogo.entrada.agora >= ${await p.ler('jogo.entrada.agora') + n}`, 20000), 'o jogo parou de andar');
+  // pulando só apaga no passo depois do pouso: antes dele, o pulo seguinte se emendaria neste, e jogo.pulos não o contaria
+  const noChao = () => p.ate('jogo.jogador.noChao && !jogo.jogador.pulando && !jogo.jogador.vx'), anda = (sinal) => p.ate(`Math.sign(jogo.jogador.vx) === ${sinal}`);
   certo(await p.ate('window.jogo?.jogador.noChao', 20000), 'a página não abriu');
 
   // Teclado: no jogo, a tecla é do jogo; com o foco em um botão ou em um campo, é da página.
@@ -141,7 +147,7 @@ async function jogar(p, certo) {
   certo(lado === 1 && Math.abs(diagonal - 1) < 1e-9, `com D e S, a corrida de lado deveria ser cheia, e a diagonal vista de cima, normalizada: ${lado} e ${diagonal}`); await noChao();
   certo(await p.ler('scrollY') === 0, 'o Espaço rolou a página');
   await p.ler('window.cliques = 0, menu.onclick = () => { cliques++; }, menu.focus()');
-  await p.tecla('Space'); await p.tecla('Enter'); await p.ler('menu.blur()'); await p.ate('jogo.pulos > 1', 300);
+  await p.tecla('Space'); await p.tecla('Enter'); await p.ler('menu.blur()'); await passos(8);   // a memória do botão é de 7
   certo(await p.ler('cliques') === 2 && await pulos() === 1, `com o foco em um botão, Espaço e Enter deveriam clicar, e não pular: ${await p.ler('cliques')} cliques, ${await pulos()} pulos`);
   await p.ler('campo.focus()'); for (const t of ['KeyD', 'Space', 'KeyA']) await p.tecla(t);
   certo(await p.ler('campo.value') === 'd a', 'o jogo engoliu a letra digitada em um campo'); await p.ler('campo.blur()');
@@ -154,10 +160,10 @@ async function jogar(p, certo) {
   await p.dedos([1, 300, 300]); certo(!await segura('pular') && await segura('direita'), 'levantar um dedo soltou o outro, ou não soltou o pulo');
   await p.dedos([1, 100, 300]); certo(await anda(-1), 'o dedo que escorregou de um botão para o outro não trocou de ação');
   await p.dedos([1, 100, 300], [2, 780, 20]); certo(await p.ate('jogo.pausado'), 'com um dedo na tela, o botão de pausa não respondeu ao segundo'); await p.dedos(); await p.ler('jogo.continuar()');
-  await p.ler(`document.body.insertAdjacentHTML('beforeend', '<button id="solto" style="position: fixed; right: 0; bottom: 0; width: 60px; height: 60px; z-index: 2">'), window.soltos = 0, solto.onclick = () => { soltos++; }, 0`);
-  await p.dedos([1, 300, 300]); await p.dedos([1, 300, 300], [2, 770, 370]); await p.dedos([1, 300, 300]); await p.dedos(); const comDedo = await p.ler('soltos'); await p.dedos([2, 770, 370]); await p.dedos();
-  certo(await p.ate('soltos === 1') && comDedo === 0, 'com um dedo na tela, o toque do segundo virou click: se mudou, corrija o texto'); await p.ler('solto.remove()');
-  await p.dedos([1, 300, 300]); await p.cancelarDedos(); certo(!await segura('direita'), 'o toque cancelado pelo sistema deixou o personagem andando');
+  await p.ler(`document.body.insertAdjacentHTML('beforeend', '<button id="solto" style="position: fixed; right: 0; bottom: 0; width: 60px; height: 60px; z-index: 2">'), window.soltos = [], solto.onclick = (e) => { soltos.push(e.clientX); }, 0`);
+  await p.dedos([1, 300, 300]); await p.dedos([1, 300, 300], [2, 770, 370]); await p.dedos([1, 300, 300]); await p.dedos(); await p.dedos([2, 750, 370]); await p.dedos();
+  certo(await p.ate('soltos.length') && await p.ler('soltos.join()') === '750', 'com um dedo na tela, o toque do segundo virou click: se mudou, corrija o texto'); await p.ler('solto.remove()');
+  await p.dedos([1, 300, 300]); const apertava = await segura('direita'); await p.cancelarDedos(); certo(apertava && !await segura('direita'), 'o toque cancelado pelo sistema deixou o personagem andando');
   await p.dedos([1, 300, 300]); await p.ler('dispatchEvent(new Event("blur"))'); certo(!await segura('direita') && await p.ate('jogo.pausado'), 'perder o foco com o dedo na tela não soltou nem pausou');
   await p.dedos(); await p.ler('jogo.continuar()');
   await p.tela(400, 800); await p.ate('innerWidth === 400');
@@ -177,9 +183,10 @@ async function jogar(p, certo) {
   // Controle: o Chromium não tem como simular um, então a página lê um objeto no mesmo formato. Conecta depois, já com o botão apertado: é o primeiro aperto que o revela.
   await noChao(); const antes = await pulos();
   await p.ler(`window.pads = [null, null], window.pad = (o = {}) => ({ mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: (o.botoes ?? []).includes(i) })), ...o }), navigator.getGamepads = () => pads, 0`);
+  await p.ler(`window.subidas = 0, (function olhar(subia) { const sobe = jogo.jogador.vy < 0; subidas += sobe && !subia; requestAnimationFrame(() => olhar(sobe)); })(false), 0`);
   await p.ler('pads = [null, pad({ botoes: [0] })], 0');
   certo(await p.ate(`jogo.pulos === ${antes + 1}`) && await p.ler('jogo.entrada.aparelho') === 'controle', 'o controle que conecta depois não pulou');
-  await p.ate('jogo.jogador.vy > 0'); certo(!await p.ate('jogo.jogador.vy < 0', 700), 'segurar o botão do controle repetiu o pulo');   // 0,28 s de queda, e sobra tempo para outro
+  await passos(60); certo(await p.ler('subidas') === 1, 'segurar o botão do controle repetiu o pulo');   // o pulo inteiro tem 39 passos: sobra para a subida de outro
   await p.ler('pads = [pad({ mapping: "", axes: [-1, -1], buttons: [] }), pad({ axes: [0.6, 0] })], 0');
   certo(await p.ate('Math.abs(jogo.entrada.direcao()[0] - 0.5) < 1e-6'), 'um pedal parado em -1 ganhou do controle, ou a zona morta saiu errada');
   await p.ler('pads = [pad({ botoes: [14], axes: [] })], 0'); certo(await p.ate('jogo.entrada.direcao()[0] === -1'), 'o direcional não andou, ou o controle sem analógico quebrou');
@@ -197,6 +204,8 @@ async function testar() {
   try { certo((await fetch(`${site.url}favicon.ico`)).status === 204, 'o ícone que o Chrome completo pede sozinho virou erro no console'); await testarMemorias(certo); await jogar(p, certo); } catch (e) { falhas.push(e.message); }                // para na primeira: o resto do roteiro só esperaria à toa
   for (const e of p.erros) falhas.push(`erro na página: ${e}`);
   await p.fechar(site); site.fechar();
+  let prazo; const avisou = await Promise.race([p.ler('1').catch(() => true), new Promise((ok) => { prazo = setTimeout(ok, 2000); })]); clearTimeout(prazo);
+  if (avisou !== true) falhas.push('com o navegador fechado, o pedido ficou esperando para sempre');
   if (falhas.length) { console.error(falhas.map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; } else console.log('ok: teclado, dois dedos, dedo que escorrega, tela girada, toque cancelado e controle que conecta depois, no Chromium');
 }
 if (process.argv[1]?.endsWith('navegador.mjs')) {

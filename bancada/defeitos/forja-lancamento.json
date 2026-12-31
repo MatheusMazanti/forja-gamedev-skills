@@ -425,5 +425,47 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N105",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs dava tamanho ao quadro do portal, e apertava o botão dele, em hora marcada: quando ele demorou até 1,5 s a mais que o comum para carregar, o jogo quebrado saiu como certo em 6 de 8 rodadas.",
+    "correcao": "Espera o quadro do portal abrir e baixar os mesmos arquivos que o comum, ainda sem tamanho, e só então dá tamanho e aperta. O prazo dele segue o ritmo do comum.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o quadro do portal demorou mais para carregar, e o defeito dele passou sem ser visto",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "{ arquivos: a.arquivos, minimo: 0,",
+            "para": "{ minimo: 0,"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N106",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs contava os quadros do portal em janelas de 1 s, com três novas tentativas: um jogo certo que desenhava um quadro a cada 6 s foi acusado de ter parado em 7 de 8 rodadas.",
+    "correcao": "O quadro responde quando o laço anda e a imagem vem, e só diz que não veio depois do prazo inteiro.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "tem": [
+          "veio = andou >= quadros && visto\\.cores >= cores"
+        ],
+        "naoTem": [
+          "for \\(let i = 0; i < 3 &&"
+        ]
+      }
+    ]
   }
 ]
