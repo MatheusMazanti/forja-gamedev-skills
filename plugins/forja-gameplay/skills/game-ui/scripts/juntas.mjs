@@ -83,7 +83,10 @@ async function noPortal(site, certo) {
   try {
     certo(await p.quadro.ate('window.jogo?.tela === "titulo"', 20000), 'no quadro de um portal, o jogo não abriu'); await p.ate('false', 100);
     certo(!p.avisos.length, `no quadro de um portal, abrir o menu deu aviso no console: ${p.avisos[0]}`);
-    await p.clicar(5, 200); await p.tecla('Enter'); certo(await p.quadro.ate('jogo.tela === "jogo" && jogo.partidas === 1'), 'no quadro de um portal, o Enter não começou o jogo');
+    // O jogo já responde, mas a imagem do quadro pode não ter chegado à tela: até lá, o clique cai na página de fora. E o foco passa por outro processo.
+    await p.quadro.ler(`addEventListener('pointerdown', () => { window.clicaram = true; }, true), 0`);
+    for (let i = 0; i < 20; i++) { await p.clicar(5, 200); if (await p.quadro.ate('window.clicaram && document.hasFocus()', 500)) break; }
+    await p.tecla('Enter'); certo(await p.quadro.ate('jogo.tela === "jogo" && jogo.partidas === 1'), 'no quadro de um portal, o Enter não começou o jogo');
     certo(!p.erros.length, `erro no quadro de um portal: ${p.erros[0]}`);
   } finally { await p.fechar(); }
 }

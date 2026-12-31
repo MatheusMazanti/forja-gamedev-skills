@@ -2,7 +2,7 @@
 
 Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.
 
-Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 92.
+Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 93.
 
 Dos corrigidos, 215 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.
 
@@ -158,6 +158,7 @@ Dos corrigidos, 215 têm teste que **executa** e reprova quando o defeito volta 
 | N61 (leve) | `game-ui` | Tela sem botão, como a de conectando, derrubava o menu mínimo da web com TypeError. | **Corrigido.** focar(), aperta e setas aceitam tela sem botão. | autoteste do script |
 | N62 (médio) | `game-ui` | No Godot, a pilha de telas não mexia no z_index: o aviso e o número de dano da mesa apareciam por cima do menu de pausa. | **Corrigido.** Cada tela aberta sobe 10 no z_index e, ao fechar, volta ao valor que tinha. | teste no Godot |
 | N92 (leve) | `input-handling` | cancelarDedos() devolvia antes de a página receber o cancelamento: com a máquina ocupada, 3 de 720 leituras acharam o volante ainda virado, e o teste reprovou um jogo certo. | **Corrigido.** Espera dois quadros, como dedos() já fazia. | regra de texto |
+| N93 (leve) | `game-ui` | O teste do quadro de um portal clicava antes de a imagem do quadro chegar à tela: no Chrome completo, com a máquina ocupada, 1 de 96 cliques caiu na página de fora, e o teste reprovou um jogo certo. | **Corrigido.** Clica até o quadro receber o clique e o foco, e só então aperta Enter. | regra de texto |
 
 ## forja-gameplay-b
 

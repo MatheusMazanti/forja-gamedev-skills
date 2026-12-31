@@ -911,5 +911,22 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N93",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do quadro de um portal clicava antes de a imagem do quadro chegar à tela: no Chrome completo, com a máquina ocupada, 1 de 96 cliques caiu na página de fora, e o teste reprovou um jogo certo.",
+    "correcao": "Clica até o quadro receber o clique e o foco, e só então aperta Enter.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/juntas.mjs",
+        "tem": [
+          "window\\.clicaram && document\\.hasFocus\\(\\)"
+        ]
+      }
+    ]
   }
 ]
