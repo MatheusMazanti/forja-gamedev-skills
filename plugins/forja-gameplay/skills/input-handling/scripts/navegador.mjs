@@ -82,16 +82,17 @@ export async function abrir(url, { largura = 800, altura = 400 } = {}) {
     async subir(code) { const [key, windowsVirtualKeyCode] = TECLAS[code] ?? [code.slice(3).toLowerCase(), code.charCodeAt(3)]; await pedir('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode }); },
     async tecla(code) { await p.descer(code); await p.subir(code); },
     async clicar(x, y) { for (const type of ['mousePressed', 'mouseReleased']) await pedir('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); },
+    doisQuadros: () => p.ler('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())))'),
     /** Os dedos que estão na tela agora, cada um [número, x, y]. Quem sumiu da lista levantou. Sem argumentos, todos levantam. */
     async dedos(...lista) {
       const enviar = (type, pontos) => pedir('Input.dispatchTouchEvent', { type, touchPoints: pontos.map(([id, x, y]) => ({ id, x, y })) }), ficou = (id) => lista.some((d) => d[0] === id);
       const sairam = p.naTela.filter(([id]) => !ficou(id)), novo = lista.some(([id]) => !p.naTela.some((d) => d[0] === id)); p.naTela = lista;
       if (sairam.length) await enviar('touchEnd', sairam);
       if (lista.length) await enviar(novo ? 'touchStart' : 'touchMove', lista);
-      await p.ler('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())))');   // o navegador entrega o pointermove junto com o quadro
+      await p.doisQuadros();                                                                                 // o navegador entrega o pointermove junto com o quadro
     },
     /** O sistema tomou o toque: chamada, gesto de voltar, notificação puxada. */
-    async cancelarDedos() { p.naTela = []; await pedir('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); },
+    async cancelarDedos() { p.naTela = []; await pedir('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await p.doisQuadros(); },   // o Chromium responde antes de a página receber o pointercancel
     naTela: [],
     async fechar(site) {
       // A bancada cobra que cada linha publicada tenha rodado. Quem rodou foi o Chromium, então a conta dele vai para a mesma pasta da do Node.

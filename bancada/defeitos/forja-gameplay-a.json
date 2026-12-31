@@ -894,5 +894,22 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N92",
+    "skill": "input-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "cancelarDedos() devolvia antes de a página receber o cancelamento: com a máquina ocupada, 3 de 720 leituras acharam o volante ainda virado, e o teste reprovou um jogo certo.",
+    "correcao": "Espera dois quadros, como dedos() já fazia.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/navegador.mjs",
+        "tem": [
+          "type: 'touchCancel', touchPoints: \\[\\] \\}\\); await p\\.doisQuadros\\(\\);"
+        ]
+      }
+    ]
   }
 ]
