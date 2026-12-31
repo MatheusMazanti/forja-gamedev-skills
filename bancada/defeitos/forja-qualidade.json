@@ -1,0 +1,237 @@
+[
+  {
+    "id": "D135",
+    "skill": "visual-regression",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O comparador de imagens deixava passar um botão deslocado 3 pixels ou um ícone pequeno que sumiu, justo o teste que o texto mandava fazer.",
+    "correcao": "O limite padrão agora conta pixels (20, com tolerância 4), e a tabela traz o que foi medido no Chromium: 88 pixels para um botão liso movido 1 px e 0 para a mesma tela capturada de novo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/comparar.py",
+        "caso": "botão liso movido 3 px passou no limite padrão",
+        "desfazer": [
+          {
+            "arquivo": "scripts/comparar.py",
+            "de": "a.pixels = 20 ",
+            "para": "a.limite = 0.5 "
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/comparar.py",
+        "caso": "botão quase da cor do fundo passou no limite padrão",
+        "desfazer": [
+          {
+            "arquivo": "scripts/comparar.py",
+            "de": "p.add_argument(\"--tolerancia\", type=int, default=4)",
+            "para": "p.add_argument(\"--tolerancia\", type=int, default=12)"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\| Interface, pixel art, menu \\| nenhuma: 20 pixels, tolerância 4 \\|",
+          "\\*\\*não enxergam interface\\*\\*"
+        ],
+        "naoTem": [
+          "limite de \\*\\*\\[0,5%\\]\\*\\*",
+          "\\| Interface, pixel art \\| 0,05 \\| 4 \\|"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D136",
+    "skill": "automated-playtest",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Se a simulação devolvia um estado novo a cada passo, o bot ignorava o retorno: o jogo ficava parado no começo e nenhuma regra era testada.",
+    "correcao": "O bot segue o estado devolvido por passo(), ou o mesmo objeto quando a simulação o altera. As duas formas dão as mesmas partidas no autoteste.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/bot.mjs",
+        "caso": "simulação que devolve estado novo não avançou",
+        "desfazer": [
+          {
+            "arquivo": "scripts/bot.mjs",
+            "de": "e = proximo(e, jogo.passo(e, acao, dt));",
+            "para": "jogo.passo(e, acao, dt);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D137",
+    "skill": "automated-playtest",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste do build no navegador esperava por window.__jogo, que não existia em nenhum build: o teste sempre estourava o tempo.",
+    "correcao": "O teste usa o build feito com --mode teste, que tem o gancho, e confere em separado que o build publicado sai sem ele. Executado com Vite 8.4.6 e Chromium nos dois builds, e reprova quando eles são trocados.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/build-navegador.test.mjs",
+        "caso": "D137: o teste do build reprova quando os dois builds são trocados",
+        "desfazer": [
+          {
+            "arquivo": "SKILL.md",
+            "de": "npx vite build --mode teste --outDir dist-teste",
+            "para": "npx vite build --outDir dist-teste"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "npx vite build --mode teste --outDir dist-teste\\nnpx vite build\\nnode testes/build\\.mjs dist-teste\\nnode testes/build\\.mjs dist --publicado",
+          "sem window\\.__jogo: construa com vite build --mode teste",
+          "window\\.__jogo foi parar no build publicado"
+        ],
+        "naoTem": [
+          "await p\\.goto\\(process\\.argv\\[2\\]\\)"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/plugins/forja-nucleo/skills/agent-build-loop/SKILL.md",
+        "tem": [
+          "if \\(import\\.meta\\.env\\.MODE !== 'production'\\) window\\.__jogo"
+        ],
+        "naoTem": [
+          "if \\(import\\.meta\\.env\\.DEV\\) window\\.__jogo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D138",
+    "skill": "automated-playtest",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Partida que nunca acaba e fase impossível de vencer passavam como se estivesse tudo bem, e um laço infinito no jogo prendia o script para sempre.",
+    "correcao": "Partida sem fim e fase sem nenhuma vitória reprovam, e cada bot roda em uma thread própria, encerrada quando o jogo fica 5 s sem responder.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/bot.mjs",
+        "caso": "partida que nunca termina passou sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/bot.mjs",
+            "de": "if (tipo === 'tempo' && !semFim.includes(bot))",
+            "para": "if (false)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/bot.mjs",
+        "caso": "fase impossível de vencer passou sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/bot.mjs",
+            "de": "if (completo && !semVitoria)",
+            "para": "if (false)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/bot.mjs",
+        "caso": "laço infinito dentro de passo prendeu o script",
+        "desfazer": [
+          {
+            "arquivo": "scripts/bot.mjs",
+            "de": "if (Date.now() - desde > espera * 1000)",
+            "para": "if (false)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D139",
+    "skill": "automated-playtest",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A conferência de que a mesma semente repete a mesma partida só olhava 3 sementes e o placar final: um Math.random() na posição passava sem aviso.",
+    "correcao": "Toda partida é jogada duas vezes e o estado inteiro é comparado: a cada passo nas 20 primeiras sementes de cada bot e, nas outras, a cada 60 passos e no fim. Estado muito grande é comparado em passos mais espaçados. Quando algo muda, o trecho é dividido em 20 até chegar ao passo exato, sem reler o estado inteiro a cada passo. O relatório diz o passo e o campo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/bot.mjs",
+        "caso": "Math.random na posição passou sem aviso",
+        "desfazer": [
+          {
+            "arquivo": "scripts/bot.mjs",
+            "de": "k = a.marcas.findIndex((m, i) => m !== b.marcas[i]),",
+            "para": "k = -1,"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/bot.mjs",
+        "caso": "achar o passo do Math.random releu o estado vezes demais",
+        "desfazer": [
+          {
+            "arquivo": "scripts/bot.mjs",
+            "de": "cada: Math.ceil(op.cada / 20),",
+            "para": "cada: 1,"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N75",
+    "skill": "automated-playtest",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O texto deixava arredondar a posição da chave para quase tudo o que se anda em uma jogada. Em corredor de uma casa, a busca dizia que tinha testado tudo e chamava de impossível uma fase simples.",
+    "correcao": "O arredondamento vai até dois terços da jogada, e a mensagem manda cortar o arredondamento pela metade e rodar de novo antes de desconfiar da fase.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "até dois terços do que se anda em uma jogada",
+          "corte o arredondamento pela metade \\(de 0,5 para 0,25\\) e rode de novo"
+        ],
+        "naoTem": [
+          "para menos do que se anda em uma jogada"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N76",
+    "skill": "automated-playtest",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, copiar() dividia lista, dicionário e gerador de sorte com a partida de verdade: a busca mexia nela, e o plano não se repetia.",
+    "correcao": "copiar() duplica lista e dicionário e copia o estado do gerador de sorte.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a cópia não divide lista nem sorteio com o original",
+        "desfazer": [
+          {
+            "arquivo": "demo/plataforma.gd",
+            "de": "v.duplicate(true) if v is Array or v is Dictionary else v",
+            "para": "v"
+          }
+        ]
+      }
+    ]
+  }
+]

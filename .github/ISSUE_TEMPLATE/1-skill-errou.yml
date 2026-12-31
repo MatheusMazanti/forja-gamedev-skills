@@ -1,0 +1,42 @@
+name: A skill errou
+description: O agente seguiu uma skill e o resultado saiu errado, não funcionou ou contradisse outra skill.
+labels: [defeito]
+body:
+  - type: input
+    id: skill
+    attributes:
+      label: Qual skill?
+      description: Se não souber, diga o assunto. O agente costuma citar o nome dela.
+      placeholder: character-controller
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Em que engine?
+      options: [Godot, Unity, Unreal, "Navegador (three.js, Phaser, Canvas)", Roblox, Outra ou nenhuma]
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão da engine e do agente
+      placeholder: Godot 4.8, Claude Code 2.1
+  - type: textarea
+    id: pedido
+    attributes:
+      label: O que você pediu
+      description: Copie o pedido, do jeito que escreveu.
+    validations:
+      required: true
+  - type: textarea
+    id: veio
+    attributes:
+      label: O que aconteceu
+      description: O erro, a mensagem ou o que ficou estranho. Uma captura ajuda.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava

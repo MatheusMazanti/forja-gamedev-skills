@@ -1,0 +1,20 @@
+name: Falta uma skill ou um assunto
+description: Você precisou de ajuda com algo que a Forja não cobre, ou a skill certa não abriu sozinha.
+labels: [ideia]
+body:
+  - type: textarea
+    id: pedido
+    attributes:
+      label: O que você pediu ao agente
+      description: O pedido de verdade vale mais que o nome da skill que falta.
+    validations:
+      required: true
+  - type: textarea
+    id: jogo
+    attributes:
+      label: Que jogo você está fazendo
+      placeholder: Roguelike de cartas em Godot, para celular, sozinho.
+  - type: input
+    id: abriu
+    attributes:
+      label: Alguma skill abriu? Qual?

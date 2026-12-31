@@ -1,0 +1,15 @@
+name: Godot com tela virtual
+description: Instala o Godot, o Xvfb e o Vulkan por software, e define a variável GODOT
+inputs:
+  versao:
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/${{ inputs.versao }}/Godot_v${{ inputs.versao }}_linux.x86_64.zip"
+        unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+        echo "GODOT=$RUNNER_TEMP/Godot_v${{ inputs.versao }}_linux.x86_64" >> "$GITHUB_ENV"
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends xvfb mesa-vulkan-drivers libgl1-mesa-dri

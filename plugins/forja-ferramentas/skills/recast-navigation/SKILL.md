@@ -4,12 +4,14 @@ description: Faz inimigos e multidões acharem caminho e desviarem uns dos outro
 metadata:
   forja-origem: reel
   forja-fontes: cinco-ferramentas
-  forja-verificacao: godot, fonte
+  forja-verificacao: godot, unity, unreal, fonte
 ---
 
 # Recast Navigation
 
-O Recast transforma o cenário em uma malha de área caminhável; o Detour, da mesma biblioteca, acha caminhos nela e desvia agentes entre si. A licença é livre (zlib). O repositório oficial diz que ele está por trás da navegação de Unity, Unreal e Godot, então nessas engines você já o tem: o trabalho é configurar, não instalar.
+O Recast transforma o cenário em uma malha de área caminhável, o navmesh. A licença é livre (zlib). O repositório oficial diz que ele está por trás da navegação de Unity, Unreal e Godot, então nessas engines você já o tem: o trabalho é configurar, não instalar.
+
+O que vem depois do navmesh muda por engine. A biblioteca traz também o Detour, que acha caminhos e desvia agentes, mas o Godot embute só o Recast: lá a busca de caminho é código da própria engine e o desvio usa a biblioteca RVO2. Tutorial e ajuste de Detour não se aplicam ao Godot. As notas de Unity e Unreal não foram executadas aqui; confirme na sua versão.
 
 ## Quando usar
 
@@ -20,7 +22,7 @@ O Recast transforma o cenário em uma malha de área caminhável; o Detour, da m
 
 ## Peça assim
 
-> Configure navegação para **[inimigos]** com raio de **[0,5 m]**, altura **[1,75 m]**, degrau de **[25 cm]** e rampa de até **[45°]**. Asse o navmesh a partir das formas de colisão. Os agentes recalculam o caminho no máximo **[4]** vezes por segundo, em quadros alternados, e desviam entre si. Teste sem janela: um agente contorna uma parede de 12 m e chega ao alvo. Trate alvo inalcançável.
+> Configure navegação para **[inimigos]** com raio de **[0,5 m]**, altura **[1,75 m]**, degrau de **[25 cm]** e rampa de até **[45°]**. Asse o navmesh a partir das formas de colisão. Os agentes recalculam o caminho no máximo **[4]** vezes por segundo, em quadros alternados, e desviam entre si. O corpo tem gravidade e anda com os pés no piso. Teste sem janela: ele contorna uma parede de 12 m, sobe uma rampa e chega ao alvo. Trate alvo inalcançável.
 
 ## Como fazer
 
@@ -34,57 +36,57 @@ O Recast transforma o cenário em uma malha de área caminhável; o Detour, da m
 
 ## Código
 
-### Godot 4.8 (testado em `demo/teste.gd`)
+O código fica em um arquivo por engine. Abra só o do seu projeto:
 
-```gdscript
-var nav := NavigationMesh.new()
-nav.agent_radius = 0.5
-nav.agent_height = 1.75      # múltiplo de cell_height; outro valor é arredondado, com aviso
-nav.agent_max_climb = 0.25
-nav.agent_max_slope = 45.0
-nav.cell_size = 0.25
-nav.cell_height = 0.25       # precisa bater com navigation/3d/default_cell_height
-NavigationServer3D.bake_from_source_geometry_data(nav, geometria)
-regiao.navigation_mesh = nav # NavigationRegion3D
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Godot | [references/godot.md](references/godot.md) | executado |
+| Unity | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+| Navegador (three.js) | [references/web.md](references/web.md) | só o pacote, conferido no npm |
+| Unreal | [references/unreal.md](references/unreal.md) | compila e a lógica foi testada; não rodou no editor |
 
-# Agente: NavigationAgent3D como filho do corpo
-await get_tree().physics_frame          # o mapa só fica pronto depois do primeiro passo
-agente.target_position = alvo
-func _physics_process(_d):
-	if agente.is_navigation_finished(): return
-	var direcao := global_position.direction_to(agente.get_next_path_position())
-	velocity = direcao * velocidade
-	move_and_slide()
-```
+Em qualquer uma, o caminho decide só para onde ir **no plano**. A altura é da gravidade e do piso. E a cada quadro o inimigo está em um destes casos:
 
-Para o desvio, ligue `avoidance_enabled`, atribua `agente.velocity = velocidade_desejada` e mova o corpo no sinal `velocity_computed`, com a velocidade que ele devolver.
+| Caso | Como saber | O que fazer |
+|---|---|---|
+| calculando | o pedido foi feito e a resposta não veio | manter o que estava fazendo; não é chegada nem alvo inalcançável |
+| chegou | falta menos que a distância de chegada | parar, e só voltar a andar se a distância passar dela com folga |
+| sem acesso | chegou ao fim de um caminho que não toca o alvo | outro comportamento, e pedir caminho bem menos vezes |
+| travou | não saiu do lugar por cerca de 1 s | pedir outro caminho; perto do alvo, é fila: conte como chegada |
 
-### Web (pacote conferido no npm, não executado)
+## Valores de partida
 
-`recast-navigation` 0.44.0 (MIT) traz Recast, Detour e DetourCrowd em WebAssembly, com `@recast-navigation/three` para gerar a partir de malhas do three.js.
+| O quê | Valor |
+|---|---|
+| Raio, altura, degrau, rampa | 0,5 m; 1,75 m; 0,25 m; 45° |
+| Célula | de 1/2 a 1/3 do raio |
+| Chegada | 0,6 m até um ponto; se o alvo tem corpo, a soma dos dois raios mais 0,2 m |
+| Entre dois caminhos | 0,25 s; 1 s se o alvo é inalcançável |
+| Passagens da fase | 2 vezes o raio ou mais |
 
-### Unity e Unreal (não executado aqui; confirme na sua versão)
-
-- **Unity:** pacote *AI Navigation*, com `NavMeshSurface`, `NavMeshAgent` e `NavMeshObstacle` com *Carve*.
-- **Unreal:** *Nav Mesh Bounds Volume* e *Detour Crowd AI Controller* para multidão.
+São pontos de partida. Raio, degrau e rampa vêm do seu personagem.
 
 ## Verifique
 
-- `node bancada/godot.mjs recast-navigation`: o agente desvia mais de 6,1 m de lado e chega.
-- Veja o navmesh em jogo (*Debug → Visible Navigation*). Ilhas soltas indicam degrau ou raio errado.
+- Enquanto o inimigo anda, os pés estão no chão, pela própria engine (`is_on_floor()`, `isGrounded`). Se nunca estão, ele flutua.
+- Desenhe o navmesh por cima do jogo. Ilhas soltas indicam degrau ou raio errado.
 - Solte 50 agentes para o mesmo alvo e meça o quadro. Eles param em volta, não no mesmo ponto.
 - Ponha o alvo em cima de um telhado sem acesso. Nada trava.
 
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/godot.mjs recast-navigation`, `node bancada/csharp.mjs recast-navigation` e `node bancada/cpp.mjs recast-navigation`.
+
 ## Armadilhas
 
-- **Primeiro caminho vazio:** pedido antes do primeiro passo de física.
-- **Agente corta a quina e raspa na parede:** `path_desired_distance` alto. No teste, com 0,5, ele passou 20 cm mais perto do que o caminho calculado.
-- **Agente vibra no destino:** `target_desired_distance` menor que o passo por quadro.
-- **Navmesh sobe na mesa:** `agent_max_climb` maior que a altura dela.
-- **Ler malha visual durante o jogo** para assar trava o render, e o próprio Godot avisa.
+- **"Chegou" ou "inalcançável" logo depois de pedir:** o caminho leva alguns quadros para sair, e até lá a distância que falta não vale nada.
+- **Inimigo flutua, anda no ar ou não cai da plataforma:** o código copiou para o corpo a altura do próximo ponto do caminho. O navmesh é uma aproximação e fica acima do piso: de 41 a 66 cm no teste em Godot, com célula de 0,25.
+- **Agente treme no destino:** a chegada não tem folga, ou o alvo está no ar. Dê como alvo um ponto do piso, e só volte a andar quando a distância passar da chegada com sobra.
+- **Todos engasgam juntos:** cada agente pede caminho no mesmo quadro. Espalhe os pedidos ao longo do intervalo.
+- **Corpo parado na borda de um degrau:** o navmesh passa por cima, e o corpo não sobe. Use no navmesh só a altura que o seu controlador vence (`character-controller`).
+- **Navmesh sobe na mesa:** o degrau é maior que a altura dela.
+- **Assar em jogo a partir da malha visual** trava o desenho no Godot e, na build da Unity, ignora malha sem *Read/Write*. Use as formas de colisão.
 
 ## Skills vizinhas
 
 `enemy-ai` decide o alvo. `performance-triage` quando há centenas de agentes. `level-design` mantém passagens com 2 vezes o raio ou mais.
 
-Fontes: [recastnavigation](https://github.com/recastnavigation/recastnavigation) e execução no Godot 4.8.
+Fontes: [recastnavigation](https://github.com/recastnavigation/recastnavigation), [bibliotecas embutidas no Godot 4.8](https://github.com/godotengine/godot/blob/4.8-stable/thirdparty/README.md) (lidas em 29/12/2026) e execução no Godot 4.8. As da Unity e as da Unreal estão na referência de cada uma.

@@ -1,0 +1,95 @@
+# .github/workflows/unity.yml: confere, testa e constrói um projeto Unity para web e Windows, com o GameCI.
+# Segredos do repositório, criados por quem tem a conta (gh secret set NOME):
+#   UNITY_EMAIL e UNITY_PASSWORD  em qualquer plano
+#   UNITY_SERIAL                  só no plano pago
+# Segredo que não existe chega vazio, e o GameCI escolhe o jeito de ativar pelos que existem.
+# O projeto está na raiz do repositório. Se não estiver, acrescente projectPath nos dois passos do GameCI e corrija "path: Library".
+name: unity
+on:
+  push: # todo commit enviado, em qualquer ramo: o pull request mostra o resultado do ramo dele
+    branches: ['**'] # etiqueta fica de fora: o commit dela já foi testado
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: write # o GameCI publica o resultado dos testes como uma verificação do commit
+concurrency: # no mesmo ramo, uma por vez. Se chegam vários commits durante uma execução, roda só o último
+  group: unity-${{ github.ref }}
+  cancel-in-progress: false # cancelar no meio pode deixar a licença presa, e a próxima execução fica sem vaga
+jobs:
+  conferir: # segundos, sem editor e sem licença
+    if: ${{ !github.event.deleted }} # apagar um ramo também é um push, e a execução gastaria a licença à toa, no commit do main. Os outros jobs dependem deste
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Unity-Technologies/setup-unity-cli@v1
+      - run: unity projects verify --format github # .meta faltando, GUID repetido, conflito de merge esquecido
+
+  testes:
+    needs: conferir
+    runs-on: ubuntu-latest
+    concurrency: # uma licença, um editor por vez, somando todos os ramos. Tem mais vagas? Tire daqui e do build
+      group: unity-licenca
+      queue: max # espera a vez. Sem isto, o GitHub guarda um só na fila e cancela os outros
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-testes-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-testes-
+      - uses: game-ci/unity-test-runner@v4
+        id: testes
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          testMode: all # Edit Mode e Play Mode
+          coverageEnabled: false # o GameCI registra queda do Play Mode na Unity 6 com a cobertura ligada
+          githubToken: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        if: always() # o XML interessa justamente quando falha
+        with:
+          name: resultado-dos-testes
+          path: ${{ steps.testes.outputs.artifactsPath }}
+          retention-days: 14
+
+  build:
+    needs: testes
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' # o caminho caro só roda no main e à mão
+    runs-on: ubuntu-latest
+    concurrency:
+      group: unity-licenca
+      queue: max
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        plataforma: [WebGL, StandaloneWindows64] # no Linux, o Windows sai em Mono; IL2CPP de Windows pede runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+          fetch-depth: 0 # o número da versão conta os commits desde a última etiqueta
+      - uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-${{ matrix.plataforma }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-${{ matrix.plataforma }}-
+      - uses: game-ci/unity-builder@v6
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: ${{ matrix.plataforma }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jogo-${{ matrix.plataforma }}
+          path: build/${{ matrix.plataforma }}
+          if-no-files-found: error
+          retention-days: 14

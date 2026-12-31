@@ -1,0 +1,70 @@
+{
+  "forja-completa": {
+    "en": "Installs the whole Forja game development library at once: every plugin, from first idea to store release.",
+    "pedidos": ["Quero fazer um jogo de plataforma para o navegador e nunca fiz um jogo. Por onde começo?", "Olha o meu projeto e me diz o que melhorar primeiro.", "Meu jogo está pronto. O que falta para lançar?"]
+  },
+  "forja-nucleo": {
+    "en": "The starting point: routes a vague request to the right technique, plus game brief, milestones, genre recipes and project memory.",
+    "pedidos": ["Tive uma ideia de jogo de pescaria com fantasma. Me ajuda a organizar?", "Quero o jogo mais vivo, só não sei dizer como.", "Quanto tempo leva para fazer meu jogo sozinho, só nos fins de semana?"]
+  },
+  "forja-design": {
+    "en": "Game design: core loop, levels, difficulty, economy, tutorial, HUD, narrative, accessibility and localization.",
+    "pedidos": ["A fase 3 está muito difícil, mas se eu baixo a vida dos inimigos fica fácil demais.", "Como ensinar a jogar sem um tutorial chato?", "Quero meu jogo em inglês, espanhol e japonês."]
+  },
+  "forja-gameplay": {
+    "en": "Game systems with tested code: character, camera, input, physics, enemies, combat, turn-based rules, inventory, dialogue, save and netcode.",
+    "pedidos": ["O pulo do meu personagem está pesado e às vezes não sai.", "Eu atiro no inimigo e ele só some. Não dá gosto nenhum.", "Quero salvar o progresso no navegador sem perder nada quando o jogo atualizar."]
+  },
+  "forja-engines": {
+    "en": "Engine choice and agent workflow for Godot (GDScript and C#), three.js, Phaser, Unity, Unreal, Roblox and VR/AR.",
+    "pedidos": ["Quero fazer um jogo de celular e nunca programei. Qual engine eu uso?", "Mexi no arquivo da cena do Godot e agora ela não abre.", "Meu jogo em Phaser 3 quebrou quando atualizei para o 4."]
+  },
+  "forja-unity": {
+    "en": "Unity projects: tests and builds on CI, Addressables and build size, and Netcode for GameObjects. Independent project, not affiliated with Unity Technologies.",
+    "pedidos": ["Os testes passam no editor e falham no servidor. Por quê?", "Meu build de celular ficou com 400 MB. Como diminuo?", "O objeto de rede aparece no host e não aparece no cliente."]
+  },
+  "forja-unreal": {
+    "en": "Unreal Engine 5 projects: character and Enhanced Input, AI, replication and SaveGame. Independent project, not affiliated with Epic Games.",
+    "pedidos": ["Coloquei um inimigo no mapa, mandei ir até o jogador e ele não se mexe.", "A vida do personagem não atualiza na tela do outro jogador.", "No editor o jogo salva. No jogo empacotado, não salva nada."]
+  },
+  "forja-ferramentas": {
+    "en": "Ready-made libraries for games: Jolt Physics, Terrain3D, Effekseer, Voxel Tools, Recast navigation, and connecting an agent to the engine editor.",
+    "pedidos": ["O inimigo no Godot 3D não desvia das paredes.", "Qual física 3D eu uso no three.js para derrubar prédios?", "Quero chão que se destrói, com caverna, no Godot."]
+  },
+  "forja-geometria": {
+    "en": "3D geometry: hero meshes, instancing, procedural generation, 3D asset pipeline, scripted Blender and character animation.",
+    "pedidos": ["O modelo que a IA gerou veio torto e com 800 mil triângulos. Arruma?", "Quero uma arquibancada cheia de gente sem travar.", "A animação de correr muda para parado de um jeito muito seco."]
+  },
+  "forja-materiais": {
+    "en": "Materials: procedural noise, normal and roughness maps, PBR textures, clear coat, subsurface scattering and trim sheets.",
+    "pedidos": ["Tudo no meu jogo parece de plástico.", "A rachadura do chão está chapada. Quero relevo sem pesar.", "Dá para usar uma textura só para as casas da rua inteira?"]
+  },
+  "forja-iluminacao": {
+    "en": "Lighting: HDRI sky, soft shadows, ambient occlusion, reflections and volumetric light.",
+    "pedidos": ["Os carros parecem flutuar na pista.", "A sombra do personagem tem a borda em escadinha.", "Quero um céu realista que ilumine a cena."]
+  },
+  "forja-efeitos": {
+    "en": "Visual effects: bloom, motion blur, tone mapping, color grading, particles and custom shaders.",
+    "pedidos": ["O neon da cidade parece adesivo colado na parede.", "Quero que o inimigo se desmanche aos poucos quando morre.", "Está tudo estourado: as partes claras perdem o detalhe."]
+  },
+  "forja-2d": {
+    "en": "2D games: pixel art, sprite animation, tilemaps and 2D lighting.",
+    "pedidos": ["Os sprites vieram cada um com pixel de um tamanho. Conserta?", "O sprite fica preso no primeiro quadro da corrida.", "Quero uma fase de noite, com luz nos postes."]
+  },
+  "forja-audio": {
+    "en": "Game audio: sounds made by code, adaptive music and mixing.",
+    "pedidos": ["Preciso de sons de pulo e moeda e não tenho nenhum arquivo.", "Quero trocar a música quando entra o chefe, sem corte feio.", "No tiroteio vira um barulhão e não dá para ouvir nada."]
+  },
+  "forja-performance": {
+    "en": "Performance: finding the bottleneck, culling, batching, LOD, impostors, baking, pooling and compression.",
+    "pedidos": ["O jogo engasga quando nascem muitos inimigos.", "Está lento no celular e não sei por quê.", "As imagens do jogo pesam 300 MB. Como diminuo?"]
+  },
+  "forja-qualidade": {
+    "en": "Quality: bots that play the game, visual regression, playtesting with people and bug hunting.",
+    "pedidos": ["Cria um robô que jogue sozinho para achar bug.", "Às vezes a chave não aparece no baú, e já tentei de tudo.", "Como sei se meu jogo está divertido?"]
+  },
+  "forja-lancamento": {
+    "en": "Release: web, Steam, Google Play and App Store, in-app purchases, age rating, CI builds, store page, asset licenses and telemetry.",
+    "pedidos": ["A Apple recusou meu jogo. E agora?", "No meu computador o jogo abre, mas para os amigos a página fica em branco.", "Quero gerar o build sozinho a cada envio de código."]
+  }
+}

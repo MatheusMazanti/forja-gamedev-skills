@@ -18,7 +18,7 @@ flowchart LR
 
 O agente lê em três níveis, para gastar pouco contexto:
 
-1. **Descrição** (cerca de 140 tokens por skill): sempre carregada. Decide se a skill abre.
+1. **Descrição** (cerca de 110 tokens por skill): sempre carregada. Decide se a skill abre.
 2. **`SKILL.md`** (2 a 3 mil tokens): carregado quando a skill é usada.
 3. **Arquivos da pasta:** abertos ou executados só se o passo pedir. Um script roda sem ocupar contexto com o próprio código.
 
@@ -28,23 +28,26 @@ O agente lê em três níveis, para gastar pouco contexto:
 .claude-plugin/marketplace.json   lista os plugins para o Claude Code
 plugins/
   forja-<área>/
-    .claude-plugin/plugin.json    nome, versão e descrição do plugin
+    .claude-plugin/plugin.json    nome, versão e descrição do plugin; ao lado, o ícone
+    README.md                     gerado de docs/vitrine.json e das skills
     skills/<nome>/
       SKILL.md                    a instrução
-      demo/                       prova visual (demo.js) e teste de Godot (teste.gd)
+      references/                 o código de cada engine (godot.md, web.md, unity.md, unreal.md) e o detalhe
+      demo/                       prova visual (demo.js), teste de Godot (teste.gd), C# da Unity (unity/) e C++ da Unreal (unreal/)
       scripts/                    ferramentas executáveis, com --teste
       assets/                     modelos para copiar
   forja-completa/                 sem skills: só depende de todos os outros
-bancada/                          executa e confere demos, scripts e testes de Godot
+examples/                         jogos pequenos, completos, feitos só com as skills
+bancada/                          executa e confere tudo o que o texto ensina, e guarda o registro de defeitos
 scripts/                          validador e gerador do catálogo
-docs/                             padrão de escrita, fontes e catálogo
+docs/                             padrão de escrita, fontes, catálogo, defeitos, etapas e roteiro de inscrição
 ```
 
 ## Decisões
 
 ### Vários plugins, não um só
 
-As descrições das 89 skills somam cerca de 12,7 mil tokens em toda sessão. O Claude Code reserva por padrão uma fração pequena do contexto para essa lista, e passa a esconder descrições quando ela estoura. Uma skill cuja descrição não aparece dificilmente é escolhida. Dividir por área deixa cada projeto carregar só o que usa: `forja-materiais` custa cerca de mil tokens.
+As descrições das 111 skills somam cerca de 12 mil tokens em toda sessão (medido com `/context` em 30/12/2026). O Claude Code reserva por padrão 1% do contexto para essa lista, e passa a esconder descrições quando ela estoura. Uma skill cuja descrição não aparece dificilmente é escolhida. Dividir por área deixa cada projeto carregar só o que usa: `forja-materiais` custa cerca de mil tokens.
 
 ### Pasta em português, skill com o termo da indústria
 
@@ -78,8 +81,16 @@ Python 3.10+ e Node 20+, só com a biblioteca padrão. O agente executa no proje
 | Executor | O que faz | Reprova quando |
 |---|---|---|
 | `visual.mjs` | serve o repositório, abre Chromium sem janela, monta a cena, captura antes e depois | um `check` falha, há erro no console ou de shader, ou a demo não tem `check` |
-| `scripts.mjs` | roda cada script com `--teste` | código de saída diferente de zero, ou mais de 60 s |
-| `godot.mjs` | copia a demo para um projeto limpo e roda `teste.gd` | saída diferente de zero, `SCRIPT ERROR`, `SHADER ERROR` ou erro de sintaxe |
+| `scripts.mjs` | roda cada script com `--teste` | código de saída diferente de zero, mais de 60 s, ou trecho publicado que não rodou |
+| `godot.mjs` | copia a demo para um projeto limpo e roda `teste.gd` (sem janela) e `teste_render.gd` (com janela, para contar pixels e chamadas de desenho) | saída diferente de zero, qualquer linha `ERROR:` da engine ou erro de sintaxe |
+| `godot-csharp.mjs` | compila o projeto de `demo/godot-csharp/` com o Godot.NET.Sdk, roda `dotnet test` e o `Testes.cs` na engine, sem janela | não compila, dá aviso do compilador, um teste falha ou a engine imprime `ERROR` |
+| `csharp.mjs` | compila o C# das skills contra assinaturas mínimas da Unity e roda os testes da lógica com `dotnet test`; **não roda o editor** | não compila em C# 9, usa nome inventado ou API obsoleta em alguma versão de 6000.0 a 6000.7, ou um teste falha |
+| `cpp.mjs` | lê as macros como o UHT, compila o C++ das skills contra assinaturas mínimas da Unreal e roda os testes da lógica; **não roda o editor** | não compila em C++20, sombreia variável, usa nome inventado, quebra uma regra do UHT ou da replicação, ou um teste falha |
+| `luau.mjs` | roda os testes de Luau dos projetos de `assets/`, o servidor contra serviços falsos do Roblox e, com Rojo e luau-lsp, a montagem e os tipos; **não roda o Studio** | um teste falha, o servidor falso reprova, ou um nome não existe na API |
+| `estragar.mjs`, e `--mutante` em `godot.mjs` e `scripts.mjs` | estragam o código em uma cópia, com as trocas de `bancada/mutantes/` | o teste passa com o código estragado, ou reprova por outro motivo |
+| `ativacao.mjs` | confere os pedidos em português de `bancada/ativacao/` e monta a medição às cegas ou no `claude plugin eval` | uma skill tem menos de três pedidos, ou um pedido copia a descrição |
+| `instalar.mjs` | instala cada plugin em uma pasta de usuário vazia e roda os scripts de lá | falta skill, o plugin não valida, ou um script não roda fora do repositório |
+| `defeitos.mjs` | confere o registro de defeitos em `bancada/defeitos/`; com `--desfazer`, recoloca cada um em uma cópia do repositório | um defeito não tem teste nem motivo, ou o teste passa com o defeito de volta |
 
 ```mermaid
 sequenceDiagram
@@ -99,7 +110,7 @@ Regras que mantêm o resultado estável: sorteio sempre com semente, um quadro d
 
 ## Integração contínua
 
-`.github/workflows/ci.yml` roda a cada envio: validador, catálogo em dia, scripts, Godot e demos (com o modo mutante). As imagens geradas ficam guardadas por 14 dias, para comparar a olho.
+`.github/workflows/ci.yml` roda em cada envio à `main`, em cada pull request e à mão: validador, catálogo em dia, scripts, registro de defeitos, testes da própria bancada, Godot (com e sem janela), demos, mutantes, scripts no Windows e instalação limpa dos plugins. Toda segunda-feira confere também links e versões. As imagens geradas ficam guardadas por 14 dias, para comparar a olho.
 
 ## Como mudar
 

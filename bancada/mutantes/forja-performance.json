@@ -1,0 +1,2438 @@
+[
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "floor((a - giro) /",
+        "para": "floor(a /"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "* ANG + .5), ANG)",
+        "para": "* ANG), ANG)"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "vAngulo = giro + quadro",
+        "para": "vAngulo = quadro"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "* 2. - 1.); // normal como",
+        "para": "* 2. - 1.); v = vec3(0., 0., 1.); // normal como"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        #include <tonemapping_fragment>\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        #include <colorspace_fragment>\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        #include <fog_fragment>\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "0xffffff, Math.PI)); // luz ambiente",
+        "para": "0xffffff, 1)); // luz ambiente"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "de frente, de quina e de lado, o impostor tem o tamanho do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "vec3 lado = vec3(cos(a), 0., -sin(a));",
+        "para": "vec3 lado = vec3(1., 0., 0.);"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "de frente, de quina e de lado, o impostor tem o tamanho do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "vec3(0., position.y, 0.)) * pos.w;",
+        "para": "vec3(0., position.y, 0.));"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "girada, a cópia tem a cor e a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "- v.x * sin(vAngulo)); //",
+        "para": "+ v.x * sin(vAngulo)); //"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a imagem com MultiMesh é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmm.transform_format = MultiMesh.TRANSFORM_3D  # antes de instance_count\n",
+        "para": ""
+      },
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tmm.instance_count = nos.size()\n",
+        "para": "\tmm.instance_count = nos.size()\n\tmm.transform_format = MultiMesh.TRANSFORM_3D\n"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o lote mantém o material posto no nó",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\t\tmm.mesh.surface_set_material(s, nos[0].get_active_material(s))",
+        "para": "\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a malha original continua com o material dela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "nos[0].mesh.duplicate()",
+        "para": "nos[0].mesh"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a imagem com MultiMesh é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "nos[i].global_transform",
+        "para": "nos[i].transform"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "MultiMesh desenha 200 cópias em uma chamada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\t\tnos[i].queue_free()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "sprites da mesma textura saem em uma chamada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "sprite.texture = textura",
+        "para": "sprite.texture = textura.duplicate()"
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "mover, esconder e tirar um objeto do lote funciona",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "lote.setMatrixAt(i, m);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "mover, esconder e tirar um objeto do lote funciona",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "lote.setVisibleAt(i, false);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "fundidas, as malhas dão a mesma imagem em uma chamada",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": ".applyMatrix4(o.matrix)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "draw-call-batching",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a imagem é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    lote.setColorAt(i, o.material.color);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a distância máxima esconde a 130 m e devolve a 110 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tno.visibility_range_end = 120.0 ",
+        "para": "\tno.visibility_range_end = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a distância máxima esconde a 130 m e devolve a 110 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tno.visibility_range_end_margin = 10.0 ",
+        "para": "\tno.visibility_range_end_margin = 0.0 "
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "extra_cull_margin também traz de volta a malha deformada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tbandeira.extra_cull_margin = 12.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "dividir em células corta os triângulos fora da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "floori(p.z / CELULA)",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a pedra movida aparece no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  lote.computeBoundingSphere(); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a pedra movida aparece no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  lote.instanceMatrix.needsUpdate = true;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "menos da metade dos triângulos",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "${Math.floor(p.x / lado)},${Math.floor(p.z / lado)}",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "nenhuma pedra some ao dividir em células",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": ", []).append(p)",
+        "para": ", [p])"
+      }
+    ]
+  },
+  {
+    "skill": "frustum-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a imagem é a mesma",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " im.setColorAt(i, p.c); });\n  return im;",
+        "para": " });\n  return im;"
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a malha detalhada some a 63 m e volta a 57 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tdetalhado.visibility_range_end_margin = folga\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a malha detalhada some a 63 m e volta a 57 m",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsimples.visibility_range_begin_margin = folga\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a troca manual mostra uma malha de cada vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tdetalhado.visibility_range_end = fronteira\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a troca manual mostra uma malha de cada vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tsimples.visibility_range_begin = fronteira\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "mesh_lod_threshold e lod_bias cortam triângulos",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "root.mesh_lod_threshold = 2.0",
+        "para": "root.mesh_lod_threshold = 0.5"
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "mesh_lod_threshold e lod_bias cortam triângulos",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "malha.lod_bias = 0.5 ",
+        "para": "malha.lod_bias = 2.0 "
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o LOD automático corta triângulos ao se afastar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\timportada.generate_lods(60, 25, [])\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a malha com níveis guarda o material",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "malha.surface_get_arrays(s), [], {}, malha.surface_get_material(s))",
+        "para": "malha.surface_get_arrays(s))"
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a primeira troca acontece com 150 pixels de altura",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "(2 * r * alturaTela)",
+        "para": "(r * alturaTela)"
+      }
+    ]
+  },
+  {
+    "skill": "level-of-detail",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a imagem quase não muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "LIMITES = [0, 150, 70, 32]",
+        "para": "LIMITES = [0, 600, 500, 400]"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o editor assa a cena pela linha de comando",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\t\tmalha.mesh.add_uv2 = true ",
+        "para": "\t\tmalha.mesh.add_uv2 = false "
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o bake cobre as duas malhas",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tbola.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC ",
+        "para": "\tbola.mesh.add_uv2 = true "
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "acesa, a lâmpada assada só ilumina o que se mexe",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tlampada.light_bake_mode = Light3D.BAKE_STATIC ",
+        "para": "\tlampada.light_bake_mode = Light3D.BAKE_DYNAMIC "
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o editor assa a cena pela linha de comando",
+    "desfazer": [
+      {
+        "arquivo": "demo/assar_lightmap/assar_lightmap.gd",
+        "de": "\tEditorInterface.edit_node(gi)  #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "lido pela segunda UV, o lightmap repete a luz dinâmica",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  encherMargem(px, n, 3);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "lido pela segunda UV, o lightmap repete a luz dinâmica",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "padding: 4",
+        "para": "padding: 0"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "nenhuma luz dinâmica",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  scene.remove(amb, ...luzes); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "subgrupo, seis materiais, placa vista por trás e textura recortada saem iguais do bake",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "{ color, map, side, alphaTest, lightMap }",
+        "para": "{ color, map, alphaTest, lightMap }"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "subgrupo, seis materiais, placa vista por trás e textura recortada saem iguais do bake",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "{ color, map, side, alphaTest, lightMap }",
+        "para": "{ color, map, side, lightMap }"
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "soReflexo não perde outra técnica do mesmo material",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "    anterior.call(material, shader, renderer);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "light-baking",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "soReflexo não perde outra técnica do mesmo material",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "() => `${chave}|so-reflexo`",
+        "para": "() => 'so-reflexo'"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a piscina cria tudo no carregamento",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\t\t_guardar(_criar())  # tudo",
+        "para": "\t\t\tpass  # tudo"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "devolvida no sinal de colisão, a bala sai da física",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "_guardar.call_deferred(no)",
+        "para": "_guardar(no)"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "dois toques no mesmo quadro guardam a bala uma vez só",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tif no.process_mode == Node.PROCESS_MODE_DISABLED:\n\t\t\treturn",
+        "para": "\t\tif false:\n\t\t\treturn"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a bala aparece ao ser pega e some ao ser guardada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.hide()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a bala aparece ao ser pega e some ao ser guardada",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.show()\n\t\tno.process_mode",
+        "para": "\t\tno.process_mode"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o timer do objeto guardado para",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.process_mode = Node.PROCESS_MODE_DISABLED  #",
+        "para": "\t\t#"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a bala guardada não acerta ninguém",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.process_mode = Node.PROCESS_MODE_INHERIT\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo rígido renasce em pé",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tcorpo.rotation = 0.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo rígido renasce em pé",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tcorpo.angular_velocity = 0.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o corpo rígido renasce onde foi pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tno.position = onde\n\t\tno.show()",
+        "para": "\t\tif no is Area2D:\n\t\t\tno.position = onde\n\t\tno.show()"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "reaproveita o objeto devolvido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "    this.livres.push(o);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "o objeto volta sem o estado da vida anterior",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "    this.limpar(o);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "recusa devolução em dobro e objeto de fora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "if (!this.emUso.delete(o)) throw new Error('devolvido duas vezes, ou não é desta piscina');",
+        "para": "this.emUso.delete(o);"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "cresce quando falta e conta o pico",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "this.faltas++;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "cria tudo no carregamento",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "for (let i = 0; i < tamanho; i++) this.livres.push(criar());",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "script",
+    "arquivo": "scripts/piscina.mjs",
+    "caso": "abre no navegador, onde não existe process",
+    "desfazer": [
+      {
+        "arquivo": "scripts/piscina.mjs",
+        "de": "globalThis.process?.argv ?? []",
+        "para": "process.argv"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "antes de ser pega, a bala nem aparece nem entra na física",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\t\t_guardar(_criar())  # tudo",
+        "para": "\t\t\tlivres.append(_criar())  # tudo"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "Can't change this state while flushing queries",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "efeitos.pegar.call_deferred(Vector2(2000, 0))",
+        "para": "efeitos.pegar(Vector2(2000, 0))"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o oclusor esconde só o que está atrás do prédio",
+    "desfazer": [
+      {
+        "arquivo": "demo/override.cfg",
+        "de": "use_occlusion_culling=true",
+        "para": "use_occlusion_culling=false"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o oclusor esconde só o que está atrás do prédio",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\tpredio.add_child(oclusor)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o oclusor esconde só o que está atrás do prédio",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "\toclusor.occluder = caixa\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o oclusor esconde só o que está atrás do prédio",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste_render.gd",
+        "de": "caixa.size = Vector3(7, 12, 7)",
+        "para": "caixa.size = Vector3(14, 12, 7)"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "grupo, placa vista por trás e cópias entram na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  cena.background = new THREE.Color(0); //",
+        "para": "  //"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "grupo, placa vista por trás e cópias entram na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "if (filho.visible) copiar(filho);",
+        "para": "copiar(filho);"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "grupo, placa vista por trás e cópias entram na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "if (filho.visible) copiar(filho);",
+        "para": "if (filho.visible || !filho.isMesh) copiar(filho);"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "grupo, placa vista por trás e cópias entram na lista",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "copia.matrix.copy(m.matrixWorld)",
+        "para": "copia.matrix.copy(m.matrix)"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "nada some no passeio inteiro pela rua",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "new THREE.WebGLRenderTarget(px, px); //",
+        "para": "new THREE.WebGLRenderTarget(px, px, { samples: 4 }); //"
+      }
+    ]
+  },
+  {
+    "skill": "occlusion-culling",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "fora das células assadas, tudo aparece",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  if (!pvs[`${cx},${cz}`]) return null;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/gravar.mjs",
+    "caso": "a carga antes do primeiro quadro fica fora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gravar.mjs",
+        "de": "const tempos = []; let inicio, antes;",
+        "para": "const tempos = []; let inicio = performance.now(), antes = inicio;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/gravar.mjs",
+    "caso": "no fim, o jogo continua rodando sem a gravação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gravar.mjs",
+        "de": "      renderer.setAnimationLoop(jogo);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/gravar.mjs",
+    "caso": "baixa um tempo por linha, como o quadros.py espera",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gravar.mjs",
+        "de": ".join('\\n')])",
+        "para": ".join(' ')])"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "engasgos em intervalo regular sai como tarefa periódica",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "ritmo = len(dist) >= 3 and",
+        "para": "ritmo = False and"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "engasgos sem ritmo saem como irregulares",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "max(dist) - min(dist) <= 0.2 * (sum(dist) / len(dist))",
+        "para": "True"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "tempo que cresce até o fim sai como piora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "if fim > inicio * 1.25:",
+        "para": "if fim > inicio * 9:"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "foi lido errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "valores.append(float(campo))",
+        "para": "valores.append(float(campo) and 1.0)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "foi lido errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "valores.append(float(campo))\n                break\n",
+        "para": "valores.append(float(campo))\n"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/quadros.py",
+    "caso": "não valeu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/quadros.py",
+        "de": "r = analisar(ms, a.alvo)",
+        "para": "r = analisar(ms)"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "mipmaps somam um terço",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "n = 0, niveis or (99 if mipmaps else 1)",
+        "para": "n = 0, niveis or 1"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "bloco incompleto conta inteiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "-(-w // lado) * -(-h // (lado_y or lado))",
+        "para": "w // lado * (h // (lado_y or lado))"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "conta só os mipmaps que o arquivo traz",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "niveis or (99 if mipmaps else 1)",
+        "para": "(99 if mipmaps else 1)"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "a tabela de formatos do SKILL.md não bate com a conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "\"BC1 / ETC2 RGB\": (8, 4)",
+        "para": "\"BC1 / ETC2 RGB\": (16, 4)"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "a tabela de formatos do SKILL.md não bate com a conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "\"ASTC 6x6\": (16, 6)",
+        "para": "\"ASTC 6x6\": (16, 4)"
+      }
+    ]
+  },
+  {
+    "skill": "texture-compression",
+    "tipo": "script",
+    "arquivo": "scripts/vram.py",
+    "caso": "a soma com tudo em BC7 está errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/vram.py",
+        "de": "vram(w, h, 16, 4) * faces if lx == 1",
+        "para": "vram(w, h, 4, 1) * faces if lx == 1"
+      }
+    ]
+  },
+  {
+    "skill": "tree-shaking",
+    "tipo": "script",
+    "arquivo": "scripts/medir_bundle.mjs",
+    "caso": "soma os bytes de cada módulo pelo source map",
+    "desfazer": [
+      {
+        "arquivo": "scripts/medir_bundle.mjs",
+        "de": "      if (v.length > 1) fonte += v[1];\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tree-shaking",
+    "tipo": "script",
+    "arquivo": "scripts/medir_bundle.mjs",
+    "caso": "mede o JavaScript inicial e a pasta inteira, sem contar o mapa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/medir_bundle.mjs",
+        "de": "    if (extname(f) === '.map') continue;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "tree-shaking",
+    "tipo": "script",
+    "arquivo": "scripts/medir_bundle.mjs",
+    "caso": "mede o JavaScript inicial e a pasta inteira, sem contar o mapa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/medir_bundle.mjs",
+        "de": "if (iniciais.has(basename(f))) {",
+        "para": "if (extname(f) === '.js') {"
+      }
+    ]
+  },
+  {
+    "skill": "tree-shaking",
+    "tipo": "script",
+    "arquivo": "scripts/medir_bundle.mjs",
+    "caso": "sem source map, diz como gerar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/medir_bundle.mjs",
+        "de": "  if (!lidos) throw new Error",
+        "para": "  if (false) throw new Error"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "300 vivos mais 20%",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "vivos + (vivos + 4) / 5",
+        "para": "vivos"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "pico de uso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "Pico = Math.Max(Pico, emUso.Count);",
+        "para": "Pico = emUso.Count + 1;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "a falta não foi contada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "        Faltas++;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "passou do limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "if (quandoFalta == Falta.ReciclarMaisAntigo) devolverAntes",
+        "para": "if (quandoFalta == Falta.Recusar) devolverAntes"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "recusar devolve nulo, e reciclar nunca",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "return quandoFalta != Falta.Recusar;",
+        "para": "return quandoFalta == Falta.Crescer;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "reciclou o objeto errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "emUso.First.Value",
+        "para": "emUso.Last.Value"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "aceitou a segunda devolução",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "if (ficha.lugar.List == null) return false;",
+        "para": "if (ficha.lugar.List == null) return true;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "guardado, ainda valia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "f.lugar.List != null && f.vez == vez",
+        "para": "f.vez == vez"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "renasceu como outro, e a referência velha valia",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "f.lugar.List != null && f.vez == vez",
+        "para": "f.lugar.List != null"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "o objeto destruído ainda ocupa a vaga",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "{ Voltou(objeto); fichas.Remove(objeto); }",
+        "para": "{ fichas.Remove(objeto); }"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "bytes de lixo em 10 mil empréstimos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "emUso.AddLast(ficha.lugar);",
+        "para": "emUso.AddLast(ficha.lugar = new LinkedListNode<T>(objeto));"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unity",
+    "arquivo": "demo/unity/EmprestimosTestes.cs",
+    "caso": "um guardado foi destruído, e a piscina quebrou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Emprestimos.cs",
+        "de": "do objeto = tirar(); while (!fichas.ContainsKey(objeto));",
+        "para": "objeto = tirar();"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnelDeQuadrosTestes.cs",
+    "caso": "cheio, o anel guarda os três últimos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnelDeQuadros.cs",
+        "de": "itens[(proximo - Quantos + i + itens.Length) % itens.Length]",
+        "para": "itens[i]"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnelDeQuadrosTestes.cs",
+    "caso": "bytes de lixo em 100 mil quadros",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnelDeQuadros.cs",
+        "de": "itens[proximo] = q;",
+        "para": "itens[proximo] = new[] { q }[0];"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "o arquivo não é o que o quadros.py lê",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "\"F2\", CultureInfo.InvariantCulture",
+        "para": "\"F2\", CultureInfo.CurrentCulture"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "o arquivo não é o que o quadros.py lê",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "in \",;\\t\\r\\n\")",
+        "para": "in \"\\t\\r\\n\")"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "o arquivo não é o que o quadros.py lê",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "if (v >= 0f && ",
+        "para": "if ("
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "o arquivo não é o que o quadros.py lê",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "if (v >= 0 && ",
+        "para": "if ("
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "quadros perdidos quando o sistema mata o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "Cada = 5000;",
+        "para": "Cada = 20000;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "quadros perdidos quando o sistema mata o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "{ pendente = 0; ",
+        "para": "{ "
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "saiu uma linha pela metade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "1 << 16",
+        "para": "1 << 10"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ArquivoDeQuadrosTestes.cs",
+    "caso": "gravar o CSV cria lixo a cada quadro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ArquivoDeQuadros.cs",
+        "de": "if (v >= 0f && v.TryFormat(texto, out int n, \"F2\", CultureInfo.InvariantCulture)) saida.Write(texto, 0, n);",
+        "para": "if (v >= 0f) saida.Write(v.ToString(\"F2\", CultureInfo.InvariantCulture));"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "orçamento do alvo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Orcamento = 1000 / alvo;",
+        "para": "Orcamento = 1000 / 60.0;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "a cauda lenta sumiu na média",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "else if (P99 > limite)",
+        "para": "else if (P99 > limite * 9)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o balanço do VSync",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Math.Min(Oscilacao, OscilacaoFatia * Orcamento)",
+        "para": "Oscilacao"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o balanço do VSync",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Math.Min(Oscilacao, OscilacaoFatia * Orcamento)",
+        "para": "OscilacaoFatia * Orcamento"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o balanço do VSync virou lentidão por causa de dez quadros perdidos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Where(x => x <= Orcamento * 1.5)",
+        "para": "Where(x => x <= Orcamento * 9)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "engasgo com ritmo é tarefa periódica",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "dist.Length >= 3",
+        "para": "dist.Length >= 30"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "um quadro perdido no VSync é engasgo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "1.8 * P50",
+        "para": "2 * P50"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "jogo lento que balança de 20 para 30 ms não engasga",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "1.8 * P50",
+        "para": "1.2 * P50"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "12 ms cabem em 16,7",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Math.Max(1.8 * P50, Orcamento * 1.5)",
+        "para": "1.8 * P50"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "média do 1% pior",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Math.Max(1, n / 100)",
+        "para": "1"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o aquecimento não apareceu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (Deriva > 1.25)",
+        "para": "if (Deriva > 9)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "10% de diferença não é piora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (Deriva > 1.25)",
+        "para": "if (Deriva > 1.02)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "objetos que não somem saíram como aquecimento",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "chamadasDepois > chamadasAntes * 1.1",
+        "para": "chamadasDepois > chamadasAntes * 9"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "vazamento saiu como aquecimento",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "memoriaDepois > memoriaAntes * 1.1",
+        "para": "memoriaDepois > memoriaAntes * 9"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "sem contador, inventou o motivo da piora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "chamadasAntes < 0 || memoriaAntes < 0",
+        "para": "chamadasAntes < -5"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "a thread de render segura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "maior == render ?",
+        "para": "maior == principal ?"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o limite de 30 FPS do celular saiu como lentidão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (maior > Orcamento) return",
+        "para": "if (P50 > Orcamento) return"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "trabalho de 15,5 ms perde a vez da tela, e saiu como limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Apertado = 0.8;",
+        "para": "Apertado = 0.99;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "sem a GPU, não dá para culpar o limite",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (gpu < 0) return",
+        "para": "if (gpu < -9) return"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o texto escondeu que falta a GPU",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "gpu < 0 ? \". A GPU",
+        "para": "gpu < -9 ? \". A GPU"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "jogo em dia saiu com culpado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "if (altura == 0) return",
+        "para": "if (altura < 0) return"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "a mediana escondeu quem segura os quadros lentos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "altura > 50 ? Colunas(altura) : meio",
+        "para": "meio"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o placar usa as medianas, e não os quadros lentos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "(Principal, Render, Gpu) = (meio[0], meio[1], meio[2])",
+        "para": "(Principal, Render, Gpu) = (alto[0], alto[1], alto[2])"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o engasgo raro ficou sem culpado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "Engasgos > 0 ? 100 - 50.0 * Engasgos / n : 0",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o engasgo raro ficou sem culpado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "100 - 50.0 * Engasgos / n",
+        "para": "100"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "a falta de medida saiu como -1 ms",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "ms < 0 ? \"?\" : ",
+        "para": "ms < -9 ? \"?\" : "
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o engasgo da carga levou a culpa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "P95 > limite ? 95 :",
+        "para": "P95 > limite ? 100 :"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o engasgo da carga levou a culpa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "P99 > limite ? 99 :",
+        "para": "P99 > limite ? 100 :"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o quadro sem resposta entrou na conta da GPU",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "valores.Where(x => x >= 0).OrderBy",
+        "para": "valores.OrderBy"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AnaliseDeQuadrosTestes.cs",
+    "caso": "o relatório muda com o idioma do aparelho",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/AnaliseDeQuadros.cs",
+        "de": "s.ToString(CultureInfo.InvariantCulture)",
+        "para": "s.ToString()"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "o gargalo, do corte maior para o menor",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": ".OrderBy(c => Peso(c.a))",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "14% a menos virou gargalo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": "Decide = 0.2;",
+        "para": "Decide = 0.1;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "a cena normal mudou no meio do teste, e a conta valeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": "if (balanco > Decide / 2)",
+        "para": "if (balanco > 9)"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "sem a GPU, o corte que derrubou o quadro passou em branco",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": "TemGpu ? a.Trabalho : a.Media",
+        "para": "a.Trabalho"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PlacarDeCortesTestes.cs",
+    "caso": "misturou trabalho com tempo de quadro na mesma conta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PlacarDeCortes.cs",
+        "de": "double Peso(AnaliseDeQuadros a) => TemGpu ?",
+        "para": "double Peso(AnaliseDeQuadros a) => a.Gpu > 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "300 vivos mais 20% dão 360",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "return Vivos + (Vivos + 4) / 5;",
+        "para": "return Vivos;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "com o tamanho certo, nada nasce em jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas.SetNum(Tamanho);",
+        "para": "Vagas.SetNum(Tamanho); Vagas.Add(FVaga());"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "cresce até o pico",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "i = Livres.IsEmpty() ? Vagas.Add(FVaga()) : Livres.Pop();",
+        "para": "i = Vagas.Add(FVaga());"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "conta as faltas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "            Faltas++;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "recusar não devolve vaga, e reciclar sempre devolve",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "if (QuandoFalta == EFaltaNaPiscina::Recusar) { return INDEX_NONE; }",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "recicla quem saiu há mais tempo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas[i].Vez < Vagas[Melhor].Vez",
+        "para": "Vagas[i].Vez > Vagas[Melhor].Vez"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "a segunda devolução é ignorada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "if (!Vagas.IsValidIndex(i) || !Vagas[i].bEmUso) { return false; }",
+        "para": "if (!Vagas.IsValidIndex(i)) { return false; }"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "guardado, a referência não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas[i].bEmUso && Vagas[i].Vez == QualVez",
+        "para": "Vagas[i].Vez == QualVez"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "renascido como outro, a referência velha não vale",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas[i].bEmUso && Vagas[i].Vez == QualVez",
+        "para": "Vagas[i].bEmUso"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "o pico não desce quando as balas voltam",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Pico = FMath::Max(Pico, ++NumEmUso);",
+        "para": "Pico = ++NumEmUso;"
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "o revide não leva a bala que está batendo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": " && !Vagas[i].bPresa",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "object-pooling",
+    "tipo": "unreal",
+    "arquivo": "demo/unreal/EmprestimosTestes.cpp",
+    "caso": "devolvida, a vaga deixa de estar presa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unreal/Emprestimos.h",
+        "de": "Vagas[i].bEmUso = Vagas[i].bPresa = false;",
+        "para": "Vagas[i].bEmUso = false;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "aparelho do meio tenta subir uma vez, volta e fica",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "this.maximo = this.nivel - 1; ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "com 3 quadros atrasados em cada 10, desce",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "em(0.75) >",
+        "para": "em(0.5) >"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "o engasgo de compilar shader depois da troca",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "this.pular = 5;",
+        "para": "this.pular = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "também desce",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "this.tempos.length < 8",
+        "para": "this.tempos.length < 40"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "dez minutos com a aba escondida não contam",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "this.tempos.length < 8",
+        "para": "this.tempos.length < 1"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "com alvo de 30 FPS, 33 ms por quadro está bom",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "lento: 1250 / alvo",
+        "para": "lento: 1250 / 60"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "aparelho do meio tenta subir uma vez, volta e fica",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "\t\t\tmaximo = nivel - 1               #",
+        "para": "\t\t\t#"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com 3 quadros atrasados em cada 10, desce",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "_tempos.size() * 0.75",
+        "para": "_tempos.size() * 0.5"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "jogo pesado de verdade desce em 1,5 s e pouco",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "\t_antes = agora\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "o brilho em volta da luz some só no nível leve",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "ambiente.glow_enabled = q.glow",
+        "para": "ambiente.glow_enabled = true"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "no nível leve, a resolução menor aparece na borda",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "viewport.scaling_3d_scale = q.escala ",
+        "para": "viewport.scaling_3d_scale = 1.0 "
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "no nível alto, o MSAA alisa a borda",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "viewport.msaa_3d = q.msaa",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cada nível abaixo usa menos memória de vídeo",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "var q: Dictionary = NIVEIS[qual]",
+        "para": "var q: Dictionary = NIVEIS[2]"
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "copa de cartas de folha: o impostor tem a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "material.onBeforeCompile(sh, renderer); ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "billboard-impostors",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "copa de cartas de folha: o impostor tem a luz do modelo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  const m = material.clone();\n",
+        "para": "  const m = material.clone(); m.alphaTest = 0;\n"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "com 3 quadros atrasados em cada 20, nem sobe nem desce",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "em(0.9) > this.folgado",
+        "para": "em(0.5) > this.folgado"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "medidas boas que não são seguidas não fazem subir",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "em(0.9) > this.folgado) this.boas = 0;",
+        "para": "em(0.9) > this.folgado) ;"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "script",
+    "arquivo": "scripts/qualidade.mjs",
+    "caso": "depois de um minuto bom, a lentidão ainda aparece",
+    "desfazer": [
+      {
+        "arquivo": "scripts/qualidade.mjs",
+        "de": "    this.tempos = []; this.soma = 0;\n    if (em",
+        "para": "    this.soma = 0;\n    if (em"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com 3 quadros atrasados em cada 20, nem sobe nem desce",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "_tempos.size() * 0.9",
+        "para": "_tempos.size() * 0.5"
+      }
+    ]
+  },
+  {
+    "skill": "performance-triage",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o engasgo da volta da pausa derrubou a imagem",
+    "desfazer": [
+      {
+        "arquivo": "demo/qualidade_automatica.gd",
+        "de": "\tif o_que == NOTIFICATION_UNPAUSED:\n\t\tlimpar()\n",
+        "para": "\tpass\n"
+      }
+    ]
+  }
+]

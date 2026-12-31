@@ -3,7 +3,7 @@ name: project-memory
 description: Mantém o agente coerente entre sessões com um arquivo de contexto do jogo, contendo comandos, convenções, valores ajustados e decisões tomadas. Use ao iniciar um projeto, quando o agente repete erros, desfaz ajustes, inventa pastas, ou quando pedirem "CLAUDE.md", "AGENTS.md" ou "documentar o projeto".
 metadata:
   forja-origem: complementar
-  forja-verificacao: conhecimento
+  forja-verificacao: conhecimento, fonte
 ---
 
 # Project memory
@@ -19,7 +19,7 @@ Cada sessão do agente começa sem saber que a gravidade é 28 porque 9,8 deixav
 
 ## Peça assim
 
-> Crie o arquivo de contexto do projeto em **[CLAUDE.md]**, com até **[80]** linhas: como rodar, testar e exportar; mapa das pastas; regras do código que você não adivinharia; valores ajustados à mão, com o motivo; e decisões com data. Só escreva o que verificou no repositório. Aponte para o JOGO.md em vez de repetir. Depois, a cada decisão nova, proponha a linha a acrescentar.
+> Crie o arquivo de contexto do projeto em **[AGENTS.md]**, com até **[80]** linhas, e um `CLAUDE.md` que só importa esse arquivo. Conteúdo: como rodar, testar e exportar; mapa das pastas; regras do código que você não adivinharia; valores ajustados à mão, com o motivo; e decisões com data. Só escreva o que verificou no repositório. Aponte para o JOGO.md em vez de repetir. Depois, a cada decisão nova, proponha a linha a acrescentar.
 
 ## O que entra e o que não entra
 
@@ -66,9 +66,20 @@ Leia JOGO.md antes de propor mecânica nova.
 1. **Rode os comandos antes de escrevê-los.** Comando errado aqui custa em toda sessão.
 2. **Escreva o motivo junto do valor.** Sem motivo, o próximo agente muda.
 3. **Mantenha curto.** O arquivo entra no contexto inteiro, sempre. Mova detalhe para `docs/` e aponte.
-4. **Um arquivo só.** Claude Code lê `CLAUDE.md`; outros agentes leem `AGENTS.md`. Deixe o conteúdo em um e, no outro, só a referência.
+4. **Um conteúdo, um arquivo.** Escreva em `AGENTS.md` e ligue os outros nomes a ele, como na tabela abaixo.
 5. **Atualize no mesmo commit** da mudança.
 6. **Pode mensalmente.** Apague o que deixou de valer.
+
+## Quem lê qual arquivo
+
+| Agente | Lê sozinho | Como apontar para o mesmo texto |
+|---|---|---|
+| Claude Code | `CLAUDE.md`. Desde a versão 2.1.277, lê `AGENTS.md` quando não há `CLAUDE.md` na pasta de trabalho nem acima dela | `CLAUDE.md` com uma linha: `@AGENTS.md` |
+| Gemini CLI | `GEMINI.md` | no `settings.json`: `{"context": {"fileName": ["AGENTS.md", "GEMINI.md"]}}` |
+
+O `@` traz o conteúdo inteiro para o contexto. Uma frase como "veja o AGENTS.md" só funciona se o agente resolver abrir o arquivo. Com o `CLAUDE.md` de uma linha, versões antigas e novas do Claude Code leem o mesmo texto. Para outros agentes, confira a documentação de cada um.
+
+Lido em 29/12/2026: [memória do Claude Code](https://code.claude.com/docs/en/memory) e [contexto do Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md).
 
 ## Verifique
 

@@ -1,0 +1,77 @@
+# .github/workflows/godot-csharp.yml: compila, testa e exporta para Linux um projeto de Godot com C#.
+# Precisa no repositório: Jogo.csproj, a solução que o cita, Testes.cs, a cena principal e export_presets.cfg com um preset "Linux".
+# Troque Jogo pelo nome do seu projeto. O ci-builds tem o modelo do Godot comum, que não compila C#.
+name: godot-csharp
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+env:
+  GODOT: 4.8-stable
+  # O pacote de modelos da versão .NET tem 1,2 GB. Só este fica guardado; para Windows, acrescente windows_release_x86_64.exe.
+  MODELOS: linux_release.x86_64
+defaults:
+  run:
+    shell: bash # com pipefail: sem ele, o "| tee" esconde a falha do teste
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Recuperar Godot e modelos da execução anterior
+        id: godot
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/godot
+          key: godot-mono-${{ runner.os }}-${{ env.GODOT }}-${{ env.MODELOS }}
+      - name: Baixar Godot com .NET e modelos
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/$GODOT"
+          pasta="$HOME/.local/share/godot"
+          destino="$pasta/export_templates/${GODOT/-/.}.mono"
+          mkdir -p "$pasta/bin" "$destino"
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT}_mono_linux_x86_64.zip"
+          curl -fsSL -o modelos.tpz "$base/Godot_v${GODOT}_mono_export_templates.tpz"
+          unzip -q -o godot.zip -d "$pasta"
+          ln -sf "../Godot_v${GODOT}_mono_linux_x86_64/Godot_v${GODOT}_mono_linux.x86_64" "$pasta/bin/godot"
+          for m in $MODELOS; do unzip -q -o -j modelos.tpz "templates/$m" -d "$destino"; done
+      - name: Guardar já, para valer mesmo se um teste falhar
+        if: steps.godot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.local/share/godot
+          key: ${{ steps.godot.outputs.cache-primary-key }}
+      - run: echo "$HOME/.local/share/godot/bin" >> "$GITHUB_PATH"
+      - name: Compilar e importar, nesta ordem
+        run: |
+          dotnet build Jogo.csproj
+          godot --headless --import --path .
+      - name: Testar
+        run: |
+          if [ -f testes/testes.csproj ]; then dotnet test testes/testes.csproj; fi
+          timeout 120 godot --headless --fixed-fps 60 --path . --script res://Testes.cs 2>&1 | tee testes.txt
+          # O Vigia não vê a criação dos autoloads. O teste dele provoca um erro "de propósito".
+          if grep "ERROR:" testes.txt | grep -v "de propósito"; then exit 1; fi
+      - name: Exportar e abrir o exportado
+        run: |
+          mkdir -p build/linux && touch build/.gdignore
+          dotnet build Jogo.csproj -c ExportRelease
+          godot --headless --path . --export-release "Linux" build/linux/jogo.x86_64
+          ls -d build/linux/data_Jogo_*
+          build/linux/jogo.x86_64 --headless --quit-after 60 2>&1 | tee jogo.txt
+          if grep "ERROR:" jogo.txt; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jogo-linux
+          path: build/linux
+          if-no-files-found: error

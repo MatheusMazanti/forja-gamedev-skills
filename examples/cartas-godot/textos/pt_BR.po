@@ -1,0 +1,326 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. terminação que rima, sem hífen
+msgid "RIMA_A"
+msgstr "ão"
+
+msgid "RIMA_B"
+msgstr "ar"
+
+msgid "RIMA_C"
+msgstr "eira"
+
+#. nome de carta: precisa terminar em RIMA_A
+msgid "CARTA_FACAO"
+msgstr "facão"
+
+#. RIMA_A
+msgid "CARTA_GIBAO"
+msgstr "gibão"
+
+#. RIMA_A
+msgid "CARTA_VIOLAO"
+msgstr "violão"
+
+#. RIMA_A
+msgid "CARTA_ASSOMBRACAO"
+msgstr "assombração"
+
+#. RIMA_A
+msgid "CARTA_PROCISSAO"
+msgstr "procissão"
+
+#. RIMA_B
+msgid "CARTA_AZAR"
+msgstr "azar"
+
+#. RIMA_B
+msgid "CARTA_LUAR"
+msgstr "luar"
+
+#. RIMA_B
+msgid "CARTA_OLHAR"
+msgstr "olhar"
+
+#. RIMA_B
+msgid "CARTA_VOAR"
+msgstr "voar"
+
+#. RIMA_B
+msgid "CARTA_ALTAR"
+msgstr "altar"
+
+#. RIMA_C
+msgid "CARTA_RASTEIRA"
+msgstr "rasteira"
+
+#. RIMA_C
+msgid "CARTA_PORTEIRA"
+msgstr "porteira"
+
+#. RIMA_C
+msgid "CARTA_FOGUEIRA"
+msgstr "fogueira"
+
+#. RIMA_C
+msgid "CARTA_CACHOEIRA"
+msgstr "cachoeira"
+
+#. RIMA_C
+msgid "CARTA_FEIRA"
+msgstr "feira"
+
+#. não rima com nada
+msgid "CARTA_NO"
+msgstr "nó"
+
+#. linha da carta; {n} sai em letra grande
+msgid "EF_DANO"
+msgstr "{n} de dano"
+
+msgid "EF_DEFESA"
+msgstr "{n} de defesa"
+
+#. enfraquece o próximo golpe do bicho
+msgid "EF_MEDO"
+msgstr "−{n} no golpe dele"
+
+#. vale até o fim do turno
+msgid "EF_MARCA"
+msgstr "+{n} em cada golpe"
+
+msgid "EF_CURA"
+msgstr "+{n} de vida"
+
+msgid "EF_FOLEGO"
+msgstr "+{n} de fôlego"
+
+msgid "EF_COMPRAR"
+msgstr "compre {n}"
+
+#. o golpe se repete
+msgid "VEZES"
+msgstr "{n} vezes"
+
+msgid "POR_VERSO"
+msgstr "{n} por verso do turno"
+
+msgid "UMA_VEZ"
+msgstr "uma vez por luta"
+
+#. texto da carta nó
+msgid "NAO_RIMA"
+msgstr "não rima com nada"
+
+msgid "BICHO_CARCARA"
+msgstr "Carcará"
+
+msgid "BICHO_BODE"
+msgstr "Bode Brabo"
+
+msgid "BICHO_FULOZINHA"
+msgstr "Comadre Fulozinha"
+
+msgid "BICHO_MULA"
+msgstr "Mula sem Cabeça"
+
+#. o Diabo, no falar do sertão
+msgid "BICHO_CAO"
+msgstr "O Cão"
+
+#. verso de 7 sílabas; termina em RIMA_A
+msgid "FALA_CARCARA_A"
+msgstr "Te bico no coração!"
+
+#. RIMA_B
+msgid "FALA_CARCARA_B"
+msgstr "Do alto eu vi teu azar!"
+
+#. RIMA_C
+msgid "FALA_CARCARA_C"
+msgstr "Minha garra é bem certeira!"
+
+msgid "FALA_BODE_A"
+msgstr "Bode velho dá sermão!"
+
+msgid "FALA_BODE_B"
+msgstr "Chifre nasceu pra chifrar!"
+
+msgid "FALA_BODE_C"
+msgstr "Te jogo pela ladeira!"
+
+msgid "FALA_FULOZINHA_A"
+msgstr "Dou um nó na tua mão!"
+
+msgid "FALA_FULOZINHA_B"
+msgstr "Quem entra não vai voltar!"
+
+msgid "FALA_FULOZINHA_C"
+msgstr "Te enrolo na cabeleira!"
+
+msgid "FALA_MULA_A"
+msgstr "Não tem cabeça o trovão!"
+
+msgid "FALA_MULA_B"
+msgstr "Meu fogo vai te alcançar!"
+
+msgid "FALA_MULA_C"
+msgstr "Teu verso vira fogueira!"
+
+msgid "FALA_CAO_A"
+msgstr "Eu inventei o sertão!"
+
+msgid "FALA_CAO_B"
+msgstr "A tua rima é meu lar!"
+
+msgid "FALA_CAO_C"
+msgstr "Rimar comigo é besteira!"
+
+#. aviso sob o nome do bicho
+msgid "MANHA_FULOZINHA"
+msgstr "dá nó no seu baralho"
+
+msgid "MANHA_MULA"
+msgstr "fica mais forte a cada volta"
+
+msgid "MANHA_CAO"
+msgstr "canta na rima que você mais usou"
+
+#. o que se gasta para cantar
+msgid "FOLEGO"
+msgstr "fôlego"
+
+msgid "BARALHO"
+msgstr "baralho {n}"
+
+msgid "DESCARTE"
+msgstr "descarte {n}"
+
+#. encerra o turno
+msgid "PASSAR"
+msgstr "Passar a vez"
+
+#. vida que Zefa perde se passar agora
+msgid "LEVA"
+msgstr "você leva {n}"
+
+msgid "LEVA_ZERO"
+msgstr "você não leva nada"
+
+#. sai na tela quando a carta rima
+msgid "RIMOU"
+msgstr "Rimou, dobrou!"
+
+#. o bicho rima com o último verso de Zefa
+msgid "MESMA_PALAVRA"
+msgstr "A mesma palavra não rima"
+
+msgid "ELE_RIMA"
+msgstr "Ele rima com você: dobra!"
+
+msgid "SEM_FOLEGO"
+msgstr "Falta fôlego"
+
+#. ajuda para quem parou no primeiro turno
+msgid "DICA_RIMA"
+msgstr "Cante a carta que rima"
+
+msgid "LUTA"
+msgstr "Peleja {n} de {total}: {bicho}"
+
+#. nome do jogo
+msgid "TITULO"
+msgstr "Peleja"
+
+msgid "SUBTITULO"
+msgstr "de Zefa do Repente com o Cão,\nonde o que rima acontece"
+
+msgid "CONTINUAR"
+msgstr "Continuar"
+
+msgid "NOVA"
+msgstr "Nova peleja"
+
+msgid "OPCOES"
+msgstr "Opções"
+
+msgid "SAIR"
+msgstr "Sair"
+
+msgid "PAUSA"
+msgstr "Pausa"
+
+msgid "DESISTIR"
+msgstr "Largar esta peleja"
+
+msgid "DESISTIR_CERTEZA"
+msgstr "Zefa volta para o começo. Largar mesmo?"
+
+msgid "VOLTAR"
+msgstr "Voltar"
+
+msgid "MUSICA"
+msgstr "Música"
+
+msgid "EFEITOS"
+msgstr "Efeitos"
+
+msgid "CALMA"
+msgstr "Menos tremor e clarão"
+
+msgid "TELA_CHEIA"
+msgstr "Tela cheia"
+
+#. botão que troca de idioma; o nome da língua em que o jogo está
+msgid "IDIOMA"
+msgstr "Idioma: português"
+
+msgid "PREMIO"
+msgstr "A plateia pede bis"
+
+msgid "PREMIO_SUB"
+msgstr "Aprenda um verso. Vida {vida} de {max}."
+
+msgid "CAFE"
+msgstr "Tomar um café: +{n} de vida"
+
+msgid "ESQUECER"
+msgstr "Esquecer um verso"
+
+msgid "ESQUECER_SUB"
+msgstr "Escolha a carta que sai do baralho"
+
+#. sextilha: rimam o 2º, o 4º e o 6º versos
+msgid "VITORIA"
+msgstr "O Cão largou a viola,\npediu perdão e sumiu.\nZefa guardou a palavra,\na praça inteira aplaudiu.\nQuem duvidar desta história\npergunte a quem já ouviu."
+
+#. sextilha
+msgid "DERROTA"
+msgstr "Zefa perdeu esta rima,\nmas não perdeu a canção.\nQuem canta cai e levanta,\nlimpa a poeira do chão.\nAmanhã tem outra feira,\nviola e verso na mão."
+
+msgid "DE_NOVO"
+msgstr "Cantar de novo"
+
+msgid "INICIO"
+msgstr "Ir para o começo"
+
+msgid "SAVE_RUIM"
+msgstr "A peleja salva estava estragada. Comece outra."
+
+msgid "SAVE_NOVO"
+msgstr "A peleja salva é de uma versão mais nova do jogo."
+
+msgid "SAVE_FALHOU"
+msgstr "Não foi possível salvar."
+
+#. contador da tela final
+msgid "RIMAS_FEITAS"
+msgstr "Rimas: {n}. Turnos: {t}."
+
+#. sob o verso do bicho que abre o turno; "deixa" é a rima que o cantador entrega ao outro
+msgid "DEIXA"
+msgstr "deixa dele"

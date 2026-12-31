@@ -1,7 +1,7 @@
 {
   "name": "forja-design",
-  "version": "1.0.0",
-  "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa e acessibilidade.",
+  "version": "1.4.0",
+  "description": "Design de jogo: core loop, níveis, dificuldade, economia, tutorial, HUD, narrativa, acessibilidade e idiomas.",
   "author": {
     "name": "Matheus Mazanti"
   },
@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "design"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-design",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

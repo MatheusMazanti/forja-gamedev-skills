@@ -1,0 +1,894 @@
+[
+  {
+    "id": "D15",
+    "skill": "draw-call-batching",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Dizia que o Godot no modo Mobile agrupa sozinho objetos iguais. Não agrupa: quem faz jogo de celular ficava com uma chamada de desenho por objeto.",
+    "correcao": "Medido no Godot 4.8 com 200 cubos iguais: 1 chamada no Forward+, 200 no Mobile e 200 no Compatibility. A skill manda usar MultiMesh nesses dois (1 chamada nos três), com o código testado.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "chamadas com 200 malhas iguais",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "\"mobile\": false",
+            "para": "\"mobile\": true"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Só o Forward\\+ agrupa sozinho",
+          "\\| Mobile \\| 200 chamadas \\| 1 \\|"
+        ],
+        "naoTem": [
+          "Forward\\+ e o Mobile agrupam"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D16",
+    "skill": "performance-triage",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O script que dá o diagnóstico ignorava os piores quadros. Um jogo com 8% dos quadros travando saía como \"dentro do orçamento\".",
+    "correcao": "O p95 e o p99 entram no diagnóstico: \"lento em parte do tempo\" ou \"picos\", com a porcentagem de quadros acima do orçamento. Vale também em jogo limitado a 60, 90, 120 ou 144 FPS: só passa a oscilação do VSync, em que a média fica na batida e o atraso é de até 21% do orçamento.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/quadros.py",
+        "caso": "p95 e p99 acima do orçamento entram no diagnóstico",
+        "desfazer": [
+          {
+            "arquivo": "scripts/quadros.py",
+            "de": "elif p95 > limite:",
+            "para": "elif False:"
+          },
+          {
+            "arquivo": "scripts/quadros.py",
+            "de": "elif p99 > limite:",
+            "para": "elif False:"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/quadros.py",
+        "caso": "cauda lenta com a mediana colada no orçamento",
+        "desfazer": [
+          {
+            "arquivo": "scripts/quadros.py",
+            "de": "limite = orc + (min(OSCILACAO_MS, OSCILACAO_FATIA * orc) if oscila else TOLERANCIA_MS)",
+            "para": "limite = orc * 1.5 if colada and abs(sum(inteiros) / len(inteiros) - orc) <= TOLERANCIA_MS else orc + TOLERANCIA_MS"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/quadros.py",
+        "caso": "cauda lenta com alvo acima de 60 FPS",
+        "desfazer": [
+          {
+            "arquivo": "scripts/quadros.py",
+            "de": "limite = orc + (min(OSCILACAO_MS, OSCILACAO_FATIA * orc) if oscila else TOLERANCIA_MS)",
+            "para": "limite = orc + (OSCILACAO_MS if oscila else TOLERANCIA_MS)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D116",
+    "skill": "occlusion-culling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A lista do que é visível só era calculada para um ponto, e faltava o código para usar isso com o jogador andando.",
+    "correcao": "A demo assa 7 células, grava e relê em JSON, une as vizinhas e compara a imagem em 60 fotos de um passeio de 49 m: pior foto com 0,00% dos pixels diferentes. O código está na skill. A lista também aceita prédio dentro de um Group, placa DoubleSide vista por trás e InstancedMesh.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "nada some no passeio inteiro pela rua",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "const v = visiveisDe(pvs, posicao);",
+            "para": "const v = visiveisDe(pvs, { x: 0, z: 14 });"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "nada some no passeio inteiro pela rua",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const i of pvs[`${cx + dx},${cz + dz}`] ?? []) uniao.add(i);",
+            "para": "for (const i of pvs[`${cx},${cz}`]) uniao.add(i);"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "nada some no passeio inteiro pela rua",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "[[0, 0], [folga, borda], [-folga, borda], [folga, -borda], [-folga, -borda]]",
+            "para": "[[0, 0]]"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "grupo, placa vista por trás e cópias entram na lista",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "      for (const filho of m.children) if (filho.visible) copiar(filho);",
+            "para": "      "
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "grupo, placa vista por trás e cópias entram na lista",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "side: original.side",
+            "para": "side: THREE.FrontSide"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "grupo, placa vista por trás e cópias entram na lista",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "const copia = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, material, m.count) : new THREE.Mesh(m.geometry, material);\n        if (m.isInstancedMesh) copia.instanceMatrix = m.instanceMatrix;\n",
+            "para": "const copia = new THREE.Mesh(m.geometry, material);\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D117",
+    "skill": "frustum-culling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Uma linha do código da skill quebrava com erro em malha recém-criada, porque o limite dela ainda não existe.",
+    "correcao": "A função darFolga calcula o limite antes de aumentá-lo, em metros. A demo a usa em uma bandeira deslocada pelo shader.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "folga em geometria recém-criada",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  geometry.computeBoundingSphere(); // em geometria nova",
+            "para": "  // em geometria nova"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "naoTem": [
+          "boundingSphere\\.radius \\*="
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D118",
+    "skill": "frustum-culling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de Godot só gravava dois valores e lia de volta. Não verificava se algo deixava de ser desenhado.",
+    "correcao": "O teste com janela conta triângulos: 24.000 em um lote único e 9.228 em células de 25 m. Também prova a caixa manual, a margem e a distância máxima.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "dividir em células corta os triângulos fora da tela",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "func dividir_em_celulas(malha: Mesh, pontos: Array) -> Array[MultiMeshInstance3D]:\n",
+            "para": "func dividir_em_celulas(malha: Mesh, pontos: Array) -> Array[MultiMeshInstance3D]:\n\treturn [criar_lote(malha, pontos)]\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "custom_aabb traz de volta a malha deformada no shader",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "Vector3(13, 1, 1))",
+            "para": "Vector3(1, 1, 1))"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D119",
+    "skill": "texture-compression",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A auditoria de memória só somava arquivos PNG. Uma pasta de JPG, WebP ou KTX2 saía como zero, e uma pasta que não existe também, sem erro.",
+    "correcao": "O script lê o cabeçalho de 13 formatos, lista os arquivos que ficaram fora da conta e termina com erro se a pasta não existe ou não tem textura.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/vram.py",
+        "caso": "a auditoria lê",
+        "desfazer": [
+          {
+            "arquivo": "scripts/vram.py",
+            "de": "p.suffix.lower() in EXTENSOES)",
+            "para": "p.suffix == \".png\")"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/vram.py",
+        "caso": "pasta vazia ou inexistente é erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/vram.py",
+            "de": "        sys.exit(f\"pasta inexistente: {pasta}\")",
+            "para": "        pass"
+          },
+          {
+            "arquivo": "scripts/vram.py",
+            "de": "        sys.exit(f\"nenhuma textura lida em",
+            "para": "        print(f\"nenhuma textura lida em"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D120",
+    "skill": "texture-compression",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill recomendava converter para KTX2, mas ninguém tinha convertido nada: sem medida de tamanho, de qualidade nem imagem.",
+    "correcao": "Conversão feita com o ktx 4.4.2 da Khronos: tamanho e erro medidos em ETC1S e UASTC, e uma demo que carrega os arquivos e compara a imagem.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "KTX2 ocupa no máximo um terço da VRAM",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  [material.map, material.normalMap] = await carregarKTX2(",
+            "para": "  await carregarKTX2("
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "normal map em UASTC erra bem menos que em ETC1S",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "trocar('cor-etc1s.ktx2', 'normal-uastc.ktx2')",
+            "para": "trocar('cor-etc1s.ktx2', 'normal-etc1s.ktx2')"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\| Normal map em ETC1S \\| 20 KB \\|[^\\n]*p99 de 25°",
+          "`ktx` 4\\.4\\.2"
+        ],
+        "naoTem": [
+          "dependem do programa `toktx`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D121",
+    "skill": "draw-call-batching",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Dizia que o BatchedMesh tem capacidade fixa. No three.js 0.188 ele pode ser redimensionado sem recriar.",
+    "correcao": "A skill fala em capacidade inicial e mostra setInstanceCount e setGeometrySize. Na demo, o lote cresce de 256 para 1.024 lugares e recebe um formato novo.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o lote cresce de 256 até caber os 900 objetos",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "lote.setInstanceCount(lote.maxInstanceCount * 2);",
+            "para": "break;"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "capacidade inicial"
+        ],
+        "naoTem": [
+          "capacidade fixa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D124",
+    "skill": "level-of-detail",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill prometia troca sem salto e sem piscar, mas o teste só olhava uma imagem parada.",
+    "correcao": "A demo anda com a câmera: 1 troca em 40 passagens pela fronteira (40 sem a folga), e a pior troca em 20 m muda 0,46% da imagem. No Godot, 0 trocas com folga e 12 sem.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "na fronteira, o nível não fica trocando",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "HISTERESE = 0.1;",
+            "para": "HISTERESE = 0;"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "com folga, balançar na fronteira não faz a malha piscar",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "\tdetalhado.visibility_range_end_margin = folga\n",
+            "para": ""
+          },
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "\tsimples.visibility_range_begin_margin = folga\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D125",
+    "skill": "billboard-impostors",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Para tirar a borda escura do recorte, a skill mandava trocar a cor de fundo da captura. Isso não muda nada: com fundo transparente, qualquer cor vira preto.",
+    "correcao": "Trocar a cor deu imagem idêntica. A skill explica que quem resolve é dividir a cor pelo alfa no shader, e a demo mede a borda: 0% mais escura com a divisão, 48% sem.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a borda do recorte não escurece",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "vec4(c.rgb / c.a * luz",
+            "para": "vec4(c.rgb * luz"
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "setClearColor(0x000000, 0);",
+            "para": "setClearColor(0x2c3a22, 0);"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a borda do recorte não escurece",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "if (c.a < .5) discard;",
+            "para": "if (c.a < 50.) discard;"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Trocar a cor de limpeza não ajuda"
+        ],
+        "naoTem": [
+          "Limpe com uma cor parecida"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D126",
+    "skill": "tree-shaking",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O comando para ver o que pesa no JavaScript falhava em todo projeto Vite comum, porque o build não grava o mapa que ele lê.",
+    "correcao": "O script novo faz o build com o mapa e lista os 10 maiores módulos. O comando com gráfico foi corrigido e executado; no Vite 8 ele também precisa de aspas e de --no-border-checks.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/medir_bundle.mjs",
+        "caso": "o build do mapa pede source map",
+        "desfazer": [
+          {
+            "arquivo": "scripts/medir_bundle.mjs",
+            "de": "'build', '--sourcemap', 'hidden', ",
+            "para": "'build', "
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "npx vite build --sourcemap hidden\\s+npx source-map-explorer@2.5.3 'dist/assets/\\*\\.js' --no-border-checks"
+        ],
+        "naoTem": [
+          "npx source-map-explorer dist/assets/\\*\\.js"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D127",
+    "skill": "tree-shaking",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A tabela de tamanhos não tinha como ser refeita: faltavam o projeto e o script da medição.",
+    "correcao": "medir_bundle.mjs --casos recria os 7 projetos mínimos, faz os builds e imprime a tabela em cerca de 5 s, com a versão do three e do Vite que você escolher.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/medir_bundle.mjs",
+        "caso": "refaz os 7 casos da tabela",
+        "desfazer": [
+          {
+            "arquivo": "scripts/medir_bundle.mjs",
+            "de": "export const CASOS = [\n",
+            "para": "export const CASOS = [];\nexport const SEM_TABELA = [\n"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "medir_bundle\\.mjs --casos"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D128",
+    "skill": "performance-triage",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Um jogo cravado em 60 FPS com VSync saía como \"lento o tempo todo: falta cortar 0.0 ms\".",
+    "correcao": "O script aceita 0,5 ms acima do orçamento e avisa quando a mediana está colada nele. Com 895 quadros reais gravados no Chromium a 60 Hz, o original acusa lentidão e o novo não.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/quadros.py",
+        "caso": "FPS cravados com VSync não é lentidão",
+        "desfazer": [
+          {
+            "arquivo": "scripts/quadros.py",
+            "de": "if p50 > orc + TOLERANCIA_MS:",
+            "para": "if p50 > orc:"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D129",
+    "skill": "light-baking",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O código marcado como testado usava uma segunda UV que a demo não tinha. O passo que mais dá errado ficava sem prova e sem explicação.",
+    "correcao": "A demo cria a segunda UV com o unwrapUVs do three.js em uma abóbada curva e 14 caixas, assa por ela e repete a luz dinâmica com 0,03% de diferença; depois acrescenta a sombra.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "lido pela segunda UV, o lightmap repete a luz dinâmica",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "lightMap.channel = 1;",
+            "para": "lightMap.channel = 0;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D130",
+    "skill": "light-baking",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill sugeria um material que soma a luz do céu por cima do lightmap, que já tem a luz ambiente. A cena ficava clara demais.",
+    "correcao": "A função soReflexo tira a luz difusa do environment e deixa o reflexo. No painel de teste, a luz a mais caiu de 108% para 4%.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o environment só acrescenta reflexo ao lightmap",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "trecho.replace(alvo, '')",
+            "para": "trecho"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o environment só acrescenta reflexo ao lightmap",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "trecho.replace(alvo, '')",
+            "para": "''"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "naoTem": [
+          "Use `MeshStandardMaterial` se quiser reflexo do environment por cima"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D131",
+    "skill": "light-baking",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do Godot só gravava ajustes e lia de volta. Nenhuma luz tinha sido assada, e a skill não dizia como automatizar o bake.",
+    "correcao": "Um plugin de editor assa a cena pedida pela linha de comando, qualquer que seja a cena aberta da última vez, e sai com código 1 se o bake falhar. O teste faz um bake de verdade no Godot 4.8 e confere que, sem lâmpadas, a luz e a sombra vêm da textura.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "o editor assa a cena pela linha de comando",
+        "desfazer": [
+          {
+            "arquivo": "demo/assar_lightmap/assar_lightmap.gd",
+            "de": "\t\t\tbotao.pressed.emit()  # só volta quando o bake termina\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a sombra da caixa está assada",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "\tlampada.light_bake_mode = Light3D.BAKE_STATIC ",
+            "para": "\tlampada.light_bake_mode = Light3D.BAKE_DISABLED "
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "assa a cena pedida, e não a que ficou aberta da última vez",
+        "desfazer": [
+          {
+            "arquivo": "demo/assar_lightmap/assar_lightmap.gd",
+            "de": "\t\tif firme == 0:\n",
+            "para": "\t\tif i == 0:\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "bake que falha sai com código 1, mesmo com um lightmap antigo na cena",
+        "desfazer": [
+          {
+            "arquivo": "demo/assar_lightmap/assar_lightmap.gd",
+            "de": "\tgi.light_data.clear_users()",
+            "para": "\tpass"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D132",
+    "skill": "object-pooling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill dizia que no Godot a piscina só vale para centenas por segundo, sem ter medido.",
+    "correcao": "Medido no Godot 4.8, com o jogo rodando: 90 µs para instanciar e liberar um inimigo de 10 nós, contra 12 µs com piscina (bala de 3 nós: 15 contra 5). A skill mostra a conta e traz a piscina em GDScript. Serve também para RigidBody2D, que renasce no ponto pedido mesmo depois de andar e girar.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "reaproveitar custa menos da metade de instanciar",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "_criar() if livres.is_empty() else livres.pop_back()",
+            "para": "_criar()"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o corpo rígido renasce onde foi pedido",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\t\t\tPhysicsServer2D.body_set_state(no.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, no.global_transform)\n",
+            "para": "\t\t\tpass\n"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/godot.md",
+        "tem": [
+          "\\| Inimigo de 10 nós \\| 90 µs \\| 12 µs \\|"
+        ],
+        "naoTem": [
+          "Só vale para centenas por segundo"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "naoTem": [
+          "Só vale para centenas por segundo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D134",
+    "skill": "mesh-quantization",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O script era só uma calculadora: não abria nenhum modelo, e a skill não mostrava quanto um arquivo de verdade diminui.",
+    "correcao": "O script abre GLB e glTF e mostra bytes por atributo e erro em milímetros de cada malha. Medido em um capacete da Khronos: 3.646 KB caem para 781 KB com meshopt e para 166 KB sem as tangentes.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/quantizar.mjs",
+        "caso": "lê um GLB e soma os bytes de cada atributo",
+        "desfazer": [
+          {
+            "arquivo": "scripts/quantizar.mjs",
+            "de": "    for (const p of m.primitives) {",
+            "para": "    for (const p of []) {"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/quantizar.mjs",
+        "caso": "o erro em mm usa os vértices do arquivo e a escala do nó",
+        "desfazer": [
+          {
+            "arquivo": "scripts/quantizar.mjs",
+            "de": "Math.abs(restaurarPosicao(q, i) - pos[i]) * mm)",
+            "para": "(q.escala / q.n) * mm)"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\| `gltf-transform optimize` com meshopt \\| 781 KB \\|"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D122",
+    "skill": "level-of-detail",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill dizia que o Unity 6 já traz Mesh LOD, mas o recurso só chegou na 6.2, e não avisava que ele não combina com LODGroup.",
+    "correcao": "O texto cita a 6.2, com link, e manda escolher um dos dois por objeto.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "chegou no \\[Unity 6\\.2\\]",
+          "junto com `LODGroup`"
+        ],
+        "naoTem": [
+          "O Unity 6 traz \\*Mesh LOD\\*"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D123",
+    "skill": "level-of-detail",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill limitava o Nanite a malha estática e mandava gerar LOD para todo personagem.",
+    "correcao": "O texto diz que a 5.5 trouxe Nanite para malha com esqueleto, ainda experimental, e em que casos ainda é preciso gerar LOD.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "a partir da 5\\.5\\]\\([^)]*\\), também em malha com esqueleto\\. Na página da 5\\.5 essa parte é experimental",
+          "\\*Morph targets\\* não funcionam com Nanite"
+        ],
+        "naoTem": [
+          "em malha estática\\. Para personagem e celular"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D133",
+    "skill": "mesh-quantization",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill listava dois ajustes da Unity como se somassem. Ligar um desliga o outro na mesma malha e pode gastar mais memória de vídeo.",
+    "correcao": "Uma tabela mostra onde fica cada ajuste, o que ele reduz e quando usar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "não se somam na mesma malha",
+          "desliga \\*Vertex Compression\\* nela"
+        ],
+        "naoTem": [
+          "\\*Mesh Compression\\* e \\*Vertex Compression\\* na Unity"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N05",
+    "skill": "object-pooling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, um nó liberado enquanto estava guardado (um queue_free() antigo com temporizador) derrubava pegar(), e o tiro não saía.",
+    "correcao": "pegar() descarta da lista os nós que já não existem antes de tirar um.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "um nó liberado enquanto estava guardado não sai da piscina",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\t\twhile not livres.is_empty() and not is_instance_valid(livres.back()):\n\t\t\tlivres.pop_back()  # um queue_free() antigo liberou o nó já guardado\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N07",
+    "skill": "tree-shaking",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "medir_bundle.mjs --mapa em projeto sem o Vite baixava o pacote mais novo da rede ou despejava o erro inteiro do Node.",
+    "correcao": "O script confere o projeto antes, diz em uma frase o que falta e só usa o Vite já instalado nele (npx --no-install).",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/medir_bundle.mjs",
+        "caso": "diz em uma frase o que falta no projeto: sem o Vite",
+        "desfazer": [
+          {
+            "arquivo": "scripts/medir_bundle.mjs",
+            "de": "    if (d === dirname(d)) return `O projeto ${projeto} não tem o Vite instalado. Rode npm install nele; este script só mede projeto feito com Vite.`;",
+            "para": "    if (d === dirname(d)) return '';"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N49",
+    "skill": "billboard-impostors",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A foto da normal saía de um MeshNormalMaterial: em copa de cartas, o vazio da folha entrava na foto e a normal do verso saía virada.",
+    "correcao": "gravarNormal parte do material da própria árvore, com o recorte e o onBeforeCompile dele.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "copa de cartas de folha: o impostor tem a luz do modelo",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "material.onBeforeCompile(sh, renderer); ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "copa de cartas de folha: o impostor tem a luz do modelo",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  const m = material.clone();\n",
+            "para": "  const m = material.clone(); m.alphaTest = 0;\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N89",
+    "skill": "performance-triage",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, a pausa logo depois de uma medida contava como um quadro de segundos. Com mais um quadro atrasado na volta, a imagem descia um nível, e ele não voltava na sessão.",
+    "correcao": "A medida recomeça sozinha em NOTIFICATION_UNPAUSED.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o engasgo da volta da pausa derrubou a imagem",
+        "desfazer": [
+          {
+            "arquivo": "demo/qualidade_automatica.gd",
+            "de": "\tif o_que == NOTIFICATION_UNPAUSED:\n\t\tlimpar()\n",
+            "para": "\tpass\n"
+          }
+        ]
+      }
+    ]
+  }
+]

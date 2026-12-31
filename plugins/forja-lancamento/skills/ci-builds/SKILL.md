@@ -15,7 +15,7 @@ Build manual é o que atrasa o lançamento na véspera. Automatizado, o jogo pro
 - Existe um repositório e um jogo que abre.
 - Mais de uma pessoa, ou agente, mexe no código.
 
-**Não é esta skill:** escrever os testes (`automated-playtest`); enviar para a loja (`steam-release`, `web-publish`).
+**Não é esta skill:** escrever os testes (`automated-playtest`); enviar para a loja (`steam-release`, `mobile-release`, `web-publish`).
 
 ## Peça assim
 
@@ -24,9 +24,10 @@ Build manual é o que atrasa o lançamento na véspera. Automatizado, o jogo pro
 ## Modelos
 
 - [assets/web.yml](assets/web.yml): jogo com Vite. Instala, testa, constrói e guarda o resultado.
-- [assets/godot.yml](assets/godot.yml): baixa Godot e modelos de exportação da mesma versão, importa, testa e exporta.
+- [assets/godot.yml](assets/godot.yml): instala o Godot e os modelos de exportação da mesma versão, importa, testa e exporta para a web. O pacote de modelos tem 1,35 GB. Ele só é baixado de novo se a versão ou a lista mudar, ou se o cache ficar [mais de 7 dias sem uso](https://github.com/github/docs/blob/main/content/actions/reference/workflows-and-actions/dependency-caching.md), quando o GitHub o apaga (lido em 30/12/2026). Dele ficam guardados os dois modelos da web, que com o Godot somam 151 MB. Para outra plataforma, acrescente o modelo dela em `MODELOS`.
+- Godot com C#: o modelo acima não serve, porque baixa o Godot comum e não compila. Use `assets/godot-csharp.yml`, da skill `godot-csharp`.
 
-Copie para `.github/workflows/` e ajuste. São pontos de partida: conferimos a sintaxe, não a execução no seu projeto.
+Copie para `.github/workflows/` e ajuste. Rodamos os comandos do `godot.yml` três vezes em um projeto mínimo com Godot 4.8. Só a primeira baixou, mesmo terminando com um teste vermelho, e as outras exportaram o jogo. O cache e o envio do resultado são ações do GitHub e só rodam lá.
 
 ## Como fazer
 
@@ -45,15 +46,16 @@ python3 <skill>/scripts/validar_glb.py assets/**/*.glb       # asset-pipeline-3d
 python3 <skill>/scripts/creditos.py assets --registro assets.csv # asset-licensing
 python3 <skill>/scripts/comparar.py referencia atual         # visual-regression
 python3 <skill>/scripts/conferir_build.py dist               # web-publish
+python3 <skill>/scripts/conferir_pacote.py build/jogo.aab    # mobile-release
 node <skill>/scripts/bot.mjs ./src/sim/jogo.mjs              # automated-playtest
 ```
 
 Copie para o repositório do jogo os scripts que usar.
 
-## Unity e Unreal
+## Unity e Unreal (não executado aqui; confirme na sua versão)
 
-- **Unity:** as ações da comunidade GameCI são o caminho comum. A licença vai em segredo do repositório. O cache da pasta `Library` corta muito o tempo.
-- **Unreal:** exige máquina própria, com a engine instalada e centenas de GB livres. Use `RunUAT BuildCookRun` (`unreal-workflow`).
+- **Unity:** as ações da comunidade GameCI são o caminho comum. O fluxo pronto, com testes, licença e cache da pasta `Library`, está em `unity-tests-ci`.
+- **Unreal:** exige máquina própria, com a engine instalada e centenas de GB livres. Use `RunUAT BuildCookRun`. Os comandos e o portão que reprova "zero testes" (`conferir_unreal.py testes`) estão em `unreal-workflow`.
 
 ## Verifique
 

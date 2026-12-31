@@ -1,0 +1,670 @@
+[
+  {
+    "id": "D10",
+    "skill": "procedural-noise",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "No Godot, a receita pintava o chão com uma textura só, que se repetia a cada 5 m e não tinha as três escalas que a skill ensina.",
+    "correcao": "A receita virou um shader em metros de mundo com mancha, remendo e grão. O teste fotografa o chão nos três renderizadores e mede que ele não se repete, nem para o lado nem para a frente, e que cada uma das três escalas aparece.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "o chão se repete a cada",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "chao.material_override = _material_da_skill()",
+            "para": "chao.material_override = await _material_que_repete()"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "falta a escala: remendo",
+        "desfazer": [
+          {
+            "arquivo": "demo/chao.gdshader",
+            "de": " + 1.6 * remendo",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "falta a escala: mancha",
+        "desfazer": [
+          {
+            "arquivo": "demo/chao.gdshader",
+            "de": "2.8 * mancha + ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "falta a escala: grão",
+        "desfazer": [
+          {
+            "arquivo": "demo/chao.gdshader",
+            "de": " + 0.8 * grao",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "o chão se repete a cada",
+        "desfazer": [
+          {
+            "arquivo": "demo/chao.gdshader",
+            "de": "vec2 p = mundo.xz;",
+            "para": "vec2 p = vec2(mundo.x, mod(mundo.z, 5.0));"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "```gdshader[^\\n]*\\nshader_type spatial;",
+          "mundo = \\(MODEL_MATRIX"
+        ],
+        "naoTem": [
+          "material\\.uv1_scale = Vector3\\.ONE \\* 0\\.2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D11",
+    "skill": "subsurface-scattering",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Usar ruído e dispersão no mesmo material apagava a primeira técnica, sem nenhum aviso.",
+    "correcao": "As duas funções chamam a injeção anterior e somam as chaves de cache. A demo aplica as duas no mesmo material, nas duas ordens, e mede que os dois efeitos aparecem.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "ruído aplicado antes sobrevive à dispersão",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "    anterior.call(material, sh, renderer); // mantém o que outra técnica já injetou neste material\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "dispersão aplicada antes sobrevive ao ruído",
+        "desfazer": [
+          {
+            "arquivo": "/plugins/forja-materiais/skills/procedural-noise/demo/demo.js",
+            "de": "    anterior.call(material, sh, renderer); // mantém o que outra técnica já injetou neste material\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "dois ruídos com a mesma dispersão não dividem o shader",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "material.customProgramCacheKey = () => chave;",
+            "para": "material.customProgramCacheKey = () => 'sss';"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D69",
+    "skill": "normal-maps",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Quem pedia um relevo de 5 mm não sabia que força usar, e o valor padrão dava 31 mm.",
+    "correcao": "A força agora sai da profundidade em metros, do tamanho da repetição e da resolução, no three.js e no Godot. Os testes medem a profundidade gravada no mapa.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o relevo tem a profundidade pedida",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "normalDeAltura(THREE, altura, n, forcaDoRelevo(profundidade, metros, n))",
+            "para": "normalDeAltura(THREE, altura, n, 5)"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "profundidade do relevo no Godot",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "textura.bump_strength = profundidade * textura.width / metros",
+            "para": "textura.bump_strength = 8.0"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "profundidade × pixels / \\(2 × metros por repetição\\)"
+        ],
+        "naoTem": [
+          "forca = 4\\)",
+          "textura\\.bump_strength = 8\\.0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D70",
+    "skill": "normal-maps",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste da demo aprovava um relevo invertido, com o canal verde trocado.",
+    "correcao": "O teste ilumina uma cúpula conhecida de lado e de cima e exige que o lado voltado para o sol seja o claro. Também mede, no mapa aplicado no chão, a profundidade nas duas direções, com o sinal.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o lado da saliência voltado para o sol é o claro",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "px[i + 1] = (dy * inv * 0.5 + 0.5) * 255;",
+            "para": "px[i + 1] = (-dy * inv * 0.5 + 0.5) * 255;"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o relevo tem a profundidade pedida",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  mapa.repeat.set(largura / metros, comprimento / metros);",
+            "para": "  for (let i = 1; i < mapa.image.data.length; i += 4) mapa.image.data[i] = 255 - mapa.image.data[i];\n  mapa.repeat.set(largura / metros, comprimento / metros);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D71",
+    "skill": "roughness-maps",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O prompt pronto mandava não mudar a cor, e o passo 4 mandava escurecer a cor no molhado.",
+    "correcao": "O prompt agora pede para escurecer a cor só no molhado e manter a do seco.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Só no molhado, escureça a cor para \\*\\*\\[0,6\\]\\*\\* do valor"
+        ],
+        "naoTem": [
+          "height map\\. A cor não muda"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D72",
+    "skill": "roughness-maps",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste da demo aprovava o mapa invertido, com o seco brilhando e a poça fosca.",
+    "correcao": "O teste mede a luz em pontos conhecidos de poça e de seco: a poça precisa clarear com o reflexo do céu e o seco precisa ficar como estava.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a poça reflete o céu e o seco continua fosco",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "px.set([0, r * 255, 0, 255], (y * n + x) * 4);",
+            "para": "px.set([0, 255 - r * 255, 0, 255], (y * n + x) * 4);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D74",
+    "skill": "clear-coat",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A tabela recomendava valores de rugosidade do verniz que, no three.js, dão todos a mesma imagem.",
+    "correcao": "As faixas passaram a ser de 0,05 a 0,2, com o mínimo de 0,045 do three.js anotado e a conversão para a escala do Godot. A demo mede que cada valor da tabela muda a imagem.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "cada roughness de verniz da tabela muda a imagem",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "ROUGHNESS_DO_VERNIZ = [0.05, 0.1, 0.2]",
+            "para": "ROUGHNESS_DO_VERNIZ = [0.02, 0.03, 0.04]"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\| Tinta metálica \\|[^\\n]*\\| 0,05 a 0,1 \\|",
+          "abaixo de 0,045 como 0,045"
+        ],
+        "naoTem": [
+          "0,03 a 0,06",
+          "\\| 0,02 \\|"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D75",
+    "skill": "clear-coat",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste da demo aprovava a peça sem verniz nenhum, bastando clarear o ambiente.",
+    "correcao": "O teste mede na lataria um brilho estreito e branco por cima do brilho largo e azul da tinta. Só clarear o ambiente reprova.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "há um brilho estreito e branco sobre um largo e azul",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  tinta.clearcoat = 1;\n  tinta.clearcoatRoughness = 0.05;",
+            "para": "  ctx.scene.environmentIntensity = 1.6;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D76",
+    "skill": "procedural-noise",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O conselho para mundos grandes criava uma linha visível no chão e não recuperava a precisão perdida.",
+    "correcao": "A skill agora manda deslocar a origem do mundo na CPU e usar as versões periódicas de todos os ruídos do material. A demo mede que não sobra emenda nem salto, na mancha e no grão.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "deslocar a origem do mundo não cria emenda nem salto",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "MANCHA_PERIODICA = 'fbmP(vMundo.xz * .1875, 192.)'",
+            "para": "MANCHA_PERIODICA = 'fbm(mod(vMundo.xz, 1024.) * .1875)'"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o grão também não pula quando a origem se desloca",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "'ruidoP(vMundo.xz * 70., 71680.)'",
+            "para": "'ruido(vMundo.xz * 70.)'"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "fbmP\\(p \\* f, 1024\\. \\* f\\)",
+          "ruidoP\\(p \\* f, 1024\\. \\* f\\)"
+        ],
+        "naoTem": [
+          "Aplique `mod` na coordenada"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D77",
+    "skill": "subsurface-scattering",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A dispersão acendia por igual as partes claras e escuras da textura, porque ignorava a cor do material.",
+    "correcao": "O brilho da dispersão é multiplicado pela cor do material, e a tabela de força foi refeita para isso. A demo mede um mapa metade escuro, metade claro.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a parte escura do mapa não acende como a clara",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "reflectedLight.directDiffuse += diffuseColor.rgb * Lc",
+            "para": "reflectedLight.directDiffuse += Lc"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D78",
+    "skill": "subsurface-scattering",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste aceitava até 5% de imagem estourada, quando a skill promete 1%, e passava só com mais luz ambiente.",
+    "correcao": "O limite é 1%, e o teste compara o ganho na contraluz com o ganho com o sol de frente e a borda com o miolo.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "menos de 1% dos pixels estoura",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "forca: 0.9, wrap: 0.5, nitidez: 3 });\n  // fim: uso",
+            "para": "forca: 3, wrap: 0.5, nitidez: 3 });\n  // fim: uso"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o ganho vem da contraluz, não de mais luz ambiente",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "export function apply({ THREE }, { neve }) {\n  // trecho: uso\n  dispersao(neve, { cor: new THREE.Color(0.32, 0.62, 1), forca: 0.9, wrap: 0.5, nitidez: 3 });",
+            "para": "export function apply({ scene }) {\n  scene.children.find((o) => o.isHemisphereLight).intensity = 1.25;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D79",
+    "skill": "pbr-textures",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, a oclusão do pacote de mapas era ignorada em silêncio, porque faltava ligá-la.",
+    "correcao": "O exemplo liga ao_enabled. O teste fotografa o material e mede que a oclusão de 0,3 deixa passar 0,3 da luz ambiente.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a oclusão do ORM não escurece no Godot",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "\tm.ao_enabled = true            # vem desligado: sem esta linha a oclusão é ignorada\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "m\\.ao_enabled = true"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D80",
+    "skill": "pbr-textures",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste da demo aprovava o pacote com canais trocados ou marcado como imagem de cor.",
+    "correcao": "O teste lê o que chega ao shader em cada parte do desenho: a oclusão, a roughness e o metal do pacote, a normal e a cor. Compara com os valores esperados.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "ferrugem chega ao shader áspera e sem metal; aço, liso e com metal",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "return [1 - 0.3 * f, 0.28 + 0.12 * ruido(u, v, 48) + 0.5 * f, 1 - f];",
+            "para": "return [1 - f, 0.28 + 0.12 * ruido(u, v, 48) + 0.5 * f, 1 - 0.3 * f];"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a junta chega mais ocluída que o tijolo",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "orm: textura(N, orm) }",
+            "para": "orm: textura(N, orm, { cor: true }) }"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "só a cor é convertida de sRGB; a normal chega como foi gravada",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "normal: normalDe(N, altura, forca)",
+            "para": "normal: Object.assign(normalDe(N, altura, forca), { colorSpace: 'srgb' })"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D81",
+    "skill": "trim-sheets",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A demo comparava sete cópias da mesma folha com uma folha só, então não provava a técnica.",
+    "correcao": "O antes agora tem uma textura e um material próprios por superfície. O depois remapeia as UVs para a folha, e a demo mede texturas, chamadas e memória.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "antes, cada superfície tem a própria textura",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "  const propria = (nome) => util.textura(256, (u, v) => pintar(nome, u * PROPRIA, v * PROPRIA, util), { cor: true });",
+            "para": "  const propria = () => util.textura(256, (u, v) => { const [nome, [v0]] = Object.entries(FAIXAS).find(([, [a, b]]) => v >= a && v < b); return pintar(nome, u * FOLHA, (v - v0) * FOLHA, util); }, { cor: true });"
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "[0, altura(f) / PROPRIA], PROPRIA, m.scale);",
+            "para": "FAIXAS[f], FOLHA, m.scale);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D82",
+    "skill": "trim-sheets",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A função de encaixe esticava a textura até 8 vezes para preencher a faixa.",
+    "correcao": "A função respeita o metro real nas duas direções, mesmo em malha com escala, gira peças finas e acusa erro quando a peça não cabe. A demo mede o esticamento em todas as faces.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "1 m de peça ocupa 1 m de textura",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "    if (tamanho(curto) > cabe) [longo, curto] = [curto, longo]; // poste ou batente: gira 90° em vez de esticar\n",
+            "para": ""
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "    if (tamanho(curto) > cabe) throw new Error(`peça com ${tamanho(curto).toFixed(2)} m não cabe na faixa de ${cabe.toFixed(2)} m: corte a peça ou use outra faixa`);\n",
+            "para": ""
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "    const v = v0 + folga + (ler[curto](i) - min[curto]) * Math.abs(escala[curto]) / metrosPorFolha;",
+            "para": "    const v = v0 + (v1 - v0) * (0.02 + 0.96 * (ler[curto](i) - min[curto]) / (max[curto] - min[curto]));"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "1 m de peça ocupa 1 m de textura",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": ", 4, m.getWorldScale(new THREE.Vector3()))",
+            "para": ")"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "1 m da peça ocupa 1 m da folha"
+        ],
+        "naoTem": [
+          "\\(0\\.02 \\+ 0\\.96 \\* t\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D73",
+    "skill": "clear-coat",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto não avisava que, na Unity e na Unreal, os flocos da tinta aparecem também no verniz.",
+    "correcao": "A seção diz que as duas camadas dividem a normal, como contornar na Unity e qual ajuste separa as normais na Unreal, com link.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "a normal da base vale para as duas camadas",
+          "Clear Coat Enable Second Normal"
+        ],
+        "naoTem": [
+          "opção \\*Clear Coat\\*\\. O \\*Lit\\* comum não tem a camada\\.\\n"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D83",
+    "skill": "trim-sheets",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A frase sugeria que a Unity só agrupa desenhos no SRP Batcher com material único, exigência que não existe.",
+    "correcao": "O texto separa o SRP Batcher, que aceita materiais diferentes com a mesma variante de shader, do static batching, que exige material único.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "já agrupa materiais diferentes com a mesma variante de shader"
+        ],
+        "naoTem": [
+          "o material único já permite o SRP Batcher"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N39",
+    "skill": "roughness-maps",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O texto dizia que a poça clareia porque reflete o céu. Sob céu de entardecer e perto da câmera ela fica mais escura que o asfalto, porque reflete o alto escuro do céu com 4% de força, e a skill não avisava.",
+    "correcao": "A skill diz por quê, com a tabela medida (0,78 da luz do asfalto a 2,6 m), e dá clarearAgua, que leva a poça a 1,95 sem mexer no seco. No Godot, o ajuste é por textura.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "com clarearAgua a poça se destaca também de perto, e o seco não muda",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "1. - smoothstep(.1, .5, roughnessFactor)); // só",
+            "para": "1.); // só"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N48",
+    "skill": "clear-coat",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Seguindo a skill com bloom e sol baixo, o reflexo do sol no verniz passava de 65.504, virava uma mancha branca sobre o carro e abria um furo preto.",
+    "correcao": "limitarBrilho no material do verniz, com o threshold do bloom.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "com bloom e sol baixo, o teto segura a mancha branca",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "(4 * threshold).toFixed(2)",
+            "para": "(400 * threshold).toFixed(2)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N88",
+    "skill": "clear-coat",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "limitarBrilho apagava, sem aviso, o código que outra técnica já tinha posto no shader da tinta, como ruído, sujeira ou o enxertar da base 3D.",
+    "correcao": "Ela chama o código anterior, junta a chave dele à do shader, e chamar de novo só troca o número.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o teto mantém o código que outra técnica já pôs no material",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "    antes.compilar.call(material, sh, renderer); ",
+            "para": "    "
+          }
+        ]
+      }
+    ]
+  }
+]

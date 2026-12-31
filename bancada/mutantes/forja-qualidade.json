@@ -1,0 +1,691 @@
+[
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "leu errado um PNG de tipo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "p = a if pa <= pb and pa <= pc else b if pb <= pc else q",
+        "para": "p = a if pa <= pb else b if pb <= pc else q"
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "captura que não foi feita passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "            print(f\"FALHA {ref.name}: captura atual não existe\")\n            falhas += 1\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "captura de outro tamanho passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "return dict(pixels=w * h, mudou=100.0,",
+        "para": "return dict(pixels=0, mudou=0.0,"
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "acima do limite de 0,05%",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": " or (a.limite is not None and x[\"mudou\"] > a.limite)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "não apontou a região que mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)",
+        "para": "x0, y0, x1, y1 = x, y, max(x1, x), max(y1, y)"
+      }
+    ]
+  },
+  {
+    "skill": "visual-regression",
+    "tipo": "script",
+    "arquivo": "scripts/comparar.py",
+    "caso": "o mapa não pintou de rosa o que mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/comparar.py",
+        "de": "mapa[o:o + 4] = b\"\\xff\\x20\\x60\\xff\"",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "o jogo de exemplo do SKILL.md não passa no bot",
+    "desfazer": [
+      {
+        "arquivo": "assets/jogo.mjs",
+        "de": "e.x >= 12 ? 'vitoria'",
+        "para": "e.x >= 1e9 ? 'vitoria'"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "o bot esperto do SKILL.md não joga melhor que os outros",
+    "desfazer": [
+      {
+        "arquivo": "assets/jogo.mjs",
+        "de": "< 0.2 ? 'pular'",
+        "para": "< 0.02 ? 'pular'"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "estado com um mapa grande deixou a rodada lenta demais",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "return Math.max(menor, Math.ceil(passos * custo / verba));",
+        "para": "return menor;"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "não achou a regra quebrada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "if (ruim) return sair('regra', ruim);",
+        "para": "if (false) return;"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "não achou o jogo travado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "if (igual >= travado && bot !== 'parado')",
+        "para": "if (false)"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "uma cena parada de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "travado = 1800",
+        "para": "travado = 600"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "uma cena parada de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "travado = 1800",
+        "para": "travado = 2400"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "conferir() do SKILL.md não acusou",
+    "desfazer": [
+      {
+        "arquivo": "assets/jogo.mjs",
+        "de": "Number.isNaN(e.x) ? 'posição NaN'",
+        "para": "e.x === NaN ? 'posição NaN'"
+      }
+    ]
+  },
+  {
+    "skill": "bug-hunting",
+    "tipo": "script",
+    "arquivo": "scripts/checar.mjs",
+    "caso": "o NaN não foi pego no quadro em que nasceu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/checar.mjs",
+        "de": "!Number.isFinite(vetor[k])",
+        "para": "vetor[k] === undefined"
+      }
+    ]
+  },
+  {
+    "skill": "bug-hunting",
+    "tipo": "script",
+    "arquivo": "scripts/checar.mjs",
+    "caso": "infinito passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/checar.mjs",
+        "de": "!Number.isFinite(vetor[k])",
+        "para": "Number.isNaN(vetor[k])"
+      }
+    ]
+  },
+  {
+    "skill": "bug-hunting",
+    "tipo": "script",
+    "arquivo": "scripts/checar.mjs",
+    "caso": "objeto 2D, sem z, deu alarme falso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/checar.mjs",
+        "de": "k in vetor && ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "bug-hunting",
+    "tipo": "script",
+    "arquivo": "scripts/checar.mjs",
+    "caso": "o mesmo defeito encheu o console",
+    "desfazer": [
+      {
+        "arquivo": "scripts/checar.mjs",
+        "de": "  avisados.add(nome);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a busca não venceu o jogo de exemplo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "let e = copiar(no.e), n = 0;",
+        "para": "let e = no.e, n = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a busca não venceu o jogo de exemplo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": " + peso * falta(e), de: no",
+        "para": ", de: no"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a busca passou do limite sem avisar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "    if (simulados > limite) return sair('limite');\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "cópia rasa de um estado com objeto dentro passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "if (chave(inicio) !== partida) throw",
+        "para": "if (false) throw"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "regra que depende de algo fora do estado passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "    if (i === plano.acoes.length) throw new Error(QUEBROU);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "regra que devolve um estado novo não avançou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "do { e = proximo(e, jogo.passo(e, acao, DT)); n++; }",
+        "para": "do { jogo.passo(e, acao, DT); n++; }"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a busca não venceu o jogo de exemplo",
+    "desfazer": [
+      {
+        "arquivo": "assets/plataforma.mjs",
+        "de": ", Math.floor(e.t % CICLO * 8)].join()",
+        "para": "].join()"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "o bot que só anda venceu",
+    "desfazer": [
+      {
+        "arquivo": "assets/plataforma.mjs",
+        "de": "  if (!e.chave) e.x = Math.min(e.x, PORTA);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "o bot que procura não venceu o jogo de plataforma do SKILL.md",
+    "desfazer": [
+      {
+        "arquivo": "scripts/bot.mjs",
+        "de": "...(jogo.busca && { procura: botQueProcura(jogo, { avisar: vivo }) }), ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "a busca demorada foi dada como laço infinito",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "simulados += n; avisar();",
+        "para": "simulados += n;"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/bot.mjs",
+    "caso": "fase sem saída não apareceu com o motivo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "if (!plano.acoes) throw new Error(MOTIVOS[plano.motivo]);",
+        "para": "if (!plano.acoes) return acoes[0];"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o bot que procura vence todas",
+    "desfazer": [
+      {
+        "arquivo": "demo/procurar.gd",
+        "de": "var copia: RefCounted = no.regras.copiar()",
+        "para": "var copia: RefCounted = no.regras"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a busca para no limite e avisa",
+    "desfazer": [
+      {
+        "arquivo": "demo/procurar.gd",
+        "de": "\t\tif simulados > limite:\n",
+        "para": "\t\tif false:\n"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o bot que procura vence todas",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "\t\t\t\tc.set(p.name, v.duplicate(true) if v is Array or v is Dictionary else v)",
+        "para": "\t\t\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem só anda e pula não vence nenhuma",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "\tif not com_chave:\n\t\tx = minf(x, PORTA)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o plano se repete em uma partida nova",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tregras.passo(acao)\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o clique aperta o botão pedido, com a tela esticada",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "return janela.get_final_transform() * (",
+        "para": "return ("
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o clique acha o botão que está no mundo, sob a câmera",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "no.get_global_transform_with_canvas()",
+        "para": "no.get_global_transform()"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o clique acha a peça do tabuleiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "if no is Control and por_cima",
+        "para": "if por_cima"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "arrastar 40 pixels da janela anda 80 unidades da tela",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "e.relative = quanto / 8.0",
+        "para": "e.relative = quanto"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tecla anda, confirma e é solta",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "\t\te.physical_keycode = qual\n\t\te.pressed = aperta\n",
+        "para": "\t\te.physical_keycode = qual\n\t\te.pressed = true\n"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a janela mudou de tamanho e o toque seguinte acha o botão no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "\tawait janela.get_tree().process_frame # se a janela acabou",
+        "para": "\tpass # se a janela acabou"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "botão coberto: o teste diz por quem",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "if no is Control and por_cima != no and",
+        "para": "if false and por_cima != no and"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "escondido, sem botão e sem janela: o teste avisa, e nada foi apertado",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": " or not no.is_visible_in_tree():",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a segunda foto mostra o que o clique e o toque mudaram, no tamanho do celular",
+    "desfazer": [
+      {
+        "arquivo": "demo/exemplo_tela.gd",
+        "de": "\tawait dedos.tocar(dedos.botao(\"PAUSA\"))\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a pasta das fotos fica fora do jogo exportado",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "FileAccess.open(pasta.path_join(\".gdignore\"), FileAccess.WRITE).close()",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "depois da foto, o desenho volta a ficar desligado",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "RenderingServer.render_loop_enabled = ligado",
+        "para": "RenderingServer.render_loop_enabled = true"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a cópia não divide lista nem sorteio com o original",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "v.duplicate(true) if v is Array or v is Dictionary else v",
+        "para": "v"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a cópia não divide lista nem sorteio com o original",
+    "desfazer": [
+      {
+        "arquivo": "demo/plataforma.gd",
+        "de": "if v is RandomNumberGenerator:",
+        "para": "if v is Node:"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "a fila não devolveu os nós em ordem de nota",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "(i - 1) >> 1",
+        "para": "(i - 1) >> 2"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "peso 1 não deu o caminho mais curto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "nota: no.passos + n + peso * falta(e)",
+        "para": "nota: no.passos + n + 3 * peso * falta(e)"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "script",
+    "arquivo": "scripts/procurar.mjs",
+    "caso": "o plano em texto saiu errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/procurar.mjs",
+        "de": "typeof a === 'string' ? a : JSON.stringify(a)",
+        "para": "String(a)"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o dedo anda aos poucos e solta onde o arrasto acaba",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "await enviar(_toque(false, dedo), p + quanto)",
+        "para": "await enviar(_toque(false, dedo), p)"
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o segundo dedo chega como segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "\t\te.index = dedo\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "automated-playtest",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tecla segurada vale para a ação do Input Map, e solta no tempo pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/dedos.gd",
+        "de": "\t\te.physical_keycode = qual\n",
+        "para": ""
+      }
+    ]
+  }
+]

@@ -1,0 +1,1868 @@
+[
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor por instância não aparece",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "\tmaterial.vertex_color_use_as_albedo = true #",
+        "para": "\tmaterial.vertex_color_use_as_albedo = false #"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "as instâncias não estão nos lugares pedidos",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "Transform3D(giro, posicoes[i])",
+        "para": "Transform3D(giro, posicoes[0])"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a rua ganhou detalhe",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        o.updateMatrix();                // Object3D",
+        "para": "        // Object3D"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada peça tem a sua cor",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "        lote.setColorAt(i, cor.set(c));",
+        "para": "        "
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "uma peça movida depois aparece no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  lote.instanceMatrix.needsUpdate = true; ",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "uma peça movida depois aparece no lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "  lote.computeBoundingSphere();  ",
+        "para": "  "
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a mesma semente deveria dar a mesma imagem, e outra semente, outra",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "\trng.seed = semente\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cada cópia deveria ter o seu giro",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "rng.randf() * TAU",
+        "para": "rng.randf() * 0.0"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada peça tem a sua escala e o seu giro",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " o.scale.set(sx, sy, sz);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada peça tem a sua escala e o seu giro",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": " o.rotation.y = ry;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "modelo em centímetros passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": " if 60 < dim[1] / altura < 160 else",
+        "para": " if False else"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "modelo deitado passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": " if 0.8 <= dim[2] / altura <= 1.25 else",
+        "para": " if False else"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "textura grande demais passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if t and max(t) > textura:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "textura sem UV passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if mat and \"TEXCOORD_0\" not in a and",
+        "para": "if False and"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "normal map sem tangentes ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if \"normalTexture\" in mat and \"TANGENT\" not in a:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "malha sem normais ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if \"NORMAL\" not in a:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "pivô fora do chão ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if medido and abs(mn[1]) > 0.05 * max(dim):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "arquivo pesado demais passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if bytes_ > mb * 1048576:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "nome genérico ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "    if ruins:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "tamanho de JPEG lido errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "return w, h",
+        "para": "return h, w"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "os pesos das juntas não foram usados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "sum(p / soma * aplicar(juntas[j], v)[k] for j, p in zip(js, ps) if p)",
+        "para": "aplicar(juntas[js[0]], v)[k] if False else aplicar(juntas[0], v)[k]"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "aceitou arquivo truncado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "if versao != 2 or total != len(d):",
+        "para": "if versao != 2:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "código de saída errado, e o build não saberia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "    return 1 if falhou else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "asset-pipeline-3d",
+    "tipo": "script",
+    "arquivo": "scripts/validar_glb.py",
+    "caso": "código de saída errado, e o build não saberia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/validar_glb.py",
+        "de": "        falhou |= bool(r[\"erros\"])\n",
+        "para": "        falhou = bool(r[\"erros\"])\n"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o sorteio mudou: as cidades salvas por semente também",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  h = Math.imul(h ^ (h >>> 13), 1274126177);",
+        "para": "  h = ((h ^ (h >>> 13)) * 1274126177) | 0;"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o sorteio repete o padrão: ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "certo(sorteio(7, 6, 2) === 0.9057365730404854,",
+        "para": "certo(true,"
+      },
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "(semente | 0) + 1013 * canal",
+        "para": "(semente | 0)"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "a mesma semente gerou cidades diferentes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "const praca = sorteio(semente, q.k, 2) < 0.08;",
+        "para": "const praca = Math.random() < 0.08;"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o validador aceitou uma cidade sem ligação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  if (ilhadas) problemas",
+        "para": "  if (false) problemas"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o validador aceitou uma cidade quase só de rua",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  if (frac < 0.12 || frac > 0.45) problemas",
+        "para": "  if (false) problemas"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o validador aceitou uma cidade com poucas quadras",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  if (c.quadras.length < 8) problemas",
+        "para": "  if (false) problemas"
+      },
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  certo(pequenas > 10,",
+        "para": "  certo(true,"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "nenhuma cidade válida em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "tentativas = 8",
+        "para": "tentativas = 1"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "os prédios não são mais altos no centro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "Math.max(0, centro) ** 2 * 11",
+        "para": "Math.max(0, 0.5) ** 2 * 11"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-generation",
+    "tipo": "script",
+    "arquivo": "scripts/cidade.mjs",
+    "caso": "o sorteio mudou: as cidades salvas por semente também",
+    "desfazer": [
+      {
+        "arquivo": "scripts/cidade.mjs",
+        "de": "  h = Math.imul(h ^ (h >>> 16), 2246822519);",
+        "para": "  h = Math.imul(h ^ (h >> 16), 2246822519);"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "a perna ficou reta, e o joelho estala",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "(a + b) * 0.9995",
+        "para": "(a + b)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "o lado do joelho não mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "base + lado * Math.acos",
+        "para": "base + Math.acos"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "não alcançou alvo alcançável",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "Math.abs(a - b) + 1e-4",
+        "para": "Math.abs(a - b) + 0.3"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "passada errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "Math.min(max, Math.max(min, velocidade / velocidadeDoClipe))",
+        "para": "velocidade / velocidadeDoClipe"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "suavização depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "(atual - alvo) * 2 ** (-dt / meiaVida)",
+        "para": "(atual - alvo) * (1 - dt / meiaVida)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "script",
+    "arquivo": "scripts/ik.mjs",
+    "caso": "com os giros aplicados na cena, o pé não chega ao chão",
+    "desfazer": [
+      {
+        "arquivo": "scripts/ik.mjs",
+        "de": "p.angulos[1] - p.angulos[0];",
+        "para": "p.angulos[1];"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na rampa, o pé fica preso no ponto em que encostou",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tesqueleto.add_child(prender) #",
+        "para": "\t#"
+      },
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tesqueleto.add_child(ik)\n",
+        "para": "\tesqueleto.add_child(ik)\n\tesqueleto.add_child(prender)\n"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o joelho dobra para a frente",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "-0.1 if i == 0 else 0.1, 0.5, -2.0)",
+        "para": "-0.1 if i == 0 else 0.1, 0.5, 2.0)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com a passada certa, o pé apoiado não patina",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tarvore.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o IK roda uma vez por passo de física, junto com o corpo",
+    "desfazer": [
+      {
+        "arquivo": "demo/boneco.gd",
+        "de": "Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS",
+        "para": "Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o golpe toca até o fim antes de voltar a andar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tvolta.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois do ataque, volta a andar",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tvolta.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na rampa, o pé fica preso no ponto em que encostou",
+    "desfazer": [
+      {
+        "arquivo": "demo/pes_no_chao.gd",
+        "de": "var baixo := clampf(minf(desvios[0].y, desvios[1].y), -CORRECAO_MAXIMA, 0.0)",
+        "para": "var baixo := 0.0"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o passo toca uma vez por apoio na mistura de dois clipes",
+    "desfazer": [
+      {
+        "arquivo": "demo/passos.gd",
+        "de": "\tagora += delta #",
+        "para": "\tagora = Time.get_ticks_msec() / 1000.0 #"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "o pé não recua na velocidade do corpo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "return ((1f - w) * velocidades[i - 1] * duracoes[i - 1] + w * velocidades[i] * duracoes[i]) / ciclo;",
+        "para": "return ((1f - w) * velocidades[i - 1] + w * velocidades[i]) * ciclo / ciclo;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "passada fora de 0,6 a 1,6",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "Math.Min(maxima, Math.Max(minima, velocidade / feita))",
+        "para": "velocidade / feita"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "mistura errada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "Math.Min(velocidade / minima, andar)",
+        "para": "velocidade"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "parado, o clipe de respirar mudou de velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "feita < 0.01f ? 1f :",
+        "para": "feita < -1f ? 1f :"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "suavização depende do FPS",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "(float)Math.Pow(2, -dt / meiaVida)",
+        "para": "(1f - dt / meiaVida)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "o passo tocou em dobro na mistura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/FiltroDePasso.cs",
+        "de": "Intervalo = 0.15f;",
+        "para": "Intervalo = 0.01f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o pé preso desliza",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "p.desvio = p.ponto + doChaoAoClipe;",
+        "para": "p.desvio = Vector3.up * (chao.y - origemY);"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o pé preso não encosta na rampa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "float baixo = Mathf.Clamp(Mathf.Min(pes[0].desvio.y, pes[1].desvio.y), -correcaoMaxima, 0f);",
+        "para": "float baixo = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o joelho estala",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "meiaVidaQuadril = 0.015f;",
+        "para": "meiaVidaQuadril = 0.03f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o joelho estala",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "(tornozelo + Mathf.Max(0f, altura))",
+        "para": "tornozelo"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o quadril salta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "Cadencia.Suavizar(descida, baixo, meiaVidaQuadril, dt)",
+        "para": "baixo"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o pé não voltou para o clipe",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "p.preso = false; p.solto = true; }",
+        "para": "p.preso = false; }"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "no pulo, a perna esticou atrás do chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "noChao ? Vector3.up * (chao.y - origemY) : Vector3.zero",
+        "para": "Vector3.up * (chao.y - origemY)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "na beira do buraco, a correção passou de 30 cm",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "chao.y = Mathf.Clamp(chao.y, origemY - correcaoMaxima, origemY + correcaoMaxima);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "o joelho não dobra para o lado da dica",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/DoisOssos.cs",
+        "de": "ProjectOnPlane(dica - raiz, eixo)",
+        "para": "ProjectOnPlane(Vector3.forward, eixo)"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "a perna ficou reta, e o joelho estala",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/DoisOssos.cs",
+        "de": "(a + b) * 0.9995f",
+        "para": "a + b"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "parado há 1 s, o clipe de andar ainda tem peso, e o evento de passo dele dispara",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Cadencia.cs",
+        "de": "Mistura < 0.001f) Mistura = 0f;",
+        "para": "Mistura < 0f) Mistura = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/CadenciaTestes.cs",
+    "caso": "um clipe com 5% do peso tocou o passo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/FiltroDePasso.cs",
+        "de": "PesoMinimo = 0.1f;",
+        "para": "PesoMinimo = 0.01f;"
+      }
+    ]
+  },
+  {
+    "skill": "character-animation",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PernaTestes.cs",
+    "caso": "em plataforma, o pé ficou para trás",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/PesPresos.cs",
+        "de": "p.ponto += levou;",
+        "para": "p.ponto += levou * 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "argumentos do blender -b lidos errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "argv.index(\"--\") + 1:",
+        "para": "argv.index(\"--\"):"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "sem o --, o script leria as opções do próprio Blender",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    return [] if Path(argv[0]).stem.lower().startswith(\"blender\") else argv[1:]",
+        "para": "    return argv[1:]"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a cena em centímetros saiu em metros",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    metros = bpy.context.scene.unit_settings.scale_length  #",
+        "para": "    metros = 1.0  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "um vértice solto tirou a base do chão",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "for i in {i for p in malha.polygons for i in p.vertices}]",
+        "para": "for i in range(len(malha.vertices))]"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "nomes ou objeto escondido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "{o for o in colecao.objects if not o.hide_render}",
+        "para": "{*colecao.objects}"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o chanfro mudou com a escala, ou o modificador sumiu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        malha = ob.data.copy()\n",
+        "para": "        malha = original.data.copy()\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a escala negativa deixou a peça do avesso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if matriz.determinant() < 0:\n        malha.flip_normals()  #",
+        "para": "    if False:\n        malha.flip_normals()  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a normal personalizada não acompanhou a escala",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if normais:  #",
+        "para": "    if False:  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "normal map sem tangente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    triangular()\n    pecas",
+        "para": "    pecas"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "malha do avesso passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "bm.calc_volume(signed=True) < 0",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "peça de coleção, Geometry Nodes ou texto sumiu ou veio em dobro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        if ob.type == \"MESH\" and ob.data.polygons",
+        "para": "        if not copia.is_instance and ob.type == \"MESH\" and ob.data.polygons"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "juntar não juntou, ou levou a colisão junto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    soltas = [o for o in objetos if not COLISAO.search(o.name)]",
+        "para": "    soltas = [o for o in objetos if o.name]"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "LOD com contagem errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "m.ratio, m.use_collapse_triangulate = fracao, True",
+        "para": "m.ratio, m.use_collapse_triangulate = 0.5, True"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o personagem saiu pela metade, ou sem o esqueleto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if ob.type == \"ARMATURE\" or (a and",
+        "para": "    if (a and"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "escala, eixo ou base errados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "export_yup=True",
+        "para": "export_yup=False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "arquivo quebrado saiu com código",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    return 1 if falhas else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "caixa do avesso passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "bm.calc_volume(signed=True) < 0",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "uma face virada passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "faces == 2 and not a.is_contiguous",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "caixa sem fundo ficou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "c[\"arestas abertas\"] += faces == 1",
+        "para": "c[\"arestas abertas\"] += faces == 9"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "os triângulos não contam o modificador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "        malha, onde = copia.object.data, ob.name",
+        "para": "        malha, onde = ob.data, ob.name"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "textura perdida ou sem UV passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "not im.packed_file and not Path(",
+        "para": "not im.packed_file and Path("
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "avisos que faltaram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "            avisos.append(f\"{ob.name}: está escondido;",
+        "para": "            erros.append(f\"{ob.name}: está escondido;"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "voltou diferente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "    if soldar:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "chamadas ou limite de triângulos errados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "    if limite and total > limite:",
+        "para": "    if limite and total > 9 * limite:"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "código de saída",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "    return 1 if any(r[\"erros\"] for r in tudo) else 0\n",
+        "para": "    return 1 if tudo[-1][\"erros\"] else 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "ícones certos foram reprovados",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "    r.film_transparent = True  #",
+        "para": "    r.film_transparent = False  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "o objeto longe da origem não encheu o quadro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "lado / (1 - 2 * margem)",
+        "para": "lado * 2"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "a cor desbotou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "view_transform = \"Standard\"",
+        "para": "view_transform = \"AgX\""
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "a luz do arquivo mudou o ícone",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "            o.hide_render = True\n",
+        "para": "            o.hide_render = False\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "com a mesma escala, o anel saiu do tamanho do baú",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "montar_estudio(giro, centro, maior or lado,",
+        "para": "montar_estudio(giro, centro, lado,"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "inclinar não pôs a peça na diagonal",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "math.radians(op.inclinar)",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "ícone cortado passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "if borda > 0.05 else None",
+        "para": "if borda > 9 else None"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "arquivo vazio passou, ou parou o lote",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "    return 1 if falhas else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o personagem saiu pela metade, ou sem o esqueleto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    exportar(destino, True, not com_chave)",
+        "para": "    exportar(destino, True, False)"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o personagem saiu pela metade, ou sem o esqueleto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        o.hide_render = o.type in FORMAS and o not in visiveis\n",
+        "para": "        o.hide_render = o.hide_render or o not in visiveis\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a câmera animada mudou o export da peça",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "any(map(se_mexe, visiveis))",
+        "para": "any(map(se_mexe, cena.objects))"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a action não foi para o GLB",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "export_animations=animado",
+        "para": "export_animations=False"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a action não foi para o GLB",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "(a and (a.action or a.nla_tracks))",
+        "para": "(a and a.nla_tracks)"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a animação guardada na NLA sumiu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "(a and (a.action or a.nla_tracks))",
+        "para": "(a and a.action)"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o modificador sumiu calado por causa da shape key",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": " or (ob.type == \"MESH\" and ob.data.shape_keys):",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o modificador sumiu calado por causa da shape key",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if presos:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a hierarquia foi desfeita sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if presas:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "--hierarquia não manteve os pais",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if op.hierarquia or any(",
+        "para": "    if any("
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "material perdido",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "vaga.material.original if vaga.material else None",
+        "para": "None"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o molde da coleção escondida foi para o jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    return set() if colecao.hide_render else {",
+        "para": "    return {"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "o molde da coleção escondida foi para o jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "(original.hide_render or all(c.hide_render for c in original.users_collection))",
+        "para": "original.hide_render"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "as cópias da pedra escondida sumiram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "oculta = dono.instance_type == \"COLLECTION\" and (",
+        "para": "oculta = ("
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "a segunda colisão foi fundida na malha visível",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "([._]\\d+)?$\", re.I)  # sufixo",
+        "para": "$\", re.I)  # sufixo"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "LOD igual ao original sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        if r[\"tris\"] >= sum(triangulos(m) for _, m, _ in base):",
+        "para": "        if False:"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "--lod 50,15 passou como fração",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "all(0 < x < 1 for x in lista)",
+        "para": "all(0 < x for x in lista)"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "escala zero passou, ou parou o lote",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if matriz.determinant() == 0:\n",
+        "para": "    if False:\n"
+      },
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "        except Exception as e:  # um",
+        "para": "        except (RuntimeError, OSError) as e:  # um"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/exportar_glb.py",
+    "caso": "dois arquivos com o mesmo nome",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    if repetidos:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "as cópias ficaram fora da conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "    for copia, ob, _ in na_tela():",
+        "para": "    for copia, ob, _ in (x for x in na_tela() if x[1].type != \"MESH\" or not x[0].is_instance):"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "as cópias ficaram fora da conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "        objetos[onde] += len(",
+        "para": "        objetos[onde] = len("
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "o molde da coleção escondida entrou na conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/exportar_glb.py",
+        "de": "    return set() if colecao.hide_render else {",
+        "para": "    return {"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/relatar_modelo.py",
+    "caso": "escala zero em um eixo passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/relatar_modelo.py",
+        "de": "if copia.matrix_world.determinant() == 0 and",
+        "para": "if ob.scale.length_squared == 0 and"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "a caixa de colisão cobriu a espada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "        if COLISAO.search(o.name):\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "a região de render do artista cortou o ícone",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "    r.use_border = False  #",
+        "para": "    r.use_border = r.use_border  #"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "o LOD ganhou ícone",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "not (LOD.search(a.stem) and",
+        "para": "not (False and"
+      }
+    ]
+  },
+  {
+    "skill": "blender-automation",
+    "tipo": "script",
+    "arquivo": "scripts/icones.py",
+    "caso": "um ícone apagou o outro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/icones.py",
+        "de": "if str(png).lower() in prontos:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "nenhuma folha preta com a normal consertada",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "      normal = nonPerturbedNormal = normalize(vNormal); //",
+        "para": "      //"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "nenhuma folha preta com a normal consertada",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "normal.setXYZ(i, v.x, v.y * 0.8 + 0.4, v.z);",
+        "para": "normal.setXYZ(i, -v.x, -v.y, -v.z);"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "cópia girada cede para o mesmo lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "anda * mat3(copia) /",
+        "para": "anda /"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "a copa cede ao vento e o pé fica no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "vento[i] = cede(position.getY(i));",
+        "para": "vento[i] = 0.1;"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "a copa cede ao vento e o pé fica no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": ".45 * sin(onda)",
+        "para": "0."
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "as plantas são baratas",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "longe ? 4 : 13",
+        "para": "longe ? 13 : 13"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "nenhuma folha preta com a normal consertada",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "'#fff'; g.fillRect(0, 0, 256, 24);",
+        "para": "'#000'; g.fillRect(0, 0, 256, 24);"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "nenhuma folha preta com a normal consertada",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "\tif (!FRONT_FACING) { NORMAL = -NORMAL; } //",
+        "para": "\t//"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "cópia girada cede para o mesmo lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "anda * mat3(MODEL_MATRIX) /",
+        "para": "anda /"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a copa cede ao vento e o pé fica no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "return 0.18 * pow(y / 5.0, 2.0)",
+        "para": "return 0.1"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "as plantas são baratas",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "4 if longe else 13",
+        "para": "13"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor por instância não aparece",
+    "desfazer": [
+      {
+        "arquivo": "demo/povoar.gd",
+        "de": "\tmaterial.vertex_color_is_srgb = true ",
+        "para": "\tmaterial.vertex_color_is_srgb = false "
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor do vértice é a mesma em todo renderizador",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "(OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2)))",
+        "para": "COLOR.rgb"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "a cor do vértice é a mesma em todo renderizador",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.gd",
+        "de": "\tst.set_color(cor.linear_to_srgb())\n",
+        "para": "\tst.set_color(cor)\n"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "a carta mostra só as folhas, e não o retângulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": "alphaTest: 0.4 }",
+        "para": "alphaTest: 0 }"
+      }
+    ]
+  },
+  {
+    "skill": "procedural-instancing",
+    "tipo": "demo",
+    "arquivo": "demo/vegetacao.js",
+    "caso": "a copa cede ao vento e o pé fica no lugar",
+    "desfazer": [
+      {
+        "arquivo": "demo/vegetacao.js",
+        "de": " / dot(copia[0].xyz, copia[0].xyz)",
+        "para": ""
+      }
+    ]
+  }
+]

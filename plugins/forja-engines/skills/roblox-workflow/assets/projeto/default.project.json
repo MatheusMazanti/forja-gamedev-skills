@@ -1,0 +1,16 @@
+{
+  "name": "MeuJogo",
+  "emitLegacyScripts": false,
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Jogo": {
+        "$path": "src/ReplicatedStorage",
+        "Comprar": { "$className": "RemoteFunction" }
+      }
+    },
+    "ServerScriptService": {
+      "Jogo": { "$path": "src/ServerScriptService" }
+    }
+  }
+}

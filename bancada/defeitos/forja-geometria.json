@@ -1,0 +1,391 @@
+[
+  {
+    "id": "D13",
+    "skill": "asset-pipeline-3d",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O validador reprovava o arquivo otimizado que a própria skill manda gerar: um boneco de 1,80 m aparecia com 58.980 m de altura.",
+    "correcao": "O script converte os números quantizados antes de medir e conta cada cópia instanciada, que o otimizador cria sozinho a partir de 5 peças iguais. Conferido com arquivos do gltf-transform 4.5.1 e do gltfpack 1.3.0, e com o carregador do three.js como segunda medida.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/validar_glb.py",
+        "caso": "posição quantizada lida sem converter",
+        "desfazer": [
+          {
+            "arquivo": "scripts/validar_glb.py",
+            "de": "    if not acessor.get(\"normalized\"):\n",
+            "para": "    if True:\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/validar_glb.py",
+        "caso": "posição quantizada lida sem converter",
+        "desfazer": [
+          {
+            "arquivo": "scripts/validar_glb.py",
+            "de": "5120: (\"b\", 127), 5121: (\"B\", 255), 5122: (\"h\", 32767), 5123: (\"H\", 65535)",
+            "para": "5120: (\"b\", 1), 5121: (\"B\", 1), 5122: (\"h\", 32767), 5123: (\"H\", 1)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/validar_glb.py",
+        "caso": "cópias instanciadas fora da conta",
+        "desfazer": [
+          {
+            "arquivo": "scripts/validar_glb.py",
+            "de": "copias, matrizes = copias_do_no(doc, binario, no)",
+            "para": "copias, matrizes = 1, [IDENTIDADE]"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/validar_glb.py",
+        "caso": "cópias comprimidas com medida inventada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/validar_glb.py",
+            "de": "        return n, None\n",
+            "para": "        return n, [IDENTIDADE]\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D14",
+    "skill": "asset-pipeline-3d",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O validador media personagem com esqueleto pela escala do nó da malha, que o formato manda ignorar: 1,80 m virava 0,02 m.",
+    "correcao": "Em malha com esqueleto, o script posiciona cada vértice pelas juntas e pelos pesos. Se os dados estão comprimidos, avisa que não conferiu as dimensões em vez de inventar um número.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/validar_glb.py",
+        "caso": "malha com esqueleto medida pelo nó, e não pelas juntas",
+        "desfazer": [
+          {
+            "arquivo": "scripts/validar_glb.py",
+            "de": "            if \"skin\" in no:\n",
+            "para": "            if False:\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D64",
+    "skill": "procedural-instancing",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do Godot dizia OK mesmo com as linhas na ordem errada, quando as cópias não vão para o lugar.",
+    "correcao": "O teste com janela desenha 500 cubos e confere na tela a posição de cada um, a variação de cor e as chamadas de desenho.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "as instâncias não estão nos lugares pedidos",
+        "desfazer": [
+          {
+            "arquivo": "demo/povoar.gd",
+            "de": "\tmm.transform_format = MultiMesh.TRANSFORM_3D\n\tmm.use_colors = true        # formato e cores ANTES de instance_count: depois, o Godot recusa a troca\n\tmm.mesh = malha\n\tmm.instance_count = posicoes.size()\n",
+            "para": "\tmm.instance_count = posicoes.size()\n\tmm.transform_format = MultiMesh.TRANSFORM_3D\n\tmm.use_colors = true\n\tmm.mesh = malha\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D65",
+    "skill": "high-poly-hero",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O carro detalhado era feito de dezenas de peças soltas: a cena ia de 30 para 63 chamadas de desenho, e o texto falava em um único objeto.",
+    "correcao": "As peças são juntadas por material e as rodas são instanciadas: o carro gasta 9 chamadas, o mesmo que o de caixas. O texto mostra triângulos e chamadas, e o teste cobra os dois.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o carro detalhado não gasta mais chamadas que o de caixas",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "return [...grupos].map(([material, geos]) => [mergeGeometries(geos), material]);",
+            "para": "return pecas;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D66",
+    "skill": "high-poly-hero",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste só contava triângulos e pixels diferentes. Uma caixa subdividida, que é o erro que a skill ensina a evitar, passaria.",
+    "correcao": "O teste mede o contorno lateral em curva ou rampa e os metros de quina viva na lataria e na cabine. Chanfro fino demais para aparecer conta como quina.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a silhueta deixou de ser quadrada",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "const g = new THREE.ExtrudeGeometry(s, { depth: 1.62, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.07, bevelSegments: 4, curveSegments: 20 });",
+            "para": "const g = new THREE.BoxGeometry(4, 0.56, 1.8, 24, 12, 24).translate(0, 0.7, 0.81);"
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "const cabine = new THREE.ExtrudeGeometry(c, { depth: 1.26, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.048, bevelSegments: 4 }).translate(0, 0, -0.63)",
+            "para": "const cabine = new THREE.BoxGeometry(1.9, 0.5, 1.5, 12, 6, 12).translate(0.15, 1.2, 0)"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "as quinas visíveis da lataria e da cabine têm chanfro",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "depth: 1.62, bevelEnabled: true",
+            "para": "depth: 1.62, bevelEnabled: false"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "as quinas visíveis da lataria e da cabine têm chanfro",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "bevelThickness: 0.1, bevelSize: 0.07, bevelSegments: 4",
+            "para": "bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 4"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "as quinas visíveis da lataria e da cabine têm chanfro",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "depth: 1.26, bevelEnabled: true",
+            "para": "depth: 1.26, bevelEnabled: false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D68",
+    "skill": "character-animation",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Só três funções matemáticas tinham teste. Nada provava pé preso no chão, transição sem tranco ou resposta rápida.",
+    "correcao": "Um teste no Godot põe bonecos para andar no plano e em rampas de 25 graus e mede o deslize do pé, a folga até o chão, o giro do joelho, o salto de pose na ida e na volta do ataque e os quadros até ele aparecer.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "na rampa, o pé fica preso no ponto em que encostou",
+        "desfazer": [
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "desvios[i] = pontos[i] - clipe",
+            "para": "desvios[i] = Vector3.ZERO"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "com a passada certa, o pé apoiado não patina",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "clampf(velocidade / VELOCIDADE_DO_CLIPE, 0.6, 1.6)",
+            "para": "1.0"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a transição não dá tranco",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "golpe.xfade_time = 0.12 ",
+            "para": "golpe.xfade_time = 0.0 "
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o ataque responde em até 2 quadros",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "golpe.xfade_time = 0.12 ",
+            "para": "golpe.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END "
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a transição não dá tranco",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "volta.xfade_time = 0.2 ",
+            "para": "volta.xfade_time = 0.0 "
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "com os pés presos, o joelho não estala",
+        "desfazer": [
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "desvios[i] = desvios[i].move_toward(Vector3(0, terreno, 0), 2.0 * delta)",
+            "para": "desvios[i] = desvios[i].lerp(Vector3(0, terreno, 0), 1.0 - pow(2.0, -delta / 0.05))"
+          },
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "descida = lerpf(descida, baixo, 1.0 - pow(2.0, -delta / 0.015))",
+            "para": "descida = lerpf(descida, baixo, 1.0 - pow(2.0, -delta / 0.05))"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "com os pés presos, o quadril não salta",
+        "desfazer": [
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "desvios[i] = desvios[i].move_toward(Vector3(0, terreno, 0), 2.0 * delta)",
+            "para": "desvios[i] = desvios[i].lerp(Vector3(0, terreno, 0), 1.0 - pow(2.0, -delta / 0.05))"
+          },
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "descida = lerpf(descida, baixo, 1.0 - pow(2.0, -delta / 0.015))",
+            "para": "descida = baixo"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D67",
+    "skill": "character-animation",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill dizia que o som do passo some na mistura de clipes. O caso comum é o contrário: os dois clipes disparam e o passo toca em dobro.",
+    "correcao": "A armadilha descreve o som em dobro, medido no Godot com misturas de 5% a 95%, e a skill traz um filtro que deixa passar um som por apoio do pé.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o passo toca uma vez por apoio na mistura de dois clipes",
+        "desfazer": [
+          {
+            "arquivo": "demo/passos.gd",
+            "de": "\tif agora - ultimo.get(pe, -INF) < INTERVALO:\n\t\treturn\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Passo com som em dobro:\\*\\* clipes misturados disparam o evento juntos"
+        ],
+        "naoTem": [
+          "\\*\\*Evento de som no clipe\\*\\* some"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N01",
+    "skill": "character-animation",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No pulo, o código que prende os pés continuava procurando o chão e baixava o quadril até o limite de 30 cm.",
+    "correcao": "pes_no_chao.gd olha is_on_floor(): no ar, solta os pés e devolve o quadril ao clipe.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "no pulo, o quadril não desce procurando o chão",
+        "desfazer": [
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "var no_chao := corpo.is_on_floor()",
+            "para": "var no_chao := corpo != null"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N03",
+    "skill": "character-animation",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No Godot, em plataforma que se move, o pé preso ficava no ponto do mundo e deslizava 6,7 cm em relação a ela.",
+    "correcao": "pes_no_chao.gd guarda o piso embaixo de cada pé e soma ao ponto preso quanto ele andou.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "em plataforma que se move, o pé apoiado vai junto com ela",
+        "desfazer": [
+          {
+            "arquivo": "demo/pes_no_chao.gd",
+            "de": "pontos[i] += pisos[i].global_transform * marcas[i] - lugares[i]",
+            "para": "pass"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N50",
+    "skill": "procedural-instancing",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No Godot, a cor por instância saía lavada no Forward+ e no Mobile, e certa no Compatibility.",
+    "correcao": "povoar liga vertex_color_is_srgb.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a cor por instância não aparece",
+        "desfazer": [
+          {
+            "arquivo": "demo/povoar.gd",
+            "de": "\tmaterial.vertex_color_is_srgb = true ",
+            "para": "\tmaterial.vertex_color_is_srgb = false "
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -9,7 +9,7 @@ metadata:
 
 # Visual upgrade ladder
 
-Os três vídeos de corrida fazem a mesma coisa: sobem uma cena simples por uma sequência de técnicas, uma por vez, comparando. Reproduzimos o processo em [demo/demo.js](demo/demo.js), com código próprio e nenhum arquivo de imagem ou modelo. O resultado está em [demo/antes-depois.jpg](demo/antes-depois.jpg).
+Os três vídeos de corrida fazem a mesma coisa: sobem uma cena simples por uma sequência de técnicas, uma por vez, comparando. Reproduzimos o processo em [demo/demo.js](demo/demo.js), na ordem da tabela abaixo, com código próprio e nenhum arquivo de imagem ou modelo. O resultado está em [demo/antes-depois.jpg](demo/antes-depois.jpg).
 
 ## Quando usar
 
@@ -36,7 +36,7 @@ Os três vídeos de corrida fazem a mesma coisa: sobem uma cena simples por uma 
 | 7 | Vida | `particles`, `subsurface-scattering`, `character-animation` | movimento e material especial |
 | 8 | Câmera e pós | `emissive-bloom`, `motion-blur`, `tone-mapping`, `color-grading` | nessa ordem; antes disso, disfarçam problemas |
 
-Os vídeos variam a ordem do meio para contar uma história. A regra que não muda: **forma, superfície, luz, reflexo, ar, pós**.
+Os vídeos variam a ordem do meio para contar uma história. A regra que não muda, e que a demo segue: **forma, superfície, luz, reflexo, ar, pós**.
 
 ## Como fazer
 
@@ -51,20 +51,24 @@ Os vídeos variam a ordem do meio para contar uma história. A regra que não mu
 
 ## O que cada degrau mudou na demo
 
-Diferença média da imagem em relação ao degrau anterior:
+Diferença média da imagem em relação ao quadro anterior, medida pela demo em 640×360:
 
-| Degrau | Mudança |
-|---|---|
-| Procedural noise | 4,5% |
-| HDRI sky | cerca de 12% |
-| Soft shadows | 0,8% |
-| High-poly e clear coat | 1,4% |
-| Roughness e reflexo | 2,2% |
-| Névoa | 4,3% |
-| Bloom e ACES | maior mudança do pós |
-| Color grading | 4,4% |
+| Degrau | Quadro | Mudança |
+|---|---|---|
+| 1 | high-poly hero | 1,3% |
+| 2 | procedural noise | 4,5% |
+| 3 | HDRI sky | 11,8% |
+| 3 | soft shadows | 0,8% |
+| 4 | contato: `ambient-occlusion` | sem quadro na demo |
+| 5 | clear coat + planar reflection | 2,8% |
+| 6 | distance fog | 4,3% |
+| 7 | vida: partículas, pele, animação | sem quadro na demo |
+| 8 | emissive bloom + ACES | 10,2% |
+| 8 | color grading | 3,4% |
 
 O número mede quanto a imagem mudou, não quanto melhorou. A sombra muda pouco em pixels e muito em leitura: é ela que põe o carro no chão.
+
+A demo cobre uma parte de cada degrau. Os degraus 4 e 7 ficaram de fora, assim como `normal-maps`, `pbr-textures`, `roughness-maps` e `motion-blur`: para esses, veja a demo da skill citada. A névoa daqui é a do three.js, por distância e de cor única (`FogExp2`). A que afina com a altura e tem a cor do céu, e os fachos de luz, estão em `volumetric-light`.
 
 ## Verifique
 
@@ -73,13 +77,22 @@ O número mede quanto a imagem mudou, não quanto melhorou. A sombra muda pouco 
 - Reduza a imagem final a 200 px de largura. O jogador, o caminho e o perigo ainda se destacam.
 - O orçamento de quadro foi respeitado no aparelho alvo.
 
-Demo: `node bancada/visual.mjs visual-upgrade-ladder`.
+A demo roda na bancada, que fica no repositório da Forja e não vem no plugin instalado:
+
+```bash
+git clone https://github.com/MatheusMazanti/forja-gamedev-skills && cd forja-gamedev-skills
+npm --prefix bancada install && npx --prefix bancada playwright install chromium
+node bancada/visual.mjs visual-upgrade-ladder
+```
+
+Só com o plugin, leia `demo/demo.js`, um bloco por degrau, e `demo/pecas.js`, com tudo que os degraus usam: o céu por código, o ruído, os shaders e a malha do carro. Da bancada vem só a cena de partida, com o carro de caixas e os pinheiros.
 
 ## Armadilhas
 
 - **Começar pelo pós.** Bloom e grade em cena sem luz dão a cara de filtro que denuncia projeto amador.
 - **Pular a comparação.** Depois de cinco mudanças, ninguém lembra como era.
 - **Bloom com sol na tela** lava tudo. Na demo foi preciso limitar o brilho do disco solar e subir o threshold para 2,2.
+- **A névoa muda de cor quando o pós liga.** No three.js ela entra depois do tone mapping, e o composer do degrau 8 inverte a ordem. Use desde o degrau 6 a `nevoaPorAltura`, de `volumetric-light`, que sai igual nos dois casos.
 - **Perder a leitura do jogo:** inimigo escuro em cena escura. A arte serve à jogabilidade.
 
 ## Skills vizinhas

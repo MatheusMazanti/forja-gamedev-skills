@@ -1,7 +1,7 @@
 {
   "name": "forja-engines",
-  "version": "1.0.0",
-  "description": "Escolha de engine e fluxo de trabalho do agente em Godot, three.js, Unity, Unreal e Talos.",
+  "version": "1.5.0",
+  "description": "Escolha de engine e fluxo de trabalho do agente em Godot, C#, three.js, Phaser, Unity, Unreal, Roblox e realidade virtual.",
   "author": {
     "name": "Matheus Mazanti"
   },
@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "engines"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-engines",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

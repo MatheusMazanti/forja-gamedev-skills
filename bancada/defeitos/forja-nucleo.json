@@ -1,0 +1,240 @@
+[
+  {
+    "id": "D20",
+    "skill": "visual-upgrade-ladder",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O texto manda começar pela forma, mas a demo aplicava textura, céu e sombra antes dela.",
+    "correcao": "A demo segue a ordem da tabela da skill, e o check lê essa tabela para comparar.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a demo segue a ordem que a skill ensina",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "[forma, superficie, ceu, sombra, reflexo, ar, brilho, cor]",
+            "para": "[superficie, ceu, sombra, forma, reflexo, ar, brilho, cor]"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D21",
+    "skill": "visual-upgrade-ladder",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Com só o plugin instalado, a demo não abria: ela buscava arquivos em quatro outros plugins. O comando também aponta para uma pasta que não vem no plugin.",
+    "correcao": "As peças usadas ficam em demo/pecas.js, dentro da skill, e o texto diz como clonar o repositório para rodar a bancada.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a demo abre só com os arquivos desta skill",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "import { comRuido, carroHeroi, direcaoDoSol, SHADER_POCA, grade } from './pecas.js';",
+            "para": "import { carroHeroi } from './pecas.js';\nimport { comRuido } from '../../../../forja-materiais/skills/procedural-noise/demo/demo.js';\nimport { SHADER_POCA } from '../../../../forja-iluminacao/skills/planar-reflections/demo/demo.js';\nimport { direcaoDoSol } from '../../../../forja-iluminacao/skills/hdri-sky/demo/demo.js';\nimport { grade } from '../../../../forja-efeitos/skills/color-grading/demo/demo.js';"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "não vem no plugin instalado",
+          "git clone https://github\\.com/MatheusMazanti/forja-gamedev-skills"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D22",
+    "skill": "visual-upgrade-ladder",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A imagem chamava de volumétrica uma névoa simples por distância, e o texto não avisava que dois degraus inteiros não aparecem na demo.",
+    "correcao": "O quadro se chama distance fog, a tabela marca os degraus 4 e 7 como sem quadro, e o check confere as duas coisas e os números da tabela.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o rótulo do quadro diz a névoa que foi usada",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "nome: 'distance fog'",
+            "para": "nome: 'volumetric fog'"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a skill avisa quais degraus não têm quadro",
+        "desfazer": [
+          {
+            "arquivo": "SKILL.md",
+            "de": "| 4 | contato: `ambient-occlusion` | sem quadro na demo |\n",
+            "para": ""
+          },
+          {
+            "arquivo": "SKILL.md",
+            "de": "| 7 | vida: partículas, pele, animação | sem quadro na demo |\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D23",
+    "skill": "project-memory",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill dizia que o Claude Code só lê CLAUDE.md e os outros agentes leem AGENTS.md, e não mostrava como ligar os dois arquivos.",
+    "correcao": "Uma tabela, lida na documentação oficial, diz o que Claude Code e Gemini CLI leem e mostra o import @AGENTS.md e o context.fileName.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Desde a versão 2\\.1\\.277, lê `AGENTS\\.md` quando não há `CLAUDE\\.md`",
+          "`CLAUDE\\.md` com uma linha: `@AGENTS\\.md`",
+          "\"fileName\": \\[\"AGENTS\\.md\", \"GEMINI\\.md\"\\]"
+        ],
+        "naoTem": [
+          "Claude Code lê `CLAUDE\\.md`; outros agentes leem `AGENTS\\.md`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D24",
+    "skill": "agent-build-loop",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O gancho de teste sumia de todo build, então o teste do pacote final (automated-playtest) esperava por ele até estourar o tempo.",
+    "correcao": "O gancho depende de MODE !== 'production': existe em vite build --mode teste e some do build publicado. Conferido em um projeto Vite 8.4.6, com os dois builds abertos no Chromium.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/build-navegador.test.mjs",
+        "caso": "D24: o gancho window.__jogo existe no build de teste e some do publicado",
+        "desfazer": [
+          {
+            "arquivo": "SKILL.md",
+            "de": "if (import.meta.env.MODE !== 'production') window.__jogo",
+            "para": "if (import.meta.env.DEV) window.__jogo"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "if \\(import\\.meta\\.env\\.MODE !== 'production'\\) window\\.__jogo = \\{",
+          "npx vite build --mode teste"
+        ],
+        "naoTem": [
+          "if \\(import\\.meta\\.env\\.DEV\\) window\\.__jogo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D25",
+    "skill": "vertical-slice",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A conta do prazo multiplicava todas as horas da fatia pelo tamanho do jogo e cobrava o primeiro personagem e os shaders de novo a cada minuto.",
+    "correcao": "A conta separa custo único, custo por minuto e acabamento, com um exemplo: 420 h no lugar de 1.200 h, e um quarto do prazo restante guardado para o acabamento.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "horas que faltam = custo único que falta \\+ horas por minuto × minutos que faltam \\+ acabamento",
+          "__ h únicas \\+ __ h de conteúdo",
+          "um quarto delas \\(65 h\\) fica para o acabamento[^\\n]*O jogo cabe com 17 minutos",
+          "\\+ __ h de acabamento = __ h"
+        ],
+        "naoTem": [
+          "Horas gastas ÷ minutos prontos = custo real",
+          "A conta horas por minuto × minutos do jogo cabe",
+          "cabe com 24 minutos"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D26",
+    "skill": "vertical-slice",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill deixava a loja para o último marco, mas a página da Steam precisa abrir meses antes do lançamento.",
+    "correcao": "A página da loja abre no marco 3, assim que a fatia render imagens boas, e os prazos ficam em steam-release.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "a página da loja abre no marco 3[^\\n]*meses antes do lançamento",
+          "`steam-release` traz os prazos da loja: abra no marco 3"
+        ],
+        "naoTem": [
+          "prazos que entram no marco 5"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N23",
+    "skill": "genre-recipes",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A ficha de plataforma misturava fase linear com metroidvania: pedia mundo em JSON e progresso.mjs antes da segunda sala de um jogo que não tem portas.",
+    "correcao": "São duas receitas com o começo em comum. A linear usa fase.json, em letras, e fase.mjs, de level-design, que joga a fase com o personagem do jogo e diz se dá para terminar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "references/plataforma-e-metroidvania.md",
+        "tem": [
+          "## Plataforma linear",
+          "## Metroidvania",
+          "node scripts/fase\\.mjs fase\\.json"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N40",
+    "skill": "visual-upgrade-ladder",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto dizia que dava para seguir a demo só com o plugin, mas o céu, a máscara das poças e as ondas vinham de bancada/util.js, que não vai nele.",
+    "correcao": "As três peças estão em demo/pecas.js, e o check reprova o degrau que chama a bancada.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "cada degrau usa só o que vem no plugin",
+        "desfazer": [
+          {
+            "arquivo": "demo/demo.js",
+            "de": "fazer({ THREE, scene, renderer }, { amb, sol, arv })",
+            "para": "fazer({ THREE, scene, renderer, util }, { amb, sol, arv })"
+          },
+          {
+            "arquivo": "demo/demo.js",
+            "de": "ceuPorCodigo(THREE, { tipo: THREE.FloatType, ",
+            "para": "util.ceuHDR({ "
+          }
+        ]
+      }
+    ]
+  }
+]

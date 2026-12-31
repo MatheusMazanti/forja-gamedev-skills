@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meu jogo</title>
+  <link rel="icon" href="arte/heroi.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body data-tela="carregando">
+  <canvas id="jogo"></canvas>
+  <div id="placar"><b id="pontos">0</b><button data-acao="pausar" aria-label="Pausar">II</button></div>
+
+  <section id="carregando"><p id="aviso" role="status">Carregando…</p></section>
+  <section id="titulo">
+    <h1>Meu jogo</h1>
+    <p>Pegue as estrelas e fuja dos morcegos.</p>
+    <p class="teclas">Setas ou WASD para andar, espaço para dar um pique.</p>
+    <p class="dedos">Arraste no lado esquerdo para andar. Toque no direito para dar um pique.</p>
+    <button data-acao="jogar">Jogar</button>
+    <button data-acao="som" role="switch">Som</button>
+    <p>Recorde: <b data-recorde></b></p>
+  </section>
+  <section id="pausa">
+    <h2>Pausa</h2>
+    <button data-acao="continuar">Continuar</button>
+    <button data-acao="som" role="switch">Som</button>
+    <button data-acao="jogar">Recomeçar</button>
+  </section>
+  <section id="fim">
+    <h2><span id="resultado"></span></h2>
+    <p>Recorde: <b data-recorde></b></p>
+    <p id="motivo"></p>
+    <button data-acao="jogar">Jogar de novo</button>
+  </section>
+
+  <!-- onerror pega arquivo de código que faltou, e a página aberta com dois cliques, sem servidor: sem ele, a tela fica parada e muda -->
+  <script type="module" src="src/principal.js" onerror="document.getElementById('aviso').textContent = location.protocol === 'file:' ? 'Abra por um servidor: python3 -m http.server' : 'O jogo não carregou. Recarregue a página.'"></script>
+</body>
+</html>

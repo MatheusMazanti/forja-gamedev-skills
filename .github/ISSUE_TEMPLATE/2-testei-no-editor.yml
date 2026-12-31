@@ -1,0 +1,33 @@
+name: Testei no editor ou no aparelho
+description: Você rodou na Unity, na Unreal, no Roblox Studio ou em um celular algo que a Forja só conseguiu compilar.
+labels: [prova]
+body:
+  - type: input
+    id: skill
+    attributes:
+      label: Qual skill e qual arquivo?
+      placeholder: enemy-ai, references/unity.md
+    validations:
+      required: true
+  - type: input
+    id: onde
+    attributes:
+      label: Onde você testou
+      description: Versão da engine, sistema e aparelho.
+      placeholder: Unity 6000.7.2f1, Windows 11, Galaxy A54
+    validations:
+      required: true
+  - type: dropdown
+    id: resultado
+    attributes:
+      label: Funcionou?
+      options: ["Sim, como o texto diz", Em parte, "Não"]
+    validations:
+      required: true
+  - type: textarea
+    id: detalhes
+    attributes:
+      label: O que você viu
+      description: Responda aos itens de "Conferir no editor" que fizer sentido, com os números que mediu.
+    validations:
+      required: true

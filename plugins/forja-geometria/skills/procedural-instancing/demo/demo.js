@@ -1,6 +1,9 @@
 // Uma rua. Antes: 24 prédios lisos, um mesh cada. Depois: a mesma rua com milhares de peças variadas em poucas chamadas.
+import * as vegetacao from './vegetacao.js'; // a parte de references/vegetacao.md
+
 export const meta = { titulo: 'Procedural instancing', legendaAntes: '24 caixas', legendaDepois: '3.000 peças, 4 chamadas' };
 
+// trecho: lote
 /** Acumula instâncias e cria um InstancedMesh por tipo de peça. */
 export function criarLote(THREE, geo, material) {
   const itens = [], o = new THREE.Object3D(), cor = new THREE.Color();
@@ -8,13 +11,25 @@ export function criarLote(THREE, geo, material) {
     por(x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, c = 0xffffff) { itens.push([x, y, z, sx, sy, sz, ry, c]); },
     total: () => itens.length,
     construir() {
-      const m = new THREE.InstancedMesh(geo, material, itens.length);
-      itens.forEach(([x, y, z, sx, sy, sz, ry, c], i) => { o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, cor.set(c)); });
-      m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere();
-      return m;
+      const lote = new THREE.InstancedMesh(geo, material, itens.length);
+      itens.forEach(([x, y, z, sx, sy, sz, ry, c], i) => {
+        o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry;
+        o.updateMatrix();                // Object3D fora da cena não se atualiza sozinho
+        lote.setMatrixAt(i, o.matrix);
+        lote.setColorAt(i, cor.set(c));  // multiplica a cor do material: deixe-o branco
+      });
+      return lote;
     },
   };
 }
+
+/** Muda uma peça de lugar em um lote que já foi desenhado. */
+export function moverPeca(lote, i, matriz) {
+  lote.setMatrixAt(i, matriz);
+  lote.instanceMatrix.needsUpdate = true; // sem isto, a placa de vídeo continua com a posição antiga
+  lote.computeBoundingSphere();           // só a primeira conta é automática: sem refazer, o lote some quando o lugar antigo sai da tela
+}
+// fim: lote
 
 export function setup({ THREE, scene, camera, renderer, rng }) {
   renderer.toneMapping = THREE.AgXToneMapping;
@@ -54,11 +69,44 @@ export function apply(ctx, estado) {
   const lotes = [moldura, janela, cano, cone]; scene.add(...lotes.map((l) => l.construir())); estado.pecas += lotes.reduce((s, l) => s + l.total(), 0);
 }
 
-export const measure = (_, { pecas }) => ({ pecas });
+/** Desenha um lote de um cubo, move o cubo para a frente de outra câmera e devolve o brilho dele na tela (0 a 255). */
+function brilhoDepoisDeMover({ THREE, renderer }) {
+  const cena = new THREE.Scene(), alvo = new THREE.WebGLRenderTarget(9, 9), px = new Uint8Array(4), camera = new THREE.PerspectiveCamera(20, 1, 0.1, 20);
+  const cubo = criarLote(THREE, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); cubo.por(0, 0, 0);
+  const lote = cubo.construir(); cena.add(lote);
+  renderer.setRenderTarget(alvo);
+  camera.position.set(0, 0, 5); renderer.render(cena, camera); // o primeiro desenho calcula a esfera do lote no lugar antigo
+  moverPeca(lote, 0, new THREE.Matrix4().makeTranslation(50, 0, 0));
+  camera.position.x = 50; renderer.render(cena, camera);
+  renderer.readRenderTargetPixels(alvo, 4, 4, 1, 1, px); renderer.setRenderTarget(null); alvo.dispose();
+  return px[0];
+}
+
+/** Pixels de duas peças de 2 x 1 x 1 m, vistas de frente a 10 pixels por metro: a da esquerda sem giro, a da direita girada 90°, de ponta para a câmera. */
+function tamanhoDasPecas({ THREE, renderer }) {
+  const cena = new THREE.Scene(), alvo = new THREE.WebGLRenderTarget(80, 20), px = new Uint8Array(80 * 20 * 4), camera = new THREE.OrthographicCamera(-4, 4, 1, -1, 0.1, 20), r = [0, 0];
+  const lote = criarLote(THREE, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); lote.por(-2, 0, 0, 2, 1, 1); lote.por(2, 0, 0, 2, 1, 1, Math.PI / 2);
+  cena.add(lote.construir()); camera.position.z = 5;
+  renderer.setRenderTarget(alvo); renderer.render(cena, camera); renderer.readRenderTargetPixels(alvo, 0, 0, 80, 20, px); renderer.setRenderTarget(null); alvo.dispose();
+  for (let i = 0; i < 80 * 20; i++) if (px[i * 4] > 200) r[i % 80 < 40 ? 0 : 1]++;
+  return r;
+}
+
+/** As plantas não dependem do antes e do depois: medem uma vez. */
+function plantas(ctx, pecas) {
+  if (pecas <= 24) return {};
+  const { foto, ...v } = vegetacao.medir(ctx, criarLote); return { vegetacao: v, paineis: { vegetacao: foto } };
+}
+
+export const measure = (ctx, { pecas }) => ({ pecas, ...plantas(ctx, pecas), brilhoDepoisDeMover: brilhoDepoisDeMover(ctx), tamanhoDasPecas: tamanhoDasPecas(ctx) });
 export function check({ antes, depois, dif }) {
   return [
     { nome: 'milhares de peças a mais', ok: depois.pecas > 2500, detalhe: `${antes.pecas} → ${depois.pecas} peças` },
     { nome: 'só 4 chamadas a mais', ok: depois.chamadas - antes.chamadas === 4, detalhe: `${antes.chamadas} → ${depois.chamadas} chamadas` },
     { nome: 'a rua ganhou detalhe', ok: dif.fracMudou > 0.25 && depois.luzDesvio > antes.luzDesvio, detalhe: `${(dif.fracMudou * 100).toFixed(0)}% dos pixels` },
+    { nome: 'cada peça tem a sua cor', ok: depois.saturacao > 0.16, detalhe: `saturação ${antes.saturacao.toFixed(3)} → ${depois.saturacao.toFixed(3)}` },
+    { nome: 'cada peça tem a sua escala e o seu giro', ok: Math.abs(depois.tamanhoDasPecas[0] - 200) < 15 && Math.abs(depois.tamanhoDasPecas[1] - 100) < 15, detalhe: `de lado ${depois.tamanhoDasPecas[0]} pixels, girada 90° ${depois.tamanhoDasPecas[1]}` },
+    { nome: 'uma peça movida depois aparece no lugar novo', ok: depois.brilhoDepoisDeMover > 200, detalhe: `brilho ${depois.brilhoDepoisDeMover} de 255` },
+    ...vegetacao.conferir(depois),
   ];
 }

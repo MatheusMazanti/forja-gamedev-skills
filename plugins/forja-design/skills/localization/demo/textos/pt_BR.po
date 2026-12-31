@@ -1,0 +1,36 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. Botão do menu principal.
+#. max: 12
+msgid "JOGAR"
+msgstr "Jogar"
+
+#. {quem} é o nome do jogador; {item}, o do objeto, em minúscula.
+msgid "ACHOU"
+msgstr "{quem} achou {item}"
+
+#. Contador da loja. {n} já vem com o separador de milhar.
+msgid "MOEDAS"
+msgid_plural "MOEDAS"
+msgstr[0] "{n} moeda"
+msgstr[1] "{n} moedas"
+
+#. Quando não há nenhuma.
+msgid "MOEDAS_ZERO"
+msgstr "Nenhuma moeda"
+
+#. Separador de milhar.
+msgid "MILHAR"
+msgstr "."
+
+#. Separador decimal.
+msgid "DECIMAL"
+msgstr ","
+
+#. Data curta.
+msgid "DATA"
+msgstr "{dia}/{mes}/{ano}"

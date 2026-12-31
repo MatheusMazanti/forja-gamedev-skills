@@ -19,7 +19,7 @@ Multiplicar por `dt` não basta. No teste desta skill, o mesmo pulo sobe 1,47 m 
 
 ## Peça assim
 
-> Troque o laço de **[jogo]** por passo fixo de **[60 Hz]** com acumulador e interpolação. Limite a **[5]** passos por quadro e descarte o excesso. Tempo máximo por quadro de 0,25 s. A lógica não pode ler relógio nem `requestAnimationFrame`. Prove: mesma altura de pulo a 30, 60 e 144 FPS, e mesmo estado final com a mesma entrada gravada.
+> Troque o laço de **[jogo]** por passo fixo de **[60 Hz]** com acumulador e interpolação. Limite a **[5]** passos por quadro e descarte o excesso. A lógica não pode ler relógio nem `requestAnimationFrame`. Prove: mesma altura de pulo a 30, 60 e 144 FPS, e mesmo estado final com a mesma entrada gravada.
 
 ## Como fazer
 
@@ -32,13 +32,26 @@ Multiplicar por `dt` não basta. No teste desta skill, o mesmo pulo sobe 1,47 m 
 
 ## Código
 
-[scripts/passo_fixo.mjs](scripts/passo_fixo.mjs) traz a classe `PassoFixo`, testada:
+[scripts/passo_fixo.mjs](scripts/passo_fixo.mjs) traz a classe `PassoFixo` e este exemplo, que liga a classe ao three.js. Troque a conta de `corpo` pela simulação do seu jogo e desenhe tudo que se mexe com a mesma mistura:
 
-```js
-const laco = new PassoFixo((dt) => passo(estado, entrada.consumir(), dt), (alfa) => desenhar(estado, alfa), 60);
-let antes = performance.now();
-renderer.setAnimationLoop((agora) => { laco.quadro((agora - antes) / 1000 * escalaDoTempo); antes = agora; });
+```js scripts/passo_fixo.mjs#uso
+/** Exemplo com o three.js: malha anda a 6 m/s. tempo.escala: 1 é o normal, 0.2 é câmera lenta, 0 é pausa. */
+export function iniciar({ renderer, cena, camera, malha, tempo = { escala: 1 } }) {
+  const corpo = { x: 0, antes: 0 };
+  const laco = new PassoFixo(
+    (dt) => { corpo.antes = corpo.x; corpo.x += 6 * dt; }, // guarde o estado anterior antes de mexer
+    (alfa) => { malha.position.x = corpo.antes + (corpo.x - corpo.antes) * alfa; renderer.render(cena, camera); },
+  );
+  let antes;
+  renderer.setAnimationLoop((agora) => { // agora vem em milissegundos
+    laco.quadro(((agora - (antes ?? agora)) / 1000) * tempo.escala); // a câmera lenta entra aqui, nunca no dt
+    antes = agora;
+  });
+  return laco;
+}
 ```
+
+Depois de uma travada, a classe dá 5 passos e guarda em `descartado` os segundos que jogou fora. O jogo atrasa, mas ninguém atravessa parede. A 60 Hz, 5 passos por quadro seguram a velocidade normal até 12 FPS; abaixo disso, o jogo entra em câmera lenta.
 
 Nas engines (não executado aqui; confirme na sua versão):
 
@@ -48,15 +61,18 @@ Nas engines (não executado aqui; confirme na sua versão):
 
 ## Verifique
 
-- `node scripts/passo_fixo.mjs --teste` mostra as três alturas.
 - Grave as entradas de uma partida e repita: o estado final é idêntico.
 - Esconda a aba por 10 s e volte. O personagem não atravessa o mapa.
 - Filme a 144 Hz: o movimento é uniforme.
+- `node scripts/passo_fixo.mjs --teste` mostra a altura do pulo com passo variável e com passo fixo.
+
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/scripts.mjs fixed-timestep`.
 
 ## Armadilhas
 
 - **Sem interpolação** a 144 Hz, o jogo treme e parece bug de câmera.
 - **Interpolar teleporte** risca o personagem pela tela. Iguale o estado anterior ao atual.
+- **Evento que some.** Com dois ou mais passos no quadro, o som emitido no primeiro se perde se o passo seguinte limpar a lista. Só quem desenha esvazia a fila, uma vez por quadro (`game-architecture`).
 - **Temporizador com `setTimeout` ou relógio** foge do passo. Conte passos.
 - **Determinismo entre máquinas** também depende de ordem de iteração, semente e contas de ponto flutuante iguais.
 

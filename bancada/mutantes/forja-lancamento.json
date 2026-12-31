@@ -1,0 +1,2797 @@
+[
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "asset reprovado saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/creditos.py",
+        "de": "    return 1 if erros else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "gerou os créditos com asset reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/creditos.py",
+        "de": "if a.saida and not erros:",
+        "para": "if a.saida:"
+      }
+    ]
+  },
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "não listou o que tem IA",
+    "desfazer": [
+      {
+        "arquivo": "scripts/creditos.py",
+        "de": "            ia.append(nome)\n",
+        "para": "            pass\n"
+      }
+    ]
+  },
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "o SKILL.md diz que o script conhece",
+    "desfazer": [
+      {
+        "arquivo": "scripts/creditos.py",
+        "de": "\"0 bsd\": \"0BSD\", ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "asset-licensing",
+    "tipo": "script",
+    "arquivo": "scripts/creditos.py",
+    "caso": "o assets.csv do SKILL.md não passa",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "https://exemplo.org/arvore,nao,nao,Ana 2026-12-29",
+        "para": "https://exemplo.org/arvore,nao,nao,"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "o código que o SKILL.md ensina reprovou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "\nloader.load(import.meta.env.BASE_URL + 'modelos/heroi.glb', aoCarregar);",
+        "para": "\nloader.load('/modelos/heroi.glb', aoCarregar);"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "biblioteca carregada de outro site passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "if r.startswith(\"http\"):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "mapa de código passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "    if mapas:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "passou do limite do itch.io sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "if f.stat().st_size > ITCH[\"maior\"] * 1048576:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "build com caminho absoluto saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_build.py",
+        "de": "    return 1 if r[\"erros\"] else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_build.py",
+    "caso": "o código do SKILL.md não é o que este teste conferiu",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "loader.load(import.meta.env.BASE_URL + 'modelos/heroi.glb', aoCarregar);",
+        "para": "loader.load('/modelos/heroi.glb', aoCarregar);"
+      }
+    ]
+  },
+  {
+    "skill": "game-telemetry",
+    "tipo": "script",
+    "arquivo": "scripts/funil.py",
+    "caso": "não apontou a maior perda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/funil.py",
+        "de": "return max(perdas) if perdas else None",
+        "para": "return min(perdas) if perdas else None"
+      }
+    ]
+  },
+  {
+    "skill": "game-telemetry",
+    "tipo": "script",
+    "arquivo": "scripts/funil.py",
+    "caso": "não disse o tempo entre as etapas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/funil.py",
+        "de": "tempo[a].append(t_etapa[b] - t_etapa[a])",
+        "para": "tempo[a].append(t_etapa[b])"
+      }
+    ]
+  },
+  {
+    "skill": "game-telemetry",
+    "tipo": "script",
+    "arquivo": "scripts/funil.py",
+    "caso": "não listou as causas de morte",
+    "desfazer": [
+      {
+        "arquivo": "scripts/funil.py",
+        "de": "if k == \"morte\")",
+        "para": "if k == \"morta\")"
+      }
+    ]
+  },
+  {
+    "skill": "game-telemetry",
+    "tipo": "script",
+    "arquivo": "scripts/funil.py",
+    "caso": "o aviso de poucas sessões caiu na versão errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/funil.py",
+        "de": "    if r[\"sessoes\"] < 30:\n",
+        "para": "    if True:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "página de 4 KB passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "            if menor < PAGINA:\n",
+        "para": "            if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "biblioteca só de 32 bits passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if par and (modulo, par, nome) not in libs:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "arquivo de 32 bits na pasta de 64 passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if classe != BITS[abi]:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "RELRO no meio da página passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "any(a <= fim < b for a, b in cargas)",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "biblioteca fora do limite no zip passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "            if (info.header_offset + 30 + n + e) % PAGINA:\n",
+        "para": "            if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "BundleConfig que gera APK de 4 KB passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "nativas.get(2) == 1:",
+        "para": "nativas.get(2) == 9:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "build de depuração passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "        if app.get(marca, \"false\") == \"true\":\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "targetSdk baixo passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " or int(r[\"alvo\"]) < alvo:",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote certo reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "textos[chave] or ATRIBUTOS.get(recursos[chave] if chave < len(recursos) else 0, \"?\")",
+        "para": "textos[chave]"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote sem assinatura passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    if not certificados and not blocos:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "com\\.(example|",
+        "para": "com\\.("
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "somou no download a arquitetura que o aparelho não baixa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " and not i.filename.startswith(outras or \"\\0\")",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "IPA passou calado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "any(p.get(\"NSPrivacyTracking\") for p in privacidade)",
+        "para": "False"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote reprovado saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    return 1 if r[\"erros\"] else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "o SKILL.md não traz o número que o script usa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "IOS_MINIMO = 36, 200, 26, 13",
+        "para": "IOS_MINIMO = 37, 200, 26, 13"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "sorteio pago no Brasil não virou risco alto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and not protegido:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "idade declarada foi aceita para liberar sorteio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        elif \"pergunta_idade\" in sim:\n",
+        "para": "        elif False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "chat de menores sem proteção passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if menor and faltam:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "jogo adulto que atrai menores passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"atrai_menor\" in sim and publico == [\"adulto\"]:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "anúncio por perfil para menores passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if menor and \"anuncio_personalizado\" in sim:\n",
+        "para": "    if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "disse que mostra anúncio e não coleta dado, e passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"publicidade\", \"coleta_dados\"), ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "modelo em branco passou sem pendência",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "for k, (v, _) in r.items() if v == \"?\"]",
+        "para": "for k, (v, _) in r.items() if v == \"!\"]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "mudança entre versões passou calada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "for k in CHAVES if antes[k][0] != agora[k][0]]",
+        "para": "for k in CHAVES if False]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "o aviso de que não substitui advogado precisa abrir e fechar o relatório",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    t += [\"\", f\"> {AVISO}\", \"\"]\n",
+        "para": "    t += [\"\"]\n"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "o exemplo do SKILL.md dá",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "  \"chat\": \"sim: texto livre entre adversários\",\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "IPA certo da Unity reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": ", \"Frameworks/UnityFramework.framework/PrivacyInfo.xcprivacy\")",
+        "para": ",)"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "IPA passou calado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    conferir_nome(r)\n\n",
+        "para": "\n"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "|defaultcompany",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "|unitytechnologies",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "|godot)",
+        "para": ")"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote com.example passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "|.*com\\.unity\\.template",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "nome de verdade foi tratado como exemplo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "godot)\\b",
+        "para": "godot)"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "arquivo estragado não virou mensagem",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "    except Exception as erro:  # arquivo",
+        "para": "    except (OSError, ValueError, IndexError, struct.error, zipfile.BadZipFile) as erro:  # arquivo"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "RELRO certa foi acusada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "if tipo == 0x6474E552 and fim % PAGINA and any(",
+        "para": "if tipo == 0x6474E552 or any("
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "chave de depuração do Godot passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " or b\"Stichting Godot\" in certificados + blocos",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "um APK de outra loja",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "r[\"download_mb\"] > limite and aab:",
+        "para": "r[\"download_mb\"] > limite:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "um APK de outra loja",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "r[\"download_mb\"] = tamanho / 1048576",
+        "para": "r[\"download_mb\"] = 0"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "pacote só de emulador passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "if achadas and not r.get(\"pedaco\") and not {\"arm64-v8a\", \"armeabi-v7a\", \"armeabi\"} & set(r[\"abis\"]):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "biblioteca só em armeabi passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "\"armeabi\": \"arm64-v8a\", ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "o pedaço de APK foi cobrado como jogo inteiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": " and not r.get(\"pedaco\")",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não reconheceu o Brasil em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"brasil\": (\"br\",)",
+        "para": "\"brasil\": (\"brasil\",)"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não reconheceu o Brasil em",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "MUNDO = (\"br\", ",
+        "para": "MUNDO = ("
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "aceitou arquivo com erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": " and re.fullmatch(\"[a-z]{2}\", x))]",
+        "para": ")]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "a pergunta aceita a idade declarada à loja como conferida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": " O sinal da loja pode ser só a idade que ela declarou: se for, responda nao.",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "cena mais forte passou como se nada tivesse mudado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "and antes[k][1] != agora[k][1]]",
+        "para": "and False]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "público, país ou loja mudou calado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "return listas + respostas + cenas",
+        "para": "return respostas + cenas"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "null em lista não virou pergunta em aberto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "dados.get(nome) or []",
+        "para": "dados.get(nome, [])"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não leu o UTF-16 que o PowerShell grava",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"utf-16\" if cru[:2] in (b\"\\xff\\xfe\", b\"\\xfe\\xff\") else \"utf-8-sig\"",
+        "para": "\"utf-8-sig\""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não gravou o relatório em pasta nova",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "            caminho.parent.mkdir(parents=True, exist_ok=True)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não combina com o conteúdo (sexo_nudez, aposta_simulada, relacionamento, drogas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "NAO_CRIANCA if crianca else ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "não combina com o conteúdo (relacionamento)",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "SO_ADULTO if menor and \"verifica_idade\" not in sim else ()",
+        "para": "()"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "chat de menores sem autorização do responsável passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": " + [(\"autorização do responsável\", \"autorizacao_responsavel\")] * brasil",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "cobrou a autorização da lei do Brasil fora do Brasil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"autorizacao_responsavel\")] * brasil",
+        "para": "\"autorizacao_responsavel\")]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "compra de criança no Brasil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if brasil and crianca and \"compra\" in sim and \"autorizacao_responsavel\" not in sim:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "Como provamos a autorização",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if brasil and menor and (sim & {\"chat\", \"conteudo_usuario\"} or crianca and \"compra\" in sim):",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "com a origem que o sinal traz",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "            advogado.append(\"O nosso método",
+        "para": "            str(\"O nosso método"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "prática manipulativa, que o decreto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": ", e no Brasil podem ser prática manipulativa, que o decreto manda coibir\" * brasil",
+        "para": "\" * brasil"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "art. 10 do Decreto 12.880/2026",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"oferta_com_prazo\" in sim and menor:",
+        "para": "    if \"oferta_com_prazo\" in sim:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "disse que regra de menor não se aplica a jogo de criança",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if menor and not advogado:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "idade de consentimento digital",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if menor and set(paises) - {\"br\"}:",
+        "para": "    if menor and not brasil:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "item_aleatorio_pago é sim e compra é nao",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "JUNTAS = [(\"item_aleatorio_pago\", \"compra\"), ",
+        "para": "JUNTAS = ["
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "anuncio_personalizado é sim e publicidade é nao",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"anuncio_personalizado\", \"publicidade\"), ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "conta é sim e coleta_dados é nao",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": ", (\"conta\", \"coleta_dados\")]",
+        "para": "]"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "aposta com dinheiro tem lei",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"aposta_dinheiro\" in sim:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "cassino com moeda do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    if \"aposta_simulada\" in sim:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "chat de adultos foi tratado como de menores",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        elif \"moderacao\" not in sim:",
+        "para": "        elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "anúncio para menores",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    elif menor and \"publicidade\" in sim:",
+        "para": "    elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "menor compra sem controle",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "    elif menor and \"compra\" in sim and \"supervisao\" not in sim:",
+        "para": "    elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "localização real mostrada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "((\"localizacao\", \"localização",
+        "para": "((\"localizacao_\", \"localização"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "relacionamento tem pergunta própria",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"relacionamento\", \"relacionamento tem",
+        "para": "(\"relacionamento_\", \"relacionamento tem"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "IA que conversa ou cria",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"ia_generativa\", \"IA",
+        "para": "(\"ia_generativa_\", \"IA"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "NFT ou blockchain muda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(\"nft\", \"NFT",
+        "para": "(\"nft_\", \"NFT"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "link para fora sem barreira",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "(chave != \"link_externo\" or crianca)",
+        "para": "chave != \"link_externo\""
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "trocou o motivo dos 64 bits",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "if par in r[\"abis\"] else",
+        "para": "if False else"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "RELRO no meio da página passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "                r[\"erros\"].append(f\"{info.filename}: a área RELRO",
+        "para": "                r[\"avisos\"].append(f\"{info.filename}: a área RELRO"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "BundleConfig sem alinhamento passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif nativas.get(1) and not nativas.get(2):",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "módulo base entre os dois limites passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif aab and r[\"download_mb\"] > LIMITE_ANTIGO_MB:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "o SKILL.md não traz o número que o script usa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "LIMITE_MB = 500 ",
+        "para": "LIMITE_MB = 550 "
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "SDK que vence logo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif usado < PROXIMO_SDK_IOS:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "versão mínima que vence logo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": "elif menor < PROXIMO_IOS:",
+        "para": "elif False:"
+      }
+    ]
+  },
+  {
+    "skill": "mobile-release",
+    "tipo": "script",
+    "arquivo": "scripts/conferir_pacote.py",
+    "caso": "SDK da lista da Apple sem manifesto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/conferir_pacote.py",
+        "de": ".lower() in LISTA_DA_APPLE:",
+        "para": ".lower() in ():"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "leva à nota máxima no Brasil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and \"apple\" in lojas:",
+        "para": "        if False:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "regra saiu fora de hora",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "        if brasil and \"apple\" in lojas:",
+        "para": "        if brasil:"
+      }
+    ]
+  },
+  {
+    "skill": "age-rating-compliance",
+    "tipo": "script",
+    "arquivo": "scripts/levantamento.py",
+    "caso": "a App Store exige a chance",
+    "desfazer": [
+      {
+        "arquivo": "scripts/levantamento.py",
+        "de": "\"sorteio pago: a App Store exige a chance",
+        "para": "\"sorteio pago: a loja pede a chance"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a mesma compra foi entregue mais de uma vez",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "- Math.round(n * item.entregue);",
+        "para": "- 0;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "entregou compra pendente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "paga = vista.situacao === 'paga';",
+        "para": "paga = vista.situacao !== 'desfeita';"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "confirmação perdida não pode derrubar a entrega",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "catch { /* já está entregue: revisar() confirma depois */ }",
+        "para": "catch (e) { return { estado: 'erro' }; }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "aviso marcado como lido antes de a compra ser entregue",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "    if (await this.banco.transacao((t) => t.avisoVisto(id))) return 'repetido';\n",
+        "para": "    if (await this.banco.transacao((t) => { const visto = t.avisoVisto(id); t.marcarAviso(id, 0); return visto; })) return 'repetido';\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a resposta atrasada, de antes do reembolso, entregou as gemas de novo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (vez < c.vez) return null;",
+        "para": "if (vez < 0) return null;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "reembolso de 1 dos 3 pacotes deveria tirar 100",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "Object.entries(item.da)",
+        "para": "Object.entries(regra.da ?? {})"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a compra de uma conta foi entregue a outra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "c.conta ??= vista.conta ?? velha?.conta ?? sessao;",
+        "para": "c.conta ??= sessao ?? vista.conta ?? velha?.conta;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "trocou de plano e ficou com os dois, ou perdeu o dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (velha && paga) await t.gravar({ ...velha, substituida: true, ate: 0 });",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "faltando menos de 1 dia, a compra sem confirmação deveria aparecer em risco",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "t.semConfirmar(agora + DIA)",
+        "para": "t.semConfirmar(agora)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o aviso repetido do anúncio pagou o prêmio duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (!(await t.pedido(id))) await t.lancar",
+        "para": "await t.lancar"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "confirmou um produto que o servidor não conhece",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (paga && regras.includes(undefined)) c.estado = 'desconhecida';",
+        "para": "if (false) c.estado = 'desconhecida';"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/banco-sqlite.mjs",
+    "caso": "um erro no meio da transação deixou metade gravada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/banco-sqlite.mjs",
+        "de": "catch (e) { this.db.exec('ROLLBACK'); throw e; }",
+        "para": "catch (e) { this.db.exec('COMMIT'); throw e; }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/banco-sqlite.mjs",
+    "caso": "a ordem das consultas ou a lista de anuladas voltou ao zero",
+    "desfazer": [
+      {
+        "arquivo": "scripts/banco-sqlite.mjs",
+        "de": "INSERT INTO contador SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM contador);",
+        "para": "DELETE FROM contador; INSERT INTO contador VALUES (0);"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/banco-sqlite.mjs",
+    "caso": "o mesmo pedido entrou duas vezes na tabela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/banco-sqlite.mjs",
+        "de": "pedido  TEXT UNIQUE,",
+        "para": "pedido  TEXT,"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/banco-sqlite.mjs",
+    "caso": "a revisão nunca desiste da compra abandonada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/banco-sqlite.mjs",
+        "de": " AND desde > ?1 - ${60 * 864e5}) OR",
+        "para": ") OR"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/loja-falsa.mjs",
+    "caso": "compra sem confirmação deveria voltar em 3 dias",
+    "desfazer": [
+      {
+        "arquivo": "scripts/loja-falsa.mjs",
+        "de": "&& !c.confirmada && this.agora - c.pagaEm > this.prazo",
+        "para": "&& !c.confirmada && this.agora - c.pagaEm > 9 * this.prazo"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/loja-falsa.mjs",
+    "caso": "resposta perdida depois de gravar: a loja sabe, e quem chamou não",
+    "desfazer": [
+      {
+        "arquivo": "scripts/loja-falsa.mjs",
+        "de": "    this.rede('confirmar', 'depois'); ",
+        "para": "    "
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/loja-falsa.mjs",
+    "caso": "aviso recusado deveria voltar, e cada um chegar duas vezes",
+    "desfazer": [
+      {
+        "arquivo": "scripts/loja-falsa.mjs",
+        "de": "catch { this.fila.push(a); }",
+        "para": "catch { /* perdeu */ }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "renovação cancelada ou em carência ainda vale até o fim do período",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "CANCELED: true,",
+        "para": "CANCELED: false,"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "devolver sem revogar deixa o item; compra anulada tira",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "o.refundableQuantity || o.quantity || 1",
+        "para": "o.refundableQuantity ?? o.quantity ?? 1"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "consumível se consome, o resto se confirma",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "[consumir ? 'consume' : 'acknowledge']",
+        "para": "['acknowledge']"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "na carência da Apple, a assinatura ainda vale",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "return daApple(nova, renova.gracePeriodExpiresDate);",
+        "para": "return daApple(nova);"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "assinatura da Apple usa o id original",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "token: `apple:${daApple(t).token}`",
+        "para": "token: `apple:${t.transactionId}`"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "consultar não pode cobrar a pessoa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "async consultar(orderid) { return comConta(",
+        "para": "async consultar(orderid) { await this.cobrar(orderid).catch(() => {}); return comConta("
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "item repetido em duas linhas, ou cobrança dupla na Steam",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "(quantos[i.produto] ?? 0) + i.quantidade;",
+        "para": "i.quantidade;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "boleto em aberto não é compra paga",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "pago = s.payment_status === 'paid' ||",
+        "para": "pago = s.status === 'complete' ||"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "o reembolso total precisa ficar anotado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "if (nulo.productType === 2 && nulo.refundType === 1) await anuladas.add(nulo.purchaseToken);",
+        "para": "if (false) await anuladas.add(nulo.purchaseToken);"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "reembolso achado na revisão, sem nenhum aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "    pagina = data.tokenPagination?.nextPageToken;\n",
+        "para": "    pagina = undefined;\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "quem instalou no último dia não entra na conta do D1",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "novas.filter((p) => p.inicio + n <= fim)",
+        "para": "novas.filter(() => true)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "receita líquida deveria descontar comissão e reembolso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "reembolso: comissao - 1",
+        "para": "reembolso: 0"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "ARPDAU divide por jogadores-dia",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "arpdau: total / diasAtivos",
+        "para": "arpdau: total / gente.size"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "margem de 4 em 10 vai de 17% a 69%",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "const z = 1.96",
+        "para": "const z = 1"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a mesma compra foi mandada duas vezes ao servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\t_tratando[token] = true\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "entregou compra pendente",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "if compra.purchase_state != PAGA:",
+        "para": "if compra.purchase_state == 0:"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a rede falhou, e o jogo tirou o item comprado",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif r.response_code != OK_LOJA: # falha não é \"não tem nada\": não tire item de ninguém por causa da rede\n\t\t_fila.clear()\n\t\t_de_novo(buscar_compras)\n\t\treturn\n\tfor compra: Dictionary in r.purchases:",
+        "para": "\tfor compra: Dictionary in r.get(\"purchases\", []):"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "abriu sem internet, e o jogo tirou o item comprado",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "Estado.COMPRADO if p in ja_tem else Estado.LIVRE",
+        "para": "Estado.LIVRE"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "confirmou na loja uma compra que não foi gravada",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif saida == Entrega.FALHOU:",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "consumo sem resposta deveria tentar de novo sem creditar outra vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/carteira.gd",
+        "de": "\tif dados.compras.has(compra.purchase_token):\n\t\treturn true # já creditada: faltou só confirmar na loja\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a cópia de segurança não conhecia a compra",
+    "desfazer": [
+      {
+        "arquivo": "demo/carteira.gd",
+        "de": "\tfor i in 2:",
+        "para": "\tfor i in 1:"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "outra compra chegou com a tela da loja aberta, e o botão ficou preso",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\t\t\t\tif _abrindo in compra.product_ids: # pode ser outra, paga agora em outro lugar\n\t\t\t\t\t_abrindo = \"\"\n",
+        "para": "\t\t\t\t_abrindo = \"\"\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "fechou no meio",
+    "desfazer": [
+      {
+        "arquivo": "demo/carteira.gd",
+        "de": "\tif valem.has(produto): # consumível: apagar o id deixaria a mesma compra creditar outra vez\n\t\treturn\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "a compra repetida creditou outra vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CarteiraNoAparelho.cs",
+        "de": "if (Dados.transacoes.Contains(transacao)) return",
+        "para": "if (Dados.transacoes.Count > 9) return"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "a cópia de segurança não conhecia a compra",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CarteiraNoAparelho.cs",
+        "de": "if (!gravar(novo) || !gravar(novo)) return Task",
+        "para": "if (!gravar(novo)) return Task"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "mandou confirmar uma compra que não foi gravada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CarteiraNoAparelho.cs",
+        "de": "return Task.FromResult(Entrega.Falhou); // duas vezes",
+        "para": "return Task.FromResult(Entrega.Entregue); // duas vezes"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "a segunda cópia não pode confirmar antes de o servidor responder",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "if (!emAndamento.Add(transacao)) return Entrega.Falhou;",
+        "para": "if (!emAndamento.Add(transacao)) return Entrega.Entregue;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "o toque duplo abriu duas compras",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "l.situacao != SituacaoDaCompra.Livre) return false;",
+        "para": "l.situacao == SituacaoDaCompra.Comprado) return false;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "abriu sem internet e perdeu o que comprou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "jaTem != null && jaTem.Contains(p.Key)",
+        "para": "jaTem == null && jaTem?.Contains(p.Key) == true"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "o reembolso não tirou o item do save, ou levou as gemas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/CarteiraNoAparelho.cs",
+        "de": "FindAll(p => p != produto)",
+        "para": "FindAll(p => p != null)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o pedido de uma compra barata pagou a cara, ou a de outra conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (feito) return feito.conta === conta && feito.moeda === moeda && feito.quanto === -quanto;",
+        "para": "if (feito) return true;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o pedido de uma compra barata pagou a cara, ou a de outra conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "const id = `gasto:${conta}:${pedido}`; ",
+        "para": "const id = `gasto:${pedido}`; quanto = 1; "
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "um gasto com o id do anúncio travou o prêmio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "const id = `premio:${pedido}`;",
+        "para": "const id = `gasto:${conta}:${pedido}`;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o pedido repetido, ou sem saldo, entregou outro item",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "      const feito = await t.pedido(id); if (feito)",
+        "para": "      for (const [item, n] of Object.entries(ganha)) await t.lancar({ conta, moeda: item, quanto: n, em: 0 });\n      const feito = await t.pedido(id); if (feito)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a compra já entregue de um produto que saiu do catálogo virou problema",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "const regra = (p) => c.itens[p] ?? this.catalogo[p];",
+        "para": "const regra = (p) => this.catalogo[p];"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "o reembolso de um produto que saiu do catálogo não tirou nada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "const r = regra(produto); if (!r) continue;",
+        "para": "const r = this.catalogo[produto]; if (!r) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a troca de plano que ainda não foi paga cortou a assinatura velha",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (velha && paga) await",
+        "para": "if (velha) await"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a confirmação atrasada escondeu o reembolso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (c.estado === 'entregue') c.estado = 'confirmada';",
+        "para": "c.estado = 'confirmada';"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "a revisão escondeu a compra que não conseguiu consultar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "catch (e) { falhas.push(`${token}: ${e.message}`); }",
+        "para": "catch { /* nada */ }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "aviso que não é de compra derrubou o servidor",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "if (!aviso) return 'ignorado'; ",
+        "para": "if (!aviso) return 'feito'; "
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/compras.mjs",
+    "caso": "banco que não volta vazio precisa de um aviso claro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/compras.mjs",
+        "de": "t.avisoVisto('de outra prova')",
+        "para": "t.avisoVisto('nenhuma')"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "Refunded: 'desfeita', Chargedback: 'desfeita', RefundedSuspectedFraud: 'desfeita', RefundedFriendlyFraud: 'desfeita' }, p.status",
+        "para": "Refunded: 'paga', Chargedback: 'desfeita', RefundedSuspectedFraud: 'desfeita', RefundedFriendlyFraud: 'desfeita' }, p.status"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "RefundedFriendlyFraud: 'desfeita' }, p.status",
+        "para": "RefundedFriendlyFraud: 'paga' }, p.status"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": " || (s.status === 'complete' && pi?.status === 'requires_payment_method')",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "PENDING_PURCHASE_EXPIRED: null, ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "sobra > 0 && !t.isUpgraded ? 'paga'",
+        "para": "sobra > 0 ? 'paga'"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "tabela de estados, ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "t.revocationType === 'REFUND_PRORATED' && !daAssinatura(t)",
+        "para": "t.revocationType === 'REFUND_PRORATED'"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "compra de teste passou por compra de verdade",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "teste: Boolean(r.testPurchaseContext)",
+        "para": "teste: false"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "compra de teste passou por compra de verdade",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "teste: t.environment !== 'Production'",
+        "para": "teste: false"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "compra de teste passou por compra de verdade",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "teste: Boolean(r.testPurchase)",
+        "para": "teste: false"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a troca de plano da Google não achou o dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "substitui: r.linkedPurchaseToken ??",
+        "para": "substitui: null ??"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a troca de plano da Google não achou o dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "substitui: por(v.substitui)",
+        "para": "substitui: v.substitui"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "quem voltou a assinar pela Play Store ficou sem dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "(r.externalAccountIdentifiers ?? volta?.expiredExternalAccountIdentifiers)",
+        "para": "r.externalAccountIdentifiers"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "quem voltou a assinar pela Play Store ficou sem dono",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": " ?? volta?.expiredPurchaseToken ?? null",
+        "para": " ?? null"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a assinatura devolvida sem aviso continuou valendo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "{ packageName, type: 1 }",
+        "para": "{ packageName, type: 0 }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a lista da Google mistura avulsa e assinatura",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "tokens.delete(v.purchaseToken)",
+        "para": "tokens.has(v.purchaseToken)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "app que ainda não foi publicado: a produção responde 401, e a compra do sandbox se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "catch (e) { erros.push(texto(e)); }",
+        "para": "catch (e) { erros.push(texto(e)); if (e.httpStatusCode) break; }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "app que ainda não foi publicado: a produção responde 401, e a compra do sandbox se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "erros.filter((e) => e.httpStatusCode !== 401) : erros",
+        "para": "erros : erros"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "produção fora do ar ou chave recusada precisa aparecer na revisão, sem esconder o sandbox",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "} catch (e) { erros.push(e); }\n",
+        "para": "} catch (e) { erros.push(e); break; }\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "produção fora do ar ou chave recusada precisa aparecer na revisão, sem esconder o sandbox",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "e.message || `App Store respondeu",
+        "para": "e.message ?? `App Store respondeu"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a compra restaurada sobreviveu ao reembolso da original",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "daApple(token === id ? t : await abrir(a, token))",
+        "para": "daApple(t)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "o UUID da loja não virou a conta do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "t.appAccountToken?.toLowerCase() ?? null",
+        "para": "t.appAccountToken ?? null"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "o UUID da loja não virou a conta do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "comConta(await olhar(id), contaDe)",
+        "para": "comConta(await olhar(id), aMesma)"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a Apple devolveu 40% do dinheiro, e deveriam sobrar 60 gemas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "quantidade: (t.quantity ?? 1) * sobra",
+        "para": "quantidade: t.quantity ?? 1"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "arquivo grande derruba o programa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "lista.reduce((m, x) => Math.max(m, f(x)), -Infinity);",
+        "para": "Math.max(...lista.map(f));"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "sem nenhum dia de jogo, a conta sai com NaN",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "if (!ativos.size) throw",
+        "para": "if (false) throw"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/metricas.mjs",
+    "caso": "opção errada precisa dizer onde está a ajuda",
+    "desfazer": [
+      {
+        "arquivo": "scripts/metricas.mjs",
+        "de": "catch (e) { throw new Error(`opção errada: ${args.join(' ')}. Veja --help (${e.message})`); }",
+        "para": "catch (e) { throw e; }"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as tentativas se multiplicam",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif _marcadas.has(o_que): #",
+        "para": "\tif false: #"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o servidor caiu, e quem já tinha comprado voltou a ver anúncio",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif estados[produto] != Estado.COMPRADO: #",
+        "para": "\tif true: #"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o servidor já tinha consumido, e o jogo tratou como falha",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "in [OK_LOJA, NAO_TEM]",
+        "para": "in [OK_LOJA]"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois de dar certo, uma falha nova esperou como se fosse a décima",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "_marcadas.is_empty():\n\t\t_falhas = 0",
+        "para": "_marcadas.is_empty():\n\t\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a lista pedida antes da compra tirou o item recém-comprado",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tfor compra: Dictionary in r.purchases:\n\t\t_tratar(compra)\n",
+        "para": "\tfor compra: Dictionary in r.purchases:\n\t\t_tratar(compra)\n\t_vistos.clear()\n\tfor compra: Dictionary in r.purchases:\n\t\t_vistos[compra.product_ids[0]] = true\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a compra de outra conta apareceu como comprada, ou o jogo ficou insistindo",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif saida == Entrega.DE_OUTRA_CONTA:",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "tocou em comprar o que é de outra conta, e ninguém explicou",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\t\t\t_alheias.clear()\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o jogo leu errado a resposta do servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": "\tif json.data.get(\"minha\") == false:\n\t\treturn Loja.Entrega.DE_OUTRA_CONTA\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o jogo leu errado a resposta do servidor",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": " and r[1] == 200:",
+        "para": ":"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pedido ao servidor foi sem a chave ou sem a sessão",
+    "desfazer": [
+      {
+        "arquivo": "demo/servidor.gd",
+        "de": "\"google_assinatura:\" if compra.product_ids[0] in assinaturas else \"google:\"",
+        "para": "\"google:\""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "comprou 3 pacotes de uma vez",
+    "desfazer": [
+      {
+        "arquivo": "demo/carteira.gd",
+        "de": " * compra.get(\"quantity\", 1)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o boleto venceu, e o botão ficou esperando para sempre",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "in [Estado.COMPRADO, Estado.ESPERANDO_PAGAMENTO]",
+        "para": "in [Estado.COMPRADO]"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a loja disse que a pessoa já tem, e o jogo não foi buscar",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\t\t\tbuscar_compras() # comprada",
+        "para": "\t\t\tpass # comprada"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "confirmou um produto que o jogo não conhece",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\tif not produtos.has(produto):\n",
+        "para": "\tif not produtos.has(produto):\n\t\t_cliente.acknowledge_purchase(token)\n"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "o servidor caiu, e quem já tinha comprado voltou a ver anúncio",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "if (linha.situacao != SituacaoDaCompra.Comprado) Mudar(produto, SituacaoDaCompra.Entregando);",
+        "para": "Mudar(produto, SituacaoDaCompra.Entregando);"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "restaurou em aparelho novo, e na abertura sem internet o item sumiu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "!l.consumivel ? Entregar(transacao, produto, 1) :",
+        "para": "!l.consumivel ? new Func<Task<Entrega>>(() => { Mudar(produto, SituacaoDaCompra.Comprado); return Task.FromResult(Entrega.Entregue); })() :"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "consumível antigo na lista da loja creditou de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "out var l) && !l.consumivel ? Entregar",
+        "para": "out var l) ? Entregar"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "o pagamento venceu, e o botão ficou preso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "l.Value.situacao == SituacaoDaCompra.EsperandoPagamento && !aindaNaLoja",
+        "para": "l.Value.situacao == SituacaoDaCompra.Abrindo && !aindaNaLoja"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "lista vazia tirou o item comprado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "l.Value.situacao == SituacaoDaCompra.EsperandoPagamento && !aindaNaLoja",
+        "para": "l.Value.situacao != SituacaoDaCompra.Abrindo && !aindaNaLoja"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "script",
+    "arquivo": "scripts/lojas.mjs",
+    "caso": "a compra restaurada valeu para duas contas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/lojas.mjs",
+        "de": "daApple(token === id ? t : await abrir(a, token))",
+        "para": "({ ...daApple(t), token: t.transactionId })"
+      }
+    ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "unity",
+    "arquivo": "demo/unity/ComprasTestes.cs",
+    "caso": "a compra de outra conta prendeu o botão, ou apareceu como comprada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/BalcaoDeCompras.cs",
+        "de": "        if (saida == Entrega.DeOutraConta) Mudar(produto, SituacaoDaCompra.Livre);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o tamanho zero estragou a câmera, e passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "quadro('localhost', `allow=\"gamepad 'none'\" width=\"0\" height=\"0\"`)",
+        "para": "quadro('127.0.0.1', `allow=\"gamepad 'none'\" width=\"320\" height=\"180\"`)"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o quadro que proíbe o controle derrubou o jogo, e passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "allow=\"gamepad 'none'\" width",
+        "para": "width"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o armazenamento bloqueado derrubou o jogo, e passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "if (location.hostname === 'localhost') for",
+        "para": "if (false) for"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o caminho com / no começo passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "faltam.add(pathname",
+        "para": "faltam.has(pathname"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "a imagem vazia nos dois quadros passou sem aviso, ou virou erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "if (comum.cores < 2)",
+        "para": "if (comum.cores < 0)"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "acusou um jogo certo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "Object.assign(portal, { width: 320, height: 180 }); ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "acusou um jogo certo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "`allow=\"gamepad 'none'\" width",
+        "para": "`sandbox=\"allow-scripts\" allow=\"gamepad 'none'\" width"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o quadro que proíbe o controle derrubou o jogo, e passou sem erro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "      if (botao) return void botao.click();\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o jogo que começa com um toque no canvas não saiu do título",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']",
+        "para": "['click']"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "acusou um jogo certo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "olhar = visto.cores < 2;",
+        "para": "olhar = false;"
+      }
+    ]
+  }
+]

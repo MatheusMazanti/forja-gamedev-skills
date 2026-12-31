@@ -80,4 +80,4 @@ Uma IA pronta para ajudar aceita qualquer ideia e constrói em qualquer direçã
 
 ## Skills vizinhas
 
-`core-loop` aprofunda o ciclo. `vertical-slice` vira plano. `project-memory` mantém o brief à vista do agente.
+`core-loop` aprofunda o ciclo. `vertical-slice` vira plano. `project-memory` mantém o brief à vista do agente. `genre-recipes` dá o recorte da primeira versão quando o gênero já está claro.

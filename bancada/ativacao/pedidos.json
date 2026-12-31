@@ -1,0 +1,4308 @@
+[
+  {
+    "id": "agent-build-loop-1",
+    "pedido": "Você fala que terminou, eu abro o jogo e a tela está preta, ou o boneco nem aparece. Toda vez é isso. Tem como você conferir por conta própria antes de me dizer que acabou?",
+    "espera": "agent-build-loop",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "agent-build-loop-2",
+    "pedido": "Adiciona no meu puzzle em Phaser 3 uma porta que só abre com a chave azul. Depois sobe o servidor local, tira print de cada passo, lê o console e só me entrega quando tiver visto a porta abrindo de verdade.",
+    "espera": "agent-build-loop",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "agent-build-loop-3",
+    "pedido": "vc arruma uma coisa e estraga outra, roda o jogo e olha antes de falar q ta pronto",
+    "espera": "agent-build-loop",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "agent-build-loop-viz-1",
+    "pedido": "Quero um robô que jogue meu plataforma sozinho umas mil vezes de madrugada, apertando qualquer coisa, e de manhã me mostre em quais partidas travou.",
+    "espera": "automated-playtest",
+    "tipo": "vizinho",
+    "parece": "agent-build-loop",
+    "grupo": "reserva"
+  },
+  {
+    "id": "forja-1",
+    "pedido": "Nunca fiz um jogo na vida. Quero fazer um de terror com você, do começo ao fim, e não sei por onde começar nem quais assuntos vou precisar resolver no caminho.",
+    "espera": "forja",
+    "aceita": [
+      "game-brief"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "forja-2",
+    "pedido": "Tenho um roguelike na Unity pela metade: arte feia, som nenhum, FPS caindo no celular e as pessoas não entendem o começo. Quais guias da Forja servem pra mim e em que ordem eu uso?",
+    "espera": "forja",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "forja-3",
+    "pedido": "no q vc consegue me ajudar no meu jogo? lista tudo ai",
+    "espera": "forja",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "forja-viz-1",
+    "pedido": "Não sei nem o que pedir. O chão do meu jogo de corrida tem alguma coisa que parece falsa e eu não sei como se chama isso. Que palavras eu deveria usar com você?",
+    "espera": "name-the-technique",
+    "tipo": "vizinho",
+    "parece": "forja",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-brief-1",
+    "pedido": "Eu e meu primo estamos fazendo um jogo juntos e cada um imagina uma coisa: eu penso em terror, ele em aventura fofinha. Como a gente fecha o que esse jogo é antes de continuar?",
+    "espera": "game-brief",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-brief-2",
+    "pedido": "Me ajuda a escrever o documento de uma página do meu metroidvania 2D para PC: público, pilares, referências e principalmente o que fica de fora. Ainda não existe código nenhum.",
+    "espera": "game-brief",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "game-brief-3",
+    "pedido": "tive uma ideia de jogo de pescaria com fantasma, me ajuda a organizar",
+    "espera": "game-brief",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-brief-viz-1",
+    "pedido": "Já temos escrito numa página o que o jogo é e todo mundo concorda. Agora falta o plano: o que construir primeiro pra ter um trechinho jogável, com arte e som de verdade, até março.",
+    "espera": "vertical-slice",
+    "tipo": "vizinho",
+    "parece": "game-brief",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "name-the-technique-1",
+    "pedido": "Já pedi três vezes pra você deixar a noite do meu jogo mais realista e sempre volta a mesma coisa sem graça. Como eu deveria pedir isso?",
+    "espera": "name-the-technique",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "name-the-technique-2",
+    "pedido": "Terror em Unreal. Quero aquele clima de Silent Hill que a gente sente e não sabe explicar. Traduz isso em termos técnicos que eu possa te pedir um por um, com valores pra começar.",
+    "espera": "name-the-technique",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "name-the-technique-3",
+    "pedido": "quero o jogo mais vivo, sei la, vc entende",
+    "espera": "name-the-technique",
+    "aceita": [
+      "game-feel"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "name-the-technique-viz-1",
+    "pedido": "Quero meu jogo de carro mais bonito e mais real em tudo: luz, pista, céu, carro, cidade. São umas dez coisas pra melhorar. Em que ordem eu vou?",
+    "espera": "visual-upgrade-ladder",
+    "tipo": "vizinho",
+    "parece": "name-the-technique",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "project-memory-1",
+    "pedido": "Toda vez que abro uma conversa nova você esquece que o inimigo é lento de propósito e vai lá e acelera ele. Dá pra isso ficar guardado em algum lugar que você sempre leia?",
+    "espera": "project-memory",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "project-memory-2",
+    "pedido": "Monta um CLAUDE.md para o meu RPG em Godot com as decisões que já tomamos, as convenções de nome das cenas e as armadilhas em que já caímos. Quero curto, só o que não dá pra ver no código.",
+    "espera": "project-memory",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "project-memory-3",
+    "pedido": "anota no projeto pra vc lembrar amanha: fov da camera é 60",
+    "espera": "project-memory",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "project-memory-viz-1",
+    "pedido": "O jogo precisa ter memória: a pessoa fecha no meio da caverna, volta no dia seguinte e continua dali, com as mesmas coisas na mochila.",
+    "espera": "save-system",
+    "tipo": "vizinho",
+    "parece": "project-memory",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "vertical-slice-1",
+    "pedido": "Faz seis meses que mexo no meu RPG. Tem loja, pesca, montaria e casamento, tudo meio pronto, e nada que eu possa botar na mão de um amigo. O que eu corto e o que eu termino primeiro?",
+    "espera": "vertical-slice",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "vertical-slice-2",
+    "pedido": "Quero planejar a fatia vertical do meu FPS em Unreal: uma sala, uma arma, um inimigo, com arte e som finais. Somos dois e temos oito semanas. Define os marcos e o critério de corte de cada um.",
+    "espera": "vertical-slice",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "vertical-slice-3",
+    "pedido": "quanto tempo leva pra fazer meu jogo? 10 fases, sozinho, so no fim de semana",
+    "espera": "vertical-slice",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "vertical-slice-viz-1",
+    "pedido": "Trabalha em pedaços pequenos nessa tarefa do elevador: muda uma coisa, roda o jogo, me mostra a captura e só então passa para a próxima.",
+    "espera": "agent-build-loop",
+    "tipo": "vizinho",
+    "parece": "vertical-slice",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "visual-upgrade-ladder-1",
+    "pedido": "Meu jogo de corrida já está divertido, mas parece trabalho de escola: carro quadrado, pista cinza, céu azul liso. Quero chegar perto daqueles que vejo no YouTube. Mexo em qual coisa primeiro?",
+    "espera": "visual-upgrade-ladder",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "visual-upgrade-ladder-2",
+    "pedido": "Projeto three.js, exploração em terceira pessoa, mecânica fechada. Monta a sequência de melhorias de render, uma por vez, com captura de antes e depois e o custo em milissegundos de cada passo.",
+    "espera": "visual-upgrade-ladder",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "visual-upgrade-ladder-3",
+    "pedido": "jogo funciona mas ta feio demais, melhora o grafico",
+    "espera": "visual-upgrade-ladder",
+    "aceita": [
+      "name-the-technique"
+    ],
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "visual-upgrade-ladder-viz-1",
+    "pedido": "O gráfico já está bom no geral, só falta subir o nível de uma coisa: a sombra do personagem sai cheia de degrau e corta do nada no meio da rua.",
+    "espera": "soft-shadows",
+    "tipo": "vizinho",
+    "parece": "visual-upgrade-ladder",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "accessibility-1",
+    "pedido": "Meu tio testou o jogo e não sabia qual poça era veneno e qual era cura, porque ele confunde verde com vermelho. O que mais eu devia mudar pra gente como ele conseguir jogar?",
+    "espera": "accessibility",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "accessibility-2",
+    "pedido": "Terror em primeira pessoa na Unreal, para console e PC. Preciso da lista do que conferir antes de lançar: legenda que descreve os sons, troca de botões, opção de desligar o balanço da tela, tamanho de letra na TV.",
+    "espera": "accessibility",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "accessibility-3",
+    "pedido": "tem gente q so joga com uma mao, oq eu faço no meu jogo",
+    "espera": "accessibility",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "accessibility-viz-1",
+    "pedido": "Reclamam que meu jogo não é acessível pra quem está começando: o segundo chefe é quase impossível e a maioria larga ali.",
+    "espera": "difficulty-balance",
+    "tipo": "vizinho",
+    "parece": "accessibility",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "core-loop-1",
+    "pedido": "Meu jogo tem casa, roupa, cidade, um monte de missão, e mesmo assim eu mesmo enjoo em dois minutos. Ninguém pede pra jogar outra vez. O que está faltando?",
+    "espera": "core-loop",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "core-loop-2",
+    "pedido": "Estou prototipando um arcade de mineração em Phaser. Antes de fazer arte, quero definir ação, recompensa e decisão que se repetem e descobrir se isso se sustenta só com quadrados na tela.",
+    "espera": "core-loop",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "core-loop-3",
+    "pedido": "joguinho ta chato, ngm quer jogar dnv",
+    "espera": "core-loop",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "core-loop-viz-1",
+    "pedido": "A partida em si é ótima, o pessoal joga várias seguidas. O problema é que no terceiro dia já compraram tudo e não têm motivo pra voltar.",
+    "espera": "economy-progression",
+    "tipo": "vizinho",
+    "parece": "core-loop",
+    "grupo": "reserva"
+  },
+  {
+    "id": "difficulty-balance-1",
+    "pedido": "Todo mundo passa voando pelas salas 1 a 4 e empaca na 5. Eu passo nela de olho fechado. Como descubro se está puxado demais ou se é impressão minha?",
+    "espera": "difficulty-balance",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "difficulty-balance-2",
+    "pedido": "Tower defense na Unity com 30 ondas. Quero simular a taxa de vitória de um jogador mediano em cada onda e ajustar vida e quantidade dos inimigos até a curva subir sem degrau.",
+    "espera": "difficulty-balance",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "difficulty-balance-3",
+    "pedido": "fase 3 ta mt dificil mas se eu baixo a vida deles fica facil demais",
+    "espera": "difficulty-balance",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "difficulty-balance-viz-1",
+    "pedido": "Está tudo desbalanceado: o machado resolve qualquer luta e as outras quatro armas ninguém usa.",
+    "espera": "combat-system",
+    "tipo": "vizinho",
+    "parece": "difficulty-balance",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "economy-progression-1",
+    "pedido": "No começo o pessoal compra tudo correndo e depois passa duas horas juntando moeda sem ganhar nada. Queria que tivesse sempre uma coisinha boa logo ali.",
+    "espera": "economy-progression",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "economy-progression-2",
+    "pedido": "Idle de fazenda para Android, com prestígio. Preciso da curva de custo dos upgrades, do ganho por segundo e de uma projeção de quantas horas até o primeiro reset.",
+    "espera": "economy-progression",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "economy-progression-3",
+    "pedido": "quanto de xp por nivel? vai ate o 50",
+    "espera": "economy-progression",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "economy-progression-viz-1",
+    "pedido": "Minha demo já teve uns dois mil downloads. Quero saber em que nível as pessoas param e quanto ouro elas têm guardado nessa hora, coletando o mínimo possível.",
+    "espera": "game-telemetry",
+    "tipo": "vizinho",
+    "parece": "economy-progression",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "hud-ux-1",
+    "pedido": "Tem tanta coisa na tela, vida, mapa, missão, moeda, habilidade, que ninguém percebe quando está quase morrendo. Como eu arrumo isso?",
+    "espera": "hud-ux",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "hud-ux-2",
+    "pedido": "RPG em Godot jogado com controle no sofá. Preciso reformar a tela da mochila e a da loja: navegar pelo direcional, comparar item com o que está equipado e um botão de voltar que sempre funcione.",
+    "espera": "game-ui",
+    "tipo": "direto",
+    "grupo": "ajuste",
+    "aceita": [
+      "hud-ux"
+    ]
+  },
+  {
+    "id": "hud-ux-3",
+    "pedido": "faz um menu de pausa decente",
+    "espera": "game-ui",
+    "tipo": "direto",
+    "grupo": "ajuste",
+    "aceita": [
+      "hud-ux"
+    ]
+  },
+  {
+    "id": "hud-ux-viz-1",
+    "pedido": "A barra de vida e os números do HUD precisam ser legíveis pra quem tem vista cansada ou não distingue cor. Que tamanho mínimo e que contraste eu uso?",
+    "espera": "accessibility",
+    "tipo": "vizinho",
+    "parece": "hud-ux",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "level-design-1",
+    "pedido": "As pessoas ficam rodando no meu castelo sem saber pra onde ir, passam três vezes pela mesma sala e desistem. Coloco uma seta gigante ou tem jeito melhor?",
+    "espera": "level-design",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "level-design-2",
+    "pedido": "Plataforma 2D no estilo Celeste, movimento já travado: pulo de 3 blocos de altura e 5 de distância. Planeja o blockout da segunda fase apresentando o dash num lugar seguro e depois misturando com espinhos.",
+    "espera": "level-design",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "level-design-3",
+    "pedido": "faz uma fase nova pro meu jogo do sapo q pula",
+    "espera": "level-design",
+    "aceita": [
+      "tilemaps"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "level-design-viz-1",
+    "pedido": "Quero que cada partida do meu jogo de masmorra tenha um mapa diferente, com salas e corredores sorteados, e que nunca saia um impossível de terminar.",
+    "espera": "procedural-generation",
+    "tipo": "vizinho",
+    "parece": "level-design",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "narrative-design-1",
+    "pedido": "Escrevi um monte de história pro meu jogo e todo mundo aperta o botão de pular. Como mostro quem é a personagem sem parede de texto?",
+    "espera": "narrative-design",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "narrative-design-2",
+    "pedido": "Visual novel de mistério com 4 finais. As conversas estão num JSON com escolhas e condições. Confere se existe ramo sem saída ou final que ninguém alcança e me diz quais falas estão sobrando.",
+    "espera": "narrative-design",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "narrative-design-3",
+    "pedido": "cria a historia do meu rpg, o heroi é um padeiro",
+    "espera": "narrative-design",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "narrative-design-viz-1",
+    "pedido": "O velho da vila fala três telas de diálogo explicando que botão pula, qual corre e como se defende. Quero cortar essa conversa e fazer a pessoa aprender jogando.",
+    "espera": "onboarding-tutorial",
+    "tipo": "vizinho",
+    "parece": "narrative-design",
+    "grupo": "reserva"
+  },
+  {
+    "id": "onboarding-tutorial-1",
+    "pedido": "Dei o jogo pra minha irmã e tive que ficar do lado falando aperta isso, agora segura aquilo. Se eu saísse de perto ela largava em um minuto.",
+    "espera": "onboarding-tutorial",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "onboarding-tutorial-2",
+    "pedido": "Puzzle mobile na Unity: 45% das pessoas saem antes de terminar o nível 2. Quero apresentar arrastar, girar e combinar um de cada vez, sem janela de texto cobrindo o tabuleiro.",
+    "espera": "onboarding-tutorial",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "onboarding-tutorial-3",
+    "pedido": "como ensinar a jogar sem tutorial chato",
+    "espera": "onboarding-tutorial",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "onboarding-tutorial-viz-1",
+    "pedido": "Ninguém pega a regra do meu jogo de cartas, nem lendo o tutorial inteiro, nem depois de dez partidas. Desconfio que explicar melhor não adianta, tem coisa demais acontecendo a cada rodada.",
+    "espera": "core-loop",
+    "tipo": "vizinho",
+    "parece": "onboarding-tutorial",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "camera-systems-1",
+    "pedido": "Quando meu personagem encosta de costas na parede, a imagem entra dentro dela e eu vejo o mapa pelo lado de fora.",
+    "espera": "camera-systems",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "camera-systems-2",
+    "pedido": "Câmera de terceira pessoa em three.js, jogo de aventura. Quero seguimento amortecido que se comporte igual em qualquer FPS, antecipação na direção do movimento e spring arm contra parede.",
+    "espera": "camera-systems",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "camera-systems-3",
+    "pedido": "a camera do meu joguinho de nave ta dando enjoo",
+    "espera": "camera-systems",
+    "aceita": [
+      "accessibility"
+    ],
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "camera-systems-viz-1",
+    "pedido": "Quero que a câmera dê uma tremida quando a bomba explode e um tranco curto quando o soco acerta, pra pancada parecer forte.",
+    "espera": "game-feel",
+    "tipo": "vizinho",
+    "parece": "camera-systems",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "character-controller-1",
+    "pedido": "Às vezes eu aperto pra pular bem na beiradinha da plataforma e o boneco cai reto no buraco. Dá uma raiva, parece que o jogo roubou.",
+    "espera": "character-controller",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "character-controller-2",
+    "pedido": "Godot 4, plataforma 2D com CharacterBody2D. Implementa coyote time, jump buffer, pulo mais alto quando segura o botão, queda mais pesada e controle reduzido no ar.",
+    "espera": "character-controller",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "character-controller-3",
+    "pedido": "o boneco parece q ta andando no gelo",
+    "espera": "character-controller",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "character-controller-viz-1",
+    "pedido": "O pulo e a corrida respondem bem, só que o personagem sobe com o corpo duro, os pés patinam no chão e a passagem de correr pra parado dá um solavanco.",
+    "espera": "character-animation",
+    "tipo": "vizinho",
+    "parece": "character-controller",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "combat-system-1",
+    "pedido": "No meu jogo de espada a melhor tática é ficar apertando o botão de bater sem parar. Não existe motivo pra defender nem pra esquivar.",
+    "espera": "combat-system",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "combat-system-2",
+    "pedido": "RPG com luta por turnos, grupo de quatro contra até cinco monstros. Preciso da fórmula de dano, da ordem de ação por velocidade e de fraquezas elementais sem que um golpe só vire a resposta pra tudo.",
+    "espera": "combat-system",
+    "tipo": "direto",
+    "grupo": "ajuste",
+    "aceita": [
+      "turn-based-systems"
+    ]
+  },
+  {
+    "id": "combat-system-3",
+    "pedido": "hitbox da espada acerta 2x no msm golpe",
+    "espera": "combat-system",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "combat-system-viz-1",
+    "pedido": "O combate é justo e os tempos estão certos, mas bater no monstro parece bater em papelão. Cadê o peso?",
+    "espera": "game-feel",
+    "tipo": "vizinho",
+    "parece": "combat-system",
+    "grupo": "reserva"
+  },
+  {
+    "id": "enemy-ai-1",
+    "pedido": "Os guardas me enxergam pelas costas e através da caixa, e quando me escondo eles ficam parados olhando pra parede. Queria que parecessem gente procurando alguém.",
+    "espera": "enemy-ai",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "enemy-ai-2",
+    "pedido": "Chefe de três fases para um action RPG em Unreal. Quero ataques que se anunciem antes, brecha pra revidar depois de cada um e mudança de comportamento em 60% e 25% de vida.",
+    "espera": "enemy-ai",
+    "aceita": [
+      "combat-system"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "enemy-ai-3",
+    "pedido": "zumbi mt burro, so anda reto",
+    "espera": "enemy-ai",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "enemy-ai-viz-1",
+    "pedido": "Meus inimigos já decidem bem quando atacar e quando fugir, mas enroscam na quina do corredor e ficam amontoados na porta sem conseguir passar.",
+    "espera": "recast-navigation",
+    "tipo": "vizinho",
+    "parece": "enemy-ai",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "fixed-timestep-1",
+    "pedido": "No meu computador o jogo roda certinho. No do meu amigo, que tem monitor gamer, tudo anda mais rápido e o pulo alcança plataforma que não devia.",
+    "espera": "fixed-timestep",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "fixed-timestep-2",
+    "pedido": "Phaser 3, jogo de luta com replay. A mesma sequência de comandos termina diferente conforme a taxa de quadros. Quero simular sempre em fatias de 1/60 e interpolar só o desenho.",
+    "espera": "fixed-timestep",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "fixed-timestep-3",
+    "pedido": "jogo fica em camera lenta qdo o fps cai",
+    "espera": "fixed-timestep",
+    "aceita": [
+      "performance-triage"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "fixed-timestep-viz-1",
+    "pedido": "Meu jogo faz 144 FPS no menu e despenca pra 20 quando aparecem uns quarenta inimigos. Acontece em qualquer monitor.",
+    "espera": "performance-triage",
+    "tipo": "vizinho",
+    "parece": "fixed-timestep",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-architecture-1",
+    "pedido": "Mudei a cor do botão da loja e o inimigo parou de andar. Qualquer coisa que eu mexo estraga outra que não tem nada a ver. Como organizo esse código?",
+    "espera": "game-architecture",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-architecture-2",
+    "pedido": "Vou começar um tático na Unity e quero o núcleo de regras em C# puro, sem MonoBehaviour, jogando partidas completas por linha de comando. Como separo estado, comandos e apresentação?",
+    "espera": "game-architecture",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-architecture-3",
+    "pedido": "main.js do jogo ta com 4 mil linhas, como separo isso",
+    "espera": "game-architecture",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "game-architecture-viz-1",
+    "pedido": "Quero separar o laço que atualiza a física do laço que desenha. Hoje está tudo junto no requestAnimationFrame e a altura do pulo muda de um computador pra outro.",
+    "espera": "fixed-timestep",
+    "tipo": "vizinho",
+    "parece": "game-architecture",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-feel-1",
+    "pedido": "Eu atiro no bicho e ele só some. Não dá gosto nenhum, parece que cliquei num ícone.",
+    "espera": "game-feel",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-feel-2",
+    "pedido": "Beat 'em up 2D na Unity. Quero hit stop, empurrão no alvo, flash no sprite, tremor de tela curto e som saindo no mesmo quadro, com intensidade proporcional ao dano.",
+    "espera": "game-feel",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "game-feel-3",
+    "pedido": "mais juice no tiro pf",
+    "espera": "game-feel",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-feel-viz-1",
+    "pedido": "A sensação de atirar está horrível: clico e a arma demora um tempinho pra responder, e se eu clicar rápido alguns tiros simplesmente se perdem.",
+    "espera": "input-handling",
+    "tipo": "vizinho",
+    "parece": "game-feel",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "input-handling-1",
+    "pedido": "Meu jogo só funciona no teclado. Agora quero que dê pra jogar com controle de PlayStation e com o dedo no celular, e estou vendo que vou ter que mexer em tudo quanto é arquivo.",
+    "espera": "input-handling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "input-handling-2",
+    "pedido": "Phaser, desktop e mobile. Preciso de uma camada de ações no lugar de checar tecla direto, com zona morta no analógico, troca de botões pelo jogador e botões virtuais na tela.",
+    "espera": "input-handling",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "input-handling-3",
+    "pedido": "2 jogadores no msm pc, um no wasd outro no controle",
+    "espera": "input-handling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "input-handling-viz-1",
+    "pedido": "Com o controle não dá pra usar a tela de opções: o direcional não troca de botão e a seleção se perde quando fecho a janelinha de confirmação.",
+    "espera": "game-ui",
+    "tipo": "vizinho",
+    "parece": "input-handling",
+    "grupo": "reserva",
+    "aceita": [
+      "hud-ux"
+    ]
+  },
+  {
+    "id": "multiplayer-netcode-1",
+    "pedido": "Quero jogar meu jogo com um amigo que mora em outra cidade. Hoje ele só roda aqui no meu PC. É muito difícil botar isso agora?",
+    "espera": "multiplayer-netcode",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "multiplayer-netcode-2",
+    "pedido": "FPS 4 contra 4 em Unreal com servidor dedicado. Preciso de predição no cliente, reconciliação e compensação de atraso no tiro pra quem joga com 120 ms de ping.",
+    "espera": "multiplayer-netcode",
+    "tipo": "direto",
+    "grupo": "ajuste",
+    "aceita": [
+      "unreal-replication"
+    ]
+  },
+  {
+    "id": "multiplayer-netcode-3",
+    "pedido": "jogo d luta online p 2, uso rollback?",
+    "espera": "multiplayer-netcode",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "multiplayer-netcode-viz-1",
+    "pedido": "Quero botar meu jogo online pro pessoal do Discord: clicou no link, já está jogando, sem instalar nada. Cada um joga sozinho mesmo. Aqui na minha máquina abre, no servidor fica tudo branco.",
+    "espera": "web-publish",
+    "tipo": "vizinho",
+    "parece": "multiplayer-netcode",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "save-system-1",
+    "pedido": "Faltou luz na casa do meu amigo enquanto ele jogava e, quando voltou, o jogo abriu do zero. Ele tinha umas 15 horas.",
+    "espera": "save-system",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "save-system-2",
+    "pedido": "RPG em Godot já lançado. A próxima versão muda o formato da mochila e não posso estragar o progresso de quem já joga. Quero número de versão no arquivo, migração, cópia de segurança e gravação atômica.",
+    "espera": "save-system",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "save-system-3",
+    "pedido": "salvar progresso no navegador, localstorage serve?",
+    "espera": "save-system",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "save-system-viz-1",
+    "pedido": "O arquivo já grava tudo direitinho. O que não sei decidir é o que a pessoa mantém de uma partida pra outra quando morre no meu roguelike: ouro, armas ou só desbloqueios.",
+    "espera": "economy-progression",
+    "tipo": "vizinho",
+    "parece": "save-system",
+    "grupo": "reserva"
+  },
+  {
+    "id": "vehicle-handling-1",
+    "pedido": "O carro do meu jogo vira que nem um armário deslizando: ou gruda na pista e nunca escorrega, ou roda e não tem como segurar. Queria conseguir derrapar e controlar.",
+    "espera": "vehicle-handling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "vehicle-handling-2",
+    "pedido": "Kart arcade na Unity com Rigidbody. Quero drift com turbo na saída, curva de aderência pelo ângulo de escorregamento e volante que endurece em alta velocidade.",
+    "espera": "vehicle-handling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "vehicle-handling-3",
+    "pedido": "meu barco vira rapido demais, parece uma moto",
+    "espera": "vehicle-handling",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "vehicle-handling-viz-1",
+    "pedido": "O carro já está gostoso de dirigir, mas a 200 por hora parece que estou a 40. Falta passar a velocidade na imagem.",
+    "espera": "motion-blur",
+    "aceita": [
+      "camera-systems"
+    ],
+    "tipo": "vizinho",
+    "parece": "vehicle-handling",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "engine-choice-1",
+    "pedido": "Quero fazer um joguinho de celular com a sua ajuda e nunca programei. Baixo qual programa?",
+    "espera": "engine-choice",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "engine-choice-2",
+    "pedido": "Temos um protótipo em Pygame de um roguelike de cartas e queremos lançar em PC e Switch. Vale migrar? Compara as opções considerando que quem escreve quase todo o código é um agente.",
+    "espera": "engine-choice",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "engine-choice-3",
+    "pedido": "godot ou unity p fps?",
+    "espera": "engine-choice",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "engine-choice-viz-1",
+    "pedido": "Já bati o martelo: vai ser Unreal 5. Me diz como montar o projeto de um jeito que você consiga trabalhar nele, o que escrevemos em C++ e o que fica em Blueprint.",
+    "espera": "unreal-workflow",
+    "tipo": "vizinho",
+    "parece": "engine-choice",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-workflow-1",
+    "pedido": "Copiei o código de um tutorial do YouTube igualzinho e aparece erro no yield e no KinematicBody2D. No vídeo do cara funciona.",
+    "espera": "godot-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "godot-workflow-2",
+    "pedido": "Projeto em Godot 4.x, jogo de puzzle, tudo em GDScript tipado. Reimporta os assets, roda os testes sem abrir janela e exporta a versão de Linux, tudo por linha de comando.",
+    "espera": "godot-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-workflow-3",
+    "pedido": "mexi no .tscn na mao e agr a cena nao abre",
+    "espera": "godot-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-workflow-viz-1",
+    "pedido": "No Godot, as caixas empilhadas ficam tremendo e afundam umas nas outras quando a torre cai. Tem alguma opção de física 3D no projeto pra trocar?",
+    "espera": "jolt-physics",
+    "tipo": "vizinho",
+    "parece": "godot-workflow",
+    "grupo": "reserva"
+  },
+  {
+    "id": "engine-choice-4",
+    "pedido": "Vi um vídeo de uma engine nova em que a IA cria o jogo, joga sozinha e conserta o que deu errado. Esqueci o nome, anunciaram agora em dezembro. Já dá pra baixar?",
+    "espera": "engine-choice",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "engine-choice-5",
+    "pedido": "Vale esperar a Talos pra fazer meu jogo de tiro com agentes ou começo hoje em outra? Quero saber o que está confirmado, quanto custa e como se pede acesso.",
+    "espera": "engine-choice",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "engine-choice-6",
+    "pedido": "a engine do sean pinnock presta?",
+    "espera": "engine-choice",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "threejs-workflow-1",
+    "pedido": "Peguei um exemplo de 3D pra navegador de uns anos atrás e só dá erro no console, fala que sRGBEncoding não existe. Na página original funciona. Como eu conserto?",
+    "espera": "threejs-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "threejs-workflow-2",
+    "pedido": "Monta a base de um jogo de exploração em three.js com Vite e TypeScript: versão travada, laço de atualização, física com Rapier, entrada e um comando que tire captura sem abrir o navegador.",
+    "espera": "threejs-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "threejs-workflow-3",
+    "pedido": "jogo 3d q abre direto no navegador, começa um p mim",
+    "espera": "threejs-workflow",
+    "aceita": [
+      "engine-choice"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "threejs-workflow-viz-1",
+    "pedido": "Meu jogo em three.js baixa 900 KB de JavaScript só pra mostrar o menu, e tem biblioteca que entrou inteira por causa de uma função. Dá pra cortar o que não uso?",
+    "espera": "tree-shaking",
+    "tipo": "vizinho",
+    "parece": "threejs-workflow",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-workflow-1",
+    "pedido": "Depois que você mexeu nos meus prefabs, abri o editor e está cheio de aviso amarelo de script faltando. As ligações entre os objetos sumiram todas.",
+    "espera": "unity-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-workflow-2",
+    "pedido": "Unity 6 com URP, puzzle para celular. Cria um script de editor que monte a cena do nível a partir de um ScriptableObject e roda os testes EditMode e PlayMode em batchmode.",
+    "espera": "unity-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-workflow-3",
+    "pedido": "FindObjectOfType ta dando obsoleto, troco por qual",
+    "espera": "unity-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-workflow-viz-1",
+    "pedido": "Estou com a Unity aberta aqui do lado. Tem como você se conectar nela, criar os objetos direto na cena, ligar os materiais e tirar print pra ver como ficou? É seguro?",
+    "espera": "engine-mcp",
+    "tipo": "vizinho",
+    "parece": "unity-workflow",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-workflow-1",
+    "pedido": "Meu jogo é todo feito naqueles quadradinhos ligados por fio e você diz que não consegue abrir o arquivo. Como a gente trabalha junto então?",
+    "espera": "unreal-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-workflow-2",
+    "pedido": "UE 5.5, ação em terceira pessoa. Quero o sistema de habilidades em C++ com os valores expostos pra eu afinar em Blueprint, e o comando pra compilar e rodar os testes de automação sem abrir o editor.",
+    "espera": "unreal-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-workflow-3",
+    "pedido": "atualizei a engine e o .uproject n compila mais, pede rebuild dos modulos",
+    "espera": "unreal-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-workflow-viz-1",
+    "pedido": "Estou pensando em usar Unreal num joguinho 2D de plataforma que tem que rodar em celular fraco. É exagero?",
+    "espera": "engine-choice",
+    "tipo": "vizinho",
+    "parece": "unreal-workflow",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-1",
+    "pedido": "Faz um site pra minha loja de roupas, com carrinho, cálculo de frete e uma página pra cada coleção.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-2",
+    "pedido": "Tenho uma planilha com os gastos da casa e quero ver quanto foi por categoria em cada mês, com gráfico.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-3",
+    "pedido": "Integra a API do Mercado Pago no meu backend em Node: Pix, cartão e webhook de confirmação do pagamento.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-4",
+    "pedido": "receita de pao de queijo facil",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-5",
+    "pedido": "O motor do meu Gol 2008 falha quando está frio e engasga na subida. O que pode ser?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-6",
+    "pedido": "Meu bolo de chocolate sai com textura de borracha e a cobertura não brilha. O que eu mudo?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-7",
+    "pedido": "No xadrez, dá pra fazer o roque se a torre está atacada mas o rei não? Me explica a regra.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-8",
+    "pedido": "como passa da malenia no elden ring",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-9",
+    "pedido": "Como instalo um mod de textura em alta no Skyrim da Steam sem estragar meu save?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-10",
+    "pedido": "PS5 ou Xbox, qual compensa mais comprar pra jogar com meus dois filhos?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-11",
+    "pedido": "me ajuda com essa equação do segundo grau: x² - 5x + 6 = 0, nao entendi o delta",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-12",
+    "pedido": "Escreve testes unitários pra função que calcula o imposto no meu sistema de notas em Django.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-13",
+    "pedido": "Meu app de tarefas em React renderiza a lista inteira de novo a cada tecla que digito e fica lento. Como evito?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-14",
+    "pedido": "Quero iluminar a sala com fita de LED sem deixar sombra feia na parede. Luz quente ou fria, e quantos lúmens?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-15",
+    "pedido": "Escreve um e-mail pro cliente avisando que a entrega vai atrasar duas semanas, sem parecer desculpa.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-16",
+    "pedido": "A câmera do meu celular treme muito quando filmo andando. Tem ajuste ou preciso comprar um gimbal?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-17",
+    "pedido": "Configura o GitHub Actions do meu microserviço em Go pra testar e publicar a imagem no Docker Hub a cada merge.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-18",
+    "pedido": "Uma consulta no Postgres demora 12 segundos numa tabela de 40 milhões de linhas. Me ajuda a achar o gargalo e criar o índice certo.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-19",
+    "pedido": "valorant ta caindo o fps no meu pc, sera q é a placa de video?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-20",
+    "pedido": "Faz uma animação em CSS pro botão de comprar do meu site dar uma balançada quando passa o mouse.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-21",
+    "pedido": "Meu sofá de couro está descascando e perdeu o brilho. Dá pra recuperar com verniz ou estraga de vez?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-22",
+    "pedido": "Vou organizar um campeonato de futebol de botão com 12 amigos num sábado só. Como monto grupos, tabela e final?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-23",
+    "pedido": "Lê este contrato de aluguel e me aponta cláusula abusiva.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-24",
+    "pedido": "Escreve um conto de terror de duas páginas sobre um farol abandonado, pro concurso da minha escola.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-25",
+    "pedido": "Preciso de um resumo sobre economia circular e progressão de renda no Brasil pro trabalho da faculdade.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-26",
+    "pedido": "Quero meu jogo em inglês, espanhol e japonês. Como tiro os textos do código e troco de idioma sem duplicar tudo?",
+    "espera": "localization",
+    "tipo": "direto",
+    "futura": "localização: tradução do jogo para outros idiomas",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-27",
+    "pedido": "Meu jogo de celular está pronto. Como coloco no Google Play: conta de desenvolvedor, teste fechado, assinatura do AAB, formulário de segurança de dados?",
+    "espera": "mobile-release",
+    "tipo": "direto",
+    "futura": "publicação no Google Play",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-28",
+    "pedido": "apple recusou meu jogo na app store, guideline 4.3, e agora?",
+    "espera": "mobile-release",
+    "tipo": "direto",
+    "futura": "publicação na App Store e revisão da Apple",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-29",
+    "pedido": "Preciso do código do inventário: itens que empilham até 99, espaços limitados, peso máximo e dividir a pilha. A tela já existe, é só a lógica por trás.",
+    "espera": "inventory-items",
+    "tipo": "direto",
+    "futura": "lógica e dados de inventário",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-30",
+    "pedido": "Vou escrever meu próprio motor de diálogo em Phaser: um formato de arquivo com nós, escolhas e variáveis, e o código que lê isso e avança a conversa. As falas já estão prontas.",
+    "espera": "dialogue-quests",
+    "tipo": "direto",
+    "futura": "sistema de diálogo ramificado em código próprio",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-31",
+    "pedido": "Jogo de cartas em JavaScript: preciso do código do baralho, da mão, do descarte e de cartas que mudam o efeito de outras cartas sem virar um monte de if.",
+    "espera": "turn-based-systems",
+    "tipo": "direto",
+    "futura": "sistema de cartas e baralho com efeitos encadeados",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-32",
+    "pedido": "Tenho uma folha com 8 desenhos do cavaleiro correndo e 4 dele parado. Como corto e toco isso a 12 quadros por segundo no Phaser, trocando quando solta a tecla?",
+    "espera": "sprite-animation-2d",
+    "tipo": "direto",
+    "futura": "animação de sprite quadro a quadro",
+    "grupo": "ajuste",
+    "aceita": [
+      "phaser-workflow"
+    ]
+  },
+  {
+    "id": "nenhum-33",
+    "pedido": "script de placar q aparece do lado no roblox studio, em luau",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "futura": "Roblox",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-34",
+    "pedido": "Jogo de realidade virtual pro Quest 3. Como faço pra pegar, girar e arremessar objetos com as duas mãos, sem controle, só com o rastreamento?",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "futura": "realidade virtual",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-35",
+    "pedido": "Como implemento a venda de pacote de moedas dentro do app no Android, com o Play Billing e a validação do recibo no meu servidor?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "futura": "compras dentro do app",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-36",
+    "pedido": "bota anuncio do admob no meu joguinho, aquele q a pessoa ve e ganha vida",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "futura": "anúncios em jogo mobile",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-37",
+    "pedido": "Meu jogo tem sangue e uma cena de cassino. Que classificação indicativa ele pega no Brasil e como eu preencho o questionário do IARC?",
+    "espera": "age-rating-compliance",
+    "tipo": "direto",
+    "futura": "classificação indicativa",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-38",
+    "pedido": "Escreve um script bpy que abra cada .blend da pasta, enquadre o item com a mesma luz e renderize um ícone de 256 por 256 com fundo transparente, sem abrir a janela do Blender.",
+    "espera": "blender-automation",
+    "tipo": "direto",
+    "futura": "Blender por script",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-39",
+    "pedido": "Quero um ranking mundial com os 100 melhores tempos do meu jogo de corrida. Como monto o servidor e evito que mandem pontuação falsa?",
+    "espera": null,
+    "tipo": "nenhum",
+    "futura": "placar on-line e proteção contra trapaça",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-40",
+    "pedido": "No GameMaker, quando troco de room o objeto do jogador aparece duplicado. Como funciona esse tal de persistent?",
+    "espera": null,
+    "tipo": "nenhum",
+    "futura": "fluxo de trabalho no GameMaker",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-41",
+    "pedido": "rpg maker mz: evento paralelo q faz chover qdo a variavel 12 passa de 5",
+    "espera": null,
+    "tipo": "nenhum",
+    "futura": "fluxo de trabalho no RPG Maker",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-42",
+    "pedido": "A Nintendo aprovou nosso estúdio e o kit de desenvolvimento chegou. O que costuma reprovar na certificação do Switch e o que preciso adaptar no jogo?",
+    "espera": null,
+    "tipo": "nenhum",
+    "futura": "portar para console e certificação",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-43",
+    "pedido": "Vou gravar as vozes dos personagens com atores: umas 600 falas. Como organizo roteiro de gravação, nome dos arquivos e a sincronia da boca?",
+    "espera": null,
+    "tipo": "nenhum",
+    "futura": "dublagem e sincronia labial",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-44",
+    "pedido": "Quero que a comunidade crie mods pro meu jogo. Como carrego conteúdo de uma pasta externa, controlo a ordem e impeço que um mod rode código malicioso?",
+    "espera": null,
+    "tipo": "nenhum",
+    "futura": "suporte a mods",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-45",
+    "pedido": "sistema de missao em pygame, com etapas, pre requisito e aviso qdo completa",
+    "espera": "dialogue-quests",
+    "tipo": "direto",
+    "futura": "sistema de missões",
+    "grupo": "reserva"
+  },
+  {
+    "id": "effekseer-1",
+    "pedido": "Quero uma explosão daquelas de jogo de luta, com várias coisas acontecendo em tempos diferentes, mas por código eu nunca acerto. Existe algum programa grátis onde eu desenho isso olhando na tela e depois só coloco no jogo?",
+    "espera": "effekseer",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "effekseer-2",
+    "pedido": "Nosso artista fez os feitiços do RPG de ação no Effekseer e mandou os arquivos .efkefc. O projeto é Godot 4. Integra o plugin e toca o efeito na posição do alvo quando a magia acerta, sem deixar nó sobrando na cena depois.",
+    "espera": "effekseer",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "effekseer-3",
+    "pedido": "tem como usar o msm efeito de explosao na unity e no godot sem refazer tudo?",
+    "espera": "effekseer",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "effekseer-viz-1",
+    "pedido": "O efeito do golpe já tem fogo, estilhaço e onda de choque, ficou lindo, e mesmo assim a martelada parece fraca. O que falta pra pancada doer de verdade?",
+    "espera": "game-feel",
+    "tipo": "vizinho",
+    "parece": "effekseer",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "engine-mcp-1",
+    "pedido": "Você escreve o código certinho, mas depois sou eu que fico arrastando objeto na Unity na mão. Não tem um jeito de você mesmo mexer na cena que tá aberta aqui e ver como ficou?",
+    "espera": "engine-mcp",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "engine-mcp-2",
+    "pedido": "Quero conectar o Claude Code ao Blender no Windows por MCP pra montar os cenários do meu FPS. Qual servidor é confiável, e o que eu preciso travar pra ele não sair rodando qualquer script na minha máquina?",
+    "espera": "engine-mcp",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "engine-mcp-3",
+    "pedido": "da pra vc controlar meu editor da unreal direto?",
+    "espera": "engine-mcp",
+    "aceita": [
+      "unreal-workflow"
+    ],
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "engine-mcp-viz-1",
+    "pedido": "Comecei um projeto no Godot 4 e quero que você crie as cenas e rode o jogo direto pelo terminal, sem eu precisar abrir o editor. Como a gente organiza isso?",
+    "espera": "godot-workflow",
+    "tipo": "vizinho",
+    "parece": "engine-mcp",
+    "grupo": "reserva"
+  },
+  {
+    "id": "jolt-physics-1",
+    "pedido": "Empilhei umas caixas no meu jogo 3D do Godot e elas ficam tremendo sozinhas até a pilha desabar, sem ninguém encostar. Já aumentei a massa e não adiantou.",
+    "espera": "jolt-physics",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "jolt-physics-2",
+    "pedido": "Sandbox de destruição em Godot 4.8, 3D, com ragdoll, barril rolando e uns 200 corpos rígidos por fase. Troca o motor de física padrão pelo Jolt e me diz o que muda nas juntas que eu já configurei.",
+    "espera": "jolt-physics",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "jolt-physics-3",
+    "pedido": "qual fisica 3d uso no three.js p derrubar uns predio",
+    "espera": "jolt-physics",
+    "aceita": [
+      "threejs-workflow"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "jolt-physics-viz-1",
+    "pedido": "O carro do meu jogo de corrida 3D no Godot é um corpo rígido com quatro rodas e a física roda estável, mas ele sai de frente em toda curva e parece que tá sempre no gelo. Quero que dê pra derrapar e recuperar.",
+    "espera": "vehicle-handling",
+    "tipo": "vizinho",
+    "parece": "jolt-physics",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "recast-navigation-1",
+    "pedido": "Os zumbis vêm em linha reta na minha direção e ficam empacados nas mesas e nas paredes do shopping. Queria que eles dessem a volta.",
+    "espera": "recast-navigation",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "recast-navigation-2",
+    "pedido": "RTS em Unity, umas 80 unidades andando juntas num mapa com ponte e rampa. Preciso refazer o navmesh em tempo de execução quando o jogador ergue um muro e evitar que as unidades entrem umas dentro das outras.",
+    "espera": "recast-navigation",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "recast-navigation-3",
+    "pedido": "npc no godot 3d nao desvia das parede",
+    "espera": "recast-navigation",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "recast-navigation-viz-1",
+    "pedido": "O guarda do meu jogo de furtividade já anda pelo navmesh sem problema nenhum, só que ele me vê, corre atrás e nunca desiste. Quero que ele desconfie, procure um pouco e volte pra ronda.",
+    "espera": "enemy-ai",
+    "tipo": "vizinho",
+    "parece": "recast-navigation",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sculta-1",
+    "pedido": "Preciso de uns 30 objetos simples pro cenário, tipo engradado, prateleira, bancada, e eu não sei mexer no Blender. Você consegue fazer esses modelos escrevendo código e me entregar os arquivos prontos?",
+    "espera": "sculta",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sculta-2",
+    "pedido": "Usa o Sculta pra gerar as peças de tubulação da minha base espacial (reta, curva, T e válvula) em glb, encaixando numa grade de 2 m, malha fechada e chanfro de 2 cm. Vai tudo pro Unreal.",
+    "espera": "sculta",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sculta-3",
+    "pedido": "faz um bau 3d por codigo pra mim e exporta em glb",
+    "espera": "sculta",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "sculta-viz-1",
+    "pedido": "Baixei uns caixotes e umas engrenagens num site de modelos 3D e cada um entra na Unity num tamanho, uns deitados, outros com o centro lá longe da peça. Tem como arrumar todos por script?",
+    "espera": "asset-pipeline-3d",
+    "tipo": "vizinho",
+    "parece": "sculta",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "terrain3d-1",
+    "pedido": "Quero um mundo com montanha e vale pra andar a cavalo no Godot, mas quando aumento o chão o jogo fica pesado, e se eu diminuo os detalhes as montanhas viram uns triângulos enormes.",
+    "espera": "terrain3d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "terrain3d-2",
+    "pedido": "Jogo de sobrevivência em Godot 4.8, mapa de 4 km por 4 km. Quero importar um heightmap de 16 bits que exportei do Gaea pro Terrain3D, com seis texturas escolhidas pela inclinação e colisão só perto do jogador.",
+    "espera": "terrain3d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "terrain3d-3",
+    "pedido": "terreno grandao no godot tipo zelda como q faz",
+    "espera": "terrain3d",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "terrain3d-viz-1",
+    "pedido": "Meu jogo é de mineração no Godot. O terreno tem que deixar o jogador abrir buraco com a picareta e seguir por dentro da montanha até sair do outro lado. Que addon de terreno eu uso?",
+    "espera": "voxel-tools",
+    "tipo": "vizinho",
+    "parece": "terrain3d",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "voxel-tools-1",
+    "pedido": "Tô no Godot e quero que o jogador quebre e coloque bloco em qualquer lugar, tipo Minecraft. Fiz um cubo separado pra cada bloco e o jogo morre com um mundinho de nada.",
+    "espera": "voxel-tools",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "voxel-tools-2",
+    "pedido": "Uso o módulo do Zylann no Godot 4 com terreno liso e cavernas feitas por ruído 3D. Como salvo só os trechos que o jogador alterou e atualizo a colisão sem travar quando a dinamite explode?",
+    "espera": "voxel-tools",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "voxel-tools-3",
+    "pedido": "chao destrutivel 3d no godot, da pra ter caverna tb?",
+    "espera": "voxel-tools",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "voxel-tools-viz-1",
+    "pedido": "Fiz uma vila toda em voxel no MagicaVoxel, é só cenário, ninguém quebra nada. Quero repetir a mesma cerca, o mesmo lampião e o mesmo barril umas 2 mil vezes pelo mapa no three.js sem pesar.",
+    "espera": "procedural-instancing",
+    "tipo": "vizinho",
+    "parece": "voxel-tools",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "asset-pipeline-3d-1",
+    "pedido": "Toda vez que coloco um modelo novo no jogo ele vem gigante ou tombado de lado, e eu perco a tarde ajeitando um por um. Quero que isso pare de acontecer.",
+    "espera": "asset-pipeline-3d",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "asset-pipeline-3d-2",
+    "pedido": "Recebemos modelos de três artistas e de um gerador de IA pro nosso RPG em Unreal. Monta uma checagem que recuse glb e fbx fora do combinado: unidade em metros, pivô na base, teto de triângulos por categoria, textura até 2K e padrão de nomes.",
+    "espera": "asset-pipeline-3d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "asset-pipeline-3d-3",
+    "pedido": "modelo do meshy veio torto e com 800 mil triangulo, arruma pfv",
+    "espera": "asset-pipeline-3d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "asset-pipeline-3d-viz-1",
+    "pedido": "Lanço o jogo mês que vem e a pasta de modelos 3D mistura coisa de loja, de freelancer e de gerador de IA. Como confiro quais eu posso usar num jogo pago?",
+    "espera": "asset-licensing",
+    "tipo": "vizinho",
+    "parece": "asset-pipeline-3d",
+    "grupo": "reserva"
+  },
+  {
+    "id": "character-animation-1",
+    "pedido": "Meu boneco parece que tá de patins: anda pra frente mas o pé escorrega no chão. E quando para de correr ele pula de uma pose pra outra do nada.",
+    "espera": "character-animation",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "character-animation-2",
+    "pedido": "Ação em terceira pessoa na Unity com animações do Mixamo. Preciso misturar parado, caminhada e corrida conforme a velocidade, ter uma camada só de tronco pra atirar andando e IK de pé na escada.",
+    "espera": "character-animation",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "character-animation-3",
+    "pedido": "animacao de correr troca mt seca pra parado",
+    "espera": "character-animation",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "character-animation-viz-1",
+    "pedido": "A animação de pulo do meu personagem tá ótima, o problema é que ele flutua demais lá em cima, e se eu aperto um tiquinho depois da beirada ele cai em vez de pular. Plataforma 2D no Phaser.",
+    "espera": "character-controller",
+    "tipo": "vizinho",
+    "parece": "character-animation",
+    "grupo": "reserva"
+  },
+  {
+    "id": "high-poly-hero-1",
+    "pedido": "O carro do jogador fica o tempo todo na frente da câmera e dá pra contar os lados da roda, o capô parece papelão dobrado. O resto do cenário tá ok pra mim.",
+    "espera": "high-poly-hero",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "high-poly-hero-2",
+    "pedido": "O personagem jogável é um robô, câmera a 3 m, three.js. Quero bevel nas arestas, mais segmentos nas partes curvas e normais ponderadas só nele, gastando até uns 60k triângulos, e os inimigos ficam como estão.",
+    "espera": "high-poly-hero",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "high-poly-hero-3",
+    "pedido": "arredonda os canto da nave principal ta mt quadrada",
+    "espera": "high-poly-hero",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "high-poly-hero-viz-1",
+    "pedido": "A espada do protagonista ocupa meia tela no meu FPS medieval e a forma dela já tá boa. Só queria que aparecessem uns riscos e marcas de martelo na lâmina quando a tocha passa perto, sem botar mais polígono.",
+    "espera": "normal-maps",
+    "tipo": "vizinho",
+    "parece": "high-poly-hero",
+    "grupo": "reserva"
+  },
+  {
+    "id": "procedural-generation-1",
+    "pedido": "O pessoal joga minha masmorra uma vez e larga porque já decorou tudo. Queria que cada partida viesse com um mapa diferente, sem eu ter que desenhar um por um.",
+    "espera": "procedural-generation",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "procedural-generation-2",
+    "pedido": "Roguelike em Godot com salas ligadas por grafo, chave e porta trancada. Quero seed compartilhável pro desafio do dia e um teste que rode mil mapas e garanta que sempre dá pra chegar na saída.",
+    "espera": "procedural-generation",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "procedural-generation-3",
+    "pedido": "gerar labirinto aleatorio no phaser q nao saia impossivel",
+    "espera": "procedural-generation",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "procedural-generation-viz-1",
+    "pedido": "O mapa da floresta já tá decidido, com trilha e clareira. Agora quero jogar 5 mil árvores nele por código, com tamanho e rotação aleatórios, sem cair pra 20 fps. É Unity.",
+    "espera": "procedural-instancing",
+    "tipo": "vizinho",
+    "parece": "procedural-generation",
+    "grupo": "reserva"
+  },
+  {
+    "id": "procedural-instancing-1",
+    "pedido": "Minha cidade tá pelada. Queria encher de lixeira, hidrante e ar-condicionado pendurado na parede, mas quando eu duplico muita coisa o jogo fica lento e ainda dá pra ver que é tudo igual.",
+    "espera": "procedural-instancing",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "procedural-instancing-2",
+    "pedido": "Preciso de 20 mil tufos de grama num gramado em Godot 4 usando MultiMesh, com altura, cor e rotação diferentes em cada um e um balanço de vento simples.",
+    "espera": "procedural-instancing",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "procedural-instancing-3",
+    "pedido": "arquibancada cheia de gente no threejs sem travar",
+    "espera": "procedural-instancing",
+    "aceita": [
+      "billboard-impostors"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "procedural-instancing-viz-1",
+    "pedido": "Jogo de montar móveis com 900 peças na cena, cada uma com um formato, todas no mesmo material de madeira. O profiler acusa 900 draw calls e o gargalo é a CPU. Pensei em instancing, mas quase nada se repete.",
+    "espera": "draw-call-batching",
+    "tipo": "vizinho",
+    "parece": "procedural-instancing",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "clear-coat-1",
+    "pedido": "A lataria do meu carro parece balde de plástico. Queria aquele jeito de carro zero na concessionária, que você vê a cor lá embaixo e um reflexo limpinho por cima.",
+    "espera": "clear-coat",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "clear-coat-2",
+    "pedido": "Jogo de ritmo em Unity HDRP com um violão em close na tela. O tampo de madeira precisa continuar meio fosco com um verniz liso por cima, e os veios da madeira não podem deformar o reflexo do verniz.",
+    "espera": "clear-coat",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "clear-coat-3",
+    "pedido": "clearcoat no three p carro vermelho metalico, quais valor?",
+    "espera": "clear-coat",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "clear-coat-viz-1",
+    "pedido": "A pintura do carro ficou linda, com verniz e tudo. Só que o asfalto encharcado embaixo dele não mostra nem a lataria nem as lanternas. Quero ver o carro de cabeça pra baixo no chão, naquele clima de racha noturno na chuva.",
+    "espera": "planar-reflections",
+    "tipo": "vizinho",
+    "parece": "clear-coat",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "normal-maps-1",
+    "pedido": "A parede de pedra parece uma foto colada numa tábua. Passo com a lanterna de lado e não aparece nenhum buraquinho.",
+    "espera": "normal-maps",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "normal-maps-2",
+    "pedido": "Unreal 5, jogo de tiro. O couro da luva e o tecido da manga ficam lisos demais em primeira pessoa. Quero gerar mapas de normal que repitam sem emenda e conferir se o canal verde está no padrão DirectX.",
+    "espera": "normal-maps",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "normal-maps-3",
+    "pedido": "rachadura do chao ta chapada, quero relevo sem pesar",
+    "espera": "normal-maps",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "normal-maps-viz-1",
+    "pedido": "O chão de tábua tem relevo certinho, as frestas aparecem com a luz de lado, mas brilha tudo por igual, parece que enceraram o salão inteiro. Queria a parte onde as pessoas pisam mais gasta e fosca.",
+    "espera": "roughness-maps",
+    "tipo": "vizinho",
+    "parece": "normal-maps",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "pbr-textures-1",
+    "pedido": "Baixei uma ferrugem num site e veio um zip com seis imagens. Só usei a colorida e o portão ficou parecendo que tem papel de parede. O que eu faço com as outras cinco?",
+    "espera": "pbr-textures",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "pbr-textures-2",
+    "pedido": "Terror em Godot 4 num hospital abandonado. Monta o material da parede inteiro, azulejo com rejunte encardido e tinta soltando, empacotado em ORM, com albedo, normal e roughness mudando nos mesmos lugares.",
+    "espera": "pbr-textures",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "pbr-textures-3",
+    "pedido": "textura de tijolo q a ia gerou fica estranha na unity, ja vem com sombra desenhada",
+    "espera": "pbr-textures",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "pbr-textures-viz-1",
+    "pedido": "Tenho 40 materiais PBR, um pra cada pedacinho da fachada: rodapé, janela, beiral, coluna. Ficou bonito, mas são 40 conjuntos de textura 2K na memória. Dá pra organizar tudo numa imagem só e todas as peças usarem ela?",
+    "espera": "trim-sheets",
+    "tipo": "vizinho",
+    "parece": "pbr-textures",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "procedural-noise-1",
+    "pedido": "Minha pista de esqui é um branco só, parece que esqueci de pintar. Queria dar vida nela sem ter que baixar nenhuma imagem.",
+    "espera": "procedural-noise",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "procedural-noise-2",
+    "pedido": "Deserto visto de avião em three.js. A textura de areia repete e lá de cima vira um xadrez evidente. Quebra isso com fBm no shader em coordenada de mundo, sem arquivo extra no build.",
+    "espera": "procedural-noise",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "procedural-noise-3",
+    "pedido": "chao verde todo igual, da uma variada na cor",
+    "espera": "procedural-noise",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "procedural-noise-viz-1",
+    "pedido": "Quero usar Perlin noise pra criar uma ilha nova a cada partida, com praia, mata e morro, e que o jogador possa mandar o código da ilha dele pro amigo jogar a mesma.",
+    "espera": "procedural-generation",
+    "tipo": "vizinho",
+    "parece": "procedural-noise",
+    "grupo": "reserva"
+  },
+  {
+    "id": "roughness-maps-1",
+    "pedido": "No meu galpão abandonado tudo reflete a luz do mesmo jeito: a mancha de óleo, o concreto, a chapa velha. As texturas de cor são boas, mas fica com cara de render dos anos 2000.",
+    "espera": "roughness-maps",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roughness-maps-2",
+    "pedido": "Rinque de hóquei na Unity URP. Cor e normal do gelo já estão prontos. Falta um mapa de smoothness com os riscos de patins mais foscos e as faixas que a máquina acabou de polir mais lisas.",
+    "espera": "roughness-maps",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roughness-maps-3",
+    "pedido": "como deixo so um pedaco da rua com cara de molhado",
+    "espera": "roughness-maps",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "roughness-maps-viz-1",
+    "pedido": "Já arrastei a roughness de zero até um e o metal do meu robô continua preto, não reflete nada. O fundo da cena é uma cor lisa e tem uma luz ambiente branca.",
+    "espera": "hdri-sky",
+    "tipo": "vizinho",
+    "parece": "roughness-maps",
+    "grupo": "reserva"
+  },
+  {
+    "id": "subsurface-scattering-1",
+    "pedido": "O rosto da minha personagem parece de manequim. Na vida real, com o sol atrás, a orelha fica meio avermelhada e a sombra no nariz é suave. Como chego nisso?",
+    "espera": "subsurface-scattering",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "subsurface-scattering-2",
+    "pedido": "Terror em Unreal com velas e máscaras de cera em close. Que shading model eu uso pra luz da chama atravessar a borda da cera, e isso cabe no orçamento de um console da geração passada?",
+    "espera": "subsurface-scattering",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "subsurface-scattering-3",
+    "pedido": "folha contra o sol fica preta, queria q a luz passasse",
+    "espera": "subsurface-scattering",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "subsurface-scattering-viz-1",
+    "pedido": "Quero um lago em que a luz atravesse a água: perto da margem dá pra ver as pedras no fundo e onde é mais fundo vai ficando azul escuro. Godot 4, jogo de pesca.",
+    "espera": "custom-shaders",
+    "tipo": "vizinho",
+    "parece": "subsurface-scattering",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "trim-sheets-1",
+    "pedido": "Cada pedaço do corredor da minha nave tem uma imagem própria e já são mais de cem. Olhando bem, metade é quase a mesma chapa de metal com uma bordinha diferente. Tem jeito mais esperto de fazer?",
+    "espera": "trim-sheets",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "trim-sheets-2",
+    "pedido": "Cidade medieval em Unreal montada com 60 peças entre parede, viga, moldura e telhado. Quero uma trim sheet de 2048, densidade de 512 px por metro, e um script que encaixe as UVs de cada peça na faixa certa.",
+    "espera": "trim-sheets",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "trim-sheets-3",
+    "pedido": "da pra usar 1 textura so pras casa da rua inteira?",
+    "espera": "trim-sheets",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "trim-sheets-viz-1",
+    "pedido": "Minha trim sheet de 4096 atende o cenário todo e ficou ótima, mas no Android ela sozinha come uns 85 MB de memória e o jogo fecha em celular mais fraco. O PNG tem só 9 MB, não entendi.",
+    "espera": "texture-compression",
+    "tipo": "vizinho",
+    "parece": "trim-sheets",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "ambient-occlusion-1",
+    "pedido": "Minha sala num dia de chuva fica esquisita: atrás do sofá e debaixo da mesa é tão claro quanto o meio do tapete. Falta aquele escurinho onde as coisas se encostam.",
+    "espera": "ambient-occlusion",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "ambient-occlusion-2",
+    "pedido": "Jogo de exploração em Godot 4, Forward+, dentro de uma casa com luz difusa e móveis que o jogador arrasta. Ajusta o SSAO pra pegar rodapé e quina sem deixar aquele contorno preto em volta dos personagens.",
+    "espera": "ambient-occlusion",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "ambient-occlusion-3",
+    "pedido": "canto da parede mt claro, como escurece so ali",
+    "espera": "ambient-occlusion",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "ambient-occlusion-viz-1",
+    "pedido": "Meio-dia, sol forte, céu limpo, e as caixas do pátio parecem coladas por cima da imagem. Já liguei a oclusão de ambiente e não resolveu, o chão do lado delas continua todo iluminado.",
+    "espera": "soft-shadows",
+    "tipo": "vizinho",
+    "parece": "ambient-occlusion",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "hdri-sky-1",
+    "pedido": "Parece que meu jogo acontece dentro de uma caixa branca. A chaleira de inox fica cinza escura e não importa a cor da luz que eu coloco, nada parece estar ao ar livre.",
+    "espera": "hdri-sky",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "hdri-sky-2",
+    "pedido": "Simulador de voo em Unity HDRP. Quero iluminar a cena com um céu HDR de fim de tarde, alinhar a directional light com o sol da imagem e não contar o sol duas vezes na exposição.",
+    "espera": "hdri-sky",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "hdri-sky-3",
+    "pedido": "ceu realista q ilumine a cena, threejs",
+    "espera": "hdri-sky",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "hdri-sky-viz-1",
+    "pedido": "Troquei o fundo por um céu HDR e agora as nuvens viraram uma mancha branca sem detalhe nenhum, e a areia embaixo do sol também estourou. Antes de trocar não era assim.",
+    "espera": "tone-mapping",
+    "tipo": "vizinho",
+    "parece": "hdri-sky",
+    "grupo": "reserva"
+  },
+  {
+    "id": "planar-reflections-1",
+    "pedido": "O chão polido do salão do castelo devia mostrar as colunas e os lustres de ponta-cabeça, como acontece de verdade, mas no meu jogo só aparece um borrão claro.",
+    "espera": "planar-reflections",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "planar-reflections-2",
+    "pedido": "Jogo de barco low poly em three.js pra celular mediano, água parada ocupando metade da tela. Quero ver as ilhas espelhadas nela com uma ondulação leve, renderizando o espelho em meia resolução e só com os objetos grandes.",
+    "espera": "planar-reflections",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "planar-reflections-3",
+    "pedido": "espelho de banheiro q funciona, jogo de terror no godot",
+    "espera": "planar-reflections",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "planar-reflections-viz-1",
+    "pedido": "Minha rua na chuva reflete igual em todo canto, parece uma placa de vidro. Não preciso enxergar os carros no reflexo, quero só poça brilhando num ponto e asfalto seco no outro.",
+    "espera": "roughness-maps",
+    "tipo": "vizinho",
+    "parece": "planar-reflections",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "soft-shadows-1",
+    "pedido": "A sombra do meu personagem tem a borda toda em escadinha e começa um palmo longe do pé, como se ele estivesse levitando.",
+    "espera": "soft-shadows",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "soft-shadows-2",
+    "pedido": "RTS em Godot 4 com câmera a 40 m de altura. Longe, as sombras do sol acabam de uma vez no meio do mapa, e perto o terreno fica todo zebrado. Acerta cascatas, bias e distância máxima pensando em placa integrada.",
+    "espera": "soft-shadows",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "soft-shadows-3",
+    "pedido": "sombra serrilhada unreal",
+    "espera": "soft-shadows",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "soft-shadows-viz-1",
+    "pedido": "Museu em VR pro Quest. Nada se mexe, as lâmpadas são fixas, e as sombras suaves em tempo real derrubam pra 40 fps. Quero manter essa cara de sombra macia sem pagar por ela em todo quadro.",
+    "espera": "light-baking",
+    "tipo": "vizinho",
+    "parece": "soft-shadows",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "volumetric-light-1",
+    "pedido": "Queria que desse pra ver o raio de sol entrando pelo vitral da igreja, atravessando o ar até o altar. Por enquanto a luz só clareia o chão e pronto.",
+    "espera": "volumetric-light",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "volumetric-light-2",
+    "pedido": "Corrida noturna de montanha em Unreal. Preciso do feixe dos faróis visível em 8 carros ao mesmo tempo e de uma bruma que vá apagando os morros do fundo, segurando 60 fps no PS5.",
+    "espera": "volumetric-light",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "volumetric-light-3",
+    "pedido": "neblina tipo silent hill no godot",
+    "espera": "volumetric-light",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "volumetric-light-viz-1",
+    "pedido": "A rua à noite já tem a névoa geral funcionando. Agora quero fumaça saindo do bueiro, subindo em rolinhos e se desmanchando no ar. Tentei com névoa e fica uma nuvem parada.",
+    "espera": "particles",
+    "tipo": "vizinho",
+    "parece": "volumetric-light",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "lighting-2d-1",
+    "pedido": "Meu jogo é de lado, todo desenhado à mão, e a caverna fica igualzinha à floresta de dia. Queria tudo escuro e só enxergar em volta da tocha que o personagem carrega.",
+    "espera": "lighting-2d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "lighting-2d-2",
+    "pedido": "Metroidvania em Godot 4 com os sprites prontos. Quero PointLight2D reagindo a normal map nos sprites, oclusor nas paredes e CanvasModulate dando o clima de cada área, sem matar o desempenho em portátil.",
+    "espera": "lighting-2d",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "lighting-2d-3",
+    "pedido": "fase de noite no phaser com luz nos poste",
+    "espera": "lighting-2d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "lighting-2d-viz-1",
+    "pedido": "No meu jogo de nave 2D os tiros já têm luz e clareiam o casco dos inimigos quando passam perto. Só que o laser em si parece um risco pintado, falta aquela aura forte vazando em volta dele.",
+    "espera": "emissive-bloom",
+    "tipo": "vizinho",
+    "parece": "lighting-2d",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "pixel-art-1",
+    "pedido": "Meus bonequinhos ficam borrados quando o jogo abre em tela cheia, e uns quadradinhos do desenho saem maiores que os outros. No editor de imagem tá tudo perfeito.",
+    "espera": "pixel-art",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "pixel-art-2",
+    "pedido": "RPG com cara de SNES na Unity, base de 320x180 e sprites de 16. Acerta a importação, a câmera e a escala pra não esticar em fração em nenhum monitor, e confere se todo mundo usa a mesma paleta de 32 cores.",
+    "espera": "pixel-art",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "pixel-art-3",
+    "pedido": "sprites da ia vieram cada um com pixel de um tamanho, conserta",
+    "espera": "pixel-art",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "pixel-art-viz-1",
+    "pedido": "Meus blocos de 16x16 em pixel art já estão desenhados. Agora quero montar a fase com eles no Godot, com a grama emendando sozinha nas bordas e colisão em cada bloco.",
+    "espera": "tilemaps",
+    "tipo": "vizinho",
+    "parece": "pixel-art",
+    "grupo": "reserva"
+  },
+  {
+    "id": "tilemaps-1",
+    "pedido": "Tô colocando cada quadradinho do chão na mão, um objeto separado pra cada, e já passei de 800 só na primeira fase. Não é possível que seja assim que se faz.",
+    "espera": "tilemaps",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "tilemaps-2",
+    "pedido": "Tático por turnos visto de cima em Phaser 3, grade de 24x16. Quero descrever cada mapa em arquivo de texto no repositório, carregar como tilemap e ter um teste que acuse mapa sem caminho até o objetivo.",
+    "espera": "tilemaps",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "tilemaps-3",
+    "pedido": "autotile no godot 4 como faz",
+    "espera": "tilemaps",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "tilemaps-viz-1",
+    "pedido": "Montar as fases em blocos já ficou rápido, mas quem testou achou sem graça: os buracos são todos parecidos e não tem hora de respirar. Como eu distribuo os desafios ao longo do mapa?",
+    "espera": "level-design",
+    "tipo": "vizinho",
+    "parece": "tilemaps",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "color-grading-1",
+    "pedido": "a fase do flashback tá com exatamente a mesma cara do presente, ninguém percebe que voltou no tempo. queria a imagem toda meio desbotada e amarelada, tipo foto velha",
+    "espera": "color-grading",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "color-grading-2",
+    "pedido": "Unity URP, terror em primeira pessoa. Luz e exposição já estão fechadas. Quero uma LUT puxando as sombras pro verde azulado quando a sanidade cai abaixo de 30, com transição suave de volta pro normal.",
+    "espera": "color-grading",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "color-grading-3",
+    "pedido": "quero cor de cinema no jogo tipo laranja com azul, da pra fazer?",
+    "espera": "color-grading",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "color-grading-viz-1",
+    "pedido": "No meu jogo de corrida em three.js quero que a pista pareça fim de tarde. Botei um filtro laranja na tela toda, mas o céu continua de meio-dia e o carro reflete azul. Ficou falso.",
+    "espera": "hdri-sky",
+    "tipo": "vizinho",
+    "parece": "color-grading",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "custom-shaders-1",
+    "pedido": "quando o inimigo morre ele só some do nada. queria que fosse se desmanchando aos poucos, como papel queimando pela borda",
+    "espera": "custom-shaders",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "custom-shaders-2",
+    "pedido": "Godot 4.4, aventura com visual de desenho animado: preciso de contorno preto nos personagens e sombreado em dois tons, sem perder a sombra projetada nem a neblina que já tenho na cena.",
+    "espera": "custom-shaders",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "custom-shaders-3",
+    "pedido": "faz uma agua animada c espuma na beirada pfv",
+    "espera": "custom-shaders",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "custom-shaders-viz-1",
+    "pedido": "Escreve um shader pra deixar a areia do meu deserto menos chapada? É a mesma cor no mapa inteiro, parece cartolina bege.",
+    "espera": "procedural-noise",
+    "tipo": "vizinho",
+    "parece": "custom-shaders",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "emissive-bloom-1",
+    "pedido": "as placas de neon da minha cidade cyberpunk parecem adesivo colorido colado na parede, não dão impressão de estar acesas",
+    "espera": "emissive-bloom",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "emissive-bloom-2",
+    "pedido": "Unreal 5, shooter espacial. Os propulsores brilham, só que o casco branco da nave também ganha halo quando bate sol e a tela inteira fica esbranquiçada. Como separo o que deve brilhar do que não deve?",
+    "espera": "emissive-bloom",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "emissive-bloom-3",
+    "pedido": "bota um bloom no portal, ta mto apagado",
+    "espera": "emissive-bloom",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "emissive-bloom-viz-1",
+    "pedido": "O poste da rua já tem um glow bonito em volta da lâmpada, mas não aparece aquele cone de luz descendo pela neblina. Godot 4, jogo de terror.",
+    "espera": "volumetric-light",
+    "tipo": "vizinho",
+    "parece": "emissive-bloom",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "motion-blur-1",
+    "pedido": "meu carro tá a 300 por hora no painel mas olhando pra tela parece que tá a 40. o fundo passa nítido demais",
+    "espera": "motion-blur",
+    "aceita": [
+      "camera-systems"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "motion-blur-2",
+    "pedido": "Tenho pós-processamento próprio em three.js e quero motion blur calculado com a matriz da câmera do quadro anterior. A moto do jogador precisa continuar nítida, só a estrada borra. Inclui uma opção no menu pra desligar.",
+    "espera": "motion-blur",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "motion-blur-3",
+    "pedido": "qria akele efeito de borrar a tela qnd da dash",
+    "espera": "motion-blur",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "motion-blur-viz-1",
+    "pedido": "Corrida na Unity: viro o volante e o carro demora pra obedecer, depois sai escorregando sem controle nas curvas. Não passa sensação de velocidade nenhuma. Coloquei borrão na tela e só piorou.",
+    "espera": "vehicle-handling",
+    "tipo": "vizinho",
+    "parece": "motion-blur",
+    "grupo": "reserva"
+  },
+  {
+    "id": "particles-1",
+    "pedido": "o boneco corre na estrada de terra e não levanta poeirinha nenhuma, parece que ele nem tá ali",
+    "espera": "particles",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "particles-2",
+    "pedido": "Godot 4, GPUParticles3D pra chuva numa fase de floresta no celular. Visualmente tá ok, mas quando a câmera entra no meio dela cai de 60 pra 22 FPS. Como refaço essa chuva mais barata sem perder a cara de temporal?",
+    "espera": "particles",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "particles-3",
+    "pedido": "poe umas faisca qnd o carro raspa no muro",
+    "espera": "particles",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "particles-viz-1",
+    "pedido": "Preciso de uma magia bem elaborada: clarão, onda de choque, faíscas, fumaça e o ar entortando, cada parte entrando num tempo. Quem vai desenhar é a artista da equipe, e o mesmo efeito tem que tocar na versão Unity e na versão Godot.",
+    "espera": "effekseer",
+    "tipo": "vizinho",
+    "parece": "particles",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "tone-mapping-1",
+    "pedido": "liguei o céu novo e agora metade da tela é um branco só, nem dá pra ver as nuvens",
+    "espera": "tone-mapping",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "tone-mapping-2",
+    "pedido": "three.js com EffectComposer: assim que o sol entra no quadro, a faixa amarela do asfalto vira uma mancha lisa. Já uso ACES no renderer, mas desconfio que o OutputPass aplica de novo. Qual curva usar e em que ponto da cadeia?",
+    "espera": "tone-mapping",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "tone-mapping-3",
+    "pedido": "ta td estourado no meu jogo, as parte clara perde o detalhe",
+    "espera": "tone-mapping",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "tone-mapping-viz-1",
+    "pedido": "Já mexi em exposição, já troquei a curva de tom três vezes, e o lado da casa que não pega sol continua preto. A cena tem só uma luz direcional e uma cor de fundo azul. É um jogo de fazenda na Unity.",
+    "espera": "hdri-sky",
+    "tipo": "vizinho",
+    "parece": "tone-mapping",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "adaptive-music-1",
+    "pedido": "a musiquinha calma da vila continua tocando igual quando os lobos atacam, acaba com o clima. queria que ela fosse ficando tensa",
+    "espera": "adaptive-music",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "adaptive-music-2",
+    "pedido": "RPG na Unity, sem FMOD nem Wwise. Tenho a mesma faixa exportada em quatro stems (pad, baixo, bateria, metais) a 120 BPM e preciso subir e baixar cada um conforme a quantidade de inimigos, sem perder a sincronia.",
+    "espera": "adaptive-music",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "adaptive-music-3",
+    "pedido": "trocar a musica qnd entra o chefe sem dar akele corte feio",
+    "espera": "adaptive-music",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "adaptive-music-viz-1",
+    "pedido": "Queria uma musiquinha bem simples pro menu do meu puzzle, uns 8 segundos repetindo sempre igual. Não quero baixar nada de banco de áudio, pode ser gerada por código mesmo.",
+    "espera": "audio-synthesis",
+    "tipo": "vizinho",
+    "parece": "adaptive-music",
+    "grupo": "reserva"
+  },
+  {
+    "id": "audio-synthesis-1",
+    "pedido": "meu jogo não tem som nenhum, não sei mexer com áudio e não tenho dinheiro pra comprar pacote. dá pra você mesmo criar o barulho do pulo, da moeda e de quando leva dano?",
+    "espera": "audio-synthesis",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "audio-synthesis-2",
+    "pedido": "Jogo de navinha retrô em Phaser: quero gerar laser, explosão e power-up com Web Audio em tempo real, variando o tom a cada disparo, porque hoje os .wav são mais da metade do download.",
+    "espera": "audio-synthesis",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "audio-synthesis-3",
+    "pedido": "faz uns bipe de menu estilo 8 bit",
+    "espera": "audio-synthesis",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "audio-synthesis-viz-1",
+    "pedido": "Gerei uns 40 efeitinhos por código pro meu roguelike e, ouvindo um por um, estão ótimos. Só que quando junta dez morcegos na tela vira uma maçaroca e não escuto nem a minha própria espada.",
+    "espera": "sound-mix",
+    "tipo": "vizinho",
+    "parece": "audio-synthesis",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sound-mix-1",
+    "pedido": "quando o tiroteio esquenta vira um barulhão só e eu nem escuto o cara recarregando atrás de mim",
+    "espera": "sound-mix",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sound-mix-2",
+    "pedido": "Godot 4, party game pra TV. Quero montar os buses direito (música, efeitos, voz, interface), abaixar a trilha quando o narrador fala e limitar quantas moedas tocam juntas. Os controles de volume do menu têm que respeitar isso.",
+    "espera": "sound-mix",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sound-mix-3",
+    "pedido": "a musica ta mais alta q tudo, arruma os volume",
+    "espera": "sound-mix",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "sound-mix-viz-1",
+    "pedido": "Fico abaixando o volume da trilha de combate porque ela cansa. Na real, o que eu queria era que andando pelo mapa tocasse só o violão, e a percussão entrasse quando aparece inimigo.",
+    "espera": "adaptive-music",
+    "tipo": "vizinho",
+    "parece": "sound-mix",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "billboard-impostors-1",
+    "pedido": "tenho uma floresta que vai até o horizonte e são as árvores lá do fundo que pesam no jogo, e olha que de longe nem dá pra ver detalhe nenhum nelas",
+    "espera": "billboard-impostors",
+    "aceita": [
+      "level-of-detail"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "billboard-impostors-2",
+    "pedido": "Unreal, rali com 12 mil pinheiros. O último LOD ainda tem 800 triângulos por árvore e é ele que domina depois dos 60 metros. Quero trocar esse nível por uma imagem do próprio modelo capturada de vários lados, que ainda reaja ao sol.",
+    "espera": "billboard-impostors",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "billboard-impostors-3",
+    "pedido": "da pra trocar os predio la longe por uma foto deles?",
+    "espera": "billboard-impostors",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "billboard-impostors-viz-1",
+    "pedido": "As árvores que ficam entre 15 e 40 metros têm 20 mil triângulos cada e comem a GPU. Tentei trocar por um cartão com a imagem delas, mas nessa distância dá pra notar que é uma placa quando a câmera gira.",
+    "espera": "level-of-detail",
+    "tipo": "vizinho",
+    "parece": "billboard-impostors",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "draw-call-batching-1",
+    "pedido": "minha casa tem umas 900 pecinhas, cada tábua e cada viga é um objeto separado, tudo com a mesma textura de madeira. a placa de vídeo tá folgada, quem tá no talo é o processador",
+    "espera": "draw-call-batching",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "draw-call-batching-2",
+    "pedido": "City builder em three.js: o renderer.info mostra 3.400 calls por quadro e a CPU bate 19 ms. São prédios de formatos diferentes que já usam o mesmo atlas. BatchedMesh ou fundir a geometria por quarteirão?",
+    "espera": "draw-call-batching",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "draw-call-batching-3",
+    "pedido": "2 mil draw call no celular, como junto isso",
+    "espera": "draw-call-batching",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "draw-call-batching-viz-1",
+    "pedido": "Quero reduzir as draw calls da minha masmorra modular na Unity. O problema é que cada parede, porta e rodapé foi feito com sua própria textura de 2K, então nada agrupa com nada.",
+    "espera": "trim-sheets",
+    "tipo": "vizinho",
+    "parece": "draw-call-batching",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "frustum-culling-1",
+    "pedido": "as pedras desaparecem quando chegam no cantinho da tela, e ainda era pra eu estar vendo metade delas",
+    "espera": "frustum-culling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "frustum-culling-2",
+    "pedido": "Godot 4, mundo aberto. Botei 40 mil tufos de grama num MultiMeshInstance3D só e o contador de primitivas não baixa nem quando olho pro céu. Em quantos pedaços divido e de que tamanho?",
+    "espera": "frustum-culling",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "frustum-culling-3",
+    "pedido": "viro a camera pro lado vazio e continua os msm 3 milhao de triangulo, pq?",
+    "espera": "frustum-culling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "frustum-culling-viz-1",
+    "pedido": "O frustum culling tá funcionando, giro a câmera e o número cai. Mas dentro do castelo, de cara pra um muro, ele continua desenhando os trinta quartos que ficam do outro lado.",
+    "espera": "occlusion-culling",
+    "tipo": "vizinho",
+    "parece": "frustum-culling",
+    "grupo": "reserva"
+  },
+  {
+    "id": "level-of-detail-1",
+    "pedido": "os carros lá no fim da avenida são uns pontinhos na tela mas pesam igualzinho ao que tá do meu lado",
+    "espera": "level-of-detail",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "level-of-detail-2",
+    "pedido": "Unity 6, simulador de caminhão com muito cenário na beira da estrada. Preciso gerar LOD0 a LOD3 automaticamente na importação, decidir quando trocar de um pro outro e evitar aquele pulinho visível na hora da troca.",
+    "espera": "level-of-detail",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "level-of-detail-3",
+    "pedido": "modelo detalhado de perto e simples de longe, como faz no three",
+    "espera": "level-of-detail",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "level-of-detail-viz-1",
+    "pedido": "Meu dragão tem detalhe demais: o .glb dele dá 38 MB só de vértice, sem textura nenhuma, e o jogador espera uma eternidade baixando. Depois que abre roda liso, então não quero cortar nenhum triângulo.",
+    "espera": "mesh-quantization",
+    "tipo": "vizinho",
+    "parece": "level-of-detail",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "light-baking-1",
+    "pedido": "meu corredor de nave tem 30 luzinhas no teto, nada se mexe ali, e no celular isso derruba tudo. se apago as luzes roda que é uma beleza mas fica horrível",
+    "espera": "light-baking",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "light-baking-2",
+    "pedido": "Terror em VR na Unreal, hospital todo parado. Quero a iluminação indireta calculada antes, com o vermelho do tapete subindo nas paredes, e só a lanterna do jogador em tempo real. Que resolução de lightmap uso e o que faço com as portas que abrem?",
+    "espera": "light-baking",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "light-baking-3",
+    "pedido": "como faz bake de luz no godot",
+    "espera": "light-baking",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "light-baking-viz-1",
+    "pedido": "Assei a luz da vila e ficou ótimo, só que agora o jogo precisa ir do amanhecer até a noite enquanto a pessoa joga, com o céu e a cor da luz mudando junto.",
+    "espera": "hdri-sky",
+    "tipo": "vizinho",
+    "parece": "light-baking",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "mesh-quantization-1",
+    "pedido": "os modelos 3d são quase todo o peso do download do meu jogo de navegador, as imagens são pequenininhas. tem como encolher esses arquivos sem deixar os bonecos quadrados?",
+    "espera": "mesh-quantization",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "mesh-quantization-2",
+    "pedido": "Museu virtual em three.js com 180 estátuas escaneadas em glTF. A geometria ocupa 900 MB de VRAM, e Draco só me ajuda no download. Quero posição em 16 bits e normal em 8 via gltf-transform. Quanto de erro isso dá numa peça de 3 metros?",
+    "espera": "mesh-quantization",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "mesh-quantization-3",
+    "pedido": "meu glb ta com 50mb so de malha, diminui ai",
+    "espera": "mesh-quantization",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "mesh-quantization-viz-1",
+    "pedido": "Passei o meshopt no .glb do cenário e ele só caiu de 64 pra 60 MB. Fui abrir pra ver e tem doze PNG de 4K lá dentro. E agora?",
+    "espera": "texture-compression",
+    "tipo": "vizinho",
+    "parece": "mesh-quantization",
+    "grupo": "reserva"
+  },
+  {
+    "id": "object-pooling-1",
+    "pedido": "toda vez que seguro o gatilho da metralhadora o jogo dá um soluço, volta ao normal, aí soluça de novo",
+    "espera": "object-pooling",
+    "aceita": [
+      "performance-triage"
+    ],
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "object-pooling-2",
+    "pedido": "Bullet hell na Unity, uns 600 projéteis por segundo. O Profiler acusa GC.Alloc em cada Instantiate e um pico de 40 ms a cada dois segundos. Quero reaproveitar as balas sem que elas voltem com a velocidade e o dano de antes.",
+    "espera": "object-pooling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "object-pooling-3",
+    "pedido": "trava qnd spawna mto inimigo de uma vez",
+    "espera": "object-pooling",
+    "aceita": [
+      "performance-triage"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "object-pooling-viz-1",
+    "pedido": "Cada faísca da solda é um GameObject com script, crio umas 500 por segundo e já ia montar uma lista pra reciclar todas. São só enfeite, não encostam em nada nem dão dano. É esse o caminho?",
+    "espera": "particles",
+    "tipo": "vizinho",
+    "parece": "object-pooling",
+    "grupo": "reserva"
+  },
+  {
+    "id": "occlusion-culling-1",
+    "pedido": "tô num beco, só vejo dois muros na minha frente, e o jogo tá tão pesado quanto na praça com a cidade toda aparecendo",
+    "espera": "occlusion-culling",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "occlusion-culling-2",
+    "pedido": "Godot 4, jogo de furtividade dentro de uma mansão de 60 cômodos. Quero usar OccluderInstance3D nas paredes e ligar ou desligar conforme as portas. Vale um occluder pra casa inteira ou um por sala?",
+    "espera": "occlusion-culling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "occlusion-culling-3",
+    "pedido": "nao desenhar oq ta atras da parede, unity",
+    "espera": "occlusion-culling",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "occlusion-culling-viz-1",
+    "pedido": "Meu jogo de estratégia é visto de cima, num deserto. Liguei occlusion culling e não ganhei nada: são 5 mil barracas à vista ao mesmo tempo, todas cópias do mesmo modelo, uma chamada de desenho pra cada.",
+    "espera": "procedural-instancing",
+    "aceita": [
+      "draw-call-batching"
+    ],
+    "tipo": "vizinho",
+    "parece": "occlusion-culling",
+    "grupo": "reserva"
+  },
+  {
+    "id": "performance-triage-1",
+    "pedido": "o jogo tá todo arrastado e não faço ideia do motivo. no meu pc vai bem, no notebook da minha irmã fica horrível",
+    "espera": "performance-triage",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "performance-triage-2",
+    "pedido": "Unreal 5, hack and slash, alvo de 60 no Steam Deck e estou em 34. Antes de sair mexendo em sombra e Nanite quero saber se o limite é CPU ou GPU e qual parte do quadro custa mais. Que comandos rodo e em que ordem?",
+    "espera": "performance-triage",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "performance-triage-3",
+    "pedido": "ta dando mto lag arruma",
+    "espera": "performance-triage",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "performance-triage-viz-1",
+    "pedido": "Aqui roda a 60 cravado, não cai um quadro. Mas no monitor de 144 Hz do meu amigo o boneco pula mais alto e as caixas saem voando. Isso é problema de desempenho?",
+    "espera": "fixed-timestep",
+    "tipo": "vizinho",
+    "parece": "performance-triage",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "texture-compression-1",
+    "pedido": "no iphone o jogo carrega até o fim e aí a página recarrega sozinha, sem mensagem. no computador abre normal. o cenário tem bastante imagem grande",
+    "espera": "texture-compression",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "texture-compression-2",
+    "pedido": "RPG de Android em Godot 4 com personagens ilustrados em 2048. O monitor mostra 1,3 GB só de textura na memória. Quero ASTC com mipmap nos cenários e decidir o que fica de fora na interface, onde apareceram uns blocos feios.",
+    "espera": "texture-compression",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "texture-compression-3",
+    "pedido": "as imagem do jogo pesa 300mb, como diminuo",
+    "espera": "texture-compression",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "texture-compression-viz-1",
+    "pedido": "Qual o melhor jeito de comprimir as texturas do meu kit de cidade? São 140 imagens de 2K, uma pra cada janela, batente e beiral, e quase todas repetem o mesmo tijolo e o mesmo reboco.",
+    "espera": "trim-sheets",
+    "tipo": "vizinho",
+    "parece": "texture-compression",
+    "grupo": "reserva"
+  },
+  {
+    "id": "tree-shaking-1",
+    "pedido": "meu joguinho de navegador é só umas bolinhas coloridas e o arquivo .js ficou com 2 MB. acho que tá indo biblioteca inteira junto sem eu usar",
+    "espera": "tree-shaking",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "tree-shaking-2",
+    "pedido": "Vite com three.js, jogo de puzzle. O bundle tá em 780 KB gzip e o analisador mostra lodash completo, vários loaders que não uso e um painel de debug que era só pra desenvolvimento. Como tiro isso do build final sem quebrar nada?",
+    "espera": "tree-shaking",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "tree-shaking-3",
+    "pedido": "bundle js gigante no phaser, oq da pra cortar",
+    "espera": "tree-shaking",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "tree-shaking-viz-1",
+    "pedido": "Quero deixar meu clicker de navegador mais leve cortando código que não é usado. Olhei a pasta dist e o js tem só 200 KB; o resto são 14 MB de .wav de clique, moeda e upgrade, uns bipes curtinhos.",
+    "espera": "audio-synthesis",
+    "tipo": "vizinho",
+    "parece": "tree-shaking",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "automated-playtest-1",
+    "pedido": "toda vez que mudo alguma coisa tenho que jogar as 20 fases de novo pra ver se nenhuma ficou impossível de terminar. tem como o computador fazer isso por mim?",
+    "espera": "automated-playtest",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "automated-playtest-2",
+    "pedido": "Roguelike de cartas em Godot, lógica separada da cena. Quero rodar 5 mil partidas sem janela com jogadas aleatórias, guardar a semente quando der exceção, vida negativa ou partida que nunca acaba, e conseguir repetir depois.",
+    "espera": "automated-playtest",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "automated-playtest-3",
+    "pedido": "cria um bot q fica jogando sozinho pra achar bug",
+    "espera": "automated-playtest",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "automated-playtest-viz-1",
+    "pedido": "Meu bot de teste quebrou o jogo na partida 412 e consigo repetir sempre com a mesma semente. Só que já corrigi a carta duplicada duas vezes e ela volta. Quero entender de onde vem.",
+    "espera": "bug-hunting",
+    "tipo": "vizinho",
+    "parece": "automated-playtest",
+    "grupo": "reserva"
+  },
+  {
+    "id": "bug-hunting-1",
+    "pedido": "já é a terceira vez que você diz que consertou a porta e ela continua abrindo sozinha de vez em quando. para de chutar",
+    "espera": "bug-hunting",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "bug-hunting-2",
+    "pedido": "Jogo de plataforma pra dois na mesma tela, Unity. Depois de uns 40 minutos o segundo jogador perde o controle, e no editor nunca aconteceu. Antes de mudar qualquer linha quero um jeito de provocar isso e logs que mostrem onde o estado se perde.",
+    "espera": "bug-hunting",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "bug-hunting-3",
+    "pedido": "as vezes a chave nao aparece no bau, ja tentei d tudo",
+    "espera": "bug-hunting",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "bug-hunting-viz-1",
+    "pedido": "Não tenho nenhum erro pra corrigir agora, quero é descobrir os bugs que ainda não apareceram. Algo que aperte tudo quanto é botão a noite inteira e de manhã me diga onde o jogo quebrou.",
+    "espera": "automated-playtest",
+    "tipo": "vizinho",
+    "parece": "bug-hunting",
+    "grupo": "reserva"
+  },
+  {
+    "id": "human-playtest-1",
+    "pedido": "meu primo vai jogar pela primeira vez amanhã e eu sempre acabo explicando tudo pra pessoa. como faço pra aprender alguma coisa com isso?",
+    "espera": "human-playtest",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "human-playtest-2",
+    "pedido": "Puzzle na Unity, seis pessoas confirmadas, 20 minutos cada por chamada de vídeo. Monte um roteiro com o que falo no começo, o que observo sem interferir e perguntas pro final que não puxem elogio.",
+    "espera": "human-playtest",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "human-playtest-3",
+    "pedido": "como sei se meu jogo ta divertido msm",
+    "espera": "human-playtest",
+    "aceita": [
+      "core-loop"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "human-playtest-viz-1",
+    "pedido": "Já assisti bastante gente jogando e anotei tudo. Agora a demo tá aberta, com uns 2 mil jogadores que eu nunca vou ver. Como fico sabendo quantos passam do tutorial e onde os outros param?",
+    "espera": "game-telemetry",
+    "tipo": "vizinho",
+    "parece": "human-playtest",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "visual-regression-1",
+    "pedido": "arrumei a luz da fase 3 e só uma semana depois vi que a fase 1 tinha ficado preta. como eu percebo isso na hora?",
+    "espera": "visual-regression",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "visual-regression-2",
+    "pedido": "Vou migrar um RPG com 14 mapas do Godot 4.3 pro 4.5. Quero capturar cada mapa com câmera fixa antes e depois, comparar com uma tolerância pequena e reprovar quando passar. Como lido com partícula e água, que mudam a cada quadro?",
+    "espera": "visual-regression",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "visual-regression-3",
+    "pedido": "comparar print antes e depois pra ver se mudou algo na tela",
+    "espera": "visual-regression",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "visual-regression-viz-1",
+    "pedido": "Tirei print de todas as fases e comparei com outros jogos de corrida da mesma faixa de preço. O meu parece protótipo em todas: luz, chão, carro, céu. Por onde começo a melhorar?",
+    "espera": "visual-upgrade-ladder",
+    "tipo": "vizinho",
+    "parece": "visual-regression",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "asset-licensing-1",
+    "pedido": "peguei umas músicas no youtube e uns modelos num site grátis faz tempo, nem lembro qual. vai dar ruim se eu vender o jogo?",
+    "espera": "asset-licensing",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "asset-licensing-2",
+    "pedido": "Metroidvania com arte da Asset Store, fontes do Google, sons CC-BY do Freesound e retratos feitos em IA. Preciso de uma lista com a origem de cada arquivo, gerar a tela de créditos a partir dela e apontar o que não pode ir em jogo comercial.",
+    "espera": "asset-licensing",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "asset-licensing-3",
+    "pedido": "posso usar musica cc by nc no meu jogo pago?",
+    "espera": "asset-licensing",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "asset-licensing-viz-1",
+    "pedido": "Comprei um pacote de móveis na loja, a licença tá certa e guardada. Mas cada peça entra num tamanho, umas deitadas, outras com o centro lá longe. Dá pra barrar isso logo na importação?",
+    "espera": "asset-pipeline-3d",
+    "tipo": "vizinho",
+    "parece": "asset-licensing",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "ci-builds-1",
+    "pedido": "fazia nove dias que o jogo não exportava mais pro windows e ninguém da equipe percebeu. queria ser avisado no mesmo dia",
+    "espera": "ci-builds",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "ci-builds-2",
+    "pedido": "GitHub Actions pra projeto Godot 4: a cada push abrir sem janela, rodar os testes que já existem, exportar Windows, Linux e Web e guardar os arquivos. Hoje baixar os templates de exportação leva 6 minutos toda vez.",
+    "espera": "ci-builds",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "ci-builds-3",
+    "pedido": "gerar build sozinho toda vez q dou push",
+    "espera": "ci-builds",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "ci-builds-viz-1",
+    "pedido": "O Actions já gera o build web certinho, baixo o zip e roda local. Quando subo pro meu domínio a tela fica vazia e o console reclama de 404 no .wasm.",
+    "espera": "web-publish",
+    "tipo": "vizinho",
+    "parece": "ci-builds",
+    "grupo": "reserva"
+  },
+  {
+    "id": "game-telemetry-1",
+    "pedido": "minha demo teve uns 800 downloads e não tenho ideia do que esse povo fez lá dentro. ninguém comenta nada",
+    "espera": "game-telemetry",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-telemetry-2",
+    "pedido": "Idle pra celular na Unity, soft launch no Brasil e em Portugal. Quero eventos de início de sessão, compra de upgrade e abandono, sem identificar ninguém, dentro da LGPD e do GDPR. Quais campos guardo e por quanto tempo?",
+    "espera": "game-telemetry",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "game-telemetry-3",
+    "pedido": "quero saber em q fase o pessoal desiste, o jogo ja saiu",
+    "espera": "game-telemetry",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-telemetry-viz-1",
+    "pedido": "Tava pensando em colocar analytics pra entender por que as pessoas empacam no primeiro enigma. Por enquanto são só cinco testadores, todos da minha turma da faculdade.",
+    "espera": "human-playtest",
+    "tipo": "vizinho",
+    "parece": "game-telemetry",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "steam-release-1",
+    "pedido": "quero vender meu jogo no fim de março e nunca publiquei nada. com quanto tempo de antecedência preciso começar a mexer na loja da valve?",
+    "espera": "steam-release",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "steam-release-2",
+    "pedido": "Deckbuilder em Godot, meta é entrar no Next Fest de outubro. Monte o calendário de trás pra frente: taxa, verificação de identidade, página em breve, análise da build. E me diga se conquistas e save na nuvem compensam.",
+    "espera": "steam-release",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "steam-release-3",
+    "pedido": "oq precisa pra botar jogo na steam",
+    "espera": "steam-release",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "steam-release-viz-1",
+    "pedido": "Minha página na Steam tá no ar faz dois meses: 9 mil visitas e só 110 wishlists. O que tem de errado nela?",
+    "espera": "store-page-trailer",
+    "tipo": "vizinho",
+    "parece": "steam-release",
+    "grupo": "reserva"
+  },
+  {
+    "id": "store-page-trailer-1",
+    "pedido": "as pessoas abrem a página do meu jogo, olham e vão embora. eu achava a capa bonita, mas acho que ninguém entende o que se faz nele",
+    "espera": "store-page-trailer",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "store-page-trailer-2",
+    "pedido": "Terror na Unreal. Preciso roteirizar 45 segundos de vídeo de divulgação, já abrindo com o jogador se escondendo do monstro, e gravar tudo em 4K dentro da própria engine. Também faltam a imagem de cápsula e a descrição curta.",
+    "espera": "store-page-trailer",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "store-page-trailer-3",
+    "pedido": "me ajuda a fazer um trailer q nao seja chato",
+    "espera": "store-page-trailer",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "store-page-trailer-viz-1",
+    "pedido": "Página da loja pronta: trailer, capa, descrição, tudo do jeito que eu queria. Agora falta mandar a build. Quantos dias a Valve leva pra analisar, e ainda dá pra lançar dia 20?",
+    "espera": "steam-release",
+    "tipo": "vizinho",
+    "parece": "store-page-trailer",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "web-publish-1",
+    "pedido": "aqui em casa o jogo abre, mandei o endereço pros amigos e todo mundo só vê uma página em branco",
+    "espera": "web-publish",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "web-publish-2",
+    "pedido": "Exportei da Godot 4 pra HTML5 com threads e vou pôr no itch.io, inclusive pra celular. Que cabeçalhos preciso, como mostro uma tela de carregamento rápido e em que momento o áudio pode começar?",
+    "espera": "web-publish",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "web-publish-3",
+    "pedido": "quero mandar um link pra galera jogar no navegador",
+    "espera": "web-publish",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "web-publish-viz-1",
+    "pedido": "Meu jogo de navegador já tá publicado e abre direitinho. Agora quero que dois amigos entrem pelo mesmo link e joguem um contra o outro, cada um na sua casa.",
+    "espera": "multiplayer-netcode",
+    "tipo": "vizinho",
+    "parece": "web-publish",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-tests-ci-1",
+    "pedido": "Somos três no mesmo projeto da Unity e toda semana alguém sobe uma mudança que nem compila na máquina dos outros. Queria que, a cada commit, um computador qualquer abrisse o projeto, testasse o básico e avisasse quem quebrou.",
+    "espera": "unity-tests-ci",
+    "aceita": [
+      "ci-builds"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-tests-ci-2",
+    "pedido": "Unity 6, GitHub Actions com GameCI. O job morre antes de começar com \"No valid Unity Editor license found\". Como ativo a licença Personal no runner, e vale a pena guardar a pasta Library em cache?",
+    "espera": "unity-tests-ci",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-tests-ci-3",
+    "pedido": "meus teste passa tudo no editor da unity e no servidor falha, pq?",
+    "espera": "unity-tests-ci",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-tests-ci-4",
+    "pedido": "Tenho as regras de dano do meu RPG num asmdef separado e zero teste. Quero os primeiros de Edit Mode pra fórmula e um de Play Mode que carregue a cena da arena, espere uns quadros e confira que o inimigo morreu. Depois quero isso rodando em cada pull request.",
+    "espera": "unity-tests-ci",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-tests-ci-5",
+    "pedido": "Comecei ontem a escrever código que confere meu jogo da Unity. O que precisa esperar dois segundos dentro do jogo trava tudo, e as classes que eu fiz nem aparecem pra usar no arquivo novo.",
+    "espera": "unity-tests-ci",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-tests-ci-6",
+    "pedido": "Eu vinha da Unity, onde o servidor rodava os testes e cuspia o APK. O projeto novo é em Godot 4 e quero a mesma coisa no GitLab: testar a cada push e deixar a versão de Android pronta todo fim de dia.",
+    "espera": "ci-builds",
+    "parece": "unity-tests-ci",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-tests-ci-7",
+    "pedido": "Plataforma na Unity com 40 fases. Os testes de unidade rodam no servidor e passam todos, mas ontem saiu uma fase que não tem como terminar. Quero algo que jogue cada fase até o fim antes de liberar a build.",
+    "espera": "automated-playtest",
+    "parece": "unity-tests-ci",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-addressables-build-size-1",
+    "pedido": "Meu joguinho da Unity tem seis fases e o arquivo de instalar deu 480 MB. Não sei o que está ocupando esse espaço todo nem como descobrir.",
+    "espera": "unity-addressables-build-size",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-addressables-build-size-2",
+    "pedido": "RPG na Unity 6 com 40 personagens. Todo retrato e todo modelo está referenciado num ScriptableObject que a primeira cena carrega, e a memória bate 2,3 GB já no menu. Quero carregar sob demanda com AssetReference e soltar quando a tela fecha.",
+    "espera": "unity-addressables-build-size",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-addressables-build-size-3",
+    "pedido": "chamo Addressables.Release e a memoria nao baixa",
+    "espera": "unity-addressables-build-size",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-addressables-build-size-4",
+    "pedido": "Quero que a pessoa baixe só o primeiro mundo do meu jogo da Unity e que o resto venha depois, quando ela chegar lá. Hoje vai tudo junto e tem gente desistindo antes de abrir.",
+    "espera": "unity-addressables-build-size",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-addressables-build-size-5",
+    "pedido": "Apaguei das cenas um monte de imagem e música que a gente não usa mais, e a build da Unity continua do mesmo tamanho. Está tudo numa pasta chamada Resources, será que tem a ver?",
+    "espera": "unity-addressables-build-size",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-addressables-build-size-6",
+    "pedido": "O relatório da build da Unity mostra que 90% do meu APK são os fundos em 4096 sem compressão. Todos aparecem logo na primeira tela, então não tem o que deixar pra baixar depois. Que formato eu uso no Android?",
+    "espera": "texture-compression",
+    "parece": "unity-addressables-build-size",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-addressables-build-size-7",
+    "pedido": "Minha build WebGL da Unity ficou com 28 MB, por mim está ótimo. Só que hospedada ela para em 90% e o console reclama do Content-Encoding do arquivo .br.",
+    "espera": "web-publish",
+    "parece": "unity-addressables-build-size",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-netcode-1",
+    "pedido": "Segui um vídeo pra deixar meu jogo da Unity pra dois jogadores. Quando eu ando, os dois bonecos andam juntos na minha tela, e na tela do meu amigo eu fico parado no lugar.",
+    "espera": "unity-netcode",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-netcode-2",
+    "pedido": "Netcode for GameObjects, co-op de quatro. Quero a vida dos inimigos em NetworkVariable escrita só pelo servidor e o tiro pedido por RPC. E quem entra no meio da partida precisa ver as portas que já foram abertas.",
+    "espera": "unity-netcode",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-netcode-3",
+    "pedido": "NetworkObject spawna no host e nao aparece no cliente, unity",
+    "espera": "unity-netcode",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-netcode-4",
+    "pedido": "Queria que meus amigos entrassem na minha partida digitando um código de sala, sem ninguém mexer no roteador de casa. Meu jogo é na Unity e não tenho dinheiro pra alugar servidor.",
+    "espera": "unity-netcode",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-netcode-5",
+    "pedido": "Party game na Unity. Todo mundo conecta certinho, mas quando o host passa de fase os outros ficam presos na anterior. Uso o NetworkManager e chamo SceneManager.LoadScene.",
+    "espera": "unity-netcode",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unity-netcode-6",
+    "pedido": "Jogo de luta 1 contra 1 na Unity, com a simulação já determinística em ponto fixo. Quero rollback e não vou usar o pacote de rede da própria Unity. Quantos quadros de atraso eu escondo e como ressimulo sem travar?",
+    "espera": "multiplayer-netcode",
+    "parece": "unity-netcode",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unity-netcode-7",
+    "pedido": "Jogo da Unity pra quatro pessoas no mesmo sofá. Cada controle que aperta start devia virar um jogador novo, mas o segundo controle fica mexendo no boneco do primeiro.",
+    "espera": "input-handling",
+    "parece": "unity-netcode",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "hud-ux-10",
+    "pedido": "No meio do tiroteio nunca sei quantas balas sobraram, porque o número fica lá no canto de baixo. Como mostro isso sem a pessoa ter que tirar o olho da mira?",
+    "espera": "hud-ux",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "hud-ux-11",
+    "pedido": "Shooter em terceira pessoa na Unreal. Quero aviso de direção do dano em volta da mira, barra de vida que só aparece quando muda e minimapa que não atrapalhe nem em 16:9 nem em ultrawide. Que tamanho, opacidade e tempo de sumir uso pra começar?",
+    "espera": "hud-ux",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "hud-ux-12",
+    "pedido": "na fase da neve nao da pra ler a vida, o numero branco some no fundo",
+    "espera": "hud-ux",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "hud-ux-13",
+    "pedido": "Meu jogo de sobrevivência deixa cinco barrinhas iguais acesas o tempo todo: fome, sede, frio, sono e vida. Queria a paisagem limpa e que só chamasse atenção aquela que estivesse ficando perigosa.",
+    "espera": "hud-ux",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-50",
+    "pedido": "Eu e dois amigos fazemos nosso jogo juntos há um ano e nunca botamos nada no papel. Como a gente divide a sociedade, e o que acontece com a parte de quem desistir no meio?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-51",
+    "pedido": "Existe edital ou lei de incentivo no Brasil que pague desenvolvimento de jogo? Queria saber quem pode se inscrever, que documento pedem e como é a prestação de contas depois.",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-52",
+    "pedido": "Vou contratar o primeiro programador do meu estúdio. Onde anuncio a vaga, quanto se paga pra um júnior e CLT ou PJ?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-53",
+    "pedido": "Vendi meus joguinhos o ano todo e entrou dinheiro de fora na minha conta de pessoa física. Abro MEI ou ME? Que CNAE um estúdio de jogo usa e como declaro isso no imposto de renda?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-54",
+    "pedido": "gamemaker: importei um projeto velho do studio 1.4 e encheu de script de compatibilidade, da pra tirar?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-55",
+    "pedido": "construct 3: o for each da family nao pega os objeto q criei no msm tick",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-56",
+    "pedido": "Quero lançar meu jogo no PlayStation. Como um estúdio de uma pessoa só vira parceiro da Sony? Precisa de CNPJ, e o kit de desenvolvimento a gente compra ou eles emprestam?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-57",
+    "pedido": "reprovaram meu jogo no xbox pq troquei de perfil c ele suspenso, oq a regra da microsoft pede nesse caso?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-58",
+    "pedido": "Quero mandar chave do meu jogo pra streamer e youtuber brasileiro. Como acho quem joga esse estilo, o que escrevo na mensagem e como percebo quando é golpista pedindo chave pra revender?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-59",
+    "pedido": "Uma publisher me ofereceu 50 mil dólares adiantados e quer ficar com 70% até recuperar o valor, depois meio a meio. Isso é bom? Que cláusula eu devia recusar?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-60",
+    "pedido": "Fui chamado pra expor meu jogo num evento em São Paulo, estande de dois metros por dois. O que eu levo de equipamento, quantas pessoas preciso pra revezar e vale a pena imprimir panfleto?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "nenhum-61",
+    "pedido": "O Discord do meu jogo passou de 3 mil pessoas e virou briga todo dia. Como escolho moderador, que regras escrevo e o que faço com quem ameaça a equipe?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-62",
+    "pedido": "Quero vaga de game designer num estúdio e só tenho três jogos de jam pra mostrar. Como monto o portfólio e o que ponho no currículo?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "reserva"
+  },
+  {
+    "id": "nenhum-63",
+    "pedido": "Estou escrevendo minha própria engine em C++ com Vulkan. A validation layer acusa semáforo ainda em uso na swapchain quando redimensiono a janela. Quantos semáforos e fences eu crio, por quadro ou por imagem?",
+    "espera": null,
+    "tipo": "nenhum",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-ui-1",
+    "pedido": "Fiz o menu principal aqui no meu monitor e ficou lindo. No notebook do meu irmão os botões foram parar fora da tela, e no celular saiu tudo minúsculo.",
+    "espera": "game-ui",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-ui-2",
+    "pedido": "Unity com UI Toolkit. Preciso de uma lista de 2 mil cartas com rolagem, sem criar 2 mil elementos, com busca por nome e voltando na mesma posição quando a pessoa reabre a tela.",
+    "espera": "game-ui",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "game-ui-3",
+    "pedido": "clico no botao do menu e o boneco atira la atras",
+    "espera": "game-ui",
+    "aceita": [
+      "input-handling"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-ui-4",
+    "pedido": "Monta em Godot 4 a tela de opções do meu jogo de fazenda: abas de vídeo, som e controles, com Container e Theme em vez de posição na mão, e uma janelinha perguntando se quer sair sem salvar.",
+    "espera": "game-ui",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-ui-5",
+    "pedido": "Meu jogo é em canvas puro, sem engine nenhuma. Desenhei uns retângulos com texto e chamei de botão, mas não sei fazer eles reagirem ao mouse e ao teclado, nem abrir uma janela por cima da outra sem clicar nas duas.",
+    "espera": "game-ui",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "game-ui-6",
+    "pedido": "Montar tela na engine eu já sei. A dúvida é o que mostrar durante a corrida: posição, volta, velocidade, mapa, dano e nitro ao mesmo tempo viram uma bagunça. O que fica, o que some e onde ponho cada um?",
+    "espera": "hud-ux",
+    "parece": "game-ui",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "game-ui-7",
+    "pedido": "Os botões do meu menu estão perfeitos em português. Quando passo pra alemão o texto sai pela borda, e em russo só aparecem uns quadradinhos.",
+    "espera": "localization",
+    "parece": "game-ui",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "inventory-items-1",
+    "pedido": "Quero que o jogador pegue coisas do chão, guarde na mochila e jogue fora o que não quiser. Hoje tenho uma variável pra cada coisa, temMadeira, temCorda, temFaca, e já passou de trinta.",
+    "espera": "inventory-items",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "inventory-items-2",
+    "pedido": "Survival na Unity: definição do item em ScriptableObject, instância com durabilidade própria, baú compartilhado e receitas de fabricação que gastam o que estiver na mochila e no baú. Como separo esses dados?",
+    "espera": "inventory-items",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "inventory-items-3",
+    "pedido": "duas poção ocupa dois espaço, queria q juntasse numa só com o numerozinho",
+    "espera": "inventory-items",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "inventory-items-4",
+    "pedido": "Action RPG em Godot 4. Preciso de equipamento por slot (cabeça, peito, dois anéis) que some e tire os atributos sem deixar resto quando troco de peça, e de arma de duas mãos ocupando os dois lados.",
+    "espera": "inventory-items",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "inventory-items-5",
+    "pedido": "Os monstros do meu jogo largam sempre a mesma coisa. Queria que quase sempre caísse moeda, de vez em quando uma arma, e que ninguém ficasse duas horas sem ver nada raro.",
+    "espera": "inventory-items",
+    "aceita": [
+      "economy-progression"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "inventory-items-6",
+    "pedido": "A mochila, os itens e a loja já funcionam. O que está errado é preço: a espada de ferro custa 100, o pessoal junta isso em cinco minutos e depois não tem mais o que querer. Como monto a tabela até o fim do jogo?",
+    "espera": "economy-progression",
+    "parece": "inventory-items",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "inventory-items-7",
+    "pedido": "A lógica da mochila está pronta e testada. Falta a tela dela na Unity: grade que se ajusta à resolução, arrastar de um espaço pro outro, descrição quando passa o mouse e tudo funcionando também no controle.",
+    "espera": "game-ui",
+    "aceita": [
+      "hud-ux"
+    ],
+    "parece": "inventory-items",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "localization-1",
+    "pedido": "Um streamer gringo quis jogar meu jogo, só que está tudo em português e as frases estão espalhadas no meio do código. Por onde começo pra ele sair em inglês também?",
+    "espera": "localization",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "localization-2",
+    "pedido": "Godot 4, RPG com uns 4 mil textos. Quero trabalhar com CSV ou PO, uma chave por fala, nome do jogador e quantidade no meio da frase, e plural certo em polonês, que tem mais de duas formas.",
+    "espera": "localization",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "localization-3",
+    "pedido": "texto em japones vira quadradinho",
+    "espera": "localization",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "localization-4",
+    "pedido": "aparece \"1 moedas\" e \"2 moeda\" no meu jogo. tem q ter um jeito certo de fazer isso ne, ainda mais qnd for pra outra lingua",
+    "espera": "localization",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "localization-5",
+    "pedido": "Semana que vem mando os textos da minha aventura pra uma tradutora que não mexe com código. Que arquivo eu entrego, que contexto explico em cada linha e como confiro na volta se não faltou chave nem sumiu nenhuma variável?",
+    "espera": "localization",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "localization-6",
+    "pedido": "Não é questão de idioma, o jogo só vai sair em português mesmo. É que um jogador surdo contou que perde o que os personagens falam e o alarme que toca fora da tela. Como devem ser essas legendas?",
+    "espera": "accessibility",
+    "parece": "localization",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "localization-7",
+    "pedido": "O jogo já está em cinco línguas por dentro. Agora é a página da loja: a descrição curta em inglês está sem graça e quase ninguém de fora põe na lista de desejos. Como reescrevo pra dar vontade?",
+    "espera": "store-page-trailer",
+    "parece": "localization",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "genre-recipes-1",
+    "pedido": "Quero fazer um metroidvania e nunca fiz um. Que sistemas esse tipo de jogo precisa ter e o que eu construo antes do quê?",
+    "espera": "genre-recipes",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "genre-recipes-2",
+    "pedido": "Sempre joguei aqueles jogos de colocar torre pra segurar onda de bicho e resolvi fazer o meu. O que um jogo desses precisa ter por baixo pra funcionar?",
+    "espera": "genre-recipes",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "genre-recipes-3",
+    "pedido": "quero fazer um idle, oq tem q ter",
+    "espera": "genre-recipes",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "genre-recipes-4",
+    "pedido": "Roguelike de ação visto de cima, em Godot, eu sozinho. Gênero, referências e tamanho já estão decididos. Quero a lista mínima de sistemas desse tipo de jogo, a ordem de construção e os erros que todo mundo comete nele.",
+    "espera": "genre-recipes",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "genre-recipes-5",
+    "pedido": "Meu filho de 9 anos inventou um jogo de corrida de tartaruga, daqueles com caixinha surpresa na pista e casco pra jogar nos outros. Quais são as peças de um jogo assim e qual a gente faz primeiro?",
+    "espera": "genre-recipes",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "genre-recipes-6",
+    "pedido": "Meu idle já tem tudo no lugar: geradores, melhorias, prestígio. Só que o ganho explode no meio e a pessoa chega no fim em uma tarde. Como acerto essa curva?",
+    "espera": "economy-progression",
+    "parece": "genre-recipes",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "genre-recipes-7",
+    "pedido": "Meu puzzle de encaixar peça tem tudo que um puzzle costuma ter, fase, estrela, dica, e mesmo assim cansa em duas partidas. Quem testou não quis jogar a terceira.",
+    "espera": "core-loop",
+    "parece": "genre-recipes",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "mobile-release-1",
+    "pedido": "Terminei meu primeiro joguinho de celular e por enquanto ele só existe no meu telefone. O que falta pra qualquer pessoa procurar o nome dele na lojinha do Android e baixar?",
+    "espera": "mobile-release",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "mobile-release-2",
+    "pedido": "Jogo em Godot 4, conta pessoal nova na Play Console. Preciso fazer o teste fechado pelo período exigido, assinar o AAB com a upload key e responder a segurança dos dados. Em que ordem vou pra não perder semanas?",
+    "espera": "mobile-release",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "mobile-release-3",
+    "pedido": "play console recusou o aab, fala q o target api level ta baixo",
+    "espera": "mobile-release",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "mobile-release-4",
+    "pedido": "a apple mandou meu jogo de volta dizendo q faltou um jeito de apagar a conta e q as imagem da loja nao bate com o q aparece no jogo",
+    "espera": "mobile-release",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "mobile-release-5",
+    "pedido": "Jogo pronto na Unity, só tenho Windows em casa e quero lançar no iPhone. Preciso mesmo de um Mac? Como funcionam certificado, perfil de provisionamento e TestFlight?",
+    "espera": "mobile-release",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "mobile-release-6",
+    "pedido": "Meu jogo saiu no celular mês passado e foi bem. Agora quero a versão de PC na loja da Valve: quanto é a taxa, quanto demora a análise e quando devo abrir a página?",
+    "espera": "steam-release",
+    "parece": "mobile-release",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "mobile-release-7",
+    "pedido": "Já mandei tudo na Play Console, só empaquei numa parte: o questionário pergunta de violência e de caixinha sorteada, e não sei que idade isso vai dar aqui no Brasil.",
+    "espera": "age-rating-compliance",
+    "parece": "mobile-release",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "age-rating-compliance-1",
+    "pedido": "Meu jogo é de zumbi, tem sangue, mas é tudo desenho animado. Isso é pra 12, 14 ou 16 anos? Sou eu que decido ou tem alguém que olha?",
+    "espera": "age-rating-compliance",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "age-rating-compliance-2",
+    "pedido": "Jogo online pra PC e celular, com chat de texto e caixa de recompensa paga, público a partir dos 10 anos. O que o ECA Digital exige da gente em verificação de idade, controle dos pais e loot box?",
+    "espera": "age-rating-compliance",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "age-rating-compliance-3",
+    "pedido": "criança pode jogar meu jogo? ele guarda nome e email de quem entra",
+    "espera": "age-rating-compliance",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "age-rating-compliance-4",
+    "pedido": "Preciso responder o questionário do IARC. O jogo tem cerveja na taverna, um beijo e um minijogo de pôquer sem dinheiro de verdade. O que conta em cada pergunta e o que muda entre Brasil, Europa e Estados Unidos?",
+    "espera": "age-rating-compliance",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "age-rating-compliance-5",
+    "pedido": "Fiz um joguinho de tabuada pra turma da minha sobrinha, criançada de 6 a 8 anos. Uma mãe perguntou se ele pega informação dos alunos e eu não soube responder. O que eu posso e o que não posso guardar?",
+    "espera": "age-rating-compliance",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "age-rating-compliance-6",
+    "pedido": "Meu jogo é só pra maior de 18 e já está classificado. Quero registrar em que fase cada sessão termina, sem identificar ninguém. Que eventos eu mando e por quanto tempo guardo?",
+    "espera": "game-telemetry",
+    "parece": "age-rating-compliance",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "age-rating-compliance-7",
+    "pedido": "Antes de lançar quero ficar em dia com a lei: tem música que baixei de graça, fonte que não sei de onde veio e personagem feito por IA. O que aí pode me dar processo?",
+    "espera": "asset-licensing",
+    "parece": "age-rating-compliance",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "turn-based-systems-1",
+    "pedido": "Estou fazendo um tipo de xadrez com magia. Queria que a pessoa pudesse voltar atrás se clicou errado, mas quando volto a peça anda pra trás e o bicho que ela comeu não reaparece.",
+    "espera": "turn-based-systems",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "turn-based-systems-2",
+    "pedido": "Tático em grade na Unity, cinco contra cinco. Preciso calcular as casas alcançáveis com custo de terreno, mostrar a área de ataque e ter uma fila de iniciativa que se reordena quando alguém fica lento.",
+    "espera": "turn-based-systems",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "turn-based-systems-3",
+    "pedido": "jogo de carta, o inimigo joga antes deu terminar minha vez",
+    "espera": "turn-based-systems",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "turn-based-systems-4",
+    "pedido": "Deckbuilder em Godot: tem carta que reage quando outra é comprada, descartada ou leva dano. O efeito de uma dispara no meio do da outra e o resultado muda de partida pra partida. Quero uma pilha que resolva um por vez e que eu consiga testar sem abrir a tela.",
+    "espera": "turn-based-systems",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "turn-based-systems-5",
+    "pedido": "É um jogo de tabuleiro pra dois no mesmo celular, um passa o aparelho pro outro. Como controlo de quem é a vez, o que cada um ainda pode fazer nela e quando a rodada acaba?",
+    "espera": "turn-based-systems",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "turn-based-systems-6",
+    "pedido": "No meu RPG a parte de turno, fila e grade já funciona. O que não fecha é a conta: defesa alta zera o dano, crítico mata qualquer um e veneno não serve pra nada.",
+    "espera": "combat-system",
+    "parece": "turn-based-systems",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "turn-based-systems-7",
+    "pedido": "Meu jogo de damas está pronto pra dois no mesmo computador. Quero que cada um jogue da sua casa, mesmo que um faça o lance de manhã e o outro só responda de noite.",
+    "espera": "multiplayer-netcode",
+    "parece": "turn-based-systems",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "dialogue-quests-1",
+    "pedido": "Quero que o ferreiro da vila fale uma coisa na primeira vez, outra se eu já matei o dragão, e que a pessoa possa responder de dois jeitos. Hoje é uma frase fixa escrita na tela.",
+    "espera": "dialogue-quests",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "dialogue-quests-2",
+    "pedido": "RPG em Godot 4. Preciso de missões com etapas, contador do tipo 3 de 5 lobos, recompensa e missão que falha, escutando os eventos do jogo em vez de cada inimigo ter que conhecer a missão.",
+    "espera": "dialogue-quests",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "dialogue-quests-3",
+    "pedido": "a missao completa 2x se eu falo com o npc de novo",
+    "espera": "dialogue-quests",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "dialogue-quests-4",
+    "pedido": "Estou entre Ink e Yarn Spinner pra pôr conversa com escolhas no meu jogo da Unity. Qual encaixa melhor se as respostas mexem em variáveis do jogo, e como eu leio isso do lado do C#?",
+    "espera": "dialogue-quests",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "dialogue-quests-5",
+    "pedido": "O pessoal esquece o que tinha que fazer. Queria uma listinha que fosse se riscando sozinha quando a pessoa pega a chave, abre o portão e fala com a rainha, nessa ordem ou em outra.",
+    "espera": "dialogue-quests",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "dialogue-quests-6",
+    "pedido": "O sistema de conversa com escolhas está funcionando. O texto é que está ruim: os três personagens falam igual e as opções no fundo dizem a mesma coisa. Me ajuda a reescrever?",
+    "espera": "narrative-design",
+    "parece": "dialogue-quests",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "dialogue-quests-7",
+    "pedido": "As missões funcionam e a lista mostra o que fazer. Mesmo assim o pessoal se perde no vale, porque todo lugar é parecido e nada chama o olho pro castelo.",
+    "espera": "level-design",
+    "parece": "dialogue-quests",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "sprite-animation-2d-1",
+    "pedido": "Desenhei minha personagem andando, são seis desenhos separados. Como isso vira movimento no jogo? Por enquanto ela desliza parada pela tela, feito um adesivo.",
+    "espera": "sprite-animation-2d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sprite-animation-2d-2",
+    "pedido": "Unity 2D, Animator com parado, correr, pular e atacar. O ataque é cortado pela corrida quando ando batendo, e eu queria ligar a área de dano só no terceiro quadro do golpe.",
+    "espera": "sprite-animation-2d",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "sprite-animation-2d-3",
+    "pedido": "sprite fica preso no 1o quadro da corrida, nao sai dali",
+    "espera": "sprite-animation-2d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sprite-animation-2d-4",
+    "pedido": "Exportei do Aseprite uma sheet com PNG e JSON, com tags e duração diferente em cada quadro. Quero tocar isso no Phaser respeitando os tempos, e o pivô do pé não pode pular quando troca de animação.",
+    "espera": "sprite-animation-2d",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sprite-animation-2d-5",
+    "pedido": "Quando meu lutador dá o soco ele parece dar um pulinho pro lado, porque o desenho com o braço esticado é mais largo que os outros. É tudo 2D, e cada desenho sozinho está certo.",
+    "espera": "sprite-animation-2d",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "sprite-animation-2d-6",
+    "pedido": "A corrida do meu herói tem 8 quadros e toca no tempo certo. O estranho é a aparência: em tela cheia uns pixels ficam maiores que outros e cada quadro parece usar uma paleta diferente.",
+    "espera": "pixel-art",
+    "parece": "sprite-animation-2d",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "sprite-animation-2d-7",
+    "pedido": "Meu jogo é visto de lado, mas o personagem é um modelo 3D com esqueleto. Quero que ele passe de andar pra correr aos poucos, sem tranco, e mire com o braço enquanto anda.",
+    "espera": "character-animation",
+    "parece": "sprite-animation-2d",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "physics-fundamentals-1",
+    "pedido": "A bala do meu jogo é muito rápida e às vezes passa reto pela parede, como se não tivesse nada ali. Se eu deixo ela mais lenta, funciona.",
+    "espera": "physics-fundamentals",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "physics-fundamentals-2",
+    "pedido": "Godot 4: o tiro do jogador tem que acertar inimigo e cenário, mas não outros tiros nem o próprio jogador, e inimigo morto não pode bloquear a passagem. Como organizo layer e mask pra isso?",
+    "espera": "physics-fundamentals",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "physics-fundamentals-3",
+    "pedido": "caixa fica tremendo qnd empurro ela contra a parede, jogo 2d",
+    "espera": "physics-fundamentals",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "physics-fundamentals-4",
+    "pedido": "Unity. Movo uma plataforma trocando transform.position no Update e ela tem Rigidbody. Quem está em cima escorrega, às vezes afunda, e o OnCollisionEnter nem sempre dispara. Quando uso corpo cinemático, quando uso força e quando mexo na velocidade?",
+    "espera": "physics-fundamentals",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "physics-fundamentals-5",
+    "pedido": "Fiz uma mesa de sinuca e a bola nunca para de rolar. Se mexo no atrito ela para de uma vez, feito tijolo. Também queria que batesse na tabela e voltasse com um pouco menos de força.",
+    "espera": "physics-fundamentals",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "physics-fundamentals-6",
+    "pedido": "As colisões e as camadas estão certas no meu jogo de basquete. Só que a altura do arremesso muda com o monitor: a 60 Hz a bola cai na cesta, a 165 passa por cima.",
+    "espera": "fixed-timestep",
+    "parece": "physics-fundamentals",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "physics-fundamentals-7",
+    "pedido": "O chão segura, nada atravessa nada. O ruim é ladeira: o herói do meu plataforma perde velocidade subindo, vai quicando na descida e não obedece o pulo quando está na rampa.",
+    "espera": "character-controller",
+    "parece": "physics-fundamentals",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "blender-automation-1",
+    "pedido": "Tenho 120 arquivos .blend de um pacote antigo e preciso de todos em glb, com o nome da peça e a escala aplicada. Abrir um por um vai levar a semana inteira.",
+    "espera": "blender-automation",
+    "aceita": [
+      "asset-pipeline-3d"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "blender-automation-2",
+    "pedido": "Escreve um add-on pro Blender com um painel que aplique os modificadores, junte vértices duplicados, recalcule as normais e exporte cada coleção num FBX separado pra Unreal.",
+    "espera": "blender-automation",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "blender-automation-3",
+    "pedido": "script bpy da erro \"poll() failed, context is incorrect\" qnd rodo sem interface",
+    "espera": "blender-automation",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "blender-automation-4",
+    "pedido": "Modelei uma cadeira no Blender e quero umas cinquenta versões dela mudando altura, largura e encosto, sem repetir tudo na mão. Dá pra mandar o programa fazer isso sozinho?",
+    "espera": "blender-automation",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "blender-automation-5",
+    "pedido": "Meus Geometry Nodes já montam os prédios dentro do Blender. Falta um comando de terminal que troque a seed, gere 30 variações com LOD0 e LOD1 e salve tudo numa pasta.",
+    "espera": "blender-automation",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "blender-automation-6",
+    "pedido": "Não quero um script pra rodar depois. Quero deixar o Blender aberto na minha frente e você ir mexendo na cena ao vivo, vendo a tela e corrigindo comigo. Tem como ligar vocês dois?",
+    "espera": "engine-mcp",
+    "parece": "blender-automation",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "blender-automation-7",
+    "pedido": "Não tenho Blender e nem quero instalar. Preciso de uma dúzia de pedras e cercas simples em glb, feitas só por código, já no tamanho certo pro meu jogo em Godot.",
+    "espera": "sculta",
+    "parece": "blender-automation",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-character-input-1",
+    "pedido": "Projeto novo na Unreal, terceira pessoa. Aperto W e o boneco não sai do lugar. No tutorial funcionava, mas o vídeo é velho e a tela em que ele cadastra as teclas está diferente da minha.",
+    "espera": "unreal-character-input",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-character-input-2",
+    "pedido": "UE 5.6, C++. Quero Input Actions de pulo, corrida e mira, um Mapping Context trocado quando o jogador entra no carro, trigger de segurar e o CharacterMovement com velocidade de corrida separada.",
+    "espera": "unreal-character-input",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-character-input-3",
+    "pedido": "como faz o personagem agachar na unreal por blueprint",
+    "espera": "unreal-character-input",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-character-input-4",
+    "pedido": "Na Unreal, quando giro a câmera o boneco inteiro gira junto, feito estátua. Queria que ele só virasse pro lado em que está andando e que a câmera ficasse solta em volta.",
+    "espera": "unreal-character-input",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-character-input-5",
+    "pedido": "Fiz um dash no meu Character da Unreal com Launch Character. No ar ele voa longe, no chão mal sai do lugar. Também queria que segurar a tecla desse um impulso maior.",
+    "espera": "unreal-character-input",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-character-input-6",
+    "pedido": "Meu personagem da Unreal anda, pula e corre, tudo em Blueprint. Quero passar a base do projeto pra C++ sem perder o que está pronto e compilar pelo terminal. O que vai pra cada lado?",
+    "espera": "unreal-workflow",
+    "parece": "unreal-character-input",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-character-input-7",
+    "pedido": "O personagem do meu jogo da Unreal responde certinho aos comandos. O que incomoda é a imagem: em corredor estreito a câmera gruda na nuca dele, atravessa a parede e dá um tranco quando saio.",
+    "espera": "camera-systems",
+    "parece": "unreal-character-input",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-ai-1",
+    "pedido": "Coloquei um inimigo no meu mapa da Unreal, mandei ele ir até o jogador e ele nem se mexe. Não aparece erro nenhum.",
+    "espera": "unreal-ai",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-ai-2",
+    "pedido": "UE 5.5: quero trocar o Behavior Tree dos guardas por State Tree, com patrulha, alerta, busca e combate, lendo visão e audição do AI Perception. Compensa? Como monto os estados?",
+    "espera": "unreal-ai",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-ai-3",
+    "pedido": "ai perception nao detecta meu player, unreal 5",
+    "espera": "unreal-ai",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-ai-4",
+    "pedido": "No meu jogo de furtividade feito na Unreal, o guarda esquece de mim no instante em que passo atrás de uma coluna. Queria que ele fosse olhar o último lugar onde me viu.",
+    "espera": "unreal-ai",
+    "aceita": [
+      "enemy-ai"
+    ],
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-ai-5",
+    "pedido": "Tenho seis inimigos num Behavior Tree da Unreal e todos correm pro mesmo ponto na frente do jogador. Quero usar EQS pra cada um pegar um lugar diferente em volta dele, com cobertura quando estiver ferido.",
+    "espera": "unreal-ai",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-ai-6",
+    "pedido": "Shooter tático em Godot. Quero um esquadrão inimigo que use cobertura, dê a volta por trás e avise os colegas, parecido com o que vejo nos vídeos de Behavior Tree da Unreal.",
+    "espera": "enemy-ai",
+    "parece": "unreal-ai",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-ai-7",
+    "pedido": "Horda de 80 zumbis na Unreal. O comportamento deles está do jeito que eu quero, mas o jogo cai pra 25 fps e não sei se a culpa é da lógica, da animação ou da sombra. Como eu meço?",
+    "espera": "performance-triage",
+    "parece": "unreal-ai",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-savegame-1",
+    "pedido": "Meu jogo é na Unreal e, quando fecho e abro, a personagem volta pro começo sem nada. Como faço pra ela continuar de onde parou?",
+    "espera": "unreal-savegame",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-savegame-2",
+    "pedido": "UE 5.5: quero um subsistema em volta do USaveGame, com três slots, gravação assíncrona e os atores do nível marcados por interface. Como restauro os que foram criados durante a partida?",
+    "espera": "unreal-savegame",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-savegame-3",
+    "pedido": "load game from slot volta none, blueprint",
+    "espera": "unreal-savegame",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-savegame-4",
+    "pedido": "No editor da Unreal meu jogo guarda o progresso certinho. Na versão que empacotei e mandei pros amigos, não guarda nada.",
+    "espera": "unreal-savegame",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-savegame-5",
+    "pedido": "Pus uma variável nova na minha classe de SaveGame em Blueprint, na Unreal, e quem já jogava abriu o jogo com a vida zerada. Como faço os arquivos antigos funcionarem com a versão nova?",
+    "espera": "unreal-savegame",
+    "aceita": [
+      "save-system"
+    ],
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-savegame-6",
+    "pedido": "Metroidvania em Godot. Preciso decidir onde gravar o progresso, como não corromper se a luz cair e se vou de JSON ou binário. Na Unreal eu tinha os slots prontos, e aqui não achei nada igual.",
+    "espera": "save-system",
+    "parece": "unreal-savegame",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-savegame-7",
+    "pedido": "O SaveGame do meu RPG na Unreal funciona quase sempre. Mais ou menos uma vez em cada vinte o ouro volta com valor antigo, e já consertei três vezes no chute. Quero achar a causa antes de mexer de novo.",
+    "espera": "bug-hunting",
+    "parece": "unreal-savegame",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-replication-1",
+    "pedido": "Na Unreal, testei com duas janelas. Quando quem criou a partida abre a porta, todo mundo vê. Quando o outro jogador abre, só abre na tela dele.",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-replication-2",
+    "pedido": "UE 5.5 em C++, co-op de quatro. Vida com RepNotify, tiro por Server RPC com validação e mochila num Fast Array. O que mora no PlayerState, no GameState e no PlayerController?",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-replication-3",
+    "pedido": "server rpc so executa no host, no cliente nao chega (unreal)",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-replication-4",
+    "pedido": "Comecei meu jogo da Unreal só pra uma pessoa, tudo em Blueprint, e agora quero que dois amigos joguem juntos. Os bonecos aparecem, mas a vida e os pontos ficam diferentes em cada tela.",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "unreal-replication-5",
+    "pedido": "Mapa aberto na Unreal, 60 jogadores, servidor dedicado. A banda passou de 100 KB/s por cliente por causa dos itens largados no chão. Uso dormência e relevância por distância, vou de Replication Graph ou já passo pro Iris?",
+    "espera": "unreal-replication",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-replication-6",
+    "pedido": "Um amigo falou pra eu ir de Unreal, mas a engine vejo depois. Num futebol online de seis contra seis, compensa servidor dedicado ou um dos jogadores hospeda? E como prevejo a bola pra ela não parecer atrasada pra quem tem ping alto?",
+    "espera": "multiplayer-netcode",
+    "parece": "unreal-replication",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "unreal-replication-7",
+    "pedido": "Vim da Unreal, onde eu marcava a variável como replicada e pronto. Agora o projeto é na Unity: qual é o equivalente pra vida do jogador chegar em todo mundo e só o servidor poder mudar?",
+    "espera": "unity-netcode",
+    "parece": "unreal-replication",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "phaser-workflow-1",
+    "pedido": "Quero fazer meu primeiro jogo em Phaser e só tenho um index.html em branco. Monta a base com tela de carregar, menu, jogo e fim, e me explica onde vai cada coisa.",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "phaser-workflow-2",
+    "pedido": "Phaser 3 com TypeScript e Vite. Preciso da cena do jogo e da cena do HUD rodando juntas, conversando por evento, e de limpar os listeners no shutdown, porque na segunda partida tudo dispara dobrado.",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "phaser-workflow-3",
+    "pedido": "phaser: Cannot read properties of undefined (reading 'add') dentro do setTimeout",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "phaser-workflow-4",
+    "pedido": "Meu joguinho de navegador usa aquela biblioteca que tem preload, create e update. Quando reinicio a fase, os pontos da partida passada continuam lá e os inimigos vêm em dobro.",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "phaser-workflow-5",
+    "pedido": "meu jogo em phaser abre num quadradinho no canto da pagina, queria q enchesse a tela no pc e no celular sem esticar",
+    "espera": "phaser-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "phaser-workflow-6",
+    "pedido": "Meu projeto em Phaser já está montado, cenas e tudo. Fiz a fase no Tiled, exportei em JSON e o chão aparece direitinho, só que o jogador cai por ele. A camada não colide com nada.",
+    "espera": "tilemaps",
+    "parece": "phaser-workflow",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "phaser-workflow-7",
+    "pedido": "Meu jogo em Phaser roda liso aqui no localhost. Subi a pasta pro itch.io e fica tudo preto, com um monte de 404 nas imagens.",
+    "espera": "web-publish",
+    "parece": "phaser-workflow",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "godot-csharp-1",
+    "pedido": "Vim da Unity e quero continuar no C#, só que no Godot. Meu script não aparece na hora de colocar no nó, e as variáveis públicas não mostram no painel do lado.",
+    "espera": "godot-csharp",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-csharp-2",
+    "pedido": "Godot 4 versão .NET, RPG. Quero sinais em C#, [Export] de Resource customizado e testes em xUnit da lógica sem carregar o motor. Como separo os projetos na solução?",
+    "espera": "godot-csharp",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "godot-csharp-3",
+    "pedido": "erro GD0001 no meu script c# do godot, oq é",
+    "espera": "godot-csharp",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-csharp-4",
+    "pedido": "Meu jogo no Godot roda bem, mas de poucos em poucos segundos dá uma engasgadinha. O código é todo em C# e eu crio um monte de lista e texto novo a cada quadro.",
+    "espera": "godot-csharp",
+    "aceita": [
+      "performance-triage"
+    ],
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-csharp-5",
+    "pedido": "Metade do meu projeto do Godot é GDScript e a outra metade é C#, e um não enxerga direito o que o outro faz. Como chamo função de um lado pro outro? E assim ainda dá pra botar no navegador?",
+    "espera": "godot-csharp",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "godot-csharp-6",
+    "pedido": "Godot 4, tudo em GDScript, e vai continuar assim. Só preciso que o terminal rode os testes e acuse quando uma cena aponta pra um script que não existe mais.",
+    "espera": "godot-workflow",
+    "parece": "godot-csharp",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "godot-csharp-7",
+    "pedido": "C# eu domino, trabalho com isso faz dez anos, mas na Unity eu me perco: pra que serve o MonoBehaviour, quando uso ScriptableObject e por que a referência some quando eu renomeio um campo?",
+    "espera": "unity-workflow",
+    "parece": "godot-csharp",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "roblox-workflow-1",
+    "pedido": "Meu sobrinho quer um daqueles jogos do Roblox em que você vai pulando obstáculo e, se cai, volta do último ponto. Nunca programei lá. Como faço pra guardar até onde cada um chegou?",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roblox-workflow-2",
+    "pedido": "Simulator no Roblox, com Rojo e Luau tipado. Preciso guardar moedas e pets em DataStore sem perder nada quando o servidor fecha, com trava de sessão e nova tentativa quando a chamada falha.",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roblox-workflow-3",
+    "pedido": "RemoteEvent nao chega no server script",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "roblox-workflow-4",
+    "pedido": "Publiquei meu jogo no Roblox e um menino entrou e se deu um milhão de moedas. O script que soma a moeda fica no botão da loja, na tela do jogador. Como impeço isso?",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "roblox-workflow-5",
+    "pedido": "Quero vender um passe que dobra a velocidade e uma poção que a pessoa pode comprar várias vezes, tudo com Robux. Como entrego na hora e garanto que não sai duas vezes?",
+    "espera": "roblox-workflow",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roblox-workflow-6",
+    "pedido": "Quero fazer um jogo pra minha filha jogar com as amigas. Fico entre Roblox, Godot e Unity, e nunca programei. Qual combina mais comigo?",
+    "espera": "engine-choice",
+    "parece": "roblox-workflow",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "roblox-workflow-7",
+    "pedido": "Meu jogo no Roblox não tem erro nenhum, mas a pessoa fica dois minutos e vai embora. Ela cata moeda, compra um chapéu e acabou. O que faz alguém querer mais uma rodada?",
+    "espera": "core-loop",
+    "parece": "roblox-workflow",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "xr-games-1",
+    "pedido": "Comprei um Quest pra fazer um jogo de arco e flecha. Como faço pra segurar o arco com uma mão e puxar a corda com a outra sem ele ficar atravessando o braço?",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "xr-games-2",
+    "pedido": "Unity 6, XR Interaction Toolkit, Quest 3. Quero teleporte e movimento contínuo como opção, giro em passos, vinheta de conforto e 72 fps cravados.",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "xr-games-3",
+    "pedido": "minha tia passou mal em 2 min de oculos, oq eu mudo no jogo",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "xr-games-4",
+    "pedido": "Queria que a pessoa apontasse o celular pra mesa e o castelo do meu jogo aparecesse em cima dela, parado no lugar enquanto ela anda em volta.",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "xr-games-5",
+    "pedido": "three.js com WebXR. A sessão abre no navegador do headset, mas os controles não aparecem e o chão fica na altura do meu rosto. Qual reference space eu uso e como leio o gatilho?",
+    "espera": "xr-games",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "xr-games-6",
+    "pedido": "Terror em primeira pessoa pra monitor comum, nada de óculos. Quem joga reclama de enjoo quando a imagem balança na corrida e quando a visão vira de uma vez.",
+    "espera": "camera-systems",
+    "aceita": [
+      "accessibility"
+    ],
+    "parece": "xr-games",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "xr-games-7",
+    "pedido": "Meu jogo de VR já tem mão, teleporte e tudo. Só que roda a 50 quadros quando precisava de 72, e antes de cortar arte quero saber se quem segura é o processador ou a placa.",
+    "espera": "performance-triage",
+    "parece": "xr-games",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  },
+  {
+    "id": "monetization-iap-1",
+    "pedido": "Meu joguinho de celular é de graça e eu queria ganhar alguma coisa com ele sem irritar quem joga. Ponho propaganda, vendo moeda ou cobro pra tirar a propaganda?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "monetization-iap-2",
+    "pedido": "Unity IAP, Android e iOS. Gemas como consumível, remover anúncios como não consumível e recibo validado no meu servidor. O que faço com compra pendente e com quem trocou de celular?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "monetization-iap-3",
+    "pedido": "cliente pagou e as gema nao caiu na conta dele",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "monetization-iap-4",
+    "pedido": "Quero um plano mensal no meu jogo de palavras: quem paga joga sem limite por dia. Se a pessoa cancela no meio do mês, como o jogo fica sabendo?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "reserva"
+  },
+  {
+    "id": "monetization-iap-5",
+    "pedido": "Coloquei AdMob com vídeo premiado e intersticial entre as fases. Quase nunca tem anúncio pra mostrar, e na Europa não vem nenhum. É a mensagem de consentimento que está faltando?",
+    "espera": "monetization-iap",
+    "tipo": "direto",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "monetization-iap-6",
+    "pedido": "A compra de gemas no meu jogo já funciona e já está validada. O que não sei é quantas a pessoa devia ganhar só jogando, de graça, pra não empacar no nível 12.",
+    "espera": "economy-progression",
+    "parece": "monetization-iap",
+    "tipo": "vizinho",
+    "grupo": "ajuste"
+  },
+  {
+    "id": "monetization-iap-7",
+    "pedido": "Meu jogo vai custar um preço só, sem anúncio nem lojinha dentro. Falta colocar na App Store: conta, contrato, imagens e a tal da revisão. Por onde eu vou?",
+    "espera": "mobile-release",
+    "parece": "monetization-iap",
+    "tipo": "vizinho",
+    "grupo": "reserva"
+  }
+]

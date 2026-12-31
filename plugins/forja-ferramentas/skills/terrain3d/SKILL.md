@@ -56,7 +56,9 @@ terrain.data.import_images([img, null, null], Vector3(-1024, 0, -1024), 0.0, 150
 var y := terrain.data.get_height(Vector3(10, 0, 20)) # altura do chão em um ponto
 ```
 
-## Plataformas (documentação oficial, 27/12/2026)
+## Plataformas
+
+Tirado do [guia de plataformas](https://github.com/TokisanGames/Terrain3D/blob/main/doc/docs/platforms.md) do projeto, aberto em 30/12/2026:
 
 | Alvo | Situação |
 |---|---|

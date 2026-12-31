@@ -1,6 +1,6 @@
 {
   "name": "forja-performance",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "Mais FPS e build menor: diagnóstico, culling, batching, LOD, impostors, baking, pooling e compressão.",
   "author": {
     "name": "Matheus Mazanti"
@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "performance"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-performance",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

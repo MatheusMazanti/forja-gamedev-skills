@@ -4,7 +4,7 @@ description: Prende os objetos ao chão com sombra direcional de borda macia, so
 metadata:
   forja-origem: reel
   forja-fontes: turbo, rally
-  forja-verificacao: demo, godot
+  forja-verificacao: demo, godot, unity
 ---
 
 # Soft shadows
@@ -20,57 +20,35 @@ Sem sombra, o cérebro não sabe a que altura o objeto está, e ele flutua. Um s
 
 ## Peça assim
 
-> Ative sombras da luz direcional em **[cena]**, com o sol a **[25°]** do horizonte, vindo de **[lado esquerdo, atrás]**. Shadow map de **[2048]**, com a câmera de sombra cobrindo só **[36 m]** em volta do jogador e acompanhando-o. Penumbra de uns **[7 cm]**. Sem listras e sem sombra descolada das rodas. Diga quantas chamadas de desenho a sombra acrescentou.
+> Ative sombras da luz direcional em **[cena]**, com o sol a **[25°]** do horizonte, vindo de **[lado esquerdo, atrás]**. Shadow map de **[2048]**, com a câmera de sombra cobrindo só **[36 m]** em volta do jogador e acompanhando-o. Penumbra de uns **[10 cm]**. Sem listras e sem sombra descolada das rodas. Diga quantas chamadas de desenho a sombra acrescentou.
 
 ## Como fazer
 
 1. **Baixe o sol** para 15 a 35°. A pino, a sombra se esconde embaixo do objeto.
 2. **Enquadre.** Tamanho do texel = largura coberta ÷ resolução. Cobrir 36 m com 2048 dá 1,8 cm por texel; cobrir 500 m dá 24 cm, e a sombra vira escada.
-3. **Siga o jogador em passos inteiros de texel.** Mover a câmera de sombra livremente faz a borda tremer.
-4. **Corrija as listras com `normalBias`** antes de usar `bias`. O `normalBias` desloca pela normal e descola menos.
+3. **Siga o jogador em passos inteiros de texel**, medidos nos eixos direita e cima da câmera de sombra. Mover a câmera de sombra livremente faz a borda tremer.
+4. **Corrija as listras com `normalBias`** antes de usar `bias`. O `normalBias` desloca pela normal e descola menos. Comece em (raio + 1) × texel: borda mais larga pede mais. Cada centímetro também encurta a sombra, então não passe disso.
 5. **Defina a penumbra** pelo raio em texels. Pequena para sol forte, maior para céu encoberto.
 6. **Mundo grande usa cascatas:** um mapa detalhado perto e outros mais grossos longe.
-7. **Escolha quem projeta sombra.** Cada objeto com `castShadow` é desenhado de novo. Pedrinha e grama não precisam.
+7. **Escolha quem projeta sombra.** Cada objeto que projeta é desenhado de novo, uma vez por cascata em que aparece. Pedrinha e grama não precisam.
 
 ## Código
 
-### Three.js 0.188 (testado na demo)
+O código fica em um arquivo por engine. Abra só o do seu projeto:
 
-```js
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap foi removido; o PCF atual já é suave
-sol.castShadow = true;
-sol.shadow.mapSize.set(2048, 2048);
-Object.assign(sol.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 50 });
-sol.shadow.camera.updateProjectionMatrix();   // esquecer isto mantém o enquadramento antigo
-sol.shadow.radius = 4;         // em texels: 4 × 1,8 cm ≈ 7 cm
-sol.shadow.normalBias = 0.03;  // em metros
-objeto.castShadow = true;
-chao.receiveShadow = true;
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Navegador (three.js) | [references/web.md](references/web.md) | executado |
+| Godot | [references/godot.md](references/godot.md) | executado |
+| Unity, em URP | [references/unity.md](references/unity.md) | compila e a lógica foi testada; não rodou no editor |
+
+Em todas, a conta é a mesma. Quem muda é o que você controla: no three.js, a largura coberta; no Godot e na Unity, o alcance a partir da câmera e as cascatas.
+
+```text
+texel = largura coberta ÷ resolução de cada mapa
+normalBias, em metros = (raio da borda, em texels + 1) × texel
+comprimento da sombra = altura do objeto ÷ tangente do ângulo do sol
 ```
-
-Para acompanhar o jogador sem tremer:
-
-```js
-const texel = 36 / 2048;
-const passo = (v) => Math.round(v / texel) * texel;
-sol.target.position.set(passo(jogador.x), 0, passo(jogador.z));
-sol.position.copy(sol.target.position).add(direcaoDoSol); // sol.target precisa estar na cena
-```
-
-O arredondamento correto é nos eixos da câmera de sombra. Nos eixos do mundo, como acima, o tremor diminui muito, mas não zera. Para mundo aberto, prefira `SunLight` (`three/addons/lights/SunLight.js`), que já traz cascatas; ela não serve para cena pequena.
-
-### Godot 4 (testado em `demo/teste.gd`)
-
-```gdscript
-sol.shadow_enabled = true
-sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-sol.directional_shadow_max_distance = 80.0  # reduzir isto é o jeito mais barato de ganhar nitidez
-sol.shadow_normal_bias = 1.0
-sol.light_angular_distance = 0.5            # tamanho aparente do sol: penumbra cresce com a distância
-```
-
-`light_angular_distance` acima de zero liga o PCSS, que custa mais. Em celular, deixe 0 e use `shadow_blur`.
 
 ## Valores de partida
 
@@ -83,17 +61,20 @@ sol.light_angular_distance = 0.5            # tamanho aparente do sol: penumbra 
 ## Verifique
 
 - Olhe o ponto de contato: a sombra encosta na roda. Se há um vão, o bias está alto.
-- Procure listras em parede quase paralela à luz. Se houver, o bias está baixo.
-- Ande com a câmera devagar e veja a borda da sombra. Ela não pode tremer.
+- Meça a sombra de um caixote de 1 m. Ela deve ter altura ÷ tangente do ângulo do sol. Na demo são 2,06 m contra 2,26 m calculados, e a diferença é o preço do `normalBias`.
+- Procure listras no terreno e em folhas. Se houver, o bias está baixo.
+- Ande devagar com o jogador e olhe a borda de uma sombra parada. Ela não pode tremer.
 - Compare as chamadas de desenho. Na demo foram de 20 para 39: a cena é desenhada de novo do ponto de vista do sol.
 
-Demo: `node bancada/visual.mjs soft-shadows`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs soft-shadows`, `node bancada/godot.mjs soft-shadows` e `node bancada/csharp.mjs soft-shadows`.
 
 ## Armadilhas
 
-- **Sombra cortada em linha reta:** o objeto saiu da câmera de sombra. Visualize com `THREE.CameraHelper(sol.shadow.camera)`.
-- **`near` e `far` exagerados** reduzem a precisão e trazem as listras de volta.
-- **Folha ou cerca com transparência projeta um retângulo:** use `alphaTest` no material.
+- **Sombra cortada em linha reta:** o objeto saiu da área coberta, ou do alcance. Aumente o alcance só até onde o jogador repara, porque o texel cresce junto.
+- **Listras só no terreno, na folha ou no tecido:** são superfícies que projetam sombra nelas mesmas. Suba o `normalBias` até a regra (raio + 1) × texel, e não mais.
+- **Sombra descolada do pé:** `bias` alto, posto para esconder listra. Volte ao padrão e use o `normalBias`.
+- **Poste fino sem sombra ao longe:** lá o texel é maior que o poste. Aproxime a cascata, ou aceite.
+- **Folha ou cerca com transparência projeta um retângulo:** use recorte por alfa (*alpha test*, *alpha clipping*) no material.
 - **Sombra 100% preta:** falta luz ambiente. Resolva com `hdri-sky`, não clareando a sombra.
 
 ## Skills vizinhas

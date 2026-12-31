@@ -1,0 +1,912 @@
+[
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "unity",
+    "arquivo": "demo/unity/VidaTestes.cs",
+    "caso": "golpes em 2 s, com 0,5 s de invulnerabilidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Vida.cs",
+        "de": "resta = invulneravel;",
+        "para": "resta = 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "unity",
+    "arquivo": "demo/unity/VidaTestes.cs",
+    "caso": "vida não pode ficar negativa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Vida.cs",
+        "de": "Atual = Math.Max(0, Atual - dano);",
+        "para": "Atual -= dano;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "unity",
+    "arquivo": "demo/unity/VidaTestes.cs",
+    "caso": "avisos de morte",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Vida.cs",
+        "de": "if (Atual == 0 || resta > 0f)",
+        "para": "if (resta > 0f)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "unity",
+    "arquivo": "demo/unity/VidaTestes.cs",
+    "caso": "cura acima do máximo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Vida.cs",
+        "de": "Math.Min(Maxima, Atual + pontos)",
+        "para": "Atual + pontos"
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "unity",
+    "arquivo": "demo/unity/VidaTestes.cs",
+    "caso": "cura depois da morte",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Vida.cs",
+        "de": "if (Atual > 0) Atual",
+        "para": "if (pontos > 0) Atual"
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "script",
+    "arquivo": "scripts/resultado.py",
+    "caso": "teste que falhou não reprovou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/resultado.py",
+        "de": "    if ruins:\n        return 1\n    if not",
+        "para": "    if not"
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "script",
+    "arquivo": "scripts/resultado.py",
+    "caso": "falha fora dos testes, no TearDown da classe, passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/resultado.py",
+        "de": " or [s for s in raiz.iter(\"test-suite\") if s.find(\"failure\") is not None]",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "script",
+    "arquivo": "scripts/resultado.py",
+    "caso": "relatório sem nenhum teste passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/resultado.py",
+        "de": "    if not conta[\"Passed\"]:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "script",
+    "arquivo": "scripts/resultado.py",
+    "caso": "não disse a mensagem e a linha da falha",
+    "desfazer": [
+      {
+        "arquivo": "scripts/resultado.py",
+        "de": "((?:Assets|Packages)[/",
+        "para": "((?:Nada|Packages)[/"
+      }
+    ]
+  },
+  {
+    "skill": "unity-tests-ci",
+    "tipo": "script",
+    "arquivo": "scripts/resultado.py",
+    "caso": "com dois relatórios, o pior não decidiu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/resultado.py",
+        "de": "return 1 if 1 in codigos else max(codigos)",
+        "para": "return codigos[0]"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o comando não apareceu na hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "Atual = Movimento.Andar(Atual, c.x, c.z, mover);",
+        "para": "Atual = new Estado { posicao = Atual.posicao, velocidade = Atual.velocidade };"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "velocidade máxima em 0,1 s, também na diagonal",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Movimento.cs",
+        "de": "Aceleracao = 80f;",
+        "para": "Aceleracao = 70f;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o chão não segurou a queda",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Movimento.cs",
+        "de": "semChao + 0.0001f",
+        "para": "semChao + 100f"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "correção sem motivo com 150 ms de ping e 10% de perda",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "eixos[2 * i + 1] = pendentes[i].z;",
+        "para": "eixos[2 * i + 1] = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "travou o controle com 350 ms de ping",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "Reenvio = 25;",
+        "para": "Reenvio = 18;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "o cliente acelerado seguiu andando sozinho na tela dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "Atual = oficial;",
+        "para": "Atual = confirmado < 0 ? oficial : Atual;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "a malha pulou na hora da correção",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "erro -= mudou;",
+        "para": "erro -= mudou * 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o empurrão do servidor se perdeu",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "=> Estado = novo;",
+        "para": "=> Estado = new Estado { posicao = Estado.posicao, velocidade = novo.velocidade };"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "95% da correção em 0,25 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "erro *= Mathf.Exp(-12f * dt);",
+        "para": "erro *= dt > 0f ? 0.8f : 1f;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "teleporte não pode deslizar pelo mapa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "erro.magnitude > Teleporte",
+        "para": "erro.magnitude > 1000f"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o controle não travou depois de 0,5 s sem resposta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "if (SemResposta) return false;",
+        "para": "if (pendentes.Count > 100000) return false;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "puxão depois da queda de 2 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "Math.Max(0, quantos - Previsao.Reenvio)",
+        "para": "Math.Max(0, quantos - 12)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "um estado fora de ordem puxou o jogador para trás",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "if (confirmado < visto) return;",
+        "para": "if (confirmado < 0) return;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "solavanco com a interpolação",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Interpolador.cs",
+        "de": "(float)((tempo - fotos[0].tempo) / (fotos[1].tempo - fotos[0].tempo))",
+        "para": "0f"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "quem renasceu apareceu onde morreu, ou deslizou até o lugar novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Interpolador.cs",
+        "de": "(posicao - ultima.posicao).magnitude > Teleporte",
+        "para": "(posicao - ultima.posicao).magnitude > 1000f"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "mandar 5 vezes mais comandos acelerou o jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "if (!(credito >= Movimento.Passo)) continue;",
+        "para": "if (!(credito >= -1e9)) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "um minuto parado virou crédito para uma rajada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "Math.Min(Folga, credito + (agora - visto))",
+        "para": "Math.Min(60, credito + (agora - visto))"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "comando repetido andou de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "if (n <= Confirmado) continue;",
+        "para": "if (n <= 0) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "um buraco na sequência travou o jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "if (n <= Confirmado) continue;",
+        "para": "if (n != Confirmado + 1) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "o cliente acelerado seguiu andando sozinho na tela dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "if (!(credito >= Movimento.Passo)) continue;",
+        "para": "if (!(credito >= Movimento.Passo)) { Confirmado = n - 1; continue; }"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "pacote estragado mexeu no jogador",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "|| numero <= Confirmado) return;",
+        "para": "|| numero == 0) return;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "um par de bytes passou da velocidade máxima",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Movimento.cs",
+        "de": "Vector3.ClampMagnitude(new Vector3(x / 127f, 0f, z / 127f), 1f)",
+        "para": "new Vector3(x / 127f, 0f, z / 127f)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "o segundo dono abriu outro pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": "else if (falhou(item.pedido))",
+        "para": "else if (!falhou(item.pedido))"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "ninguém mais usa e a memória não voltou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": "{ fechar(itens[chave].pedido); itens.Remove(chave); }",
+        "para": "itens.Remove(chave);"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "fechou com um dono ainda usando",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": "par.Value.donos == 0 && agora",
+        "para": "par.Value.donos >= 0 && agora"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "a troca de fase fechou e recarregou o mesmo arquivo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": ">= espera)",
+        "para": ">= 0)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "não fechou depois da espera",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": "item.livreDesde = agora;",
+        "para": "item.livreDesde = agora + 100;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "devolveu para sempre o pedido que falhou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": "else if (falhou(item.pedido))",
+        "para": "else if (item.donos < 0 && falhou(item.pedido))"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "o pedido que falhou não foi fechado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": "{ fechar(item.pedido); item.pedido = abrir(chave); }",
+        "para": "{ item.pedido = abrir(chave); }"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "soltar duas vezes passou em silêncio",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": "|| item.donos == 0) throw",
+        "para": "|| item.donos < -5) throw"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AcervoTestes.cs",
+    "caso": "lista de quem ainda tem dono",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Acervo.cs",
+        "de": "if (par.Value.donos > 0)",
+        "para": "if (par.Value.donos >= 0)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "soma por arquivo, maior primeiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "soma[nome] = antes + bytes;",
+        "para": "soma[nome] = bytes;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "categoria do tipo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "\"AudioClip\" => \"Áudio\",",
+        "para": "\"AudioClip\" => \"Outros\","
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "diferença entre dois builds, maior mudança primeiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "OrderByDescending(p => Math.Abs(p.bytes))",
+        "para": "OrderByDescending(p => p.bytes)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "fim de linha do Windows",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "l.TrimEnd('\\r').Split('\\t')",
+        "para": "l.Split('\\t')"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "megabytes",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "1048576.0",
+        "para": "1000000.0"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "aceitou um relatório que não mede o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "tipo != \"Player\" ?",
+        "para": "tipo == \"\" ?"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "aceitou um relatório que não mede o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": ": !deuCerto ?",
+        "para": ": !deuCerto && pecas < 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "aceitou um relatório que não mede o jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": ": pecas == 0 ?",
+        "para": ": pecas < 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "unity-addressables-build-size",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PesoTestes.cs",
+    "caso": "recusou um build bom do Player",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Peso.cs",
+        "de": "pecas == 0 ?",
+        "para": "pecas >= 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "queda de 10 m em 0,9 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Movimento.cs",
+        "de": "e.velocidade.y - Gravidade * Passo",
+        "para": "e.velocidade.y"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "a malha treme entre dois passos de física",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "Vector3.Lerp(anterior, Atual.posicao, fracao)",
+        "para": "Atual.posicao"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "a malha treme entre dois passos de física",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "        anterior = Atual.posicao;\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "a malha pulou na hora da correção",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "anterior += mudou;",
+        "para": "anterior += mudou * 0f;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "solavanco com a interpolação",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Interpolador.cs",
+        "de": "Atraso = 0.1;",
+        "para": "Atraso = 0.05;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o servidor derrubou antes da hora quem só está com a rede ruim",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "if (calado <= Folga) return;",
+        "para": "if (calado <= 0.05) return;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o morto continuou andando com o direcional",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Movimento.cs",
+        "de": "if (e.parado) x = z = 0;",
+        "para": "if (e.parado) z = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/PrevisaoTestes.cs",
+    "caso": "o teleporte se desfez no comando seguinte",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "Atual = oficial;",
+        "para": "if ((oficial.posicao - antes).magnitude < 40f) Atual = oficial;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "quem parou de mandar comandos ficou no ar",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "if (calado <= Folga) return;",
+        "para": "if (calado <= 1e9) return;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "um comando a cada 0,5 s virou queda em câmera lenta",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "Math.Max(0, calado - Movimento.Passo);",
+        "para": "0;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "a volta da rede daria um puxão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "new Vector3(v.x, caiu.velocidade.y, v.z)",
+        "para": "caiu.velocidade"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "o segundo tiro contou outra morte",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VidaNoServidor.cs",
+        "de": "if (Atual == 0 || dano <= 0",
+        "para": "if (dano <= 0"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "renasce 3 s depois de morrer, mesmo se atirarem no corpo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VidaNoServidor.cs",
+        "de": "Espera = 3;",
+        "para": "Espera = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "morreu de novo ao nascer",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VidaNoServidor.cs",
+        "de": "Protecao = 2;",
+        "para": "Protecao = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "dano negativo virou cura",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/VidaNoServidor.cs",
+        "de": "|| dano <= 0 ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "dois jogadores nasceram no mesmo ponto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Nascimento.cs",
+        "de": "Mathf.Min(maisPerto",
+        "para": "Mathf.Max(maisPerto"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/NascimentoTestes.cs",
+    "caso": "renasceu ao lado de quem matou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Nascimento.cs",
+        "de": "if (maisPerto <= melhor) continue;",
+        "para": "if (maisPerto >= melhor && melhor >= 0f) continue;"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "o cliente acelerado seguiu andando sozinho na tela dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Previsao.cs",
+        "de": "(ultimo - confirmado)",
+        "para": "(ultimo - confirmado + 1)"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "o morto se soltou parando de mandar comandos",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "v.z), parado = Estado.parado };",
+        "para": "v.z) };"
+      }
+    ]
+  },
+  {
+    "skill": "unity-netcode",
+    "tipo": "unity",
+    "arquivo": "demo/unity/AutoridadeTestes.cs",
+    "caso": "um atraso comum derrubou quem tinha ficado calado no chão",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Autoridade.cs",
+        "de": "calado = Estado.velocidade.y == 0f ? 0 : Math.Max(",
+        "para": "calado = Math.Max("
+      }
+    ]
+  }
+]

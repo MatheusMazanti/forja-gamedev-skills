@@ -9,7 +9,7 @@ metadata:
 
 # Mesh quantization
 
-Um vértice comum gasta 48 bytes em números de 32 bits, com precisão de fração de mícron que ninguém vê. Em inteiros, são 20 bytes, e um objeto de 4 m erra no máximo 0,06 mm. Diferente de Draco, os dados quantizados vão direto para a GPU, sem descompactar.
+Um vértice comum gasta 48 bytes em números de 32 bits, com precisão de fração de mícron que ninguém vê. Em inteiros, são 20 bytes, e a posição em 16 bits erra até 0,03 mm em um objeto de 4 m. Diferente de Draco, os dados quantizados vão direto para a GPU, sem descompactar.
 
 ## Quando usar
 
@@ -20,26 +20,39 @@ Um vértice comum gasta 48 bytes em números de 32 bits, com precisão de fraç�
 
 ## Peça assim
 
-> Comprima os modelos de **[pasta]**: remova duplicados e atributos sem uso, quantize posição em **[14]** bits, normal em 8, UV em 12, e aplique meshopt. Erro máximo de **[0,5 mm]** em objeto de **[4 m]**. Mostre o tamanho de cada arquivo antes e depois e uma captura de perto da peça mais detalhada.
+> Comprima os modelos de **[pasta]**: remova duplicados e atributos sem uso, quantize posição em **[14]** bits, normal em 8, UV em 12, e aplique meshopt. Confira com `scripts/quantizar.mjs` que o erro fica abaixo de **[0,5 mm]** em cada malha. Mostre o tamanho de cada arquivo antes e depois e uma captura de perto da peça mais detalhada.
 
 ## Como fazer
 
-1. **Descubra onde está o peso.** `gltf-transform inspect modelo.glb` separa malha, textura e animação.
-2. **Limpe antes:** vértice duplicado, segunda UV que ninguém usa, cor de vértice branca, animação esquecida.
-3. **Escolha os bits pelo erro.** Passo = tamanho do objeto ÷ (2ᵇⁱᵗˢ − 1). Rode o script com a maior dimensão.
+1. **Descubra onde está o peso.** `node scripts/quantizar.mjs modelo.glb` separa atributos, *morph targets*, índices, imagens e o resto (animação, esqueleto, dado sem uso), e avisa quando nenhum vértice é compartilhado.
+2. **Limpe antes:** vértice duplicado, tangente que a engine recalcula, segunda UV que ninguém usa, cor de vértice branca, animação esquecida. É o passo que mais rende (veja a tabela).
+3. **Escolha os bits pelo erro.** Passo = tamanho do objeto ÷ (2ᵇⁱᵗˢ − 1), e o erro é até meio passo. Rode o script no arquivo com `--bits`, de 1 a 16: ele prevê o erro de cada malha em milímetros, já com a escala do nó. Deixe folga, porque a ferramenta arredonda mais uma vez: no capacete abaixo, com 14 bits, o script previu 0,09 mm e o `gltf-transform quantize` errou 0,12 mm em cada eixo.
 4. **Quantize e aplique meshopt**, que reordena e comprime o que sobrou.
 5. **Olhe de perto** as juntas entre peças e as superfícies curvas brilhantes.
 
 ## Ferramentas
 
 ```bash
-node scripts/quantizar.mjs --tamanho 4      # erro por número de bits, para um objeto de 4 m
-npx @gltf-transform/cli inspect carro.glb
-npx @gltf-transform/cli optimize carro.glb carro.opt.glb --compress meshopt
-npx gltfpack -i carro.glb -o carro.opt.glb -cc -vp 14
+node scripts/quantizar.mjs carro.glb --bits 14   # peso por atributo e erro em mm, malha por malha
+node scripts/quantizar.mjs --tamanho 4           # só a conta, para um objeto de 4 m
+npx @gltf-transform/cli@4.5.1 optimize carro.glb carro.opt.glb --compress meshopt --simplify false --join false --texture-compress false
+npx gltfpack@1.3.0 -i carro.glb -o carro.opt.glb -cc -vp 14 -kn
 ```
 
-Versões consultadas no npm em 27/12/2026: `@gltf-transform/cli` 4.5.1 e `gltfpack` 1.3.0. No `gltfpack`, `-vp` define os bits de posição e `-cc` a compressão mais forte. O `optimize` faz mais que comprimir: também junta e simplifica malhas. Confira com `--help` o que desligar, principalmente se o código procura nós pelo nome.
+O `optimize` faz mais que comprimir: por padrão também junta e simplifica malhas e mexe nas texturas. As três opções com `false` desligam isso. No `gltfpack`, `-vp` define os bits de posição, `-cc` a compressão mais forte e `-kn` guarda os nomes dos nós, de que o código pode depender.
+
+Medido em 29/12/2026 com `@gltf-transform/cli` 4.5.1 e `gltfpack` 1.3.0, no [SciFiHelmet](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SciFiHelmet) da Khronos (CC0, 23.358 triângulos, 2,9 m), com as texturas trocadas por imagens mínimas para sobrar só a malha:
+
+| Arquivo | Tamanho | Com gzip |
+|---|---|---|
+| Original, com 3 vértices próprios por triângulo | 3.646 KB | 1.092 KB |
+| `gltf-transform quantize` | 2.244 KB | 827 KB |
+| `gltf-transform optimize` com meshopt | 781 KB | 578 KB |
+| `gltfpack -cc -vp 14` | 665 KB | 537 KB |
+| Sem as tangentes, `gltf-transform optimize` | 166 KB | 127 KB |
+| Sem as tangentes, `gltfpack` | 149 KB | 119 KB |
+
+Quantizar cortou 38%; com meshopt, 79%. As tangentes diferentes em cada triângulo impediam soldar os vértices: sem elas, 70.074 vértices viraram 14.085 e o corte chegou a 95%. O three.js calcula a tangente no shader e o Godot na importação, então exporte sem ela, salvo se o normal map mostrar emenda.
 
 | Bits por eixo | Passo em objeto de 4 m |
 |---|---|
@@ -48,17 +61,30 @@ Versões consultadas no npm em 27/12/2026: `@gltf-transform/cli` 4.5.1 e `gltfpa
 | 14 | 0,24 mm |
 | 16 | 0,06 mm |
 
-Saída do script. As normais em octaedro de 8 bits erram menos de 1,5° (o autoteste confere).
+Saída do script com `--tamanho 4`; o erro por eixo é até metade do passo. As normais em octaedro de 8 bits erram menos de 1,5° (0,94° no capacete acima).
 
 ## Carregar
 
-```js
+```js bancada
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // sem isto, o arquivo com meshopt não abre
 ```
 
-`KHR_mesh_quantization` é lido pelo `GLTFLoader` sem configuração. Unity e Unreal comprimem vértices na importação: *Mesh Compression* e *Vertex Compression* na Unity, *Use Full Precision UVs* desligado na Unreal. O Godot comprime malhas importadas por padrão, com opção de desligar por arquivo.
+`KHR_mesh_quantization` é lido pelo `GLTFLoader` sem configuração. O Godot comprime malhas importadas por padrão, com opção de desligar por arquivo.
+
+### Unity e Unreal (não executado aqui; confirme na sua versão)
+
+**Unity:** são dois ajustes que [não se somam na mesma malha](https://docs.unity.com/en-us/engine/6000.0/manual/analysis/graphics-performance-profiling/compressing-mesh-data-optimization/types-of-mesh-data-compression) (manual da 6.0, aberto em 29/12/2026).
+
+| Ajuste | Onde fica | O que reduz |
+|---|---|---|
+| *Vertex Compression* | Player Settings, para o projeto todo | memória de vídeo; um pouco do arquivo |
+| *Mesh Compression* | importação do modelo, por malha | só o arquivo: a malha volta ao tamanho cheio na memória |
+
+Ligar *Mesh Compression* em uma malha desliga *Vertex Compression* nela, e a memória de vídeo pode subir. Para FPS e memória, use *Vertex Compression*. Para download, *Mesh Compression*.
+
+**Unreal:** deixe *Use Full Precision UVs* desligado na malha.
 
 ## Verifique
 

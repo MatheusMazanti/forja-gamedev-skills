@@ -1,0 +1,1697 @@
+[
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o HUD engoliu o clique do botão que está embaixo",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "\tmouse_filter = MOUSE_FILTER_IGNORE # sem isto, o HUD cobre os botões que estão embaixo dele\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "texto do HUD fora da área segura",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "\t_ajustar()\n\nfunc texto(",
+        "para": "\nfunc texto("
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "texto do HUD fora da área segura",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "\tget_viewport().size_changed.connect(_ajustar)\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "HUD embaixo do recorte do celular",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "var escala := tela / janela.size #",
+        "para": "var escala := Vector2.ONE #"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "HUD embaixo do recorte do celular",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "janela.get_area() * 0.7:",
+        "para": "janela.get_area() * 0.9:"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o segundo controle não volta",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": "\t\tbotao.device = -1 # qualquer controle\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "voltar na primeira tela fechou o menu",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": "if _pilha.size() < 2:",
+        "para": "if _pilha.size() < 1:"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "voltar focou um botão que estava sendo apagado",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": "return no.get_parent() == null or _vivo(no.get_parent())",
+        "para": "return true"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela abriu sem foco",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": "\ttela.show()\n\t_focar(tela)\n",
+        "para": "\ttela.show()\n"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as faixas pretas da tela larga mudaram",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "Window.CONTENT_SCALE_ASPECT_KEEP,",
+        "para": "Window.CONTENT_SCALE_ASPECT_EXPAND,"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "HUD embaixo do recorte do celular",
+    "desfazer": [
+      {
+        "arquivo": "demo/hud.gd",
+        "de": "\"margin_top\", ceili(antes.y)",
+        "para": "\"margin_top\", ceili(tela.y * 0.05)"
+      }
+    ]
+  },
+  {
+    "skill": "hud-ux",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tela focou um botão escondido",
+    "desfazer": [
+      {
+        "arquivo": "demo/telas.gd",
+        "de": " and no.is_visible_in_tree()",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "a conta do vão difere do pulo simulado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/alcance.py",
+        "de": "g = 2 * altura / t_desce ** 2",
+        "para": "g = 2 * altura / t_sobe ** 2"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "plataforma mais alta que o pulo passou por alcançável",
+    "desfazer": [
+      {
+        "arquivo": "scripts/alcance.py",
+        "de": "        return None\n",
+        "para": "        return 0.0\n"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "a tolerância de borda não somou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/alcance.py",
+        "de": "b + a.velocidade * a.borda / a.bloco",
+        "para": "b + a.borda"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "o SKILL.md não traz os vãos que a tabela mostra",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "Normal: 6,2.",
+        "para": "Normal: 7,2."
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "os exemplos do SKILL.md não saem como o texto diz",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "        falhou |= bool(ruins)\n",
+        "para": "        pass\n"
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "para Lab está errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "500 * (f[0] - f[1])",
+        "para": "50 * (f[0] - f[1])"
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "não viu a confusão entre vermelho e verde",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "[(\"visão comum\", None), *TIPOS.items()]",
+        "para": "[(\"visão comum\", None)]"
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "o mínimo de contraste mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "3.0 if a.grande else 4.5",
+        "para": "3.0 if a.grande else 4.4"
+      }
+    ]
+  },
+  {
+    "skill": "accessibility",
+    "tipo": "script",
+    "arquivo": "scripts/contraste.py",
+    "caso": "o mínimo de contraste mudou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/contraste.py",
+        "de": "3.0 if a.grande else 4.5",
+        "para": "2.4 if a.grande else 4.5"
+      }
+    ]
+  },
+  {
+    "skill": "core-loop",
+    "tipo": "script",
+    "arquivo": "scripts/dominancia.py",
+    "caso": "tarefa sem decisão saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dominancia.py",
+        "de": "    return 1 if any(x.startswith(\"tarefa\") for x in avs) else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "core-loop",
+    "tipo": "script",
+    "arquivo": "scripts/dominancia.py",
+    "caso": "opção inútil passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dominancia.py",
+        "de": "            a.append(f\"'{n}' nunca é",
+        "para": "            print(f\"'{n}' nunca é"
+      }
+    ]
+  },
+  {
+    "skill": "core-loop",
+    "tipo": "script",
+    "arquivo": "scripts/dominancia.py",
+    "caso": "o SKILL.md não traz a saída do exemplo",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "escolhendo conforme a situação: 6  (decidir vale 2)",
+        "para": "escolhendo conforme a situação: 6  (decidir vale 4)"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/encontros.py",
+    "caso": "a tabela do SKILL.md difere do simulador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/encontros.py",
+        "de": "fila[:enc.get(\"juntos\", 2)]",
+        "para": "fila[:2]"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/encontros.py",
+    "caso": "os avisos do SKILL.md diferem do simulador",
+    "desfazer": [
+      {
+        "arquivo": "scripts/encontros.py",
+        "de": "m[k - 1][\"vence\"] - v > 0.35:",
+        "para": "m[k - 1][\"vence\"] - v > 0.95:"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "primeira compra tardia passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "if compras[0][\"min\"] > 5:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "espera longa passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "if esperas and max(esperas)[0] > max(15, minutos * 0.12):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "compras demais e sem valor passaram sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "if len(compras) > minutos * 1.5:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "ganho infinito saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "    return 1 if infinito(e, c, r) else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "min de jogo, espera de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "max(15, minutos * 0.12)",
+        "para": "max(40, minutos * 0.12)"
+      }
+    ]
+  },
+  {
+    "skill": "economy-progression",
+    "tipo": "script",
+    "arquivo": "scripts/economia.py",
+    "caso": "min de jogo, espera de",
+    "desfazer": [
+      {
+        "arquivo": "scripts/economia.py",
+        "de": "max(15, minutos * 0.12)",
+        "para": "15"
+      }
+    ]
+  },
+  {
+    "skill": "narrative-design",
+    "tipo": "script",
+    "arquivo": "scripts/dialogo.py",
+    "caso": "fala longa passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dialogo.py",
+        "de": "if len(nos[n][\"texto\"]) > maximo:",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "narrative-design",
+    "tipo": "script",
+    "arquivo": "scripts/dialogo.py",
+    "caso": "diálogo quebrado saiu com código 0",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dialogo.py",
+        "de": "    return 1 if erros else 0\n",
+        "para": "    return 0\n"
+      }
+    ]
+  },
+  {
+    "skill": "narrative-design",
+    "tipo": "script",
+    "arquivo": "scripts/dialogo.py",
+    "caso": "confundiu uma marca com a outra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dialogo.py",
+        "de": "any(c == m and n in depois for _, m, depois in gravadas)",
+        "para": "any(n in depois for _, m, depois in gravadas)"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem lê chinês tradicional recebeu o simplificado",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "\t\tif _escrita(idioma) == _escrita(do_sistema):",
+        "para": "\t\tif true:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o idioma inicial saiu errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "\tif tem.has(salvo):\n\t\treturn salvo\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "plural errado em português",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "\tif n == 0 and zero != chave + \"_ZERO\":",
+        "para": "\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "número errado",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "for i in range(inteiro.length() - 3, 0, -3):",
+        "para": "for i in range(inteiro.length() - 3, -1, -3):"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "não achou a letra sem desenho",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": "\t\t\tif letra.unicode_at(0) > 32 and not fonte.has_char(letra.unicode_at(0)):",
+        "para": "\t\t\tif false:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o texto montado em código não seguiu a troca de idioma",
+    "desfazer": [
+      {
+        "arquivo": "demo/placar.gd",
+        "de": "\tif o_que == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():\n\t\t_escrever()",
+        "para": "\tpass"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "chinês tradicional recebeu o texto simplificado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": " && c.script === p.script",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "plural ou milhar errado em português",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "texto[`=${v.n}`] ?? ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "plural errado em russo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "texto[this.de('PluralRules', i).select(v.n)]",
+        "para": "texto[v.n === 1 ? 'one' : 'other']"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "dois cliques seguidos ficaram no primeiro idioma",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "    if (this.pedido !== pedido) return;",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "chave sem tradução não caiu na reserva",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "[this.idioma, this.reserva].find",
+        "para": "[this.idioma].find"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "o nome em outra escrita ficou solto no meio do árabe",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "this.direcao === 'rtl' ? `\\u2068",
+        "para": "this.direcao === 'x' ? `\\u2068"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a chave que falta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "        for chave in principal.keys() - textos.keys():\n            nota(\"ERRO\", chave, \"falta a chave\")\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a variável trocada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "                if falta or tem - pedidas:",
+        "para": "                if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o plural incompleto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "falta = [f for f in esperadas if f not in valor]",
+        "para": "falta = [f for f in ('one', 'other') if f not in valor]"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "deixou passar 'uma moeda' em russo, onde 21 também é one",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "\"one\": set(\"ru uk be",
+        "para": "\"one\": set(\"uk be"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o texto que passou do limite",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "                if limite and not falso and comprimento(x) > limite:",
+        "para": "                if limite and not falso and len(x) > 99:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a largura contou letra em vez de espaço na tela",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": " else 2 if unicodedata.east_asian_width(c) in \"WF\" else 1",
+        "para": " else 1"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o caractere fora da fonte",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "            if fora:\n",
+        "para": "            if len(fora) > 50:\n"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "lido errado: ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "tem.update(range(a + (glifo == 0), b + 1))",
+        "para": "tem.update(range(a, b))"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "Smart String aninhada contada errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "            for x, y in reversed(blocos(solto)):\n                solto = solto[:x] + solto[y:]\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a pseudolocalização estragou uma variável",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "    fixos = sorted(blocos(texto) + [m.span()",
+        "para": "    fixos = sorted([m.span()"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "o texto falso não cresceu 40%",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "round(comprimento(texto) * mais / 100) - 2)",
+        "para": "round(comprimento(texto) * mais / 200) - 2)"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "não viu a variável trocada",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "foreach (var v in pedidas.Except(tem)) saida.Add($\"falta a variável {{{v}}}\");",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "russo passou com duas formas",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "[\"ru\"] = 3",
+        "para": "[\"ru\"] = 2"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "contou a barra de dentro de outra escolha",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "else if (c == '|' && fundo == 0) n++;",
+        "para": "else if (c == '|') n++;"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a chave repetida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "        if chave in textos:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "o JSON com chave repetida passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "    if len(grupo) < len(pares):",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o grupo que o módulo da web lê como plural",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "x in (*CATEGORIAS, \"por\") or x.startswith(\"=\")]",
+        "para": "x == \"por\"]"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "idioma de --fonte escrito errado passou sem conferir",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "fonte_de = {achar_idioma(t, i, \"--fonte\"): ",
+        "para": "fonte_de = {i: "
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "o botão de uma palavra não dobrou de tamanho",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "    if comprimento(texto) <= 10:",
+        "para": "    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a mesma chave em duas tabelas da Unity foi reprovada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "= tabela + x[0] + (",
+        "para": "= x[0] + ("
+      },
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "\"ERRO ru Loja/moedas: plural",
+        "para": "\"ERRO ru moedas: plural"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a tradução que perdeu o plural passou, ou o idioma de uma forma só foi reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "            if certas > 1 and not conta(valor) and",
+        "para": "            if False and"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a tradução que perdeu o plural passou, ou o idioma de uma forma só foi reprovado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "            if certas > 1 and not conta(valor) and",
+        "para": "            if not conta(valor) and"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "quem tem zero lê 'Uma moeda', e passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "forma == \"one\" and lingua in ZERO_E_UM and",
+        "para": "False and"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "'Uma moeda' com frase própria para zero foi reprovada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "\"=0\" not in valor and",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "porcentagem ou colchete de texto foi lido como variável ou marcação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "[-+0#]*",
+        "para": "[-+0 #]*"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "porcentagem ou colchete de texto foi lido como variável ou marcação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "(?<![\\d}])%",
+        "para": "%"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "porcentagem ou colchete de texto foi lido como variável ou marcação",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "for a, b, n in achadas if n.strip(\"/\").lower() in ETIQUETAS or \"=\" in texto[a:b] or {n.strip(\"/\"), \"/\" + n.strip(\"/\")} <= nomes]",
+        "para": "for a, b, n in achadas]"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a marcação própria do jogo, que abre e fecha",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": " or {n.strip(\"/\"), \"/\" + n.strip(\"/\")} <= nomes",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o texto vazio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "if not lista or any(not x.strip(ESPACO) for _, x in lista):",
+        "para": "if not lista:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a chave que sobra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "for chave in textos.keys() - principal.keys():",
+        "para": "for chave in ():"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu o espaço na ponta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "if x != x.strip(ESPACO):",
+        "para": "if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu os dois %s na mesma frase",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "> 1:\n                nota(\"AVISO\", chave, \"duas variáveis",
+        "para": "> 9:\n                nota(\"AVISO\", chave, \"duas variáveis"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "não viu a escolha sem saída para o valor que ninguém previu",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "                if \"other\" not in valor:\n                    nota(\"ERRO\", chave, \"falta a opção",
+        "para": "                if False:\n                    nota(\"ERRO\", chave, \"falta a opção"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "Smart String certa foi reprovada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "{\"he\": 2, \"lo\": 2,",
+        "para": "{\"lo\": 2,"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "Smart String certa foi reprovada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "        yield from alternativas(dentro.partition(\":\")[2])\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a Smart String que a Unity mostraria errada passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "SEM_FORMA_DE_ZERO = {\"fr\",",
+        "para": "SEM_FORMA_DE_ZERO = {"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "a Smart String que a Unity mostraria errada passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "                    if certas == 1:",
+        "para": "                    if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "PO: o cabeçalho copiado de outro idioma passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "        if declaradas < certas:",
+        "para": "        if False:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "o arquivo de pseudolocalização não passa na própria conferência",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "if limite and not falso and",
+        "para": "if limite and"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "--fonte sem o idioma passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "    if ruim := [x for x in opcoes if not re.fullmatch(r\"[^=]+=.+\", x)]:\n        raise SystemExit(f\"--fonte {ruim[0]}:",
+        "para": "    if False:\n        raise SystemExit(f\"--fonte {opcoes}:"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "nota sem a palavra max passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "if ruim := [k for k, v in dados.items() if not isinstance(v, dict) or",
+        "para": "if ruim := [k for k, v in dados.items() if isinstance(v, dict) and"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/traducao.py",
+    "caso": "pseudo aceitou ",
+    "desfazer": [
+      {
+        "arquivo": "scripts/traducao.py",
+        "de": "    if Path(origem).is_dir() or not t.idiomas:\n        raise SystemExit(f\"{origem}: precisa ser um arquivo com textos\")\n",
+        "para": "    if not t.idiomas:\n        return\n"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "quem é do México recebeu o espanhol da Espanha, ou outra região vizinha errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": " ?? mesma.find((d) => completo(d).region !== CASA[p.language])",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "o idioma salvo que não existe mais deixou o jogo sem abrir",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "idioma = this.idioma ?? this.reserva;",
+        "para": "return;"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "script",
+    "arquivo": "scripts/idiomas.mjs",
+    "caso": "a rede caiu na troca e a tela mudou de idioma mesmo assim",
+    "desfazer": [
+      {
+        "arquivo": "scripts/idiomas.mjs",
+        "de": "idioma = this.idioma ?? this.reserva;",
+        "para": "idioma = this.reserva;"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "quem é de Angola recebeu o português do Brasil, com o de Portugal no jogo",
+    "desfazer": [
+      {
+        "arquivo": "demo/idiomas.gd",
+        "de": " * 2 - 3 * int(_da_casa(do_sistema) != _da_casa(idioma))",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "a tradução que perdeu o plural passou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "if (certas > 1 && daOrigem.Count > 0 && plurais.Count == 0)",
+        "para": "if (certas > 9 && daOrigem.Count > 0 && plurais.Count == 0)"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "em francês, a frase de zero apareceria para quem tem 1",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "SemFormaDeZero = { \"fr\", \"hi\", \"fil\" }",
+        "para": "SemFormaDeZero = { \"hi\", \"fil\" }"
+      }
+    ]
+  },
+  {
+    "skill": "localization",
+    "tipo": "unity",
+    "arquivo": "demo/unity/IdiomaTestes.cs",
+    "caso": "plural de uma forma só dá erro no pacote, e passou",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/ConferirFrase.cs",
+        "de": "if (certas == 1) saida.Add(",
+        "para": "if (certas == 0) saida.Add("
+      }
+    ]
+  },
+  {
+    "skill": "narrative-design",
+    "tipo": "script",
+    "arquivo": "scripts/dialogo.py",
+    "caso": "formato ampliado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/dialogo.py",
+        "de": "for c in nomes(s.get(\"se\"))]",
+        "para": "for c in [(s.get(\"se\") or \"\").lstrip(\"!\")] if c]"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/alcance.py",
+    "caso": "a conta do vão difere do pulo simulado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/alcance.py",
+        "de": "return corpo + velocidade *",
+        "para": "return velocidade *"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o leitor não juntou os blocos em retângulos",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "if (emCima) emCima.a += bloco;",
+        "para": "if (emCima) emCima.a += 0;"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o leitor não marcou a plataforma vazada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "a: bloco / 4, vazada: true });",
+        "para": "a: bloco / 4 });"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o leitor errou o lugar do começo ou do fim",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "lugar = { x: x + bloco / 2, y: y + bloco }",
+        "para": "lugar = { x, y }"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "linha de outro tamanho passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "|| mapa.some((linha) => linha.length !== colunas)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "letra desconhecida passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "      else throw new Error(`sala \"${nome}\", linha ${j + 1}: a letra \"${letras}\" não existe`);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "fase sem fim passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "if (!fase.inicio || !fase.fim) throw",
+        "para": "if (!fase.inicio) throw"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o exemplo não passa",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "  for (const x of [-bloco, fase.l]) fase.blocos.push(",
+        "para": "  for (const x of [600]) fase.blocos.push("
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "blocos de vão são impossíveis, e passaram",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "const fase = lerFase(dados), ajustes = { ...controle.AJUSTES,",
+        "para": "const fase = lerFase(dados), ajustes = { ...controle.AJUSTES, velocidade: 240,"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "blocos de vão deviam passar só com o pulo inteiro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "altura: ajustes.altura * folga, velocidade: ajustes.velocidade * folga }",
+        "para": "altura: ajustes.altura }"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "a moeda dentro da parede passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "if (!inteiro.moedas.has(j)) erros",
+        "para": "if (inteiro.moedas.size < 1) erros"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o poço sem saída passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "if (!no.sai && no.vai.some((v) => v.sai))",
+        "para": "if (!no.sai)"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "uma parede de espinhos devia parar a fase",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": " || fase.espinhos.some((e) => encosta(p, corpo, e));",
+        "para": ";"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "os ajustes do fase.json não entraram na conta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": ", ...dados.ajustes }",
+        "para": " }"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o SKILL.md não traz o alcance medido",
+    "desfazer": [
+      {
+        "arquivo": "SKILL.md",
+        "de": "9,9 blocos, e 11,1 com a tolerância de borda",
+        "para": "8,8 blocos, e 10,2 com a tolerância de borda"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "a ficha de plataforma não traz o alcance medido",
+    "desfazer": [
+      {
+        "arquivo": "/plugins/forja-nucleo/skills/genre-recipes/references/plataforma-e-metroidvania.md",
+        "de": "9,9 blocos, e 11,1 com a tolerância de borda",
+        "para": "8,8 blocos, e 10,2 com a tolerância de borda"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "não traz a saída do exemplo",
+    "desfazer": [
+      {
+        "arquivo": "references/fase-linear.md",
+        "de": "dá para terminar, até com 75% do pulo",
+        "para": "dá para terminar"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "não aproveitou o turno de preparo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "max(0, golpe(luta, t) - h[\"defesa\"] * min(h[\"acoes\"] - n, d)) + futuro",
+        "para": "max(0, (golpe(luta, t) or golpe(luta, t + 1)) - h[\"defesa\"] * min(h[\"acoes\"] - n, d)) + futuro"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "a conta de atacar ou defender errou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "min(h[\"acoes\"] - n, d)) + futuro",
+        "para": "min(h[\"acoes\"], d)) + futuro"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "a vida não passou de uma luta para a outra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "                vida = min(corrida[\"heroi\"][\"vida\"], vida + luta.get(\"cura\", 0))\n",
+        "para": "                vida = corrida[\"heroi\"][\"vida\"]\n"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "a vida perdida por luta saiu errada",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "c[k - 1] + m[\"lutas\"][k - 1].get(\"cura\", 0)",
+        "para": "c[k - 1]"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o orçamento contou a cura depois da última luta",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "for x in m[\"lutas\"][:-1])",
+        "para": "for x in m[\"lutas\"])"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o robô simples vence demais, e ninguém avisou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "if x[\"corrida\"] > alto else None",
+        "para": "if x[\"corrida\"] > 2 else None"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o simples não chega ao meio, e ninguém avisou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "        if chega < 0.5:\n",
+        "para": "        if False:\n"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o médio perde tudo na última, e o aviso foi",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "antes - agora > 0.35",
+        "para": "antes - agora > 0.95"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o SKILL.md não traz a saída do exemplo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "def simular(corrida, partidas=2000, semente=1,",
+        "para": "def simular(corrida, partidas=2000, semente=2,"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o arquivo errado passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "or 0 in c[:-1] or (len(c) < len(lutas) and c[-1] != 0)",
+        "para": "or 0 in c[:-1]"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "foi dado por impossível",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "return bom(r) ? r : explorar(fase, bloco, corpo, controle, a, TODAS);",
+        "para": "return r;"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o espinho devia ferir em metade da letra",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "l: bloco / 2, a: bloco / 2 }); // menor",
+        "para": "l: bloco, a: bloco / 2 }); // menor"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "o caminho por dentro da plataforma vazada, de cima para baixo, não foi achado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "  for (const direcao of [0, 1, -1]) lista.push({ minimo: 2, vazada: true",
+        "para": "  for (const direcao of []) lista.push({ minimo: 2, vazada: true"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "um degrau de 4 blocos, que 75% do pulo não sobe, passou por fácil",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "altura: ajustes.altura * folga",
+        "para": "altura: ajustes.altura"
+      }
+    ]
+  },
+  {
+    "skill": "level-design",
+    "tipo": "script",
+    "arquivo": "scripts/fase.mjs",
+    "caso": "um corpo de 40 px passou em um túnel de 32",
+    "desfazer": [
+      {
+        "arquivo": "scripts/fase.mjs",
+        "de": "const { bloco, corpo } = dados;",
+        "para": "const { bloco } = dados, corpo = { l: 16, a: 32 };"
+      }
+    ]
+  },
+  {
+    "skill": "difficulty-balance",
+    "tipo": "script",
+    "arquivo": "scripts/sequencia.py",
+    "caso": "o arquivo errado passou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/sequencia.py",
+        "de": "if k not in (\"acoes\", \"ataque\", \"defesa\", \"mao\") or k not in h]",
+        "para": "if False]"
+      }
+    ]
+  }
+]

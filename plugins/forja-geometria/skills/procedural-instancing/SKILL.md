@@ -1,6 +1,6 @@
 ---
 name: procedural-instancing
-description: Povoa ruas, florestas e fachadas com milhares de peças variadas em poucas chamadas de desenho, usando InstancedMesh ou MultiMesh e regras de distribuição. Use quando o cenário está vazio, há centenas de objetos iguais travando o jogo, ou quando pedirem "instancing", "MultiMesh", "espalhar árvores", "cidade cheia" ou "clonar".
+description: Povoa rua, floresta e campo com milhares de peças em poucas chamadas, com InstancedMesh ou MultiMesh, e faz árvore, arbusto e capim por código. Use quando o cenário está vazio, peças iguais travam o jogo, ou quando pedirem "instancing", "MultiMesh", "vegetação", "grama", "cidade cheia" ou "clonar".
 metadata:
   forja-origem: reel
   forja-fontes: hover
@@ -15,6 +15,7 @@ A GPU recebe a malha uma vez e uma lista de posições, e desenha todas as cópi
 
 - Repetição com variação: janelas, postes, árvores, pedras, letreiros, plateia.
 - O cenário parece vazio e detalhar à mão não cabe no prazo.
+- Falta árvore, arbusto ou capim, e não há modelo: [references/vegetacao.md](references/vegetacao.md) faz os três por código, com vento.
 
 **Não é esta skill:** poucas unidades de muitos formatos (`draw-call-batching`); decidir onde ficam ruas e salas (`procedural-generation`); árvores muito distantes (`billboard-impostors`).
 
@@ -36,36 +37,69 @@ A GPU recebe a malha uma vez e uma lista de posições, e desenha todas as cópi
 
 ### Three.js (testado na demo)
 
-```js
-const lote = new THREE.InstancedMesh(geo, material, total);
-const o = new THREE.Object3D(), cor = new THREE.Color();
-pecas.forEach((p, i) => {
-  o.position.set(p.x, p.y, p.z); o.scale.set(p.sx, p.sy, p.sz); o.rotation.y = p.giro;
-  o.updateMatrix();                    // Object3D fora da cena não se atualiza sozinho
-  lote.setMatrixAt(i, o.matrix);
-  lote.setColorAt(i, cor.set(p.cor));  // multiplica a cor do material: deixe-o branco
-});
-lote.instanceMatrix.needsUpdate = true;
-lote.computeBoundingSphere();          // refaça sempre que mover instâncias
+O acumulador evita contar as peças antes. Crie um lote por tipo de peça, chame `por` para cada cópia e `construir` no fim. Para mexer em uma peça depois, use `moverPeca`:
+
+```js demo/demo.js#lote
+/** Acumula instâncias e cria um InstancedMesh por tipo de peça. */
+export function criarLote(THREE, geo, material) {
+  const itens = [], o = new THREE.Object3D(), cor = new THREE.Color();
+  return {
+    por(x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, c = 0xffffff) { itens.push([x, y, z, sx, sy, sz, ry, c]); },
+    total: () => itens.length,
+    construir() {
+      const lote = new THREE.InstancedMesh(geo, material, itens.length);
+      itens.forEach(([x, y, z, sx, sy, sz, ry, c], i) => {
+        o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry;
+        o.updateMatrix();                // Object3D fora da cena não se atualiza sozinho
+        lote.setMatrixAt(i, o.matrix);
+        lote.setColorAt(i, cor.set(c));  // multiplica a cor do material: deixe-o branco
+      });
+      return lote;
+    },
+  };
+}
+
+/** Muda uma peça de lugar em um lote que já foi desenhado. */
+export function moverPeca(lote, i, matriz) {
+  lote.setMatrixAt(i, matriz);
+  lote.instanceMatrix.needsUpdate = true; // sem isto, a placa de vídeo continua com a posição antiga
+  lote.computeBoundingSphere();           // só a primeira conta é automática: sem refazer, o lote some quando o lugar antigo sai da tela
+}
 ```
 
-Em [demo/demo.js](demo/demo.js) há um acumulador, `criarLote`, que evita contar as peças antes.
+A rua completa está em [demo/demo.js](demo/demo.js).
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Vegetação por código, three.js e Godot (testado na demo)
 
-```gdscript
-var mm := MultiMesh.new()
-mm.transform_format = MultiMesh.TRANSFORM_3D
-mm.use_colors = true        # defina formato e cores ANTES de instance_count
-mm.mesh = malha
-mm.instance_count = 500
-for i in mm.instance_count:
-	mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)), pos))
-	mm.set_instance_color(i, Color(1, 1, 1) * rng.randf_range(0.8, 1.1))
-no.multimesh = mm           # MultiMeshInstance3D
+![Campo com árvores, arbustos e capim feitos por código](demo/vegetacao.jpg)
+
+Abra [references/vegetacao.md](references/vegetacao.md) para árvore de 204 triângulos, arbusto de 36 e tufo de capim de 9, com um material só, vento e a textura desenhada na hora.
+
+### Godot 4 (testado em `demo/teste_render.gd`)
+
+```gdscript demo/povoar.gd#povoar
+static func povoar(malha: Mesh, posicoes: PackedVector3Array, semente: int) -> MultiMeshInstance3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = semente
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true        # formato e cores ANTES de instance_count: depois, o Godot recusa a troca
+	mm.mesh = malha
+	mm.instance_count = posicoes.size()
+	for i in posicoes.size():
+		var giro := Basis.from_euler(Vector3(0, rng.randf() * TAU, 0))
+		mm.set_instance_transform(i, Transform3D(giro, posicoes[i]))
+		mm.set_instance_color(i, Color.WHITE * rng.randf_range(0.8, 1.0))
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true # sem isto, a cor por instância não aparece
+	material.vertex_color_is_srgb = true       # sem isto, ela sai lavada no Forward+ e no Mobile, e certa no Compatibility
+	var no := MultiMeshInstance3D.new()
+	no.multimesh = mm
+	no.material_override = material
+	return no
 ```
 
-O material precisa de `vertex_color_use_as_albedo = true` para a cor aparecer.
+Fora de ordem, o Godot recusa o formato 3D e as cores, mostra `Instance count must be 0` no console e as cópias não vão para o lugar. O teste desenha 500 cubos e confere cada posição na tela: eles custam a mesma chamada de um cubo só.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -79,11 +113,13 @@ O material precisa de `vertex_color_use_as_albedo = true` para a cor aparecer.
 - Recarregue: a mesma semente gera a mesma rua.
 - Nenhuma peça flutua, atravessa outra ou bloqueia o caminho do jogador.
 
-Demo: `node bancada/visual.mjs procedural-instancing`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs procedural-instancing` e, para o Godot, `node bancada/godot.mjs procedural-instancing`. O teste do Godot abre janela porque, sem ela, o Godot não guarda os dados das instâncias.
 
 ## Armadilhas
 
-- **Peças somem ao virar a câmera:** `boundingSphere` calculada antes de posicionar.
+- **Metade das folhas sai preta:** com `side: DoubleSide`, o three.js vira a normal no verso da carta, e o Godot faz o mesmo com `cull_disabled`. Em copa com normal para fora, a folha vista pelas costas fica no escuro. No three.js, ponha `normal = nonPerturbedNormal = normalize(vNormal);` depois de `#include <normal_fragment_begin>`, por `onBeforeCompile`; no Godot, `if (!FRONT_FACING) { NORMAL = -NORMAL; }`. O código completo está em [references/vegetacao.md](references/vegetacao.md).
+- **Peças somem ao virar a câmera:** elas mudaram de lugar depois do primeiro desenho, e a `boundingSphere` do lote ficou no lugar antigo. `moverPeca` refaz a conta.
+- **Peça espelhada sai do avesso:** escala negativa em uma instância mostra as faces de dentro, no Godot e no three.js. Instancie uma malha já espelhada.
 - **Colisão:** instância é só imagem. Crie corpos físicos apenas perto do jogador.
 - **Interagir com uma peça:** guarde o índice, esconda a instância (escala zero) e crie um objeto real no lugar.
 - **Transparência em instâncias** não é ordenada. Use recorte por alfa.

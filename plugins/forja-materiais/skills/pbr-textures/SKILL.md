@@ -36,26 +36,34 @@ PBR descreve o material em propriedades físicas, e a engine calcula como ele re
 
 ### Three.js (testado na demo)
 
-```js
-m.color.set(0xffffff);          // a cor multiplica o mapa; branco = não altera
-m.map = cor;                    // cor.colorSpace = THREE.SRGBColorSpace
-m.normalMap = normal;           // NoColorSpace
-m.aoMap = m.roughnessMap = m.metalnessMap = orm; // a mesma textura nos três
-m.roughness = 1; m.metalness = 1;                // também multiplicam
-m.needsUpdate = true;
+```js demo/demo.js#aplicar
+// cor em SRGBColorSpace; normal e orm em NoColorSpace.
+export function aplicarPBR(m, { cor, normal, orm }) {
+  m.color.set(0xffffff); // a cor multiplica o mapa; branco = não altera
+  m.map = cor;
+  m.normalMap = normal;
+  m.aoMap = m.roughnessMap = m.metalnessMap = orm; // a mesma textura nos três: R = oclusão, G = roughness, B = metal
+  m.roughness = m.metalness = 1; // também multiplicam
+  m.needsUpdate = true;
+}
 ```
 
 Desde a r151 o `aoMap` usa o primeiro conjunto de UV por padrão. Para usar o segundo, defina `orm.channel = 1`.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`)
 
-```gdscript
-var m := ORMMaterial3D.new()   # já lê R=AO, G=roughness, B=metal
+`cor`, `orm` e `normal` são as três texturas do pacote:
+
+```gdscript demo/teste_render.gd#orm
+var m := ORMMaterial3D.new()   # lê R=oclusão, G=roughness, B=metal da mesma textura
 m.albedo_texture = cor
 m.orm_texture = orm
-m.normal_enabled = true
+m.ao_enabled = true            # vem desligado: sem esta linha a oclusão é ignorada
+m.normal_enabled = true        # também vem desligado
 m.normal_texture = normal
 ```
+
+A oclusão só escurece a luz ambiente, que é o esperado. No teste, um pacote com 0,3 no R deixa passar 0,3 da luz ambiente e toda a luz do sol; sem `ao_enabled`, deixa passar tudo. O verde em 0,5 dá o mesmo brilho que um material comum com `roughness` 0,5. Metal sem nada para refletir sai preto.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -79,9 +87,10 @@ Cor base de material não metálico fica entre 30 e 240. Preto e branco puros n�
 - Mostre cada mapa isolado. A borda da ferrugem precisa cair no mesmo lugar em todos.
 - Gire a luz. Se uma sombra fica parada, ela está pintada na cor.
 - Compare com uma esfera cinza de 50% na mesma luz. Se o material parece emitir luz, a cor base está clara demais.
+- Veja o que o shader recebe do pacote. Em um clone do material, troque no `onBeforeCompile` a linha `#include <dithering_fragment>` por `gl_FragColor = vec4(ambientOcclusion, roughnessFactor, metalnessFactor, 1.);`. Aço liso dá cerca de 1, 0,34 e 1; ferrugem, 0,7, 0,84 e 0 (valores da demo). Roughness de 0,34 que chega como 0,09 é textura marcada como sRGB; metal alto na ferrugem é canal trocado. Para a normal, escreva `gl_FragColor = vec4(texture2D(normalMap, vNormalMapUv).xyz, 1.);`: parte lisa dá 0,5, 0,5 e 1; em sRGB, 0,21, 0,21 e 1.
 - Conte as texturas: três por material.
 
-Demo: `node bancada/visual.mjs pbr-textures`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs pbr-textures`.
 
 ## Armadilhas
 

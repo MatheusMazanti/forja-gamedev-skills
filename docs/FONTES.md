@@ -38,8 +38,8 @@ A lição principal dos quatro vídeos de corrida tem fundamento: **nomear a té
 | Reflexo planar espelha carro e lago | ◐ | desenha a cena duas vezes: 20 → 41 chamadas | `planar-reflections` |
 | Névoa e luz volumétrica dão profundidade | ✔ | densidade alta lava a imagem; a primeira versão reprovou | `volumetric-light` |
 | Motion blur dá velocidade | ◐ | borra também o carro, se não houver máscara; precisa de opção para desligar | `motion-blur` |
-| Emissivo com bloom acende letreiro e chama | ◐ | só com valor acima de 1 e limite em 1; raio alto cobriu a tela de névoa | `emissive-bloom` |
-| ACES equilibra tudo | ◐ | reduz o estouro (47,9% → 3,2%), mas muda matiz; AgX e Neutral servem melhor a outros estilos | `tone-mapping` |
+| Emissivo com bloom acende letreiro e chama | ◐ | o limite fica 20% acima do branco mais iluminado da cena; em 1,0, uma parede ao sol também brilha. Raio alto cobriu a tela de névoa | `emissive-bloom` |
+| ACES equilibra tudo | ◐ | reduz os pixels com um canal no máximo (27% → 1,4%, cada curva com a exposição calibrada), mas muda matiz; AgX e Neutral servem melhor a outros estilos | `tone-mapping` |
 | HDRI traz a hora do dia | ✔ | o degrau que mais mudou a imagem antes do pós-processamento | `hdri-sky` |
 | Subsurface faz a neve brilhar | ◐ | o three.js não traz pronto; usamos uma aproximação declarada | `subsurface-scattering` |
 | Partículas saem das rodas | ✔ | 1.600 em uma chamada, no lugar de 400 malhas soltas | `particles` |
@@ -54,14 +54,14 @@ O vídeo mostra 16 → 60 FPS e 147 → 1,4 MB. São números daquela cena, e n�
 | Dica | Veredito | O que medimos ou corrigimos | Skill |
 |---|---|---|---|
 | Frustum culling remove o que está atrás | ◐ | já vem ligado; o ganho está em dividir lotes: 1,08 milhão → 298 mil triângulos | `frustum-culling` |
-| Occlusion culling remove o que está atrás da parede | ✔ | 222 → 25 chamadas, 0,06% dos pixels | `occlusion-culling` |
+| Occlusion culling remove o que está atrás da parede | ✔ | 222 → 43 chamadas, 0,00% dos pixels | `occlusion-culling` |
 | Batching envia a rua como um pedido | ✔ | 784 → 2 chamadas, imagem idêntica | `draw-call-batching` |
 | LOD simplifica o carro distante | ✔ | 1,13 milhão → 31 mil triângulos | `level-of-detail` |
 | Impostors transformam o skyline em cartolina | ✔ | 756 mil → 24 mil triângulos | `billboard-impostors` |
-| Baking pinta as lâmpadas | ✔ | 25 → 0 luzes, 0,04% de diferença | `light-baking` |
+| Baking pinta as lâmpadas | ✔ | 25 → 0 luzes, 0,03% de diferença | `light-baking` |
 | Pooling reaproveita faíscas | ◐ | menos coleta de lixo (58 → 14 ms), mas o pior quadro não melhorou com objetos simples em JavaScript | `object-pooling` |
 | Quantização encolhe a malha | ✔ | 48 → 20 bytes por vértice, erro de 0,06 mm em 4 m | `mesh-quantization` |
-| Trim sheet cobre a rua com uma imagem | ✔ | 7 → 1 textura e chamada | `trim-sheets` |
+| Trim sheet cobre a rua com uma imagem | ✔ | 6 → 1 textura, 10 → 1 chamada | `trim-sheets` |
 | Tree shaking tira código morto | ◐ | `import * as THREE` não atrapalha; CommonJS custa 40% a mais; o piso é de 130 KB | `tree-shaking` |
 | Síntese toca música por matemática | ◐ | ótima para efeito e estilo retrô; não substitui gravação | `audio-synthesis` |
 | A cidade vira um número | ◐ | troca tamanho por tempo de geração, e exige validar que o mapa é jogável | `procedural-generation` |
@@ -80,10 +80,10 @@ Faltava ao vídeo o passo zero: descobrir o gargalo. Virou `performance-triage`.
 | "Entrega as cinco ao Claude e ele monta o jogo" | ✖ | cada uma pede configuração, e várias só servem ao Godot. Juntar as cinco sem precisar piora o projeto | `engine-choice` |
 | Sculta tem 1,7 MB e é 80 vezes mais rápido | ◐ | hoje são 5,7 a 7,2 MB; a velocidade é teste do próprio projeto | `sculta` |
 | Com Sculta, o modelo barato vai de 4/6 a 6/6 | ◐ | está no README do projeto. Antes da correção eram 3/6; o 6/6 veio de um novo teste nas mesmas 6 peças | `sculta` |
-| Sculta é grátis | ◐ | sim, sob GPL-3.0: cuidado ao embutir no jogo | `sculta` |
+| Sculta é grátis | ◐ | sim. A 0.6.0 é MIT; até a 0.5.1 era GPL-3.0 | `sculta` |
 | 18 mil estrelas em 10 dias | não confirmada | | `sculta` |
-| Talos deixa agentes criarem e testarem jogos | ◐ | acesso por convite, código fechado, termos comerciais contraditórios nas reportagens | `talos-engine` |
-| Talos abre em 0,8 s | não verificada | o Godot sem janela abriu em 0,04 s e simulou 20 s de jogo em 0,46 s | `talos-engine` |
+| Talos deixa agentes criarem e testarem jogos | ◐ | acesso por convite, código fechado, termos comerciais contraditórios nas reportagens | `engine-choice` |
+| Talos abre em 0,8 s | não verificada | o Godot sem janela abriu em 0,03 s (`godot --headless --quit`) | `engine-choice` |
 
 ## Outras consultas
 

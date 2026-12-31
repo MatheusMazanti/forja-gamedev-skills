@@ -1,0 +1,2035 @@
+[
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as linhas do .import chegam ao arquivo que o jogo carrega",
+    "desfazer": [
+      {
+        "arquivo": "demo/importar.ini",
+        "de": "bpm=120\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as linhas do .import chegam ao arquivo que o jogo carrega",
+    "desfazer": [
+      {
+        "arquivo": "demo/importar.ini",
+        "de": "loop=true\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "as linhas do .import chegam ao arquivo que o jogo carrega",
+    "desfazer": [
+      {
+        "arquivo": "demo/importar.ini",
+        "de": "beat_count=32\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "beat_count diz onde o loop recomeça",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\t\tfaixa.beat_count = batidas\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a camada de perigo entra com a tensão",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "\tcamadas.set_sync_stream_volume(1, -60.0) # toca muda desde o início, já sincronizada\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "meia tensão deixa a camada 6 dB mais baixa",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "linear_to_db(tensao)",
+        "para": "-60.0 + 60.0 * tensao"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "sem tensão a camada some",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "linear_to_db(tensao)",
+        "para": "linear_to_db(maxf(tensao, 0.1))"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a música volta quando a vitória acaba",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "TRANSITION_TO_TIME_START",
+        "para": "TRANSITION_TO_TIME_SAME_POSITION"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o trecho anterior some em uma batida",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "FADE_AUTOMATIC, 1.0",
+        "para": "FADE_DISABLED, 1.0"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o trecho anterior some em uma batida",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "FADE_AUTOMATIC, 1.0",
+        "para": "FADE_AUTOMATIC, 4.0"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a música nunca fica muda",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": " or trecho == controle.get_current_clip_index()",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a vitória entra no compasso",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "trecho == destino or ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a vitória entra no compasso",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "destino = Trecho.EXPLORACAO if trecho == Trecho.VITORIA else trecho",
+        "para": "destino = trecho"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "sem BPM a trilha avisa",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "push_warning(\"Trilha sem BPM: a troca vai cortar na hora, fora do compasso.\")",
+        "para": "pass"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "com BPM não há aviso",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "if not faixa.get(\"bpm\"):",
+        "para": "if true:"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o volume do jogador vale para o grupo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "GRUPOS[grupo] + linear_to_db(valor)",
+        "para": "GRUPOS[grupo] - 60.0 * (1.0 - valor)"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a música volta quando a voz acaba",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\tvoz.finished.connect(abafar.bind(0.0, 0.5))\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "uma fala logo depois da outra mantém a música baixa",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\t\ttransicao.kill() # uma fala nova interrompe a volta da música\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "criar o nó de novo não duplica os grupos",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\tif not abafador: #",
+        "para": "\tif true: #"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a fala cortada pela troca de cena não deixa a música baixa",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\tabafador.volume_db = 0.0 #",
+        "para": "\t#"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "dez disparos tocam só três cópias",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\tif som not in tocadores:\n",
+        "para": "\tif true:\n"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o efeito sai pelo grupo Efeitos",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\t\tt.bus = &\"Efeitos\"\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o limitador segura a saída em 0 dB",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\t\tAudioServer.add_bus_effect(0, AudioEffectHardLimiter.new()) # último recurso contra distorção\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o Compressor em sidechain reduz o dobro da conta",
+    "desfazer": [
+      {
+        "arquivo": "demo/teste.gd",
+        "de": "\tcompressor.sidechain = &\"Voz\"\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o disparo novo entra no lugar da cópia mais antiga",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "t.max_polyphony = COPIAS",
+        "para": "t.max_polyphony = COPIAS + 1"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a fala sai pelo grupo Voz",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\tvoz.bus = &\"Voz\"\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "cada grupo sai no volume dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "&\"Interface\": -9.0",
+        "para": "&\"Interface\": 9.0"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o limitador segura três sons altos",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "grupos[nome].connect(limitador);",
+        "para": "grupos[nome].connect(ctx.destination);"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a voz fica bem acima da música",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "new GainNode(ctx, { gain: dB(volume) })",
+        "para": "new GainNode(ctx, { gain: 1 })"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a música espera a segunda fala acabar",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "      abafador.gain.cancelScheduledValues(quando);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "um grito curto não traz a música de volta no meio da fala longa",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "Math.max(fimDaFala, quando + fala.duration)",
+        "para": "quando + fala.duration"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a música volta depois da fala",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "      abafador.gain.setTargetAtTime(1, fimDaFala, 0.15);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a cópia cortada some sem estalo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "        velha.saida.gain.setTargetAtTime(0, quando, 0.005); // some em poucos ms: cortar seco estala\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "metade do controle do menu baixa o grupo em 6 dB",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "dB(GRUPOS[grupo]) * valor",
+        "para": "dB(GRUPOS[grupo] - 60 * (1 - valor))"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o efeito sai pelo grupo de efeitos",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "tocar(som, 'efeitos', quando)",
+        "para": "tocar(som, 'ambiente', quando)"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a quarta cópia entra no lugar da mais antiga",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "vivas.shift()",
+        "para": "vivas.pop()"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "dez moedas tocam no máximo três cópias",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "copias = 3 }",
+        "para": "copias = 30 }"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada grupo sai no volume dele",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "interface: -9,",
+        "para": "interface: 9,"
+      },
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "ambiente: -18 }",
+        "para": "ambiente: 18 }"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "pico ou volume médio errado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "db(math.sqrt(sum(alto) / len(alto)))",
+        "para": "db(sum(alto) / len(alto))"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "acusou um arquivo bom",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "m[\"atraso\"] > 0.03:",
+        "para": "m[\"atraso\"] >= 0:"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "um arquivo 14 dB mais baixo passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "- mediana) > 6:",
+        "para": "- mediana) > 60:"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "silêncio no começo passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "m[\"atraso\"] > 0.03:",
+        "para": "m[\"atraso\"] > 30:"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "o silêncio entrou na conta do volume médio",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "alto = [p for p in pot if p > max(pot) * 0.01] or pot",
+        "para": "alto = pot"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "arquivo distorcido passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "m[\"estouro\"] > 0.0005:",
+        "para": "m[\"estouro\"] > 1:"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "arquivo cortado no meio da onda passou sem aviso",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "> 0.05 * cheio)",
+        "para": "> 5 * cheio)"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "o mesmo som em estéreo deu outra medida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "0) / canais / taxa",
+        "para": "0) / taxa"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "estala no começo ou no fim",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": " * min(1.0, (dur - t) / 0.01)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "o tom que desliza desafinou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "fase += f / TAXA",
+        "para": "fase = f * t"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "variações com a mesma altura",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "0.95 + 0.1 * (v - 1) / (n - 1) if n > 1",
+        "para": "1.0 if n > 1"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "musica: pico acima do teto",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "    ganho = min(10 ** ((alvo - volume(s)) / 20), pico / max(1e-9, max(abs(x) for x in s)))",
+        "para": "    ganho = 10 ** ((alvo - volume(s)) / 20)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "o comando ignorou o --bpm",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "musica(a.semente + v - 1, a.bpm)",
+        "para": "musica(a.semente + v - 1)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "o comando ignorou a --semente",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "musica(a.semente + v - 1, a.bpm)",
+        "para": "musica(v, a.bpm)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o som começa sem estalo",
+    "desfazer": [
+      {
+        "arquivo": "demo/pulo.js",
+        "de": "  g.gain.setValueAtTime(0, quando);\n  g.gain.linearRampToValueAtTime(volume, quando + 0.005); ",
+        "para": "  g.gain.setValueAtTime(volume, quando);\n"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o som termina sem estalo",
+    "desfazer": [
+      {
+        "arquivo": "demo/pulo.js",
+        "de": "  g.gain.linearRampToValueAtTime(0, quando + 0.22); ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a subida do tom continua audível até o fim",
+    "desfazer": [
+      {
+        "arquivo": "demo/pulo.js",
+        "de": "volume * 0.05, quando",
+        "para": "0.0001, quando"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o tom sobe durante o pulo",
+    "desfazer": [
+      {
+        "arquivo": "demo/pulo.js",
+        "de": "  osc.frequency.exponentialRampToValueAtTime(620 * afinacao, quando + 0.18);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "cada disparo sai em outra altura, até 5% para cada lado",
+    "desfazer": [
+      {
+        "arquivo": "demo/pulo.js",
+        "de": "0.95 + sorteio() * 0.1;",
+        "para": "1;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o pico é o volume pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/pulo.js",
+        "de": "linearRampToValueAtTime(volume, ",
+        "para": "linearRampToValueAtTime(1, "
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "todo oscilador para",
+    "desfazer": [
+      {
+        "arquivo": "demo/pulo.js",
+        "de": " osc.stop(quando + 0.23);",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o pico é o volume pedido",
+    "desfazer": [
+      {
+        "arquivo": "demo/pulo.js",
+        "de": "connect(g).connect(destino)",
+        "para": "connect(g).connect(ctx.destination)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "o combate não entrou no compasso",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Compasso.cs",
+        "de": "inicio + Math.Max(0, Math.Ceiling((agora + margem - inicio) / duracao)) * duracao",
+        "para": "agora + margem"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "agendou sem antecedência",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Compasso.cs",
+        "de": "(agora + margem - inicio)",
+        "para": "(agora - inicio)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "loop de MP3 com 39 ms a mais não foi acusado",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Compasso.cs",
+        "de": "Math.Max(1, Math.Round(segundos / duracao)) * duracao",
+        "para": "segundos"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "uma mudança de estado virou mais de uma troca",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "trecho == Atual || !Livre",
+        "para": "!Livre"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a música não voltou no instante em que a vitória acaba",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "Inicio => grade.inicio;",
+        "para": "Inicio => Troca + grade.batida;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "o trecho anterior não some em uma batida",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "batidaDaSaida = grade.batida;",
+        "para": "batidaDaSaida = grade.duracao;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "agendou um trecho que ainda estava sumindo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "Proximo < 0 && Saindo < 0;",
+        "para": "Proximo < 0;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a grade não seguiu o BPM do trecho novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Agenda.cs",
+        "de": "new Compasso(quando, bpm, batidas)",
+        "para": "new Compasso(quando, 60.0 / grade.batida, batidas)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a tensão não desce em 6 s",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tensao.cs",
+        "de": "Valor - dt / desce",
+        "para": "Valor - dt / sobe"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "meia tensão não deixa a camada 6 dB mais baixa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tensao.cs",
+        "de": "20f * (float)Math.Log10(ganho)",
+        "para": "-60f + 60f * ganho"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a camada de tensão entrou antes da hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Tensao.cs",
+        "de": "(Valor - entra) / (cheia - entra)",
+        "para": "Valor / cheia"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a música virou sirene: trocas de trecho com 10 combates em 1 minuto",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Calma.cs",
+        "de": "desde >= espera",
+        "para": "desde >= 0f"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "segundos até a calma voltar, depois do último combate",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Calma.cs",
+        "de": "espera = 6f;",
+        "para": "espera = 14f;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/TrilhaTestes.cs",
+    "caso": "a música não voltou depois da vitória",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/Calma.cs",
+        "de": "Voltar(int pedido) => Trecho = pedido;",
+        "para": "Voltar(int pedido) { }"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MixTestes.cs",
+    "caso": "o aviso acabou com o menu aberto, e a música voltou limpa",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EstadoDoMix.cs",
+        "de": "menu ? Mix.Menu : agora < fimDoAviso ? Mix.Aviso : Mix.Normal",
+        "para": "agora < fimDoAviso ? Mix.Aviso : menu && agora < 1e-9 ? Mix.Menu : Mix.Normal"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MixTestes.cs",
+    "caso": "o menu fechou no meio do aviso, e a música subiu antes da hora",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EstadoDoMix.cs",
+        "de": "public Mix Em(double agora) => menu",
+        "para": "public Mix Em(double agora) => menu && (fimDoAviso = 0) == 0"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "unity",
+    "arquivo": "demo/unity/MixTestes.cs",
+    "caso": "o fim do primeiro aviso subiu a música no meio do segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/unity/EstadoDoMix.cs",
+        "de": "Math.Max(fimDoAviso, agora + segundos)",
+        "para": "fimDoAviso > agora ? fimDoAviso : Math.Max(agora, agora + segundos)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a música volta à exploração depois da calma",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "\t\tir_para(pedido) # a volta que ficou esperando a calma\n\n",
+        "para": "\t\tpass\n\n"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "um arquivo com cauda vira o mesmo laço",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "fonte.connect(ctx.destination); fonte.start(t0);",
+        "para": "fonte.connect(ctx.destination); fonte.start(0);"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o laço emenda sem estalo e com a cauda",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "tocar(off, 0); tocar(off, volta);",
+        "para": "tocar(off, volta);"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "as camadas que se revezam têm o mesmo volume médio",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "s[i] *= ganho;",
+        "para": "s[i] *= 1;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o laço emenda sem estalo e com a cauda",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "loopStart: this.volta,",
+        "para": "loopStart: 0,"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a camada entra na batida",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "    const quando = this.proxima();\n    for",
+        "para": "    const quando = this.ctx.currentTime;\n    for"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a troca de camada não muda o volume geral",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "tempo / 3 : tempo",
+        "para": "tempo : tempo"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o trecho anterior some em uma batida",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "    this.saida?.gain.linearRampToValueAtTime(0, quando + this.batida);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "entrar e sair do combate não vira sirene",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "agora - this.perigoEm < this.calma",
+        "para": "perigo"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o combate entra no compasso, do início",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "const quando = this.atual.proxima(this.atual.compasso);",
+        "para": "const quando = this.atual.proxima();"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a vitória entra no compasso e devolve a música",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "    exploracao.comecar(this.livreEm);\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "com a música de verdade, o dia e a noite soam no mesmo volume",
+    "desfazer": [
+      {
+        "arquivo": "demo/demo.js",
+        "de": "carregar(CAMADAS, { base: 1, dia: 1 })",
+        "para": "carregar(CAMADAS, { base: 1 })"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a cauda da última nota atravessa a emenda",
+    "desfazer": [
+      {
+        "arquivo": "demo/importar.ini",
+        "de": "loop_offset=8.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "revezar duas camadas não muda o volume geral",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.gd",
+        "de": "linear_to_db(cos(x * PI / 2.0))",
+        "para": "linear_to_db(1.0 - x)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a moeda cai sempre em uma nota do tom",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "escala[i % escala.length] + 12 * Math.floor(i / escala.length)",
+        "para": "i"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "moedas seguidas sobem a escala, e a pausa recomeça",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "agora - ultimo < pausa ?",
+        "para": "ultimo > 0 ?"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a moeda cai sempre em uma nota do tom",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "type: onda, frequency: hz",
+        "para": "type: onda, frequency: 440"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a música em laço emenda sem estalo e com a cauda",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "tocar(off, off.destination, 0); ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a música em laço emenda sem estalo e com a cauda",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "loopStart: n / taxa",
+        "para": "loopStart: 0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "variação fora de lá menor",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "semitons = d[(v - 1) % len(d)] + 12 * ((v - 1) // len(d))",
+        "para": "semitons = v - 1"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "sozinho, sai desafinado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "r.uniform(0.997, 1.003)",
+        "para": "r.uniform(0.95, 1.05)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "o comando ignorou o --tom",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "    TOM = a.tom\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "moedas seguidas sobem a escala",
+    "desfazer": [
+      {
+        "arquivo": "demo/moeda.gd",
+        "de": "play_stream(degraus[degrau])",
+        "para": "play_stream(degraus[0])"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "depois da pausa, a escada recomeça",
+    "desfazer": [
+      {
+        "arquivo": "demo/moeda.gd",
+        "de": "if agora - ultima < pausa else 0",
+        "para": "if ultima >= 0.0 else 0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "uma moeda não corta a anterior",
+    "desfazer": [
+      {
+        "arquivo": "demo/moeda.gd",
+        "de": "\t(get_stream_playback() as AudioStreamPlaybackPolyphonic).play_stream(degraus[degrau])",
+        "para": "\tstream = degraus[degrau]\n\tplay()"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "Hz desafinou",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "resto = volta - n  #",
+        "para": "resto = 0.0  #"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "dB em 0,5 s, e o pedido são 30",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "perda = 0.001 ** (1 / (hz * dur))",
+        "para": "perda = 0.001 ** (1 / (hz * dur * 1.5))"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "viola: variação fora da escala",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "\"viola\": (0, 3, 5, 7, 10)}",
+        "para": "\"viola\": (0, 3, 6, 7, 10)}"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a corda sai afinada",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "var resto := volta - n",
+        "para": "var resto := 0.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o tom que desliza não desafina",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "fase += de * pow(ate / de, float(i) / s.size()) / TAXA",
+        "para": "fase = de * pow(ate / de, float(i) / s.size()) * i / TAXA"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "todo som começa e termina em zero",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": " * minf(1.0, (n - 1 - i) / 200.0)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a música em laço emenda sem estalo e com a cauda",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "\t\tmix[(inicio + i) % mix.size()] += s[i] * volume",
+        "para": "\t\tif inicio + i < mix.size():\n\t\t\tmix[inicio + i] += s[i] * volume"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "os efeitos saem no mesmo volume",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "minf(0.126 / sqrt(soma / contados + 1e-9), 0.8 / pico)",
+        "para": "0.8 / pico"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o laço do motor emenda sem estalo",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "var n := s.size() + int(laco) #",
+        "para": "var n := s.size() #"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a conta roda em outra linha, e o jogo não para",
+    "desfazer": [
+      {
+        "arquivo": "demo/som.gd",
+        "de": "\ttarefa = WorkerThreadPool.add_task(_compor)",
+        "para": "\t_compor()\n\ttarefa = WorkerThreadPool.add_task(func() -> void: pass)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "toca() sai na altura pedida",
+    "desfazer": [
+      {
+        "arquivo": "demo/som.gd",
+        "de": "0.0, volume_db, altura)",
+        "para": "0.0, volume_db)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "sair no meio da conta espera a tarefa acabar",
+    "desfazer": [
+      {
+        "arquivo": "demo/som.gd",
+        "de": "func _exit_tree() -> void: #",
+        "para": "func _nunca() -> void: #"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "ao trocar de marcha, o som cai",
+    "desfazer": [
+      {
+        "arquivo": "demo/cambio.gd",
+        "de": "if _em(v) > sobe and",
+        "para": "if _em(v) > INF and"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "na velocidade da troca, a marcha não fica indo e voltando",
+    "desfazer": [
+      {
+        "arquivo": "demo/cambio.gd",
+        "de": "var desce := 3000.0",
+        "para": "var desce := 6100.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "ao frear, as marchas descem",
+    "desfazer": [
+      {
+        "arquivo": "demo/cambio.gd",
+        "de": "\t\t\tmarcha -= 1\n",
+        "para": "\t\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a altura do motor é o número de explosões por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "var altura := cambio.giro / GIRO_DO_LACO",
+        "para": "var altura := v / 10.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o motor sobe de volume com o gás",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "0.45 + 0.55 * gas)",
+        "para": "1.0)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pneu chia quando derrapa",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "geral * 0.7 * derrapa",
+        "para": "geral * 0.0 * derrapa"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "desligado, o carro cala",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "var geral := volume if ligado else 0.0",
+        "para": "var geral := volume"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a corda dedilhada sai afinada",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "resto = volta - n;",
+        "para": "resto = 0;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a corda some no tempo pedido e não estala nas pontas",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "const perda = 0.001 ** (1 / (hz * dura));",
+        "para": "const perda = 1;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "a altura do motor é o número de explosões por segundo",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "giro / 60 * cilindros / 2;",
+        "para": "giro / 60 * cilindros;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "a cada marcha o som cai e volta a subir",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "giroEm(marcha) > sobe && marcha",
+        "para": "giroEm(marcha) > 1e9 && marcha"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "na velocidade da troca, a marcha não fica indo e voltando",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "desce = 3000,",
+        "para": "desce = 6100,"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "ao frear, as marchas descem",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "marcha > 0 ? -1 : 0",
+        "para": "marcha > 0 ? 0 : 0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o motor sobe de volume com o gás",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "0.45 + 0.55 * gas)",
+        "para": "1)"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "na troca de marcha a força some por um instante",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "trocando ? 0.3 :",
+        "para": "trocando ? 1 :"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o gás batendo não estala",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "=> parametro.setTargetAtTime(valor, ctx.currentTime, tempo);",
+        "para": "=> { parametro.value = valor; };"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o pneu chia quando derrapa, e a água só no molhado",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "sim * derrapa * Math.min(1, v / 10) * 0.5",
+        "para": "0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "a aba escondida cala o som, e a volta liga de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "document.hidden ? ctx.suspend() : pausado?.() || ctx.resume()",
+        "para": "ctx.resume()"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o motor cala quando desliga",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "ligado ? volume *",
+        "para": "true ? volume *"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "LUFS sem as portas",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "if volume(e) > volume(media(blocos)) - 10]",
+        "para": "if volume(e) > -200]"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "LUFS sem o filtro K",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "in (agudos, graves):",
+        "para": "in (agudos,):"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "LUFS errado em estéreo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "partes[i] += sum(map(operator.mul, b, b)) / passo",
+        "para": "partes[i] += sum(map(operator.mul, b, b)) / passo / canais"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "script",
+    "arquivo": "scripts/volume.py",
+    "caso": "conselho errado para o ganho do jogo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volume.py",
+        "de": "sobra = pico + falta + 1",
+        "para": "sobra = pico - falta + 1"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "volume_do_jogo sobe o jogo inteiro",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "\tlimitador.pre_gain_db = db",
+        "para": "\tAudioServer.set_bus_volume_db(0, db)"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "parar_tudo antes de sair não deixa vazamento",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.gd",
+        "de": "create_timer(0.2, true",
+        "para": "create_timer(0.001, true"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a tecla F9 grava o que sai do Master",
+    "desfazer": [
+      {
+        "arquivo": "demo/gravador.gd",
+        "de": "keycode == KEY_F9",
+        "para": "keycode == KEY_F8"
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o ganho do jogo e o gravador valem ao vivo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "gain: dB(ganho)",
+        "para": "gain: 1"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a camada com uma nota por volta não distorce",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "const ganho = Math.min(iguala, 0.7 / (pico || 1));",
+        "para": "const ganho = iguala;"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "depois da vitória, o combate não volta sozinho",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "if (perigo && agora >= this.livreEm)",
+        "para": "if (perigo)"
+      }
+    ]
+  },
+  {
+    "skill": "adaptive-music",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "depois da vitória, o combate não volta sozinho",
+    "desfazer": [
+      {
+        "arquivo": "demo/trilha.js",
+        "de": "this.atual = exploracao; this.perigoEm = -Infinity;",
+        "para": "this.atual = exploracao;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "script",
+    "arquivo": "scripts/gerar_som.py",
+    "caso": "a corda carrega um degrau surdo",
+    "desfazer": [
+      {
+        "arquivo": "scripts/gerar_som.py",
+        "de": "[x - media for x in s]",
+        "para": "s"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a corda não carrega um degrau surdo",
+    "desfazer": [
+      {
+        "arquivo": "demo/sintese.gd",
+        "de": "\t\ts[i] -= media\n",
+        "para": "\t\tpass\n"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a corda não carrega um degrau surdo",
+    "desfazer": [
+      {
+        "arquivo": "demo/musical.js",
+        "de": "s[i] -= media;",
+        "para": "s[i] -= 0;"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "de costas ou de ré, o carro soa como de frente",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "      v = Math.abs(v); // de ré, ou rodando de costas em uma derrapada\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "a aba escondida cala o som, e a volta liga de novo",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "pausado?.() || ctx.resume()",
+        "para": "ctx.resume()"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o pneu chia quando derrapa",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "\tv = absf(v) # de ré, ou rodando de costas em uma derrapada: volume negativo vira NaN, e o pneu emudece\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "a voz abaixa a música em 8 dB",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "grupo === 'musica' ? abafador : grupos[grupo]",
+        "para": "grupos[grupo]"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "antes do primeiro quadro(), o carro está calado",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "\tt.volume_linear = 0.0\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a água só soa no molhado",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "geral * 0.5 * molhado * minf(1.0, v / 25.0)",
+        "para": "0.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o carro sai pelo grupo de efeitos",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "\tt.bus = bus\n",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "o vento cresce com o quadrado da velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.gd",
+        "de": "pow(v / 60.0, 2.0)",
+        "para": "v / 60.0"
+      }
+    ]
+  },
+  {
+    "skill": "audio-synthesis",
+    "tipo": "demo",
+    "arquivo": "demo/ensaio-continuo.js",
+    "caso": "o vento cresce com o quadrado da velocidade",
+    "desfazer": [
+      {
+        "arquivo": "demo/continuo.js",
+        "de": "(v / 60) ** 2 * 0.15",
+        "para": "(v / 60) * 0.15"
+      }
+    ]
+  }
+]

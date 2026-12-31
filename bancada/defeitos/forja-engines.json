@@ -1,0 +1,398 @@
+[
+  {
+    "id": "D48",
+    "skill": "godot-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava usar is_instance_valid depois de queue_free, mas no mesmo quadro essa checagem ainda diz que o objeto está vivo.",
+    "correcao": "O texto traz uma função que soma is_queued_for_deletion, a mesma que o teste executa.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "nó na fila do queue_free ainda contou como vivo",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\treturn is_instance_valid(no) and not no.is_queued_for_deletion()\n",
+            "para": "\treturn is_instance_valid(no)\n"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "return is_instance_valid\\(no\\) and not no\\.is_queued_for_deletion\\(\\)"
+        ],
+        "naoTem": [
+          "mesmo quadro:\\*\\* cheque `is_instance_valid\\(no\\)`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D49",
+    "skill": "godot-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill dizia que a luz VoxelGI funciona no renderizador Mobile. No Mobile ela não muda nenhum pixel e nem avisa.",
+    "correcao": "VoxelGI passou para a linha só Forward+, com a prova por pixels nos três renderizadores e o link da documentação.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste_render.gd",
+        "caso": "a tabela de renderizadores erra em",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste_render.gd",
+            "de": "[\"VoxelGI\", SO_FORWARD,",
+            "para": "[\"VoxelGI\", MOBILE,"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\| SSR, SSIL, SDFGI, VoxelGI, [^|\\n]*\\| Forward\\+ \\|"
+        ],
+        "naoTem": [
+          "VoxelGI \\| Forward\\+ e Mobile"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D50",
+    "skill": "godot-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste só montava uma cena, mas o selo valia para sinais, importação, renderizadores e a troca de Godot 3 para 4.",
+    "correcao": "O teste cobre sinais, remoção, importação, comandos e a tabela de migração, e um teste com janela cobre os renderizadores. O texto diz o que não foi executado: exportação e C#.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "sinal ligado por código não disparou",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\tbotao.pressed.connect(ao_apertar)\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a imagem não abriu depois do --import",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "rodar([\"--import\"])",
+            "para": "rodar([\"--quit\"])"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a sintaxe de Godot 3 passou no --check-only",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\"export var\": \"export var a = 1\"",
+            "para": "\"export var\": \"@export var a = 1\""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a coluna Atual cita classe que não existe",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "[\"CharacterBody3D\", \"Node3D\", \"TileMapLayer\", \"Trail3D\"]",
+            "para": "[\"KinematicBody\", \"Node3D\", \"TileMapLayer\", \"Trail3D\"]"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\*\\*Não executado:\\*\\* a exportação"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D51",
+    "skill": "engine-choice",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A tabela comparava o tempo de trabalho em Unity e Unreal com palavras como pesado e minutos por ciclo, sem ter medido.",
+    "correcao": "Os tempos de Godot e three.js trazem número, comando e data. Unity e Unreal dizem não medido aqui.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "abre e fecha em 0,03 s[^\\n]*\\| não medido aqui \\| não medido aqui \\|",
+          "medidos em 29/12/2026"
+        ],
+        "naoTem": [
+          "minutos por ciclo",
+          "sim, pesado",
+          "quase sempre para a cena"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D52",
+    "skill": "engine-choice",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill se dizia conferida na fonte oficial, mas só leu três sites de notícia, por busca.",
+    "correcao": "A skill talos-engine foi apagada em 30/12/2026. Ficou um parágrafo em engine-choice, que diz que as informações vêm de reportagens lidas por busca.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\*\\*Talos\\*\\*[^\\n]*consultadas por busca em 27/12/2026, sem abrir o site oficial"
+        ],
+        "naoTem": [
+          "`talos-engine`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D53",
+    "skill": "engine-choice",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Os comandos chamavam um arquivo de teste que não existe no repositório, e as medidas feitas com ele não podiam ser repetidas.",
+    "correcao": "A skill foi apagada. A receita de rodar muitas partidas com semente ficou em godot-workflow, sem citar arquivo que não existe.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/plugins/forja-engines/skills/godot-workflow/SKILL.md",
+        "tem": [
+          "passe a semente depois de `--`[^\\n]*abra um processo por semente"
+        ],
+        "naoTem": [
+          "simular\\.gd"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D54",
+    "skill": "unity-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A tabela oferecia uma função que a Unity marcou como obsoleta na 6.4 e não avisava de outra que impede a compilação a partir da 6.5.",
+    "correcao": "A tabela recomenda FindAnyObjectByType e mostra a troca de GetInstanceID por GetEntityId, lidas no código de referência da Unity, com link e data.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "`FindObjectOfType<T>\\(\\)` \\| `FindAnyObjectByType<T>\\(\\)`",
+          "`GetInstanceID\\(\\)` \\| `GetEntityId\\(\\)`[^\\n]*erro de compilação a partir da 6\\.5",
+          "UnityCsReference/blob/6000\\.5"
+        ],
+        "naoTem": [
+          "`FindFirstObjectByType<T>\\(\\)` ou"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N33",
+    "skill": "threejs-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A skill mandava descartar geometria, material e textura, e não dizia que EffectComposer.dispose() deixa na placa os alvos dos passes. Com brilho, cada troca de qualidade deixava 11 texturas de sobra.",
+    "correcao": "Uma tabela medida na 0.188 diz o que cada dispose() esquece, e a base 3D solta os passes antes do composer: 4 trocas deixam 0 texturas de sobra, contra 44.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "caso": "a base 3D passa em testes/regras.mjs e testes/navegador.mjs",
+        "desfazer": [
+          {
+            "arquivo": "assets/base-3d/src/visual/imagem.js",
+            "de": "for (const p of this.composer?.passes ?? []) p.dispose();",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "for \\(const p of composer\\.passes\\) p\\.dispose\\(\\)",
+          "11 em 11, são os passes do composer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N34",
+    "skill": "godot-workflow",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A skill mandava ligar unsafe_method_access e unsafe_property_access como erro. Com isso, 49 dos 118 scripts que as skills da Forja mandam copiar deixavam de compilar, e nenhum tinha nome inventado.",
+    "correcao": "Os dois ficam desligados no projeto. O demo/conferir.gd usa os dois por dentro e só acusa o nome que ninguém declara. O bancada/testes/godot-avisos.test.mjs compila tudo o que a Forja publica em um projeto só, sem erro nem aviso.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#",
+        "desfazer": [
+          {
+            "arquivo": "demo/conferir.gd",
+            "de": "if m and not existe(m.get_string(2), m.get_string(3), m.get_string(1) == \"method\"):",
+            "para": "if m:"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\*\\*Não ligue `unsafe_method_access` nem `unsafe_property_access` como erro\\*\\*"
+        ],
+        "naoTem": [
+          "unsafe_(method|property)_access\\s*=\\s*2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N35",
+    "skill": "godot-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Os comandos de teste não tinham limite. Se uma classe do projeto não compilava, o --script ficava preso para sempre, com a tela vazia, e um teste que citava classe com autoload caía inteiro com Identifier not found.",
+    "correcao": "Os comandos levam --quit-after, e o demo/rodar.gd abre cada teste depois dos autoloads, vigia os erros e sai com 1 se um teste errar, travar ou não compilar.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o rodar.gd errou o resultado de um teste",
+        "desfazer": [
+          {
+            "arquivo": "demo/rodar.gd",
+            "de": "await teste.testar()",
+            "para": "teste.testar()"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "--quit-after 36000 --path \\. --script res://testes/rodar\\.gd",
+          "prende o processo para sempre"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N71",
+    "skill": "godot-workflow",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Em projeto com autoload que faz conta em outra linha de execução, como o Som de audio-synthesis, o conferir.gd acusava função que existe (Nonexistent function) e às vezes derrubava o Godot; e o rodar.gd reprovava teste certo e rápido, com Object is locked and can't be freed.",
+    "correcao": "O conferir.gd tira os autoloads com queue_free() antes de recompilar os scripts, e o rodar.gd sai com queue_free() no lugar de free(): os dois esperam a tarefa acabar.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o conferir.gd reprovou Dictionary, InputEvent, autoload ou C#",
+        "desfazer": [
+          {
+            "arquivo": "demo/conferir.gd",
+            "de": "\t\tautoload.queue_free()\n",
+            "para": "\t\tpass\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o rodar.gd errou o resultado de um teste",
+        "desfazer": [
+          {
+            "arquivo": "demo/rodar.gd",
+            "de": "no.queue_free()",
+            "para": "no.free()"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N90",
+    "skill": "threejs-workflow",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A base 3D não aceitava o que a tabela dela manda colar: nevoaPorAltura quebrava o shader de tudo, ShaderMaterial com fog: true ficava sem névoa, folha() fora de um lote não compilava, e um roughnessMap posto na relva não fazia nada.",
+    "correcao": "A névoa da base usa o mesmo lugar e a mesma marca da de volumetric-light, folha() serve em qualquer malha, e a relva multiplica a roughness em vez de trocá-la.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "caso": "o que as outras skills mandam colar funciona na base",
+        "desfazer": [
+          {
+            "arquivo": "assets/base-3d/src/visual/ceu.js",
+            "de": "`// nevoa\\n#ifdef",
+            "para": "`#ifdef"
+          }
+        ]
+      },
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "caso": "o que as outras skills mandam colar funciona na base",
+        "desfazer": [
+          {
+            "arquivo": "assets/base-3d/src/visual/material.js",
+            "de": "roughnessFactor *= mix",
+            "para": "roughnessFactor = mix"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N91",
+    "skill": "threejs-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A base 3D limitava só a densidade: em monitor 4K com densidade 1, o nível mais leve ainda desenhava 8,3 milhões de pixels, e a qualidade automática não tinha para onde descer.",
+    "correcao": "Cada nível tem também um teto de pixels na tela toda.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "caso": "a base 3D passa em testes/regras.mjs e testes/navegador.mjs",
+        "desfazer": [
+          {
+            "arquivo": "assets/base-3d/src/visual/imagem.js",
+            "de": ", Math.sqrt(this.milhoes * 1e6 / (l * a))",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  }
+]

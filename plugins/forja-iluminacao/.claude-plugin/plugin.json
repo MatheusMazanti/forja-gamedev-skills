@@ -1,6 +1,6 @@
 {
   "name": "forja-iluminacao",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "Luz e atmosfera: céu HDRI, sombras suaves, oclusão, reflexos planares e luz volumétrica.",
   "author": {
     "name": "Matheus Mazanti"
@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "iluminacao"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-iluminacao",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

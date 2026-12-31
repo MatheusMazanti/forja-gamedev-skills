@@ -1,0 +1,18 @@
+{
+  "name": "meu-jogo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "regras": "node testes/regras.mjs",
+    "teste": "node testes/regras.mjs && vite build --mode teste --outDir dist-teste && node testes/navegador.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "vite": "8.4.6"
+  }
+}

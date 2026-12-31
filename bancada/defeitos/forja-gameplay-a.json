@@ -1,0 +1,898 @@
+[
+  {
+    "id": "D01",
+    "skill": "enemy-ai",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Quando inimigos morriam no meio do preparo do golpe, a vez de atacar ia embora com eles, e o resto do grupo nunca mais atacava.",
+    "correcao": "morrer() e atordoar() devolvem a vez no mesmo passo, e a vez de um inimigo apagado da cena vence depois de 0,5 s sem ele agir.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "o grupo parou de atacar depois que inimigos sumiram da lista",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": " if (espera.get(q) > this.validade) this.donos.delete(dono);",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "a morte no aviso não devolveu a vez",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": "morrer() { if (this.estado !== 'morto') this.mudar('morto'); }",
+            "para": "morrer() { this.estado = 'morto'; }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D02",
+    "skill": "save-system",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Quem voltava para uma versão antiga do jogo via o save sumir, e dois salvamentos automáticos apagavam o save novo e a cópia dele.",
+    "correcao": "ler() separa save inexistente, corrompido e de versão mais nova, e gravar() recusa escrever por cima de save mais novo, no arquivo e na cópia.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "dois autosaves apagaram o save de versão mais nova",
+        "desfazer": [
+          {
+            "arquivo": "demo/salvar.gd",
+            "de": "\tif ler(caminho).estado == Estado.VERSAO_NOVA:\n\t\treturn ERR_FILE_UNRECOGNIZED\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "não separa save inexistente, corrompido e de versão mais nova",
+        "desfazer": [
+          {
+            "arquivo": "demo/salvar.gd",
+            "de": "\t\treturn {\"estado\": Estado.VERSAO_NOVA, \"dados\": {}}",
+            "para": "\t\treturn {\"estado\": Estado.NAO_EXISTE, \"dados\": {}}"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D03",
+    "skill": "input-handling",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Trocar a tecla do pulo apagava também o botão do controle: quem jogava com controle ficava sem pular.",
+    "correcao": "O remapeamento troca só os eventos do mesmo aparelho (teclado e mouse, ou controle) e o arquivo guarda só as trocas, então reabrir o jogo não mexe no resto.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "remapear o teclado apagou o botão do controle",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "\t\tif _aparelho(velho) == _aparelho(novo): # apagar",
+            "para": "\t\tif true: # apagar"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "remapear o teclado apagou o botão do controle",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "\t\t\t\t_trocar(acao, novo)\n",
+            "para": "\t\t\t\tInputMap.action_erase_events(acao)\n\t\t\t\tInputMap.action_add_event(acao, novo)\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "uma ação que ninguém remapeou mudou",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "static func salvar() -> Error:\n",
+            "para": "static func salvar() -> Error:\n\tfor acao in InputMap.get_actions().filter(func(a): return not a.begins_with(\"ui_\")):\n\t\tfor e in InputMap.action_get_events(acao):\n\t\t\ttrocas.set_value(_aparelho(e), acao, _em_texto(e))\n"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Remapeie por aparelho"
+        ],
+        "naoTem": [
+          "action_erase_events"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D04",
+    "skill": "multiplayer-netcode",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Depois de meio segundo sem rede, o servidor passava a recusar tudo o que o jogador mandava, para sempre.",
+    "correcao": "O servidor aceita o buraco, segue do próximo comando que chegou e corrige o cliente. Testado com quedas de 0,4 a 8 s.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/rede.mjs",
+        "caso": "o servidor não voltou a obedecer depois de uma queda",
+        "desfazer": [
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "if (!Number.isSafeInteger(c?.seq) || c.seq <= this.ultimo) continue;",
+            "para": "if (c.seq !== this.ultimo + 1) continue;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D05",
+    "skill": "multiplayer-netcode",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O cliente escolhia quanto tempo cada comando valia e quantos mandar: dava para correr 16 vezes mais rápido ou andar bilhões de metros com duração negativa.",
+    "correcao": "O comando não leva mais duração (vale um passo fixo), e o servidor simula no máximo um segundo de jogo por segundo real, com 0,6 s de folga.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/rede.mjs",
+        "caso": "mandar 5 vezes mais comandos acelerou o jogador",
+        "desfazer": [
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "if (!(this.credito >= PASSO)) continue;",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/rede.mjs",
+        "caso": "ficar parado juntou crédito para uma rajada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "Math.min(FOLGA, this.credito + (agora - this.visto))",
+            "para": "this.credito + (agora - this.visto)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/rede.mjs",
+        "caso": "a duração mandada pelo cliente mudou o servidor",
+        "desfazer": [
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "export function mover(e, entrada) { const v = e.v + (entrada * 8 - e.v) * Math.min(1, 10 * PASSO); let x = e.x + v * PASSO;",
+            "para": "export function mover(e, entrada, dt = PASSO) { const v = e.v + (entrada * 8 - e.v) * Math.min(1, 10 * dt); let x = e.x + v * dt;"
+          },
+          {
+            "arquivo": "scripts/rede.mjs",
+            "de": "this.credito -= PASSO; this.estado = mover(this.estado, c.entrada);",
+            "para": "if (c.dt > 0.05) continue; this.credito -= PASSO; this.estado = mover(this.estado, c.entrada, c.dt);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D44",
+    "skill": "enemy-ai",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O golpe do inimigo acertava só pela distância: rolar para as costas dele durante o aviso não adiantava.",
+    "correcao": "O golpe exige o jogador em um arco de 120° à frente. O inimigo se vira antes do aviso e trava a direção até o fim do golpe.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "rolar para as costas durante o aviso não evitou o golpe",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": " && this.naFrente(j, a.arco)",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "graus para o lado durante o aviso deu",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": "arco: Math.cos((60 * Math.PI) / 180)",
+            "para": "arco: Math.cos((170 * Math.PI) / 180)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D45",
+    "skill": "input-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No navegador, um único aperto de botão valia por 8 passos seguidos, então o ataque saía repetido.",
+    "correcao": "consumir() entrega o aperto uma vez e o apaga. O código agora é um módulo com autoteste, e o Godot ganhou o equivalente.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/entrada.mjs",
+        "caso": "um aperto valeu",
+        "desfazer": [
+          {
+            "arquivo": "scripts/entrada.mjs",
+            "de": "    if (sim) this.apertos.delete(cod);\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "um aperto no chão deveria dar um pulo só",
+        "desfazer": [
+          {
+            "arquivo": "demo/botao_guardado.gd",
+            "de": "\t_restam = 0\n",
+            "para": "\tpass\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D46",
+    "skill": "input-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto dizia o contrário do que acontece: o toque curto se perde quando a tela é mais rápida que a física, e não mais lenta.",
+    "correcao": "A armadilha diz quando o toque se perde e separa Godot, navegador e Unity, com o que foi medido no Godot 4.8 e no Chromium.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "Acontece quando a tela é mais rápida que a física"
+        ],
+        "naoTem": [
+          "quando o passo é menor que o quadro"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/godot.md",
+        "tem": [
+          "`is_action_just_pressed` viu 20 e `is_action_pressed` viu 3"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/unity.md",
+        "tem": [
+          "perde o toque se a tela é mais rápida que a física"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D47",
+    "skill": "input-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste dizia simular teclado e controle, mas só mexia o analógico. Memória do botão, conflito, toque e reabrir o jogo não tinham teste, e os dois últimos nem código.",
+    "correcao": "Há código para os quatro, e o teste manda eventos de tecla, botão e dedo pela engine e confere o remapeamento em um segundo processo.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "apertar 6 passos antes de pousar deveria dar um pulo só",
+        "desfazer": [
+          {
+            "arquivo": "demo/botao_guardado.gd",
+            "de": "else maxi(_restam - 1, 0)",
+            "para": "else 0"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "aceitou uma tecla que já é de outra ação",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "return _em_texto(a) == _em_texto(b) and",
+            "para": "return false and"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "quem trocou a tecla de baixo não conseguiu voltar para S",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "a.get_modifiers_mask() != b.get_modifiers_mask()",
+            "para": "false"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "aceitou um botão do controle que já é de outra ação",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "if novo != null and outra",
+            "para": "if novo != null and _aparelho(novo) == \"teclado\" and outra"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o botão novo do ataque não vale",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "\ttrocas.set_value(_aparelho(novo), acao, _em_texto(novo))\n",
+            "para": "\tif acao == &\"pular\": trocas.set_value(_aparelho(novo), acao, _em_texto(novo))\n"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "tocar a 60 px do centro do botão não acionou o pulo",
+        "desfazer": [
+          {
+            "arquivo": "demo/toque.gd",
+            "de": "pulo.shape.radius = tela.y * 0.12",
+            "para": "pulo.shape.radius = 4.0"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o segundo dedo não acionou o pulo",
+        "desfazer": [
+          {
+            "arquivo": "demo/toque.gd",
+            "de": "\tpulo.action = &\"pular\"\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o remapeamento se perdeu ao reabrir o jogo",
+        "desfazer": [
+          {
+            "arquivo": "demo/controles.gd",
+            "de": "\ttrocas.load(arquivo) # sem",
+            "para": "\t# sem"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N04",
+    "skill": "enemy-ai",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Quem levava dano pelas costas a mais de 2,5 m seguia na patrulha, e não havia função para receber o golpe.",
+    "correcao": "ferir() conta como ver quem bateu, enche o medidor e passa a perseguir. O SKILL.md manda chamar em todo dano.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/inimigo.mjs",
+        "caso": "levou um tiro pelas costas e não reagiu",
+        "desfazer": [
+          {
+            "arquivo": "scripts/inimigo.mjs",
+            "de": "if (this.estado === 'patrulha' || this.estado === 'procurar') this.mudar('perseguir'); }",
+            "para": "}"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N06",
+    "skill": "character-controller",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O Verifique mandava guardar o menor valor de position.y até pousar, o que só vale onde o Y cresce para baixo. Na Unity, a medida dá zero.",
+    "correcao": "O texto pede a altura ao sair do chão e o ponto mais alto até pousar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "o ponto mais alto até pousar"
+        ],
+        "naoTem": [
+          "o menor valor até pousar"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N15",
+    "skill": "game-ui",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "input-handling mandava segurar o Espaço com preventDefault, e o menu de game-ui contava com o clique nativo do Espaço: juntas, o botão com foco não respondia. E o Espaço que fechava o menu virava pulo.",
+    "correcao": "A Entrada só segura a tecla e só guarda o aperto quando livre() é true, e a Interface faz o clique do Espaço por conta própria.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "no título, o Espaço não começou o jogo uma vez",
+        "desfazer": [
+          {
+            "arquivo": "/plugins/forja-gameplay/skills/input-handling/scripts/entrada.mjs",
+            "de": "if (this.livre()) e.preventDefault();",
+            "para": "e.preventDefault();"
+          },
+          {
+            "arquivo": "demo/interface.js",
+            "de": "    if (e.key === ' ') { e.preventDefault(); if (!e.repeat) this.ativo?.click(); }",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "ou o mesmo aperto virou pulo",
+        "desfazer": [
+          {
+            "arquivo": "/plugins/forja-gameplay/skills/input-handling/scripts/entrada.mjs",
+            "de": "    if (this.livre()) this.apertos.set(acao, this.agora);",
+            "para": "    this.apertos.set(acao, this.agora);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N16",
+    "skill": "input-handling",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, demo/toque.gd calculava o lugar dos botões só ao abrir: com o celular girado, o pulo ficava no lugar antigo. E o dedo que escorregava até o botão não apertava.",
+    "correcao": "Os controles se arrumam em size_changed, com os tamanhos pelo lado curto da tela, e o botão usa passby_press.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "com a tela girada, o botão de pulo ficou no lugar antigo",
+        "desfazer": [
+          {
+            "arquivo": "demo/toque.gd",
+            "de": "\tget_viewport().size_changed.connect(_arrumar)",
+            "para": "\tpass"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o dedo que escorregou até o botão não pulou",
+        "desfazer": [
+          {
+            "arquivo": "demo/toque.gd",
+            "de": "pulo.passby_press = true",
+            "para": "pulo.passby_press = false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N51",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No navegador, um clique no fundo do menu tirava o foco do botão, e Enter ou A não faziam nada: o jogo de assets/ligar.mjs ficava parado no título.",
+    "correcao": "Sem foco, Enter, Espaço e A valem para o primeiro botão. No Godot, o clique no fundo não tira o foco (medido no 4.8). Na Unity, Telas foca de novo no aperto de confirmar.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "clicaram no cenário, e o Enter deixou de valer como o primeiro botão",
+        "desfazer": [
+          {
+            "arquivo": "demo/interface.js",
+            "de": "    if ([' ', 'Enter'].includes(e.key)",
+            "para": "    if ([' '].includes(e.key)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "clicaram no cenário, e o botão A deixou de valer como o primeiro botão",
+        "desfazer": [
+          {
+            "arquivo": "demo/interface.js",
+            "de": "(this.ativo ?? this.botoes()[0])?.click(); else",
+            "para": "this.ativo?.click(); else"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N52",
+    "skill": "game-ui",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Quem pausava no meio do pulo, com o botão preso, voltava com a entrada travada até soltá-lo: o personagem andou 0 em 0,5 s e caía no buraco. Medido no navegador e no Godot; na Unity, pela mesma conta.",
+    "correcao": "Só o botão apertado com o menu aberto segura a volta. O jogo fica parado até soltarem o que fechou o menu, e o pulo que estava preso continua valendo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "    if (!this.aberta || !pedido) return;\n    if (typeof pedido === 'string' && !e.repeat) this.presas.add(e.code);",
+            "para": "    if (typeof pedido === 'string') this.presas.add(e.code);\n    if (!this.aberta || !pedido) return;"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+        "desfazer": [
+          {
+            "arquivo": "demo/interface.js",
+            "de": "if (this.pilha.topo && !e.repeat) {",
+            "para": "{"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "voltar da pausa soltou o pulo que estava no ar",
+        "desfazer": [
+          {
+            "arquivo": "scripts/menu.mjs",
+            "de": "if (this.saindo) return true; ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão, ou voltou com o pulo solto",
+        "desfazer": [
+          {
+            "arquivo": "demo/pilha.gd",
+            "de": "\t\t\tInput.action_release(a)",
+            "para": "\t\t\tpass"
+          }
+        ]
+      },
+      {
+        "tipo": "unity",
+        "arquivo": "demo/unity/InterfaceTestes.cs",
+        "caso": "o A preso desde antes da pausa contou como do menu",
+        "desfazer": [
+          {
+            "arquivo": "demo/unity/BotaoDoMenu.cs",
+            "de": "else if (!antes && noMenu) daqui = true;",
+            "para": "else daqui = true;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N53",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A tela de fim abria com o foco em \"De novo\", e o último pulo começava outra partida sem mostrar o resultado. Medido no navegador e no Godot; na Unity, pela mesma conta.",
+    "correcao": "A tela que abre sozinha espera 0,7 s antes de aceitar botão, clique ou toque: data-espera, espera: 0.7, SOZINHA no Godot e espera na Unity.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "this.aberta.inert = 'espera' in this.aberta.dataset; ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+        "desfazer": [
+          {
+            "arquivo": "assets/ligar.mjs",
+            "de": ", espera: 0.7",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+        "desfazer": [
+          {
+            "arquivo": "demo/pilha.gd",
+            "de": "if _pilha.back().modo & SOZINHA and",
+            "para": "if false and"
+          }
+        ]
+      },
+      {
+        "tipo": "unity",
+        "arquivo": "demo/unity/InterfaceTestes.cs",
+        "caso": "a tela de fim aceitou o último pulo",
+        "desfazer": [
+          {
+            "arquivo": "demo/unity/Pilha.cs",
+            "de": "Topo != null && Topo.Espera > 0f",
+            "para": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N54",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No quadro de um portal, o focus() ao abrir o título deixava no console \"Permissions policy violation: focus-without-user-activation\".",
+    "correcao": "O menu só pede o foco fora de um quadro de outro site, ou depois do primeiro gesto. Até lá, Enter vale para o primeiro botão.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "no quadro de um portal, abrir o menu deu aviso no console",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "if (navigator.userActivation?.hasBeenActive || self === top) ",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "no quadro de um portal, abrir o menu deu aviso no console",
+        "desfazer": [
+          {
+            "arquivo": "demo/interface.js",
+            "de": "if (podeFocar()) ",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N55",
+    "skill": "game-feel",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O golpe apagava a escala que o alvo já tinha (modelo em 0,01 virava 1), e, no Godot, a árvore pausada no meio do golpe deixava o menu a 5% da velocidade.",
+    "correcao": "O alvo deforma a partir da escala que tem e volta para ela, e o nó de impacto usa PROCESS_MODE_ALWAYS.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/impacto.mjs",
+        "caso": "o alvo perdeu a escala que tinha",
+        "desfazer": [
+          {
+            "arquivo": "scripts/impacto.mjs",
+            "de": "r = alvo.repouso ??= { x: scale.x, y: scale.y, z: scale.z ?? 1 };",
+            "para": "r = { x: 1, y: 1, z: 1 };"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o alvo com escala 0,5 não achatou a partir dela",
+        "desfazer": [
+          {
+            "arquivo": "demo/impacto.gd",
+            "de": "desenho.scale = m[2] * Vector2(",
+            "para": "desenho.scale = Vector2("
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a árvore pausou no meio do golpe, e o menu ficou em câmera lenta",
+        "desfazer": [
+          {
+            "arquivo": "demo/impacto.gd",
+            "de": "process_mode = Node.PROCESS_MODE_ALWAYS",
+            "para": "pass"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N56",
+    "skill": "input-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O navegador de teste respondia 404 ao ícone que o Chrome completo pede sozinho: no computador de quem usa, os testes de input-handling e de game-ui acusavam erro no console sem defeito nenhum.",
+    "correcao": "O servidor do teste responde 204 a /favicon.ico.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/navegador.mjs",
+        "caso": "o ícone que o Chrome completo pede sozinho virou erro no console",
+        "desfazer": [
+          {
+            "arquivo": "scripts/navegador.mjs",
+            "de": "    if (q.url === '/favicon.ico') return void r.writeHead(204).end();                                             // o Chrome completo pede sozinho, e o 404 viraria erro no console\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N59",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Na mão de cartas da web, a carta que pedia um alvo no segundo toque recebia o foco de volta do clique que o navegador imita, e o aviso sumia.",
+    "correcao": "preventDefault() no pointerdown da mão.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/mesa.mjs",
+        "caso": "a carta pediu um alvo, e o clique que o navegador imita devolveu o foco a ela",
+        "desfazer": [
+          {
+            "arquivo": "assets/mao.mjs",
+            "de": "    e.preventDefault(); ",
+            "para": "    "
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N60",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Depois de passar a vez pelo controle, a mão nova chegava com o foco ainda em Passar a vez, e o segundo A passava de novo sem jogar.",
+    "correcao": "A mão nova leva o foco à primeira carta, na web e no Godot.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "veio a mão nova, e o foco ficou em Passar a vez",
+        "desfazer": [
+          {
+            "arquivo": "demo/mao.gd",
+            "de": "\t\tcasa.grab_focus(not vazia.has_focus(true))\n",
+            "para": "\t\tpass\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/mesa.mjs",
+        "caso": "ou não abriu com a primeira carta marcada",
+        "desfazer": [
+          {
+            "arquivo": "assets/mao.mjs",
+            "de": "if (!nova && document.activeElement",
+            "para": "if (document.activeElement"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N61",
+    "skill": "game-ui",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Tela sem botão, como a de conectando, derrubava o menu mínimo da web com TypeError.",
+    "correcao": "focar(), aperta e setas aceitam tela sem botão.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "a tela sem botão, como a de \"conectando\", derrubou o menu",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "this.botoes[0]?.focus(); }",
+            "para": "this.botoes[0].focus(); }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N62",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, a pilha de telas não mexia no z_index: o aviso e o número de dano da mesa apareciam por cima do menu de pausa.",
+    "correcao": "Cada tela aberta sobe 10 no z_index e, ao fechar, volta ao valor que tinha.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o número de dano da tela de baixo apareceu por cima da pausa",
+        "desfazer": [
+          {
+            "arquivo": "demo/pilha.gd",
+            "de": "\ttela.z_index = 10 * (_pilha.size() - 1)",
+            "para": "\tpass"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a tela da cena não voltou à camada dela",
+        "desfazer": [
+          {
+            "arquivo": "demo/pilha.gd",
+            "de": "\tc.tela.z_index = c.z\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  }
+]

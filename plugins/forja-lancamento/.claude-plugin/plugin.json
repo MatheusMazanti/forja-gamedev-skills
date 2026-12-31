@@ -1,7 +1,7 @@
 {
   "name": "forja-lancamento",
-  "version": "1.0.1",
-  "description": "Do projeto à loja: build automático, web, Steam, página de loja, licenças e telemetria.",
+  "version": "1.5.0",
+  "description": "Do projeto à loja: build automático, web, Steam, Google Play, App Store, compra dentro do app, classificação indicativa, página de loja, licenças e telemetria.",
   "author": {
     "name": "Matheus Mazanti"
   },
@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "lancamento"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-lancamento",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

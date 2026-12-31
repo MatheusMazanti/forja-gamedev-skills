@@ -31,23 +31,41 @@ Uma fatia vertical é um pedaço pequeno do jogo com tudo funcionando junto: mec
 | 4. Conteúdo | jogar do início ao fim, com partes feias | mecânica nova | o jogo termina sem erro que bloqueia |
 | 5. Acabamento | jogar a versão de loja | conteúdo novo | lista de erros graves vazia |
 
+Se o jogo vai à venda, **a página da loja abre no marco 3**, assim que a fatia render imagens boas, e meses antes do lançamento. Os prazos estão em `steam-release`.
+
 ## Como fazer
 
 1. **Faça o arriscado primeiro.** Se a graça depende de física de neve, o protótipo é a física de neve.
-2. **Meça o custo na fatia.** Horas gastas ÷ minutos prontos = custo real. Multiplique pelo tamanho do jogo. Se não couber, corte agora.
-3. **Reserve metade do prazo** para os marcos 4 e 5. Quase todo projeto subestima acabamento.
+2. **Meça o custo na fatia, em duas contas.** Separe as horas que não se repetem (primeiro personagem, shaders, interface, ferramentas) das que cada minuto novo cobra (cenário, inimigos, falas). Some o que falta de cada uma, como no exemplo abaixo. Se não couber, corte agora.
+3. **Reserve metade do prazo** para os marcos 4 e 5. Do que restar depois da fatia, separe um quarto só para o 5, antes de contar conteúdo: quase todo projeto subestima acabamento. As duas frações são ponto de partida.
 4. **Tenha sempre um build jogável.** Todo dia termina com o jogo abrindo.
 5. **Defina a ordem de corte antes da crise:** o que sai primeiro, segundo e terceiro.
 6. **Pare de verdade** quando o critério reprovar duas vezes. Mude a ideia, não o critério.
+
+## A conta do prazo
+
+`horas que faltam = custo único que falta + horas por minuto × minutos que faltam + acabamento`
+
+Exemplo com números inventados: jogo de 40 minutos, fatia de 4 minutos que custou 120 h.
+
+| | Gasto na fatia | Falta |
+|---|---|---|
+| Custo único | 80 h | 60 h (chefe, save, opções) |
+| Conteúdo | 40 h, ou 10 h por minuto | 36 min × 10 h = 360 h |
+
+São 420 h, ainda sem acabamento. Restam 6 meses a 10 h por semana, ou 260 h, e um quarto delas (65 h) fica para o acabamento. Das outras 195 h, 60 h são custo único. Sobram 135 h para conteúdo: 13 minutos novos. O jogo cabe com 17 minutos, não com 40.
+
+Dividir as 120 h por 4 minutos e multiplicar por 40 daria 1.200 h. Essa conta cobra o primeiro personagem e os shaders de novo a cada minuto, e faz cortar jogo à toa.
 
 ## Modelo: PLANO.md
 
 ```markdown
 ## Marco 3: fatia vertical (até 15/03)
 Jogável: 1 pista, 1 carro, 3 rivais, chuva, vitória e derrota.
-Não fazer: segunda pista, loja, online.
+Não fazer: segunda pista, garagem, online.
 Aprovação: 5 pessoas jogam 5 min; pelo menos 3 jogam de novo sem eu pedir.
-Custo medido: __ h para 4 min prontos.
+Custo medido: __ h únicas + __ h de conteúdo para 4 min prontos.
+Falta: __ h únicas + __ h por minuto × __ min + __ h de acabamento = __ h. Tenho __ h.
 Corte, em ordem: rivais 3→2, chuva, dano visual.
 ```
 
@@ -55,7 +73,7 @@ Corte, em ordem: rivais 3→2, chuva, dano visual.
 
 - Cada marco termina em algo que se joga, não em "sistema X pronto".
 - O critério de aprovação pode ser respondido com sim ou não por alguém de fora.
-- A conta horas por minuto × minutos do jogo cabe no prazo.
+- A soma do que falta em custo único, conteúdo e acabamento cabe no prazo. Se o acabamento está em zero, a conta está errada.
 
 ## Armadilhas
 
@@ -65,4 +83,4 @@ Corte, em ordem: rivais 3→2, chuva, dano visual.
 
 ## Skills vizinhas
 
-`game-brief` alimenta o plano. `human-playtest` aplica os critérios. `steam-release` tem prazos que entram no marco 5.
+`game-brief` alimenta o plano. `human-playtest` aplica os critérios. `steam-release` traz os prazos da loja: abra no marco 3.

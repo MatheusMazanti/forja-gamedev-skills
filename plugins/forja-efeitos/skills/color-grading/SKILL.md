@@ -25,7 +25,7 @@ metadata:
 ## Como fazer
 
 1. **Escreva a intenção em uma frase:** "frio e hostil fora, quente dentro". A LUT serve à frase.
-2. **Separe sombra e luz.** Tons opostos (sombra fria, luz quente) dão profundidade porque imitam o céu e o sol. Tingir tudo da mesma cor achata.
+2. **Separe sombra e luz pelo pivô.** Tons opostos (sombra fria, luz quente) dão profundidade porque imitam o céu e o sol. O pivô é a luminância, na tela, em que um tom passa para o outro. Ele precisa ficar entre a sombra projetada e o chão ao sol: com pivô baixo, a sombra do carro no chão claro fica bege junto com a luz. Meça os dois na sua imagem e passe em `--pivo`.
 3. **Gere a LUT** com o script e parta de um preset (`entardecer`, `cyberpunk`, `neve`, `terror`).
 4. **Aplique depois do tone mapping e do sRGB.** A tabela espera valores de 0 a 1 como aparecem na tela.
 5. **Deixe a intensidade entre 0,5 e 1** e faça transições de 1 a 2 s ao trocar de clima.
@@ -37,32 +37,73 @@ metadata:
 
 ```bash
 python3 scripts/gerar_lut.py --preset entardecer -o entardecer.cube
-python3 scripts/gerar_lut.py --sombra 0.8,0.98,1.22 --luz 1.14,1,0.8 --contraste 0.35 -o minha.cube
+python3 scripts/gerar_lut.py --sombra 0.8,0.98,1.22 --luz 1.14,1,0.8 --pivo 0.64 --contraste 0.35 -o minha.cube
 ```
 
 ### Three.js (testado na demo)
 
-```js
-import { LUTPass } from 'three/addons/postprocessing/LUTPass.js';
-import { LUTCubeLoader } from 'three/addons/loaders/LUTCubeLoader.js';
+`LUTPass` vem de `three/addons/postprocessing/LUTPass.js`, e `LUTCubeLoader`, de `three/addons/loaders/LUTCubeLoader.js`.
 
-const { texture3D } = await new LUTCubeLoader().loadAsync('entardecer.cube');
+```js demo/demo.js#uso
+const { texture3D } = new LUTCubeLoader().parse(textoCube);      // de um arquivo: await new LUTCubeLoader().loadAsync('entardecer.cube')
+const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new OutputPass());                                // tone mapping e sRGB primeiro
-composer.addPass(new LUTPass({ lut: texture3D, intensity: 0.9 })); // depois a LUT
+composer.addPass(new OutputPass());                              // tone mapping e sRGB primeiro
+composer.addPass(new LUTPass({ lut: texture3D, intensity: 1 })); // depois a LUT, que espera valores de 0 a 1 em sRGB
 ```
 
-A demo monta a mesma tabela em um `Data3DTexture`, sem arquivo, para rodar sem rede.
+`textoCube` é o conteúdo do arquivo `.cube`. A ordem dos passes importa: com a LUT antes do `OutputPass`, ela recebe luz HDR em escala linear, e as cores saem erradas.
 
-### Godot 4 (testado em `demo/teste.gd`)
+### Godot 4 (testado em `demo/teste_render.gd`, nos três renderizadores)
 
-```gdscript
+O Godot não importa `.cube`. Esta função lê o arquivo e monta a textura:
+
+```gdscript demo/teste_render.gd#cube
+# Lê o .cube e devolve a textura 3D que o Environment aceita.
+func ler_cube(caminho: String) -> ImageTexture3D:
+	var n := 0
+	var cores: Array[Color] = []
+	for linha in FileAccess.get_file_as_string(caminho).split("\n"):
+		if linha.begins_with("LUT_3D_SIZE"):
+			n = linha.get_slice(" ", 1).to_int()
+		elif linha.get_slice(" ", 0).is_valid_float():
+			var rgb := linha.split_floats(" ", false)
+			cores.append(Color(rgb[0], rgb[1], rgb[2]))
+	var fatias: Array[Image] = []
+	for b in n: # no .cube o vermelho varia mais rápido, depois o verde, depois o azul
+		var fatia := Image.create_empty(n, n, false, Image.FORMAT_RGBAH)
+		for g in n:
+			for r in n:
+				fatia.set_pixel(r, g, cores[(b * n + g) * n + r])
+		fatias.append(fatia)
+	var lut := ImageTexture3D.new()
+	lut.create(Image.FORMAT_RGBAH, n, n, n, false, fatias)
+	return lut
+```
+
+```gdscript demo/teste_render.gd#uso
+env.adjustment_enabled = true # sem esta linha a LUT é ignorada em silêncio
+env.adjustment_color_correction = ler_cube(caminho)
+```
+
+`env` é o `Environment` do *WorldEnvironment* ou da câmera, e `caminho` é algo como `res://entardecer.cube`. No teste, nove cores saem a até 4 níveis de 255 do que a LUT pede. Duas falhas silenciosas:
+
+- **O `.cube` some do jogo exportado**, porque não é um recurso. Ponha `*.cube` no filtro de arquivos que não são recursos, na aba *Recursos* da exportação.
+- **LUT pequena muda o contraste.** O Godot lê a tabela sem centrar a amostra. Uma LUT que não deveria mudar nada desvia 14 níveis com 9³, 7 com 17³ e 4 com 33³. Use 33³ ou mais.
+
+Para um ajuste leve, sem arquivo, o mesmo campo aceita um degradê. Ele vira uma curva por canal, então não separa sombra de luz pela luminância nem muda a saturação:
+
+```gdscript demo/teste_render.gd#rampa
+var degrade := Gradient.new()
+degrade.set_color(0, Color(0.02, 0.02, 0.05)) # o preto fica azulado
+degrade.set_color(1, Color(1.0, 0.97, 0.9))   # o branco fica quente
+var rampa := GradientTexture1D.new()
+rampa.gradient = degrade
 env.adjustment_enabled = true
-env.adjustment_color_correction = rampa  # GradientTexture1D: uma curva por canal
-env.adjustment_saturation = 1.05
+env.adjustment_color_correction = rampa
 ```
 
-`adjustment_color_correction` aceita também uma `Texture3D`. O Godot não lê `.cube` direto; importe a LUT como tira de imagem com o tipo *Texture3D*.
+Para a saturação, use `env.adjustment_saturation`. No teste, em 1,2, uma faixa vermelha ficou 20% mais viva, e o cinza não mudou.
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
@@ -71,14 +112,15 @@ env.adjustment_saturation = 1.05
 
 ## Verifique
 
-- Compare R menos B nas sombras e nas luzes. Na demo as sombras foram de 9 para 1 e as luzes de 0 para 58.
-- Faça um degradê de cinza passar pela LUT. Não pode haver inversão nem degrau. O `--teste` do script confere isso.
+- Compare vermelho menos azul em três lugares: áreas escuras, sombra projetada no chão claro e luzes. Na demo foram de 9 para −7, de −14 para −27 e de 0 para 19 (em 255). A sombra projetada é a que mais engana: ela é meio-tom, não preto.
+- Faça um degradê de cinza passar pela LUT. Não pode haver inversão nem degrau. `python3 scripts/gerar_lut.py --teste` confere a inversão em todos os presets.
 - Simule daltonismo e confira se o inimigo ainda se destaca.
 
-Demo: `node bancada/visual.mjs color-grading`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs color-grading`.
 
 ## Armadilhas
 
+- **Sombra bege em preset de sombra fria:** o pivô está abaixo da luminância da sombra projetada. Suba `--pivo`.
 - **Faixas no céu:** LUT pequena (16³) ou 8 bits sem dithering. Use 33³.
 - **Cor errada em tudo:** a textura da LUT foi importada com compressão, mipmap ou sRGB.
 - **LUT de filme baixada da internet** costuma esperar entrada em LOG. Em imagem sRGB, ela estoura o contraste.

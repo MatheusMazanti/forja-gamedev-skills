@@ -5,12 +5,14 @@
 export const RUA = 0, PREDIO = 1, PRACA = 2;
 
 /** Hash inteiro de (semente, x, y) em [0,1): cada célula tem seu sorteio, em qualquer ordem de geração. */
+// trecho: sorteio
 export function sorteio(semente, x, y, canal = 0) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul((semente | 0) + 1013 * canal, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   h = Math.imul(h ^ (h >>> 16), 2246822519);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
+// fim: sorteio
 
 function montar(semente, n) {
   const mapa = new Uint8Array(n * n).fill(PREDIO), altura = new Float32Array(n * n), quadras = [];
@@ -62,15 +64,40 @@ export function gerarCidade(semente, n = 48, tentativas = 8) {
   throw new Error(`semente ${semente}: nenhuma cidade válida em ${tentativas} tentativas`);
 }
 
+/** Correlação entre dois sorteios nas mesmas células: perto de 0, um não diz nada sobre o outro. */
+function correlacao(f, g) {
+  let a = 0, b = 0, ab = 0, aa = 0, bb = 0, n = 0;
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) { const u = f(x, y), v = g(x, y); a += u; b += v; ab += u * v; aa += u * u; bb += v * v; n++; }
+  return (ab / n - (a / n) * (b / n)) / Math.sqrt((aa / n - (a / n) ** 2) * (bb / n - (b / n) ** 2));
+}
+
 function testar() {
+  const certo = (c, m) => { if (!c) throw new Error(m); };
+  certo(sorteio(7, 6, 2) === 0.9057365730404854, 'o sorteio mudou: as cidades salvas por semente também');
+  const este = (x, y) => sorteio(7, x, y);
+  for (const [nome, outro] of [['célula vizinha', (x, y) => sorteio(7, x + 1, y)], ['célula de baixo', (x, y) => sorteio(7, x, y + 1)], ['semente seguinte', (x, y) => sorteio(8, x, y)], ['outro canal', (x, y) => sorteio(7, x, y, 1)]])
+    certo(Math.abs(correlacao(este, outro)) < 0.03, `o sorteio repete o padrão: ${nome}`);
   const igual = (a, b) => a.mapa.every((v, i) => v === b.mapa[i]) && a.altura.every((v, i) => v === b.altura[i]);
   const a = gerarCidade(7), b = gerarCidade(7), c = gerarCidade(8);
   if (!igual(a, b)) throw new Error('a mesma semente gerou cidades diferentes');
   if (igual(a, c)) throw new Error('sementes diferentes geraram a mesma cidade');
-  let refeitas = 0; for (let s = 0; s < 500; s++) refeitas += gerarCidade(s).tentativa > 0;
+  let refeitas = 0, quadras = 0, pracas = 0; const centro = [0, 0], borda = [0, 0];
+  for (let s = 0; s < 500; s++) {
+    const x = gerarCidade(s); refeitas += x.tentativa > 0; quadras += x.quadras.length;
+    for (const q of x.quadras) pracas += x.mapa[q.y * x.n + q.x] === PRACA;
+    x.altura.forEach((h, i) => { const d = Math.hypot(i % x.n - x.n / 2, Math.floor(i / x.n) - x.n / 2), onde = d < 8 ? centro : borda; if (h && (d < 8 || d > 20)) { onde[0] += h; onde[1]++; } });
+  }
+  const praca = pracas / quadras, vezes = (centro[0] / centro[1]) / (borda[0] / borda[1]);
+  certo(praca > 0.06 && praca < 0.1, `praças em ${(praca * 100).toFixed(1)}% das quadras, no lugar de 8%`);
+  certo(vezes > 2, 'os prédios não são mais altos no centro');
+  // Um mapa pequeno reprova bastante por ter poucas quadras: é onde a semente derivada trabalha.
+  let pequenas = 0; for (let s = 0; s < 100; s++) { const x = gerarCidade(s, 20), y = gerarCidade(s, 20); pequenas += x.tentativa > 0; certo(igual(x, y) && x.tentativa === y.tentativa, 'a nova tentativa não é determinística'); }
+  certo(pequenas > 10, 'nenhuma cidade pequena precisou da semente derivada');
   const quebrada = { ...a, mapa: a.mapa.slice() }; quebrada.mapa[1] = quebrada.mapa[a.n] = PREDIO; // fecha a saída do canto
   if (validar(quebrada).ok) throw new Error('o validador aceitou uma cidade sem ligação');
-  console.log(`ok: 500 sementes válidas, ${refeitas} precisaram de nova tentativa`);
+  certo(!validar({ ...a, mapa: a.mapa.map((v) => (v === PRACA ? RUA : v)).fill(RUA, 0, a.n * 20) }).ok, 'o validador aceitou uma cidade quase só de rua');
+  certo(!validar({ ...a, quadras: a.quadras.slice(0, 7) }).ok, 'o validador aceitou uma cidade com poucas quadras');
+  console.log(`ok: 500 sementes válidas, ${refeitas} precisaram de nova tentativa (em mapas de 20x20, ${pequenas} de 100); praças em ${(praca * 100).toFixed(1)}% das quadras; centro ${vezes.toFixed(1)} vezes mais alto que a borda`);
 }
 
 if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('cidade.mjs')) {

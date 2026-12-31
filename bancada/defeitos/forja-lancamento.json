@@ -1,0 +1,429 @@
+[
+  {
+    "id": "D17",
+    "skill": "asset-licensing",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Uma licença que proíbe vender o jogo passava como aprovada quando escrita como no site oficial, 'CC BY-NC 4.0'.",
+    "correcao": "O script reconhece a licença em qualquer grafia comum, converte para o identificador SPDX e reprova NC, ND e tudo o que não reconhece. Conferido com as 745 licenças da lista SPDX: nenhuma NC ou ND passa.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "licença não comercial aprovada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "    if \"nc\" in tem:\n",
+            "para": "    if \"NC\" in texto.upper().split(\"-\"):\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "licença que proíbe modificar aprovada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "    if \"nd\" in tem:\n        return texto.strip(), \"nd\"\n",
+            "para": "    if \"ND\" in texto.upper().split(\"-\"):\n        return texto.strip(), \"nd\"\n    if \"nd\" in tem:\n        return texto.strip(), \"credito\"\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D18",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O conferidor do build não olhava dentro do JavaScript: um modelo pedido por '/modelos/heroi.glb' passava, e o jogo abria sem ele na loja.",
+    "correcao": "O script lê os caminhos dentro do JavaScript, mesmo minificado, do CSS e do index.html. A barra no começo reprova todo arquivo que está no build, com qualquer extensão, espaço ou parêntese, e toda pasta passada a setPath e parecidos. Conferido no Chromium com um build do Vite em subpasta, e sem alarme falso de caminho no código de three.js, Phaser, Babylon, PixiJS e outras bibliotecas.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_build.py",
+        "caso": "caminho absoluto dentro do JavaScript passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_build.py",
+            "de": "for lista, achados in zip((erros, avisos), caminhos_no_js(codigo, nomes, minusculos)):",
+            "para": "for lista, achados in ():"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_build.py",
+        "caso": "acusou SVG embutido ou comentário do CSS",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_build.py",
+            "de": "    return [\"\".join(m).strip() for m in EM_CSS.findall(css)]",
+            "para": "    return re.findall(r\"\"\"url\\(\\s*[\"']?([^\"')#?]+)\"\"\", css)"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "não muda texto dentro do código",
+          "import\\.meta\\.env\\.BASE_URL \\+ 'modelos/heroi\\.glb'"
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_build.py",
+        "caso": "passou por causa da extensão, do espaço ou do parêntese",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_build.py",
+            "de": "        if n in nomes or (n in pastas and",
+            "para": "        if False or (n in pastas and"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/conferir_build.py",
+        "caso": "pasta absoluta em setPath passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/conferir_build.py",
+            "de": "(n in pastas and MUDA_PASTA.search(antes))",
+            "para": "False"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D140",
+    "skill": "ci-builds",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O modelo de automação do Godot baixava 1,35 GB a cada envio para usar cerca de 10 MB.",
+    "correcao": "Godot e os dois modelos da web, 151 MB no total, ficam em cache, e o pacote só é baixado de novo quando a versão ou a lista muda, ou quando o GitHub apaga o cache depois de 7 dias sem uso. Os comandos foram executados três vezes com Godot 4.8 e só a primeira baixou; a ação de cache em si só roda no GitHub.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/godot.yml",
+        "tem": [
+          "uses: actions/cache/restore@v6",
+          "if: steps\\.godot\\.outputs\\.cache-hit != 'true'\\n        run: \\|",
+          "uses: actions/cache/save@v6",
+          "unzip -q -o -j modelos\\.tpz \"templates/\\$m\""
+        ],
+        "naoTem": [
+          "mv templates/\\*"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "mais de 7 dias sem uso\\]\\(https://github\\.com/github/docs"
+        ],
+        "naoTem": [
+          "só a primeira execução o baixa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D141",
+    "skill": "asset-licensing",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "GPL e 'Grátis' passavam sem aviso, contra a tabela da própria skill, e CC BY-SA travava a automação para sempre, sem lugar para dizer que alguém já tinha lido a licença.",
+    "correcao": "Licença desconhecida, com ponto de interrogação ou de versão que não existe reprova. GPL, CC BY-SA, asset comprado e termos próprios reprovam até uma pessoa escrever, na coluna confirmado, quem leu e quando.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "licença desconhecida aprovada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "\"-or-later\"), \"ler\"\n    return texto.strip(), \"desconhecida\"",
+            "para": "\"-or-later\"), \"ler\"\n    return texto.strip(), \"credito\""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "passou sem ninguém confirmar que leu",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "elif tipo == \"ler\" and not re.search(",
+            "para": "elif False and not re.search("
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "confirmada por uma pessoa continuou travando o CI",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "        if \"BY\" in lic.split(\"-\") and tipo in (\"by\", \"ler\"):\n",
+            "para": "        if \"-SA\" in lic:\n            erros.append(f\"{nome}: {lic} exige que derivados usem a mesma licença; confirme antes de usar\")\n        if \"BY\" in lic.split(\"-\") and tipo in (\"by\", \"ler\"):\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "licença desconhecida aprovada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "    if \"?\" in t:",
+            "para": "    if False:"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "licença desconhecida aprovada",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "        if versao not in CC_BY or len(pais) > 1 or (pais and pais[0] not in CC_BY[versao].split()) or (versao == \"2.1\" and not pais):",
+            "para": "        if pais and (len(pais) > 1 or versao not in (\"2.0\", \"2.5\", \"3.0\") or not re.fullmatch(r\"[a-z]{2}|igo\", pais[0])):"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D142",
+    "skill": "asset-licensing",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A planilha salva pelo Excel em português derrubava o script com um erro de programação, sem dizer o que fazer.",
+    "correcao": "O script aceita vírgula, ponto e vírgula ou tabulação, com BOM, em UTF-8 ou cp1252, e diz quais colunas faltam.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "não leu o CSV do Excel",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "cru.decode(\"utf-8-sig\")",
+            "para": "cru.decode(\"utf-8\")"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "não leu o CSV do Excel",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "delimiter=max(\",;\\t\", key=cabecalho.count)",
+            "para": "delimiter=\",\""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "não leu o CSV do Excel",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "texto = cru.decode(\"cp1252\", errors=\"replace\")",
+            "para": "raise"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "aceitou CSV com defeito",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "if faltam := [c for c in COLUNAS if c not in nomes]:",
+            "para": "if False:"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D143",
+    "skill": "asset-licensing",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Os créditos gerados não traziam o link da licença nem diziam o que foi modificado, duas exigências da CC BY 4.0.",
+    "correcao": "Cada crédito traz o link da licença e a modificação, e a coluna modificado é obrigatória nas licenças CC BY. A tabela segue a seção 3(a) do texto legal.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "crédito CC BY sem o link da licença",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "({', '.join(filter(None, (lic, link(lic))))})",
+            "para": "({lic})"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/creditos.py",
+        "caso": "crédito CC BY sem dizer o que mudou",
+        "desfazer": [
+          {
+            "arquivo": "scripts/creditos.py",
+            "de": "(f\" (modificado: {m})\" if m else \"\")",
+            "para": "\"\""
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "\\| CC BY \\| sim \\| crédito com autor, link da obra, link da licença e o que você mudou \\|"
+        ],
+        "naoTem": [
+          "\\| crédito com autor e link \\|"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D144",
+    "skill": "game-telemetry",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O analisador somava jogadores de versões diferentes do jogo, embora o texto diga que dado misturado não responde nada.",
+    "correcao": "Sai um funil por versão, em ordem, e --versao mostra só uma.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/funil.py",
+        "caso": "versões diferentes foram somadas",
+        "desfazer": [
+          {
+            "arquivo": "scripts/funil.py",
+            "de": "versoes[str(e.get(\"versao\") or SEM_VERSAO)]",
+            "para": "versoes[SEM_VERSAO]"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/funil.py",
+        "caso": "--versao não filtrou",
+        "desfazer": [
+          {
+            "arquivo": "scripts/funil.py",
+            "de": "for v in [a.versao] if a.versao else versoes:",
+            "para": "for v in versoes:"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D19",
+    "skill": "steam-release",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O prazo de revisão estava vencido: a skill sugeria 2 semanas de folga, e a Valve avisou em 03/11/2026 que a revisão do build podia levar até 12 dias úteis.",
+    "correcao": "A tabela traz os prazos lidos nas páginas da Valve em 29/12/2026, com link, e manda planejar 4 semanas de folga. A espera depois da taxa passou de 30 para os 21 dias oficiais, e o Next Fest de fevereiro de 2027 aparece como cancelado.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "em 03/11/2026 a Valve avisou que levava até 12",
+          "4 semanas de folga",
+          "\\[21 dias\\]\\(https://partner",
+          "\\[pelo menos 7 dias úteis antes\\]\\(https://partner[^)\\n]*/coming_soon\\)"
+        ],
+        "naoTem": [
+          "envie com 2 semanas de folga",
+          "sem acesso ao Steamworks"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D145",
+    "skill": "steam-release",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill pedia a revisão antes de testar o jogo pela Steam, o contrário do que a lista de conferência da Valve exige.",
+    "correcao": "O teste pela Steam, com pelo menos 5 minutos de jogo, vem antes do pedido de revisão.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "6\\. \\*\\*Teste pela Steam antes de pedir revisão[^\\n]*5 minutos[^\\n]*\\n7\\. \\*\\*Peça a revisão"
+        ],
+        "naoTem": [
+          "6\\. \\*\\*Peça revisão"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N57",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs apertava o canvas, que vem antes do botão na página: a partida nunca começava, e o jogo que só congela depois de Jogar passava como ok.",
+    "correcao": "Procura o botão à vista primeiro; sem botão, manda pointerdown, mousedown, pointerup, mouseup e click ao canvas.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o quadro que proíbe o controle derrubou o jogo, e passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "      if (botao) return void botao.click();\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N58",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Em página com WebGL e dois laços, a sonda lia o canvas já limpo, e a imagem do portal não era comparada.",
+    "correcao": "Continua olhando nos laços seguintes até achar mais de uma cor.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "acusou um jogo certo",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "olhar = visto.cores < 2;",
+            "para": "olhar = false;"
+          }
+        ]
+      }
+    ]
+  }
+]

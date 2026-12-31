@@ -15,7 +15,7 @@ Boa parte do que se chama acessibilidade ajuda qualquer pessoa: legenda no ônib
 - Ao definir a paleta, o HUD e os controles.
 - Como lista de conferência antes de publicar.
 
-**Não é esta skill:** ajustar a curva de dificuldade (`difficulty-balance`); desenhar as telas (`hud-ux`).
+**Não é esta skill:** ajustar a curva de dificuldade (`difficulty-balance`); decidir o HUD (`hud-ux`) e construir menus e opções (`game-ui`).
 
 ## Peça assim
 
@@ -39,11 +39,12 @@ Boa parte do que se chama acessibilidade ajuda qualquer pessoa: legenda no ônib
 3. **Rode o verificador:**
 
 ```bash
-python3 scripts/contraste.py --texto "#ffffff" --fundo "#3a6ea5"
+python3 scripts/contraste.py --texto "#ffffff" --fundo "#3a6ea5"            # texto comum: exige 4,5:1
+python3 scripts/contraste.py --texto "#888888" --fundo "#ffffff" --grande   # texto grande ou ícone: exige 3:1
 python3 scripts/contraste.py --paleta inimigo=#d03030 aliado=#30a040 item=#e0b020 fundo=#404850
 ```
 
-No segundo exemplo ele reprova o par mais usado em jogos: vermelho e verde se confundem na deuteranopia, com distância 11, abaixo do mínimo de 20. Laranja e azul passam.
+Ele sai com código 1 quando reprova, então serve de portão no CI. No último exemplo reprova o par mais usado em jogos: vermelho e verde se confundem na deuteranopia, com distância 11, abaixo do mínimo de 20. Laranja e azul passam.
 
 4. **Ofereça as opções no primeiro início,** com prévia.
 5. **Assistências sem julgamento:** "receber menos dano", e não "modo bebê". Não bloqueie conquistas nem final.
@@ -53,7 +54,7 @@ O mínimo de 20 é uma distância no espaço de cor Lab escolhida como ponto de 
 
 ## Verifique
 
-- `python3 scripts/contraste.py` passa nos textos e nas cores que informam.
+- `scripts/contraste.py` sai com 0 em cada texto, em cada ícone (com `--grande`) e nas cores que informam.
 - Jogue 10 minutos sem som. Depois, com a tela em tons de cinza.
 - Conclua a primeira fase usando só uma mão.
 - Todas as opções persistem depois de fechar o jogo.
@@ -66,4 +67,4 @@ O mínimo de 20 é uma distância no espaço de cor Lab escolhida como ponto de 
 
 ## Skills vizinhas
 
-`input-handling` implementa o remapeamento. `game-feel`, `motion-blur` e `emissive-bloom` precisam das opções de redução. `hud-ux` usa os tamanhos.
+`input-handling` implementa o remapeamento. `game-feel`, `motion-blur` e `emissive-bloom` precisam das opções de redução. `hud-ux` e `game-ui` usam os tamanhos.

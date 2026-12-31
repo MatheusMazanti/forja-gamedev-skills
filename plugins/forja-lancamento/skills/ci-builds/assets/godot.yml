@@ -9,6 +9,8 @@ permissions:
   contents: read
 env:
   GODOT: 4.8-stable
+  # O pacote de modelos tem 1,35 GB. Só estes ficam guardados; para exportar para Linux, acrescente linux_release.x86_64.
+  MODELOS: web_release.zip web_nothreads_release.zip
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,19 +19,37 @@ jobs:
       - uses: actions/checkout@v7
         with:
           lfs: true
-      - name: Instalar Godot e modelos de exportação
+      - name: Recuperar Godot e modelos da execução anterior
+        id: godot
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.local/share/godot
+          key: godot-${{ runner.os }}-${{ env.GODOT }}-${{ env.MODELOS }}
+      - name: Baixar Godot e modelos (versão ou lista nova, ou cache apagado depois de 7 dias sem uso)
+        if: steps.godot.outputs.cache-hit != 'true'
         run: |
           base="https://github.com/godotengine/godot/releases/download/$GODOT"
+          pasta="$HOME/.local/share/godot"
+          destino="$pasta/export_templates/${GODOT/-/.}"
+          mkdir -p "$pasta/bin" "$destino"
+          cd "$RUNNER_TEMP"
           curl -fsSL -o godot.zip "$base/Godot_v${GODOT}_linux.x86_64.zip"
           curl -fsSL -o modelos.tpz "$base/Godot_v${GODOT}_export_templates.tpz"
-          unzip -q godot.zip && sudo mv "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
-          destino="$HOME/.local/share/godot/export_templates/${GODOT/-/.}"
-          mkdir -p "$destino" && unzip -q modelos.tpz && mv templates/* "$destino"
+          unzip -q -o godot.zip
+          mv "Godot_v${GODOT}_linux.x86_64" "$pasta/bin/godot"
+          for m in $MODELOS; do unzip -q -o -j modelos.tpz "templates/$m" -d "$destino"; done
+      - name: Guardar já, para valer mesmo se um teste falhar
+        if: steps.godot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.local/share/godot
+          key: ${{ steps.godot.outputs.cache-primary-key }}
+      - run: echo "$HOME/.local/share/godot/bin" >> "$GITHUB_PATH"
       - run: godot --headless --import --path .
       - name: Testar
         run: |
           set -o pipefail
-          godot --headless --fixed-fps 60 --path . --script res://testes/todos.gd 2>&1 | tee saida.txt
+          godot --headless --fixed-fps 60 --quit-after 36000 --path . --script res://testes/rodar.gd -- res://testes/carta.gd 2>&1 | tee saida.txt # rodar.gd vem da skill godot-workflow; liste os seus testes depois de --
           ! grep -E "SCRIPT ERROR|Parse Error" saida.txt
       - name: Exportar
         run: |

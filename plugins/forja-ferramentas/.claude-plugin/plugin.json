@@ -1,6 +1,6 @@
 {
   "name": "forja-ferramentas",
-  "version": "1.0.1",
+  "version": "1.5.0",
   "description": "Bibliotecas prontas: Jolt, Terrain3D, Effekseer, Voxel Tools, Recast, Sculta e conexão com engines via MCP.",
   "author": {
     "name": "Matheus Mazanti"
@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "ferramentas"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-ferramentas",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

@@ -1,0 +1,287 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "RIMA_A"
+msgstr "ade"
+
+msgid "RIMA_B"
+msgstr "ight"
+
+msgid "RIMA_C"
+msgstr "all"
+
+msgid "CARTA_FACAO"
+msgstr "blade"
+
+msgid "CARTA_GIBAO"
+msgstr "brocade"
+
+msgid "CARTA_VIOLAO"
+msgstr "serenade"
+
+msgid "CARTA_ASSOMBRACAO"
+msgstr "shade"
+
+msgid "CARTA_PROCISSAO"
+msgstr "parade"
+
+msgid "CARTA_AZAR"
+msgstr "fright"
+
+msgid "CARTA_LUAR"
+msgstr "moonlight"
+
+msgid "CARTA_OLHAR"
+msgstr "sight"
+
+msgid "CARTA_VOAR"
+msgstr "flight"
+
+msgid "CARTA_ALTAR"
+msgstr "candlelight"
+
+msgid "CARTA_RASTEIRA"
+msgstr "downfall"
+
+msgid "CARTA_PORTEIRA"
+msgstr "wall"
+
+msgid "CARTA_FOGUEIRA"
+msgstr "fireball"
+
+msgid "CARTA_CACHOEIRA"
+msgstr "waterfall"
+
+msgid "CARTA_FEIRA"
+msgstr "stall"
+
+msgid "CARTA_NO"
+msgstr "knot"
+
+msgid "EF_DANO"
+msgstr "{n} damage"
+
+msgid "EF_DEFESA"
+msgstr "{n} block"
+
+msgid "EF_MEDO"
+msgstr "−{n} to its hit"
+
+msgid "EF_MARCA"
+msgstr "+{n} to each hit"
+
+msgid "EF_CURA"
+msgstr "+{n} life"
+
+msgid "EF_FOLEGO"
+msgstr "+{n} breath"
+
+msgid "EF_COMPRAR"
+msgstr "draw {n}"
+
+msgid "VEZES"
+msgstr "{n} times"
+
+msgid "POR_VERSO"
+msgstr "{n} per verse this turn"
+
+msgid "UMA_VEZ"
+msgstr "once per fight"
+
+msgid "NAO_RIMA"
+msgstr "rhymes with nothing"
+
+msgid "BICHO_CARCARA"
+msgstr "Caracara"
+
+msgid "BICHO_BODE"
+msgstr "Ornery Goat"
+
+msgid "BICHO_FULOZINHA"
+msgstr "Fulozinha of the Woods"
+
+msgid "BICHO_MULA"
+msgstr "Headless Mule"
+
+msgid "BICHO_CAO"
+msgstr "The Devil"
+
+msgid "FALA_CARCARA_A"
+msgstr "My beak is sharper than a blade!"
+
+msgid "FALA_CARCARA_B"
+msgstr "I'll carry you into the night!"
+
+msgid "FALA_CARCARA_C"
+msgstr "One swoop of mine and down you fall!"
+
+msgid "FALA_BODE_A"
+msgstr "I'll butt the sun back into shade!"
+
+msgid "FALA_BODE_B"
+msgstr "A goat was born to love a fight!"
+
+msgid "FALA_BODE_C"
+msgstr "I'll butt your song against the wall!"
+
+msgid "FALA_FULOZINHA_A"
+msgstr "I tie the lost ones in the glade!"
+
+msgid "FALA_FULOZINHA_B"
+msgstr "My hair will hold you very tight!"
+
+msgid "FALA_FULOZINHA_C"
+msgstr "I know the knots that hold you all!"
+
+msgid "FALA_MULA_A"
+msgstr "I burn the woods, I burn the shade!"
+
+msgid "FALA_MULA_B"
+msgstr "I set the whole backlands alight!"
+
+msgid "FALA_MULA_C"
+msgstr "No head, and yet I hear you call!"
+
+msgid "FALA_CAO_A"
+msgstr "I know the deal your kind has made!"
+
+msgid "FALA_CAO_B"
+msgstr "I learned your rhyme, and sing it right!"
+
+msgid "FALA_CAO_C"
+msgstr "I'll have your voice, your songs and all!"
+
+msgid "MANHA_FULOZINHA"
+msgstr "ties knots into your deck"
+
+msgid "MANHA_MULA"
+msgstr "grows stronger every round"
+
+msgid "MANHA_CAO"
+msgstr "sings the rhyme you used the most"
+
+msgid "FOLEGO"
+msgstr "breath"
+
+msgid "BARALHO"
+msgstr "deck {n}"
+
+msgid "DESCARTE"
+msgstr "discard {n}"
+
+msgid "PASSAR"
+msgstr "End turn"
+
+msgid "LEVA"
+msgstr "you take {n}"
+
+msgid "LEVA_ZERO"
+msgstr "you take nothing"
+
+msgid "RIMOU"
+msgstr "It rhymes, it doubles!"
+
+msgid "MESMA_PALAVRA"
+msgstr "The same word is no rhyme"
+
+msgid "ELE_RIMA"
+msgstr "It rhymes with you: double!"
+
+msgid "SEM_FOLEGO"
+msgstr "Not enough breath"
+
+msgid "DICA_RIMA"
+msgstr "Sing the card that rhymes"
+
+msgid "LUTA"
+msgstr "Duel {n} of {total}: {bicho}"
+
+msgid "TITULO"
+msgstr "Peleja"
+
+msgid "SUBTITULO"
+msgstr "of Zefa the Singer and the Devil,\nwhere whatever rhymes comes true"
+
+msgid "CONTINUAR"
+msgstr "Continue"
+
+msgid "NOVA"
+msgstr "New duel"
+
+msgid "OPCOES"
+msgstr "Options"
+
+msgid "SAIR"
+msgstr "Quit"
+
+msgid "PAUSA"
+msgstr "Paused"
+
+msgid "DESISTIR"
+msgstr "Give up this duel"
+
+msgid "DESISTIR_CERTEZA"
+msgstr "Zefa goes back to the start. Give up?"
+
+msgid "VOLTAR"
+msgstr "Back"
+
+msgid "MUSICA"
+msgstr "Music"
+
+msgid "EFEITOS"
+msgstr "Sound effects"
+
+msgid "CALMA"
+msgstr "Less shaking and flashing"
+
+msgid "TELA_CHEIA"
+msgstr "Full screen"
+
+msgid "IDIOMA"
+msgstr "Language: English"
+
+msgid "PREMIO"
+msgstr "The crowd wants more"
+
+msgid "PREMIO_SUB"
+msgstr "Learn one verse. Life {vida} of {max}."
+
+msgid "CAFE"
+msgstr "Have a coffee: +{n} life"
+
+msgid "ESQUECER"
+msgstr "Forget a verse"
+
+msgid "ESQUECER_SUB"
+msgstr "Choose the card that leaves your deck"
+
+msgid "VITORIA"
+msgstr "The Devil laid his fiddle down\nand vanished with a bow.\nThe words came home to every mouth,\nand Zefa sings them now.\nIf you should doubt a single line,\ncome hear her show you how."
+
+msgid "DERROTA"
+msgstr "So Zefa lost this round of rhyme,\nbut never lost her song.\nA singer falls and dusts her skirt\nand doesn't stay down long.\nTomorrow there's another fair:\ncome back and sing along."
+
+msgid "DE_NOVO"
+msgstr "Sing again"
+
+msgid "INICIO"
+msgstr "Back to title"
+
+msgid "SAVE_RUIM"
+msgstr "The saved duel was damaged. Start a new one."
+
+msgid "SAVE_NOVO"
+msgstr "The saved duel comes from a newer version of the game."
+
+msgid "SAVE_FALHOU"
+msgstr "The game could not be saved."
+
+msgid "RIMAS_FEITAS"
+msgstr "Rhymes: {n}. Turns: {t}."
+
+msgid "DEIXA"
+msgstr "its cue"

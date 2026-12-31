@@ -1,0 +1,22 @@
+; Projeto mínimo de Godot 4.8 com C#. Compile antes de rodar: dotnet build Jogo.csproj
+config_version=5
+
+[application]
+
+config/name="Jogo"
+config/features=PackedStringArray("4.8", "C#")
+
+[autoload]
+
+Cultura="*res://Cultura.cs"
+
+[dotnet]
+
+project/assembly_name="Jogo"
+
+[input]
+
+acelerar={
+"deadzone": 0.5,
+"events": []
+}

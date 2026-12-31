@@ -12,6 +12,8 @@
     "three": "0.188.0"
   },
   "devDependencies": {
-    "playwright": "1.66.1"
+    "phaser": "4.3.0",
+    "playwright": "1.66.1",
+    "vite": "8.4.6"
   }
 }

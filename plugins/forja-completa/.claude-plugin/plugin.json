@@ -1,6 +1,6 @@
 {
   "name": "forja-completa",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "Instala todos os plugins da Forja de uma vez.",
   "author": {
     "name": "Matheus Mazanti"
@@ -21,10 +21,15 @@
     "forja-performance",
     "forja-ferramentas",
     "forja-engines",
+    "forja-unity",
+    "forja-unreal",
     "forja-design",
     "forja-gameplay",
     "forja-audio",
     "forja-qualidade",
     "forja-lancamento"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-completa",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

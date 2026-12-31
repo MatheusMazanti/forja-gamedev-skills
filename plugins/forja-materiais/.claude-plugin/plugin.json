@@ -1,6 +1,6 @@
 {
   "name": "forja-materiais",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "Superfícies convincentes: ruído procedural, normal, roughness, PBR, verniz, subsurface e trim sheets.",
   "author": {
     "name": "Matheus Mazanti"
@@ -11,5 +11,8 @@
     "gamedev",
     "skills",
     "materiais"
-  ]
+  ],
+  "documentationUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/tree/main/plugins/forja-materiais",
+  "supportUrl": "https://github.com/MatheusMazanti/forja-gamedev-skills/issues",
+  "icon": "./.claude-plugin/icon.png"
 }

@@ -20,68 +20,40 @@ Névoa e facho são o mesmo fenômeno: partículas no ar desviam luz para a câm
 
 ## Peça assim
 
-> Adicione névoa volumétrica em **[cena]**: densidade **[0,028 por metro]** no chão, caindo com a altura (escala de **[2,5 m]**), cor **[azul do céu no horizonte]**. Os **[dois faróis]** devem mostrar um facho de **[12°]** de abertura. Raymarch de **[32]** passos com início sorteado, em metade da resolução se passar de **[2 ms]**. O personagem a 10 m continua legível.
+> Adicione névoa em **[cena]**, calculada no material: densidade **[0,012 por metro]** no chão, caindo com a altura (escala de **[12 m]**), com a cor do céu no horizonte, inclusive do lado do sol. Os **[dois faróis]** e os **[postes]** mostram um facho de malha aditiva, que some no contorno, perto da câmera e junto do piso. Só use raymarch se o facho precisar ser cortado por **[postes e árvores]**. O personagem a 10 m continua legível. Mostre com e sem pós-processamento.
 
 ## Como fazer
 
-1. **Comece pela névoa barata.** Névoa por distância e altura no próprio material custa quase nada e resolve a profundidade. Só faça raymarch se precisar de facho.
-2. **Tire a cor da névoa do céu** na direção do horizonte. Névoa cinza neutra parece defeito.
-3. **Concentre-a no chão.** Densidade que cai com a altura deixa o céu limpo.
-4. **Escolha o facho:** cone de malha aditivo (barato, some se a câmera entra nele), raymarch (custo por pixel, correto) ou raio radial em tela a partir do sol (barato, só com o sol visível).
-5. **Sorteie o início do raio** por pixel. Com 32 passos regulares aparecem faixas; com sorteio aparece grão fino, que o olho aceita.
-6. **Atenue pelo caminho** (Beer-Lambert), em vez de só somar luz. Senão o fundo atravessa a névoa.
-7. **Confira a leitura do jogo.** Inimigo escondido por névoa é decisão de design, não de clima.
+1. **Comece pela névoa barata.** Névoa por distância e altura no próprio material custa quase nada e resolve a profundidade. Só faça raymarch se precisar de facho com sombra.
+2. **Tire a cor da névoa do céu** na direção do horizonte, e mais quente do lado do sol. Névoa cinza neutra parece defeito, e cor única deixa uma linha onde o chão encontra o céu.
+3. **Concentre-a no chão.** Densidade que cai com a altura deixa o céu limpo. Deixe uma parte pequena sem cair (15%), senão o topo da montanha distante sai nítido.
+4. **Aplique antes do tone mapping,** junto da luz do material. Depois dele, a mesma névoa muda de cor quando o pós-processamento liga.
+5. **Escolha o facho:**
+
+| Facho | Custo | Limite |
+|---|---|---|
+| Cone de malha aditivo | uma chamada para todos os faróis | não faz sombra; visto bem de frente, quase some |
+| Raymarch | um passe de tela, por pixel | precisa de shadow map |
+| Raio radial em tela, a partir do sol | um passe de tela barato | só com o sol visível |
+
+6. **No cone, faça a luz sumir** no contorno, na ponta, perto da câmera e junto do piso. Sem isso aparece a borda da malha, um risco no asfalto e um clarão quando a câmera o atravessa.
+7. **No raymarch, sorteie o início do raio** por pixel e multiplique cada luz pela função de fase e pela sombra. Com 32 passos regulares aparecem faixas; com sorteio aparece grão fino, que o olho aceita. Contra uma conta de 512 passos, o erro da demo cai de 7% para 1%.
+8. **Atenue pelo caminho** (Beer-Lambert), em vez de só somar luz. Senão o fundo atravessa a névoa.
+9. **Confira a leitura do jogo.** Inimigo escondido por névoa é decisão de design, não de clima.
 
 ## Código
 
-### Three.js (testado na demo)
+O código fica em um arquivo por engine. Abra só o do seu projeto:
 
-Desenhe a cena em um alvo HDR com `depthTexture` e percorra o raio até a profundidade. O passe completo está em [demo/demo.js](demo/demo.js), na constante `NEVOA`. O laço:
-
-```glsl
-float t = passo * ign(gl_FragCoord.xy);                 // início sorteado
-for (int i = 0; i < N; i++, t += passo) {
-  vec3 p = camPos + d * t;
-  float dens = densidade * exp(-max(0., p.y) / altura);
-  vec3 l = corNevoa;
-  for (int k = 0; k < 2; k++) {                         // cada farol
-    vec3 v = p - farol[k]; float r = length(v);
-    float cone = smoothstep(cosCone, mix(cosCone, 1., .5), dot(v / r, dirFarol));
-    l += corLuz * cone / (1. + r * r * .12);
-  }
-  float a = 1. - exp(-dens * passo);
-  luz += transm * a * l;                                // luz que chega à câmera
-  transm *= 1. - a;                                     // o que sobra do fundo
-}
-cor_final = cor_cena * transm + luz;
-```
-
-O facho da demo não é bloqueado por objetos. Para o tronco cortar a luz, consulte o shadow map do farol em cada passo. No `WebGPURenderer`, `three/addons/tsl/display/GodraysNode.js` já faz isso.
-
-Só profundidade, sem facho: `scene.fog = new THREE.FogExp2(cor, 0.02)`.
-
-### Godot 4 (testado em `demo/teste.gd`)
-
-```gdscript
-env.volumetric_fog_enabled = true          # Forward+
-env.volumetric_fog_density = 0.028
-env.volumetric_fog_albedo = Color(0.7, 0.78, 0.92)
-env.volumetric_fog_anisotropy = 0.6        # luz mais forte olhando para a fonte
-env.volumetric_fog_length = 64.0
-farol.light_volumetric_fog_energy = 4.0    # quanto este farol aparece no ar
-farol.shadow_enabled = true                # sem sombra, o facho atravessa paredes
-# Fora do Forward+, a névoa simples cobre a profundidade:
-env.fog_enabled = true
-env.fog_density = 0.01
-env.fog_height_density = 0.2
-```
-
-Para névoa só em um vale ou beco, use um nó `FogVolume`.
+| Sua engine | Abra | Prova |
+|---|---|---|
+| Navegador (three.js): névoa por altura no material, facho de malha e raymarch com sombra | [references/web.md](references/web.md) | executado |
+| Godot: névoa simples, névoa por altura, facho de malha e névoa volumétrica | [references/godot.md](references/godot.md) | executado |
 
 ### Unity e Unreal (não executado aqui; confirme na sua versão)
 
 - **Unreal:** *Exponential Height Fog* com *Volumetric Fog* ligado e *Volumetric Scattering Intensity* em cada luz.
-- **Unity:** o HDRP traz névoa volumétrica no *Volume*. No URP, use névoa comum mais cone aditivo, ou um passe próprio.
+- **Unity:** o HDRP traz névoa volumétrica no *Volume*. No URP, use névoa comum mais cone aditivo, ou um passe próprio. O shader do cone é o de [references/web.md](references/web.md): as contas são as mesmas.
 
 ## Valores de partida
 
@@ -91,20 +63,30 @@ Para névoa só em um vale ou beco, use um nó `FogVolume`.
 | Manhã úmida, chuva | 0,01 a 0,03 | 5 a 15 m |
 | Névoa baixa de floresta | 0,03 a 0,06 | 2 a 4 m |
 
+| Facho de malha | Comprimento | Metade da abertura | Força |
+|---|---|---|---|
+| Farol de carro | 14 m | 0,2 rad (11°) | 0,6 |
+| Poste de rua | 6 m | 0,5 rad (29°) | 0,5 |
+
+As forças são pontos de partida para a cor em linear, dentro de um composer. Desenhando direto na tela, use metade.
+
 ## Verifique
 
-- Meça o contraste de um objeto a 10 m e outro a 60 m. O distante deve ter menos.
-- Gire a câmera para o lado oposto ao farol. O facho enfraquece, mas não some de repente.
+- Olhe onde o chão encontra o céu, para o lado do sol e para o lado oposto. Se há uma linha, a cor da névoa não é a do céu.
+- Tire uma captura com e outra sem o pós-processamento, na mesma curva de tone mapping. A névoa não pode mudar de cor.
+- Meça o contraste de um objeto a 10 m e outro a 50 m. O distante deve ter menos: com a densidade do raymarch da demo, passam 83% e 40%.
+- Atravesse o facho com a câmera, devagar. Não pode haver clarão nem linha.
+- No raymarch, olhe o facho de frente para o farol e depois de costas para ele. De costas ele enfraquece muito, mas não some de repente. Na demo, o mesmo trecho somou 0,65 de luz de frente e 0,03 de costas. Se os dois valores forem iguais, falta a função de fase. Ponha também um poste na frente do farol: o ar atrás dele fica escuro.
 - Procure faixas concêntricas no céu escuro. Se houver, faltou o sorteio.
 - Pixels estourados continuam abaixo de 2%.
 
-Demo: `node bancada/visual.mjs volumetric-light`.
+No repositório da Forja (a pasta `bancada/` não vem com o plugin): `node bancada/visual.mjs volumetric-light` e `node bancada/godot.mjs volumetric-light`.
 
 ## Armadilhas
 
 - **Tudo cinza:** densidade alta sem queda por altura. A primeira versão desta demo reprovou por isso, com 0,045.
-- **Objetos transparentes** não gravam profundidade e ficam sem névoa por cima. Aplique névoa no material deles.
-- **Céu sem limite de distância:** o raio vai ao infinito e o céu some. Limite o comprimento.
+- **A névoa apagou o céu:** no Godot, `fog_sky_affect` nasce em 1. No raymarch, o raio vai ao infinito: limite o comprimento.
+- **Objetos transparentes** não gravam profundidade e ficam sem a névoa do raymarch por cima. A névoa no material pega neles.
 
 ## Skills vizinhas
 

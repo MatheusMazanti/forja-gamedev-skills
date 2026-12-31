@@ -1,0 +1,680 @@
+[
+  {
+    "id": "D08",
+    "skill": "adaptive-music",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "O exemplo prometia trocar a música no compasso, mas usava WAV, que não guarda o andamento no Godot. A música era cortada na hora do pedido.",
+    "correcao": "O exemplo usa OGG com BPM, batidas e compasso informados, ensina a converter e a preencher esses campos, e avisa que com WAV a troca não espera. O teste mede o instante com OGG e com WAV.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o combate entra no compasso",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "tocar(_ogg(\"base\"), _ogg(\"perigo\"), _ogg(\"combate\"), _wav(990, 0.5, false))",
+            "para": "tocar(_wav(220, 2.0, true), _wav(330, 2.0, true), _wav(660, 2.0, true), _wav(990, 0.5, false))"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/godot.md",
+        "tem": [
+          "`AudioStreamWAV` não tem BPM",
+          "ffmpeg -i [^\\n]*\\.wav [^\\n]*\\.ogg",
+          "beat_count="
+        ],
+        "naoTem": [
+          "Use OGG ou WAV"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "naoTem": [
+          "Use OGG ou WAV"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D108",
+    "skill": "audio-synthesis",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "As variações de moeda, dano, powerup e clique saíam idênticas, e as de pouso, impacto e explosão não mudavam de altura.",
+    "correcao": "Todos os efeitos recebem uma afinação, e --variacoes espalha as alturas de -5% a +5% em passos iguais. O autoteste roda o comando e exige arquivos diferentes.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "outra semente deu o mesmo som",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "varrer(0.08, nota(83) * a, nota(83) * a, \"quadrada\", 1), 0.6, 0), (varrer(0.38, nota(88) * a, nota(88) * a",
+            "para": "varrer(0.08, nota(83), nota(83), \"quadrada\", 1), 0.6, 0), (varrer(0.38, nota(88), nota(88)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "variações com a mesma altura",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "(varrer(0.12, 130 * a, 55 * a, \"seno\", 5), 0.9, 0)",
+            "para": "(varrer(0.12, 130, 55, \"seno\", 5), 0.9, 0)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "o comando gravou variações iguais",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "random.Random(a.semente + v), v, a.variacoes)",
+            "para": "random.Random(a.semente + v), 1, a.variacoes)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D109",
+    "skill": "audio-synthesis",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O autoteste só comparava as variações do pulo e aprovava um loop cortado no meio, porque aceitava um degrau grande na emenda.",
+    "correcao": "O autoteste confere as variações de todos os efeitos, a duração do loop em compassos inteiros e um degrau máximo de 0,0005 na emenda.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "o loop não fecha em compassos inteiros",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "    return mix\n",
+            "para": "    return mix[:-3000]\n"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "o loop estala na emenda, com degrau de",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "mix[(ini + i) % total] += x * vol",
+            "para": "mix[(ini + i) % total] += x * vol if ini + i < total else 0"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D110",
+    "skill": "audio-synthesis",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O script igualava os sons pelo pico, e pulo, moeda e powerup saíam de 5 a 7 dB mais altos que os outros.",
+    "correcao": "O script iguala pelo volume médio, com o pico só como teto. Os efeitos ficam no alvo. A música e o passo podem ficar cerca de 3 dB abaixo, por causa do teto, e o texto diz isso.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "volume longe do conjunto",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "min(10 ** ((alvo - volume(s)) / 20), pico / max(1e-9, max(abs(x) for x in s)))",
+            "para": "pico / max(1e-9, max(abs(x) for x in s))"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "O teto segura dois sons abaixo do alvo: a música, de 0,6 a 2,7 dB[^\\n]*`passo`, até 3,4 dB"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D111",
+    "skill": "sound-mix",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A skill dizia que dez moedas em 0,1 s somam 20 dB. Isso só acontece quando todas disparam no mesmo instante.",
+    "correcao": "O texto traz o que foi medido: cerca de 10 dB espalhadas em 0,1 s e 20 dB no mesmo quadro.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "espalhadas em 0,1 s somam cerca de 10 dB",
+          "No mesmo quadro, somam 20 dB"
+        ],
+        "naoTem": [
+          "Dez moedas em 0,1 s somam 20 dB"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D112",
+    "skill": "sound-mix",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O medidor de volume só lia WAV de 16 bits. Um arquivo de 24 bits ou um OGG no lote derrubava o programa inteiro.",
+    "correcao": "O script lê WAV de 8, 16, 24 e 32 bits, usa o ffmpeg para OGG, MP3 e M4A, e pula com aviso o que não consegue ler, inclusive WAV com cabeçalho danificado.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/volume.py",
+        "caso": "WAV de 8, 24 ou 32 bits medido errado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/volume.py",
+            "de": "    if (formato, bits) == (1, 8):",
+            "para": "    if (formato, bits) != (1, 16):\n        raise ValueError(\"só WAV de 16 bits\")\n    if (formato, bits) == (1, 8):"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/volume.py",
+        "caso": "um arquivo ilegível derrubou o lote",
+        "desfazer": [
+          {
+            "arquivo": "scripts/volume.py",
+            "de": "            pulados[f] = \"arquivo não encontrado\" if isinstance(e, FileNotFoundError) else str(e)",
+            "para": "            raise"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/volume.py",
+        "caso": "WAV danificado derrubou o lote",
+        "desfazer": [
+          {
+            "arquivo": "scripts/volume.py",
+            "de": "        except (struct.error, ZeroDivisionError):  # cabeçalho cortado, ou com zero canais ou zero amostras por segundo\n            pulados[f] = \"WAV danificado: exporte o arquivo de novo\"\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D113",
+    "skill": "sound-mix",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Grupos de som, voz que abaixa a música e limite de cópias eram o pedido central da skill, mas não tinham código nem teste.",
+    "correcao": "A skill traz o código para Godot e para Web Audio. Os testes gravam a saída e medem o volume de cada grupo, a queda de 8 dB, o limite de três cópias somando todas as gravações do mesmo efeito e o limitador.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "cada grupo sai no volume dele",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.gd",
+            "de": "\t\tvolume_do_jogador(grupo, 1.0)\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a voz abaixa a música em 8 dB",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.gd",
+            "de": "\tabafar(ABAFAR_DB, 0.1)\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "dez disparos tocam só três cópias",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.gd",
+            "de": "\t\tt.max_polyphony = COPIAS\n",
+            "para": "\t\tt.max_polyphony = 10\n"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a voz abaixa a música em 8 dB",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.js",
+            "de": "      abafador.gain.setTargetAtTime(dB(abafar), quando, 0.03);\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "dez moedas tocam no máximo três cópias",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.js",
+            "de": "      if (vivas.length >= copias) {",
+            "para": "      if (false) {"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "quatro gravações da mesma moeda dividem o limite",
+        "desfazer": [
+          {
+            "arquivo": "demo/teste.gd",
+            "de": "\t\tmix.efeito(sorteio)\n",
+            "para": "\t\tmix.efeito(gravacoes[i % 4])\n"
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "dez moedas tocam no máximo três cópias",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.js",
+            "de": "tocando.get(nome)",
+            "para": "tocando.get(som)"
+          },
+          {
+            "arquivo": "demo/mixagem.js",
+            "de": "tocando.set(nome, vivas)",
+            "para": "tocando.set(som, vivas)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D114",
+    "skill": "adaptive-music",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste passava mesmo sem a troca de música e mesmo com a troca imediata no lugar da troca no compasso.",
+    "correcao": "O teste grava a saída de som e mede o instante em que cada trecho é ouvido, contra o compasso.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o combate entra no compasso",
+        "desfazer": [
+          {
+            "arquivo": "demo/trilha.gd",
+            "de": "TRANSITION_FROM_TIME_NEXT_BAR",
+            "para": "TRANSITION_FROM_TIME_IMMEDIATE"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o trecho muda quando o jogo pede",
+        "desfazer": [
+          {
+            "arquivo": "demo/trilha.gd",
+            "de": "\tcontrole.switch_to_clip(trecho)\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "D115",
+    "skill": "adaptive-music",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A vitória tomava o lugar da música e nada a trazia de volta: quando ela acabava, o jogo ficava mudo.",
+    "correcao": "A vitória entra no compasso e avança sozinha para a exploração. O teste mede quando a música volta.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a música volta quando a vitória acaba",
+        "desfazer": [
+          {
+            "arquivo": "demo/trilha.gd",
+            "de": "\tmusica.set_clip_auto_advance(Trecho.VITORIA, AudioStreamInteractive.AUTO_ADVANCE_ENABLED)\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N02",
+    "skill": "adaptive-music",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, chamar ir_para() em todo quadro com o estado atual, como o texto manda, trocava a música a cada entrada e saída do combate.",
+    "correcao": "trilha.gd só volta do combate para a exploração depois de 6 s seguidos sem perigo.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "entrar e sair do combate não vira sirene",
+        "desfazer": [
+          {
+            "arquivo": "demo/trilha.gd",
+            "de": " and sem_perigo < calma:",
+            "para": " and sem_perigo < 0.0:"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N13",
+    "skill": "adaptive-music",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "No Godot, o loop fechado em beat_count cortava a cauda da última nota, e nada no texto avisava. No navegador, marcar loopEnd no fim dos compassos fazia o mesmo e estalava.",
+    "correcao": "O arquivo leva duas voltas e só a segunda se repete: loop_offset no Godot, loopStart e loopEnd no navegador. Os testes ouvem a cauda depois da emenda e comparam o laço com a música tocada direto.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a cauda da última nota atravessa a emenda",
+        "desfazer": [
+          {
+            "arquivo": "demo/importar.ini",
+            "de": "loop_offset=8.0\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "o laço emenda sem estalo e com a cauda",
+        "desfazer": [
+          {
+            "arquivo": "demo/trilha.js",
+            "de": "tocar(off, 0); tocar(off, volta);",
+            "para": "tocar(off, volta);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N14",
+    "skill": "audio-synthesis",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto mandava sortear a altura de todo efeito, e gerar_som.py gravava a moeda até 5% fora do tom: quase um semitom, desafinada por cima da música que o mesmo script gera.",
+    "correcao": "Som sem nota é sorteado; som com nota sobe a escala da música, no script, no navegador e no Godot.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "sozinho, sai desafinado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "r.uniform(0.997, 1.003)",
+            "para": "r.uniform(0.95, 1.05)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "variação fora de lá menor",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "semitons = d[(v - 1) % len(d)] + 12 * ((v - 1) // len(d))",
+            "para": "semitons = v - 1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N24",
+    "skill": "audio-synthesis",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A ficha de corrida e vehicle-handling mandam o motor e o pneu para cá, e a skill só tinha efeito curto e música em laço. Som contínuo, que segue um número do jogo, não existia.",
+    "correcao": "references/som-continuo.md traz câmbio, motor, pneu, vento e água, para navegador e Godot. Os testes dirigem um carro, gravam a saída e medem a altura, o volume e os estalos.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/ensaio-continuo.js",
+        "caso": "a cada marcha o som cai e volta a subir",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.js",
+            "de": "giroEm(marcha) > sobe && marcha",
+            "para": "giroEm(marcha) > 1e9 && marcha"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a altura do motor é o número de explosões por segundo",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.gd",
+            "de": "var altura := cambio.giro / GIRO_DO_LACO",
+            "para": "var altura := v / 10.0"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N25",
+    "skill": "audio-synthesis",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto dizia que GDScript por amostra é lento e mandava gerar os WAV antes. Para calcular ao abrir o jogo não é: o jogo de cartas aprontou 26 efeitos e 18,5 s de música em 1 s. Faltava também a corda dedilhada.",
+    "correcao": "references/godot.md traz a síntese em outra linha de execução e o autoload que toca, e a corda (Karplus-Strong) existe no script, no navegador e no Godot, afinada e sem o degrau surdo que comia o volume da nota.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "a conta roda em outra linha, e o jogo não para",
+        "desfazer": [
+          {
+            "arquivo": "demo/som.gd",
+            "de": "\ttarefa = WorkerThreadPool.add_task(_compor)",
+            "para": "\t_compor()\n\ttarefa = WorkerThreadPool.add_task(func() -> void: pass)"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/gerar_som.py",
+        "caso": "a corda carrega um degrau surdo",
+        "desfazer": [
+          {
+            "arquivo": "scripts/gerar_som.py",
+            "de": "[x - media for x in s]",
+            "para": "s"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N26",
+    "skill": "sound-mix",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "Nenhuma skill de som dava um volume alvo para o jogo inteiro. Com os grupos da skill e os sons de audio-synthesis, o jogo sai a -26 LUFS, 8 dB abaixo do que se usa no celular, e nada avisava.",
+    "correcao": "volume.py --jogo mede o LUFS da ITU-R BS.1770, igual ao ffmpeg em 0,1, e diz quanto subir. O ganho entra antes do limitador, no Godot e no navegador, e há gravador para os dois.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/volume.py",
+        "caso": "LUFS sem as portas",
+        "desfazer": [
+          {
+            "arquivo": "scripts/volume.py",
+            "de": "if volume(e) > volume(media(blocos)) - 10]",
+            "para": "if volume(e) > -200]"
+          }
+        ]
+      },
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "volume_do_jogo sobe o jogo inteiro",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.gd",
+            "de": "\tlimitador.pre_gain_db = db",
+            "para": "\tAudioServer.set_bus_volume_db(0, db)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N27",
+    "skill": "sound-mix",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Sair do Godot com som tocando mostra 'ObjectDB instances were leaked at exit', e nenhuma skill de som avisava. Só stop(), sem espera, continua acusando.",
+    "correcao": "Mixagem.parar_tudo() para os três tipos de tocador e espera 0,2 s. O teste abre o jogo em outro processo e confere que o aviso some.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "parar_tudo antes de sair não deixa vazamento",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.gd",
+            "de": "create_timer(0.2, true",
+            "para": "create_timer(0.001, true"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N72",
+    "skill": "audio-synthesis",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "Com a velocidade negativa, que é como vehicle-handling entrega a ré e a rodada, o som do carro emudecia o pneu e enchia o console de Volume can't be set to NaN no Godot; no navegador, o motor caía para a marcha lenta.",
+    "correcao": "O som usa o tamanho da velocidade, e o texto diz que ela pode vir negativa.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "o pneu chia quando derrapa",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.gd",
+            "de": "\tv = absf(v) # de ré, ou rodando de costas em uma derrapada: volume negativo vira NaN, e o pneu emudece\n",
+            "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "demo",
+        "arquivo": "demo/ensaio-continuo.js",
+        "caso": "de costas ou de ré, o carro soa como de frente",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.js",
+            "de": "      v = Math.abs(v); // de ré, ou rodando de costas em uma derrapada\n",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N73",
+    "skill": "audio-synthesis",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O texto mandava chamar ctx.resume() em todo gesto e, em adaptive-music, pausar com ctx.suspend(). Juntos, o primeiro clique no menu de pausa trazia a música de volta.",
+    "correcao": "O resume() de todo gesto e o da aba que volta olham antes se o jogo está na pausa.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/ensaio-continuo.js",
+        "caso": "a aba escondida cala o som, e a volta liga de novo",
+        "desfazer": [
+          {
+            "arquivo": "demo/continuo.js",
+            "de": "pausado?.() || ctx.resume()",
+            "para": "ctx.resume()"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "pausado \\|\\| ctx\\.resume\\(\\)"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/plugins/forja-audio/skills/adaptive-music/references/web.md",
+        "tem": [
+          "pausado \\|\\| ctx\\.resume\\(\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N74",
+    "skill": "sound-mix",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A mixagem do navegador não dava acesso ao GainNode dos grupos: a trilha de adaptive-music, o motor e a moeda de audio-synthesis não tinham onde se ligar, e a voz não abaixava a música.",
+    "correcao": "criarMixagem devolve entrada(grupo), que é o destino do que toca sozinho.",
+    "testes": [
+      {
+        "tipo": "demo",
+        "arquivo": "demo/demo.js",
+        "caso": "a voz abaixa a música em 8 dB",
+        "desfazer": [
+          {
+            "arquivo": "demo/mixagem.js",
+            "de": "grupo === 'musica' ? abafador : grupos[grupo]",
+            "para": "grupos[grupo]"
+          }
+        ]
+      }
+    ]
+  }
+]
