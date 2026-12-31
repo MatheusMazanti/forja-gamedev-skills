@@ -83,7 +83,7 @@ Limites relatados por guias de 2026, que não confirmamos na página oficial: 1.
 ## Armadilhas
 
 - **Página branca sem mensagem.** Capture `window.onerror` e mostre algo legível.
-- **Conta com o tamanho da tela feita uma vez só.** No quadro que nasce com zero, `escala = altura / 720` dá 0, a divisão por ela dá infinito, e a câmera vira `NaN` para sempre, sem erro no console. Leia o tamanho a cada quadro ou em `ResizeObserver`, e use `Math.max(1, …)` antes de dividir. Um `while` que soma até encher a largura nunca acaba.
+- **Conta com o tamanho da tela feita uma vez só.** No quadro que nasce com zero, `escala = altura / 720` dá 0, a divisão por ela dá infinito, e a câmera vira `NaN` para sempre, sem erro no console. Acontece até com o tamanho escrito na página: com a máquina ocupada, 4 de 40 quadros de outro site nasceram com zero (medido no Chromium em 31/12/2026). Leia o tamanho a cada quadro ou em `ResizeObserver`, e use `Math.max(1, …)` antes de dividir. Um `while` que soma até encher a largura nunca acaba.
 - **`navigator.getGamepads()` e `localStorage` lançam erro quando o portal os proíbe.** Dentro do laço, o erro para o jogo. Ponha os dois em `try`, até o nome `localStorage` sozinho, e siga sem controle e sem recorde.
 - **Teclas que rolam a página** dentro do quadro do portal.
 - **Biblioteca carregada de CDN.** Inclua no build.

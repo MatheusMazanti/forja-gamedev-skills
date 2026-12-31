@@ -2672,8 +2672,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/abrir_no_quadro.mjs",
-        "de": "width=\"0\" height=\"0\"",
-        "para": "width=\"320\" height=\"180\""
+        "de": "quadro('localhost', `allow=\"gamepad 'none'\" width=\"0\" height=\"0\"`)",
+        "para": "quadro('127.0.0.1', `allow=\"gamepad 'none'\" width=\"320\" height=\"180\"`)"
       }
     ]
   },
