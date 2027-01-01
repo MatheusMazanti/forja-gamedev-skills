@@ -17,7 +17,7 @@ const bloco = (texto, lingua, contem) => {
   return achado;
 };
 let jogo;
-const node = (...args) => rodar(process.execPath, args, 120000, { cwd: jogo });   // folga para máquina ocupada: sozinho, o mais demorado leva 16 s, porque espera 15 por um gancho que não existe
+const node = (...args) => rodar(process.execPath, args, 360000, { cwd: jogo });   // folga para máquina ocupada: sozinho, o mais demorado leva 16 s, porque espera 15 por um gancho que não existe
 
 before(async () => {
   jogo = pastaTemporaria('forja-vite-');

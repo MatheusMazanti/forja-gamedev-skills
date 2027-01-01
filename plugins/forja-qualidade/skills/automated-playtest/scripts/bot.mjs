@@ -264,7 +264,7 @@ async function testar() {
   certo(tem(semSaida, 'erro: testou tudo e não achou caminho') && semSaida.contagem.procura.vitoria === 2, `fase sem saída não apareceu com o motivo: ${[...semSaida.problemas.keys()]}`);
   certo(tem(lento, 'erro: chegou ao limite') && !tem(lento, 'preso em bot'), `a busca demorada foi dada como laço infinito: ${[...lento.problemas.keys()]}`);
 
-  const preso = await Promise.race([com('laco', { espera: 2 }), new Promise((ok) => { setTimeout(ok, 20000, null).unref(); })]);
+  const preso = await Promise.race([com('laco', { espera: 2 }), new Promise((ok) => { setTimeout(ok, 60000, null).unref(); })]);
   certo(preso && tem(preso, 'preso em passo'), 'laço infinito dentro de passo prendeu o script');
 
   const solto = await com('sorteDeFora', { partidas: 5 }), achado = [...solto.problemas].find(([k]) => k.includes('estado.inimigos[n].x'));

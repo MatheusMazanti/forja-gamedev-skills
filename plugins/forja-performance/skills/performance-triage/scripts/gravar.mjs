@@ -30,16 +30,18 @@ export function baixar(tempos, nome = 'tempos.csv') {
 
 async function testar() {
   const exigir = (ok, caso) => { if (!ok) throw new Error(caso); };
-  const dorme = (ms) => new Promise((r) => setTimeout(r, ms)), ocupa = (ms) => { const ate = performance.now() + ms; while (performance.now() < ate); };
+  // O relógio é do teste: cada passo custa o que ele manda, em qualquer máquina.
+  let hora = 1000, laco = null, quadros = 0, tempos; const { now } = performance; performance.now = () => hora;
   // Faz o papel do WebGLRenderer: chama o laço que estiver ligado a cada 5 ms, mas demora 150 ms para o primeiro quadro, como um jogo que carrega.
-  let laco = null, quadros = 0, ligado = true;
-  const renderer = { setAnimationLoop: (f) => { laco = f; } };
-  (async () => { await dorme(150); while (ligado) { laco?.(performance.now()); await dorme(5); } })();
-  const jogo = () => { quadros++; ocupa(quadros % 10 === 0 ? 25 : 1); }, t0 = performance.now(); // um quadro lento a cada dez
-  const tempos = await gravarTempos(renderer, jogo, 0.6), total = performance.now() - t0, soma = tempos.reduce((s, x) => s + x, 0), lentos = tempos.filter((x) => x > 24).length;
+  const renderer = { setAnimationLoop: (f) => { laco = f; } }, quadro = () => { laco(hora); hora += 5; };
+  const jogo = () => { quadros++; hora += quadros % 10 === 0 ? 25 : 1; }; // um quadro lento a cada dez
+  gravarTempos(renderer, jogo, 0.6).then((t) => { tempos = t; }); hora += 150;
+  for (let i = 0; i < 999 && !tempos; i++) { quadro(); await null; }
+  exigir(tempos, 'a gravação não acabou'); const total = hora - 1000, soma = tempos.reduce((s, x) => s + x, 0), lentos = tempos.filter((x) => x > 24).length;
   exigir(soma >= 600 && soma < total - 140, `a carga antes do primeiro quadro fica fora: ${soma.toFixed(0)} ms gravados em ${total.toFixed(0)} ms`);
   exigir(tempos.length === quadros - 1 && lentos >= Math.floor(quadros / 10), `um tempo por quadro, com os lentos: ${tempos.length} tempos, ${quadros} quadros, ${lentos} lentos`);
-  await dorme(60); ligado = false;
+  for (let i = 0; i < 5; i++) quadro();
+  performance.now = now;
   exigir(laco === jogo && quadros > tempos.length + 1, 'no fim, o jogo continua rodando sem a gravação');
 
   let clicou, conteudo; const { createObjectURL } = URL; // o navegador: guarda o arquivo no lugar de baixar

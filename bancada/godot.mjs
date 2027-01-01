@@ -41,7 +41,7 @@ const executar = async (t) => {
   const args = [...t.args, '--path', proj, '--script', `res://demo/${t.script}`];
   // Pasta de dados só deste teste: com a mesma, dois Godots abertos juntos brigam pelo cache de shaders e um deles acusa erro.
   const dados = join(proj, '.dados'), env = { ...process.env, XDG_DATA_HOME: dados, XDG_CONFIG_HOME: dados, XDG_CACHE_HOME: dados, APPDATA: dados, LOCALAPPDATA: dados };
-  const r = await (t.janela && janela.cmd ? rodar(janela.cmd, [...janela.args, godot, ...args], 240000, { env }) : rodar(godot, args, 120000, { env }));
+  const r = await (t.janela && janela.cmd ? rodar(janela.cmd, [...janela.args, godot, ...args], 480000, { env }) : rodar(godot, args, 360000, { env }));
   const ok = passouNoGodot(r);
   console.log(`${ok ? 'OK   ' : 'FALHA'} ${t.nome}${ok ? '' : `\n${r.texto.trim().split('\n').slice(-15).map((l) => `        ${l}`).join('\n')}`}`);
   apagarPasta(proj);

@@ -908,5 +908,25 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N177",
+    "skill": "performance-triage",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de gravar.mjs media tempo de verdade com folga de 10 ms: no Windows do GitHub, um temporizador atrasado deu 672 ms gravados em 801, e o código certo reprovou.",
+    "correcao": "O relógio é do teste, e cada passo custa o que ele manda.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/gravar.mjs",
+        "tem": [
+          "performance\\.now = \\(\\) => hora;"
+        ],
+        "naoTem": [
+          "setTimeout"
+        ]
+      }
+    ]
   }
 ]

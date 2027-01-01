@@ -65,13 +65,15 @@ test('as peças que a escada visual copia continuam iguais às originais', () =>
 
 test('o limite de tempo derruba também os filhos do processo', async () => {
   const t0 = Date.now(), filho = `require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' }).on('spawn', function () { console.log('filho ' + this.pid); }); setTimeout(() => {}, 60000)`;
-  const r = await rodar(process.execPath, ['-e', filho], 1500);
-  assert.ok(Date.now() - t0 < 6000, 'a bancada esperou o filho terminar');
+  const r = await rodar(process.execPath, ['-e', filho], 8000); // tempo de sobra para os dois abrirem
+  assert.ok(Date.now() - t0 < 40000, 'a bancada esperou o filho terminar'); // ele dura 60 s
   assert.notEqual(r.status, 0);
   const pid = Number(/filho (\d+)/.exec(r.texto)[1]);
-  await new Promise((ok) => setTimeout(ok, 300));
   let vivo = true;
-  try { process.kill(pid, 0); vivo = !(process.platform === 'linux' && /\) Z /.test(readFileSync(`/proc/${pid}/stat`, 'utf8'))); } catch { vivo = false; }
+  for (let i = 0; i < 100 && vivo; i++) {
+    try { process.kill(pid, 0); vivo = !(process.platform === 'linux' && /\) Z /.test(readFileSync(`/proc/${pid}/stat`, 'utf8'))); } catch { vivo = false; }
+    if (vivo) await new Promise((ok) => setTimeout(ok, 100));
+  }
   assert.equal(vivo, false, 'o filho continuou rodando');
 });
 
@@ -94,7 +96,7 @@ test('script que o jogo importa carrega no navegador, onde não existe process',
 
 test('os acentos dos scripts em Python sobrevivem quando outro programa lê a saída, como no Windows', async () => {
   const script = join(RAIZ, 'plugins/forja-performance/skills/performance-triage/scripts/quadros.py');
-  const r = await rodar(process.env.PYTHON ?? 'python3', [script, '--help'], 20000, { env: { ...process.env, PYTHONIOENCODING: 'cp1252', PYTHONUTF8: '0' } });
+  const r = await rodar(process.env.PYTHON ?? 'python3', [script, '--help'], 120000, { env: { ...process.env, PYTHONIOENCODING: 'cp1252', PYTHONUTF8: '0' } });
   assert.equal(r.status, 0, r.texto);
   assert.match(r.texto, /[áéíóúãõç]/, 'a ajuda não tem acento nenhum');
   assert.ok(!r.texto.includes('\ufffd'), `acento estragado: ${r.texto.slice(0, 200)}`);

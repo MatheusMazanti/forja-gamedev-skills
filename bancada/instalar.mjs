@@ -13,7 +13,7 @@ const claude = process.env.CLAUDE ?? (process.platform === 'win32' ? 'claude.cmd
 const plugins = readdirSync(join(RAIZ, 'plugins')).sort(), skills = listarSkills(), falhas = [];
 const conferir = (ok, nome, detalhe = '') => { console.log(`${ok ? 'OK   ' : 'FALHA'} ${nome}${ok || !detalhe ? '' : `\n        ${detalhe.trim().split('\n').slice(-6).join('\n        ')}`}`); if (!ok) falhas.push(nome); };
 const novaCasa = () => { const dir = pastaTemporaria('forja-casa-'); mkdirSync(join(dir, '.claude')); return dir; };
-const chamar = (casa, ...args) => rodar(claude, args, 120000, { cwd: casa, shell: process.platform === 'win32', env: { ...process.env, HOME: casa, USERPROFILE: casa, CLAUDE_CONFIG_DIR: join(casa, '.claude') } });
+const chamar = (casa, ...args) => rodar(claude, args, 360000, { cwd: casa, shell: process.platform === 'win32', env: { ...process.env, HOME: casa, USERPROFILE: casa, CLAUDE_CONFIG_DIR: join(casa, '.claude') } });
 /** Skills que chegaram ao cache: { nome, dir }. */
 const instaladas = (casa) => {
   const cache = join(casa, '.claude', 'plugins', 'cache', 'forja');
@@ -23,7 +23,7 @@ const instaladas = (casa) => {
   }));
 };
 
-const versao = await rodar(claude, ['--version'], 30000, { shell: process.platform === 'win32' });
+const versao = await rodar(claude, ['--version'], 120000, { shell: process.platform === 'win32' });
 if (versao.status !== 0) { console.error('Claude Code não encontrado. Instale com npm install -g @anthropic-ai/claude-code'); process.exit(2); }
 console.log(versao.texto.trim());
 

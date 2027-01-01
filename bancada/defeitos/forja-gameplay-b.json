@@ -1252,5 +1252,25 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N178",
+    "skill": "multiplayer-netcode",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do relógio do servidor mandava comandos por 50 ms de verdade: o resultado dependia de quantos cabiam nesse tempo, e uma máquina parada nesse instante reprovaria o código certo.",
+    "correcao": "O performance.now() é do teste e anda 50 ms, de 1 em 1.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/rede.mjs",
+        "tem": [
+          "performance\\.now = \\(\\) => ms; const s = new Servidor"
+        ],
+        "naoTem": [
+          "performance\\.now\\(\\) < t0 \\+ 50"
+        ]
+      }
+    ]
   }
 ]

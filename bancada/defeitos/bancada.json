@@ -363,5 +363,28 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N179",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Os limites que derrubam programa travado estavam perto do que uma máquina cheia leva: godot-workflow chegou a 80 s de 120, e dois renders, a mais de 240. O teste da própria bancada dava 1,5 s para dois Node abrirem.",
+    "correcao": "Limite não é medida: subiu de duas a três vezes, e o teste da bancada espera o filho acabar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/bancada/godot.mjs",
+        "tem": [
+          "480000, \\{ env \\}\\) : rodar\\(godot, args, 360000"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/bancada/testes/bancada.test.mjs",
+        "tem": [
+          "for \\(let i = 0; i < 100 && vivo; i\\+\\+\\)"
+        ]
+      }
+    ]
   }
 ]

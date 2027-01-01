@@ -31,11 +31,11 @@ const res = await emParalelo(alvo, 2, async (s) => {
   const csproj = ler(proj).find((f) => f.endsWith('.csproj')), deFora = ler(join(proj, 'testes')).find((f) => f.endsWith('.csproj'));
   // A ordem importa: sem compilar antes, o --import não registra as classes [GlobalClass].
   const passos = [
-    ['compilar', () => rodar(dotnet, ['build', join(proj, csproj), '-v:q', '-nologo', '-warnaserror'], 240000, { env: e }), (r) => r.status === 0],
-    ...(deFora ? [['testar fora da engine', () => rodar(dotnet, ['test', join(proj, 'testes', deFora), '-nologo'], 240000, { env: e }), (r) => r.status === 0 && /Passed:\s+[1-9]/.test(r.texto)]] : []),
-    ['importar', () => rodar(godot, ['--headless', '--import', '--path', proj], 120000, { env: e }), (r) => r.status === 0 && !/^\s*(SCRIPT )?ERROR:/m.test(r.texto)],
+    ['compilar', () => rodar(dotnet, ['build', join(proj, csproj), '-v:q', '-nologo', '-warnaserror'], 480000, { env: e }), (r) => r.status === 0],
+    ...(deFora ? [['testar fora da engine', () => rodar(dotnet, ['test', join(proj, 'testes', deFora), '-nologo'], 480000, { env: e }), (r) => r.status === 0 && /Passed:\s+[1-9]/.test(r.texto)]] : []),
+    ['importar', () => rodar(godot, ['--headless', '--import', '--path', proj], 360000, { env: e }), (r) => r.status === 0 && !/^\s*(SCRIPT )?ERROR:/m.test(r.texto)],
     // O teste do vigia provoca um erro "de propósito". Os outros reprovam.
-    ['testar na engine', () => rodar(godot, ['--headless', '--fixed-fps', '60', '--path', proj, '--script', 'res://Testes.cs'], 60000, { env: e }), (r) => passouNoGodot({ ...r, texto: r.texto.replace(/^ERROR: .*de propósito.*$/gm, '') })],
+    ['testar na engine', () => rodar(godot, ['--headless', '--fixed-fps', '60', '--path', proj, '--script', 'res://Testes.cs'], 180000, { env: e }), (r) => passouNoGodot({ ...r, texto: r.texto.replace(/^ERROR: .*de propósito.*$/gm, '') })],
   ];
   let falha = null;
   for (const [nome, fazer, ok] of passos) {

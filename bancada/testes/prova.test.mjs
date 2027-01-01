@@ -16,7 +16,7 @@ after(() => apagarPasta(copia));
 /** Aplica as trocas na cópia, roda o comando e desfaz. Devolve { status, texto }. */
 async function comEstrago(trocas, cmd, ...args) {
   const guardados = trocas.map(([arq, trocar]) => { const f = join(copia, arq), texto = readFileSync(f, 'utf8'), novo = trocar(texto); assert.notEqual(novo, texto, `a troca não mudou ${arq}`); writeFileSync(f, novo); return [f, texto]; });
-  try { return await rodar(cmd, args.map((a) => a.startsWith('scripts/') || a.startsWith('bancada/') ? join(copia, a) : a), 60000, { cwd: copia, env: { ...process.env, PYTHONUTF8: '1' } }); } finally { for (const [f, texto] of guardados) writeFileSync(f, texto); }
+  try { return await rodar(cmd, args.map((a) => a.startsWith('scripts/') || a.startsWith('bancada/') ? join(copia, a) : a), 180000, { cwd: copia, env: { ...process.env, PYTHONUTF8: '1' } }); } finally { for (const [f, texto] of guardados) writeFileSync(f, texto); }
 }
 const validar = (...trocas) => comEstrago(trocas, PYTHON, 'scripts/validar.py');
 const reclama = async (esperado, ...trocas) => { const r = await validar(...trocas); assert.equal(r.status, 1); assert.match(r.texto, esperado); };

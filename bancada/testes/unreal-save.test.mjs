@@ -41,7 +41,7 @@ async function simular(t, modo, estragos = []) {
     // A engine de mentira só tem corpo para o que o save usa. O resto fica sem endereço, e chamar derruba a simulação.
     '-no-pie', '-Wl,--unresolved-symbols=ignore-all', '-Wl,--no-warnings', join(BANCADA, 'cpp', 'simular', 'SaveDaUnreal.cpp'), '-o', exe], 300000);
   assert.equal(c.status, 0, `não compila:\n${c.texto.split('\n').filter((l) => /error|note/.test(l)).slice(0, 12).join('\n') || c.texto.slice(-2000)}`);
-  return rodar(exe, [], 120000);
+  return rodar(exe, [], 360000);
 }
 
 // O que acontece com o jogador, o modo, o caso que tem de reprovar e o estrago: [arquivo, de, para].

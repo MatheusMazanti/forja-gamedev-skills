@@ -42,7 +42,7 @@ test('C++: assinatura que não foi conferida na documentação reprova', async (
   cpSync(join(RAIZ, 'bancada', 'cpp'), join(copia, 'cpp'), { recursive: true });
   const f = join(copia, 'cpp', 'Assinaturas', 'GameFramework', 'Actor.h');
   writeFileSync(f, readFileSync(f, 'utf8').replace('    bool HasAuthority() const;', '    bool HasAuthority() const;\n    bool TemAutoridadeTotal() const;'));
-  const r = await rodar('python3', [join(copia, 'cpp', 'conferir_api.py')], 120000);
+  const r = await rodar('python3', [join(copia, 'cpp', 'conferir_api.py')], 360000);
   assert.equal(r.status, 1);
   assert.match(r.texto, /AActor::TemAutoridadeTotal: assinatura sem conferência/);
 });

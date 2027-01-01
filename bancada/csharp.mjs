@@ -51,7 +51,7 @@ writeFileSync(join(obra, 'Tudo.proj'), `<Project DefaultTargets="Build"><ItemGro
 <Target Name="Restore"><MSBuild Projects="@(P)" Targets="Restore" BuildInParallel="true" /></Target><Target Name="Build"><MSBuild Projects="@(P)" Targets="Build" BuildInParallel="true" ContinueOnError="true" /></Target></Project>`);
 const env = { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1', DOTNET_CLI_UI_LANGUAGE: 'en', MSBUILDDISABLENODEREUSE: '1',
   UseSharedCompilation: 'false' }; // sem isto, cada rodada deixa um servidor de compilação de 200 MB aberto
-const restaurar = await rodar(dotnet, ['msbuild', join(obra, 'Tudo.proj'), '-t:Restore', '-v:q', '-nologo', '-m'], 240000, { env });
+const restaurar = await rodar(dotnet, ['msbuild', join(obra, 'Tudo.proj'), '-t:Restore', '-v:q', '-nologo', '-m'], 480000, { env });
 const compilar = await rodar(dotnet, ['msbuild', join(obra, 'Tudo.proj'), '-t:Build', '-v:q', '-nologo', '-m'], 300000, { env });
 const erros = (restaurar.texto + compilar.texto).split('\n').filter((l) => /error /.test(l)), limpar = (l) => l.trim().replace(/ \[.*\]$/, '');
 const doCompilador = [...new Set(erros.filter((l) => !l.includes('todas-juntas.csproj')).map(limpar))], juntas = [...new Set(erros.filter((l) => l.includes('todas-juntas.csproj')).map(limpar))].filter((l) => !doCompilador.includes(l));
@@ -62,7 +62,7 @@ const res = await emParalelo(alvo, 3, async (s) => {
   if (!meus.length && !existsSync(dll)) problemas = ['não compilou:', ...(doCompilador.length ? doCompilador : (restaurar.texto + compilar.texto).trim().split('\n').slice(-12))];
   if (!testes(s).length) problemas = [...problemas, 'sem arquivo *Testes.cs: a lógica não foi testada'];
   if (!problemas.length) {
-    const r = await rodar(dotnet, ['vstest', dll, '--logger:console;verbosity=normal'], 120000, { env, cwd: obra });
+    const r = await rodar(dotnet, ['vstest', dll, '--logger:console;verbosity=normal'], 360000, { env, cwd: obra });
     quantos = Number(/Passed: (\d+)/.exec(r.texto)?.[1] ?? 0);
     if (r.status !== 0 || !quantos) problemas = r.texto.split('\n').filter((l) => l.trim() && !/^\s*(Passed |at |Stack Trace:|Error Message:|\d+\) at |Starting test|A total of|Microsoft|Copyright|VSTest)/.test(l));
   }

@@ -2,7 +2,7 @@
 
 Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.
 
-Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 176.
+Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 179.
 
 Dos corrigidos, 246 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Nos outros, o teste confere só se a frase ou a linha de código certa está no arquivo.
 
@@ -27,6 +27,7 @@ Dos corrigidos, 246 têm teste que **executa** e reprova quando o defeito volta 
 | N125 (leve) | bancada | Vira-Lua: soltar a seta na pausa era conferido pela velocidade zero, e o cão encostado em uma parede também tem velocidade zero: o jogo que esquece o dedo passou, com e sem atraso. | **Corrigido.** O teste leva o cão ao começo, com o caminho livre, fecha a pausa e confere, 12 quadros depois, que ele não saiu do lugar. | regra de texto |
 | N126 (leve) | bancada | Vira-Lua: a tela final ignora botão por 0,7 s, e o teste só começava a olhar depois de várias idas e voltas: com 4,5 s de atraso, o Espaço chegou tarde, a partida recomeçou, e um jogo certo reprovou. | **Corrigido.** A página aperta o Espaço no instante em que a tela final abre. | regra de texto |
 | N127 (leve) | bancada | Vira-Lua: a pausa era conferida depois de 0,4 s de relógio: com a página sem desenhar nesse tempo, um jogo que não para na pausa passou. | **Corrigido.** Conta quadros da página no lugar de milissegundos. | regra de texto |
+| N179 (leve) | bancada | Os limites que derrubam programa travado estavam perto do que uma máquina cheia leva: godot-workflow chegou a 80 s de 120, e dois renders, a mais de 240. O teste da própria bancada dava 1,5 s para dois Node abrirem. | **Corrigido.** Limite não é medida: subiu de duas a três vezes, e o teste da bancada espera o filho acabar. | regra de texto |
 
 ## forja-2d
 
@@ -254,6 +255,7 @@ Dos corrigidos, 246 têm teste que **executa** e reprova quando o defeito volta 
 | N122 (leve) | `game-architecture` | O teste do portal trocava a página por cima de um jogo que ainda abria: com as imagens 0,1 s mais lentas para decodificar, o jogo de antes lançou erro na página trocada, e o caso do quadro reprovou em 12 de 12. | **Corrigido.** O servidor do teste entrega uma página de portal pronta, que nunca teve outro jogo dentro. | regra de texto |
 | N123 (médio) | `game-architecture` | evaluate() e waitForFunction() do Playwright valem como gesto da pessoa. Quando o teste olhava o quadro antes de o título abrir, o jogo que foca o botão sem gesto não dava mais erro: com as imagens 0,3 s mais lentas, o estrago passou em 3 de 3. | **Corrigido.** No quadro, quem avisa que o título abriu é a própria página, pelo console, e só depois o teste olha dentro dela. | regra de texto |
 | N133 (médio) | `game-architecture` | O teste que vai junto na cópia dizia provar que o primeiro toque solta o som, e não provava: o evaluate() e o tap() do Playwright contam como gesto da pessoa. Trocar pointerup por pointerdown, que no celular não vale como gesto e deixa o jogo mudo, passava. | **Corrigido.** Antes do primeiro toque, o teste lê a página pelo protocolo do navegador, que não conta como gesto, toca pelo protocolo e exige que o navegador não tenha visto gesto nenhum. | regra de texto |
+| N178 (leve) | `multiplayer-netcode` | O teste do relógio do servidor mandava comandos por 50 ms de verdade: o resultado dependia de quantos cabiam nesse tempo, e uma máquina parada nesse instante reprovaria o código certo. | **Corrigido.** O performance.now() é do teste e anda 50 ms, de 1 em 1. | regra de texto |
 
 ## forja-geometria
 
@@ -401,6 +403,7 @@ Dos corrigidos, 246 têm teste que **executa** e reprova quando o defeito volta 
 | N49 (médio) | `billboard-impostors` | A foto da normal saía de um MeshNormalMaterial: em copa de cartas, o vazio da folha entrava na foto e a normal do verso saía virada. | **Corrigido.** gravarNormal parte do material da própria árvore, com o recorte e o onBeforeCompile dele. | demo |
 | N89 (médio) | `performance-triage` | No Godot, a pausa logo depois de uma medida contava como um quadro de segundos. Com mais um quadro atrasado na volta, a imagem descia um nível, e ele não voltava na sessão. | **Corrigido.** A medida recomeça sozinha em NOTIFICATION_UNPAUSED. | teste no Godot |
 | N166 (leve) | `object-pooling` | O teste do timer guardado contava oito passos da física. Quando a máquina para por 200 ms, os passos vêm juntos em um quadro só, e o timer, que anda por quadro, nem toca: no trecho isolado, 7 de 60 vezes. O código certo reprovaria, e o estragado passaria. | **Corrigido.** O teste espera 0,1 s no relógio do próprio timer: 0 de 60 com a mesma parada. | regra de texto |
+| N177 (leve) | `performance-triage` | O teste de gravar.mjs media tempo de verdade com folga de 10 ms: no Windows do GitHub, um temporizador atrasado deu 672 ms gravados em 801, e o código certo reprovou. | **Corrigido.** O relógio é do teste, e cada passo custa o que ele manda. | regra de texto |
 
 ## forja-qualidade
 

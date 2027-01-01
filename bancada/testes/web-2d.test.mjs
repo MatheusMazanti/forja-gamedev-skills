@@ -18,7 +18,7 @@ function jogar(arquivo, de, para) {
     assert.equal(texto.split(de).length, 2, `o trecho a estragar aparece uma vez em ${arquivo}: ${de}`);
     writeFileSync(f, texto.replace(de, () => para));
   }
-  return rodar(process.execPath, ['testes/navegador.mjs'], 120000, { cwd: dir });
+  return rodar(process.execPath, ['testes/navegador.mjs'], 360000, { cwd: dir });
 }
 before(() => { raiz = pastaTemporaria('forja-web-2d-'); });
 after(() => apagarPasta(raiz));

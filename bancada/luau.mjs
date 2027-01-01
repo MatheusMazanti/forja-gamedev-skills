@@ -25,7 +25,7 @@ if (op.mutante) process.exit(await modoMutante('luau', parteDe(alvo, op.parte), 
 
 const res = (await emParalelo(alvo.flatMap((s) => projetos(s).map((p) => ({ s, p, dir: join(s.dir, 'assets', p) }))), 3, async ({ s, p, dir }) => {
   const problemas = [], notas = [], obra = pastaTemporaria('forja-luau-'), ultimas = (r) => r.texto.trim().split('\n').slice(-12);
-  const testes = await rodar(luau, [join('testes', 'rodar.luau')], 60000, { cwd: dir });
+  const testes = await rodar(luau, [join('testes', 'rodar.luau')], 180000, { cwd: dir });
   const [, passaram, total] = /^(\d+)\/(\d+) testes de Luau passaram/m.exec(testes.texto) ?? [];
   if (testes.status !== 0 || !Number(total) || passaram !== total) problemas.push(...ultimas(testes)); else notas.push(`${total} testes`);
 
@@ -33,14 +33,14 @@ const res = (await emParalelo(alvo.flatMap((s) => projetos(s).map((p) => ({ s, p
   if (fontes.some((f) => f.endsWith('.server.luau'))) {
     const tabela = fontes.map((f) => `["${relative(join(dir, 'src'), f).split(sep).join('/').slice(0, -5)}"] = [====[${readFileSync(f, 'utf8')}]====],`).join('\n');
     writeFileSync(join(obra, 'ligacao.luau'), `local FONTES = {\n${tabela}\n}\n${readFileSync(join(BANCADA, 'luau', 'roblox-falso.luau'), 'utf8')}`);
-    const ligacao = await rodar(luau, [join(obra, 'ligacao.luau')], 60000);
+    const ligacao = await rodar(luau, [join(obra, 'ligacao.luau')], 180000);
     if (ligacao.status !== 0 || !/^a ligação com os serviços falsos passou/m.test(ligacao.texto)) problemas.push(...ultimas(ligacao)); else notas.push('servidor contra serviços falsos');
   }
   if (comTipos) {
     const mapa = join(obra, 'sourcemap.json');
     const passos = [[ROJO, ['build', dir, '-o', join(obra, 'jogo.rbxl')]], [ROJO, ['sourcemap', dir, '-o', mapa, '--include-non-scripts']], [LUAU_LSP, ['analyze', `--definitions=${ROBLOX_TIPOS}`, `--sourcemap=${mapa}`, join(dir, 'src')]]];
     for (const [cmd, args] of passos) {
-      const r = await rodar(cmd, args, 120000, { cwd: dir }), avisos = r.texto.split('\n').filter((l) => /^\S.*\(\d+,\d+\): /.test(l)); // só as linhas do analisador, e não as de registro
+      const r = await rodar(cmd, args, 360000, { cwd: dir }), avisos = r.texto.split('\n').filter((l) => /^\S.*\(\d+,\d+\): /.test(l)); // só as linhas do analisador, e não as de registro
       if (r.status !== 0 || avisos.length) { problemas.push(...(avisos.length ? avisos : ultimas(r))); break; }
     }
     if (!problemas.length) notas.push('monta no Rojo e os tipos batem');

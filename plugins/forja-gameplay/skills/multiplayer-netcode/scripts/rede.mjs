@@ -90,9 +90,9 @@ function conferir(certo) {
   // Silêncio não junta crédito: um minuto parado e depois uma rajada de 3.600 comandos no mesmo instante.
   { let t = 0; const s = new Servidor(parado(), () => t); s.receber(comandos(1, 1)); t = 60; for (let k = 1; k <= 120; k++) s.receber(comandos(30, k * 30));
     perto(s.estado.x, 4.1, 0.1, 'metros da rajada depois de um minuto parado'); certo(s.estado.x < 5, `ficar parado juntou crédito para uma rajada: ${s.estado.x.toFixed(1)} m de uma vez`); }
-  // O relógio que vem pronto, medido em 50 ms de verdade, e um relógio que não devolve número.
-  { const s = new Servidor(parado()), t0 = performance.now(); let k = 0; while (performance.now() < t0 + 50) s.receber(comandos(30, ++k * 30));
-    certo(s.estado.x > 1 && s.estado.x < 5 + (8 * (performance.now() - t0)) / 1000, `o relógio padrão não conta em segundos: ${s.estado.x.toFixed(1)} m em 50 ms`); }
+  // O relógio que vem pronto, com um performance.now() do teste que anda 50 ms, e um relógio que não devolve número.
+  { const { now } = performance; let ms = 7000; performance.now = () => ms; const s = new Servidor(parado()); for (let k = 1; k <= 50; k++) { ms++; s.receber(comandos(30, k * 30)); } performance.now = now;
+    certo(s.estado.x > 1 && s.estado.x < 5.4, `o relógio padrão não conta em segundos: ${s.estado.x.toFixed(1)} m em 50 ms`); }
   { const s = new Servidor(parado(), () => undefined); for (let k = 1; k <= 120; k++) s.receber(comandos(30, k * 30)); certo(s.estado.x === 0, `relógio quebrado liberou comandos sem limite: ${s.estado.x.toFixed(1)} m`); }
   for (const dt of [-1, -0.05, 0.05, NaN, Infinity]) certo(correr(1, { dt }) === honesto, `a duração mandada pelo cliente mudou o servidor: dt ${dt} levou a ${correr(1, { dt })} m`);
   for (const lote of [null, 'x', [null, 3], { length: 1 }]) { const s = new Servidor(parado()); s.receber(lote); certo(s.estado.x === 0, 'pacote inválido moveu o jogador'); }

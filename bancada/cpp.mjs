@@ -108,7 +108,7 @@ const res = await emParalelo(alvo, 4, async (s) => {
   }
   let quantos = 0;
   const compilar = async (origem, f) => {
-    const o = join(sai, `${f}.o`), r = await rodar(clang, [...OPCOES, '-I', dir, '-I', sai, '-c', origem, '-o', o], 120000);
+    const o = join(sai, `${f}.o`), r = await rodar(clang, [...OPCOES, '-I', dir, '-I', sai, '-c', origem, '-o', o], 360000);
     if (r.status !== 0) problemas.push(...r.texto.split('\n').filter((l) => /error:/.test(l)).slice(0, 12));
     return o;
   };
@@ -132,10 +132,10 @@ const res = await emParalelo(alvo, 4, async (s) => {
     objetos.push(await compilar(join(ASSINATURAS, 'Principal.cpp'), 'Principal.cpp'));
     const exe = join(sai, 'testes');
     // As classes de jogo não têm corpo: o que falta fica sem endereço, e só a lógica é chamada pelos testes.
-    const l = await rodar(clang, [...objetos, '-no-pie', '-Wl,--unresolved-symbols=ignore-all', '-Wl,--no-warnings', '-o', exe], 120000);
+    const l = await rodar(clang, [...objetos, '-no-pie', '-Wl,--unresolved-symbols=ignore-all', '-Wl,--no-warnings', '-o', exe], 360000);
     if (l.status !== 0) problemas.push(...l.texto.trim().split('\n').slice(-8));
     else {
-      const r = await rodar(exe, [], 120000);
+      const r = await rodar(exe, [], 360000);
       quantos = Number(/(\d+) testes, 0 com falha/.exec(r.texto)?.[1] ?? 0);
       if (r.status !== 0 || !quantos) problemas.push(...r.texto.trim().split('\n').slice(0, 60), ...(r.status !== 0 && !/FALHOU/.test(r.texto) ? ['o teste caiu: chamou uma função da engine, que aqui não tem corpo?'] : []));
     }
@@ -147,7 +147,7 @@ const res = await emParalelo(alvo, 4, async (s) => {
 if (alvo.length > 1 && !repetidas.length && res.every(Boolean)) {
   const tudo = join(obra, 'tudo.cpp');
   writeFileSync(tudo, alvo.flatMap((s) => arquivos(s, /\.cpp$/).map((f) => `#include "${join(pasta(s), f)}"\n`)).join(''));
-  const r = await rodar(clang, [...OPCOES, ...alvo.flatMap((s) => ['-I', pasta(s), '-I', join(obra, s.nome)]), '-fsyntax-only', tudo], 180000);
+  const r = await rodar(clang, [...OPCOES, ...alvo.flatMap((s) => ['-I', pasta(s), '-I', join(obra, s.nome)]), '-fsyntax-only', tudo], 400000);
   const ruins = [...new Set(r.texto.split('\n').filter((l) => /error:/.test(l)))];
   console.log(r.status === 0 ? 'OK    todas juntas no mesmo módulo' : `FALHA todas juntas no mesmo módulo\n${ruins.slice(0, 20).map((l) => `        ${l}`).join('\n')}`);
   res.push(r.status === 0);
