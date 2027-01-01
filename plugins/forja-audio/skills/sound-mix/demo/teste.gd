@@ -100,7 +100,7 @@ func testar_gravador() -> void:
 	exigir(pico > 2900 and pico < 3100 and wav.get_length() > 0.3, "a tecla F9 grava o que sai do Master", "%.1f s, com pico de %d; o tom tem 3000" % [wav.get_length() if wav else 0.0, pico])
 	gravador.free()
 
-## Fecha um jogo com música tocando, em outro processo, com e sem parar o som antes. O aviso depende de onde a linha do áudio está: sem parar, falta uma vez em 25, e por isso cada jeito roda seis vezes.
+## Fecha um jogo com música tocando, em outro processo, com e sem parar o som antes. O aviso depende de onde a linha do áudio está: sair.gd escolhe o pior momento, e cada jeito roda seis vezes.
 func testar_saida() -> void:
 	const VEZES := 6
 	var saidas := []

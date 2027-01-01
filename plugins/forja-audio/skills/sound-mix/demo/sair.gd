@@ -10,6 +10,11 @@ func _initialize() -> void:
 		root.add_child(musica)
 		musica.play()
 	await create_timer(0.3).timeout
+	# Sai logo depois de o servidor misturar: é quando ele mais demora a soltar o som, e não depende da sorte nem da velocidade da máquina.
+	var antes := 0.0
+	while AudioServer.get_time_since_last_mix() >= antes:
+		antes = AudioServer.get_time_since_last_mix()
+		await process_frame
 	if "parar" in OS.get_cmdline_user_args():
 		await mix.parar_tudo()
 	quit()

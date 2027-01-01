@@ -2,7 +2,7 @@
 
 Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.
 
-Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 154.
+Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 155.
 
 Dos corrigidos, 245 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Nos outros, o teste confere só se a frase ou a linha de código certa está no arquivo.
 
@@ -67,6 +67,7 @@ Dos corrigidos, 245 têm teste que **executa** e reprova quando o defeito volta 
 | N74 (médio) | `sound-mix` | A mixagem do navegador não dava acesso ao GainNode dos grupos: a trilha de adaptive-music, o motor e a moeda de audio-synthesis não tinham onde se ligar, e a voz não abaixava a música. | **Corrigido.** criarMixagem devolve entrada(grupo), que é o destino do que toca sozinho. | demo |
 | N115 (médio) | `sound-mix` | A demo gravava o jogo ao vivo por 600 ms de relógio. Com o navegador congelando até 2,5 s, a gravação saiu com 0,1 a 0,4 s, ou nem abriu, e uma mixagem certa reprovou em 6 de 12 rodadas. | **Corrigido.** Pergunta ao gravador quanto som ele já tem, e para quando passa de 0,6 s. O tom toca em laço, e não acaba antes. | regra de texto |
 | N116 (leve) | `audio-synthesis` | A demo dava 1 s para o navegador avisar que cada oscilador parou. Com ele congelando até 1,6 s, 6 de 182 vezes ela contou 2 ou 3 dos 4, e um som certo reprovaria em "todo oscilador para". | **Corrigido.** Um som mudo para por último: quando o aviso dele chega, os outros já chegaram. | regra de texto |
+| N155 (leve) | `sound-mix` | O teste de sair com som tocando parava o som em um instante sorteado do ciclo do servidor, de 93 ms. Com a espera de parar_tudo encurtada, o vazamento só aparecia em 67% a 85% das saídas: no GitHub, as seis tentativas passaram, e o código estragado saiu como certo. | **Corrigido.** O jogo de teste sai logo depois de o servidor misturar, que é o pior momento: vaza em 480 de 480 com a espera curta, e em 0 de 240 com a certa. | regra de texto |
 
 ## forja-design
 

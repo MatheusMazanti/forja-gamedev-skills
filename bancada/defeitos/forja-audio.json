@@ -718,5 +718,22 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N155",
+    "skill": "sound-mix",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de sair com som tocando parava o som em um instante sorteado do ciclo do servidor, de 93 ms. Com a espera de parar_tudo encurtada, o vazamento só aparecia em 67% a 85% das saídas: no GitHub, as seis tentativas passaram, e o código estragado saiu como certo.",
+    "correcao": "O jogo de teste sai logo depois de o servidor misturar, que é o pior momento: vaza em 480 de 480 com a espera curta, e em 0 de 240 com a certa.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/sair.gd",
+        "tem": [
+          "while AudioServer\\.get_time_since_last_mix\\(\\) >= antes:"
+        ]
+      }
+    ]
   }
 ]
