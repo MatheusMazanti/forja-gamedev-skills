@@ -135,7 +135,7 @@ jobs:
       - run: node bancada/luau.mjs --todas --mutante
   blender: # os scripts que usam o Blender rodam no pacote bpy, e os mutantes de todos os scripts
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40 # a parte 2 dos mutantes abre o navegador dezenas de vezes: 18 minutos em uma máquina boa
     strategy:
       fail-fast: false
       matrix:
