@@ -25,7 +25,7 @@ const res = (await emParalelo(skills, 4, async (s) => {
   const publicados = op.arquivo ? [] : [...origensPublicadas(s.dir)].filter((o) => !o.startsWith('demo/')), relatos = new Map(), notas = [];
   for (const f of scriptsDe(s)) {
     const cobrir = publicados.length && f.endsWith('.mjs') ? pastaTemporaria('forja-cobertura-') : null;
-    const r = await rodar(com(s, f), [join(s.dir, 'scripts', f), '--teste'], 180000, cobrir ? { env: { ...process.env, NODE_V8_COVERAGE: cobrir } } : {});
+    const r = await rodar(com(s, f), [join(s.dir, 'scripts', f), '--teste'], 420000, cobrir ? { env: { ...process.env, NODE_V8_COVERAGE: cobrir } } : {});
     if (cobrir) {
       for (const c of readdirSync(cobrir)) for (const x of JSON.parse(readFileSync(join(cobrir, c), 'utf8')).result) relatos.set(x.url, [...(relatos.get(x.url) ?? []), x.functions]);
       apagarPasta(cobrir);

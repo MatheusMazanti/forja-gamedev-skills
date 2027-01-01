@@ -26,17 +26,20 @@ after(() => apagarPasta(raiz));
 test('o ponto de partida passa em testes/navegador.mjs', async () => {
   const r = await jogar();
   assert.equal(r.status, 0, r.texto);
-  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 23, r.texto);
+  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 24, r.texto);
 });
 
 // O teste do teste: cada estrago reprova pelo caso certo.
 const ESTRAGOS = [
   ['src/telas.js', 'const ESPERA = 700;', 'const ESPERA = 0;', 'o botão martelado na hora da derrota'],
+  ['src/telas.js', ' this.desde = performance.now();', '', 'o botão martelado na hora da derrota'],
+  ['src/jogo.js', 'p.espera = h.recarga; ', '', 'um toque no espaço dá um pique'],
   ['src/telas.js', "if (target.closest('[data-acao=\"pausar\"]')) acoes.pausar();", '', 'o botão de pausa funciona com o outro dedo'],
   ['src/telas.js', '&& (self === top || navigator.userActivation?.hasBeenActive)', '', 'abre no quadro de outro site'],
   ['src/telas.js', "this.botao?.click();", '0;', 'Enter começa, mesmo depois de um clique no cenário'],
   ['src/tela.js', "touchAction: 'none'", "touchAction: 'auto'", 'arrastar no lado esquerdo anda'],
   ['src/principal.js', "for (const gesto of ['pointerup', 'keydown'])", "for (const gesto of ['keydown'])", 'o primeiro toque solta o som'],
+  ['src/principal.js', "for (const gesto of ['pointerup', 'keydown'])", "for (const gesto of ['pointerdown', 'keydown'])", 'o primeiro toque solta o som'], // no toque, pointerdown não vale como gesto
   ['src/principal.js', "addEventListener('blur', pausar);", '', 'perder o foco pausa'],
   ['src/guarda.js', 'try { texto = this.caixa().getItem(chave); } catch { return { estado: \'bloqueado\' }; }', 'texto = this.caixa().getItem(chave);', 'abre no quadro de outro site'],
   ['src/principal.js', "addEventListener('error', ", '(() => 0)(', 'erro no meio do jogo aparece na tela'],

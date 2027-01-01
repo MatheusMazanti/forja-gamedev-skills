@@ -30,6 +30,7 @@ const servidor = createServer(async (req, res) => {
 });
 await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${servidor.address().port}`;
+const PRAZO = 300000; // folga para máquina ocupada: nenhuma demo precisa dele para passar
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const navegador = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -37,31 +38,40 @@ const resumo = await emParalelo(alvo, 3, async (s) => {
   const linhas = [];
   const pagina = await navegador.newPage({ viewport: { width: largura, height: altura } });
   const erros = [];
+  let r, semProva; // semProva: por que esta rodada não diz nada sobre a demo
   pagina.on('pageerror', (e) => erros.push(e.message));
-  pagina.on('console', (m) => { if (contaComoErro(m)) erros.push(m.text()); });
-  let r;
+  pagina.on('console', (m) => {
+    if (contaComoErro(m)) erros.push(m.text());
+    if (m.text().includes('CONTEXT_LOST_WEBGL')) semProva = 'a placa de vídeo caiu no meio da demo';
+  });
+  pagina.setDefaultTimeout(PRAZO);
   try {
     await pagina.goto(`${base}/bancada/pagina.html`);
-    await pagina.waitForFunction('window.pronto === true', null, { timeout: 30000 });
+    await pagina.waitForFunction('window.pronto === true');
     const url = '/' + relative(RAIZ, join(s.dir, 'demo', 'demo.js')).split(sep).join('/');
     if (!op.mutante) await pagina.coverage.startJSCoverage({ resetOnNavigation: false });
-    r = await Promise.race([
-      pagina.evaluate((a) => window.rodar(a), { url, largura, altura, mutante: !!op.mutante }),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('passou de 90 s')), 90000)),
+    const fim = await Promise.race([
+      pagina.evaluate((a) => window.rodar(a).then((r) => ({ r }), (e) => ({ quebrou: e?.stack ?? String(e) })), { url, largura, altura, mutante: !!op.mutante }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error(`passou de ${PRAZO / 1000} s`)), PRAZO)),
     ]);
-    if (!op.mutante) {
+    r = fim.r;
+    if (fim.quebrou && /\bcheck \(/.test(fim.quebrou)) erros.push(fim.quebrou); // quebrou dentro do check()
+    else if (fim.quebrou) semProva = fim.quebrou;
+    await pagina.evaluate(() => {}); // o que a página ainda tinha a dizer chega antes desta resposta
+    if (r && !op.mutante) {
       const coberto = new Map((await pagina.coverage.stopJSCoverage()).filter((c) => c.source).map((c) => [new URL(c.url).pathname, c]));
       for (const o of origensPublicadas(s.dir)) if (o.startsWith('demo/')) {
         const c = coberto.get('/' + relative(RAIZ, join(s.dir, o)).split(sep).join('/'));
         if (c) erros.push(...linhasSemRodar(c.source, [c.functions])); else erros.push(`${o} é publicado como testado, mas a demo não o carrega`);
       }
     }
-  } catch (e) { erros.push(e.message); }
+  } catch (e) { semProva = e.message; }
   await pagina.close();
+  if (semProva) erros.push(semProva);
   if (r) erros.push(...r.erros);
   if (r && !r.checks.length) erros.push('a demo não define nenhum check()');
-  // Sem a técnica, uma demo honesta reprova (ou quebra, se o check depende do que apply cria).
-  const passou = !!r && !erros.length && r.checks.every((c) => c.ok), ok = op.mutante ? !passou : passou;
+  // Sem a técnica, uma demo honesta reprova no check(), ou quebra dentro dele, se ele mede o que apply cria. Página que não abriu ou não respondeu não prova nada.
+  const certos = !!r && r.checks.every((c) => c.ok), ok = op.mutante ? !certos && !semProva : certos && !erros.length;
   let item = { skill: s.nome, ok, erros };
   if (r && !op.mutante) {
     const dir = join(saida, s.nome);
@@ -76,7 +86,7 @@ const resumo = await emParalelo(alvo, 3, async (s) => {
     if (op.gravar && ok) for (const [nome, foto] of Object.entries({ ...r.antes.paineis, ...r.depois.paineis })) await writeFile(join(s.dir, 'demo', `${nome}.jpg`), b(foto)); // measure() pode devolver outras fotos
     item = { skill: s.nome, ok, ...dados, erros };
   }
-  if (!op.json && op.mutante) console.log(`${ok ? 'OK    reprovou sem a técnica:' : 'FALHA passou mesmo sem a técnica:'} ${s.nome}`);
+  if (!op.json && op.mutante) console.log(`${ok ? 'OK    reprovou sem a técnica' : semProva ? `FALHA não deu para provar, ${semProva.split('\n')[0]}` : 'FALHA passou mesmo sem a técnica'}: ${s.nome}`);
   else if (!op.json) {
     linhas.push(`${ok ? 'OK   ' : 'FALHA'} ${s.nome}`);
     for (const c of r?.checks ?? []) linhas.push(`        ${c.ok ? '✓' : '✗'} ${c.nome}${c.detalhe ? ` (${c.detalhe})` : ''}`);

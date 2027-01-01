@@ -32,7 +32,7 @@ after(() => apagarPasta(raiz));
 test('a base 3D passa em testes/regras.mjs e testes/navegador.mjs, e o build publicado não leva o gancho', async () => {
   const r = await jogar([]);
   assert.equal(r.status, 0, r.texto);
-  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 36, r.texto);
+  assert.equal((r.texto.match(/^ok /gm) ?? []).length, 37, r.texto);
   const regras = await r.node('testes/regras.mjs');
   assert.equal(regras.status, 0, regras.texto);
   const publicado = await r.node(VITE, 'build', '--logLevel', 'warn');
@@ -66,6 +66,7 @@ const ESTRAGOS = [
   ['celular', 'src/visual/cena.js', 'Math.max(ABERTURA, 2 * Math.atan(cabe) * 180 / Math.PI)', 'ABERTURA', 'em pé e deitado, cabem 4 m'],
   ['celular', 'src/visual/cena.js', 'camera.aspect = l / a;', 'camera.aspect ||= l / a;', 'girar o celular não estica nada'],
   ['celular', 'src/visual/cena.js', ", touchAction: 'none'", '', 'arrastar no lado esquerdo anda'],
+  ['celular', 'src/principal.js', "for (const gesto of ['pointerup', 'keydown'])", "for (const gesto of ['pointerdown', 'keydown'])", 'o primeiro toque começa a partida e solta o som'], // no toque, pointerdown não vale como gesto
   ['regra', 'src/visual/ceu.js', 'sol.target.position.copy(centro); sol.position.copy(centro)', 'sol.position.set(0, 0, 0)', 'o mapa de sombra continua em volta do herói'],
   ['regra', 'src/visual/cena.js', "canvas.addEventListener('webglcontextrestored', () => this.ceu.pintar());", '', 'quando o contexto volta, o céu volta junto'],
   ['regra', 'src/principal.js', "canvas.addEventListener('webglcontextlost', pausar);", '', 'perder o contexto WebGL pausa'],
@@ -75,6 +76,7 @@ const ESTRAGOS = [
   ['quebra', 'src/principal.js', "addEventListener('error', (erro) => {", '(() => 0)((erro) => {', 'erro no meio do jogo aparece na tela'],
   ['quebra', 'src/visual/cena.js', 'if (!l || !a) return false;', '', 'abre no quadro de outro site'],
   ['quebra', 'src/principal.js', "if (!erro.filename.startsWith(new URL('.', document.baseURI).href)) return;", '', 'o erro de um anúncio na página não para o jogo'],
+  ['quebra', 'src/principal.js', "if (!erro.filename.startsWith(new URL('.', document.baseURI).href)) return;", "if (!erro.filename.startsWith(new URL('.', document.baseURI).href)) return void setTimeout(() => telas.ir('carregando'), 50);", 'o erro de um anúncio na página não para o jogo'], // para, mas só um pouco depois
 ];
 test('o teste da base reprova quando alguém desfaz cada cuidado', async () => {
   const saidas = await emParalelo(ESTRAGOS, 3, ([bloco, arquivo, de, para]) => jogar([bloco], arquivo, de, para));

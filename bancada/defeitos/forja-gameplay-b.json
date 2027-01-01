@@ -1108,5 +1108,149 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N118",
+    "skill": "game-architecture",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do ponto de partida lia a espera do pique, que dura 0,7 s, só depois de o aperto voltar: com o teste atrasado 0,8 s, um jogo certo reprovou em \"um toque no espaço dá um pique\".",
+    "correcao": "A página anota em window.diario cada tela e cada evento, e o teste procura o pique na lista.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/web-2d/testes/navegador.mjs",
+        "tem": [
+          "certo\\(await ate\\(\\(\\) => diario\\.includes\\('pique'\\)\\), 'um toque no espaço dá um pique'\\)"
+        ],
+        "naoTem": [
+          "heroi\\.espera > 0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N119",
+    "skill": "game-architecture",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do botão martelado tinha 0,7 s de relógio para soltar o espaço e apertar Enter depois da derrota: em máquina ocupada passava disso, o Enter valia, e um jogo certo reprovou.",
+    "correcao": "Para as telas, a derrota foi sempre há 300 ms: o teste prende performance.now() à hora em que a tela abriu.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/web-2d/testes/navegador.mjs",
+        "tem": [
+          "if \\(nome === 'fim'\\) \\{ const hora = performance\\.now\\(\\) \\+ 300; performance\\.now = \\(\\) => hora;"
+        ],
+        "naoTem": [
+          "waitForTimeout"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N120",
+    "skill": "game-architecture",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste dependia da sorte: em 0,7% a 6% das partidas sorteadas a estrela nascia no caminho do herói, e o placar podia chegar a 2 antes de o teste ler 1; e o morcego só saía depois de várias idas e voltas.",
+    "correcao": "Toda partida do teste começa sem morcego e com a estrela no canto, na mesma hora em que a tela do jogo abre.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/web-2d/testes/navegador.mjs",
+        "tem": [
+          "if \\(nome === 'jogo'\\) \\{ estado\\(\\)\\.morcegos = \\[\\]; Object\\.assign\\(estado\\(\\)\\.estrela, \\{ x: 20, y: 20 \\}\\); \\}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N121",
+    "skill": "game-architecture",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Esperas fixas no lugar de quadros: com a página sem desenhar por 0,3 s, um jogo que não para na pausa passou, e um jogo certo reprovou ao girar o celular, porque a tela ainda não tinha sido medida.",
+    "correcao": "Conta quadros da página: 12 com a pausa aberta, e 2 depois que o tamanho novo chega.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/web-2d/testes/navegador.mjs",
+        "tem": [
+          "tempo = await ler\\(\\(\\) => __jogo\\.estado\\(\\)\\.tempo\\); await quadros\\(12\\)",
+          "innerWidth === 844 && innerHeight === 390\\); await quadros\\(2\\)"
+        ],
+        "naoTem": [
+          "waitForTimeout"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N122",
+    "skill": "game-architecture",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do portal trocava a página por cima de um jogo que ainda abria: com as imagens 0,1 s mais lentas para decodificar, o jogo de antes lançou erro na página trocada, e o caso do quadro reprovou em 12 de 12.",
+    "correcao": "O servidor do teste entrega uma página de portal pronta, que nunca teve outro jogo dentro.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/web-2d/testes/navegador.mjs",
+        "tem": [
+          "q\\.url === '/portal'",
+          "endereco: `\\$\\{SITE\\}/portal`"
+        ],
+        "naoTem": [
+          "setContent"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N123",
+    "skill": "game-architecture",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "evaluate() e waitForFunction() do Playwright valem como gesto da pessoa. Quando o teste olhava o quadro antes de o título abrir, o jogo que foca o botão sem gesto não dava mais erro: com as imagens 0,3 s mais lentas, o estrago passou em 3 de 3.",
+    "correcao": "No quadro, quem avisa que o título abriu é a própria página, pelo console, e só depois o teste olha dentro dela.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/web-2d/testes/navegador.mjs",
+        "tem": [
+          "const titulo = await abriu, q = p\\.frames\\(\\)\\[1\\]",
+          "new MutationObserver\\(\\(\\) => console\\.log\\(`tela: "
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N133",
+    "skill": "game-architecture",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste que vai junto na cópia dizia provar que o primeiro toque solta o som, e não provava: o evaluate() e o tap() do Playwright contam como gesto da pessoa. Trocar pointerup por pointerdown, que no celular não vale como gesto e deixa o jogo mudo, passava.",
+    "correcao": "Antes do primeiro toque, o teste lê a página pelo protocolo do navegador, que não conta como gesto, toca pelo protocolo e exige que o navegador não tenha visto gesto nenhum.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/web-2d/testes/navegador.mjs",
+        "tem": [
+          "!await ler\\(\\(\\) => navigator\\.userActivation\\.hasBeenActive\\)"
+        ],
+        "naoTem": [
+          "p\\.tap\\('#titulo"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/bancada/testes/web-2d.test.mjs",
+        "tem": [
+          "\\['pointerdown', 'keydown'\\]\\)\", 'o primeiro toque solta o som'"
+        ]
+      }
+    ]
   }
 ]

@@ -210,5 +210,158 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N111",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "visual.mjs --mutante contava como prova qualquer falha: página que não abriu em 30 s, demo que passou de 90 s ou placa de vídeo que caiu no meio. Uma demo que passa sem a técnica saía como \"reprovou sem a técnica\".",
+    "correcao": "Só vale o check() que reprova, ou que quebra por dentro. O resto sai como \"não deu para provar\", com o motivo, e o limite de cada demo é de 5 minutos: nenhuma precisa dele para passar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/bancada/visual.mjs",
+        "tem": [
+          "op\\.mutante \\? !certos && !semProva",
+          "CONTEXT_LOST_WEBGL",
+          "\\\\bcheck \\\\\\("
+        ],
+        "naoTem": [
+          "op\\.mutante \\? !passou",
+          "90000",
+          "timeout: 30000"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N112",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste da corrida apertava Enter assim que o título aparecia, e o foco só chega ao botão uma tarefa depois: com essa tarefa atrasada até 0,6 s, o Enter caiu no vazio em 3 de 6 vezes, e um jogo certo reprovaria.",
+    "correcao": "Espera o foco estar em Correr.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/examples/corrida-three/testar-navegador.mjs",
+        "tem": [
+          "activeElement\\?\\.dataset\\.acao === 'correr'"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N113",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste da corrida girava o celular e esperava 300 ms: com a placa por software travando até 1,2 s, em 3 de 8 vezes o jogo ainda estava com o tamanho velho, e a foto e a conferência em pé partiriam dele.",
+    "correcao": "Espera os dedos soltos e a câmera com a proporção da tela em pé, e só então joga e confere.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/examples/corrida-three/testar-navegador.mjs",
+        "tem": [
+          "!window\\.__jogo\\.entrada\\.dedos\\.size && innerWidth === 390 && window\\.__jogo\\.cena\\.camera\\.aspect === innerWidth / innerHeight"
+        ],
+        "naoTem": [
+          "waitForTimeout"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N114",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "As fotos da corrida saíam 400 ms depois do desenho: em máquina ocupada, a da largada pegou o \"Valendo!\" por cima da dica, e a do resultado, o painel da corrida ainda sumindo.",
+    "correcao": "Espera as transições e animações da página acabarem, com document.getAnimations(), e mais dois quadros.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/examples/corrida-three/testar-navegador.mjs",
+        "tem": [
+          "document\\.getAnimations\\(\\)\\.every\\(\\(a\\) => a\\.playState !== 'running'\\)"
+        ],
+        "naoTem": [
+          "waitForTimeout"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N124",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Vira-Lua: o teste pausava no começo do pulo, que dura 0,12 s, e media o topo de fora. Com 0,2 s de atraso depois do Espaço, a pausa nunca vinha; com 0,45 s depois dela, o topo já tinha passado. Nos dois, um jogo certo reprovou.",
+    "correcao": "A página olha quadro a quadro, desde antes do aperto: pausa, volta, mede o topo e avisa quando o cão pousa.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/examples/plataforma-web/testar-navegador.mjs",
+        "tem": [
+          "if \\(!pulo\\.pausou && cao\\.vy < -300\\)",
+          "esperar\\(p, \\(\\) => window\\.pulo\\.pousou"
+        ],
+        "naoTem": [
+          "window\\.topo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N125",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Vira-Lua: soltar a seta na pausa era conferido pela velocidade zero, e o cão encostado em uma parede também tem velocidade zero: o jogo que esquece o dedo passou, com e sem atraso.",
+    "correcao": "O teste leva o cão ao começo, com o caminho livre, fecha a pausa e confere, 12 quadros depois, que ele não saiu do lugar.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/examples/plataforma-web/testar-navegador.mjs",
+        "tem": [
+          "await tocar\\('touchEnd'\\); await p\\.ir\\(0\\);",
+          "return cao\\.x === volta\\.x;"
+        ],
+        "naoTem": [
+          "!window\\.__jogo\\.estado\\(\\)\\.cao\\.vx"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N126",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Vira-Lua: a tela final ignora botão por 0,7 s, e o teste só começava a olhar depois de várias idas e voltas: com 4,5 s de atraso, o Espaço chegou tarde, a partida recomeçou, e um jogo certo reprovou.",
+    "correcao": "A página aperta o Espaço no instante em que a tela final abre.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/examples/plataforma-web/testar-navegador.mjs",
+        "tem": [
+          "olheiro\\.disconnect\\(\\); dispatchEvent\\(new KeyboardEvent\\('keydown', \\{ key: ' ', code: 'Space' \\}\\)\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N127",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Vira-Lua: a pausa era conferida depois de 0,4 s de relógio: com a página sem desenhar nesse tempo, um jogo que não para na pausa passou.",
+    "correcao": "Conta quadros da página no lugar de milissegundos.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/examples/plataforma-web/testar-navegador.mjs",
+        "tem": [
+          "quadros: \\(n\\) => p\\.evaluate",
+          "await p\\.quadros\\(12\\); await p\\.foto\\('pausa'\\);\\n  assert\\.deepEqual\\(await p\\.ler\\(\\), parado"
+        ],
+        "naoTem": [
+          "waitForTimeout"
+        ]
+      }
+    ]
   }
 ]

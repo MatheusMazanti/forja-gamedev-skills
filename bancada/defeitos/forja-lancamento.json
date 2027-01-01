@@ -410,7 +410,7 @@
     "gravidade": "médio",
     "estado": "corrigido",
     "problema": "Em página com WebGL e dois laços, a sonda lia o canvas já limpo, e a imagem do portal não era comparada.",
-    "correcao": "Continua olhando nos laços seguintes até achar mais de uma cor.",
+    "correcao": "Mede depois de cada laço da página, e guarda a melhor imagem de cada quadro.",
     "testes": [
       {
         "tipo": "script",
@@ -419,8 +419,13 @@
         "desfazer": [
           {
             "arquivo": "scripts/abrir_no_quadro.mjs",
-            "de": "olhar = visto.cores < 2;",
-            "para": "olhar = false;"
+            "de": "if (t !== hora && comeco < proxima && pedidos > havia) return;",
+            "para": "if (t === hora) return; hora = t;"
+          },
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "if (t !== hora || !medidas.length) { hora = t; medidas",
+            "para": "{ medidas"
           }
         ]
       }
@@ -432,7 +437,7 @@
     "gravidade": "médio",
     "estado": "corrigido",
     "problema": "abrir_no_quadro.mjs dava tamanho ao quadro do portal, e apertava o botão dele, em hora marcada: quando ele demorou até 1,5 s a mais que o comum para carregar, o jogo quebrado saiu como certo em 6 de 8 rodadas.",
-    "correcao": "Espera o quadro do portal abrir e baixar os mesmos arquivos que o comum, ainda sem tamanho, e só então dá tamanho e aperta. O prazo dele segue o ritmo do comum.",
+    "correcao": "Espera o quadro do portal abrir, ter a idade do comum e baixar os mesmos arquivos, ainda sem tamanho, e só então dá tamanho e aperta. O prazo dele segue o ritmo do comum.",
     "testes": [
       {
         "tipo": "script",
@@ -441,8 +446,8 @@
         "desfazer": [
           {
             "arquivo": "scripts/abrir_no_quadro.mjs",
-            "de": "{ arquivos: a.arquivos, minimo: 0,",
-            "para": "{ minimo: 0,"
+            "de": " && portal.arquivos >= titulo.arquivos",
+            "para": ""
           }
         ]
       }
@@ -454,16 +459,455 @@
     "gravidade": "médio",
     "estado": "corrigido",
     "problema": "abrir_no_quadro.mjs contava os quadros do portal em janelas de 1 s, com três novas tentativas: um jogo certo que desenhava um quadro a cada 6 s foi acusado de ter parado em 7 de 8 rodadas.",
-    "correcao": "O quadro responde quando o laço anda e a imagem vem, e só diz que não veio depois do prazo inteiro.",
+    "correcao": "Compara a hora do último quadro de cada um, e só diz que o laço parou depois do prazo inteiro.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o quadro do portal se atrasou, o comum deu o mesmo erro, e só o do portal foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "  }, Math.min(Math.max(folga, imagem), prazo - 10 - (t0 - inicio)));",
+            "para": "  }, 1.5);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N135",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs olhava o quadro comum e, 1 s depois, o do portal: o jogo que mudava de cena ou parava de desenhar nesse meio tempo, como um de turnos, era acusado de imagem sumida ou laço parado, igual nos dois.",
+    "correcao": "Os dois quadros contam o que veem a cada 0,1 s, com a hora de cada imagem. O portal pode mostrar a dele a qualquer hora, e a acusação só sai se ela faltar até o fim do prazo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o jogo mudou de cena e parou de desenhar nos dois quadros, e foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "[[cena?.cores, naCena()]",
+            "para": "[[cena?.cores, melhor(portal, portal.em - portal.aperto - 1.5)]"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N136",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs dava tamanho ao quadro do portal até 50 ms depois da primeira imagem do comum: a conta com tamanho zero feita no fim da abertura às vezes já via o quadro com tamanho, e o jogo quebrado passou em 6 de 27 rodadas.",
+    "correcao": "O comum fica mais 1 s no título, e o do portal só ganha tamanho quando a página dele tem a mesma idade.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "a conta com tamanho zero, no fim da abertura, passou sem ser vista",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": " if (apareceu) await dormir(1);",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N137",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs pedia a conferência uma vez só: se a página recarregava depois de abrir, o pedido se perdia, e o jogo certo era acusado de travar, depois de 80 s.",
+    "correcao": "Cada página do jogo conta sozinha o que vê, desde que abre, e o recado do botão vai de novo se a página trocou antes de receber.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o jogo que recarrega, e vai para outra página no botão, foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "if (!f || data?.forja !== 'relato') return;",
+            "para": "if (!f || data?.forja !== 'relato' || f.pagina && data.pagina !== f.pagina) return;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N138",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs dizia 'erro só no quadro do portal' de um erro que o comum dava logo depois, e mandava procurar no lugar errado.",
+    "correcao": "Um erro só é do portal se o comum der mais 10 relatos sem ele.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o quadro do portal se atrasou, o comum deu o mesmo erro, e só o do portal foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "    if (novos.some(([, { em }]) => comum.relatos - em < 10)) return false;",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N139",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs comparava a mensagem com o endereço dentro, que muda de um quadro para o outro: o import de um arquivo que falta, igual nos dois, saía também como 'erro só no quadro do portal'.",
+    "correcao": "Tira o endereço da mensagem antes de comparar, e mostra o arquivo e a linha do erro.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o quadro do portal se atrasou, o comum deu o mesmo erro, e só o do portal foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "t.replaceAll(`${location.origin}/portal/jogo/`, '')",
+            "para": "t"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N140",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs só acompanhava página chamada index.html: o jogo certo que passa para jogo.html era acusado de travar.",
+    "correcao": "A sonda entra em toda página que o navegador abre, até pelo service worker que refaz o pedido, e não no pedaço de HTML que o jogo baixa.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o jogo que recarrega, e vai para outra página no botão, foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": " || tipo === TIPOS['.html'] && q.headers.accept?.startsWith('text/html,application/xhtml')",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N141",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs punha a sonda no lugar errado se havia comentário, ou a marca de UTF-8 do Windows, antes do doctype: o jogo certo era acusado de laço sem fim, depois de 4 minutos.",
+    "correcao": "Pula o que vem antes do doctype.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o jogo que recarrega, e vai para outra página no botão, foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "/^(?:\\uFEFF|\\s|<!--[^]*?-->)*(?:<!doctype[^>]*>)?/i",
+            "para": "/^[^]{15}/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N142",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs caía com URIError se o jogo pedia um arquivo com % no nome, como 100%.png.",
+    "correcao": "O nome que não dá para decodificar vale como está.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o caminho com / no começo passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "catch { return p; }",
+            "para": "catch { return ''; }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N143",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Um arquivo de outro site que aceita a conexão e não responde segura a abertura da página: abrir_no_quadro.mjs esperava 4 minutos e acusava um laço sem fim, com o jogo andando.",
+    "correcao": "Se a página não abre em 20 s e nenhum arquivo novo vem, confere assim mesmo, e avisa o endereço que não respondeu.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o arquivo de outro site que não responde virou laço sem fim",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "comum.abriu || agora() - inicio > imagem && quieto(comum)",
+            "para": "comum.abriu"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N144",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs avisava 'imagem vazia (canvas nenhum)' de um jogo pintado que não usa requestAnimationFrame: a imagem nem tinha sido lida.",
+    "correcao": "O aviso diz por que a imagem não foi lida: sem requestAnimationFrame, sem canvas, com imagem de outro site ou de uma cor só.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "a imagem vazia nos dois quadros passou sem aviso, ou virou erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "!comum.quadro ? 'a página não desenha com requestAnimationFrame' : ",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N145",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O Ctrl+C no meio de abrir_no_quadro.mjs deixava a pasta de perfil do Chrome, de 2 a 6 MB, na pasta temporária.",
+    "correcao": "O sinal interrompe a conferência, e a limpeza é a mesma de quando ela termina.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o Ctrl+C deixou a pasta do Chrome para trás",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "interromper(new Error('interrompido'))",
+            "para": "process.exit(1)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N146",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O Chrome completo deixava uma pasta org.chromium.Chromium.* na pasta temporária a cada rodada de abrir_no_quadro.mjs.",
+    "correcao": "Apaga também a pasta para onde o perfil aponta.",
     "testes": [
       {
         "tipo": "texto",
         "arquivo": "scripts/abrir_no_quadro.mjs",
         "tem": [
-          "veio = andou >= quadros && visto\\.cores >= cores"
+          "readlinkSync\\(join\\(perfil, 'SingletonSocket'\\)\\)",
+          "of pastasDe\\(perfil\\)\\) for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N147",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Às vezes o Chrome não refaz as medidas da página que trocou de endereço com tamanho zero: abrir_no_quadro.mjs acusou de imagem sumida, em 3 de 66 rodadas, um jogo certo que redireciona.",
+    "correcao": "Esconde e mostra o quadro antes de dar tamanho, só quando a página trocou: 0 em 150 rodadas.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "tem": [
+          "if \\(portal\\.paginas > 1\\) \\{ portal\\.tag\\.style\\.display = 'none'"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N148",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O SKILL.md de web-publish dizia que abrir_no_quadro.mjs leva uns 10 segundos, e ele leva de 30 a 90 em 3D ou quando há defeito, sem mostrar nada enquanto espera. Jogo certo que baixa menos no quadro sem tamanho esperava 20 s a mais.",
+    "correcao": "O texto diz os tempos, o script mostra cada passo, e a espera por arquivos acaba 5 s depois do último.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "SKILL.md",
+        "tem": [
+          "de 30 a 90 em 3D ou quando falta algo"
         ],
         "naoTem": [
-          "for \\(let i = 0; i < 3 &&"
+          "Leva uns 10 segundos\\."
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "tem": [
+          "\\|\\| quieto\\(portal\\)\\)",
+          "contar\\(\\{ passo: 'comparando os dois' \\}\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N149",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs só olhava a imagem do instante da conferência. O jogo em WebGL que só redesenha quando algo muda, com limite de fps ou de cartas, deixa o canvas limpo no resto do tempo: quebrado no portal, saía com AVISO e código 0, e certo, com AVISO à toa.",
+    "correcao": "Guarda todas as imagens desde o botão: o portal precisa mostrar a do começo da comparação, mesmo que ela não volte no comum, e a melhor do último segundo e meio.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o jogo que só redesenha quando algo muda não foi comparado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "cena ??= vistas(comum, comeco)",
+            "para": "cena = vistas(comum, comum.em - comum.aperto - 1.5)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N150",
+    "skill": "web-publish",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs lia parent e performance depois do código do jogo: o jogo certo em script comum, com uma variável global de mesmo nome, era acusado de travar.",
+    "correcao": "A sonda guarda os dois, e Set, antes do código do jogo.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o jogo que tem uma variável global chamada parent, cancela todos os temporizadores e procura a pasta dele foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "const { parent, performance, Set } = window;",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N151",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A sonda de abrir_no_quadro.mjs ficava na página como o primeiro script com src: o jogo que procura a própria pasta por ele pedia o arquivo no lugar errado, e era reprovado.",
+    "correcao": "A sonda se tira da página assim que roda.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o jogo que tem uma variável global chamada parent, cancela todos os temporizadores e procura a pasta dele foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "document.currentScript.remove();",
+            "para": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N152",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Em jogo que leva cerca de 1 minuto para abrir, a espera pelo portal em abrir_no_quadro.mjs, de 3 vezes esse tempo, passava do prazo de 4 minutos: a imagem que sumiu saía como 'um laço sem fim, ou um jogo pesado demais'.",
+    "correcao": "A última espera acaba 10 s antes do prazo, e a conferência conta o que viu.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "o tamanho zero estragou a câmera, e passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "Math.min(Math.max(folga, imagem), prazo - 10 - (t0 - inicio))",
+            "para": "Math.max(folga, imagem)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N153",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A imagem que o quadro do portal mostrou antes de a página recarregar era esquecida, e a do comum não: abrir_no_quadro.mjs podia acusar de imagem sumida o jogo que recarrega quando a partida acaba.",
+    "correcao": "Só a imagem de antes do botão é descartada.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "a partida acabou, a página recarregou no meio da comparação, e o jogo foi acusado",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "if (outra && !f.aperto || data.aperto",
+            "para": "if (outra || data.aperto"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N154",
+    "skill": "web-publish",
+    "gravidade": "grave",
+    "estado": "corrigido",
+    "problema": "A imagem certa podia vir a qualquer hora: o jogo quebrado no portal, cuja partida acaba sozinha e volta ao título em até 20 s, saía como certo em abrir_no_quadro.mjs.",
+    "correcao": "O portal tem até quatro vezes a hora em que o comum mostrou a cena.",
+    "testes": [
+      {
+        "tipo": "script",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "caso": "a partida quebrada acabou sozinha, voltou ao título, e passou sem erro",
+        "desfazer": [
+          {
+            "arquivo": "scripts/abrir_no_quadro.mjs",
+            "de": "(horas[j] < 4 * quando || j < i + 4)",
+            "para": "true"
+          }
         ]
       }
     ]

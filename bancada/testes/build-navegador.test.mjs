@@ -17,7 +17,7 @@ const bloco = (texto, lingua, contem) => {
   return achado;
 };
 let jogo;
-const node = (...args) => rodar(process.execPath, args, 60000, { cwd: jogo });
+const node = (...args) => rodar(process.execPath, args, 120000, { cwd: jogo });   // folga para máquina ocupada: sozinho, o mais demorado leva 16 s, porque espera 15 por um gancho que não existe
 
 before(async () => {
   jogo = pastaTemporaria('forja-vite-');
@@ -28,10 +28,10 @@ before(async () => {
   writeFileSync(join(jogo, 'main.js'), `
 const teclas = new Set(), jogador = { x: 0, noChao: true, vida: 3, pos: { toArray: () => [jogador.x, 0, 0] } };
 addEventListener('keydown', (e) => teclas.add(e.code)); addEventListener('keyup', (e) => teclas.delete(e.code));
-let passos = 0;
-const atualizar = (dt) => { passos++; if (teclas.has('KeyD')) jogador.x += 4 * dt; };
-const desenhar = () => { document.body.style.background = passos >= 120 ? 'rgb(0,200,0)' : 'rgb(200,0,0)'; }; // verde só depois de 2 s de jogo
-const quadro = () => { atualizar(1 / 60); desenhar(); requestAnimationFrame(quadro); }; quadro();
+let seguidos = 0, adiantou = false;
+const atualizar = (dt) => { adiantou ||= ++seguidos >= 120; if (teclas.has('KeyD')) jogador.x += 4 * dt; };
+const desenhar = () => { document.body.style.background = adiantou ? 'rgb(0,200,0)' : 'rgb(200,0,0)'; }; // verde só com 120 passos de uma vez, como avancar(120) faz: 2 s com a página aberta, em máquina lenta, não contam
+const quadro = () => { atualizar(1 / 60); desenhar(); seguidos = 0; requestAnimationFrame(quadro); }; quadro();
 ${bloco(skill('agent-build-loop'), 'js', 'window.__jogo')}`);
   const playtest = skill('automated-playtest');
   writeFileSync(join(jogo, 'testes', 'build.mjs'), bloco(playtest, 'js', '// testes/build.mjs'));
@@ -55,20 +55,20 @@ test('D137: o teste do build reprova quando os dois builds são trocados', async
   assert.ok(semGancho.status === 1 && vazou.status === 1);
 });
 
-test('threejs-workflow: captura.mjs fotografa o jogo 2 s à frente', async () => {
+test('threejs-workflow: captura.mjs fotografa o jogo 2 s à frente', async (t) => {
   writeFileSync(join(jogo, 'captura.mjs'), bloco(skill('threejs-workflow'), 'js bancada', '// captura.mjs'));
   const { preview } = await import('vite'), site = await preview({ root: jogo, build: { outDir: 'dist-teste' }, logLevel: 'error' });
   const r = await node('captura.mjs', site.resolvedUrls.local[0], 'captura.png');
   await site.close();
   assert.equal(r.status, 0, r.texto);
-  const navegador = await createRequire(import.meta.url)('playwright').chromium.launch({ executablePath: process.env.CHROMIUM || undefined }), p = await navegador.newPage();
+  const navegador = await createRequire(import.meta.url)('playwright').chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); t.after(() => navegador.close());   // aberto depois de uma falha, ele seguraria o processo para sempre
+  const p = await navegador.newPage();
   const cor = await p.evaluate(async (png) => {
     const img = new Image(); img.src = png; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
     const g = c.getContext('2d'); g.drawImage(img, 0, 0);
     return [img.width, img.height, ...g.getImageData(img.width / 2, img.height - 20, 1, 1).data];
   }, `data:image/png;base64,${readFileSync(join(jogo, 'captura.png')).toString('base64')}`);
-  await navegador.close();
   assert.deepEqual(cor.slice(0, 5), [1280, 720, 0, 200, 0], 'a captura não mostra o jogo 2 s à frente');
 });
 

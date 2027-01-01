@@ -147,7 +147,7 @@ async function jogar(p, certo) {
   certo(lado === 1 && Math.abs(diagonal - 1) < 1e-9, `com D e S, a corrida de lado deveria ser cheia, e a diagonal vista de cima, normalizada: ${lado} e ${diagonal}`); await noChao();
   certo(await p.ler('scrollY') === 0, 'o Espaço rolou a página');
   await p.ler('window.cliques = 0, menu.onclick = () => { cliques++; }, menu.focus()');
-  await p.tecla('Space'); await p.tecla('Enter'); await p.ler('menu.blur()'); await passos(8);   // a memória do botão é de 7
+  await p.tecla('Space'); await p.tecla('Enter'); await p.ler('menu.blur()'); await passos(18);   // 0,3 s de jogo: a memória do botão é de 7, e o pulo atrasado também aparece
   certo(await p.ler('cliques') === 2 && await pulos() === 1, `com o foco em um botão, Espaço e Enter deveriam clicar, e não pular: ${await p.ler('cliques')} cliques, ${await pulos()} pulos`);
   await p.ler('campo.focus()'); for (const t of ['KeyD', 'Space', 'KeyA']) await p.tecla(t);
   certo(await p.ler('campo.value') === 'd a', 'o jogo engoliu a letra digitada em um campo'); await p.ler('campo.blur()');
@@ -163,7 +163,8 @@ async function jogar(p, certo) {
   await p.ler(`document.body.insertAdjacentHTML('beforeend', '<button id="solto" style="position: fixed; right: 0; bottom: 0; width: 60px; height: 60px; z-index: 2">'), window.soltos = [], solto.onclick = (e) => { soltos.push(e.clientX); }, 0`);
   await p.dedos([1, 300, 300]); await p.dedos([1, 300, 300], [2, 770, 370]); await p.dedos([1, 300, 300]); await p.dedos(); await p.dedos([2, 750, 370]); await p.dedos();
   certo(await p.ate('soltos.length') && await p.ler('soltos.join()') === '750', 'com um dedo na tela, o toque do segundo virou click: se mudou, corrija o texto'); await p.ler('solto.remove()');
-  await p.dedos([1, 300, 300]); const apertava = await segura('direita'); await p.cancelarDedos(); certo(apertava && !await segura('direita'), 'o toque cancelado pelo sistema deixou o personagem andando');
+  await p.ler(`window.noAviso = null, addEventListener('pointercancel', () => { noAviso = jogo.entrada.segura('direita'); }, { once: true }), 0`);   // olha na hora do aviso: dois quadros depois, o jogo que demora a soltar passaria
+  await p.dedos([1, 300, 300]); const apertava = await segura('direita'); await p.cancelarDedos(); certo(apertava && await p.ler('noAviso') === false && !await segura('direita'), 'o toque cancelado pelo sistema deixou o personagem andando');
   await p.dedos([1, 300, 300]); await p.ler('dispatchEvent(new Event("blur"))'); certo(!await segura('direita') && await p.ate('jogo.pausado'), 'perder o foco com o dedo na tela não soltou nem pausou');
   await p.dedos(); await p.ler('jogo.continuar()');
   await p.tela(400, 800); await p.ate('innerWidth === 400');

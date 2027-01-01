@@ -64,11 +64,11 @@ export async function setup(ctx) {
 async function abrir(d) {
   const quadro = Object.assign(document.createElement('iframe'), { src: `${JOGO}index.html?teste` });
   quadro.style.cssText = `position:fixed;left:0;top:0;border:0;width:${d.l}px;height:${d.a}px`; document.body.append(quadro);
-  for (let i = 0; i < 400 && quadro.contentWindow.__jogo?.telas.aberta !== 'titulo'; i++) await new Promise((r) => setTimeout(r, 20));
+  for (const limite = performance.now() + 60000; quadro.contentWindow.__jogo?.telas.aberta !== 'titulo' && performance.now() < limite;) await new Promise((r) => setTimeout(r, 20));
   const w = quadro.contentWindow, jogo = w.__jogo; let agora = 0;
   if (!jogo) throw new Error(`o jogo não abriu: ${w.document.body?.innerText}`);
   Object.defineProperty(w, 'devicePixelRatio', { value: d.dpr, configurable: true });
-  w.requestAnimationFrame = () => 0; await new Promise((r) => setTimeout(r, 60));   // daqui em diante, o tempo é do teste
+  const pedir = w.requestAnimationFrame.bind(w); w.requestAnimationFrame = () => 0; await new Promise(pedir);   // o quadro que o jogo já tinha pedido sai antes deste. Daqui em diante, o tempo é do teste
   jogo.quadro(agora);
   return { quadro, w, jogo,
     andar(segundos, fps = 60) { for (let i = 0; i < Math.round(segundos * fps); i++) jogo.quadro(agora += 1000 / fps); },

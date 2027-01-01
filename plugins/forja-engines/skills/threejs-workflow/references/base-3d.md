@@ -1,6 +1,6 @@
 # Ponto de partida de jogo 3D no navegador
 
-**Prova:** executado no Chromium 159 com three.js 0.188 e Vite 8.4.6, em 30/12/2026, por `testes/navegador.mjs`, que vai junto na cópia: teclado, dois dedos, celular que gira, troca de qualidade, contexto WebGL perdido e recorde. O desenho foi por software: quadros por segundo em aparelho de verdade ninguém mediu.
+**Prova:** executado no Chromium 159 com three.js 0.188 e Vite 8.4.6, em 01/01/2027, por `testes/navegador.mjs`, que vai junto na cópia: teclado, dois dedos, som preso até o primeiro toque, celular que gira, troca de qualidade, contexto WebGL perdido e recorde. O desenho foi por software: quadros por segundo em aparelho de verdade ninguém mediu.
 
 Um jogo pequeno e completo, com as peças que cada skill mostra isoladas já montadas na ordem certa: céu por código, sombra que segue o herói, névoa, brilho, três níveis de qualidade, pausa, som, recorde, teclado e toque. Nenhuma imagem ou modelo. Copie, troque a regra e depois a arte.
 

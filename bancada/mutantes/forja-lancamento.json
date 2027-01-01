@@ -2724,8 +2724,8 @@
     "desfazer": [
       {
         "arquivo": "scripts/abrir_no_quadro.mjs",
-        "de": "if (comum.cores < 2)",
-        "para": "if (comum.cores < 0)"
+        "de": "if (!cena && !vistas(comum, comeco).some((m) => m.cores > 1)) avisos",
+        "para": "if (false) avisos"
       }
     ]
   },
@@ -2737,7 +2737,7 @@
     "desfazer": [
       {
         "arquivo": "scripts/abrir_no_quadro.mjs",
-        "de": "Object.assign(portal, { width: 320, height: 180 }); ",
+        "de": "Object.assign(portal.tag, { width: 320, height: 180 }); ",
         "para": ""
       }
     ]
@@ -2789,8 +2789,65 @@
     "desfazer": [
       {
         "arquivo": "scripts/abrir_no_quadro.mjs",
-        "de": "olhar = visto.cores < 2;",
-        "para": "olhar = false;"
+        "de": "if (t !== hora && comeco < proxima && pedidos > havia) return;",
+        "para": "if (t === hora) return; hora = t;"
+      },
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "if (t !== hora || !medidas.length) { hora = t; medidas",
+        "para": "{ medidas"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o jogo que tem uma variável global chamada parent, cancela todos os temporizadores e procura a pasta dele foi acusado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "if (+id !== conta) original(id);",
+        "para": "original(id);"
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "o jogo mudou de cena e parou de desenhar nos dois quadros, e foi acusado",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": " && !(andou(portal) > comeco && agora() - comum.quadro > ritmo)",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "a máquina ocupada segurou o comum por 2 s e o do portal por 5, e ele foi acusado de travar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "    if (f === comum) folga = Math.max(folga, 3 * (data.em - f.em));",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "web-publish",
+    "tipo": "script",
+    "arquivo": "scripts/abrir_no_quadro.mjs",
+    "caso": "a imagem de outro site no título impediu a comparação da partida",
+    "desfazer": [
+      {
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "de": "pincel.canvas.width = 60; ",
+        "para": "pincel.clearRect(0, 0, 60, 40); "
       }
     ]
   }

@@ -23,10 +23,16 @@ function testarLeque() {
 
 /** Uma pessoa com o dedo, depois com o mouse e com o controle, em um celular deitado de 844x390. */
 async function jogar(p) {
-  const jogo = (campo) => p.ler(`jogo.${campo}`), usadas = async () => (await jogo('usadas')).join(' '), marcada = () => p.ler('document.activeElement.dataset.carta ?? document.activeElement.textContent'), quadros = () => p.doisQuadros();
+  const jogo = (campo) => p.ler(`jogo.${campo}`), usadas = async () => (await jogo('usadas')).join(' '), marcada = () => p.ler('document.activeElement.dataset.carta ?? document.activeElement.textContent'), quadros = async () => { await p.doisQuadros(); await p.doisQuadros(); };
   const meio = (id) => p.ler(`(() => { const r = document.querySelector('[data-carta="${id}"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-  /** As cartas pararam: a que volta ao lugar leva 0,12 s, no relógio dos quadros, que em máquina lenta atrasa. */
-  const assentou = async () => { await quadros(); certo.ok(await p.ate('!document.getAnimations().length'), 'as cartas não pararam de se mexer'); }, girar = async (w, h) => { await p.tela(w, h); await p.ate(`innerWidth === ${w}`); await assentou(); };
+  /** Espera o que já está se mexendo. A carta que volta ao lugar leva 0,12 s, no relógio dos quadros, que em máquina lenta atrasa: quem não atrasa é a duração escrita no CSS. Ela só é cobrada do que move a carta: o enfeite que muda cor, brilho ou opacidade dura quanto quiser. */
+  const assentou = async () => {
+    await p.doisQuadros(); certo.ok(await p.ler(`(async () => {
+      const curta = (a) => a.effect.getComputedTiming().endTime <= 200, daMao = [...document.querySelectorAll('.mao, [data-carta], .folha')].flatMap((c) => c.getAnimations());
+      if (daMao.some((a) => /^(transform|translate|scale|left|width|height)$/.test(a.transitionProperty) && !curta(a))) return false;
+      await Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && curta(a)).map((a) => a.finished.catch(() => {}))); return true;
+    })()`), 'a carta demora para voltar ao lugar');
+  }, girar = async (w, h) => { await p.tela(w, h); await p.ate(`innerWidth === ${w}`); await assentou(); };
   /** O navegador imita um clique depois de cada toque, e ele chega por último: sem esperar por ele, não dá para dizer que o toque só valeu uma vez. */
   const tocar = async (id) => { const n = await p.ler('cliques'); await p.dedos([1, ...await meio(id)]); await p.dedos(); await p.ate(`cliques > ${n}`); await quadros(); }, solta = async (id) => p.ler(`document.querySelector('[data-carta="${id}"] .folha').getBoundingClientRect().bottom`);
   const arrastar = async (id, ...pontos) => { await p.dedos([1, ...await meio(id)]); for (const q of pontos) await p.dedos([1, ...q]); await p.dedos(); await quadros(); };
@@ -64,7 +70,7 @@ async function jogar(p) {
   // Mouse, com as cartas em faixas de 20 px: passar por cima mostra, sem pular nem piscar, e um clique usa.
   const mouse = (type, x, y) => p.pedir('Input.dispatchMouseEvent', { type, x, y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
   const [ini, alto] = await meio(0), [fim] = await meio(9), vistas = [], faixa = (fim - ini) / 9; await mouse('mouseMoved', ini - 60, alto - 150);
-  for (let i = 0; i < 40; i++) { await mouse('mouseMoved', ini - 77 + i * faixa / 4, alto); await quadros(); const m = await marcada(); if (vistas.at(-1) !== m) vistas.push(m); }
+  for (let i = 0; i < 40; i++) { await mouse('mouseMoved', ini - 77 + i * faixa / 4, alto); await p.doisQuadros(); const m = await marcada(); if (vistas.at(-1) !== m) vistas.push(m); }
   certo.equal(vistas.join(''), '0123456789', 'com o mouse, passar por cima pulou uma carta, ou a marcada piscou');
   await mouse('mousePressed', fim, alto); await p.pedir('Input.dispatchMouseEvent', { type: 'mouseMoved', x: ini - 60, y: alto, button: 'left', buttons: 1 }); await mouse('mouseReleased', ini - 60, alto); await quadros(); certo.deepEqual([await usadas(), await marcada()], ['', '0'], 'com o mouse, arrastar de lado deveria passar de carta em carta, sem usar nenhuma'); await mouse('mouseMoved', fim, alto - 5); await quadros();
   await mouse('mousePressed', fim, alto); await mouse('mouseReleased', fim, alto); await quadros(); certo.deepEqual([await usadas(), await marcada()], ['9', '8'], 'com o mouse, um clique deveria usar a carta marcada, e o foco passar para a vizinha');
@@ -73,8 +79,8 @@ async function jogar(p) {
 
   // Controle e teclado.
   await p.ler(`window.pads = [], window.pad = (...b) => [{ mapping: 'standard', axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: b.includes(i) })) }], navigator.getGamepads = () => pads, 0`);
-  // Aperta e solta em um pedido só, em dois quadros: se o soltar viesse em outro, a máquina ocupada seguraria o direcional por mais de 0,4 s, e ele repete.
-  const aperta = (n) => p.ler(`(async () => { const quadro = () => new Promise((ok) => requestAnimationFrame(ok)); pads = pad(${n}); await quadro(); await quadro(); pads = pad(); await quadro(); await quadro(); })()`);
+  // Aperta e solta em um pedido só: se o soltar viesse em outro, a máquina ocupada seguraria o direcional por mais de 0,4 s, e ele repete. Conta 0,06 s como o jogo, que soma no máximo 0,1 s por quadro: aparece o que repete antes da hora.
+  const aperta = async (n) => { await p.ler(`(async () => { const quadro = () => new Promise((ok) => requestAnimationFrame(ok)); pads = pad(${n}); for (let t = 0, antes = await quadro(), agora; t < 60; antes = agora) { agora = await quadro(); t += Math.min(100, agora - antes); } pads = pad(); })()`); await quadros(); };
   await aperta(14); await aperta(14); certo.equal(await marcada(), '6', 'o direcional não anda de carta em carta');
   await aperta(0); certo.deepEqual([await usadas(), await marcada()], ['9 6', '7'], 'o botão A não usou a carta, ou o foco não passou para a vizinha');
   await p.tecla('Enter'); await quadros(); await p.tecla('Space'); await quadros(); certo.deepEqual([await usadas(), await marcada()], ['9 6 7 8', '5'], 'Enter e Espaço não usaram a carta, ou, na ponta, o foco não voltou para a anterior');

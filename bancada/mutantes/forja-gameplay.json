@@ -15936,5 +15936,122 @@
         "para": "\te.descarte.append_array(e.mao)"
       }
     ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "quem pausou no meio do pulo ficou sem o jogo até soltar o botão",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "typeof agora === 'number') this.livre = true;",
+        "para": "typeof agora === 'number') { if (!this.livre) this.soltou ??= performance.now(); if (performance.now() - this.soltou > 1500) { this.livre = true; this.soltou = null; } }"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/mesa.mjs",
+    "caso": "o direcional não anda de carta em carta",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "repetir: new Repetir()",
+        "para": "repetir: new Repetir(0.04)"
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/volante.mjs",
+    "caso": "com o volante preso, o carro não chegou ao muro",
+    "desfazer": [
+      {
+        "arquivo": "scripts/volante.mjs",
+        "de": "KeyA: 'esquerda', ",
+        "para": ""
+      }
+    ]
+  },
+  {
+    "skill": "vehicle-handling",
+    "tipo": "script",
+    "arquivo": "scripts/volante.mjs",
+    "caso": "o toque cancelado pelo sistema deixou o volante virado",
+    "desfazer": [
+      {
+        "arquivo": "/plugins/forja-gameplay/skills/input-handling/scripts/entrada.mjs",
+        "de": "area.addEventListener(fim, (e) => this.seguradas.delete(nome(e)));",
+        "para": "area.addEventListener(fim, (e) => requestAnimationFrame(() => this.seguradas.delete(nome(e))));"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "um dos três não funcionou",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "% bs.length]?.focus();",
+        "para": "% bs.length]?.focus(); if (typeof pedido === 'number') { const t = this.aberta; requestAnimationFrame(() => { t.innerHTML = t.innerHTML; }); }"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "um dos três não funcionou",
+    "desfazer": [
+      {
+        "arquivo": "assets/telas.mjs",
+        "de": "if (agora !== this.antes) this.fazer(agora);",
+        "para": "if (agora !== this.antes || typeof agora === 'number') this.fazer(agora);"
+      }
+    ]
+  },
+  {
+    "skill": "game-ui",
+    "tipo": "script",
+    "arquivo": "scripts/juntas.mjs",
+    "caso": "um dos três não funcionou",
+    "desfazer": [
+      {
+        "arquivo": "demo/interface.js",
+        "de": "    alvo?.focus();     ",
+        "para": "    alvo?.focus(); requestAnimationFrame(() => alvo?.blur());     "
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/navegador.mjs",
+    "caso": "o toque cancelado pelo sistema deixou o personagem andando",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "area.addEventListener(fim, (e) => this.seguradas.delete(nome(e)));",
+        "para": "area.addEventListener(fim, (e) => requestAnimationFrame(() => this.seguradas.delete(nome(e))));"
+      }
+    ]
+  },
+  {
+    "skill": "input-handling",
+    "tipo": "script",
+    "arquivo": "scripts/navegador.mjs",
+    "caso": "com o foco em um botão, Espaço e Enter deveriam clicar",
+    "desfazer": [
+      {
+        "arquivo": "scripts/entrada.mjs",
+        "de": "    if (this.livre()) this.apertos.set(acao, this.agora);",
+        "para": "    if (this.livre()) this.apertos.set(acao, this.agora); else setTimeout(() => this.apertos.set(acao, this.agora), 200);"
+      }
+    ]
   }
 ]

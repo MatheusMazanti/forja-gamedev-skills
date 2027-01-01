@@ -69,15 +69,28 @@ async function ensaiar(mixado) {
   return { degrau: cortado.reduce((m, x, i) => Math.max(m, i ? Math.abs(x - cortado[i - 1]) : 0), 0) / pico(cortado), metade: 20 * Math.log10(pico(await tom(0.5)) / pico(await tom(1))), pico: pico(altos), grupos: HZ.map((hz) => nivelDoTom(juntos, hz, 0.08, 0.28)), copias: HZ.slice(0, 4).map((hz) => nivelDoTom(quatro, hz, 0.16, 0.26)) };
 }
 
-/** Um jogo ao vivo por 0,6 s, com o ganho do jogo em +8 dB, gravado como quem desenvolve grava. Devolve o volume do tom na gravação e no arquivo original. */
+/** Um jogo ao vivo, com o ganho do jogo em +8 dB, gravado como quem desenvolve grava. Devolve o volume do tom na gravação e no arquivo original. */
 async function gravarAoVivo() {
-  const ctx = new AudioContext({ sampleRate: TAXA }), mix = criarMixagem(ctx, { ganho: 8 }), gravador = criarGravador(ctx, mix.fim);
+  const ctx = new AudioContext({ sampleRate: TAXA }), mix = criarMixagem(ctx, { ganho: 8 }), Original = window.MediaRecorder, fita = []; let cru, chegou;
+  // O gravador por dentro, para saber quanto som ele já tem. Os pedaços pedidos aqui ficam aqui: o gravador publicado recebe tudo de uma vez no fim, como no jogo.
+  window.MediaRecorder = class extends Original {
+    constructor(...a) { super(...a); cru = this; this.addEventListener('dataavailable', (e) => {
+      if (e.tudo) return;
+      e.stopImmediatePropagation(); fita.push(e.data); chegou?.();
+      if (this.state === 'inactive') this.dispatchEvent(Object.assign(new BlobEvent('dataavailable', { data: new Blob(fita) }), { tudo: true }));
+    }); }
+  };
+  const gravador = criarGravador(ctx, mix.fim); window.MediaRecorder = Original;
+  const abrir = async (blob) => (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0);
   await ctx.resume();
-  mix.tocar(criarSom(2, (t) => 0.1 * onda(500, t)), 'voz');
-  await new Promise((ok) => setTimeout(ok, 100));
+  mix.tocar(criarSom(2, (t) => 0.1 * onda(500, t)), 'voz').fonte.loop = true; // em laço, o tom não acaba antes da gravação
   gravador.comecar();
-  await new Promise((ok) => setTimeout(ok, 600));
-  const blob = await gravador.parar(), som = (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0), pedidos = [];
+  // Em máquina ocupada, o som chega ao gravador com mais de meio segundo de atraso: espera a fita ter o que as medidas usam, e não um tempo.
+  for (let tem = 0; tem < 0.6 && ctx.currentTime < 60;) {
+    await new Promise((ok) => { chegou = ok; setTimeout(() => cru.requestData(), 50); });
+    tem = await abrir(new Blob(fita)).then((som) => som.length / TAXA, () => 0); // vazia, ela ainda não abre
+  }
+  const blob = await gravador.parar(), som = await abrir(blob).catch(() => []), pedidos = []; // arquivo que não abre conta como vazio, e o check reprova pelo nome
   const clicar = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () { pedidos.push(this.download, this.href.slice(0, 5)); }; // não baixa nada na bancada
   baixar(blob); HTMLAnchorElement.prototype.click = clicar;

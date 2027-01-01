@@ -678,6 +678,18 @@
             "para": "false"
           }
         ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "a tela de fim aceitou o último pulo e recomeçou sem mostrar o resultado",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "this.aberta.inert = 'espera' in this.aberta.dataset; ",
+            "para": "{ const tela = this.aberta; requestAnimationFrame(() => { tela.inert = 'espera' in tela.dataset; }); } "
+          }
+        ]
       }
     ]
   },
@@ -710,6 +722,18 @@
             "arquivo": "demo/interface.js",
             "de": "if (podeFocar()) ",
             "para": ""
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "no quadro de um portal, abrir o menu deu aviso no console",
+        "desfazer": [
+          {
+            "arquivo": "assets/telas.mjs",
+            "de": "    if (!this.aberta && !this.presas.size && typeof agora",
+            "para": "    if (this.aberta && !this.aberta.inert && self !== top && !this.aberta.contains(document.activeElement)) this.botoes[0]?.focus();\n    if (!this.aberta && !this.presas.size && typeof agora"
           }
         ]
       }
@@ -918,13 +942,26 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "O teste do quadro de um portal clicava antes de a imagem do quadro chegar à tela: no Chrome completo, com a máquina ocupada, 1 de 96 cliques caiu na página de fora, e o teste reprovou um jogo certo.",
-    "correcao": "Clica até o quadro receber o clique e o foco, e só então aperta Enter.",
+    "correcao": "Repete o clique só até o quadro receber um, e é esse que precisa dar o foco ao jogo: o segundo clique não pode consertar o primeiro.",
     "testes": [
       {
         "tipo": "texto",
         "arquivo": "scripts/juntas.mjs",
         "tem": [
-          "window\\.clicaram && document\\.hasFocus\\(\\)"
+          "quadro\\.ate\\('window\\.clicaram', 500\\)\\) break; \\}",
+          "await p\\.quadro\\.ler\\('document\\.hasFocus\\(\\)'\\), 'no quadro de um portal, o primeiro clique"
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/juntas.mjs",
+        "caso": "no quadro de um portal, o primeiro clique não deu o teclado ao jogo",
+        "desfazer": [
+          {
+            "arquivo": "assets/jogo-minimo.mjs",
+            "de": "telas.ir('titulo'); requestAnimationFrame(quadro);",
+            "para": "telas.ir('titulo'); requestAnimationFrame(quadro); if (self !== top) addEventListener('pointerdown', (e) => e.preventDefault(), { once: true });"
+          }
         ]
       }
     ]
@@ -935,7 +972,7 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "O teste esperava 300 e 700 ms para provar que o jogo não pulou. Com a página a uns 4 quadros por segundo, o jogo quase não anda nesse tempo: 1 de 6 vezes passou com o botão do controle repetindo o pulo, e 2 de 6, com o Espaço do menu virando pulo.",
-    "correcao": "Conta passos do jogo, e não milissegundos: 8 depois do menu, que passam da memória do botão, e 60 depois do pulo, que tem 39. As subidas são contadas na página, a cada quadro, e o teste só segue do chão depois que o pulo anterior acabou.",
+    "correcao": "Conta passos do jogo, e não milissegundos: 18 depois do menu, que são 0,3 s e passam da memória do botão, e 60 depois do pulo, que tem 39. As subidas são contadas na página, a cada quadro, e o teste só segue do chão depois que o pulo anterior acabou.",
     "testes": [
       {
         "tipo": "script",
@@ -953,7 +990,7 @@
         "tipo": "texto",
         "arquivo": "scripts/navegador.mjs",
         "tem": [
-          "menu\\.blur\\(\\)'\\); await passos\\(8\\);",
+          "menu\\.blur\\(\\)'\\); await passos\\(18\\);",
           "await passos\\(60\\); certo\\(await p\\.ler\\('subidas'\\) === 1",
           "noChao && !jogo\\.jogador\\.pulando"
         ]
@@ -1042,6 +1079,18 @@
           "daLargada\\('jogo\\.carro\\.giro > 0\\.1",
           "daLargada\\('jogo\\.carro\\.vx < -2', 10\\)"
         ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/volante.mjs",
+        "caso": "o D não virou para a direita",
+        "desfazer": [
+          {
+            "arquivo": "assets/laco.mjs",
+            "de": "andar(carro, comandos);",
+            "para": "andar(carro, { ...comandos, direcao: 0 });"
+          }
+        ]
       }
     ]
   },
@@ -1051,7 +1100,7 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "O teste da tela de fim precisava apertar quatro botões dentro do 0,7 s em que ela ignora tudo, e tentava de novo até dez vezes: com a página travando por pedaços de até 0,7 s, as dez passaram do tempo em 1 de 4 rodadas, e o teste reprovou um jogo certo.",
-    "correcao": "O relógio da página para, e só anda quando o teste pede: os apertos chegam 0,65 s depois de a tela abrir, em qualquer máquina, e em 0,75 s ela responde.",
+    "correcao": "O relógio da página para quando a tela abre, e só anda quando o teste pede: os apertos chegam nesse quadro e 0,65 s depois, em qualquer máquina.",
     "testes": [
       {
         "tipo": "script",
@@ -1073,7 +1122,7 @@
           {
             "arquivo": "assets/ligar.mjs",
             "de": "espera: 0.7 }",
-            "para": "espera: 0.8 }"
+            "para": "espera: 7 }"
           }
         ]
       }
@@ -1107,13 +1156,14 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "O teste da mão de cartas apertava e soltava o direcional em dois pedidos: com o Node atrasado, ele ficou preso por mais de 0,4 s, o menu repetiu a direção, e o teste reprovou um jogo certo em 3 de 16 rodadas.",
-    "correcao": "Aperta e solta em um pedido só, em dois quadros.",
+    "correcao": "Aperta e solta em um pedido só, e conta 0,06 s no relógio dos quadros, como o jogo.",
     "testes": [
       {
         "tipo": "texto",
         "arquivo": "scripts/mesa.mjs",
         "tem": [
-          "pads = pad\\(\\$\\{n\\}\\); await quadro\\(\\); await quadro\\(\\); pads = pad\\(\\);"
+          "pads = pad\\(\\$\\{n\\}\\); for \\(let t = 0",
+          "Math\\.min\\(100, agora - antes\\); \\} pads = pad\\(\\); \\}\\)\\(\\)"
         ]
       }
     ]
@@ -1124,16 +1174,45 @@
     "gravidade": "leve",
     "estado": "corrigido",
     "problema": "O teste da mão de cartas esperava de 0,2 a 0,25 s por uma transição de 0,12 s. Ela anda no relógio dos quadros: com a página travando, ainda estava no meio, e o teste reprovou um jogo certo em 4 de 10 rodadas.",
-    "correcao": "Espera as transições acabarem, com document.getAnimations(), e não um tempo fixo.",
+    "correcao": "Espera as transições curtas acabarem, com document.getAnimations(), e não um tempo fixo. O que move a carta não pode durar mais de 0,2 s, pela duração escrita no CSS. O enfeite que só muda cor, brilho ou opacidade não é cobrado.",
     "testes": [
       {
         "tipo": "texto",
         "arquivo": "scripts/mesa.mjs",
         "tem": [
-          "!document\\.getAnimations\\(\\)\\.length"
+          "Promise\\.all\\(document\\.getAnimations\\(\\)\\.filter\\(.{0,80}a\\.finished"
         ],
         "naoTem": [
           "p\\.ate\\('false'"
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/mesa.mjs",
+        "caso": "a carta demora para voltar ao lugar",
+        "desfazer": [
+          {
+            "arquivo": "assets/mao.mjs",
+            "de": "transition: transform 0.12s",
+            "para": "transition: transform 1.2s"
+          }
+        ]
+      },
+      {
+        "tipo": "script",
+        "arquivo": "scripts/mesa.mjs",
+        "caso": "a carta demora para voltar ao lugar",
+        "desfazer": [
+          {
+            "arquivo": "scripts/mesa.mjs",
+            "de": "/^(transform|translate|scale|left|width|height)$/.test(a.transitionProperty) && ",
+            "para": ""
+          },
+          {
+            "arquivo": "assets/mao.mjs",
+            "de": ".mao .leva .folha { transition: none; }",
+            "para": ".mao .leva .folha { transition: none; }\n@keyframes brilho { to { box-shadow: 0 0 20px gold; } } .mao button:focus .folha { animation: brilho 1s infinite alternate; }"
+          }
         ]
       }
     ]
@@ -1168,6 +1247,28 @@
         "arquivo": "scripts/juntas.mjs",
         "tem": [
           "vistas === 'jogo,pausa'"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N117",
+    "skill": "game-architecture",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A demo dava 8 s para o jogo abrir no quadro: com cada arquivo demorando até 3,5 s, um jogo certo reprovou em 4 de 4 rodadas. E esperava 60 ms pelo quadro que o jogo já tinha pedido: com outras páginas na placa, ele demorou de 1,3 a 2,7 s e cairia no meio do teste.",
+    "correcao": "O limite para abrir é de 60 s. Depois, a demo pede um quadro atrás do que o jogo pediu, e só começa quando ele chega.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/demo.js",
+        "tem": [
+          "performance\\.now\\(\\) \\+ 60000",
+          "await new Promise\\(pedir\\)"
+        ],
+        "naoTem": [
+          "i < 400",
+          "setTimeout\\(r, 60\\)"
         ]
       }
     ]

@@ -394,5 +394,223 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N107",
+    "skill": "threejs-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Sem touchAction: 'none', o navegador toma o arrasto para rolar a página, e o pointercancel chega depois de o comando do toque responder. O teste da base 3D às vezes lia antes: 5 de 480 leituras no Chromium e 5 de 120 no Chrome, e o CI reprovou porque \"arrastar no lado esquerdo anda\" passou com o jogo quebrado.",
+    "correcao": "Todo toque do teste espera dois quadros da página: o primeiro pode já estar a caminho, e o segundo só sai depois do cancelamento. Foram 0 de 480 leituras cedo demais.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/base-3d/testes/navegador.mjs",
+        "tem": [
+          "await por\\(type, \\.\\.\\.dedos\\);\\n\\s*await ler\\(\\(\\) => new Promise\\(\\(ok\\) => requestAnimationFrame\\(\\(\\) => requestAnimationFrame\\(ok\\)\\)\\)\\);"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N108",
+    "skill": "threejs-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do erro de um anúncio esperava 100 ms e escondia a falha ao pôr o script na página. Quando o script não rodava, o caso passava sem prova, mesmo no jogo que para com o erro dos outros.",
+    "correcao": "O teste escuta o erro na página, espera por ele e só então olha a tela. Sem o erro, o caso reprova.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/base-3d/testes/navegador.mjs",
+        "tem": [
+          "window\\.errou = true",
+          "certo\\(errou && await parou\\.ler"
+        ],
+        "naoTem": [
+          "waitForTimeout"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N109",
+    "skill": "threejs-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste da base 3D esperava sem limite a volta do contexto WebGL. No jogo que não o recebe de volta, ele ficava preso para sempre, sem dizer o motivo.",
+    "correcao": "A espera tem o limite das outras, e o caso \"quando o contexto volta, o céu volta junto\" reprova.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/base-3d/testes/navegador.mjs",
+        "tem": [
+          "waitForFunction\\(\\(\\) => window\\.voltou, null, ESPERA\\)"
+        ],
+        "naoTem": [
+          "setTimeout\\(ok\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N110",
+    "skill": "threejs-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do quadro de um portal clicava logo depois de dar tamanho a ele. No Chrome completo, com a placa de vídeo ocupada, 12 de 22 movimentos do mouse feitos nessa hora não chegaram ao quadro: um clique cairia na página de fora, e o teste reprovaria um jogo certo.",
+    "correcao": "Move o mouse até o quadro o sentir, e só então clica, uma vez.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/base-3d/testes/navegador.mjs",
+        "tem": [
+          "!await q\\.evaluate\\(\\(\\) => window\\.sentiu\\); i\\+\\+\\) await p\\.mouse\\.move\\([^\\n]*\\n\\s*await q\\.click"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N128",
+    "skill": "threejs-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de captura.mjs ficava verde depois de 120 passos de qualquer origem: com a página aberta 2,6 s, a captura sem avancar() passou.",
+    "correcao": "O jogo de prova só fica verde com 120 passos de uma vez, como avancar(120) faz.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/build-navegador.test.mjs",
+        "caso": "threejs-workflow: captura.mjs fotografa o jogo 2 s à frente",
+        "desfazer": [
+          {
+            "arquivo": "SKILL.md",
+            "de": "await p.evaluate(() => window.__jogo.avancar(120));",
+            "para": "await p.waitForTimeout(2600);"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N129",
+    "skill": "phaser-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do modelo lia se o som soltou depois de 2 s de jogo, mas o AudioContext solta no tempo do aparelho: com o processo de áudio parado por até 2,5 s, 2 de 4 rodadas reprovaram um jogo certo. O fim do som da moeda tinha só 100 olhadas.",
+    "correcao": "O jogo anda até o som soltar, e depois até ele acabar. O limite é de 60 s e só vale para quem quebrou.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/phaser.test.mjs",
+        "caso": "o teste do modelo espera o som soltar, mesmo quando demora",
+        "desfazer": [
+          {
+            "arquivo": "assets/modelo/testes/navegador.mjs",
+            "de": "await ate(() => !__jogo.game.sound.locked)",
+            "para": "!(await ler(() => __jogo.game.sound.locked))"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "assets/modelo/testes/navegador.mjs",
+        "tem": [
+          "await ate\\(\\(\\) => !__jogo\\.game\\.sound\\.sounds\\.length\\)"
+        ],
+        "naoTem": [
+          "i < 100"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N130",
+    "skill": "phaser-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do modelo pedia a cor de um pixel e mandava o jogo andar sem esperar o pedido chegar: com o Node atrasado de propósito entre os comandos, o quadro passou antes do pedido, e 5 de 8 rodadas ficaram presas para sempre, sem dizer o motivo.",
+    "correcao": "Pede, desenha e lê, cada um depois do outro. Se o quadro não vier, a cor sai vazia e o caso reprova.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/modelo/testes/navegador.mjs",
+        "tem": [
+          "await ler\\(\\(\\[x, y\\]\\) => \\{ window\\.pixel = null;",
+          "return ler\\(\\(\\) => window\\.pixel\\)"
+        ],
+        "naoTem": [
+          "snapshotPixel\\(x, y, \\(c\\) => ok\\("
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N131",
+    "skill": "phaser-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O caso de deslizar o dedo de um botão para o outro não deslizava: no touchEnd do protocolo do navegador vai o dedo que sai, e o teste mandava o que fica. A página recebia um toque novo no outro botão, e um jogo que não troca a direção ao deslizar passava.",
+    "correcao": "O touchEnd manda o dedo que pulou, o outro continua na tela e desliza de verdade. O estrago que só olha onde o dedo começou entrou na lista.",
+    "testes": [
+      {
+        "tipo": "bancada",
+        "arquivo": "/bancada/testes/phaser.test.mjs",
+        "caso": "o teste do modelo reprova quando alguém desfaz cada cuidado",
+        "desfazer": [
+          {
+            "arquivo": "assets/modelo/testes/navegador.mjs",
+            "de": "await toque('touchEnd', dedo(290, 154, 2));",
+            "para": "await toque('touchEnd', dedo(78, 154, 1));"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N132",
+    "skill": "phaser-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de que o tween ignora o passo do jogo dependia de 60 passos caberem em 0,5 s da máquina: com 10 ms por passo, ele reprovou o Phaser certo.",
+    "correcao": "O teste segura o Date.now() da página: 60 passos com ele parado não movem o tween, e 1,1 s dele, em 0,11 s de passos, leva o tween ao fim.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "/bancada/testes/phaser.test.mjs",
+        "tem": [
+          "Date\\.now = \\(\\) => agora;",
+          "passos: 0, relogio: 100"
+        ],
+        "naoTem": [
+          "alvo\\.x < 50"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N134",
+    "skill": "threejs-workflow",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste da base 3D só olhava o som no computador, e depois de um evaluate(), que já conta como gesto: o jogo que fica mudo no celular passava.",
+    "correcao": "O teste lê a página pelo protocolo até o primeiro toque e confere, no celular, que ele solta o som.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "assets/base-3d/testes/navegador.mjs",
+        "tem": [
+          "ctx === null && !navigator\\.userActivation\\.hasBeenActive",
+          "o primeiro toque começa a partida e solta o som"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "/bancada/testes/base-3d.test.mjs",
+        "tem": [
+          "\\['pointerdown', 'keydown'\\]\\)\", 'o primeiro toque começa"
+        ]
+      }
+    ]
   }
 ]

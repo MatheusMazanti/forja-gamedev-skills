@@ -1,6 +1,6 @@
 {
   "name": "forja-engines",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Escolha de engine e fluxo de trabalho do agente em Godot, C#, three.js, Phaser, Unity, Unreal, Roblox e realidade virtual.",
   "author": {
     "name": "Matheus Mazanti"

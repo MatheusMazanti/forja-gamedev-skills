@@ -28,7 +28,10 @@ async function abrir(opcoes = {}, preparar = () => {}, endereco = URL_DO_JOGO) {
   p.on('pageerror', (e) => erros.push(e.message));
   p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|software WebGL|swiftshader/i.test(m.text())) erros.push(m.text().slice(0, 300)); }); // erro de shader aparece aqui
   await preparar(p); await p.goto(endereco);
-  return { p, erros, ler: (f, x) => p.evaluate(f, x) };
+  // O evaluate() do Playwright e o click() contam como gesto da pessoa, e soltariam o som antes do primeiro toque de verdade. Pelo protocolo, não.
+  const cdp = await p.context().newCDPSession(p), semGesto = async (expressao) => (await cdp.send('Runtime.evaluate', { expression: expressao, awaitPromise: true, returnByValue: true })).result.value;
+  const antesDoGesto = (condicao) => semGesto(`new Promise((ok) => { let vezes = ${ESPERA.timeout / 50}; (function ver() { if (${condicao}) ok(true); else if (vezes--) setTimeout(ver, 50); else ok(false); })(); })`);
+  return { p, erros, cdp, semGesto, antesDoGesto, ler: (f, x) => p.evaluate(f, x) };
 }
 const pronto = (p) => p.waitForFunction(() => window.__jogo?.telas.aberta === 'titulo', null, { ...ESPERA, polling: 100 }); // polling: em quadro de tamanho zero, requestAnimationFrame não roda
 /** Funções que o teste usa dentro da página. */
@@ -44,12 +47,12 @@ const ajudantes = () => {
   };
   window.memoria = () => { const { memory, programs } = j.cena.renderer.info; return { texturas: memory.textures, malhas: memory.geometries, shaders: programs.length }; };
 };
-const soma = (c) => c[0] + c[1] + c[2];
+const soma = (c) => c[0] + c[1] + c[2], NO_TITULO = "window.__jogo?.telas.aberta === 'titulo'";
 
 const BLOCOS = {
   async regra() { // teclado, passo fixo, sombra, pausa, contexto perdido e recorde
-    const { p, erros, ler } = await abrir(); await pronto(p); await ler(ajudantes);
-    certo(await ler(() => __jogo.som.ctx === null), 'o título abre, e nenhum som foi criado antes do primeiro gesto');
+    const { p, erros, ler, semGesto, antesDoGesto } = await abrir(); await antesDoGesto(NO_TITULO); await semGesto(`(${ajudantes})()`);
+    certo(await semGesto('__jogo.som.ctx === null && !navigator.userActivation.hasBeenActive'), 'o título abre, e nenhum som foi criado antes do primeiro gesto');
     await p.mouse.click(5, 260); await p.keyboard.press('Enter');
     certo(await ler(() => __jogo.telas.aberta) === 'jogo', 'Enter começa, mesmo depois de um clique no cenário');
     await p.waitForFunction(() => __jogo.som.ctx?.state === 'running', null, ESPERA); certo(true, 'o primeiro gesto solta o som');
@@ -75,11 +78,13 @@ const BLOCOS = {
     const ceu = await ler(() => { document.querySelector('#pausa button').click(); por(0, 0); return cor(9, 6, -40, 9); }), tirar = () => ler(() => { window.wgl ??= __jogo.cena.renderer.getContext().getExtension('WEBGL_lose_context'); wgl.loseContext(); });
     await tirar(); await p.waitForFunction(() => __jogo.telas.aberta === 'pausa', null, ESPERA).catch(() => {});
     certo(await ler(() => __jogo.telas.aberta) === 'pausa', 'perder o contexto WebGL pausa');
-    const volta = await ler(async () => { const { canvas } = __jogo.cena.renderer.getContext(); await new Promise((ok) => { canvas.addEventListener('webglcontextrestored', () => setTimeout(ok), { once: true }); wgl.restoreContext(); }); return cor(9, 6, -40, 9); });
+    await ler(() => { __jogo.cena.renderer.domElement.addEventListener('webglcontextrestored', () => { window.voltou = true; }); wgl.restoreContext(); });
+    await p.waitForFunction(() => window.voltou, null, ESPERA).catch(() => {}); const volta = await ler(() => cor(9, 6, -40, 9));
     certo(soma(ceu) > 300 && Math.abs(soma(volta) - soma(ceu)) < 12, `quando o contexto volta, o céu volta junto (luz ${soma(ceu).toFixed(0)} e ${soma(volta).toFixed(0)})`);
 
     const fim = await ler(() => { const e = comecar(); e.pontos = 7; e.pedras.push({ x: e.heroi.x, z: e.heroi.z, ax: 0, az: 0, vx: 1, vz: 0 }); __jogo.avancar(1); return __jogo.telas.aberta; });
     await p.reload(); await pronto(p); certo(fim === 'fim' && await p.textContent('#titulo [data-recorde]') === '7', 'a pedra acaba a partida, e o recorde continua lá depois de recarregar');
+    await ler(() => __jogo.avancar(1)); // o erro do primeiro quadro chega antes da resposta
     certo(!erros.length, `nenhum erro nem aviso no console ${erros.join(' | ')}`);
   },
 
@@ -110,10 +115,16 @@ const BLOCOS = {
   },
 
   async celular() { // nitidez, dois dedos, pausa com o dedo na tela e rotação
-    const { p, erros, ler } = await abrir({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); await pronto(p); await ler(ajudantes);
-    certo(await ler(() => __jogo.cena.nivel) === 0, 'no celular, começa no nível leve, e sobe se couber');
-    await p.tap('#titulo [data-acao="jogar"]'); await ler(() => { comecar(); });
-    const cdp = await p.context().newCDPSession(p), tocar = (type, ...dedos) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: dedos.map(([id, x, y]) => ({ id, x, y })) });
+    const { p, erros, ler, cdp, semGesto, antesDoGesto } = await abrir({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); await antesDoGesto(NO_TITULO); await semGesto(`(${ajudantes})()`);
+    certo(await semGesto('__jogo.cena.nivel') === 0, 'no celular, começa no nível leve, e sobe se couber');
+    const por = (type, ...dedos) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: dedos.map(([id, x, y]) => ({ id, x, y })) });
+    const botao = await semGesto(`(() => { const r = document.querySelector('#titulo [data-acao="jogar"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    await por('touchStart', [1, ...botao]); await por('touchEnd'); const comecou = await antesDoGesto("__jogo.telas.aberta === 'jogo'"); // o clique imitado chega depois do toque
+    certo(comecou && await antesDoGesto("__jogo.som.ctx?.state === 'running'"), 'o primeiro toque começa a partida e solta o som'); await ler(() => { comecar(); });
+    const tocar = async (type, ...dedos) => {
+      await por(type, ...dedos);
+      await ler(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))); // quando o navegador toma o dedo para rolar a página, o pointercancel chega depois da resposta: em dois quadros, já chegou
+    };
     await tocar('touchStart', [1, 100, 600]); await tocar('touchMove', [1, 150, 600]);
     certo(await ler(() => { __jogo.avancar(30); return __jogo.estado().heroi.x; }) > 1.5, 'arrastar no lado esquerdo anda');
     await tocar('touchStart', [1, 150, 600], [2, 300, 600]); certo(await ler(() => { __jogo.avancar(6); return __jogo.estado().heroi.y; }) > 0.3, 'o segundo dedo, no lado direito, pula'); await tocar('touchEnd', [2, 300, 600]);
@@ -122,7 +133,7 @@ const BLOCOS = {
     await ler(() => { document.querySelector('#pausa button').click(); __jogo.avancar(2); }); await p.screenshot({ path: join(FOTOS, 'celular.png') });
     const medir = () => ler(() => { __jogo.cena.qualidade(2); __jogo.avancar(1, 0); const { renderer: { domElement: c }, camera, imagem } = __jogo.cena, v = (x) => __jogo.cena.foco.clone().add({ x, y: 0, z: 0 }).project(camera);
       return { densidade: c.width / innerWidth, brilho: imagem.composer.passes.find((x) => x.renderTargetBright).renderTargetBright.width / c.width, cabe: Math.abs(v(4).x) < 1 && document.documentElement.scrollWidth <= innerWidth, estica: Math.abs((v(1).x - v(0).x) * c.width / ((v(0).clone().y - __jogo.cena.foco.clone().add({ x: 0, y: -1, z: 0 }).project(camera).y) * c.height)) }; });
-    const emPe = await medir(); await p.setViewportSize({ width: 844, height: 390 }); const deitado = await medir();
+    const emPe = await medir(); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForFunction(() => innerWidth > innerHeight, null, ESPERA); const deitado = await medir();
     certo([emPe, deitado].every((m) => Math.abs(m.densidade - 2) < 0.01), `no nível alto, o canvas para em 2 pixels por ponto, e não em 3 (${emPe.densidade} e ${deitado.densidade.toFixed(2)})`);
     certo([emPe, deitado].every((m) => Math.abs(m.brilho - 0.5) < 0.01), `o brilho trabalha na metade da tela, e não na tela multiplicada duas vezes pela densidade (${emPe.brilho.toFixed(2)})`);
     const milhoes = await ler(() => { const { imagem, renderer: { domElement: c } } = __jogo.cena; imagem.medir(3840, 2160); __jogo.cena.l = 0; return c.width * c.height / 1e6; }); // l = 0: o próximo quadro volta ao tamanho da tela
@@ -134,13 +145,22 @@ const BLOCOS = {
   async quebra() { // onde o jogo costuma ficar branco
     const semWebgl = await abrir({}, (p) => p.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }));
     await semWebgl.p.waitForFunction(() => document.getElementById('aviso').textContent.includes('WebGL'), null, ESPERA).catch(() => {}); certo((await semWebgl.p.textContent('#aviso')).includes('não abriu o WebGL'), 'sem WebGL, a tela diz o motivo');
-    const parou = await abrir(); await pronto(parou.p); await parou.p.addScriptTag({ url: 'data:text/javascript,throw new Error("anúncio")' }).catch(() => {}); await parou.p.waitForTimeout(100);
-    certo(await parou.ler(() => __jogo.telas.aberta) === 'titulo', 'o erro de um anúncio na página não para o jogo'); await parou.ler(() => { __jogo.telas.ir('jogo'); __jogo.estado().pedras = null; });
+    const parou = await abrir(); await pronto(parou.p);
+    await parou.ler(() => { addEventListener('error', () => { window.errou = true; }); document.head.append(Object.assign(document.createElement('script'), { src: 'data:text/javascript,throw new Error("anúncio")' })); });
+    const errou = await parou.p.waitForFunction(() => window.errou, null, ESPERA).then(() => true, () => false); // o jogo escuta antes do teste: quando este vê o erro, ele já decidiu
+    await parou.ler(async () => { for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame); }); // e o jogo que só para um pouco depois também aparece
+    certo(errou && await parou.ler(() => __jogo.telas.aberta) === 'titulo', 'o erro de um anúncio na página não para o jogo'); await parou.ler(() => { __jogo.telas.ir('jogo'); __jogo.estado().pedras = null; });
     await parou.p.waitForFunction(() => document.getElementById('aviso').textContent.includes('O jogo parou'), null, ESPERA).catch(() => {}); certo((await parou.p.textContent('#aviso')).includes('O jogo parou'), 'erro no meio do jogo aparece na tela');
     const portal = `<!doctype html><link rel="icon" href="data:,"><iframe sandbox="allow-scripts" width="0" height="0" src="${URL_DO_JOGO}"></iframe>`;
     const { p, erros } = await abrir({}, (p) => p.route('**/portal', (r) => r.fulfill({ contentType: 'text/html', body: portal })), new URL('/portal', URL_DO_JOGO).href); const q = p.frames()[1];
     const abriu = await pronto(q).then(() => true, () => false); if (abriu) await q.evaluate(() => __jogo.avancar(2)); // o Chromium não chama o laço em tamanho zero; outro navegador pode chamar
-    await p.evaluate(() => Object.assign(document.querySelector('iframe'), { width: 400, height: 225 })); if (abriu) { await q.evaluate(() => __jogo.parar()); await q.click('#titulo button'); }
+    await p.evaluate(() => Object.assign(document.querySelector('iframe'), { width: 400, height: 225 }));
+    if (abriu) {
+      await q.evaluate(() => { __jogo.parar(); addEventListener('pointermove', () => { window.sentiu = true; }); });
+      const fim = Date.now() + ESPERA.timeout;                              // enquanto a imagem nova do quadro não chega à tela, o mouse cai na página de fora
+      for (let i = 0; Date.now() < fim && !await q.evaluate(() => window.sentiu); i++) await p.mouse.move(100 + i % 9, 100);
+      await q.click('#titulo button');
+    }
     certo(abriu && await q.evaluate(() => __jogo.telas.aberta) === 'jogo' && !erros.length, `abre no quadro de outro site, que nasce com tamanho zero e não deixa guardar ${erros.join(' | ')}`);
   },
 };

@@ -676,5 +676,47 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N115",
+    "skill": "sound-mix",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "A demo gravava o jogo ao vivo por 600 ms de relógio. Com o navegador congelando até 2,5 s, a gravação saiu com 0,1 a 0,4 s, ou nem abriu, e uma mixagem certa reprovou em 6 de 12 rodadas.",
+    "correcao": "Pergunta ao gravador quanto som ele já tem, e para quando passa de 0,6 s. O tom toca em laço, e não acaba antes.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/demo.js",
+        "tem": [
+          "tem < 0\\.6",
+          "cru\\.requestData\\(\\)"
+        ],
+        "naoTem": [
+          "setTimeout\\(ok, 600\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N116",
+    "skill": "audio-synthesis",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A demo dava 1 s para o navegador avisar que cada oscilador parou. Com ele congelando até 1,6 s, 6 de 182 vezes ela contou 2 ou 3 dos 4, e um som certo reprovaria em \"todo oscilador para\".",
+    "correcao": "Um som mudo para por último: quando o aviso dele chega, os outros já chegaram.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/demo.js",
+        "tem": [
+          "ultimo\\.stop\\(DURA - 0\\.01\\)",
+          "await avisou"
+        ],
+        "naoTem": [
+          "setTimeout\\(ok, 1000"
+        ]
+      }
+    ]
   }
 ]

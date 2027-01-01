@@ -64,13 +64,13 @@ async function testarConta(certo) {
 /** Tecla e dedo mandados pelo próprio Chromium, na tela deitada de 800 x 400: 0 a 400 é o volante; 400 a 600, o freio; 600 a 800, o freio de mão. */
 async function dirigir(p, certo) {
   const ler = (o) => p.ler(`jogo.${o}`), volante = () => p.ler('jogo.volante.ler(0).direcao');
-  /** Com as teclas já apertadas, põe o carro na largada e o rival a meia volta, a uns 30 s, e espera a condição. Tudo no mesmo pedido: entre dois, o jogo anda, e em máquina ocupada o carro já estaria encostado no muro. */
+  /** Com as teclas já apertadas, põe o carro na largada e o rival a meia volta, a uns 30 s, e espera a condição. Quem vira pede andou < 20: sem direção nenhuma, o carro bate e gira sozinho mais adiante. Tudo no mesmo pedido: entre dois, o jogo anda, e em máquina ocupada o carro já estaria encostado no muro. */
   const daLargada = async (condicao, vx = 0, ms = 15000) => {
     await p.ler(`import('/vehicle-handling/scripts/pista.mjs').then(({ largar }) => { window.largou = 0; window.porNaLargada = (vx) => { Object.assign(jogo.carro, largar(jogo.pista, 0, 0, vx)); Object.assign(jogo.rival, largar(jogo.pista, jogo.pista.total / 2)); window.antes = jogo.batidas; return 1; }; })`);
     return p.ate(`(largou ||= porNaLargada(${vx})) && ${condicao}`, ms);
   };
   certo(await p.ate('window.jogo?.carro', 20000), 'a página não abriu');
-  await p.descer('KeyW'); certo(await daLargada('jogo.carro.vx > 8'), 'o W não acelerou'); await p.descer('KeyD'); certo(await daLargada('jogo.carro.giro > 0.1 && jogo.volante.tecla === 1'), 'o D não virou para a direita');
+  await p.descer('KeyW'); certo(await daLargada('jogo.carro.vx > 8'), 'o W não acelerou'); await p.descer('KeyD'); certo(await daLargada('jogo.carro.giro > 0.1 && jogo.volante.tecla === 1 && jogo.carro.andou < 20'), 'o D não virou para a direita');
   await p.subir('KeyD'); certo(await p.ate('jogo.volante.tecla === 0'), 'soltar a tecla não centrou o volante'); await p.subir('KeyW');
   await p.descer('ArrowDown'); certo(await daLargada('jogo.carro.vx < -2', 10), 'segurar o freio não parou e deu ré'); await p.subir('ArrowDown');
   await p.dedos([1, 150, 300]); certo(await volante() === 0 && await p.ler('jogo.volante.ler(0).gas') === 1, 'no toque, o volante deveria nascer no centro, e o gás, sozinho');
@@ -79,7 +79,8 @@ async function dirigir(p, certo) {
   await p.dedos([1, 292, 300], [2, 700, 300]); certo(await p.ler('jogo.volante.ler(0).mao') === true && await p.ler('jogo.volante.ler(0).gas') === 1, 'com um dedo no volante, o outro não puxou o freio de mão');
   await p.dedos([1, 292, 300], [2, 500, 300]); const freando = await p.ler('jogo.volante.ler(0)'); certo(freando.freio === 1 && freando.gas === 0 && !freando.mao, `o dedo que escorregou para o freio não freou: ${JSON.stringify(freando)}`);
   await p.dedos([2, 500, 300]); certo(await volante() === 0, 'levantar o polegar não soltou o volante'); await p.dedos();
-  await p.dedos([1, 60, 200]); await p.dedos([1, 560, 200]); certo(await ler('volante.ler(0).freio') === 0 && await volante() === 1, 'o dedo do volante que passou por cima do freio freou'); await p.cancelarDedos(); certo(await volante() === 0, 'o toque cancelado pelo sistema deixou o volante virado');
+  await p.dedos([1, 60, 200]); await p.dedos([1, 560, 200]); certo(await ler('volante.ler(0).freio') === 0 && await volante() === 1, 'o dedo do volante que passou por cima do freio freou');
+  await p.ler(`window.noAviso = null, addEventListener('pointercancel', () => { noAviso = jogo.volante.ler(0).direcao; }, { once: true }), 0`); await p.cancelarDedos(); certo(await p.ler('noAviso') === 0, 'o toque cancelado pelo sistema deixou o volante virado');
   await p.dedos([1, 60, 200]); certo(await volante() === 0, 'o dedo que encostou de novo herdou o volante virado do toque de antes'); await p.dedos();
   await p.ler(`navigator.getGamepads = () => [{ mapping: 'standard', axes: [0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 7, value: i === 7 ? 0.6 : 0 })) }], 0`); certo(await p.ate('jogo.entrada.aparelho === "controle" && jogo.volante.ler(0).gas === 0.6'), 'o gatilho pela metade virou gás total ou nada'); await p.ler('navigator.getGamepads = () => [], 0');
   // Menu aberto: nada do que está apertado dirige. E o iframe que proíbe o controle não derruba o teclado.
@@ -87,7 +88,7 @@ async function dirigir(p, certo) {
   await p.descer('KeyW'); await p.descer('KeyD'); const noMenu = await p.ler('jogo.volante.ler(1)'); certo(!noMenu.gas && !noMenu.freio && !noMenu.direcao && !noMenu.mao, `com o menu aberto, a tecla dirigiu: ${JSON.stringify(noMenu)}`);
   await p.ler('menu.remove()'); certo(await p.ate('jogo.volante.ler(0).gas === 1 && jogo.volante.tecla === 1'), 'o iframe que proíbe o controle derrubou o teclado'); await p.subir('KeyD'); await p.subir('KeyW');
   // Meia volta no muro: a tecla presa leva o carro à proteção, e ele fica do lado de dentro.
-  await p.descer('KeyW'); await p.descer('KeyA'); certo(await daLargada('jogo.batidas > antes && Math.abs(jogo.carro.lado) > jogo.pista.meia[jogo.carro.i]', 0, 20000), 'com o volante preso, o carro não chegou ao muro'); certo(await p.ler('Math.abs(jogo.carro.lado) < jogo.pista.meia[jogo.carro.i] + 2.5'), 'o carro passou pelo muro'); await p.subir('KeyA'); await p.subir('KeyW');
+  await p.descer('KeyW'); await p.descer('KeyA'); certo(await daLargada('jogo.batidas > antes && -jogo.carro.lado > jogo.pista.meia[jogo.carro.i] && jogo.carro.andou < 20', 0, 20000), 'com o volante preso, o carro não chegou ao muro'); certo(await p.ler('Math.abs(jogo.carro.lado) < jogo.pista.meia[jogo.carro.i] + 2.5'), 'o carro passou pelo muro'); await p.subir('KeyA'); await p.subir('KeyW');
   await p.tecla('Escape'); certo(await p.ate('jogo.pausado'), 'o Esc não pausou');
 }
 async function testar() {

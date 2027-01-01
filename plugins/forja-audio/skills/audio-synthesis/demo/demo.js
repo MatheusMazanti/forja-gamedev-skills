@@ -37,12 +37,14 @@ async function renderizarMusica(ligar) {
 }
 
 async function renderizar(tocar) {
-  const ctx = new OfflineAudioContext(1, DURA * TAXA, TAXA);
-  const criar = ctx.createOscillator.bind(ctx), parados = [];
-  ctx.createOscillator = () => { const o = criar(); parados.push(new Promise((ok) => { o.onended = () => ok(1); setTimeout(ok, 1000, 0); })); return o; };
+  const ctx = new OfflineAudioContext(1, DURA * TAXA, TAXA), criar = ctx.createOscillator.bind(ctx); let parados = 0;
+  ctx.createOscillator = () => { const o = criar(); o.addEventListener('ended', () => parados++); return o; };
   for (const t of DISPAROS) tocar(ctx, t);
-  const som = (await ctx.startRendering()).getChannelData(0);
-  return { som, parados: (await Promise.all(parados)).reduce((a, b) => a + b, 0) };
+  // O navegador avisa que um som parou na ordem em que eles param. Este, mudo, para por último: quando o aviso dele chega, os outros já chegaram.
+  const ultimo = new ConstantSourceNode(ctx, { offset: 0 }), avisou = new Promise((ok) => { ultimo.onended = ok; });
+  ultimo.connect(ctx.destination); ultimo.start(); ultimo.stop(DURA - 0.01);
+  const som = (await ctx.startRendering()).getChannelData(0); await avisou;
+  return { som, parados };
 }
 
 /** Frequência entre dois instantes, pelos cruzamentos de zero para cima. */

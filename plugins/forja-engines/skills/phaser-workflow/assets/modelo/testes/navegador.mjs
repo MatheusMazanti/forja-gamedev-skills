@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 
+const LIMITE = 60000; // ms até desistir de uma condição. É folga para máquina ocupada: nenhum caso precisa dela para passar
 const falhas = [], certo = (ok, caso) => { console.log(`${ok ? 'ok    ' : 'FALHOU'} ${caso}`); if (!ok) falhas.push(caso); };
 const site = await preview({ build: { outDir: 'dist-teste' }, logLevel: 'error' }), url = site.resolvedUrls.local[0];
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=document-user-activation-required'] });
@@ -11,19 +12,23 @@ async function abrir(tela, preparar = () => {}) {
   const c = await b.newContext(tela), p = await c.newPage(), erros = [];
   p.on('pageerror', (e) => erros.push(e.message));
   p.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
+  c.setDefaultTimeout(LIMITE);
   await preparar(p);
   await p.clock.install({ time: 0 }); // antes do goto
   await p.goto(url);
-  return { p, erros, andar: (ms) => p.clock.runFor(ms), ler: (f, x) => p.evaluate(f, x) };
+  const andar = (ms) => p.clock.runFor(ms), ler = (f, x) => p.evaluate(f, x);
+  /** Para o som, que corre no tempo real, e não no do teste: anda o jogo até a condição valer. */
+  const ate = async (f) => { for (const fim = Date.now() + LIMITE; Date.now() < fim; await andar(50)) if (await ler(f)) return true; return false; };
+  return { p, erros, andar, ler, ate };
 }
-const pronto = (p) => p.waitForFunction(() => window.__jogo?.game.scene.isActive('Jogo') && window.__jogo.estado().noChao, null, { timeout: 15000 });
+const pronto = (p) => p.waitForFunction(() => window.__jogo?.game.scene.isActive('Jogo') && window.__jogo.estado().noChao);
 /** Daqui em diante, o tempo só anda com runFor. */
 async function parar(p) {
   for (let folga = 100; ; folga *= 5) try { return await p.clock.pauseAt(await p.evaluate(() => Date.now()) + folga); } catch (e) { if (folga > 1000 || !e.message.includes('to the past')) throw e; } // máquina ocupada: entre ler e parar, o relógio passou do ponto
 }
 
 { // teclado, física, câmera, moeda, HUD, som, recomeço e troca de cena
-  const { p, erros, andar, ler } = await abrir({ viewport: { width: 1280, height: 720 } });
+  const { p, erros, andar, ler, ate } = await abrir({ viewport: { width: 1280, height: 720 } });
   await pronto(p); await parar(p);
   certo(await ler(() => __jogo.game.renderer.type) === 2, 'o jogo usa WebGL, e não o Canvas');
   certo(await ler(() => __jogo.game.sound.locked), 'antes do primeiro toque, o som está preso');
@@ -37,7 +42,7 @@ async function parar(p) {
 
   // O que está na tela, e não só o que a regra diz.
   const v = await ler(() => { const { heroi, partida, moedas, cameras: { main } } = __jogo.cena('Jogo'); return { x: heroi.x - main.scrollX, y: heroi.y - main.scrollY, longe: Math.abs(heroi.x - partida.x), andou: main.scrollX, sobraram: moedas.filter((m) => m.visible).length, total: moedas.length, hud: __jogo.cena('Hud').children.list.map((o) => o.text ?? '').join(' ') }; });
-  const cor = async (x, y) => { const c = ler(([x, y]) => new Promise((ok) => { __jogo.game.renderer.snapshotPixel(x, y, (c) => ok(c.color.toString(16))); }), [x, y]); await andar(50); return c; };
+  const cor = async (x, y) => { await ler(([x, y]) => { window.pixel = null; __jogo.game.renderer.snapshotPixel(x, y, (c) => { window.pixel = c.color.toString(16); }); }, [x, y]); await andar(50); return ler(() => window.pixel); }; // pede, desenha e lê, nesta ordem
   certo(v.longe < 2 && await cor(v.x + 5, v.y + 5) === 'ff6b4a', 'o herói é desenhado onde a regra diz');
   certo(await cor(v.x + 5, v.y + 16) === '4fa34a', 'o chão do mapa aparece debaixo dele');
   certo(v.andou > 5 && Math.abs(v.x - 160) < 2, 'a câmera segue o herói');
@@ -46,12 +51,12 @@ async function parar(p) {
 
   await p.keyboard.press('Space'); await andar(50); // aperta e solta sem nenhum quadro no meio
   certo(!(await ler(() => __jogo.estado())).noChao, 'um toque mais curto que um quadro ainda pula');
-  certo(!(await ler(() => __jogo.game.sound.locked)), 'depois da primeira tecla, o som está solto');
+  certo(await ate(() => !__jogo.game.sound.locked), 'depois da primeira tecla, o som está solto');
   await andar(1000);
 
   // A troca de cena não pode deixar nada para trás, nem desligar o ouvinte dos outros.
   for (let i = 0; i < 10; i++) { await ler(() => { __jogo.cena('Jogo').scene.restart(); }); await andar(100); } // com chaves: sem elas, o evaluate devolve o jogo inteiro, e copiar isso leva segundos
-  for (let i = 0; i < 100 && await ler(() => __jogo.game.sound.sounds.length); i++) await andar(50); // o som da moeda acaba no tempo real, que não é o do teste
+  await ate(() => !__jogo.game.sound.sounds.length); // o som da moeda acaba
   const mudou = Object.entries(await ler(() => __jogo.sobras())).filter(([nome, n]) => n !== sobras[nome]).map(([nome, n]) => `${nome} foi de ${sobras[nome]} para ${n}`);
   certo(!mudou.length, `reiniciar a cena 10 vezes não deixa ouvinte, imagem nem som, e não tira o de ninguém ${mudou.join(', ')}`);
   certo(await ler(() => __jogo.game.scene.isActive('Hud')), 'o HUD volta depois do restart');
@@ -90,7 +95,7 @@ const medir = (p) => p.evaluate(() => { const { game } = __jogo, r = game.canvas
   const e = await ler(() => __jogo.estado());
   certo(e.x > antes + 20 && !e.noChao, 'um dedo anda enquanto o outro pula');
   await p.screenshot({ path: 'dist-teste/celular.png' });
-  await toque('touchEnd', dedo(78, 154, 1)); await andar(50);
+  await toque('touchEnd', dedo(290, 154, 2)); await andar(50); // no touchEnd vai o dedo que sai, e não o que fica
   await toque('touchMove', dedo(28, 154, 1)); await andar(200);
   const vx = () => ler(() => __jogo.cena('Jogo').partida.vx);
   certo(await vx() < 0, 'deslizar o dedo de um botão para o outro troca a direção');
@@ -115,9 +120,9 @@ const medir = (p) => p.evaluate(() => { const { game } = __jogo, r = game.canvas
 { // arquivo que falta, servidor que devolve uma página no lugar dele e servidor que não responde
   for (const [caso, resposta] of [['com 404', { status: 404 }], ['com uma página no lugar', { status: 200, contentType: 'text/html', body: '<!doctype html>' }], ['sem resposta em 20 s', null]]) {
     const { p, andar } = await abrir({}, (p) => p.route('**/blocos.svg', (r) => resposta && r.fulfill(resposta)));
-    if (!resposta) { await p.waitForFunction(() => window.__jogo?.cena('Carregar')?.faltam?.size === 1, null, { timeout: 15000 }); await andar(21000); }
-    await p.waitForSelector('#erro:not([hidden])', { timeout: 15000 }).catch(() => {});
-    certo(/blocos/.test(await p.textContent('#erro')), `${caso}, a tela diz qual arquivo faltou`);
+    if (resposta) await p.waitForFunction(() => !document.querySelector('#erro').hidden || window.__jogo?.game.scene.isActive('Jogo')).catch(() => {}); // o aviso, ou o jogo aberto sem ele. Nenhum dos dois: o caso abaixo reprova
+    else { await p.waitForFunction(() => window.__jogo?.game.cache.tilemap.exists('fase')); await andar(21000); } // o outro arquivo já chegou
+    certo(await p.isVisible('#erro') && /blocos/.test(await p.textContent('#erro')), `${caso}, a tela diz qual arquivo faltou`);
   }
 }
 

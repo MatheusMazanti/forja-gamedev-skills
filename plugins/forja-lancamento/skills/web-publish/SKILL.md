@@ -47,7 +47,7 @@ O que ele não vê ali: caminho montado na hora, como `` `modelos/${nome}.glb` `
 node scripts/abrir_no_quadro.mjs dist
 ```
 
-Precisa do Chrome. O script abre o build em um quadro comum e no do pior portal, aperta o primeiro botão dos dois (ou o canvas, se não há botão) e compara: erro só no portal, laço que parou, imagem que sumiu e arquivo que falta. Leva uns 10 segundos. Em jogo 3D pesado, que ali desenha sem placa de vídeo, passe `--espera 15`. Para ver à mão o tamanho zero e o controle proibido, com o `http.server` do passo 2, abra um arquivo `.html` com esta linha e aumente o quadro no DevTools:
+Precisa do Chrome. O script abre o build em um quadro comum e no do pior portal, aperta o primeiro botão dos dois (ou o canvas, se não há botão) e compara: erro só no portal, laço que parou, imagem que sumiu e arquivo que falta. Leva uns 10 segundos em jogo 2D que passa, de 30 a 90 em 3D ou quando falta algo, e no máximo 4 minutos. Em jogo 3D pesado, que ali desenha sem placa de vídeo, passe `--espera 15`. `AVISO` é o que o script não conseguiu conferir: veja à mão. Para ver à mão o tamanho zero e o controle proibido, com o `http.server` do passo 2, abra um arquivo `.html` com esta linha e aumente o quadro no DevTools:
 
 ```html
 <iframe allow="gamepad 'none'" width="0" height="0" src="http://localhost:8000/dist/"></iframe>

@@ -15,7 +15,7 @@ let raiz, n = 0;
 
 /** Copia o modelo, estraga se pedirem, faz o build de teste e roda testes/navegador.mjs. */
 async function jogar(arquivo, de, para) {
-  const dir = join(raiz, `m${n++}`), node = (...args) => rodar(process.execPath, args, 120000, { cwd: dir });
+  const dir = join(raiz, `m${n++}`), node = (...args) => rodar(process.execPath, args, 300000, { cwd: dir }); // folga para máquina ocupada: sozinho, leva 9 s
   cpSync(join(SKILL, 'assets', 'modelo'), dir, { recursive: true });
   symlinkSync(join(BANCADA, 'node_modules'), join(dir, 'node_modules'), 'junction');
   if (arquivo) {
@@ -41,6 +41,11 @@ test('o modelo passa em testes/navegador.mjs, e o build publicado não leva o ga
   assert.ok(!js.includes('__jogo'), 'window.__jogo foi parar no build publicado');
 });
 
+test('o teste do modelo espera o som soltar, mesmo quando demora', async () => {
+  const r = await jogar('index.html', '<div id="jogo"></div>', '<div id="jogo"></div><script>{ const som = AudioContext.prototype, soltar = som.resume; som.resume = function () { return new Promise((ok) => setTimeout(ok, 5000)).then(() => soltar.call(this)); }; }</script>');
+  assert.equal(r.status, 0, r.texto);
+});
+
 // O teste do teste: cada estrago reprova pelo caso certo.
 const ESTRAGOS = [
   ['src/ponte.mjs', "cena.events.once('shutdown', () => emissor.off(evento, funcao, cena));", '', 'reiniciar a cena 10 vezes não deixa ouvinte'],
@@ -64,7 +69,9 @@ const ESTRAGOS = [
   ['src/cenas/jogo.js', 'if (fim) this.scene.restart();', '', 'chegar ao fim recomeça a fase'],
   ['src/cenas/hud.js', "ligar(this, jogo.events, 'fato', escrever);", '', 'a moeda some, e o HUD conta'],
   ['src/cenas/hud.js', 'jogo.entrada.toque = () => apertado(direita) - apertado(esquerda);', "let dir = 0; for (const [zona, d] of [[esquerda, -1], [direita, 1]]) zona.setInteractive().on('pointerdown', () => { dir = d; }).on('pointerup', () => { dir = 0; }); jogo.entrada.toque = () => dir;", 'soltar o botão durante a pausa'],
+  ['src/cenas/hud.js', 'contains(dedo.x, dedo.y)', 'contains(dedo.downX, dedo.downY)', 'deslizar o dedo de um botão para o outro'],
   ['src/cenas/carregar.js', 'this.prazo = setTimeout(() => this.avisar(), 20000);', '', 'sem resposta em 20 s'],
+  ['src/cenas/carregar.js', 'caixa.hidden = false;', '', 'com 404, a tela diz qual arquivo faltou'],
 ];
 test('o teste do modelo reprova quando alguém desfaz cada cuidado', async () => {
   const saidas = await emParalelo(ESTRAGOS, 3, ([arquivo, de, para]) => jogar(arquivo, de, para));
@@ -157,8 +164,11 @@ test('Arcade: a queda atravessa o bloco acima de tileBias x 60 px/s, e killAndHi
 test('o relógio: começo em câmera lenta, e tween que ignora o passo', async () => {
   const r = await medir(async () => {
     const tres = async (smoothStep) => { const { g, s } = await criar({ fps: { smoothStep } }); let soma = 0, t = performance.now(); s.events.on('update', (_, d) => { soma += d; }); g.loop.focus(); g.loop.lastTime = t; for (let i = 0; i < 60; i++) g.loop.step(t += 50); g.destroy(true); return Math.round(soma / 100) / 10; };
-    const saida = { com: await tres(true), sem: await tres(false) }, { g, s, andar } = await criar(), alvo = { x: 0 };
-    s.tweens.add({ targets: alvo, x: 100, duration: 1000 }); andar(60); saida.tween = alvo.x < 50; g.destroy(true); return saida;
+    const saida = { com: await tres(true), sem: await tres(false) }, { g, s, andar } = await criar(), alvo = { x: 0 }, hora = Date.now;
+    let agora = hora(); Date.now = () => agora; // o relógio da máquina fica na mão do teste: quanto os passos demoram não conta
+    s.tweens.add({ targets: alvo, x: 100, duration: 1000 }); andar(60); saida.passos = alvo.x;
+    for (let i = 0; i < 110; i++) { agora += 10; andar(1, 1); } saida.relogio = alvo.x; // 1,1 s no relógio, em 0,11 s de passos
+    Date.now = hora; g.destroy(true); return saida;
   });
-  assert.deepEqual(r, { com: 1, sem: 3, tween: true });
+  assert.deepEqual(r, { com: 1, sem: 3, passos: 0, relogio: 100 });
 });

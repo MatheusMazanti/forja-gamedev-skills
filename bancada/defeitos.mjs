@@ -73,7 +73,7 @@ if ((op.gravar || op.conferir) && !op.plugin && !nomes.length) {
   const executados = lista.filter((d) => d.testes?.some((t) => t.tipo in EXECUTAVEIS)).length;
   const linhas = ['# Defeitos da avaliação', '', 'Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.', '',
     `Avaliação de 27/12/2026 sobre a versão \`2c6b6e8\`: ${lista.length - novos} defeitos (os códigos G são do repositório, e não de uma skill). ${conta('corrigido')} corrigidos, ${conta('nao-reproduzido')} não se repetiram e ${conta('nao-corrigido')} não foram corrigidos.${novos ? ` Os códigos N são defeitos achados e corrigidos depois dela: ${novos}.` : ''}`, '',
-    `Dos corrigidos, ${executados} têm teste que **executa** e reprova quando o defeito volta (\`--desfazer\`). Os outros são erros de texto, e o teste confere só se a frase certa está lá.`, ''];
+    `Dos corrigidos, ${executados} têm teste que **executa** e reprova quando o defeito volta (\`--desfazer\`). Nos outros, o teste confere só se a frase ou a linha de código certa está no arquivo.`, ''];
   for (const p of [...new Set(lista.map((d) => d.plugin))]) {
     linhas.push(`## ${p}`, '', '| Código | Skill | Problema | Situação | Teste |', '|---|---|---|---|---|');
     for (const d of lista.filter((x) => x.plugin === p).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }))) {

@@ -1968,6 +1968,19 @@
     ]
   },
   {
+    "skill": "sound-mix",
+    "tipo": "demo",
+    "arquivo": "demo/demo.js",
+    "caso": "o ganho do jogo e o gravador valem ao vivo",
+    "desfazer": [
+      {
+        "arquivo": "demo/mixagem.js",
+        "de": "parar: () => new Promise((pronto) => { gravador.onstop = () => pronto(new Blob(partes, { type: gravador.mimeType })); gravador.stop(); }),",
+        "para": "parar: async () => { gravador.stop(); return new Blob(partes, { type: gravador.mimeType }); },"
+      }
+    ]
+  },
+  {
     "skill": "audio-synthesis",
     "tipo": "godot",
     "arquivo": "demo/teste.gd",
