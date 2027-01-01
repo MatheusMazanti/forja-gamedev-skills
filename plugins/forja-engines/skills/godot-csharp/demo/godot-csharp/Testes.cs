@@ -113,10 +113,10 @@ public partial class Testes : SceneTree
         Confere("a bomba não explodiu depois da pausa", Bomba.Explosoes == 1);
         Bomba.Explosoes = 0;
         _ = bomba.PelaEngine();
-        _ = bomba.PeloDotNet();
+        Task relogio = bomba.PeloDotNet();
         bomba.Free();
         await ToSignal(CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
-        await Task.Delay(200);
+        await relogio; // a própria espera: com outro Task.Delay, uma máquina engasgada solta os dois juntos, em qualquer ordem
         Confere($"a bomba liberada explodiu {Bomba.Explosoes} vez(es)", Bomba.Explosoes == 0);
 
         // Um vigia cego aprovaria tudo: ele precisa ver a exceção de dentro de uma chamada da engine, e deixar o aviso passar.

@@ -60,6 +60,12 @@ func toque(qual: JoyButton) -> void:
 	botao(qual, false)
 	await process_frame
 
+## Passos do jogo, cada um com um quadro e pelo menos um passo da física, nesta ordem. Contar só a física não serve: em máquina lenta cabem oito passos em um quadro, e a pilha, que anda no quadro, não viu nenhum.
+func passos(quantos: int) -> void:
+	for i in quantos:
+		await process_frame
+		await physics_frame
+
 func rato(onde: Vector2, quanto: Vector2, aparelho := InputEvent.DEVICE_ID_MOUSE) -> void:
 	var e := InputEventMouseMotion.new()
 	e.position = onde
@@ -234,14 +240,12 @@ func testar_vazamento() -> void:
 	confere(jogador.rolou == 1, "o personagem de teste nem reage ao botão", str(jogador.rolou))
 	telas.set_process(true)
 	telas.abrir(menu(["Continuar"]))
-	await physics_frame
+	await passos(1)
 	botao(JOY_BUTTON_B, true) # fecha o menu e continua apertado por alguns quadros, como um dedo de verdade
-	for i in 6:
-		await physics_frame
+	await passos(6)
 	confere(paused and not telas.livre, "o jogo voltou com o botão ainda apertado")
 	botao(JOY_BUTTON_B, false)
-	for i in 4:
-		await physics_frame
+	await passos(4)
 	confere(not paused and telas.livre, "o jogo não voltou depois de soltar o botão")
 	confere(jogador.rolou == 1, "o botão que fechou o menu também mexeu no jogo", "rolou %d vezes" % jogador.rolou)
 	jogador.ao_pausar = func(): telas.abrir(menu(["Continuar"]))
@@ -281,16 +285,14 @@ func testar_no_ar() -> void:
 		await physics_frame
 		jogador.soltos = 0
 		telas.abrir(menu(["Continuar"]))
-		await physics_frame
+		await passos(1)
 		await process_frame
 		tecla(KEY_ESCAPE, true) # fecha, e o dedo demora 6 quadros para sair
-		for i in 6:
-			await physics_frame
+		await passos(6)
 		confere(paused and telas._pilha.is_empty(), "o jogo voltou com o botão ainda apertado")
 		tecla(KEY_ESCAPE, false)
 		var antes := jogador.passos
-		for i in 4:
-			await physics_frame
+		await passos(4)
 		confere(telas.livre and jogador.passos > antes and jogador.soltos == 0, "quem pausou no meio do pulo ficou sem o jogo até soltar o botão, ou voltou com o pulo solto", "livre %s, %d passos, %d soltos" % [telas.livre, jogador.passos - antes, jogador.soltos])
 		preso.call(false)
 		await physics_frame

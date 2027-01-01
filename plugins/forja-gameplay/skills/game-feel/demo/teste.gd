@@ -65,24 +65,34 @@ func _initialize() -> void:
 	camera.zoom = Vector2(2, 2)
 	exigir(absf(golpe.call(2).treme - forte.treme) < 0.1, "com zoom, o tremor na tela mudou de tamanho")
 
-	# Agora com o relógio de verdade: quanto o jogo anda enquanto passa 1 s.
+	# Quanto o jogo anda em 1 s, com dois golpes fortes no mesmo quadro. O delta vai multiplicado pela escala, como a engine faz.
+	var andou := 0.0
+	for fps: int in [30, 144, 60]: # a pausa é em segundos, e não em quadros
+		no.impacto(2, alvo)
+		no.impacto(2, alvo)
+		andou = 0.0
+		for i in fps:
+			var dt := Engine.time_scale / fps
+			no._process(dt)
+			andou += dt
+		exigir(absf(1.0 - andou - 0.12 * 0.95) < 0.02, "a pausa do golpe não segurou o jogo por 0,12 s, ou os golpes somaram: %.3f s a %d FPS" % [1.0 - andou, fps])
+
+	# Agora com a engine e o relógio de verdade: na pausa, o delta que ela entrega já vem multiplicado.
 	no.forca = 1.0
 	no.set_process(true)
-	var relogio := func() -> float: # quantos segundos de jogo cabem em 1 s de verdade
-		var jogo := 0.0
-		var fim := Time.get_ticks_usec() + 1000000
-		while Time.get_ticks_usec() < fim:
-			await process_frame
-			jogo += root.get_process_delta_time()
-		return jogo
 	for i in 3:
 		await process_frame
-	var livre: float = await relogio.call()
 	no.impacto(2, alvo)
-	no.impacto(2, alvo)
-	var preso: float = await relogio.call()
-	print("em 1 s de verdade, o jogo andou %.3f s sem golpe e %.3f s com dois golpes fortes" % [livre, preso])
-	exigir(livre - preso > 0.07 and livre - preso < 0.17, "a pausa do golpe não segurou o jogo por 0,12 s, ou os golpes somaram")
+	var comeco := Time.get_ticks_usec()
+	var lento := 0.0
+	for i in 1000:
+		await process_frame
+		if Engine.time_scale == 1.0:
+			break
+		lento += root.get_process_delta_time()
+	var durou := (Time.get_ticks_usec() - comeco) / 1e6
+	print("em 1 s com dois golpes fortes, o jogo andou %.3f s. Na engine, a pausa de um golpe durou %.3f s de verdade e %.3f s de jogo" % [andou, durou, lento])
+	exigir(lento > 0.0 and lento < durou * 0.2, "na pausa, o delta da engine não veio multiplicado pela escala: %.3f s de jogo em %.3f s" % [lento, durou])
 	exigir(Engine.time_scale == 1.0, "o tempo não voltou ao normal")
 	no.impacto(2, alvo) # o golpe que mata: a árvore pausa no meio dele
 	await process_frame

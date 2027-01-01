@@ -31,12 +31,14 @@ static func tom(hz: float, segundos: float, laco := false, amplitude := 3000.0) 
 		w.loop_end = n
 	return w
 
+## Grava exatamente este tempo: com a sobra de um quadro lento, nivel() mediria outro instante do som.
 func gravar(segundos: float) -> void:
 	captura.clear_buffer()
 	som.clear()
-	while som.size() < segundos * taxa:
+	var fim := int(segundos * taxa)
+	while som.size() < fim:
 		await process_frame
-		for quadro in captura.get_buffer(captura.get_frames_available()):
+		for quadro in captura.get_buffer(mini(captura.get_frames_available(), fim - som.size())):
 			som.append(quadro.x)
 
 ## Volume de uma frequência, em dB, nos últimos 50 ms gravados.

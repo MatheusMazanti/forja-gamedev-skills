@@ -646,7 +646,7 @@ func pular_e_sem_mapa(dados: Dictionary) -> void:
 		return p
 	var p: Partida = cena.call(["a2", "b1"])
 	p.comecar(dados, 2)
-	Engine.time_scale = 1.0 # a 20 vezes, a animação acaba em um quadro, e não há o que pular
+	Engine.time_scale = 0.1 # senão a animação acabaria em um quadro, e não haveria o que pular: em máquina que trava, a engine entrega até 0,15 s de uma vez
 	for k in 3:
 		await process_frame
 	p.pedir({"tipo": "mover", "quem": "a2", "para": 8})

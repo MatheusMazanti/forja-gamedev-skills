@@ -1,6 +1,6 @@
 # Game feel no Godot 2D
 
-**Prova:** executado no Godot 4.8, em `demo/teste.gd` (tremor medido na tela, pausa medida no relógio, achatamento e a volta de tudo ao lugar) e em `demo/teste_render.gd` (pixels das lascas e da mesa de cartas que treme).
+**Prova:** executado no Godot 4.8, em `demo/teste.gd` (tremor medido na tela, pausa contada a 30, 60 e 144 FPS, achatamento e a volta de tudo ao lugar) e em `demo/teste_render.gd` (pixels das lascas e da mesa de cartas que treme).
 
 Copie [impacto.gd](../demo/impacto.gd) para um nó por cena e ligue **um** dos dois no inspetor: `camera`, no jogo que anda pelo mundo, ou `palco`, no jogo feito de `Control` (cartas, tabuleiro), que é a raiz do que treme. Tudo em pixels do jogo. Tremor e lascas saem da altura que a tela mostra, então valem para qualquer resolução e qualquer zoom.
 

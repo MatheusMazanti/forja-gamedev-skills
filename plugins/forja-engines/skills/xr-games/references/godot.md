@@ -370,7 +370,7 @@ func remover() -> void:
 		XRServer.remove_tracker(mao)
 ```
 
-Ponha a pose, aperte, espere **dois** `process_frame` e pergunte: o nó só lê o botão no quadro seguinte. Para arremessar, mova a mão um pouco a cada quadro, pelo tempo que passou, e não por quadro. O [teste.gd](../demo/teste.gd) faz o caminho inteiro, com uma espada de verdade na física.
+Ponha a pose, aperte, espere **dois** `process_frame` e pergunte: o nó só lê o botão no quadro seguinte. Para arremessar, mova a mão um pouco a cada quadro, pelo tempo que passou, e não por quadro. Comece o teste com `Engine.max_physics_steps_per_frame = 1`: sem ele, um engasgo da máquina vira um quadro de 0,1 s com até oito passos da física, a mão salta, e o teste certo reprova de vez em quando. O [teste.gd](../demo/teste.gd) faz o caminho inteiro, com uma espada de verdade na física.
 
 Para provar também a sessão, o caminho no Linux é o Monado, que não foi executado pela bancada, mas rodou aqui com o Mobile e o Vulkan por software:
 

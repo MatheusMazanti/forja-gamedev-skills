@@ -121,19 +121,27 @@ func _initialize() -> void:
 	exigir(com_relevo > sem_relevo + 0.1, "o relevo acende o lado virado para a tocha", "diferença entre os lados: %.3f sem normal map, %.3f com" % [sem_relevo, com_relevo])
 
 	tocha.height = 24.0
-	cena.criar_tocha(ALCANCE).position = TOCHA + Vector2(0, 200)
-	var amostras := [[], []] # claridade perto de cada tocha
-	for i in 10:
-		await create_timer(0.07).timeout
+	var segunda: PointLight2D = cena.criar_tocha(ALCANCE)
+	segunda.position = TOCHA + Vector2(0, 200)
+	# Fotografa até pegar a primeira bem mais forte, e depois a segunda, ou o contrário. Dez fotos a cada tanto não servem: em máquina lenta, podem cair todas em instantes parecidos.
+	var vez := {} # 1: a primeira mais forte; -1: a segunda. Guarda a claridade perto de cada uma
+	var amostras := [[], []]
+	var varia := [0.0, 0.0] # quanto cada uma mudou entre as fotos: se só uma treme, a outra fica em 0
+	var fotos := 0
+	var comeco := Time.get_ticks_msec()
+	while (vez.size() < 2 or varia.min() < 0.005) and (fotos < 60 or Time.get_ticks_msec() - comeco < 5000): # no mesmo compasso, não acontece nunca
 		await fotografar()
-		amostras[0].append(luz(TOCHA + Vector2(-60, -60)))
-		amostras[1].append(luz(TOCHA + Vector2(-60, 170)))
-	var varia := amostras.map(func(a): return a.max() - a.min())
-	var separa := 0.0 # maior distância entre as duas, cada uma medida de 0 a 1 no próprio tremor. No mesmo compasso, fica perto de 0
-	for i in 10:
-		var fase := [0, 1].map(func(k): return (amostras[k][i] - amostras[k].min()) / maxf(varia[k], 0.001))
-		separa = maxf(separa, absf(fase[0] - fase[1]))
-	exigir(varia.min() > 0.005 and separa > 0.4, "com duas tochas, cada uma tremula no seu ritmo", "variação da primeira: %.3f; da segunda: %.3f; distância entre elas: %.2f" % [varia[0], varia[1], separa])
+		fotos += 1
+		for k in 2:
+			amostras[k].append(luz(TOCHA + Vector2(-60, [-60, 170][k])))
+			varia[k] = amostras[k].max() - amostras[k].min()
+		var diferenca := tocha.energy - segunda.energy # ainda a desta foto: o _process do quadro seguinte não rodou
+		if absf(diferenca) > 0.08:
+			vez[int(signf(diferenca))] = [amostras[0][-1], amostras[1][-1]]
+	var troca := 0.0 # quantas vezes a claridade da primeira sobre a da segunda é maior em uma foto que na outra
+	if vez.size() == 2:
+		troca = (vez[1][0] / vez[1][1]) / (vez[-1][0] / vez[-1][1])
+	exigir(troca > 1.03 and varia.min() > 0.005, "com duas tochas, cada uma tremula no seu ritmo", "a primeira sobre a segunda muda %.3f vezes de uma foto para a outra; variação: %.3f e %.3f; %d fotos" % [troca, varia[0], varia[1], fotos])
 
 	print("FALHOU: " + ", ".join(falhas) if falhas else "OK")
 	quit(1 if falhas else 0)

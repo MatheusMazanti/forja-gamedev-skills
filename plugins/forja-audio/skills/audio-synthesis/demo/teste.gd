@@ -241,6 +241,9 @@ func testar_carro() -> void:
 		carro.cambio.quadro(5.0, 0.0, 1.0 / 60.0)
 	exigir(carro.cambio.marcha == 0, "ao frear, as marchas descem", "a 5 m/s, marcha %d" % (carro.cambio.marcha + 1))
 	await dirigir(carro, 0.6, 32.0, 1.0)
+	carro.solto.play() # do começo do laço: a emenda cai 1,09 s depois, e nunca nos 0,2 s que servem de base
+	carro.cheio.play()
+	await dirigir(carro, 0.1, 32.0, 1.0)
 	await dirigir(carro, 1.3, 32.0, 1.0) # passa pela emenda dos dois laços do motor
 	var forte := volume(som)
 	var base := quebra(som.slice(0, 8820))

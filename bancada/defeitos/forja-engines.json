@@ -612,5 +612,106 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N161",
+    "skill": "xr-games",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste mexia a mão e esperava a física pelo relógio. Uma parada da máquina virava um quadro de uns 0,1 s com vários passos da física dentro: a espada saía mais devagar, a memória do arremesso vencia e o destaque ainda não tinha mudado. Com paradas sorteadas de até 80 e até 200 ms, o código certo reprovava em 29 de 60. O texto ensinava o mesmo jeito de testar.",
+    "correcao": "O teste começa com Engine.max_physics_steps_per_frame = 1, e a máquina engasgada atrasa o jogo em vez de dar um salto: nenhum quadro passa de 22 ms. Com as mesmas paradas, passa em 60 de 60, e os 29 estragos reprovam pelo caso. references/godot.md manda fazer o mesmo.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "Engine\\.max_physics_steps_per_frame = 1"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "references/godot.md",
+        "tem": [
+          "`Engine\\.max_physics_steps_per_frame = 1`"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N162",
+    "skill": "godot-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de --fixed-fps cronometrava o Godot inteiro, da abertura à saída, contra 2,5 s. Com a máquina ocupada, só abrir já passava disso: 14 de 40 vezes, até 6,7 s, com o código certo.",
+    "correcao": "O próprio jogo mede os 180 passos: no máximo 94 ms na mesma carga, e 2.859 ms ou mais sem --fixed-fps.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "if n == 181:",
+          "get_slice\\(\"levou \", 1\\)"
+        ],
+        "naoTem": [
+          "Time\\.get_ticks_msec\\(\\) - inicio\\n\\tprint"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N163",
+    "skill": "godot-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de sair com som tocando acabava em um instante qualquer do ciclo do servidor de som, de 93 ms. Sem a espera do rodar.gd, o vazamento aparecia em 52 de 60 saídas, e em 3 de 9 com a máquina lotada: as seis tentativas podiam passar, e o código estragado saía como certo.",
+    "correcao": "O teste que toca acaba logo depois de o servidor misturar, que é o pior momento: na mesma carga, vaza em 60 de 60 sem a espera (148 de 150 com a máquina lotada), e em 0 de 210 com ela.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "while AudioServer\\.get_time_since_last_mix\\(\\) >= antes:"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N164",
+    "skill": "godot-workflow",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O estrago da N71, que recompila o script com o autoload ainda fazendo conta em outra linha de execução, só reprovava quando as duas coisas caíam no mesmo instante: passou em 7 de 63.",
+    "correcao": "O script que a outra linha usa tem 300 funções e demora a recompilar: ela sempre o pega pela metade. O estrago reprova em 44 de 44, e o código certo passa em 31 de 31.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "range\\(300\\)\\.map",
+          "\"extends RefCounted\\\\n\" \\+ outras"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N165",
+    "skill": "godot-csharp",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste da bomba liberada esperava 200 ms e olhava se a espera de 100 ms do .NET tinha explodido. Em uma parada da máquina, as duas esperas vencem juntas e voltam em qualquer ordem: sem o IsInstanceValid, o teste passou em 5 de 25.",
+    "correcao": "O teste espera a própria tarefa da bomba acabar: com as mesmas paradas, o estrago reprova em 31 de 31, e o código certo passa em 31 de 31.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/godot-csharp/Testes.cs",
+        "tem": [
+          "Task relogio = bomba\\.PeloDotNet\\(\\);",
+          "await relogio;"
+        ],
+        "naoTem": [
+          "Task\\.Delay\\(200\\)"
+        ]
+      }
+    ]
   }
 ]

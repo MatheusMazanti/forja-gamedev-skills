@@ -162,10 +162,10 @@ func testar_comandos() -> void:
 	escrever("quebra.gd", "extends SceneTree\nfunc _initialize():\n\tquit()\n\tvar nada = null\n\tnada.sumir()\n")
 	var r := rodar(["--script", "res://quebra.gd"])
 	confere(r.codigo == 0 and "SCRIPT ERROR" in r.saida, "o Godot passou a sair com erro quando o script quebra: atualize o aviso", "código %d" % r.codigo)
-	escrever("tempo.gd", "extends SceneTree\nvar n := 0\nfunc _physics_process(_d):\n\tn += 1\n\tif n == 180:\n\t\tquit()\n\treturn false\n")
-	var inicio := Time.get_ticks_msec()
+	# Medido lá dentro: abrir o Godot em uma máquina ocupada leva mais do que os 3 s de jogo.
+	escrever("tempo.gd", "extends SceneTree\nvar n := 0\nvar inicio := 0\nfunc _physics_process(_d):\n\tn += 1\n\tif n == 1:\n\t\tinicio = Time.get_ticks_msec()\n\tif n == 181:\n\t\tprint(\"levou \", Time.get_ticks_msec() - inicio)\n\t\tquit()\n\treturn false\n")
 	r = rodar(["--fixed-fps", "60", "--script", "res://tempo.gd"])
-	var gasto := Time.get_ticks_msec() - inicio
+	var gasto := int(r.saida.get_slice("levou ", 1)) if "levou " in r.saida else 9999
 	print("3 s de jogo com --fixed-fps: %d ms" % gasto)
 	confere(r.codigo == 0 and gasto < 2500, "3 s de jogo com --fixed-fps não rodaram mais rápido que o relógio", "%d ms" % gasto)
 
@@ -173,7 +173,8 @@ func montar_projeto() -> void:
 	for p in ["addons/x", "rascunhos", "testes"]:
 		pasta.make_dir_recursive(p)
 	escrever("project.godot", "config_version=5\n[application]\nconfig/name=\"rascunho\"\nconfig/features=PackedStringArray(\"4.8\")\n[autoload]\nTelas=\"*res://telas.gd\"\nFundo=\"*res://fundo.gd\"\n")
-	escrever("conta.gd", "extends RefCounted\nstatic func espera() -> void:\n\tOS.delay_usec(50)\n")
+	var outras := "".join(range(300).map(func(i: int) -> String: return "static func f%d(a: int) -> int:\n\treturn a + %d\n" % [i, i])) # script comprido demora a recompilar: a outra linha de execução sempre o pega pela metade, e não só com sorte
+	escrever("conta.gd", "extends RefCounted\n" + outras + "static func espera() -> void:\n\tOS.delay_usec(50)\n")
 	escrever("fundo.gd", "extends Node\nconst Conta := preload(\"conta.gd\")\nvar sair := false\nvar tarefa := WorkerThreadPool.add_task(contar)\nfunc contar() -> void:\n\twhile not sair:\n\t\tConta.espera()\nfunc _exit_tree() -> void:\n\tsair = true\n\tWorkerThreadPool.wait_for_task_completion(tarefa)\n") # um autoload que calcula o som em outra linha de execução, como o de audio-synthesis
 	escrever("telas.gd", "extends Node\nfunc abrir(nome: String) -> void:\n\tprint(\"abriu \", nome)\n")
 	escrever("carta.gd", "class_name Carta\nextends Node\nvar estado := {vida = 3}\nfunc jogar() -> int:\n\tTelas.abrir(\"carta\")\n\treturn estado.vida\n")
@@ -215,6 +216,8 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 	escrever("telas.gd", "extends Node\nfunc abrir(nome: String) -> void:\n\tprint(\"abriu \", nome)\n")
 	pasta.copy("res://demo/rodar.gd", caminho("rodar.gd"))
 	var toque := "\tvar som := AudioStreamPlayer.new()\n\tsom.stream = AudioStreamWAV.new()\n\tsom.stream.mix_rate = 22050\n\tsom.stream.data = PackedByteArray(range(256)) + PackedByteArray(range(256))\n\tsom.stream.loop_mode = 1\n\tsom.stream.loop_end = 512\n\troot.add_child(som)\n\tsom.play()\n\tawait create_timer(0.1).timeout\n"
+	# O teste acaba logo depois de o servidor de som misturar: é quando ele mais demora a soltar o som, e não depende da sorte.
+	toque += "\tvar antes := 0.0\n\twhile AudioServer.get_time_since_last_mix() >= antes:\n\t\tantes = AudioServer.get_time_since_last_mix()\n\t\tOS.delay_msec(1)\n"
 	var rapido := ["--fixed-fps", "60"]
 	var pedidos := []
 	# As armadilhas do --script direto. Sem o --quit-after, os três primeiros não sairiam nunca.
@@ -223,7 +226,7 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 		escrever("direto%d.gd" % i, "extends SceneTree\nfunc _initialize():\n\t%s\n\tprint(\"OK\")\n\tquit()\n" % direto[i])
 		pedidos.append(rapido + ["--quit-after", "120", "--script", "res://direto%d.gd" % i])
 	escrever("mudo.gd", "extends SceneTree\nfunc _initialize():\n\tawait process_frame\n" + toque + "\tquit()\n")
-	const VEZES := 6 # sair com som tocando acusa em umas 9 de cada 10 vezes: depende de onde a linha do áudio está
+	const VEZES := 6 # em máquina engasgada, o servidor às vezes mistura de novo antes da saída
 	for i in VEZES:
 		pedidos.append(rapido + ["--script", "res://mudo.gd"])
 	pasta.copy("res://demo/exemplo_carta.gd", caminho("testes/carta.gd"))
@@ -237,7 +240,7 @@ func testar_rodar() -> void: # quebrada.gd está quebrada desde o teste anterior
 	for nome: String in corpos:
 		escrever("testes/%s.gd" % nome, "extends Node\nfunc testar() -> void:\n" + corpos[nome])
 	var casos: Array[Array] = [["carta", "toca"], ["carta", "acusa"], ["cai"], ["eterno"], ["quebrado"], ["nao_existe"], []]
-	for caso in casos + range(VEZES - 1).map(func(_i: int) -> Array: return casos[0]): # o primeiro, VEZES vezes: o vazamento do som depende da sorte
+	for caso in casos + range(VEZES - 1).map(func(_i: int) -> Array: return casos[0]): # o primeiro, VEZES vezes: é o que toca
 		pedidos.append(rapido + ["--quit-after", "3600", "--script", "res://rodar.gd", "--"] + caso.map(func(n: String) -> String: return "res://testes/%s.gd" % n))
 	var saidas := []
 	saidas.resize(pedidos.size())

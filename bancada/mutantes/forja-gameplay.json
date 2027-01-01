@@ -16053,5 +16053,18 @@
         "para": "    if (this.livre()) this.apertos.set(acao, this.agora); else setTimeout(() => this.apertos.set(acao, this.agora), 200);"
       }
     ]
+  },
+  {
+    "skill": "game-feel",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a pausa do golpe não segurou o jogo por 0,12 s, ou os golpes somaram",
+    "desfazer": [
+      {
+        "arquivo": "demo/impacto.gd",
+        "de": "var real := minf(delta / _escala, 0.1) #",
+        "para": "var real := 1.0 / 60.0 #"
+      }
+    ]
   }
 ]

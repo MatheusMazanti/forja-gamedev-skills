@@ -890,5 +890,23 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N166",
+    "skill": "object-pooling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do timer guardado contava oito passos da física. Quando a máquina para por 200 ms, os passos vêm juntos em um quadro só, e o timer, que anda por quadro, nem toca: no trecho isolado, 7 de 60 vezes. O código certo reprovaria, e o estragado passaria.",
+    "correcao": "O teste espera 0,1 s no relógio do próprio timer: 0 de 60 com a mesma parada.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "await create_timer\\(0\\.1\\)\\.timeout[^\\n]*\\n\\tvar em_uso",
+          "toques_do_relogio\\[0\\] = 0\\n\\tawait create_timer\\(0\\.1\\)\\.timeout"
+        ]
+      }
+    ]
   }
 ]

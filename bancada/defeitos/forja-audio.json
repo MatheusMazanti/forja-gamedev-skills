@@ -578,7 +578,7 @@
         "desfazer": [
           {
             "arquivo": "demo/mixagem.gd",
-            "de": "create_timer(0.2, true",
+            "de": "create_timer(0.05, true",
             "para": "create_timer(0.001, true"
           }
         ]
@@ -732,6 +732,77 @@
         "arquivo": "demo/sair.gd",
         "tem": [
           "while AudioServer\\.get_time_since_last_mix\\(\\) >= antes:"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N156",
+    "skill": "audio-synthesis",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste do laço do motor comparava a emenda com os primeiros 0,2 s da mesma gravação, e a hora em que a emenda caía dependia da velocidade da máquina. Em 12 de 66 vezes ela caiu dentro desses 0,2 s, e o laço que estala a cada volta passou nessa conferência.",
+    "correcao": "O teste recomeça os dois laços do motor 0,1 s antes de medir: a emenda cai 1,09 s depois, longe da base. O laço que estala reprova em 66 de 66.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "carro\\.solto\\.play\\(\\) # do começo do laço[^\\n]*\\n\\tcarro\\.cheio\\.play\\(\\)\\n\\tawait dirigir\\(carro, 0\\.1, 32\\.0, 1\\.0\\)\\n\\tawait dirigir\\(carro, 1\\.3, 32\\.0, 1\\.0\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N157",
+    "skill": "sound-mix",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste media os últimos 50 ms do que tivesse chegado do servidor de som. Com a linha principal parada por uns 90 ms, chegava um bloco a mais, e a medida caía depois do fim da fala ou da nota: com quadros de 125 ms, a mixagem certa reprovou em 2 de 12 vezes.",
+    "correcao": "gravar() guarda exatamente o tempo pedido, e a sobra fica fora: 0 de 12 na mesma condição.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "captura\\.get_buffer\\(mini\\(captura\\.get_frames_available\\(\\), fim - som\\.size\\(\\)\\)\\)"
+        ],
+        "naoTem": [
+          "get_buffer\\(captura\\.get_frames_available\\(\\)\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N158",
+    "skill": "adaptive-music",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "No teste, o inimigo sumia e voltava a 0,07 s de o compasso virar. Com um quadro lento, ele voltava depois, e a trilha certa reprovava em \"o trecho anterior some em uma batida\": 3 de 12 vezes com quadros de 125 ms.",
+    "correcao": "O pedido de combate sai logo depois de um compasso virar, com 0,9 s até o próximo: 0 de 12 na mesma condição.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "await jogar\\(1\\.05 - som\\.size\\(\\) / taxa\\)[^\\n]*\\n\\tvar pedido := som\\.size\\(\\) / taxa\\n\\testado = Trilha\\.Trecho\\.COMBATE"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N175",
+    "skill": "sound-mix",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "parar_tudo esperava 0,2 s de uma vez só: se o computador travava por 150 ms no meio, o tempo vencia antes de o servidor de som misturar, e a saída acusava vazamento em 13 de 60 vezes.",
+    "correcao": "Espera os mesmos 0,2 s em quatro partes: depois da travada, ainda sobra tempo para o som ser solto. Foram 0 de 60.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/mixagem.gd",
+        "tem": [
+          "for i in 4: [^\\n]*\\n\\t\\tawait get_tree\\(\\)\\.create_timer\\(0\\.05, true, false, true\\)\\.timeout"
         ]
       }
     ]

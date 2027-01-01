@@ -2036,5 +2036,18 @@
         "para": "_degrade(p.ceu, chao)"
       }
     ]
+  },
+  {
+    "skill": "lighting-2d",
+    "tipo": "godot",
+    "arquivo": "demo/teste_render.gd",
+    "caso": "com duas tochas, cada uma tremula no seu ritmo",
+    "desfazer": [
+      {
+        "arquivo": "demo/caverna.gd",
+        "de": "get_nodes_in_group(&\"tocha\")",
+        "para": "get_nodes_in_group(&\"tocha\").slice(0, 1)"
+      }
+    ]
   }
 ]

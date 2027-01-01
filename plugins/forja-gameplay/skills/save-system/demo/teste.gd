@@ -97,7 +97,7 @@ func _initialize() -> void:
 	limpar(c)
 	var mortes := [matar_no_meio(c, "simples"), matar_no_meio(c, "salvar")]
 	print("jogo morto 3 vezes no meio da gravação: %d saves perdidos gravando direto no arquivo, %d com salvar.gd" % mortes)
-	if mortes[0] == 0: falhas.append("o teste não acertou o meio da gravação nenhuma vez")
+	if mortes[0] == 0 or mortes.has(-1): falhas.append("o teste não acertou o meio da gravação")
 	if mortes[1] > 0: falhas.append("matar o jogo no meio da gravação perdeu o save %d vezes" % mortes[1])
 	var cheio := encher_o_disco(c)
 	if cheio != "": falhas.append("com o disco cheio, " + cheio)
@@ -133,27 +133,32 @@ func apagar_a_corrida(c: String, falhas: Array) -> void:
 	if avisos.size() != 1 or FileAccess.get_file_as_string(c) != futuro: falhas.append("apagou um save de versão mais nova")
 	avisos.clear()
 
-## Abre três cópias do jogo que gravam sem parar, mata cada uma com o arquivo pela metade e conta quantas ficaram sem save que abre.
+## Mata três vezes um jogo que grava sem parar, com o arquivo pela metade, e conta quantas vezes não sobrou save que abre. -1: não conseguiu matar na hora certa.
 func matar_no_meio(c: String, modo: String) -> int:
-	var jogos := {}
-	for k in 3:
-		var arquivo := "%s_%s_%d" % [c, modo, k]
+	var cheio := pacote(3, save_grande()).length()
+	var arquivo := "%s_%s" % [c, modo]
+	var cortado := func() -> bool: return not (tamanho(arquivo) in [cheio, -1] and tamanho(arquivo + ".tmp") in [cheio, -1])
+	var mortes := 0
+	var perdidos := 0
+	for k in 20: # em máquina ocupada, a gravação pode acabar entre ver o arquivo pela metade e matar: essa morte não conta
+		if mortes == 3:
+			break
 		limpar(arquivo)
 		escrever(arquivo, pacote(3, {"moedas": 1, "fases": {}}))
-		jogos[arquivo] = OS.create_process(OS.get_executable_path(), ["--headless", "--no-header", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://demo/teste.gd", "--", "--gravar-sem-parar", arquivo, modo])
-	var cheio := pacote(3, save_grande()).length()
-	var limite := Time.get_ticks_msec() + 8000
-	var perdidos := 0
-	for arquivo: String in jogos:
-		while tamanho(arquivo) != cheio and Time.get_ticks_msec() < limite: # espera a primeira gravação grande
+		var jogo := OS.create_process(OS.get_executable_path(), ["--headless", "--no-header", "--path", ProjectSettings.globalize_path("res://"), "--script", "res://demo/teste.gd", "--", "--gravar-sem-parar", arquivo, modo])
+		while tamanho(arquivo) != cheio and OS.is_process_running(jogo): # espera a primeira gravação grande
 			OS.delay_msec(1)
-		while Time.get_ticks_msec() < limite and tamanho(arquivo) in [cheio, -1] and tamanho(arquivo + ".tmp") in [cheio, -1]:
+		if not OS.is_process_running(jogo): # acabou sozinho, sem gravar
+			break
+		while not cortado.call() and OS.is_process_running(jogo):
 			pass # até ver um dos dois pela metade
-		OS.kill(jogos[arquivo])
+		OS.kill(jogo)
 		OS.delay_msec(20)
-		perdidos += int(Salvar.ler(arquivo).estado != Salvar.Estado.PRONTO)
-		limpar(arquivo)
-	return perdidos
+		if cortado.call():
+			mortes += 1
+			perdidos += int(Salvar.ler(arquivo).estado != Salvar.Estado.PRONTO)
+	limpar(arquivo)
+	return perdidos if mortes == 3 else -1
 
 ## Grava 2 MB em um processo que só pode escrever 50 KB por arquivo, como em um disco cheio. Devolve o que saiu errado.
 func encher_o_disco(c: String) -> String:

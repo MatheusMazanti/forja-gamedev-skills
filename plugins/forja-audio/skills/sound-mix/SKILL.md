@@ -112,7 +112,8 @@ func parar_tudo() -> void:
 	for tipo: String in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
 		for tocador in get_tree().root.find_children("*", tipo, true, false):
 			tocador.call(&"stop")
-	await get_tree().create_timer(0.2, true, false, true).timeout # o servidor de som ainda leva até 0,1 s para soltar cada um
+	for i in 4: # em partes: se o computador trava, o servidor de som ainda precisa de até 0,1 s depois disso para soltar cada um
+		await get_tree().create_timer(0.05, true, false, true).timeout
 
 func falar(fala: AudioStream) -> void:
 	voz.stream = fala

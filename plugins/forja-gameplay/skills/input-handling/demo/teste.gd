@@ -77,7 +77,7 @@ func contar_pulos(passos_no_ar: int, passos_no_chao: int) -> int:
 	await mandar(tecla(KEY_SPACE, false))
 	return n
 
-## Aperta e solta em um quadro, com a tela oito vezes mais rápida que a física: quase todo toque cabe entre dois passos.
+## Aperta e solta em um quadro, com a tela oito vezes mais rápida que a física. Quantos toques cabem entre dois passos depende da máquina: é medida para o texto, e a prova é o toque do fim.
 func toque_curto() -> void:
 	Engine.physics_ticks_per_second = 30
 	Engine.max_fps = 240
@@ -90,11 +90,18 @@ func toque_curto() -> void:
 		await mandar(tecla(KEY_SPACE))
 		await mandar(tecla(KEY_SPACE, false))
 		for j in 12: await process_frame
+	print("física 30, tela 240, 20 toques de um quadro: is_action_just_pressed viu %d, is_action_pressed viu %d" % visto)
+	conferir(visto[0] == 20, "no passo fixo, is_action_just_pressed deveria ver os 20 toques curtos, e viu %d" % visto[0])
+	visto.fill(0)
+	for apertou: bool in [true, false]: # no mesmo quadro: nenhum passo cai no meio, nem em máquina lenta
+		Input.parse_input_event(tecla(KEY_SPACE, apertou))
+		Input.flush_buffered_events()
+	await physics_frame
+	await physics_frame
 	physics_frame.disconnect(olhar)
 	Engine.physics_ticks_per_second = 60
 	Engine.max_fps = 0
-	print("física 30, tela 240, 20 toques de um quadro: is_action_just_pressed viu %d, is_action_pressed viu %d" % visto)
-	conferir(visto[0] == 20 and visto[1] < 10, "no passo fixo, is_action_just_pressed deveria ver os 20 toques curtos e is_action_pressed perder a maioria: viram %d e %d" % visto)
+	conferir(visto == [1, 0], "do toque que cabe entre dois passos, is_action_just_pressed deveria ver 1 e is_action_pressed, 0: viram %d e %d" % visto)
 
 func toque_na_tela() -> void:
 	root.size = Vector2i(1280, 720)

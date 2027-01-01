@@ -49,6 +49,7 @@ func pronto() -> void:
 func rodar() -> void:
 	Engine.physics_ticks_per_second = 90
 	Engine.max_fps = 90
+	Engine.max_physics_steps_per_frame = 1  # máquina engasgada atrasa o jogo em vez de dar um salto: nenhum quadro passa de 22 ms, nem leva dois passos da física
 	# Sem headset e sem runtime, o jogo segue na tela comum e avisa.
 	var inicio: Node = Inicio.new()
 	var avisos := [0]

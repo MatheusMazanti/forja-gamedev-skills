@@ -309,5 +309,48 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N167",
+    "skill": "sprite-animation-2d",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste do Godot dependia do delta de cada quadro. Com a máquina ocupada, a prova do golpe emendado travava até o limite de 120 s em 7 de 66 vezes, e a bancada anotava REPETE: o golpe de antes ainda tocava, e o teste começava o dano de dentro do sinal acabou, que é o que o estrago quebra. E o código certo reprovava em 8 de 30, pela duração do golpe (252 a 294 ms no lugar de 350) ou pelo Area2D que acertou.",
+    "correcao": "O teste diz quantos ms a animação anda em cada quadro, e a velocidade da máquina sai da conta. Entre um caso e outro, espera o golpe acabar por quadro, e não pelo sinal. Com a máquina travando de propósito, o certo passa em 100 de 100, e o estrago reprova pelo caso dele em 60 de 60.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "ritmo \\* ms / \\(root\\.get_process_delta_time\\(\\) \\* 1000\\.0\\)",
+          "while h\\._acao != &\"\":"
+        ],
+        "naoTem": [
+          "await h\\.acabou if h\\._acao",
+          "OS\\.delay_msec\\(300\\)",
+          "h\\.speed_scale = 8\\.0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N168",
+    "skill": "lighting-2d",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A prova de que duas tochas tremulam fora de compasso comparava dez fotos em instantes que dependiam da máquina. A medida precisava passar de 0,4 e chegou a 0,41 em 10 rodadas; pela conta do tremor, com uma foto a cada 0,1 a 0,5 s, o código certo reprovaria em 0,3% a 1% das vezes.",
+    "correcao": "O teste fotografa até pegar uma vez a primeira tocha mais forte e outra vez a segunda, e compara a claridade das duas fotos. No mesmo compasso isso nunca acontece.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste_render.gd",
+        "tem": [
+          "while \\(vez\\.size\\(\\) < 2 or varia\\.min\\(\\) < 0\\.005\\)"
+        ],
+        "naoTem": [
+          "create_timer"
+        ]
+      }
+    ]
   }
 ]

@@ -138,14 +138,12 @@ func _initialize() -> void:
 	var bomba := bombas.pegar(Vector2(0, -900))
 	var toques_do_relogio := [0]
 	(bomba.get_child(0) as Timer).timeout.connect(func() -> void: toques_do_relogio[0] += 1)
-	for i in 8:
-		await physics_frame
+	await create_timer(0.1).timeout  # no relógio do Timer: se a máquina engasga, oito passos da física cabem em um quadro só, e ele nem toca
 	var em_uso: int = toques_do_relogio[0]
 	bombas.devolver(bomba)
 	await physics_frame
 	toques_do_relogio[0] = 0
-	for i in 8:
-		await physics_frame
+	await create_timer(0.1).timeout
 	exigir(em_uso > 0 and toques_do_relogio[0] == 0, "o timer do objeto guardado para", "%d toques em uso, %d guardado" % [em_uso, toques_do_relogio[0]])
 
 	# O uso mais comum: devolver dentro do próprio sinal de colisão, com dois alvos juntos, que dão dois sinais no mesmo quadro.

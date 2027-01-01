@@ -27,6 +27,13 @@ func exigir(ok: bool, caso: String) -> void:
 func esperar(s: float) -> void:
 	await create_timer(s, true, false, true).timeout
 
+## Um quadro de ms milissegundos na animação, seja qual for a velocidade da máquina. Chame depois de process_frame: aí o delta que o nó vai receber já se sabe, e sai da conta.
+func quadro(h: AnimatedSprite2D, ms: float) -> void:
+	var ritmo := h.speed_scale
+	h.speed_scale = ritmo * ms / (root.get_process_delta_time() * 1000.0)
+	await process_frame
+	h.speed_scale = ritmo
+
 ## Uma forma de 20 x 20 px, no lugar pedido.
 func forma(onde := Vector2.ZERO) -> CollisionShape2D:
 	var c := CollisionShape2D.new()
@@ -77,16 +84,12 @@ func _initialize() -> void:
 
 	# Duração real
 	var h := novo(sf)
-	var durou := INF
-	for vez in 3: # fica com a menor de três: uma tela que atrasa no fim aumenta a conta
-		ouvidos.clear()
-		h.base(&"parado", 2.0) # a corrida estava acelerada quando o golpe saiu
-		h.agir(&"golpe")
-		var soma := 0.0
-		while h.animation == &"golpe" and soma < 3000:
-			soma += root.get_process_delta_time() * 1000 # o que o nó vai receber neste quadro
-			await process_frame
-		durou = minf(durou, soma)
+	var durou := 0.0
+	h.base(&"parado", 2.0) # a corrida estava acelerada quando o golpe saiu
+	h.agir(&"golpe")
+	while h.animation == &"golpe" and durou < 3000:
+		await quadro(h, 17.0)
+		durou += 17.0
 	exigir(durou > 300 and durou < 385, "a duração por quadro não foi respeitada (%d ms no lugar de 350)" % durou)
 	exigir(ouvidos == [&"golpe", &"fim:golpe"] and h.animation == &"parado", "o golpe não avisou uma vez ou não voltou para a base")
 
@@ -96,15 +99,12 @@ func _initialize() -> void:
 		return
 
 	# O ritmo da passada
-	var passada := INF
-	for vez in 3:
-		h.base(&"parado")
-		h.base(&"correr", 2.0)
-		var soma := 0.0
-		while h.frame < 3 and soma < 3000:
-			soma += root.get_process_delta_time() * 1000
-			await process_frame
-		passada = minf(passada, soma)
+	var passada := 0.0
+	h.base(&"parado")
+	h.base(&"correr", 2.0)
+	while h.frame < 3 and passada < 3000:
+		await quadro(h, 17.0)
+		passada += 17.0
 	exigir(passada > 90 and passada < 160, "o ritmo 2 não dobrou a passada (%d ms no lugar de 120)" % passada)
 	h.base(&"parado")
 
@@ -123,14 +123,13 @@ func _initialize() -> void:
 	await h.acabou
 	await process_frame
 
-	# Quadro lento: três esperas de 300 ms no meio da corrida e do golpe
+	# Quadro lento: três quadros de 300 ms no meio da corrida e do golpe
 	ouvidos.clear()
 	h.base(&"correr")
 	h.agir(&"golpe")
 	var vistos := 0
 	for i in 3:
-		OS.delay_msec(300)
-		await process_frame
+		await quadro(h, 300.0)
 		vistos += int(h.animation == &"golpe" and h.frame == 2)
 	print("tela travada em 300 ms: olhar o quadro viu o golpe %d vez(es); o sinal avisou %s" % [vistos, ouvidos])
 	exigir(ouvidos.count(&"golpe") == 1, "o quadro lento pulou ou repetiu o golpe")
@@ -139,7 +138,8 @@ func _initialize() -> void:
 	# Evento do quadro 0, sempre
 	for origem in [0, 3]:
 		h.eventos[&"dano"] = { 0: &"ai" }
-		await h.acabou if h._acao != &"" else process_frame
+		while h._acao != &"": # por quadro, e não pelo sinal: agir() dentro dele é outro caso, o do golpe emendado
+			await process_frame
 		h.base(&"parado"); h.base(&"correr")
 		while h.frame != origem:
 			await process_frame
@@ -220,12 +220,11 @@ func _initialize() -> void:
 		h.postura(esquerda)
 		await physics_frame
 		await physics_frame
+		await process_frame
 		h.agir(&"golpe")
-		h.speed_scale = 8.0 # o golpe inteiro cabe em um quadro travado
-		OS.delay_msec(120)
-		await process_frame
-		await process_frame
+		await quadro(h, 1000.0) # o golpe inteiro cabe em um quadro travado
 		await physics_frame
+		await physics_frame # o que a física viu em um passo chega no seguinte
 		exigir(acertos.shapecast == int(esquerda), "virar o personagem não virou o alcance, ou o golpe se perdeu (%s)" % acertos)
 	print("golpe inteiro dentro de um quadro travado: ", acertos)
 	exigir(acertos.shapecast == inimigo.apanhou + corpo_do_heroi.apanhou, "o chão entrou na conta do golpe")

@@ -1272,5 +1272,136 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N169",
+    "skill": "game-ui",
+    "gravidade": "médio",
+    "estado": "corrigido",
+    "problema": "O teste da pausa contava passos da física, e a pilha de telas anda por quadro. Em máquina ocupada, vários passos caem no mesmo quadro: o jogo ainda não tinha voltado, ou o botão que fecharia o menu chegava no quadro em que ele abriu, e o código certo reprovou em 2 de 16 e em 10 de 30 vezes.",
+    "correcao": "Cada passo do teste leva um quadro e um passo da física. Com a máquina travando de propósito, passa em 60 de 60.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "func passos\\(quantos: int\\) -> void:\\n\\tfor i in quantos:\\n\\t\\tawait process_frame\\n\\t\\tawait physics_frame",
+          "await passos\\(6\\)\\n\\tconfere\\(paused and not telas\\.livre"
+        ],
+        "naoTem": [
+          "for i in 6:\\n\\t+await physics_frame"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N170",
+    "skill": "game-feel",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste media a pausa do golpe subtraindo dois segundos contados no relógio, com folga de 0,05 s: com a máquina travando até 80 ms, o código certo reprovou em 5 de 30. O teste com janela esperava em segundos pelas lascas, que duram 0,6 s, e pela mola: com travadas de até 250 ms, reprovou em 9 de 16.",
+    "correcao": "O teste conta a pausa em 60 passos certos, e a engine só prova que o delta dela vem multiplicado. Com janela, o nó e as lascas andam em passos certos e param enquanto a foto é tirada.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "lento < durou \\* 0\\.2"
+        ],
+        "naoTem": [
+          "livre - preso"
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste_render.gd",
+        "tem": [
+          "p\\.speed_scale = Engine\\.time_scale \\* passo / root\\.get_process_delta_time\\(\\)"
+        ],
+        "naoTem": [
+          "create_timer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N171",
+    "skill": "input-handling",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste exigia que is_action_pressed perdesse mais de 10 de 20 toques curtos, e isso depende de quantos quadros a máquina faz entre dois passos da física: com ela travando até 80 ms, viu 10 e 11, e reprovou em 2 de 30.",
+    "correcao": "Um toque que aperta e solta no mesmo quadro cabe sempre entre dois passos: is_action_just_pressed vê 1 e is_action_pressed vê 0. Os 20 toques continuam como medida.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "conferir\\(visto == \\[1, 0\\]"
+        ],
+        "naoTem": [
+          "visto\\[1\\] < 10"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N172",
+    "skill": "save-system",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste que mata o jogo no meio da gravação contava também a morte que chegava depois de a gravação acabar. Com a máquina travando de propósito, um terço das mortes errava o meio. Com as três erradas, o que pela conta dá 3 em cada 100 rodadas, gravar direto por cima do save passaria por seguro.",
+    "correcao": "Só conta a morte que deixou um arquivo pela metade, e o teste repete até ter três. Com o estrago, perdeu 3 de 3 em 10 de 10 rodadas.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "if cortado\\.call\\(\\):\\n\\t+mortes \\+= 1"
+        ],
+        "naoTem": [
+          "get_ticks_msec\\(\\) \\+ 8000"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N173",
+    "skill": "turn-based-systems",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "A prova da animação acelerada e a da animação velha rodavam na velocidade normal: um quadro de 0,12 s acaba a animação inteira, e não sobra o que conferir. Com travadas de até 150 ms, o código estragado passou em 13 de 30 e em 1 de 30.",
+    "correcao": "Essa parte roda com o tempo do jogo a 0,1: nem o maior quadro que a engine entrega acaba a animação. Os dois estragos reprovam em 45 de 45.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "Engine\\.time_scale = 0\\.1 #"
+        ],
+        "naoTem": [
+          "Engine\\.time_scale = 1\\.0 # a 20 vezes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N174",
+    "skill": "inventory-items",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste de rede abria o servidor em uma porta tirada do número do processo. Com ela ocupada por outro programa, o código certo reprova em 3 de 3: os clientes não conectam.",
+    "correcao": "O sistema escolhe uma porta livre, e os clientes usam a que ele deu.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "porta = par\\.host\\.get_local_port\\(\\)"
+        ],
+        "naoTem": [
+          "get_process_id\\(\\) % 20000"
+        ]
+      }
+    ]
   }
 ]

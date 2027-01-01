@@ -86,9 +86,9 @@ O teste grava o que sai do barramento e mede quando cada trecho é ouvido, com c
 
 | Pedido | Arquivo | Ouvido em |
 |---|---|---|
-| combate, em 0,74 s | OGG com BPM | 0,99 s: no compasso |
+| combate, em 1,11 s | OGG com BPM | 1,99 s: no compasso |
 | combate, em 0,46 s | WAV | 0,47 s: no meio do compasso |
-| volta da vitória, que dura 0,50 s | WAV | 0,49 s depois de ela começar |
+| volta da vitória, que dura 0,50 s | WAV | 0,50 s depois de ela começar |
 
 Na troca, o trecho anterior some em uma batida. Com tensão 0,5, a camada de perigo toca 6 dB abaixo do volume cheio; com 0, ela some.
 

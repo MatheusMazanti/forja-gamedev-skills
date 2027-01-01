@@ -183,6 +183,7 @@ func _initialize() -> void:
 		trilha.ajustar_tensao(tensao)
 		await jogar(0.12)
 		perigo.append(agora(330))
+	await jogar(1.05 - som.size() / taxa) # o compasso acabou de virar: dá tempo de o inimigo sumir e voltar antes do próximo
 	var pedido := som.size() / taxa
 	estado = Trilha.Trecho.COMBATE
 	await jogar(0.05)

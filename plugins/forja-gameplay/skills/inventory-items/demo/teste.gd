@@ -318,7 +318,7 @@ func censo(t: Array[Bolsa]) -> Dictionary:
 # Um servidor e dois clientes no mesmo processo, cada um com a própria API de multiplayer e o mesmo nó no mesmo caminho.
 func rede() -> void:
 	await process_frame # antes do primeiro quadro, a árvore ainda não existe
-	var porta := 20000 + OS.get_process_id() % 20000
+	var porta := 0 # o sistema escolhe uma livre: com número fixo, outro programa pode estar nela
 	var nos: Array[Node] = []
 	var respostas := {}
 	for k in 3:
@@ -328,7 +328,9 @@ func rede() -> void:
 		var api := SceneMultiplayer.new()
 		set_multiplayer(api, ramo.get_path())
 		var par := ENetMultiplayerPeer.new()
-		if k == 0: par.create_server(porta, 4)
+		if k == 0:
+			par.create_server(porta, 4)
+			porta = par.host.get_local_port()
 		else: par.create_client("127.0.0.1", porta)
 		api.multiplayer_peer = par
 		var no := Servidor.new()

@@ -2850,5 +2850,18 @@
         "para": "pincel.clearRect(0, 0, 60, 40); "
       }
     ]
+  },
+  {
+    "skill": "monetization-iap",
+    "tipo": "godot",
+    "arquivo": "demo/teste.gd",
+    "caso": "a espera não dobrou a cada falha",
+    "desfazer": [
+      {
+        "arquivo": "demo/loja.gd",
+        "de": "\t_falhas += 1\n",
+        "para": "\t_falhas += 2\n"
+      }
+    ]
   }
 ]

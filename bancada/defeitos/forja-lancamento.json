@@ -911,5 +911,58 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N159",
+    "skill": "monetization-iap",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "O teste da loja dava 0,3 a 0,5 s para a loja tentar de novo, mas a espera dela dobra a cada falha, e o número de falhas dependia da duração de 12 quadros. A 30 quadros por segundo, a loja certa reprovou em \"o reembolso não chegou\" em 6 de 6 vezes; a 20, em 1 de 6.",
+    "correcao": "O teste espera a condição (a compra saiu da nuvem, as duas respostas perdidas chegaram, o item saiu), e não o relógio. Passa em todas de 5 a 145 quadros por segundo.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "func ate\\(pronto: Callable\\)",
+          "nas_perdidas\\.size\\(\\) >= 2"
+        ],
+        "naoTem": [
+          "create_timer\\(0\\.[1345]\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "N160",
+    "skill": "monetization-iap",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "Dois estragos da loja só eram pegos com quadro curto. Sem a trava de nova busca, as buscas a mais caíam no mesmo quadro e a conta de pedidos ficava igual à certa: passou em 6 de 6 a 30 quadros por segundo. Sem a trava de compra em andamento, o servidor de 0,1 s respondia antes da segunda cópia: passou em 6 de 6 a 20 quadros por segundo.",
+    "correcao": "O teste conta quantas buscas novas uma busca que falhou marca, com a espera longa, e o servidor lento só responde quando o teste manda. Os dois reprovam em 6 de 6 a 10, a 20 e a 30 quadros por segundo.",
+    "testes": [
+      {
+        "tipo": "godot",
+        "arquivo": "demo/teste.gd",
+        "caso": "uma busca que falhou marcou",
+        "desfazer": [
+          {
+            "arquivo": "demo/loja.gd",
+            "de": "\tif _marcadas.has(o_que): #",
+            "para": "\tif false: #"
+          }
+        ]
+      },
+      {
+        "tipo": "texto",
+        "arquivo": "demo/teste.gd",
+        "tem": [
+          "while not responde\\[0\\]:\\n\\t\\t\\tawait process_frame"
+        ],
+        "naoTem": [
+          "await create_timer\\(0\\.1\\)"
+        ]
+      }
+    ]
   }
 ]

@@ -47,6 +47,12 @@ func quadros(n := 12) -> void:
 	for i in n:
 		await process_frame
 
+## Espera a condição, e não o relógio. O limite só serve para o código errado reprovar, em vez de travar.
+func ate(pronto: Callable) -> void:
+	var limite := Time.get_ticks_msec() + 10000
+	while not pronto.call() and Time.get_ticks_msec() < limite:
+		await process_frame
+
 func ver(certo: bool, texto: String) -> void:
 	if not certo:
 		falhas.append(texto)
@@ -118,6 +124,16 @@ func com_servidor() -> void:
 	resposta[0] = true
 	await create_timer(0.25).timeout
 	ver(nuvem.size() == 2 and loja.estados.gemas_100 == E.LIVRE, "depois de dar certo, uma falha nova esperou como se fosse a décima")
+	# Uma busca que falha para duas compras marca uma busca nova só. Com a espera longa, a segunda não cai no mesmo quadro da primeira.
+	resposta[0] = false
+	loja.espera = 0.3
+	var antes: int = cliente.consultas
+	loja.buscar_compras()
+	await create_timer(0.75, true, false, true).timeout # a nova vem em 0,3 s; outra, se houvesse, em 0,6 s
+	ver(cliente.consultas == antes + 4, "uma busca que falhou marcou %d: as tentativas se multiplicam" % ((cliente.consultas - antes) / 2 - 1))
+	await create_timer(0.75, true, false, true).timeout # a seguinte vem em 0,9 s, e a depois dela, em 2,1 s
+	ver(cliente.consultas == antes + 6, "a espera não dobrou a cada falha: %d buscas em 1,5 s" % ((cliente.consultas - antes) / 2))
+	resposta[0] = true
 	await abrir_jogo(SAVE, entregar)
 	var consultas: int = cliente.consultas
 	for i in 8:
@@ -187,11 +203,12 @@ func _initialize() -> void:
 	# A resposta do consumo se perde: a compra volta, e não pode creditar de novo.
 	cliente.perder = ["consumir", "consultar"] as Array[String]
 	loja.comprar("gemas_100")
-	await create_timer(0.3).timeout
+	await ate(func() -> bool: return nuvem.is_empty())
 	ver(nuvem.is_empty() and carteira.dados.gemas == 200, "consumo sem resposta deveria tentar de novo sem creditar outra vez: %s gemas" % carteira.dados.gemas)
 
 	# O jogo fecha depois de gravar e antes de confirmar.
-	cliente.perder = ["consumir", "consultar", "consultar", "consultar", "consultar"] as Array[String]
+	cliente.perder = ["consumir"] as Array[String]
+	loja.espera = 60.0 # a nova tentativa não chega antes de o jogo fechar
 	loja.comprar("gemas_100")
 	await quadros(6)
 	ver(nuvem.size() == 1 and carteira.dados.gemas == 300, "o teste não parou no meio da compra: %s" % nuvem)
@@ -206,7 +223,7 @@ func _initialize() -> void:
 	await quadros(6)
 	ver(nuvem.size() == 1 and carteira.dados.gemas == 300, "confirmou na loja uma compra que não foi gravada")
 	disco_cheio = false
-	await create_timer(0.4).timeout
+	await ate(func() -> bool: return nuvem.is_empty())
 	ver(nuvem.is_empty() and carteira.dados.gemas == 400, "o disco voltou, e a compra não foi entregue: %s" % carteira.dados.gemas)
 
 	# Pagamento em dinheiro, que cai com o jogo fechado.
@@ -233,10 +250,12 @@ func _initialize() -> void:
 	ver(loja.estados.sem_anuncio == E.COMPRADO and cliente.chamadas.size() == 1, "abriu sem internet, e o jogo tirou o item comprado")
 	cliente.perder = ["consultar", "consultar"] as Array[String]
 	nuvem.erase(nuvem.keys()[0]) # reembolso do permanente
+	var nas_perdidas := [] # o estado do item logo depois de cada resposta
+	cliente.query_purchases_response.connect(func(_r: Dictionary) -> void: nas_perdidas.append(loja.estados.sem_anuncio))
 	loja.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
-	await quadros(3)
-	ver(loja.estados.sem_anuncio == E.COMPRADO, "a rede falhou, e o jogo tirou o item comprado")
-	await create_timer(0.5).timeout
+	await ate(func() -> bool: return nas_perdidas.size() >= 2)
+	ver(nas_perdidas.slice(0, 2) == [E.COMPRADO, E.COMPRADO], "a rede falhou, e o jogo tirou o item comprado")
+	await ate(func() -> bool: return not cliente.consultados.is_empty() and loja.estados.sem_anuncio == E.LIVRE) # reconectou, e a consulta passou
 	ver(loja.estados.sem_anuncio == E.LIVRE and not carteira.tem("sem_anuncio") and loja.estados.vip == E.COMPRADO, "o reembolso não chegou, ou levou a assinatura junto")
 
 	# Cancelar e falhar soltam o botão. Só a falha mostra mensagem.
@@ -253,17 +272,21 @@ func _initialize() -> void:
 	await quadros()
 	ver(loja.estados.gemas_100 == E.LIVRE and avisos.size() == 1, "a falha da loja deveria soltar o botão e avisar")
 
-	# Com servidor lento, a mesma compra chega pelo sinal e pela consulta.
+	# Com servidor lento, a mesma compra chega pelo sinal e pela consulta. Ele só responde quando o teste manda.
 	var pedidos := []
+	var responde := [false]
 	await abrir_jogo(SAVE, func(c: Dictionary) -> bool:
 		pedidos.append(c.purchase_token)
-		await create_timer(0.1).timeout
+		while not responde[0]:
+			await process_frame
 		return true)
 	pedidos.clear() # a assinatura também foi reenviada na abertura
 	loja.comprar("gemas_100")
 	await quadros(3)
 	loja.buscar_compras()
-	await create_timer(0.4).timeout
+	await quadros(3)
+	responde[0] = true
+	await quadros()
 	ver(pedidos.filter(func(t: String) -> bool: return pedidos.count(t) > 1).is_empty(), "a mesma compra foi mandada duas vezes ao servidor: %s" % [pedidos])
 
 	await casos_soltos()
