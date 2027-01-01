@@ -2,7 +2,7 @@
 
 Arquivo gerado por `node bancada/defeitos.mjs --gravar` a partir de `bancada/defeitos/`. Não edite à mão.
 
-Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 175.
+Avaliação de 27/12/2026 sobre a versão `2c6b6e8`: 154 defeitos (os códigos G são do repositório, e não de uma skill). 154 corrigidos, 0 não se repetiram e 0 não foram corrigidos. Os códigos N são defeitos achados e corrigidos depois dela: 176.
 
 Dos corrigidos, 246 têm teste que **executa** e reprova quando o defeito volta (`--desfazer`). Nos outros, o teste confere só se a frase ou a linha de código certa está no arquivo.
 
@@ -330,6 +330,7 @@ Dos corrigidos, 246 têm teste que **executa** e reprova quando o defeito volta 
 | N154 (grave) | `web-publish` | A imagem certa podia vir a qualquer hora: o jogo quebrado no portal, cuja partida acaba sozinha e volta ao título em até 20 s, saía como certo em abrir_no_quadro.mjs. | **Corrigido.** O portal tem até quatro vezes a hora em que o comum mostrou a cena. | autoteste do script |
 | N159 (leve) | `monetization-iap` | O teste da loja dava 0,3 a 0,5 s para a loja tentar de novo, mas a espera dela dobra a cada falha, e o número de falhas dependia da duração de 12 quadros. A 30 quadros por segundo, a loja certa reprovou em "o reembolso não chegou" em 6 de 6 vezes; a 20, em 1 de 6. | **Corrigido.** O teste espera a condição (a compra saiu da nuvem, as duas respostas perdidas chegaram, o item saiu), e não o relógio. Passa em todas de 5 a 145 quadros por segundo. | regra de texto |
 | N160 (leve) | `monetization-iap` | Dois estragos da loja só eram pegos com quadro curto. Sem a trava de nova busca, as buscas a mais caíam no mesmo quadro e a conta de pedidos ficava igual à certa: passou em 6 de 6 a 30 quadros por segundo. Sem a trava de compra em andamento, o servidor de 0,1 s respondia antes da segunda cópia: passou em 6 de 6 a 20 quadros por segundo. | **Corrigido.** O teste conta quantas buscas novas uma busca que falhou marca, com a espera longa, e o servidor lento só responde quando o teste manda. Os dois reprovam em 6 de 6 a 10, a 20 e a 30 quadros por segundo. | teste no Godot, regra de texto |
+| N176 (leve) | `web-publish` | abrir_no_quadro.mjs apagava a pasta do Chrome assim que o processo principal saía, e um processo filho ainda vivo a criava de novo 0,14 s depois. Sobrou em 95 de 96 vezes em que o Chrome não abriu, e uma vez depois do Ctrl+C, no GitHub. | **Corrigido.** Encerra o grupo inteiro de processos antes de apagar: 0 de 96. | regra de texto |
 
 ## forja-materiais
 

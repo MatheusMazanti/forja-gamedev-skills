@@ -964,5 +964,24 @@
         ]
       }
     ]
+  },
+  {
+    "id": "N176",
+    "skill": "web-publish",
+    "gravidade": "leve",
+    "estado": "corrigido",
+    "problema": "abrir_no_quadro.mjs apagava a pasta do Chrome assim que o processo principal saía, e um processo filho ainda vivo a criava de novo 0,14 s depois. Sobrou em 95 de 96 vezes em que o Chrome não abriu, e uma vez depois do Ctrl+C, no GitHub.",
+    "correcao": "Encerra o grupo inteiro de processos antes de apagar: 0 de 96.",
+    "testes": [
+      {
+        "tipo": "texto",
+        "arquivo": "scripts/abrir_no_quadro.mjs",
+        "tem": [
+          "process\\.kill\\(-chrome\\.pid, 'SIGKILL'\\)",
+          "for \\(let i = 0; i < 10 && matar\\(\\); i\\+\\+\\) await dormir\\(50\\);",
+          "o Chrome que não abriu deixou a pasta dele para trás"
+        ]
+      }
+    ]
   }
 ]

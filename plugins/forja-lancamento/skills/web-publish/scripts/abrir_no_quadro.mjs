@@ -5,7 +5,7 @@
 // Uso: node abrir_no_quadro.mjs dist/ [--espera 5]      segundos entre o quadro do portal ganhar tamanho e a comparação: o botão é apertado no meio deles
 //      node abrir_no_quadro.mjs --teste
 // Saída: 0 passou (pode ter AVISO), 1 tem ERRO, 2 não deu para conferir.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -178,14 +178,17 @@ async function conferir(pasta, { contar = () => {}, ...outros }) {
   });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   const perfil = mkdtempSync(join(tmpdir(), `forja-quadro-${process.pid}-`));
-  const chrome = spawn(navegador, ['--headless', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--disable-background-networking', '--disable-component-update', '--site-per-process', '--window-size=800,600', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `http://127.0.0.1:${servidor.address().port}/`], { stdio: 'ignore' });
-  const matar = () => chrome.kill('SIGKILL'), saiu = new Promise((ok) => chrome.on('exit', ok).on('error', ok)), fim = setTimeout(entregar, tempos.prazo * 1000, null); process.on('exit', matar);   // se este programa cair no meio, não deixa um Chrome para trás
+  const grupo = process.platform !== 'win32', chrome = spawn(navegador, ['--headless', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--no-first-run', '--disable-background-networking', '--disable-component-update', '--site-per-process', '--window-size=800,600', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `http://127.0.0.1:${servidor.address().port}/`], { stdio: 'ignore', detached: grupo });
+  /** O Chrome são vários processos: fora do Windows, encerra o grupo todo. Devolve false quando não sobrou nenhum. */
+  const matar = () => { try { return grupo ? process.kill(-chrome.pid, 'SIGKILL') : chrome.kill('SIGKILL'); } catch { return false; } }, saiu = new Promise((ok) => chrome.on('exit', ok).on('error', ok)), fim = setTimeout(entregar, tempos.prazo * 1000, null); process.on('exit', matar);   // se este programa cair no meio, não deixa um Chrome para trás
   let lido;
   try {
     lido = await Promise.race([resultado, interrompido, saiu.then(() => { throw new Error(`o navegador fechou, ou não abriu: ${navegador}`); })]);
   } finally {                                                                                         // também no Ctrl+C: o Chrome sai por bem, e só então a pasta dele pode ser apagada
-    clearTimeout(fim); servidor.closeAllConnections(); servidor.close(); chrome.kill(); const forca = setTimeout(matar, 5000); await saiu; clearTimeout(forca); process.off('exit', matar);
-    for (const sobra of pastasDe(perfil)) for (let i = 0; i < 30; i++) try { rmSync(sobra, { recursive: true, force: true }); break; } catch { await dormir(100); }   // os processos filhos ainda estão saindo
+    clearTimeout(fim); servidor.closeAllConnections(); servidor.close(); chrome.kill(); const forca = setTimeout(matar, 5000); await saiu; clearTimeout(forca);
+    for (let i = 0; i < 10 && matar(); i++) await dormir(50);                                         // o principal já saiu, e um filho ainda vivo gravaria de novo na pasta apagada
+    process.off('exit', matar);
+    for (const sobra of pastasDe(perfil)) for (let i = 0; i < 30; i++) try { rmSync(sobra, { recursive: true, force: true }); break; } catch { await dormir(100); }
   }
   const { erros, avisos } = lido ?? { avisos: [], erros: [`em ${tempos.prazo} s, a conferência não acabou, e parou em "${passo}". O jogo tem um laço sem fim, ou é pesado demais para esta máquina, que aqui desenha sem placa de vídeo`] };
   const faltas = [...faltam].map((f) => f.startsWith('/portal/jogo/') ? `pediu '${f.slice(13)}', que não está no build: confira o nome, com maiúsculas e minúsculas` : `pediu '${f.replace(/^\/portal\//, '../')}', que fica fora da pasta do jogo: use o caminho relativo, sem / no começo`);
@@ -250,17 +253,24 @@ async function testar() {
     await deve('o arquivo de outro site que não responde virou laço sem fim', preso, `à espera de ${fora}`, { imagem: 2, prazo: 30, nunca: 'ERRO' }); surdo.closeAllConnections(); surdo.close();
     await deve('a conta com tamanho zero virou laço sem fim, e passou sem erro', jogo({ recorde: '(() => { let v = 0; while (v < 9) v += innerWidth; return v; })()' }), 'o jogo travou no quadro do portal', { folga: 4 });
     if (!falhas.length && process.platform !== 'win32') {
+      /** Só depois que o último processo do Chrome sai dá para dizer que a pasta não volta. */
+      const sairem = async (trecho) => { for (let i = 0; i < 400 && spawnSync('ps', ['-Awwo', 'args'], { encoding: 'utf8' }).stdout?.includes(trecho); i++) await dormir(50); };
       const outro = spawn(process.execPath, [fileURLToPath(import.meta.url), pasta], { stdio: ['ignore', 'ignore', 'pipe'] }); let saiu = false, passos = ''; outro.on('exit', () => { saiu = true; }); outro.stderr.on('data', (d) => { passos += d; });
       while (!saiu && !passos.includes('o quadro comum')) await dormir(50);
       const pastas = readdirSync(tmpdir()).filter((f) => f.startsWith(`forja-quadro-${outro.pid}-`)).flatMap((f) => pastasDe(join(tmpdir(), f)));
       outro.kill('SIGINT'); while (!saiu) await dormir(50);
+      await sairem(`forja-quadro-${outro.pid}-`);
       const ficaram = pastas.filter((p) => existsSync(p)); if (!pastas.length || ficaram.length) falhas.push(`o Ctrl+C deixou a pasta do Chrome para trás: ${ficaram.join(', ') || 'ele nem abriu'}`);
+      // Com o caminho da pasta temporária comprido demais, o Chrome completo desiste ao abrir, e um filho dele grava na pasta depois disso.
+      const longe = join(pasta, 'x'.repeat(100)); mkdirSync(longe);
+      await new Promise((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), pasta, '--espera', '0'], { stdio: 'ignore', env: { ...process.env, TMPDIR: longe } }).on('exit', ok)); await sairem(longe);
+      if (readdirSync(longe).some((f) => f.startsWith('forja-quadro-'))) falhas.push('o Chrome que não abriu deixou a pasta dele para trás');
     }
   } finally { rmSync(pasta, { recursive: true, force: true }); }
   if (falhas.length) { console.error(falhas.map((f) => `FALHOU: ${f}`).join('\n')); process.exitCode = 1; } else console.log('ok: tamanho zero, controle proibido, armazenamento bloqueado, laço sem fim e caminho absoluto aparecem, e um jogo certo passa, mesmo que recarregue, troque de página ou pare de desenhar');
 }
 
-for (const sinal of ['SIGINT', 'SIGTERM']) process.once(sinal, () => interromper(new Error('interrompido')));
+for (const sinal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(sinal, () => interromper(new Error('interrompido')));
 const args = process.argv.slice(2), n = args.indexOf('--espera'), espera = n < 0 ? 5 : +args.splice(n, 2)[1];
 try {
   if (args.includes('--teste')) await testar();
